@@ -47,12 +47,15 @@ const WANT: Record<string, Want> = {
   "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 1 },
   "Hold Forth": { hits: [], block: 12, grit: 1 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
-  "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
-  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 3 } },
+  // tune-summons (2026-12-06): Call the Boys brings Sal's Bagman and Class Is in Session a Greenhorn, each lesser than its
+  // summoner; the Nightbird's Whistle calls in Night Court's next wave, Leon Hatch, a Mack (none stands before it).
+  "Call the Boys": { hits: [], arrive: { enemy: "bagman", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
+  "Class Is in Session": { hits: [], arrive: { enemy: "greenhorn", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 3 } },
+  Sap: { hits: [3] }, "Cover for Him": { hits: [] }, Bump: { hits: [2], status: { exposed: 1 } },
   "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 }, grit: 1 },
   Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feeds the Fire": { hits: [], meter: 1 },
-  // Encounter v2 batch B2 (2026-12-04): the Butler's lamps (the Rewrite is the case track's, checked in content.test.ts) and the Nightbird's second whistle.
-  "Turns Down the Lamps": { hits: [], meter: 1 }, "Whistles Again": { hits: [], arrive: { enemy: "mack", upTo: 1 } },
+  // Encounter v2 batch B2 (2026-12-04): the Butler's lamps (the Rewrite is the case track's, checked in content.test.ts).
+  "Turns Down the Lamps": { hits: [], meter: 1 },
 };
 
 /** Every executed action against its intent text; returns the mismatches. */
@@ -111,7 +114,10 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["ragpicker", "Alternates Hook 6 and Rags: adds a Bruise to your discard pile, starting with Hook 6.", [], ["Hook", "Rags"], ["regular:18", "hard:18"]],
     ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
     ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:24", "hard:24"]],
-    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
+    ["nightbird", "Always opens with Whistle: the next wave comes in, then Distract: 2 Exposed on you, then Distract, then Leave: flees.", ["Whistle", "Distract", "Distract", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
+    // tune-summons (2026-12-06): the summoned, each lesser than its summoner (test/summons.test.ts).
+    ["bagman", "Alternates Sap 3 and Cover for Him: the enemy on its left gains 6 Block, starting with Sap.", [], ["Sap", "Cover for Him"], ["regular:8", "hard:8"]],
+    ["greenhorn", "Every turn: Bump: 2 damage and 1 Exposed on you.", [], ["Bump"], ["regular:8", "hard:8"]],
     ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
     ["peacoat", "Alternates Two Swings 5x2 and Laugh It Off: gains 12 Block and 1 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:48", "hard:53"]],

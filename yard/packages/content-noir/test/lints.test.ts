@@ -234,8 +234,10 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
     expect(lint14(cases)).toEqual([]);
   });
 
-  // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
-  it("only a step's on-fill effect calls the next wave", () => {
+  // Rule 176 names a step's on-fill effect and an enemy as the things that call a wave, so no other case effect may (rule
+  // 138). An enemy may since tune-summons (2026-12-06): the Nightbird's Whistle calls in Leon Hatch, Night Court's own
+  // second wave, where she summoned a Mack that outweighed her.
+  it("only a step's on-fill effect or an enemy calls the next wave", () => {
     const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call");
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
@@ -243,8 +245,9 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
       ...(calls(c.onClose) ? [`${c.id} onClose`] : []),
       ...(c.scene.pattern?.actions.filter((a) => calls(a.effect)).map((a) => `${c.id} scene ${a.id}`) ?? []),
     ]);
-    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
-    expect([...bad, ...enemies]).toEqual([]);
+    expect(bad).toEqual([]);
+    const callers = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
+    expect(callers).toEqual(["nightbird whistle"]);
   });
 
   it("catches a last wave due too early, a missing last wave, a boss's on a turn, and two waves on one turn", () => {
@@ -511,10 +514,10 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
     return rows.get(c.id)!;
   };
 
-  // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
-  // the fifth comes in.
-  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's four, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 4, 4, 0]);
+  // Big Sal's was five before tune-attrition (2026-12-05), and four after it, with his Goons punching 7; five again since
+  // tune-summons (2026-12-06): his Bagman, called on turn 3, does not count against the Goon at the door.
+  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's five, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 5, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {

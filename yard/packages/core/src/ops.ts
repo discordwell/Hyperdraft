@@ -267,7 +267,9 @@ export const OPS_ALLOWED_IN = {
   ],
   passive: PASSIVE,
   spent: PASSIVE,
-  intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "if"],
+  // `call` (tune-summons, 2026-12-06; the owner, BRIEF 5.10: "enemies spawning their equal-power-level enemies feels a
+  // little bit broken"): a caller brings in a person of the case's own lineup, its next wave, instead of summoning one.
+  intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "call", "if"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

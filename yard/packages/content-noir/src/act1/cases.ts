@@ -16,7 +16,7 @@ import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts"
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
-import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
+import { BIG_SAL, GREENHORN, PEACOAT, PROFESSOR } from "./elites.ts";
 
 /** Act 1's enemy ids by story name, for the cases here and in street.ts. */
 export const E = {
@@ -548,8 +548,13 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
  * are down (rule 180), and he rotates his class (Class Is in Session brings a
  * Pickpocket while fewer than 2 stand), so a dip put down is a dip replaced.
  * Through the cellar door the picture changes to the school, and the boy and the
- * teacher are done together. The class letting in, two Pickpockets up to 3, are
+ * teacher are done together. The class letting in, two Greenhorns up to 3, are
  * the last wave on turn 5 or 6, back each time the room is cleared (rule 182).
+ * tune-summons (2026-12-06; the owner, BRIEF 5.10: "enemies spawning their
+ * equal-power-level enemies feels a little bit broken"): the class he rotates in,
+ * and the class letting in, are Greenhorns, each lesser than a Pickpocket
+ * (elites.ts), so the lookouts are the only full dips in the room; they were two
+ * Pickpockets, back again at full strength each time the room was cleared.
  * Encounter v2's Trail the pack (2 of lens or lips) and The cellar door (2 of key)
  * are the opening and one step, Past the lookouts, 3 of lips or key, so the lead's
  * hint stays lips (rule 113); Talk Stanley out asks 3, not 2, so the case keeps
@@ -563,7 +568,7 @@ export const cableStreetSchool: CaseDef = {
   opening: { who: { by: "augie" }, says: "Bantamweight, glass jaw. That's Stanley, keeping the Professor's door." },
   people: [],
   enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
-  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
+  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(GREENHORN), slot(GREENHORN)], LAST_WAVE_TURN.elite, 3)],
   scene: { name: "The Cellar School", pattern: null },
   beats: [
     // In the room: the lookouts between Augie and the area steps go for him, and he talks his way past them or slips the

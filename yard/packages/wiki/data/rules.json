@@ -1829,7 +1829,7 @@
     {
       "n": 176,
       "section": "2.5",
-      "text": "**Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
+      "text": "**Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect or an enemy calls it, or when the room is cleared, whichever is first.",
       "order": false,
       "terms": [
         "Waves"

@@ -81,7 +81,9 @@ const gritAndShaken: Example = {
  * Exposed on you multiplies an attack by 1.5 and rounds down, counting from the intent before it in the same enemy turn;
  * it drops at the end of your turn, so the Goon applies 2. A step's on-fill effect calls the next wave: Big Sal stands
  * when the talk is done (encounter v2 6.4), and acts in that enemy turn after his boy's grab. Since tune-fights
- * (2026-12-06) one boy keeps his door and Sal would get up on turn 2 anyway.
+ * (2026-12-06) one boy keeps his door and Sal would get up on turn 2 anyway. Since tune-summons (2026-12-06) Call the
+ * Boys brings his Bagman, lesser than Sal, and "up to 1 Bagman" counts Bagmen only, so the Goon at the door does not
+ * stop him (rule 55).
  */
 const exposedRounding: Example = {
   id: "exposed-rounds-down",
@@ -101,7 +103,7 @@ const exposedRounding: Example = {
       { actor: "Goon", turn: 2, action: actionId("punch") },
       { actor: "Goon", turn: 3, action: actionId("punch") },
     ],
-    enemies: { Goon: 1, Sal: 2 },
+    enemies: { Goon: 1, Sal: 2, Bagman: 3 },
   },
   script: [
     {
@@ -131,15 +133,18 @@ const exposedRounding: Example = {
     endTurn(),
     { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
-    // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
+    // No Bagman stands yet, so the cap does not bind and Call the Boys reads as the arrival alone; the Goon at the door is
+    // not a Bagman, so he does not count against "up to 1 Bagman" (rule 55).
     {
       expect: [
         { check: "turn", is: 3 },
         { check: "intent", actor: "Goon", is: "Punch 7" },
-        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Bagman arrives" },
         { check: "incoming", is: 7 },
       ],
     },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "hp", is: 38 }, { check: "enemies", are: ["Goon", "Sal", "Bagman"] }] },
   ],
 };
 

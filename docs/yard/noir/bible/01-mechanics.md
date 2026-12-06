@@ -112,7 +112,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 154. **Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.
 155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.
 159. (Retired with Stalling.)
-176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
+176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect or an enemy calls it, or when the room is cleared, whichever is first.
 177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
 179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.
@@ -365,7 +365,7 @@ Five archetypes, one per symbol, each of 13 cards (4 common, 6 uncommon, 3 rare)
 | Pocket cards | at most 4 | Fixer only |
 | Relics | 56 | 23 common, 15 uncommon, 8 rare, 10 boss; by job: 20 archetype (4 each), 8 drinking, 13 case and neutral, 5 Fence-only, 10 boss |
 | Junk cards | 3 | Bruise (enemy-added, leaves at encounter end), Hangover (Hard), Chalked Palm (Act 3, enemy-added, leaves at the end of the act, rule 145) |
-| Enemy types | 25 regular, plus 9 elites | Act 1: 10 regular, 3 elite; Act 2: 8 and 3; Act 3: 7 and 3. A summon that serves one boss (the Debtor, Hale's Shadow) counts with its boss |
+| Enemy types | 25 regular, plus 9 elites | Act 1: 10 regular, 3 elite; Act 2: 8 and 3; Act 3: 7 and 3. A summon that serves one elite or boss (Big Sal's Bagman, the Professor's Greenhorn, the Debtor, Hale's Shadow) counts with its summoner |
 | Bosses | 3 | the Act 1 boss has 3 case variants chosen by flags, since every run meets it |
 
 Variant cases split by measured exposure, 4 : 3.1 : 1.7 **[R: gap-spire-run-data rec 2]**, inside the owner's "about 35 authored encounters" **[owner]**.
@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
 | Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 1 Goon), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Bagman arrives, up to 1 Bagman), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -500,7 +500,7 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 13 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: a Goon (18 HP), his boy at the door. Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in on turn 2, or sooner when *Talk terms* fills and calls him (rules 138, 176) or the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3: 7, 15, 7 when the Goon punches, 22 on turn 2 after a grab (rule 65); his Call the Boys brings a Goon only while none stands, so a boy put down while Sal stands comes back. Resized to the expert's elite by tune-fights (2026-12-06): it was two Goons and a Sal who kept two in the room.
+- Enemies: a Goon (18 HP), his boy at the door. Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in on turn 2, or sooner when *Talk terms* fills and calls him (rules 138, 176) or the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3: 7, 15, 7 when the Goon punches, 22 on turn 2 after a grab (rule 65); his Call the Boys brings his Bagman (8 HP: Sap 3, then 6 Block for the man on his left) only while none stands, so a bagman put down while Sal stands comes back. Resized to the expert's elite by tune-fights (2026-12-06): it was two Goons and a Sal who kept two in the room.
 - Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
@@ -582,7 +582,7 @@ T3: expect paired={DuckA,DuckB,JabA,RoughUp} tell=none
 Every sample in section 6 is written with these, and its text is rendered from them **[R: wiki-and-executable-rules R1]**. None needs a custom op.
 
 - **Card effect ops (13):** `damage` (amount, target, times), `block`, `draw`, `scry`, `gainEnergy`, `drink` (n), `applyStatus` (status, stacks, target), `changeIntent` (to Hesitate), `fill`, `spendLimit` (delta, this turn or always), `setPaired` (each drawn card), `gainGrit`, `setDrunk`.
-- **Enemy and Scene ops (11):** `attack` (amount, times), `damage` (the Scene's, never an attack), `gainBlock` (itself, or the enemy on its left), `applyStatus` (Grit included; on you, itself, every enemy or a named enemy), `summon` (enemy, count, up to), `flee`, `addJunk` (card, discard or draw-pile top), `rewriteStep` (step or "its case's step", new step), `advance` (n), `addDrunk` (n, rule 143), `addCard` (card, temporary, rule 144).
+- **Enemy and Scene ops (12):** `attack` (amount, times), `damage` (the Scene's, never an attack), `gainBlock` (itself, or the enemy on its left), `applyStatus` (Grit included; on you, itself, every enemy or a named enemy), `summon` (enemy, count, up to), `call` (the case's next wave, rule 176), `flee`, `addJunk` (card, discard or draw-pile top), `rewriteStep` (step or "its case's step", new step), `advance` (n), `addDrunk` (n, rule 143), `addCard` (card, temporary, rule 144).
 - **Case and run ops (5):** `setFlag`, `reward` (gold, card, relic), `heal`, `swapAction` (enemy or Scene, old action, new action; rule 139), `call` (a step's on-fill only: the next wave comes in now, or nothing if none is left; rules 138, 176).
 - **Keywords and types (8):** Attack, Skill, Habit, Exhaust, Both, Drink, Pocket, Junk.
 - **Amounts (7):** a constant, `windowSize`, `drunk`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
@@ -855,6 +855,15 @@ The owner (BRIEF 5.8): "when you defeat the current enemy and new enemies come i
 
 - **Rule 54**: one who arrives during your turn (a cleared room, rule 180; a step's call, rule 138; an elite's or boss's last wave coming again, rule 182; anyone a card brings) is just in, marked "not this turn": he sits out the enemy turn that follows (rules 72 and 77 already say an enemy loses Block and bleeds only when it acts), and his intent, shown at once, is his move in the turn after; rule 53 keeps it. One who arrives during the enemy turn (a wave on its turn, the drain's rats, Call the Boys) already first acted a turn later and is unchanged. Rules 47, 51, 53 and 154 keep their words: rule 54 is their exception, as it already was for arrivals in the enemy turn, and Incoming counts only enemies that will act.
 - Measured on the expert, paired over 300 dev seeds: an ordinary fight costs 0.5 HP less (5.4 to 4.9; clean 24% to 28%, median 4 to 3), the act 4.2 HP less, the boss 1.0 HP and a turn less; on the every-elite route Big Sal's office costs 14.9 HP (was 18.3) over a mean of 5.5 turns, still in the elite band. No case was resized.
+
+### 11.24 A summoned person is lesser than whoever summons them (2026-12-06)
+
+The owner (BRIEF 5.10): "there are scenarios where you could absolutely get overwhelmed by a crowd of enemies ... this is fine as a design decision ... But enemies spawning their equal-power-level enemies feels a little bit broken." Crowds stay; a summoned person is lesser than whoever summons them, never their equal, and below every ordinary person of the act who fights. The notes are `yard/notes/tune-summons.notes.md`.
+
+- **Big Sal**'s Call the Boys brings his **Bagman** (8 HP; Sap 3, then Cover for Him, 6 Block to the enemy on his left), not a Goon (18 HP, Punch 7, Grab's 2 Exposed). The Goon at his door and his collectors are the office's own people and stay.
+- **The Professor**'s Class Is in Session brings a **Greenhorn** (8 HP; Bump, 2 damage and 1 Exposed on you), not a Pickpocket (18 HP, Jostle 5), and his class letting in, the School's last wave, are two Greenhorns.
+- **The Nightbird** (8 HP, never attacks) summoned a Mack (18 HP, Razor 6 and 2 Bleeding), and a second when the first fell. Leon Hatch is now Night Court's own second wave, with no turn of his own: her Whistle calls him in (rule 176: an enemy may call the next wave, the `call` operation in section 8), or the room's clearing does (rule 180); her third action is a second Distract.
+- Unchanged, already lesser: the Ragman's Debtors (8 HP, Shove 3, against his 150 and Hooked Pole 10), and the rats a room brings (5 HP, Bite 2). A content test holds every summon to this (`content-noir/test/summons.test.ts`).
 
 ## 12. Referee
 

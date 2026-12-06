@@ -396,14 +396,16 @@ describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
     expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
     expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
-  it("Class Is in Session replaces a Pickpocket killed before it acts, up to 2", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.10: "enemies spawning their equal-power-level enemies feels a little
+  // bit broken"): a dip put down is replaced by a Greenhorn, lesser than a Pickpocket, never by another Pickpocket.
+  it("Class Is in Session replaces a Pickpocket killed before it acts with a Greenhorn, up to 2 Greenhorns", () => {
     let s = begin(C.CABLE_STREET_SCHOOL, 1, Array<string>(10).fill(hit("boot")));
     for (let t = 1; t <= 3; t++) s = pass(s);
     // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts.
     s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
     expect(enemiesOf(s)).toEqual(["pickpocket", "professor"]);
     s = pass(s);
-    expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(2);
+    expect(enemiesOf(s)).toEqual(["pickpocket", "professor", "greenhorn"]);
   });
 });
 

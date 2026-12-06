@@ -42,3 +42,31 @@ just in. `SCHEMA` is 10 (a save of 9 is refused, as with every shape change).
   and waits), and `PlayerPlate.tsx`'s `hiddenPick` line, which no plan gives now.
 - The text game says it on the enemy's line: "Goon 3: HP 18/18, Block 0; just in, does not act this turn (rule 54);
   next turn: intends Punch 7".
+
+## A summoned person is lesser than whoever summons them (tune-summons, 2026-12-06)
+
+The owner (BRIEF 5.10): "enemies spawning their equal-power-level enemies feels a little bit broken." No protocol type
+changed (`SCHEMA` stays 10); the content did, in three places the screen draws.
+
+- **Two new enemy types** in `content.enemies` (`packages/content-noir/src/act1/elites.ts`), each called in during the
+  enemy turn by its elite (`summon`, rule 55), never in a case's own lineup but the School's last wave:
+  - `bagman`, "Bagman" (role `minion`, 8 HP): Big Sal's Call the Boys brings him. Sap 3 (`how: "club"`), then Cover for
+    Him: `gainBlock` 6 to the enemy on his left (`to: "left"` in the intent's block part; Sal, when Sal called him).
+  - `greenhorn`, "Greenhorn" (role `minion`, 8 HP): the Professor's Class Is in Session brings him, and the School on
+    Cable Street's last wave is two of them. Bump: 2 damage and 1 Exposed on you (`how: "fist"`), every turn.
+  - **What the client needs**: a figure for each. Until `char.bagman.*` and `char.greenhorn.*` are painted
+    (`notes/art-topup-2.md`), the cheapest stand-in is a derived enemy in `shared/assets/catalog.ts` `DERIVED_ENEMY`, as
+    the Debtor wears the Mugger and the runner the Pickpocket: `bagman: "pickpocket"` (a thin man) and
+    `greenhorn: "pickpocket"` (the Professor's newest dip). `assets/figures.ts` says a test fails while content has an
+    enemy with no drawing there (`DRAWN_CHARACTERS`), so that test fails until the client adds them. The client
+    compiles as it is (`pnpm game` compiled it).
+- **The Nightbird's Whistle is a `call`**, not a summon: her intent's part is `{ part: "call", arrivals }` (the same part a
+  step's on-fill shows), naming Night Court's next wave, Leon Hatch (a Mack, cast "Leon Hatch"). `chips.ts` already draws
+  `call` like `arrives`. The wave it brings comes in **during the enemy turn** (`waveIn` with `why: "called"`, from the
+  Nightbird's act): until now a `called` wave only came in during your turn (a step's on-fill). He has no waiting spot:
+  he walks in from the right edge as an arrival in the enemy turn does, and is not just in (he first acts in the next
+  enemy turn, rule 54's second clause). If the Nightbird is down first, Leon comes in when the room is cleared (rule
+  180), just in. Which screens: the enemy row's arrival in the enemy turn replay (`stage/` arrivals by `waveIn`), and her
+  intent chip on turn 1.
+- **Big Sal's office holds five** now (the Goon at the door, Sal, his Bagman, the collectors' Goon and Mugger): lint 20's
+  largest row went from 4 to 5; Augie's spots are left of a row of five (content-noir lint 20 holds them).

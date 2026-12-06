@@ -37,3 +37,16 @@ Nothing new to paint. Rule 185's people (from day 5 and day 9 in every ordinary 
 - `ui/glyph.just_in` (rule 54, BRIEF 5.8): the mark under a person who came in during your turn and will not act this
   turn ("not this turn"). A man's hat hung on a coat peg, or a hat tipped down over the eyes: someone in the room who is
   not in it yet. A small flat glyph in the set's ink and cream, readable at 24 px beside the intent chip; no orange.
+
+## tune-summons (2026-12-06)
+
+Two lesser people an elite calls in (the owner, BRIEF 5.10: "enemies spawning their equal-power-level enemies feels a
+little bit broken"). Each is drawn smaller in presence than a regular: slighter, a step behind, never a bruiser's
+stance. Poses as every Act 1 enemy's (`char.<id>.idle`, `.attack`, `.hit` and the rest of the enemy set).
+
+- `char.bagman.*`: Big Sal's bagman, called from the back room of the loan office. A thin, stooped man in a shiny,
+  too-tight serge suit and a bowler, a canvas money bag chained to his left wrist, a short leather sap in his right;
+  facing left, half turned to cover the big man beside him. Nervous, loyal, small next to Sal's camel coat.
+- `char.greenhorn.*`: the Professor's newest pupil at the cellar school on Cable Street, a grown man (no minors): an
+  ill-fitting secondhand overcoat with the sleeves too long, a cap pulled low, hands out and fumbling as he bumps into
+  you; facing left, leaning in off balance. Greener and clumsier than the Pickpockets beside him.

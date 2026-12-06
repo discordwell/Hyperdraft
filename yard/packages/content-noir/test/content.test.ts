@@ -673,11 +673,12 @@ describe("section 6.4: seven enemies", () => {
     expect(sequence("goon", 2, ["punch", "punch"])).toEqual(["Punch", "Punch"]);
   });
 
-  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
-  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  // tune-fights (2026-12-06): Call the Boys brings one only while none stands (up to 1, was 2); tune-summons (2026-12-06):
+  // his Bagman, lesser than Sal, not a Goon.
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Bagman, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
     expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
-    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 1 }]);
+    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "bagman", count: 1, upTo: 1 }]);
     expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
   });
 

@@ -236,8 +236,9 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     for (let t = 1; t < 4; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon and 1 Mugger come in" });
     s = end(noir, s, []);
-    // Sal got up on turn 2 with nobody talking terms (tune-fights, 2026-12-06); his collectors join him and his boy.
-    expect(onBoard(s)).toEqual(["goon", "big_sal", "goon", "mugger"]);
+    // Sal got up on turn 2 with nobody talking terms (tune-fights, 2026-12-06) and called his Bagman on turn 3 (tune-summons,
+    // 2026-12-06: lesser than Sal, and not counted against the Goon at the door); his collectors join them.
+    expect(onBoard(s)).toEqual(["goon", "big_sal", "bagman", "goon", "mugger"]);
     expect(screen(s).stage.waiting).toEqual([]);
   });
 });

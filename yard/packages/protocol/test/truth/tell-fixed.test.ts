@@ -53,7 +53,9 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(6);
   });
 
-  it("Cable Street: the class's tell shows two Pickpockets up to three though three stand, and talking Stanley out lets one in", () => {
+  // tune-summons (2026-12-06): the class letting in are Greenhorns, lesser than a Pickpocket; the cap counts Greenhorns,
+  // so the tell names both though three Pickpockets stand, and both come.
+  it("Cable Street: the class's tell shows two Greenhorns up to three, and both come in though three Pickpockets stand", () => {
     let s = start(noir, { case: "the_school_on_cable_street", deck: Array<string>(12).fill("sweet_talk"), hp: 400 });
     s = edit(s, (c) => {
       const e = enc(c);
@@ -69,12 +71,11 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     s = end(noir, s);
     expect(enc(s).enemies.filter((e) => e.enemy === "pickpocket")).toHaveLength(3);
     const tell = screen(noir, s).scene.tell!;
-    expect(tell.arrivals).toEqual([{ enemy: "pickpocket", name: "Pickpocket", count: 2 }]);
-    expect(tell.upTo).toBe(3);
-    // Talk Stanley out fills in the spend and he walks: room under the cap for one of the two the tell named.
+    expect(tell.arrivals).toEqual([{ enemy: "greenhorn", name: "Greenhorn", count: 2 }]);
+    // Talk Stanley out fills in the spend and he walks; the two the tell named come in.
     const r = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
     expect(progressSteps(enc(r.state).progress).find((x) => x.key === stepKey("talk_stanley_out"))!.filled).toBe(true);
-    expect(arrivedAfterWave(r.events, 1)).toEqual(["pickpocket"]);
+    expect(arrivedAfterWave(r.events, 1)).toEqual(["greenhorn", "greenhorn"]);
   });
 
   it("a flag a fill sets after the tell showed changes only the waves after it: the told wave brings who it named", () => {

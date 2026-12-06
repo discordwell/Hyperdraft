@@ -26,7 +26,10 @@
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
 // (2026-12-04): a glossary term whose rule runs past 40 words points to the
 // section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
-// rules through as worked examples.
+// rules through as worked examples. For a summoned person lesser than whoever summons them (2026-12-06): the brief says
+// "show their next move" for "show what they will do before they do it", the Act 1 enemies' opening drops "exactly where
+// it is fixed" and the screen's hit as it will land (rule 47 says it), and the Scenes' opening says "any other" for "a
+// Scene not listed".
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -152,7 +155,7 @@ export function buildManual(model: Model): Manual {
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show their next move (rules 46, 49) and act after your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
         },
         {
           kind: "terms",
@@ -228,7 +231,7 @@ export function buildManual(model: Model): Manual {
     blocks: [
       {
         kind: "p",
-        text: "What each enemy does, exactly where it is fixed and in rough odds where it is random. An intent's number is printed before statuses; in a fight the screen shows the hit as it will land (rule 47). Hard HP is given where it differs (rule 137).",
+        text: "What each enemy does, in rough odds where it is random. An intent's number is printed before statuses. Hard HP is given where it differs (rule 137).",
       },
       { kind: "table", head: ["Enemy", "Role", "HP", "What it does"], rows: act1.map(enemyRow) },
     ],
@@ -245,7 +248,7 @@ export function buildManual(model: Model): Manual {
     title: "Act 1 Scenes",
     blocks: [
       // "with the case it is in" cut (B1, 2026-12-04, to stay under 12,000 words): the table's Case column says it.
-      { kind: "p", text: "What each Act 1 Scene does (rule 48). A Scene not listed does nothing." },
+      { kind: "p", text: "What each Act 1 Scene does (rule 48). Any other does nothing." },
       { kind: "table", head: ["Scene", "Case", "What it does"], rows: scenes },
     ],
   });

@@ -15,22 +15,26 @@ const lines = (s: GameState, game: Game = noir) => renderObservation(observe(gam
 describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
   // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his boy (encounter v2 6.4;
   // one boy since tune-fights, 2026-12-06). He came in during your turn, so he sits enemy turn 1 out (rule 54, BRIEF
-  // 5.8), opens with Shakedown on enemy turn 2, and his Call the Boys on turn 3 brings no one.
-  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }), [1, 2]);
+  // 5.8), opens with Shakedown on enemy turn 2, and his Call the Boys on turn 3 brings his Bagman (tune-summons,
+  // 2026-12-06: lesser than Sal, and the Goon at the door does not count against him); on turn 6, with the Bagman still
+  // standing, it brings no one.
+  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"], hp: 400 }), [1, 2]);
   const turn3 = end(noir, turn2, []);
+  const turn6 = end(noir, end(noir, end(noir, turn3, []), []), []);
 
-  it("Big Sal's Call the Boys with the Goons at their cap", () => {
+  it("Big Sal's Call the Boys with his Bagman at its cap", () => {
     // On turn 2 he is just in no more, and still shows the Shakedown he showed as he came in (rule 53).
     expect(screen(noir, turn2).enemies.find((e) => e.name === "Big Sal")).toMatchObject({ justIn: false, intent: { action: "shakedown" } });
-    const v = screen(noir, turn3);
-    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
+    expect(screen(noir, turn3).enemies.find((e) => e.name === "Big Sal")!.intent).toMatchObject({ text: "Call the Boys: 1 Bagman arrives", nothing: null });
+    const v = screen(noir, turn6);
+    expect(v.enemies.filter((e) => e.name === "Bagman")).toHaveLength(1);
     const sal = v.enemies.find((e) => e.name === "Big Sal")!;
-    // Rule 155: its glyph with 0 (a Goon's face, none coming), and its sentence as written, so its cap shows.
-    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 1 Goon", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
-    expect(lines(turn3).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now: it would change nothing \(rule 155\)$/);
-    // It does nothing indeed: no Goon arrives in the enemy turn.
-    const after = act(noir, turn3, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
+    // Rule 155: its glyph with 0 (a Bagman's face, none coming), and its sentence as written, so its cap shows.
+    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Bagman arrives, up to 1 Bagman", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Bagman", count: 0 }] }] });
+    expect(lines(turn6).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Bagman arrives, up to 1 Bagman” does nothing now: it would change nothing \(rule 155\)$/);
+    // It does nothing indeed: no Bagman arrives in the enemy turn.
+    const after = act(noir, turn6, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Bagman")).toHaveLength(1);
   });
 
   it("a Scene's Quiet is not named: it never does anything", () => {
