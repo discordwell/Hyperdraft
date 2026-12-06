@@ -2,17 +2,19 @@ name: YARD
 
 # YARD's gameplay loop (yard/README.md: `pnpm game`, run after every change):
 # typechecks the gameplay packages and compiles the client against them, runs
-# their fast tests and checks the wiki. It needs no art, so LFS files stay
-# pointers.
+# their fast tests and checks the wiki against the rules in docs/yard. It
+# needs no art, so LFS files stay pointers.
 
 on:
   push:
     paths:
       - "yard/**"
+      - "docs/yard/**"
       - ".github/workflows/yard.yml"
   pull_request:
     paths:
       - "yard/**"
+      - "docs/yard/**"
       - ".github/workflows/yard.yml"
 
 permissions:

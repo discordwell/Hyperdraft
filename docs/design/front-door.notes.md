@@ -88,3 +88,96 @@ rack, no match builder. A small footer line keeps the colophon.
 ## 3. Decisions
 
 (appended as they are made)
+
+### D1. Routes: `/` door, `/draft` rack, `/roguelike` shelf
+
+`Home.tsx` moved from `/` to `/draft` unchanged (its tests render it directly
+and pass untouched). A codemod (`navigate('/')` and the one
+`window.location.href = '/'` → `routes.DRAFT`, 37 sites in 19 files) points
+every way out of a card game back at the rack; the HYPERDRAFT wordmarks
+(brand Header, GameViewLayout, PublicMatch) go to the door; the brand
+Header's "Play" goes to `/draft`. Why not keep the rack at `/` and put the
+door elsewhere: the owner wants the choice "at the beginning", and `/` is
+where a visitor begins.
+
+### D2. The registry
+
+`frontend/src/roguelike/shelf.ts`: `id, title, line, cover, href, state,
+saveKey, runInProgress`. `runInProgress` reads a YARD save envelope
+(`state.run` set and `state.screen.screen !== "over"`), so "run in progress"
+never shows for a won or lost run; a save from another build still reads as
+in progress (the game then says "This save is from another build"). Covers
+live in `frontend/public/covers/`, outside `/roguelike/<id>/`, which is the
+game's own folder on the server.
+
+### D3. The cover
+
+`scripts/roguelike/make_cover.py <finals>` composes the title screen's own
+picture (the Flats plate, Augie's idle at the manifest's height and
+baseline) and crops it to 16:10, 1200×750 WebP, 53 KB, committed as a plain
+file (not LFS: the container build sees LFS pointers only).
+
+### D4. Serving Four Dollars
+
+Server: `src/server/roguelike.py` mounts each `roguelike/<id>/` folder that
+holds an `index.html` (StaticFiles, html mode) before the SPA catch-all, with
+a 308 from `/roguelike/<id>` to the slash (the page's URLs are relative).
+Docker: stage `yard-builder` on `node:25.8.1-slim`, pnpm 10.28.2,
+`pnpm fetch` on the lockfile then `pnpm install --offline --frozen-lockfile`,
+`docs/yard` copied beside the workspace (the wiki builds its rules from the
+bible), `pnpm wiki:build && pnpm client:build` with `VITE_YARD_HOME=/roguelike/`.
+The runtime copies `packages/client/dist` to `/app/roguelike/four-dollars`.
+
+### D5. The art (the decision)
+
+The same pattern as the card art, with one change in what the server does.
+
+- The image holds no YARD art. The host pulls one frozen finals folder,
+  `art-runs/yard-noir/final/B-frozen-acts`, from Git LFS
+  (`make seed-yard-art`: `git restore --source=origin/main --worktree --
+  <folder>` with LFS smudge, refusing to finish while a pointer is left;
+  HEAD and the index are untouched, and deploy.sh's rsync already excludes
+  `art-runs/`, so it survives deploys).
+- docker-compose.prod.yml bind-mounts that folder read-only over
+  `/app/roguelike/four-dollars/art/B`, exactly where the page looks for its
+  art, manifest.json included.
+- The page learns which pictures exist from `art/B/status.json`, which the
+  client's `sync-art.ts` writes at build time; the build saw no art. So the
+  server answers `art/<style>/status.json` itself, listing the images on
+  disk now (WebP before PNG, stand-ins from `standin/`), the same shape
+  sync-art writes. With no mount the list is empty and every picture is drawn
+  in code, the client's designed fallback, instead of broken images.
+- Changing the folder later needs no rebuild: `make seed-yard-art
+  YARD_ART_FOLDER=<folder>`, set `HYPERDRAFT_YARD_ART_PATH` in the host's
+  `.env`, recreate the container.
+
+Rejected: baking the art into the image (deploys ship `git archive`, which
+holds LFS pointers, and the repo's pattern keeps art out of images);
+building status.json at image build time from the pointer files' names
+(it would claim pictures exist when the mount is missing, and tie the folder
+choice to a rebuild).
+
+### D6. The way back from the game
+
+The title's "HYPERDRAFT YARD" kicker becomes "← HYPERDRAFT YARD", a link to
+`/roguelike/`, only in a build made with `VITE_YARD_HOME` (the site's). Same
+type, same place, same words; the client's own builds, its gfx loop and its
+e2e see the plain kicker they always did.
+
+### D7. Music in the image
+
+`music.ts --ensure` downloads the CC0 beds from OpenGameArt and Freesound,
+checks pinned hashes and encodes with ffmpeg; ffmpeg and unzip are in the
+yard-builder stage only, and the download cache is a BuildKit cache mount.
+A failed download warns and leaves that bed silent (the tool's own choice);
+the build step prints how many music files it produced.
+
+### D8. The GitHub check
+
+`.github/workflows/yard.yml`: on pushes and pull requests touching `yard/**`,
+`docs/yard/**` (wiki:check reads the bible) or the workflow;
+`pnpm/action-setup@v4` reads pnpm from `yard/package.json`, setup-node
+25.8.1 with the pnpm cache on `yard/pnpm-lock.yaml`, `pnpm install
+--frozen-lockfile`, `pnpm game --workers 4` (the loop's default is cores
+less 4, one worker on a hosted runner). No LFS checkout: the loop needs no
+art.

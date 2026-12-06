@@ -47,6 +47,14 @@ Under `pnpm client:dev`, `src/stage/harness/index.html?hooks=1` shows the
 stage alone with the same hooks (`&reduced=1` for reduced motion); the build
 leaves it out.
 
+HYPERDRAFT serves this build at `/roguelike/four-dollars/` (the repository's
+Dockerfile, stage `yard-builder`; `src/server/roguelike.py`). That build sets
+`VITE_YARD_HOME=/roguelike/`, which turns the title's HYPERDRAFT YARD kicker
+into a link back to the site's roguelike shelf (`run/Title.tsx`); every other
+build leaves the kicker as text. On the site the art is the frozen finals
+folder bind-mounted over `art/B/`, and the server writes `status.json` from
+what is mounted.
+
 ## How the client reads the core
 
 - **`shared/session/session.ts` is the only file that holds a `GameState`.**

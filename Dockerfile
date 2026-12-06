@@ -45,6 +45,8 @@ RUN pnpm fetch
 
 COPY yard/ ./
 RUN pnpm install --offline --frozen-lockfile
+# The wiki reads its rules from the design bible beside the workspace.
+COPY docs/yard /build/docs/yard
 
 # VITE_YARD_HOME turns the title's "HYPERDRAFT YARD" kicker into the link back
 # to the shelf (yard/packages/client/src/run/Title.tsx). The client's own
