@@ -34,6 +34,7 @@ scan() {
   while read -r pid ppid etime pcpu cmd; do
     case "$cmd" in
       *--type=*|*crashpad*) continue;;  # a browser's own helpers: its main process stands for them
+      /bin/*sh\ *|*/zsh\ *|*/bash\ *|sh\ *|bash\ *|zsh\ *) continue;;  # a shell whose command text names a browser is not one
       *chrome-headless-shell*|*ms-playwright*chrom*|*driver.mjs*|*e2e/serve.ts*) ;;
       node\ *) ;;  # kept only when it runs from a look's own tools folder (below)
       *) continue;;
