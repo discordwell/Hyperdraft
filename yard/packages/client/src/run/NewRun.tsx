@@ -14,7 +14,7 @@ import { Fact } from "./parts.tsx";
 import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
-export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}mechanics/difficulty.html`;
+export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
 
 /** Story bible part 2 §1: the line that sets the tone, word for word. */
 const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.";

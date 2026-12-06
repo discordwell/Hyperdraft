@@ -290,7 +290,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "deck":
       return `Your deck holds ${check.size} cards.`;
     case "card":
-      return check.inDeck ? `${names(check.card)} is in your deck${check.upgraded === undefined ? "" : check.upgraded ? ", upgraded" : ", not upgraded"}.` : `${names(check.card)} is no longer in your deck.`;
+      return check.inDeck ? `${names(check.card)} is in your deck${check.upgraded === undefined ? "" : check.upgraded ? ", upgraded" : ", not upgraded"}.` : `${names(check.card)} is not in your deck.`;
     case "offer":
       return `You are offered ${check.cards} different cards${check.rarity === undefined ? "" : `, all ${check.rarity}`}${check.rarities === undefined ? "" : ` (${list([...check.rarities])})`}${check.upgraded === undefined ? "" : `, ${check.upgraded} of them upgraded`}.`;
     case "relicOffer":

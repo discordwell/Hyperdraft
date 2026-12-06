@@ -15,7 +15,7 @@ const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist/manual.md", import.meta.url));
 
 const source = loadSource();
-const model = buildModel(source.game, loadRules(), source.examples, loadNoExample());
+const model = buildModel(source, loadRules(), source.examples, loadNoExample());
 const manual = buildManual(model);
 const md = manualMarkdown(manual);
 mkdirSync(dirname(out), { recursive: true });

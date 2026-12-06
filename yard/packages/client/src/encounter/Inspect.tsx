@@ -170,7 +170,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   if (s === undefined) return null;
   const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
   return (
-    <Inspect title={s.name.toUpperCase()} wiki={wiki("mechanics/the-case.html")} place={placeOf(m, "hand")}>
+    <Inspect title={s.name.toUpperCase()} wiki={wiki("rules/the-case.html")} place={placeOf(m, "hand")}>
       <div>{s.text}</div>
       {s.onFill !== null && (
         <div style={{ marginTop: 6 }}>

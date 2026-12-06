@@ -5,13 +5,14 @@ import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import { loadSource } from "./game.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
-import { buildPages, checksPage } from "./site/pages.ts";
+import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
@@ -33,23 +34,24 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   const seeds = opts.seeds ?? SEEDS;
   const source = loadSource();
   const book = loadRules();
-  const model = buildModel(source.game, book, source.examples, loadNoExample());
+  const model = buildModel(source, book, source.examples, loadNoExample());
   const cov = coverage(model);
   const baseline = opts.raiseBaseline === true ? raiseBaseline(cov) : readBaseline();
 
-  const checks: CheckResult[] = [checkRulesCurrent(book), checkCoverage(model, baseline), checkExamples(model)];
+  const checks: CheckResult[] = [checkRulesCurrent(book), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
   const claims = claimResults(model, simulateFights(source.game, seeds));
   checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, claims, seeds, manual);
-  checks.push(checkOnFill(model, files));
+  const { files, search } = buildPages(model, manual);
+  checks.push(checkOnFill(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);
-  files.set("assets/search-index.js", searchIndexJs([...search, { t: "How this wiki is checked", k: "Report", u: "checks.html", x: "coverage examples odds links" }]));
+  files.set("assets/tips.js", tipsJs(model));
+  files.set("assets/search-index.js", searchIndexJs(search));
   // The report shows the link check of the whole site, itself included: a first report without the
   // link check gives the links other pages make into it something to resolve to, then it is rebuilt.
   files.set("checks.html", checksPage(model, checks));

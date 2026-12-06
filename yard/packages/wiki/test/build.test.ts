@@ -2,11 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import { loadSource } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import { loadRules } from "../src/rules.ts";
-import { slugOf } from "../src/terms.ts";
+import { slugOf } from "../src/glossary.ts";
 
 const result = buildWiki();
 
@@ -22,7 +23,7 @@ describe("wiki build", () => {
     for (const id of Object.keys(c.cards)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
-    for (const p of ["index.html", "order.html", "glossary.html", "checks.html", "cards/index.html", "relics/index.html", "enemies/index.html", "statuses/grit.html", "keywords/exhaust.html", "assets/search-index.js"]) {
+    for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "checks.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
       expect(result.files.has(p), p).toBe(true);
     }
   });
@@ -48,7 +49,7 @@ describe("wiki build", () => {
 
 // Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was.
 describe("on-fill check", () => {
-  const model = buildModel(noir, loadRules(), []);
+  const model = buildModel(loadSource(), loadRules(), []);
   const page = "cases/the-ledger-cage.html";
   const withPage = (html: string) => new Map([...result.files, [page, html]]);
   const html = result.files.get(page)!;

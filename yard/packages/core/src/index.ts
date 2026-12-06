@@ -19,6 +19,7 @@ export * from "./rules.ts";
 export * from "./rng-keys.ts";
 export * from "./rng.ts";
 export * from "./todo.ts";
+export * from "./wiki.ts";
 
 export * from "./engine/step.ts";
 export * from "./engine/clone.ts";

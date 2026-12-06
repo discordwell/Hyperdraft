@@ -1,0 +1,42 @@
+# wiki-v2 notes (2026-12-06)
+
+Task: player-facing wiki v2 (result-only text, pictures, gallery, glossary+tooltips, style B).
+
+## Progress
+- [start] read worker.md; no prior notes; reading packages/wiki.
+
+## Step 1: what the player saw (wiki v1, built 2026-12-06)
+Process, not result, on player pages:
+- enemy/scene pages: "Checked: N of N statements above held over 400 seeds of simulated fights" stamps.
+- worked examples: Passes/Fails badges, "Teaches rules ...", "ran through the engine when the site was built".
+- every page footer: "Built from ... every example ran through the engine when this site was built".
+- rule meta badges: "No example yet", "No example: a definition/retired", coverage counts per section.
+- retired rules printed on mechanics pages: "(Retired with Survive steps.)", "(Retired; see rules 165 to 172.)".
+- home: "How this wiki is checked: 167 of 185 rules have a worked example...", Order badges.
+- manual intro: "the wiki plays them through as worked examples"; rule 48 "given in plain sentences on its wiki page";
+  rule 161 "as in a simulation"; mechanics index "quoted exactly, grouped as the rulebook groups them".
+- Code comments in manual.ts carry the history (fine: not player text).
+Rules page production: bin/extract-rules.ts parses bible 01-mechanics.md section 2 into data/rules.json; wiki prints
+rule text verbatim; checkRulesCurrent fails when json != bible. Bible design tags ([R:], [J], [D], [owner]) live
+outside section 2, so they never reached the wiki; the rules themselves are long single sentences (rule 13: 120 words,
+rule 172: 150 words) with clarifying asides naming cards.
+Word counts before: manual 11,999 (wordCount), rules text 5,535 words (185 rules incl. 5 retired).
+
+Reference wikis: StS wiki Keywords page = sortable table Icon | Term | one-line Description, grouped (core
+mechanics / combat keywords); card page = card image infobox (tabs for variants), one sentence with upgrade in
+parentheses "8(10) damage", {{KW|Vulnerable}} template = icon+link+hover, navbox of siblings at the bottom.
+Balatro wiki Jokers = one table, 80px thumbnail + name, effect text with inline icons and highlighted numbers,
+a Type column of short symbols linked to category pages. Take: picture first, one-line definitions with icons,
+a KW template (icon + link + tooltip) everywhere, upgrade shown inline/toggle, sibling navigation.
+
+## Built so far (commit 1)
+- core/src/wiki.ts: CANONICAL (22 genre behaviours) + WikiTerm/WikiData types.
+- content-noir/src/wiki/: glossary.ts (80 terms, short defs, canonical map, glyph names), rules.ts (player text
+  for all 180 rules in force), differ.ts, index.ts (`wiki` export).
+- wiki/src: glossary.ts (generic matcher), intents.ts (chips from ops), art.ts (GameArt), game.ts (noir adapter:
+  glyphs from client symbols.ts, busts from client cast.ts), model.ts (player book, people, entities),
+  player.ts (checks: player rules + figures, process words, terms linked), site/html.ts (rich linker w/ entities,
+  glyph sprite, picture(key)), site/faces.ts, site/pages.ts (rewrite: differ, galleries, people, glossary page).
+- client keywords.ts: tooltips quote player text, link glossary anchors; rules/ paths.
+- manual: Order of play section dropped (duplicate; site keeps order.html) -> under 12k.
+Next: CSS/JS style B (assets.ts), client wiki-art script (fills data-art src), screenshots.

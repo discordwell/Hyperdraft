@@ -92,3 +92,4 @@ export * from "./act3/street.ts";
 export * from "./act3/leads.ts";
 export * from "./act3/flags.ts";
 export { leadHooks } from "./hooks.ts";
+export { wiki } from "./wiki/index.ts";

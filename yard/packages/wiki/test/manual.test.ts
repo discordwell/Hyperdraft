@@ -8,16 +8,15 @@ import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
 
 const source = loadSource();
-const model = buildModel(source.game, loadRules(), source.examples, loadNoExample());
+const model = buildModel(source, loadRules(), source.examples, loadNoExample());
 const manual = buildManual(model);
 const md = manualMarkdown(manual);
 
 describe("the manual", () => {
-  it("quotes every rule in a topic section, and the timing rules again under Order of play", () => {
+  it("quotes every rule once, in a topic section", () => {
     expect(rulesLeftOut(manual, model)).toEqual([]);
-    const order = manual.sections.find((s) => s.id === "order-of-play")!;
-    const listed = order.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : []));
-    expect(listed).toEqual(model.book.rules.filter((r) => r.order).map((r) => r.n));
+    const quoted = manual.sections.flatMap((s) => s.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : [])));
+    expect(new Set(quoted).size).toBe(quoted.length);
   });
 
   // Encounter v2 (2026-12-04): the opening line, the waves, the cleared room, passing by fighting and the bystanders
@@ -26,7 +25,7 @@ describe("the manual", () => {
     const waves = manual.sections.find((s) => s.id === "waves")!;
     expect(waves.title).toBe("Waves, passing by fighting and bystanders");
     expect(waves.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : []))).toEqual([175, 176, 177, 178, 179, 180, 181, 182, 184]);
-    expect(md).toContain("- **Bystanders:** Rule 184, under Waves, passing by fighting and bystanders.");
+    expect(md).toContain("- **Bystander:** Someone in the picture who is not in the fight");
     expect(md).not.toContain("(Retired");
     for (const n of [36, 50, 84, 153, 159]) expect(md, `rule ${n}`).not.toContain(`- **${n}.** `);
   });
@@ -42,7 +41,7 @@ describe("the manual", () => {
 
   // Regression: an ordered Markdown list renumbers its items, so rule 151 after rule 11 rendered as 12.
   it("writes each rule with its own number, not as an ordered list", () => {
-    expect(md).toContain("- **151.** A symbol that an effect makes wild");
+    expect(md).toContain("- **151.** A symbol an effect makes wild");
     expect(md).not.toMatch(/^151\. /m);
   });
 

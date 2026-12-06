@@ -269,7 +269,8 @@ export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
       const raw = m[1]!.replace(/&amp;/g, "&");
       if (/^(https?:|mailto:|data:)/.test(raw)) continue;
       n++;
-      const [target, frag] = raw.split("#") as [string, string | undefined];
+      const [withQuery, frag] = raw.split("#") as [string, string | undefined];
+      const target = withQuery.split("?")[0]!;
       let resolved = path;
       if (target !== "") {
         const parts = path.split("/").slice(0, -1);

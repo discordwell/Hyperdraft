@@ -11,7 +11,7 @@ import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditi
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
-import { slugOf } from "./terms.ts";
+import { slugOf } from "./glossary.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
