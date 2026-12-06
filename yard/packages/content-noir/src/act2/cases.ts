@@ -109,7 +109,7 @@ export const rosaHearsThings: CaseDef = {
   people: [{ who: ROSA, at: 0.06 }],
   enemies: [aimed(BOUNCER, "read_his_tell"), aimed(BOOKKEEPER, "the_payroll_figure"), cast(PRECINCT_DICK, "the sergeant"), later(COYLE_ASKING, BOOTLEGGER)],
   // Lint 8 (a wave on its own): Coyle's boys are a Torpedo and a Bootlegger; two Torpedoes spraying show 32.
-  waves: [dunnesTorpedo, wave([slot(TORPEDO), cast(BOOTLEGGER, "Coyle's bagman"), later(COYLE_ASKING, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
+  waves: [dunnesTorpedo, wave([slot(TORPEDO), cast(BOOTLEGGER, "Coyle's bagman"), later(COYLE_ASKING, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
   scene: {
     name: "Rosa Pours",
     pattern: cycle([], [action("a_round_from_rosa", "A Round", [{ op: "addCard", card: SHOT_OF_RYE, upgraded: false, temporary: true }]), action("wipes_the_bar", "Wipes the Bar", [])]),

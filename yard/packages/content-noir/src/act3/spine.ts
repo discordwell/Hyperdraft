@@ -88,22 +88,24 @@ export const theReadingRoom: CaseDef = {
   enemies: [aimed(USHER, "names_for_the_missing", "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [
     wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2),
-    wave([slot(USHER), slot(USHER), slot(MASKED_GUEST), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal),
+    // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): two Ushers close the library, without section
+    // 3.2's Masked Guest, and the two reading steps ask 4 each (were 5): the midpoint killed 8 of 15 expert runs that met it.
+    wave([slot(USHER), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal),
   ],
   scene: { name: "The Library", pattern: null },
   beats: [
     together(step("a_reason_to_trust", "A reason to trust", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: DOT } })),
     {
       steps: [
-        step("tuesdays_marks", "Tuesday's marks", [symbols(5, "book")], { at: 0.28, pose: "book", subject: { thing: "the reading table", at: 0.36 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
-        step("names_for_the_missing", "Names for the missing", [symbols(5, "lens", "book")], { at: 0.34, pose: "look" }),
+        step("tuesdays_marks", "Tuesday's marks", [symbols(4, "book")], { at: 0.28, pose: "book", subject: { thing: "the reading table", at: 0.36 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
+        step("names_for_the_missing", "Names for the missing", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
       ],
       people: [{ who: DOT, at: { x: 0.22, lift: 0.02 } }],
       line: { who: { by: "person", person: DOT }, says: "Page eleven's me, mister. Nobody looks for girls like me." },
     },
   ],
   optional: { key: stepKey("page_nine"), name: "Page nine", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED)] },
-  rival: { name: "The reading lamps", meter: 3, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 2)] },
+  rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
   onClose: [setFlag(RENT_ROLL_READ)], followUps: [],
   told: "Dot kept page eleven. A gentleman walked her up the Hill.",
 };
@@ -126,7 +128,8 @@ const longNight = {
   result: [summon(HALES_SHADOW, 1), rewrite(SMASH_THE_BLACK_LAMP, rewritten("Smash the black lamp", [defeat(HALES_SHADOW), symbols(7, "boot")]))],
 };
 
-const leansCloser = action("leans_closer", "Leans Closer", [damage(6, { target: player })], "reach");
+// 7, not section 2.4's 6: the Spur's opening under the boss band's floor of 20 once the Crawlers were eased (lint 8).
+const leansCloser = action("leans_closer", "Leans Closer", [damage(7, { target: player })], "reach");
 const aTenantStepsOut = action("a_tenant_steps_out", "A Tenant Steps Out", [summon(GUEST_FROM_BELOW, 1, 1)]);
 const theLampBurnsBlack = action("the_lamp_burns_black", "The Lamp Burns Black", [apply("grit", 1, allEnemies)]);
 /**

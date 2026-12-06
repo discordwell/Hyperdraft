@@ -35,9 +35,9 @@ export const policyWriter: CaseDef = {
   place: lanternRowMirrored,
   opening: { who: { by: "enemy", enemy: BOOKKEEPER, cast: POLICY_WRITER_NAME }, says: "Play a number, mister. Nickel gets you sixty." },
   people: [],
-  // Lint 8: his muscle is a Torpedo, not section 8's Bootlegger, whose 8 beside the writer's 5 sat under Act 2's floor.
-  enemies: [{ enemy: BOOKKEEPER, cast: { cast: "fixed", name: POLICY_WRITER_NAME }, ownStep: stepKey("spot_the_slips") }, cast(TORPEDO, "his muscle"), later(COYLE_ASKING, PRECINCT_DICK)],
-  waves: [dunnesTorpedo, wave([cast(FLATFOOT, "the beat cop"), slot(PRECINCT_DICK), later(COYLE_ASKING, BOOTLEGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
+  // Lint 8: a lookout (a Precinct Dick) beside the writer and his muscle; the two alone sat under Act 2's floor of 9.
+  enemies: [{ enemy: BOOKKEEPER, cast: { cast: "fixed", name: POLICY_WRITER_NAME }, ownStep: stepKey("spot_the_slips") }, cast(BOOTLEGGER, "his muscle"), cast(PRECINCT_DICK, "the lookout"), later(COYLE_ASKING, PRECINCT_DICK)],
+  waves: [dunnesTorpedo, wave([cast(FLATFOOT, "the beat cop"), slot(PRECINCT_DICK), cast(BOOTLEGGER, "Coyle's collector"), later(COYLE_ASKING, BOOTLEGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(
     step("spot_the_slips", "Spot the slips", [symbols(4, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(BOOKKEEPER, POLICY_WRITER_NAME)] }),
@@ -127,7 +127,7 @@ export const raidWagon: CaseDef = {
   people: [{ who: ROSA, at: 0.07 }],
   // Lint 8: the dry squad is two Precinct Dicks; a Flatfoot's opening Hesitate left section 8's pair under the floor.
   enemies: [slot(PRECINCT_DICK), cast(PRECINCT_DICK, "the dry squad dick"), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([cast(FLATFOOT, "the wagon cop"), slot(TORPEDO), later(COYLE_ASKING, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
+  waves: [dunnesTorpedo, wave([cast(PRECINCT_DICK, "the wagon cop"), slot(TORPEDO), later(COYLE_ASKING, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Wagon", pattern: null },
   beats: [
     together(step("rosas_story", "Rosa's story", [symbols(4, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: ROSA } })),

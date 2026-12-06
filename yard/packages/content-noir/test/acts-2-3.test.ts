@@ -58,13 +58,13 @@ describe("rules 44 and 142: a Rewrite that only asks more", () => {
 });
 
 describe("the flood reads its water (meterFilled, run-whole.md section 9: Build it)", () => {
-  it("Dunne opens the sluice on turn 1, so the water does 4 + 3 when the room acts", () => {
+  it("Dunne opens the sluice on turn 1, so the water does 3 + 2 when the room acts", () => {
     const s0 = start(noir, { case: "sluice_gate_nine", deck: DUCKS });
     const before = s0.run.hp;
     const s = end(noir, s0);
     expect(enc(s).progress.meter?.filled).toBe(1);
     // Dunne's Open the Sluice hits nothing; the Sandhog's Pick 9 and the flood's 7.
-    expect(before - s.run.hp).toBe(9 + 7);
+    expect(before - s.run.hp).toBe(9 + 5);
   });
 });
 

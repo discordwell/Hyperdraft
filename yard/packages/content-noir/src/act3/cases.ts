@@ -127,7 +127,7 @@ export const ashworthsMirrors: CaseDef = {
     together(step("the_front_gate", "The front gate", [symbols(4, "key")], { at: 0.34, pose: "key", subject: { thing: "the gate's lock", at: 0.42 } })),
     {
       steps: [
-        step("what_the_glass_shows", "What the glass shows", [symbols(5, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
+        step("what_the_glass_shows", "What the glass shows", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
         step("defeat_alderman_ashworth", "Defeat Alderman Ashworth", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
       ],
       place: studyLit,

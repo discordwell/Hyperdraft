@@ -112,17 +112,19 @@ export const CLOSE_IT = stepKey("close_it");
 const openTheSluice = action("open_the_sluice", "Open the Sluice", [advance(1), apply("grit", 1, self)]);
 
 /**
- * Act2-staged.md section 7. He grows by 1 Grit every third action, before and after the swap (lint 17), and he is the
+ * Act2-staged.md section 7, first pass (acts-build, 2026-12-06): Sinker 8 twice (section 7 said 10). He grows by 1 Grit every third action, before and after the swap (lint 17), and he is the
  * only enemy who raises the water (lint 18). When Close it fills, rule 139 swaps Open the Sluice for Sinker.
  */
 export const act2Boss: readonly EnemyDef[] = [
   {
-    id: DUNNE, name: "Harlan Dunne", acts: [2], role: "boss", hp: 230,
+    // First pass (acts-build, 2026-12-06): 210 (section 7 said 230); his case killed 16 of 54 expert runs at 230.
+    id: DUNNE, name: "Harlan Dunne", acts: [2], role: "boss", hp: 210,
     pattern: cycle([openTheSluice], [
       action("valve_key", "Valve Key", [attack(16)], "club"),
-      action("men_in_the_water", "Men in the Water", [summon(SANDHOG, 1, 2)]),
+      // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): up to 1 (section 7 said 2).
+      action("men_in_the_water", "Men in the Water", [summon(SANDHOG, 1, 1)]),
       openTheSluice,
-    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheSluice, to: action("sinker", "Sinker", [attack(10, 2), apply("grit", 1, self)], "club") }]),
+    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheSluice, to: action("sinker", "Sinker", [attack(8, 2), apply("grit", 1, self)], "club") }]),
     triggers: [],
   },
 ];
@@ -136,8 +138,9 @@ const vault: Place = { plate: "bg/case/sluice_gate_nine", mirror: false, ways: [
  * of water, and the water rises only when Dunne turns his wheel (the rival, which only he advances). Its level is read
  * with the meter's boxes filled (run-whole.md section 9, Act 2 item 3: "Build it"). Close it drains it to 3.
  */
-const flood = action("the_flood", "The Flood", [damage({ base: 4, per: 3, of: { count: "meterFilled" } }, { target: player })], "water");
-const draining = action("draining", "Draining", [damage(3, { target: player })], "water");
+// First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 + 2 a level (3, 5, 7, 9; section 6 said 4 + 3), Draining 2: the boss killed 28 of 55 expert runs.
+const flood = action("the_flood", "The Flood", [damage({ base: 3, per: 2, of: { count: "meterFilled" } }, { target: player })], "water");
+const draining = action("draining", "Draining", [damage(2, { target: player })], "water");
 
 /**
  * Act2-staged.md section 6: one form, whose faces change by three flags the act's leads set (survey_read,
@@ -163,7 +166,8 @@ export const sluiceGateNine: CaseDef = {
         at: 0.32, pose: "book", faces: "left", subject: { thing: "the paymaster's desk", at: 0.27 }, startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }],
       }),
     ),
-    together(step(CLOSE_IT, "Close it", [symbols(5, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
+    // First pass (acts-build, 2026-12-06): 4 (section 6 said 5).
+    together(step(CLOSE_IT, "Close it", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
     {
       steps: [
         step("who_paid", "Who paid", [symbols(3, "lips", "book")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG)] }),

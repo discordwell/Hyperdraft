@@ -31,7 +31,8 @@ const COOKED: StepGrowth = { grow: 1, orDefeat: true };
 
 const bottle = action("bottle_and_drunk", "Bottle", [attack(8), { op: "addDrunk", n: 1 }], "bottle");
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
-const spray = action("spray", "Spray", [attack(3, 4), apply("grit", 1, self)], "gun");
+// First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 x 3, not section 7's 3 x 4: Torpedoes are in most Act 2 cases, and the act cost the expert twice Act 1.
+const spray = action("spray", "Spray", [attack(3, 3), apply("grit", 1, self)], "gun");
 const reload = action("reload", "Reload", []);
 // First pass (lint 8): 9, not section 7's 10, so a Sandhog beside a Bootlegger stays under Act 2's top of 18.
 const pick = action("pick", "Pick", [attack(9)], "club");
@@ -47,28 +48,31 @@ const bounce = action("bounce", "Bounce", [attack(11)], "fist");
 const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
 const ledgerSwat = action("ledger_swat", "Ledger Swat", [attack(5)], "club");
 
+// First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
+// 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
+// expert 90 HP over its fights against Act 1's 47, and Act 3 only 66: each act should cost more than the last.
 export const act2Enemies: readonly EnemyDef[] = [
   // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
-  { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 30, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
+  { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 26, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
-  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 26, pattern: cycle([], [spray, reload]), triggers: [] },
+  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
-  { id: SANDHOG, name: "Sandhog", acts: [2], role: "honest man", hp: 34, pattern: cycle([], [pick, shoreUp]), triggers: [] },
+  { id: SANDHOG, name: "Sandhog", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, shoreUp]), triggers: [] },
   // Grows: the room's Grit, every third turn.
-  { id: PICKET_CAPTAIN, name: "Picket Captain", acts: [2], role: "caller", hp: 28, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
+  { id: PICKET_CAPTAIN, name: "Picket Captain", acts: [2], role: "caller", hp: 24, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
   // Grows: 1 Grit with every envelope he collects.
-  { id: FLATFOOT, name: "Flatfoot on the Take", acts: [2], role: "minion", hp: 24, pattern: cycle([action("look_the_other_way", "Look the Other Way", [])], [nightstick, collect]), triggers: [] },
+  { id: FLATFOOT, name: "Flatfoot on the Take", acts: [2], role: "minion", hp: 20, pattern: cycle([action("look_the_other_way", "Look the Other Way", [])], [nightstick, collect]), triggers: [] },
   // Grows: your next hand, one dead card for each Book Him.
-  { id: PRECINCT_DICK, name: "Precinct Dick", acts: [2], role: "nuisance", hp: 28, pattern: cycle([], [rabbitPunch, bookHim]), triggers: [] },
+  { id: PRECINCT_DICK, name: "Precinct Dick", acts: [2], role: "nuisance", hp: 24, pattern: cycle([], [rabbitPunch, bookHim]), triggers: [] },
   // Grows: 1 Grit every other turn behind a wall of Block. Bar the Door acts once, on turn 1 (lint 4), shown a turn ahead.
   {
-    id: BOUNCER, name: "Bouncer", acts: [2], role: "blocker", hp: 40,
+    id: BOUNCER, name: "Bouncer", acts: [2], role: "blocker", hp: 34,
     pattern: cycle([action("bar_the_door", "Bar the Door", [{ op: "rewriteStep", step: { step: "own" }, to: ONE_MORE }])], [bounce, foldArms]),
     triggers: [],
   },
   // Keeps one Bootlegger in the room. Killing him fills the step he cooked.
   {
-    id: BOOKKEEPER, name: "Bookkeeper", acts: [2], role: "rival of a step", hp: 20,
+    id: BOOKKEEPER, name: "Bookkeeper", acts: [2], role: "rival of a step", hp: 18,
     pattern: cycle([action("cook_the_books", "Cook the Books", [{ op: "rewriteStep", step: { step: "own" }, to: COOKED }])], [ledgerSwat, action("send_for_the_boys", "Send for the Boys", [summon(BOOTLEGGER, 1, 1)])]),
     triggers: [],
   },
