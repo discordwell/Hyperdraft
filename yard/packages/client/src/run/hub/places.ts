@@ -46,28 +46,41 @@ export function busyDistricts(pins: readonly Pin[]): ReadonlySet<CityDistrict> {
   return new Set(pins.map((p) => p.district));
 }
 
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
 /**
- * Spreads points closer than `min` px round their common middle (§3.3: "pins closer than 44 px fan out round their
- * spot"), keeping their order; points already apart stay where they are.
+ * Moves pins whose boxes (the ring and the tag under it, `w` by `h`, the ring's middle `top` below the box's top) meet
+ * another pin's or a fixed box (a building's sign, a district's name) apart, the pins only, along the axis that parts
+ * them least, until none meet or `rounds` have passed (§3.3: every pin's facts stay readable). Coincident pins part
+ * across, in board order.
  */
-export function fanOut(points: readonly { readonly x: number; readonly y: number }[], min: number): { x: number; y: number }[] {
-  const root = points.map((_, i) => i);
-  const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i]!)));
-  for (let i = 0; i < points.length; i++)
-    for (let j = 0; j < i; j++) if (Math.hypot(points[i]!.x - points[j]!.x, points[i]!.y - points[j]!.y) < min) root[find(i)] = find(j);
-  const groups = new Map<number, number[]>();
-  points.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
+export function separate(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], w: number, h: number, top: number, rounds = 60): { x: number; y: number }[] {
   const out = points.map((p) => ({ x: p.x, y: p.y }));
-  for (const g of groups.values()) {
-    if (g.length < 2) continue;
-    const cx = g.reduce((a, i) => a + points[i]!.x, 0) / g.length;
-    const cy = g.reduce((a, i) => a + points[i]!.y, 0) / g.length;
-    // A ring whose neighbours stand `min` apart.
-    const r = g.length === 2 ? min / 2 : min / (2 * Math.sin(Math.PI / g.length));
-    g.forEach((i, k) => {
-      const t = Math.PI + (2 * Math.PI * k) / g.length;
-      out[i] = { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
-    });
+  const boxOf = (p: { x: number; y: number }): Box => ({ x: p.x - w / 2, y: p.y - top, w, h });
+  const overlap = (a: Box, b: Box) => ({ dx: Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), dy: Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) });
+  const push = (p: { x: number; y: number }, a: Box, b: Box, share: number, tie: number) => {
+    const o = overlap(a, b);
+    if (o.dx <= 0 || o.dy <= 0) return false;
+    const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+    const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    if (o.dx <= o.dy) p.x += (ca.x === cb.x ? tie : Math.sign(ca.x - cb.x)) * (o.dx + 2) * share;
+    else p.y += (ca.y === cb.y ? tie : Math.sign(ca.y - cb.y)) * (o.dy + 2) * share;
+    return true;
+  };
+  for (let r = 0; r < rounds; r++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = boxOf(out[i]!);
+        const b = boxOf(out[j]!);
+        if (push(out[i]!, a, b, 0.5, -1)) {
+          push(out[j]!, b, a, 0.5, 1);
+          moved = true;
+        }
+      }
+      for (const f of fixed) if (push(out[i]!, boxOf(out[i]!), f, 1, 1)) moved = true;
+    }
+    if (!moved) break;
   }
   return out;
 }

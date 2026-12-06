@@ -67,7 +67,10 @@ export type Hub =
   | { readonly at: "file" };
 
 /** The run's opening (§1.2): the cold open frozen, Augie's line on black, then the four panels (`panel` 0 to 3). */
-export type Prologue = { readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number };
+export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number }) & {
+  /** Settings' PROLOGUE: the panels again over the run, which goes on where it was after them. */
+  readonly replay?: true;
+};
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
 export type BeatPanel = { readonly panel: string };
@@ -106,6 +109,7 @@ export type Snapshot = {
   /** How many of a won run's ending pictures (OverView.ending) have been shown; the account shows once all have. */
   readonly endingShown: number;
   readonly resting: boolean;
+  readonly closing: boolean;
   readonly staging: Staging;
   /** END TURN's guard after its first press, for this staging and this observation only. */
   readonly endArmed: EndGuard | null;
@@ -203,6 +207,8 @@ export class Store {
   private beatPanel: BeatPanel | null = null;
   private endingShown = 0;
   private resting = false;
+  /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
+  private closing = false;
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
@@ -296,6 +302,7 @@ export class Store {
       beatPanel: this.beatPanel,
       endingShown: this.endingShown,
       resting: this.resting,
+      closing: this.closing,
       staging: this.staging,
       endArmed: this.endArmedNow(),
       selected: this.selected,
@@ -460,16 +467,39 @@ export class Store {
     const p = this.prologue;
     const s = this.session;
     if (p === null || s === null) return;
-    const panels = s.profile.introSeen ? 0 : PROLOGUE_PANELS;
+    const panels = s.profile.introSeen && p.replay !== true ? 0 : PROLOGUE_PANELS;
+    const more = p.replay === true ? { replay: true as const } : {};
     let next: Prologue | null;
     if (toCard) next = null;
     else if (p.phase === "freeze") next = panels > 0 ? { phase: "black" } : null;
-    else if (p.phase === "black") next = { phase: "panel", panel: 0 };
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1 } : null;
-    if (next === null && p.phase !== "freeze") s.markIntroSeen();
-    if (next === null && toCard && p.phase === "freeze" && panels > 0) s.markIntroSeen();
+    else if (p.phase === "black") next = { phase: "panel", panel: 0, ...more };
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : null;
+    if (next === null && (p.phase !== "freeze" || (toCard && panels > 0))) s.markIntroSeen();
     this.prologue = next;
-    if (next === null) this.playCaseCard();
+    if (next === null && p.replay !== true) this.playCaseCard();
+    this.emit();
+  }
+
+  /** Shows the current case's card as a followed lead's would (the graphics loop photographs it). */
+  showCaseCard(): void {
+    const s = this.session;
+    if (s === null || s.obs().screen.view !== "encounter") return;
+    const enc = s.obs().screen as EncounterView;
+    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: s.obs().run.day === 1 };
+    this.emit();
+  }
+
+  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. */
+  replayPrologue(): void {
+    if (this.session === null) return;
+    this.drawer = null;
+    this.prologue = { phase: "black", replay: true };
+    this.emit();
+  }
+
+  /** Settings' SHOW TIPS AGAIN (§8): every pencil note shows once more. */
+  clearTaught(): void {
+    this.session?.clearTaught();
     this.emit();
   }
 
@@ -607,6 +637,7 @@ export class Store {
     if (c.t === "beat") {
       if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
+      if (c.beat === "close") this.closing = c.edge === "start";
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.actCard = null;
       this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
@@ -662,6 +693,7 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.resting = false;
+    this.closing = false;
     this.presentedScreen = screenOf(obs.screen);
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));

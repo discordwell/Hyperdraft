@@ -207,7 +207,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           {caption}
         </div>
       )}
-      {reading !== null && <Page passage={reading} at={snap.page} of={passages.length} act={act} rect={pageRect} onNext={() => store.readPassage()} />}
+      {reading !== null && !props.file && <Page passage={reading} at={snap.page} of={passages.length} act={act} rect={pageRect} onNext={() => store.readPassage()} />}
       {calendar && (
         <div data-region="calendar-big" className="on-paper" role="dialog" aria-label="The calendar" style={{ position: "absolute", left: "50%", top: 70, transform: "translateX(-50%)", width: Math.min(980, props.frame.size.w - 48), background: "var(--paper)", color: "var(--on-paper)", padding: 12, border: "var(--stroke) solid var(--ink)", zIndex: 4 }} onClick={() => setCalendar(false)}>
           <Calendar board={board} content={store.game.content} narrow={props.frame.fx < 0.5} turned={false} />

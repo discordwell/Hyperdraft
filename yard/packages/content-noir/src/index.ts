@@ -97,3 +97,5 @@ export { DISTRICT_IDS, centroid, dayOffBuilding, inside, noirCity, whereOf } fro
 export type { ActCity, Building, BuildingId, City, District, DistrictId as CityDistrict, OfficeThing as CityThing, Poly, Pt } from "./city/index.ts";
 // The story between cases (office-and-city.md §11): outside `content`, so no hash moves.
 export * from "./story/index.ts";
+export type { StateFacts, Telling } from "./telling.ts";
+export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";

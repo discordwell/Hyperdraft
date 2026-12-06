@@ -16,6 +16,7 @@ import { encounterKey } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
 import { Prologue } from "../../run/hub/Prologue.tsx";
 import { Margin } from "../../run/hub/Margin.tsx";
+import { Close } from "../../run/hub/Close.tsx";
 import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
 import { CaseCard } from "../../run/CaseCard.tsx";
@@ -82,7 +83,8 @@ export function App() {
     document.body.dataset["screen"] = snap.screen;
     document.body.dataset["busy"] = String(snap.busy);
     document.body.dataset["inert"] = String(snap.inert);
-  }, [snap.screen, snap.busy, snap.inert]);
+    document.body.dataset["hub"] = snap.hub.at;
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at]);
 
   useEffect(() => {
     if (snap.screen === "room9") setSpotAct("none");
@@ -165,6 +167,11 @@ export function App() {
     >
       <Screen frame={f} />
       {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
+      {snap.closing && (
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+          <Close frame={f} />
+        </div>
+      )}
       {snap.intro !== null && <CaseCard intro={snap.intro} />}
       {snap.prologue !== null && <Prologue p={snap.prologue} />}
       {snap.actCard !== null && <ActCard card={snap.actCard} />}

@@ -8,7 +8,7 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { fanOut } from "../../src/run/hub/places.ts";
+import { separate } from "../../src/run/hub/places.ts";
 
 describe("the close scene", () => {
   it("tells the closed case's how after its reward, the day's leads with it or at the office", async () => {
@@ -38,10 +38,14 @@ describe("the close scene", () => {
 });
 
 describe("the pins", () => {
-  it("fan out pins closer than the gap round their middle and leave the rest", () => {
-    const out = fanOut([{ x: 100, y: 100 }, { x: 105, y: 100 }, { x: 400, y: 100 }], 44);
-    expect(Math.hypot(out[0]!.x - out[1]!.x, out[0]!.y - out[1]!.y)).toBeCloseTo(44, 5);
-    expect(out[2]).toEqual({ x: 400, y: 100 });
+  it("part pins whose tags would meet, and pins from a building's sign, and leave the rest", () => {
+    const sign = { x: 380, y: 300, w: 140, h: 36 };
+    const out = separate([{ x: 100, y: 100 }, { x: 105, y: 100 }, { x: 800, y: 100 }, { x: 450, y: 310 }], [sign], 136, 76, 26);
+    const meet = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) < 136 && Math.abs(a.y - b.y) < 76;
+    expect(meet(out[0]!, out[1]!)).toBe(false);
+    expect(out[2]).toEqual({ x: 800, y: 100 });
+    const b = { x: out[3]!.x - 68, y: out[3]!.y - 26, w: 136, h: 76 };
+    expect(b.x < sign.x + sign.w && sign.x < b.x + b.w && b.y < sign.y + sign.h && sign.y < b.y + b.h).toBe(false);
   });
 });
 

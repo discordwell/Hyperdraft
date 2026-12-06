@@ -46,8 +46,8 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  *   the Scene's, or a waiting enemy due next turn), `wave-in` (a wave came in at the end of the last enemy turn),
  *   `choice:<kind>` (a scry to place, or cards to put on top or Exhaust), `drunk:<n>`, `hand:<n>`, `enemies:<n>`,
  *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP);
- * - between fights: `screen:board` and `leads:<n>`, `screen:rest` (the board as a rest has just healed: the client
- *   plays its rest beat over it), `screen:study`, `screen:fence`, `screen:reward` with `choice:card`,
+ * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `screen:rest` (the board as a
+ *   rest has just healed: the client plays its rest beat over it), `screen:study`, `screen:shop` (the Fence), `screen:reward` with `choice:card`,
  *   `screen:relic` with `choice:eliteRelic` or `choice:bossRelic`, `screen:won`, `screen:lost`;
  * - always `day:<n>` and `act:<n>`; `act-card:<n>` on the first state of a later act, the step into it having shown that
  *   act's card (run-whole.md R8).
@@ -68,7 +68,8 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       break;
     }
     case "board":
-      tags.push(moment.rested ? "screen:rest" : "screen:board", `leads:${s.leads.length}`);
+      // Between cases the board is the office (office-and-city.md §2); its map and districts are drawn from it (loops/frames.ts).
+      tags.push(moment.rested ? "screen:rest" : "screen:office", `leads:${s.leads.length}`);
       break;
     case "reward":
       tags.push(s.choice.choice === "card" ? "screen:reward" : "screen:relic", `choice:${s.choice.choice}`);
@@ -77,8 +78,10 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       tags.push(s.result === "won" ? "screen:won" : "screen:lost");
       break;
     case "study":
+      tags.push("screen:study");
+      break;
     case "fence":
-      tags.push(`screen:${s.view}`);
+      tags.push("screen:shop");
       break;
   }
   tags.push(`day:${obs.run.day}`, `act:${obs.run.act}`);

@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { noir } from "../packages/content-noir/src/index.ts";
+import { DISTRICT_IDS, noir, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { NOIR, SKILLS, TRACE_SKILLS, everyFrames, frameId, runJobs, seedsOf } from "../packages/sim/src/index.ts";
 import { workersOf } from "./steps.ts";
@@ -116,8 +116,12 @@ for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic"
 for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
 for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
 for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
-for (const x of ["board", "study", "fence", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
-for (let n = 2; n <= 5; n++) targets.push({ name: `screen:board leads:${n}`, need: true, test: (t) => has(t, "screen:board", `leads:${n}`) });
+for (const x of ["office", "study", "shop", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
+for (let n = 2; n <= 5; n++) targets.push({ name: `screen:office leads:${n}`, need: true, test: (t) => has(t, "screen:office", `leads:${n}`) });
+// Each act's office (office-and-city.md §2: the window and the props change by act); its map and districts are drawn
+// from it below.
+for (const a of content.acts) targets.push({ name: `screen:office act:${a.act}`, need: false, test: (t) => has(t, "screen:office", `act:${a.act}`) });
+for (const a of content.acts) targets.push({ name: `screen:shop act:${a.act}`, need: false, test: (t) => has(t, "screen:shop", `act:${a.act}`) });
 // Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
 for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
 // Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.
@@ -138,7 +142,7 @@ for (const c of later) {
   if (c.waves.length > 0) targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
 }
 // Every screen between fights on an early, a middle and a late day.
-for (const x of ["board", "study", "fence", "reward", "rest", "relic", "lost"])
+for (const x of ["office", "study", "shop", "reward", "rest", "relic", "lost"])
   for (const when of ["early", "middle", "late"] as const) targets.push({ name: `screen:${x} ${when}`, need: false, test: (t) => has(t, `screen:${x}`) && third(dayOf(t)) === when });
 // The boss's relic comes on the act's last day only.
 for (const when of ["early", "middle", "late"] as const) targets.push({ name: `choice:eliteRelic ${when}`, need: false, test: (t) => has(t, "choice:eliteRelic") && third(dayOf(t)) === when });
@@ -224,6 +228,38 @@ const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => (
 const order = new Map(chosen.map((t, i) => [frameId(t.where), i]));
 taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 
+/**
+ * The places between cases drawn from an office frame (office-and-city.md §1.1): the same save, the place in its tags,
+ * which the graphics loop opens (`__yard.place`). Of each act, the office with the most leads gives the map
+ * (`screen:map`), each district it has a pin in and one it has none in (`screen:district`, `district:<id>`), the
+ * close scene (`screen:close`) and the case file (`screen:file`); each act's first case's first turn gives the card
+ * before it (`screen:card`); the first run's cold open gives the opening's beats (`screen:prologue`,
+ * `prologue:<phase>`). Ids are the source frame's with `#` and the place.
+ */
+function placeFrames(from: readonly Frame[]): Frame[] {
+  const out: Frame[] = [];
+  const derive = (f: Frame, place: string, tags: readonly string[]): Frame => ({ id: `${f.id}#${place}`, tags: [...f.tags.filter((t) => !t.startsWith("screen:") && !t.startsWith("leads:")), ...tags], save: f.save });
+  for (const a of content.acts) {
+    const offices = from.filter((f) => f.tags.includes("screen:office") && f.tags.includes(`act:${a.act}`));
+    const best = offices.reduce<Frame | null>((b, f) => (b === null || f.save.run.leads.length > b.save.run.leads.length ? f : b), null);
+    if (best !== null) {
+      out.push(derive(best, "map", ["screen:map"]), derive(best, "close", ["screen:close"]), derive(best, "file", ["screen:file", `leads:${best.save.run.leads.length}`]));
+      const cases = best.save.run.leads.flatMap((l) => {
+        const t = content.leads[l.lead]?.target;
+        return t === undefined ? [] : t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
+      });
+      const busy = [...new Set(cases.map((c) => noirCity.where[c]?.district).filter((d) => d !== undefined))];
+      for (const d of busy) out.push(derive(best, `district-${d}`, ["screen:district", `district:${d}`]));
+      const quiet = DISTRICT_IDS.find((d) => !busy.includes(d));
+      if (quiet !== undefined) out.push(derive(best, `district-${quiet}`, ["screen:district", `district:${quiet}`]));
+    }
+    const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
+    if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
+    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel3"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
+  }
+  return out;
+}
+
 // The report: each target, the frame that covers it.
 const report: string[] = [];
 let missingNeeded = 0;
@@ -245,7 +281,9 @@ if (missingNeeded > 0) {
   console.log("game:frames: FAILED: a tag value the vocabulary names, or a beat of an Act 1 case, has no frame");
   process.exit(1);
 }
-writeFrames(cached, taken);
+const places = placeFrames(taken);
+console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue)`);
+writeFrames(cached, [...taken, ...places]);
 copyFileSync(cached, OUT);
 // The cache keeps the last few games' frames (a branch switched back costs nothing), oldest dropped first.
 const kept = readdirSync(CACHE).filter((n) => /^frames-[0-9a-f]+\.jsonl$/.test(n)).sort((a, b) => statSync(join(CACHE, b)).mtimeMs - statSync(join(CACHE, a)).mtimeMs);

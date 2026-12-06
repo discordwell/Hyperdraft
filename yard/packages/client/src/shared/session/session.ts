@@ -24,8 +24,7 @@ import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
-import { noirStory } from "@yard/content-noir";
-import { toldFromState, toldOf } from "../../run/telling.ts";
+import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
 
 /** "run" writes the save; "guided" is the guided wine cellar (§11.1); "fixture" is a test or example load. */
 export type SessionMode = "run" | "guided" | "fixture";
@@ -202,7 +201,8 @@ export class Session {
   }
 
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
-  act(key: string, beats: readonly BeatKind[] = []): Committed | Refused {
+  act(key: string, given: readonly BeatKind[] = []): Committed | Refused {
+    let beats = given;
     const legal = this.observation.legal.find((l) => l.key === key);
     if (legal === undefined) return { ok: false, reason: NO_LONGER_POSSIBLE };
     let from = this.state;
@@ -253,6 +253,9 @@ export class Session {
     if (told !== null) this.toldNow = told;
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
+    // A step that closes a case and goes straight into another (the boss's day, the next act's cold open) tells the
+    // close scene as a beat before its events: no office comes between (office-and-city.md §1.1).
+    if (told?.told.scene != null && after.screen.view === "encounter") beats = [...beats, "close"];
     return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
   }
 
@@ -289,6 +292,12 @@ export class Session {
   markTaught(id: string): void {
     if (this.profile.taught.includes(id)) return;
     this.profile = { ...this.profile, taught: [...this.profile.taught, id] };
+    this.save();
+  }
+
+  /** Settings' SHOW TIPS AGAIN: the teaching lines show once more. */
+  clearTaught(): void {
+    this.profile = { ...this.profile, taught: [] };
     this.save();
   }
 

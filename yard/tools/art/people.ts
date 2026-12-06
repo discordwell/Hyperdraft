@@ -56,7 +56,7 @@ export type Bystander = {
 };
 
 /** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
-export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3 };
+export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 1 | 2 | 3 };
 
 /** The sentence every bystander's prompt carries, so nothing in the figure reads as a fighter. */
 export const BYSTANDER =

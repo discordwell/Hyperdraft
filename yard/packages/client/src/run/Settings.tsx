@@ -135,6 +135,18 @@ export function Settings() {
         <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">
           <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>
+        {snap.obs !== null && (
+          <Group title="THE STORY" note="The run's opening panels again, and the pencil notes that teach each new thing once.">
+            <div className="row" style={{ gap: 6 }}>
+              <button type="button" data-control="prologue" onClick={() => store.replayPrologue()}>
+                PROLOGUE
+              </button>
+              <button type="button" data-control="tips-again" onClick={() => store.clearTaught()}>
+                SHOW TIPS AGAIN
+              </button>
+            </div>
+          </Group>
+        )}
         <Group title="ELSEWHERE">
           <a href={skin.wikiHref} target="_blank" rel="noreferrer" className="link" style={{ fontSize: "var(--fs-lg)" }}>
             THE WIKI

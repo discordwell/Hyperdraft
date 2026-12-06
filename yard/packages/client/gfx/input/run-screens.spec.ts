@@ -25,7 +25,7 @@ test("the title keeps a save and the profile; NEW RUN says what it replaces", as
   await expect(page.locator("[data-region=title] nav button").nth(1)).toHaveAttribute("data-control", "guided");
   await expect(page.locator("[data-control=continue]")).toHaveCount(0);
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:board"], { save: true });
+  await loadFrame(page, ["screen:office"], { save: true });
   const before = await hooks(page, (y) => y.observation());
   await page.reload();
   await hooks(page, (y) => y.ready());
@@ -43,15 +43,18 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`the board shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
+  test(`the case file shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await hooks(page, (y) => y.setSpeed("instant"));
-    await loadFrame(page, [frameWhere(["screen:board"], (a) => a.t === "offDuty" && a.what === "rest").id]);
+    await loadFrame(page, [frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "rest").id]);
     const obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "board") throw new Error("not on the board");
+    // The board's lead row is the office's case file (office-and-city.md §6): F opens it.
+    await page.keyboard.press("f");
+    await expect(page.locator("[data-region=case-file]")).toBeVisible();
     for (const lead of obs.screen.leads) {
       const card = page.locator(`[data-lead-id="${lead.lead}"]`);
       await expect(card.locator(".lead-title")).toContainText(lead.title, { ignoreCase: true });
@@ -78,31 +81,30 @@ for (const size of [
     await waitIdle(page);
     const after = await hooks(page, (y) => y.observation());
     await expect(page.locator("[data-region=run-bar] [data-hp]")).toHaveAttribute("data-hp", String(after.run.hp));
+    // The day off's close scene (§11.5's line), then home, where the wall calendar marks the day rested.
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-region=office]")).toBeVisible();
+    await page.locator("[data-thing=calendar]").click();
     await expect(page.locator(`.cal-day[data-day='${obs.run.day}'] [data-what=rest]`)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 }
 
-// Regression (2026-12-03): at 1024 the "+N LEADS" control sat sticky inside the scrolling row and never showed, so a fifth lead was out of reach.
-test("at 1024 a board of five leads scrolls to the leads past its edge", async ({ page }) => {
+// Regression (2026-12-03): at 1024 a fifth lead was out of reach. The case file sizes its cards to the width, so every
+// lead of a full board stands in view.
+test("at 1024 a case file of five leads shows every lead", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  // The wiki's a-full-board example opens on a board of five leads. This test used to play seed 7's greedy run to a board
-  // of five on day 10; the encounter v2 content (core2) changed that run, which then won Act 1 without one, so the test
-  // failed reaching its state, not on the board.
+  // The wiki's a-full-board example opens on a board of five leads.
   await page.evaluate(() => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load({ example: "a-full-board", at: "start" }));
   await hooks(page, (y) => y.settle());
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "board" || obs.screen.leads.length < 5) throw new Error("no board of five leads");
-  const more = page.locator("[data-control=more-leads]");
-  await expect(more).toBeVisible();
-  await expect(more).toBeEnabled();
-  const last = obs.screen.leads.at(-1)!;
-  await more.click();
-  await expect(page.locator(`[data-lead-id="${last.lead}"] button[data-action-key]`)).toBeInViewport();
+  await page.locator("[data-thing=case_file]").click();
+  for (const l of obs.screen.leads) await expect(page.locator(`[data-lead-id="${l.lead}"] button[data-action-key]`).first()).toBeInViewport();
   expect(await leadTextsFit(page)).toEqual([]);
   await shot(page, "run-board-five");
   expect(errors).toEqual([]);
@@ -115,7 +117,7 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await hooks(page, (y) => y.setSpeed("instant"));
   // A board with Study offered, and STUDY pressed: the stamp marks what this visit upgraded (the journal's), so the
   // visit starts in the page.
-  const board = await loadFrame(page, [frameWhere(["screen:board"], (a) => a.t === "offDuty" && a.what === "study").id]);
+  const board = await loadFrame(page, [frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "study").id]);
   const study = observe(noir, board).legal.find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
   await perform(page, study.key, study.action);
   await waitIdle(page);

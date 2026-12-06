@@ -1,11 +1,12 @@
 // What a step told (office-and-city.md §9.2, §11.4): the Did of the last thing the player did, the leads that arrived
-// and why, joined by the story's pure `tell`. The session calls `toldOf` on every step that turns the day or starts an
-// act and keeps the result in the journal; `toldFromState` rebuilds a day's telling from a save with no journal (a
+// and why, joined by the story's pure `tell`. The client's session and the text game call `toldOf` on every step that
+// turns the day or starts an act (the client keeps the result in its journal); `toldFromState` rebuilds a day's telling from a save with no journal (a
 // frame), where the arrivals are the newest leads offered. Pure functions of public data and the step's events.
 
 import type { Action, ActNo, CaseId, Content, EncounterResult, FlagId, GameEvent, LeadId, LogEntry, Observation } from "@yard/core";
-import type { Arrival, ArrivalWhy, Did, Story, Told } from "@yard/content-noir";
-import { dayOffBuilding, noirCity, tell } from "@yard/content-noir";
+import type { Arrival, ArrivalWhy, Did, Story, Told } from "./story/index.ts";
+import { tell } from "./story/index.ts";
+import { dayOffBuilding, noirCity } from "./city/index.ts";
 
 function* eventsOf(entries: readonly LogEntry[]): Generator<GameEvent> {
   for (const x of entries) {

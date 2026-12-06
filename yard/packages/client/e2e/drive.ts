@@ -60,6 +60,19 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    case "follow":
+    case "offDuty":
+    case "walkBeat": {
+      // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
+      // Esc, a passage's), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
+      for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)); i++) {
+        if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) {
+          await page.keyboard.press(action.t === "follow" ? "f" : action.t === "offDuty" ? "m" : "Escape");
+        } else await page.keyboard.press("Escape");
+      }
+      await pressKey(page, key);
+      return;
+    }
     default:
       await pressKey(page, key);
   }

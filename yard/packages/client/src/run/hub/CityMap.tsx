@@ -19,7 +19,7 @@ import { Fact } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
-import { busyDistricts, buildingsOf, containIn, fanOut, onPicture, pinsOf } from "./places.ts";
+import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
 
 const MAP_W = 1600;
 const MAP_H = 1000;
@@ -137,9 +137,18 @@ export function CityMap(props: { readonly frame: Frame }) {
   const busy = busyDistricts(pins);
   const { arrived } = morning(snap.lastEvents);
   const must = board.mustFollow?.lead ?? null;
-  const at = fanOut(
+  // The buildings' signs and the districts' names stay put; the pins and their tags part round them (§3.3).
+  const fixed = [
+    ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(noirCity.buildings[b.id].poly))),
+    onPicture(pic, centroid(noirCity.buildings.office.poly)),
+  ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
+  const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  const at = separate(
     pins.map((p) => onPicture(pic, p.spot)),
-    44,
+    [...fixed, ...names],
+    136,
+    76,
+    26,
   );
   const city = noirCity.acts[act];
   const news = dayLine(snap.lastEvents, content);

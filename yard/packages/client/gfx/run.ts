@@ -145,6 +145,8 @@ async function shoot(p: Worker, f: Frame, size: Size, opts: CheckOpts, shots: bo
     if (vp?.width !== size.width || vp.height !== size.height) await page.setViewportSize(size);
     p.console.length = 0;
     await page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(save), f.save as unknown);
+    // A place between cases drawn from an office frame (loops/frames.ts `placeFrames`): the map, a district, the close scene.
+    await page.evaluate((tags) => (window as unknown as { __yard: { place(t: readonly string[]): Promise<void> } }).__yard.place(tags), f.tags);
     lap("load");
     await page.evaluate("window.__yard.settled()");
     lap("settle");

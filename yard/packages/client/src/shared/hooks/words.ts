@@ -8,12 +8,14 @@
 //   (`[data-words=...]`), counted apart;
 // - `cards`: everything else on a card (`[data-card]`): its name, type word, tabs; and a relic's name
 //   (`[data-relic-face]`), its text being `rules`;
+// - `story`: the story's own text between cases (`[data-words=story]`: a how, a what, a case card's opening), held to
+//   its place's word target with the screen's (office-and-city.md §12.1);
 // - `screen`: the rest.
 // At rest the screen and the cards together are the count the owner's point is measured by. A "block" is a text's
 // nearest ancestor that is not inline: no block outside the exempt kinds may hold five words or more. Runs in the page
 // (`__yard.words()`, and the graphics loop's checks).
 
-export type WordKind = "screen" | "cards" | "rules" | "line" | "tooltip" | "prompt";
+export type WordKind = "screen" | "cards" | "rules" | "line" | "tooltip" | "prompt" | "story";
 
 export type WordCount = {
   /** Visible tokens by kind. */
@@ -31,24 +33,33 @@ export const atRest = (c: WordCount): number => c.words.screen.length + c.words.
 export const MAX_AT_REST = 30;
 
 /**
+ * The places between cases (office-and-city.md §12.1), the story's words counted with the screen's: the office on
+ * day 2 (run bar, caption and up to three passages), the map at rest (its district names, building signs and day
+ * line), a district (name, tag and up to six hooks), the close scene (speaker, how, hands and what), the walk home,
+ * the case file (the board's lead cards, 90 for four leads), the opening's beats (one line each), and the card before
+ * a case (kicker 4, name 6, opening 30, and an act's call 25 and its boss's name 2 where it has them).
+ */
+const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14, card: 72 } as const;
+
+/**
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
  * text, the run bar's included. The board's 90 is for four leads ("at most 90 words at rest with four leads, the hooks
  * included"); each lead past four may bring its name, its hook and FOLLOW, at most 18 more. Study's 8 is "no words
  * but card text and at most eight more". The new run's 40 is this run's own (the story's epigraph is 22). Measured
  * before: board 253 to 376, Study 152 to 229, the Fence about 90, a reward 33 to 55, the summary 164, the title 42.
  */
-export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40 } as const;
+export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40, ...HUB_TARGETS } as const;
 export type RunScreenKind = keyof typeof RUN_TARGETS;
 
 /** A run screen's target for what it shows now; the board's grows by a lead's words past four leads. */
 export function runTarget(kind: RunScreenKind, leads = 0): number {
-  return kind === "board" ? RUN_TARGETS.board + 18 * Math.max(0, leads - 4) : RUN_TARGETS[kind];
+  return kind === "board" || kind === "file" ? RUN_TARGETS[kind] + 18 * Math.max(0, leads - 4) : RUN_TARGETS[kind];
 }
 
-/** What a run screen's target counts: the screen's words, a card's and a relic's own words apart. */
-export const runWords = (c: WordCount): number => c.words.screen.length;
+/** What a run screen's target counts: the screen's words and the story's, a card's and a relic's own words apart. */
+export const runWords = (c: WordCount): number => c.words.screen.length + c.words.story.length;
 
-export function countWords(doc: Document = document): WordCount {
+export function countWords(doc: Document = document, root: Element = doc.body): WordCount {
   const view = doc.defaultView!;
   const vw = view.innerWidth;
   const vh = view.innerHeight;
@@ -103,11 +114,11 @@ export function countWords(doc: Document = document): WordCount {
     while (e.parentElement !== null && view.getComputedStyle(e).display.startsWith("inline")) e = e.parentElement;
     return e;
   };
-  const words: Record<WordKind, string[]> = { screen: [], cards: [], rules: [], line: [], tooltip: [], prompt: [] };
+  const words: Record<WordKind, string[]> = { screen: [], cards: [], rules: [], line: [], tooltip: [], prompt: [], story: [] };
   const blocks = new Map<Element, string[]>();
   const clock: string[] = [];
   for (const el of doc.querySelectorAll("[data-turn]")) clock.push(`data-turn on <${el.tagName.toLowerCase()}>`);
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
     const node = n as Text;
     const t = tokens(node.data);

@@ -18,6 +18,7 @@ export const HUB_CSS = `
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
 
 /* The notebook's page: the day's passages, one at a time (§2, §11.4). */
+.page, .station, .page *, .station * { text-transform: none; letter-spacing: normal; }
 .page { position: absolute; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); padding: 18px 22px 14px; cursor: pointer; text-align: left; font: inherit; }
 .page .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .page .who .face { width: 46px; height: 46px; border: 2px solid var(--ink); flex: none; background: var(--paper); }
@@ -128,7 +129,9 @@ export const HUB_CSS = `
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
 .room-pic { position: absolute; inset: 0; z-index: -1; }
 .room-pic img { filter: brightness(0.55); }
-.host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
+[data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
+[data-region="fence"] .rosa-gold { background: var(--ink); padding: 2px 8px; align-self: flex-start; }
+.fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
 .rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }
 `;

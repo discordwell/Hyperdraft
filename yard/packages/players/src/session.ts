@@ -5,7 +5,7 @@
 // (store.ts holds them).
 
 import { legalActions, newRun, observe, seed, step } from "@yard/core";
-import type { ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, ScreenKind } from "@yard/core";
+import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind } from "@yard/core";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 
@@ -49,6 +49,8 @@ export type LogLine = {
   readonly at: Where;
   /** The narration the player was shown. */
   readonly happened: readonly string[];
+  /** On a step that turned the day or started an act, the story's passages (story.ts), printed in full mode. */
+  readonly story?: readonly string[];
 };
 
 /** A command the game refused: a line of rejects.jsonl, kept out of replay and counted as an illegal action. */
@@ -109,7 +111,10 @@ function interruption(before: GameState, after: GameState): string | null {
  * `nextLine`. Stops at the first command that is not legal, and after any
  * action that revealed something the later commands could not have seen.
  */
-export function applyBatch(game: Game, state: GameState, commands: readonly string[], nextLine: number): BatchResult {
+/** The story a step told as text lines, or none (the text game passes content-noir's; story.ts sets the words). */
+export type StoryOf = (before: GameState, after: GameState, action: Action, events: readonly LogEntry[]) => readonly string[];
+
+export function applyBatch(game: Game, state: GameState, commands: readonly string[], nextLine: number, storyOf: StoryOf | null = null): BatchResult {
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
@@ -135,6 +140,10 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       after: stateHash(result.state),
       at: where(current),
       happened: narrate(result.events, before, observe(game, result.state)),
+      ...((): { story?: readonly string[] } => {
+        const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
+        return story.length === 0 ? {} : { story };
+      })(),
     });
     const prev = current;
     current = result.state;

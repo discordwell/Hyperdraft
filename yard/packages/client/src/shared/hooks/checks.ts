@@ -7,7 +7,7 @@
 
 import { PAINTED_IN } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
-import type { Store } from "../app/store.ts";
+import type { Snapshot, Store } from "../app/store.ts";
 import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
 import { triangleMeetsRect } from "../layout/screens.ts";
 import type { ErrorMark } from "./test-hooks.ts";
@@ -658,8 +658,18 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   const screen = document.body.getAttribute("data-screen") ?? "";
   const results: CheckResult[] = [];
   const run = (check: string, problems: readonly string[]) => results.push({ check, problems });
-  const words: WordCount = countWords();
   const obs = store.getSnapshot().obs;
+  // The opening and the card before a case stand over the fight (office-and-city.md §1.2, §7): each is its own screen,
+  // its words counted inside it.
+  const over = store.getSnapshot().prologue !== null ? "prologue" : store.getSnapshot().intro !== null ? "card" : null;
+  const overEl = over === null ? null : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
+  const words: WordCount = overEl === null ? countWords() : countWords(document, overEl);
+  if (over !== null) {
+    if (runWords(words) > runTarget(over)) run("words", [`${runWords(words)} words on ${over} over ${runTarget(over)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
+    run("cut", cut());
+    run("errors", errors(store, since));
+    return { screen: over, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
+  }
   const e = obs?.screen.view === "encounter" && screen === "encounter" ? obs.screen : null;
   if (e !== null) {
     const real = await realArt();
@@ -683,10 +693,12 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     if (opts.ghosts === true && obs !== null) run("ghosts", await ghosts(store, e, obs));
     if (opts.staged === true && obs !== null) run("staged", await staged(store, obs));
   } else {
-    const kind: RunScreenKind | null = screen === "board" || screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
+    // Between cases the place stands for the board (office-and-city.md §1.1): its own target (§12.1).
+    const hub = (document.body.getAttribute("data-hub") ?? "office") as Snapshot["hub"]["at"];
+    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
     if (opts.words === false) run("words", []);
-    else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${screen} over ${runTarget(kind, leads)}: ${words.words.screen.join(" ")}`]);
+    else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${kind} over ${runTarget(kind, leads)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
     else run("words", words.clock.map((c) => `a turn number: ${c}`));
   }
   run("cut", cut());

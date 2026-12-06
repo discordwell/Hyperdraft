@@ -4,6 +4,7 @@
 //   new     --dir D --seed N [--hard]   start a run in D
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
+//   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
 //   replay  --dir D [--to LINE]         rebuild the state from the seed and log, checking every hash
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
 //   summary --dir D                     the result so far, as JSON, from a replay
@@ -11,8 +12,9 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { noir } from "@yard/content-noir";
+import { noir, noirStory, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
+import { observe } from "@yard/core";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -34,6 +36,7 @@ import {
   replayKeys,
   sessionScreen,
   splitCommands,
+  storyText,
   stateHash,
   summarize,
   where,
@@ -46,6 +49,7 @@ const USAGE = `usage:
   session new     --dir D --seed N [--hard]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
+  session story   --dir D
   session replay  --dir D [--to LINE]
   session replay  --dir D --keys
   session summary --dir D
@@ -118,11 +122,17 @@ function cmdAct(a: Args): void {
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   const first = loaded.lines.length + 1;
-  const batch = applyBatch(game, loaded.state, commands, first);
+  // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
+  const story = (before: GameState, after: GameState, action: Parameters<typeof toldOf>[2]["action"], events: Parameters<typeof toldOf>[2]["events"]) =>
+    storyText(toldOf(noirStory, game.content, { before: observe(game, before), after: observe(game, after), action, events, last: after.run.lastEncounter })?.told ?? null);
+  const batch = applyBatch(game, loaded.state, commands, first, story);
   record(a.dir, batch.lines, batch.state);
+  const brief = a.flags.has("--brief");
   for (const l of batch.lines) {
     out(`[${l.line}] ${l.action}`);
     for (const h of l.happened) out(`  > ${h}`);
+    // Full mode prints the day's story once; brief mode prints none, and `story` reprints it.
+    if (!brief) for (const s of l.story ?? []) out(s);
   }
   const last = first + batch.lines.length - 1;
   const rest = batch.notApplied.map((c) => `"${c}"`).join(", ");
@@ -137,6 +147,13 @@ function cmdAct(a: Args): void {
   }
   out("");
   printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"));
+}
+
+/** `story`: the last day's passages again, from the log. */
+function cmdStory(a: Args): void {
+  const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0);
+  if (last === undefined) out("No story yet: it starts when the first case closes.");
+  else for (const s of last.story ?? []) out(s);
 }
 
 function cmdShow(a: Args): void {
@@ -226,6 +243,9 @@ function main(argv: readonly string[]): number {
         return 0;
       case "show":
         cmdShow(a);
+        return 0;
+      case "story":
+        cmdStory(a);
         return 0;
       case "replay":
         cmdReplay(a);
