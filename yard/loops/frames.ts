@@ -107,7 +107,7 @@ const tag = (x: string) => targets.push({ name: x, need: true, test: (t) => has(
 // The vocabulary, every value the coverage list names.
 for (const c of act1) tag(`case:${c.id}`);
 for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
-for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "dying"]) tag(x);
+for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "just-in", "dying"]) tag(x);
 for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
 for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
 for (let n = 3; n <= 10; n++) tag(`hand:${n}`);

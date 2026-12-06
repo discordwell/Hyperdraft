@@ -112,25 +112,34 @@ const exposedRounding: Example = {
         { check: "incoming", is: 3 },
       ],
     },
-    // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, shows his Shakedown and acts in
-    // this enemy turn, after his boy's grab, so its Exposed lands first: 8 x 1.5 = 12 (rules 47, 54, 65, 138, 176).
+    // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, showing his Shakedown, but he
+    // came in during your turn, so he is just in and sits this enemy turn out (rules 54, 138, 176; the owner, 2026-12-06,
+    // BRIEF 5.8: "they should not attack right away"). Only his boy's grab lands: 3, and 2 Exposed on you.
     endTurn("DuckA", "DuckB"),
-    { afterEnemyTurn: [{ check: "hp", is: 55 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
-        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
-        // 7 x 1.5 = 10.5, rounded down.
+        // Your Exposed drops to 1 at the end of your turn, before they act, and still counts: 8 x 1.5 = 12, and 7 x 1.5 =
+        // 10.5, rounded down (rules 47, 65, 74, 76).
+        { check: "intent", actor: "Sal", is: "Shakedown 12" },
         { check: "intent", actor: "Goon", is: "Punch 10" },
-        { check: "incoming", is: 10 },
+        { check: "incoming", is: 22 },
       ],
     },
     endTurn(),
     { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 7" }] },
+    // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
+    {
+      expect: [
+        { check: "turn", is: 3 },
+        { check: "intent", actor: "Goon", is: "Punch 7" },
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
+        { check: "incoming", is: 7 },
+      ],
+    },
   ],
 };
 

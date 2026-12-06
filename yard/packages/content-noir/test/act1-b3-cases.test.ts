@@ -169,7 +169,7 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     ]);
   });
 
-  it("reading the tickets brings him down the ladder to his three shields, and he says so; his Open the Ledger brings no fourth", () => {
+  it("reading the tickets brings him down the ladder to his three shields, and he says so; just in, he shows his Open the Ledger for the turn after", () => {
     // Gumshoe [lens, key] twice: the door's 2 of key, and 2 lens held for the tickets; then two Case Files [lens, book].
     let s = vault(["gumshoe", "gumshoe", ...ducks(3), "case_file", "case_file", ...ducks(13)]);
     s = end(noir, s, [1, 2]);
@@ -183,9 +183,11 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     // Rule 138: with him in the room, the read says what it does to him.
     expect(screen(s).beats[2]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
     expect(screen(s).stage.line).toMatchObject({ name: "The Ragman", says: "Reading my tickets, Mr. Sloane? Every one's a debt." });
-    // He came in during the end of the turn, so his Open the Ledger acted that enemy turn and, with three standing, brought no fourth.
+    // Rule 54 (2026-12-06, BRIEF 5.8): he came in during the end of the turn, so he sat that enemy turn out, and the
+    // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);
-    expect(intents(s).at(-1)).toBe("Hooked Pole 10");
+    expect(enc(s).enemies.at(-1)!.cursor.taken).toBe(1);
+    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
   });
 
   it("put the guards down first and he comes down at once to no shields, and his Open the Ledger brings one", () => {

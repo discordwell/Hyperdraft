@@ -25,7 +25,8 @@
 // those four glossary entries point there too; retired rules, kept only for
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
 // (2026-12-04): a glossary term whose rule runs past 40 words points to the
-// section that quotes it.
+// section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
+// rules through as worked examples.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -147,7 +148,7 @@ export function buildManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own; the wiki plays them through as worked examples.`,
+          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own.`,
         },
         {
           kind: "p",

@@ -39,7 +39,9 @@ const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye"
 describe("a Habit in play is worth what it does over the turns the case has left", () => {
   // Big Sal's back office as it was staged before tune-fights (2026-12-06), two Goons and Sal behind his desk until the
   // talk, then Sal (36 HP) beside a 4-symbol ledger: a long fight at a starter deck's pace, which is what these read.
-  const longOffice = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
+  // Since rule 54's just in (2026-12-06, BRIEF 5.8) Sal, called by the talk, sits his first enemy turn out, so T2 talks
+  // on turn 1 with any lips or key; the talk asks 4 here, so the fight stays long.
+  const longOffice = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null"), parseOverride("cases.big_sals_back_office.beats.0.steps.0.goals.1.count=4")] });
   const bigSal = (habit: string) => start(longOffice, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {

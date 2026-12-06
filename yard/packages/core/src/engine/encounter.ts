@@ -87,6 +87,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     statuses: noStatuses(),
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
+    justIn: false,
   };
   es.enc.enemies.push(state);
   es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
@@ -371,12 +372,18 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
 
 /**
  * Rule 54: joins the right end of the row with full HP (run/difficulty.ts
- * enemyMaxHp). During the player's turn it shows its intent at once; during
- * the enemy turn it waits for rule 53. Returns its uid.
+ * enemyMaxHp). During the player's turn it is just in and shows at once the
+ * intent of the enemy turn after the coming one; during the enemy turn it
+ * waits for rule 53. Returns its uid.
  */
 export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid {
   const added = newEnemy(es, enemy, arrival);
-  // DESIGN 5.4: an arrival during the player's turn shows its intent for this turn, so it acts on this enemy turn.
-  if (es.enc.phase === "player" && es.enc.turn > 0) showEnemyIntent(es, added.uid, es.enc.turn);
+  // Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
+  // not attack right away."): an arrival during your turn is just in. It sits out the enemy turn that follows and shows
+  // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
+  if (es.enc.phase === "player" && es.enc.turn > 0) {
+    added.justIn = true;
+    showEnemyIntent(es, added.uid, es.enc.turn + 1);
+  }
   return added.uid;
 }

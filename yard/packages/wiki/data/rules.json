@@ -738,9 +738,11 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.",
       "order": false,
-      "terms": [],
+      "terms": [
+        "just in"
+      ],
       "cites": [
         53
       ]

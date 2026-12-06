@@ -19,9 +19,9 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
  * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
- * the enemies a told wave brings (rule 179, ruling 24).
+ * the enemies a told wave brings (rule 179, ruling 24); 10 added each enemy's just-in mark (rule 54, BRIEF 5.8).
  */
-export const SCHEMA = 9;
+export const SCHEMA = 10;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -203,6 +203,12 @@ export type EnemyState = {
   cursor: PatternCursor;
   /** Null only for an enemy that arrived during the enemy turn, until rule 53 shows it. */
   intent: ShownIntent | null;
+  /**
+   * Rule 54: it came in during your turn, so it takes no part in the enemy turn that follows, and `intent` is its move
+   * in the enemy turn after that; rule 53 clears it (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current
+   * enemy and new enemies come in, they should not attack right away.").
+   */
+  justIn: boolean;
 };
 
 export type SceneState = {

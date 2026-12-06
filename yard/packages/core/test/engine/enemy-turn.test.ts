@@ -70,12 +70,30 @@ describe("the enemy turn", () => {
     expect(es.enc.enemies.map((e) => e.uid)).toEqual([1, 2, 3].map(eid));
   });
 
-  it("DESIGN 5.4: an enemy that arrives in your turn shows its intent at once and acts in this turn's enemy turn", () => {
+  // Regression (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they
+  // should not attack right away."): until then an arrival in your turn showed this turn's intent and bit in the enemy
+  // turn that followed (2 hits here, not 1).
+  it("rule 54: an enemy that arrives in your turn is just in: it shows the next turn's intent at once, sits the coming enemy turn out, and acts in the one after", () => {
     const es = sim({ caseId: K.rats, turn: 2, enemies: [{ enemy: E.rat, intent: A.bite }] });
     const events = labels(capture(es, () => addEnemy(es, E.rat, { origin: arrivalOrigin(es, E.rat), cast: null, ownStep: null, from: null })));
     expect(events).toEqual(["[play]", "arrived:2", "intent:2:bite"]);
+    const rat = es.enc.enemies[1]!;
+    expect(rat.justIn).toBe(true);
+    // Rule 48's roll for the turn it acts on: the next one.
+    expect(rat.cursor.taken).toBe(1);
+    // Its Block stays and it does not bleed (rules 72, 77: for an enemy, when it acts).
+    rat.block = 4;
+    rat.statuses.bleeding = 2;
     const turn = labels(capture(es, () => runEnemyTurn(es)));
-    expect(turn.filter((l) => l.startsWith("hit"))).toHaveLength(2);
+    expect(turn.filter((l) => l.startsWith("hit"))).toEqual(["hit:player:2"]);
+    expect([rat.block, rat.hp, rat.statuses.bleeding]).toEqual([4, 5, 2]);
+    // Rule 53: it keeps the intent it showed (no second intent of its own) and is just in no more.
+    expect(turn.filter((l) => l.startsWith("intent:2"))).toEqual([]);
+    expect([rat.justIn, rat.cursor.taken, rat.intent?.action]).toEqual([false, 1, A.bite]);
+    es.enc.turn += 1;
+    es.enc.phase = "player";
+    const next = labels(capture(es, () => runEnemyTurn(es)));
+    expect(next.filter((l) => l.startsWith("hit"))).toEqual(["hit:player:2", "hit:player:2"]);
   });
 
   it("rule 77: an enemy bleeds when it acts, and one that dies of it does not act", () => {

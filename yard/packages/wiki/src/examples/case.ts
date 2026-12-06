@@ -70,7 +70,7 @@ export const onFillAndSwap: RunExample = {
   kind: "run",
   id: "on-fill-and-swap",
   title: "On-fill effects and a cleared room",
-  teaches: [43, 103, 104, 138, 180],
+  teaches: [43, 54, 103, 104, 138, 180],
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")],
     shuffles: [
@@ -87,19 +87,21 @@ export const onFillAndSwap: RunExample = {
   }),
   script: [
     expect({ check: "enemies", are: ["Buzzard", "Kid"] }),
-    // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once on Lantern Up (rules 138, 180).
+    // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once (rules
+    // 138, 180). He came in during your turn, so he is just in: he sits this enemy turn out and shows his Lantern Up for the
+    // next (rule 54; the owner, 2026-12-06, BRIEF 5.8: "they should not attack right away").
     endTurn("SweetTalk", "Shot"),
     after({ check: "case", steps: ["done", [0, 2], [0, 5]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
-    // The bull clubs for 11.
-    after({ check: "hp", is: 59 }),
+    // He lifts his lantern: nothing lands yet.
+    after({ check: "hp", is: 70 }),
     expect({ check: "case", steps: ["done", "done", [0, 5]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
-    // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs again as turn 4 ends, and his stoolie and the last
-    // bull come in. Closed on turn 5 before they act, and healed 3 (rule 96).
+    // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs for 11 as turn 3 ends and lifts his lantern again as
+    // turn 4 ends, when his stoolie and the last bull come in. Closed on turn 5 before they act, and healed 3 (rule 96).
     endTurn("Shot", "SweetTalk"),
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 51 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 62 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],

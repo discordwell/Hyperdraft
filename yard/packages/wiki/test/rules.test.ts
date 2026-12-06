@@ -56,17 +56,20 @@ describe("rules extraction", () => {
 describe("rule 155 against the screen", () => {
   const rule = loadRules().rules.find((r) => r.n === 155)!.text;
   // Big Sal's Back Office: two Ducks' keys fill Talk terms, so Sal stands beside his boy on turn 1 (encounter v2 6.4; one
-  // boy since tune-fights, 2026-12-06), and his Call the Boys on turn 2 brings no one (rule 55).
+  // boy since tune-fights, 2026-12-06), just in: he sits enemy turn 1 out (rule 54, 2026-12-06), opens with Shakedown on
+  // turn 2, and his Call the Boys on turn 3 brings no one (rule 55).
   const deck = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
   const opening = encounterState(noir, { caseId: caseId("big_sals_back_office"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
   const hand = opening.screen.screen === "encounter" ? opening.screen.enc.piles.hand.map((h) => h.uid) : [];
   const turn2 = step(noir, opening, { t: "endTurn", spend: hand.slice(0, 2), optionalFirst: false }, { events: false });
   if (!turn2.ok) throw new Error("ending turn 1 was refused");
-  const lines = renderObservation(observe(noir, turn2.state)).split("\n");
+  const turn3 = step(noir, turn2.state, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
+  if (!turn3.ok) throw new Error("ending turn 2 was refused");
+  const lines = renderObservation(observe(noir, turn3.state)).split("\n");
 
   it("shows an action that would do nothing now with its glyph and 0, as the rule says, and the text screen names it", () => {
     expect(rule).toContain("an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0");
-    const v = observe(noir, turn2.state).screen;
+    const v = observe(noir, turn3.state).screen;
     const sal = v.view === "encounter" ? v.enemies.find((e) => e.name === "Big Sal") : undefined;
     expect(sal?.intent).toMatchObject({ nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
     expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain("; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now");

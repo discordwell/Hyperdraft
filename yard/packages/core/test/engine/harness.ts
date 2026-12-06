@@ -411,6 +411,7 @@ export function enemyState(uid: number, spec: EnemySpec): EnemyState {
     statuses: { ...noStatuses(), ...spec.statuses },
     cursor: { taken: spec.taken ?? 1, lastPick: null, prevPick: null },
     intent: spec.intent === null ? null : { action: spec.intent ?? def.pattern.actions[0].id, hesitate: false },
+    justIn: false,
   };
 }
 
@@ -434,7 +435,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 9, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 10, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

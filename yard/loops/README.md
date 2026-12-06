@@ -58,6 +58,7 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `turn-start` | A player turn has just started: the step into this state started it and nothing is played yet (a run's cold open counts). |
   | `tell` | A wave's tell shows: the Scene's, or a waiting enemy due next turn. |
   | `wave-in` | A wave came in at the end of the enemy turn just played; the new turn has just started. |
+  | `just-in` | An enemy came in during this turn (a cleared room, a step's call, a last wave again): it will not act in the coming enemy turn, and its intent is for the turn after (rule 54, the observation's `justIn`). |
   | `choice:<kind>` | A choice is pending: a card's (`scryPlace`, `topdeck`, `exhaustFromHand`) or a reward's (`card`, `eliteRelic`, `bossRelic`). |
   | `drunk:<n>` | Augie's Drunk. |
   | `hand:<n>` | Cards in hand. |

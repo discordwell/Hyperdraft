@@ -98,7 +98,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 51. **(order)** The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
 53. **(order)** After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.
-54. Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.
+54. Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** ("not this turn"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.
 55. An arrival that says "up to N" brings enemies only until N of that enemy are on the board.
 56. A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.
 57. **Hesitate** is an intent that does nothing.
@@ -848,6 +848,13 @@ The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave sho
 - **Section 6.4**: the Mugger swings from his first turn and gains 2 Grit each swing (ruling 17's grower; Size Up is gone); the Pickpocket 18 HP and Jostle 5; the Goon 18 HP, Punch 7, Grab 3. Outside the samples: the Ragpicker 18 and Hook 6, the Yard Bull 24 and Club 11, the Mack 18 and Razor 6, the Jungle Buzzard 18 and Bottle 6. The Sewer Rat is unchanged, so section 7 replays as it stands.
 - **Section 3.3**: Act 1's ordinary band is 5 to 12 (was 4 to 8), with its own tops for the calendar's versions, and an elite's top 20 (was 14), moved by the regulars it calls.
 - **Section 6.5**: Ninth Street's last step 5 (was 4), Tar Street's window 3 (was 2) and its fire 5 and 8 (were 4 and 6); every last wave holds at least its first wave's HP (lint 25).
+
+### 11.23 People who come in during your turn (2026-12-06)
+
+The owner (BRIEF 5.8): "when you defeat the current enemy and new enemies come in, they should not attack right away." The retuning's notes are `yard/notes/tune-arrivals.notes.md`.
+
+- **Rule 54**: one who arrives during your turn (a cleared room, rule 180; a step's call, rule 138; an elite's or boss's last wave coming again, rule 182; anyone a card brings) is just in, marked "not this turn": he sits out the enemy turn that follows (rules 72 and 77 already say an enemy loses Block and bleeds only when it acts), and his intent, shown at once, is his move in the turn after; rule 53 keeps it. One who arrives during the enemy turn (a wave on its turn, the drain's rats, Call the Boys) already first acted a turn later and is unchanged. Rules 47, 51, 53 and 154 keep their words: rule 54 is their exception, as it already was for arrivals in the enemy turn, and Incoming counts only enemies that will act.
+- Measured on the expert, paired over 300 dev seeds: an ordinary fight costs 0.5 HP less (5.4 to 4.9; clean 24% to 28%, median 4 to 3), the act 4.2 HP less, the boss 1.0 HP and a turn less; on the every-elite route Big Sal's office costs 14.9 HP (was 18.3) over a mean of 5.5 turns, still in the elite band. No case was resized.
 
 ## 12. Referee
 

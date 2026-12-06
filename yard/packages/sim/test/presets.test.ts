@@ -33,10 +33,14 @@ describe("Exposed is worth what the turns it lasts can use (bots-leaf's refit, 2
   const office = applyOverrides(noir, { tuning: [], content: [parseOverride("enemies.goon.hp=14"), parseOverride("enemies.goon.pattern.actions.0.effect.0.amount=5"), parseOverride("enemies.goon.pattern.actions.1.effect.0.amount=2"), parseOverride("enemies.mugger.pattern.actions.0.effect.1.stacks=0"), parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
   const s = start(office, { case: "big_sals_back_office", deck: ["get_under_his_skin", "get_under_his_skin", "jab", "duck", "duck", ...STARTER] });
 
+  // Since rule 54's just in (2026-12-06, BRIEF 5.8) Sal, called by the talk, sits that enemy turn out, so one Duck covers
+  // the Goons: the expert plays one Get Under His Skin for its Shaken on a punching Goon and talks terms with the other
+  // and a Duck's key. What it never does is stack the two.
   it("the expert blocks the punches and talks terms rather than stack Exposed on a Goon", () => {
     const plan = bestPlan(s, weightsOf("expert"), office);
-    expect(plan.plays.filter((p) => p.startsWith("get_under_his_skin"))).toHaveLength(0);
-    expect(plan.spend).toEqual(["get_under_his_skin", "get_under_his_skin"]);
+    expect(plan.plays.filter((p) => p.startsWith("get_under_his_skin")).length).toBeLessThan(2);
+    expect(plan.spend.length).toBe(2);
+    expect(plan.spend).toContain("get_under_his_skin");
   });
 
   it("at the old weight it stacks them (the test reads the weight it pins)", () => {

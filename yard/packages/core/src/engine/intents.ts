@@ -124,7 +124,11 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
-  for (const e of es.enc.enemies) showEnemyIntent(es, e.uid, turn);
+  for (const e of es.enc.enemies) {
+    // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
+    if (e.justIn) e.justIn = false;
+    else showEnemyIntent(es, e.uid, turn);
+  }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
   es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
@@ -132,7 +136,7 @@ export function showIntents(es: EncSim, turn: number): void {
   fixTold(es, turn);
 }
 
-/** Shows one enemy's intent for `turn` (an arrival during the player's turn). */
+/** Shows one enemy's intent for `turn` (an arrival during the player's turn shows the next turn's, rule 54). */
 export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   const e = enemyByUid(es, uid);
   if (e === null) throw new Error(`enemy ${uid} is not on the board`);

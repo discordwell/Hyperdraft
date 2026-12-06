@@ -133,7 +133,17 @@ export type EnemyView = {
   readonly maxHp: number;
   readonly block: number;
   readonly statuses: Statuses;
+  /**
+   * Its move (rule 47). For one `justIn`, its move in the enemy turn after the coming one, with the numbers that turn
+   * would land.
+   */
   readonly intent: IntentView | null;
+  /**
+   * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
+   * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
+   * leaves it out. The screen says so beside it: it will not act this turn.
+   */
+  readonly justIn: boolean;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -706,7 +716,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn };
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 

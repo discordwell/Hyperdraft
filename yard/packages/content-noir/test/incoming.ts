@@ -17,8 +17,9 @@
 //   (`fastPace().wilds`), as a Fill (rule 38), so they move on from a filled
 //   step as spent symbols do (rule 33) and every on-fill effect happens.
 // Incoming is read as the turn starts (lint 8's reading) and again after those
-// fills, when an arrival already shows the intent it acts on this enemy turn
-// (rule 54); the turn counts the larger. The wilds and the damage are an upper
+// fills; the turn counts the larger. An arrival in your turn is just in (rule
+// 54, 2026-12-06): it adds nothing to this turn's Incoming and is read from the
+// next turn's start. The wilds and the damage are an upper
 // bound on the starting deck (both from one hand, in any order), so an arrival
 // comes as early as any player could bring it.
 

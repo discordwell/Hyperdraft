@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemySlot, Op } from "@yard/core";
-import { observe, progressSteps } from "@yard/core";
+import { endTurnPlan, observe, progressSteps } from "@yard/core";
 import { BITER, DUMMY, POST, act, attackCard, caseOf, end, enc, flatEvents, gameWith, play, start, sym, symbolsGoal } from "./helpers.ts";
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -51,6 +51,9 @@ const cases: CaseDef[] = [
   caseOf("w_last_kill_alone", { enemies: [DUMMY], steps: [{ key: "z", goals: [{ goal: "defeat", enemy: DUMMY }] as never }], waves: [] }),
   // A boss case: its last wave, with no turn, comes only when the room is cleared, and comes back (rule 182).
   { ...caseOf("w_boss", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(DUMMY)], turn: null }] }), tier: "boss" },
+  // A Biter as the last wave, brought early by a cleared room (rule 180), in an ordinary case and in a boss's, where it comes again (rule 182).
+  caseOf("w_clear_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: [4, 5] }] }),
+  { ...caseOf("w_boss_biter", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: null }] }), tier: "boss" },
 ];
 const g = gameWith({ cases, cards: [kill, lips, none] });
 
@@ -65,8 +68,8 @@ describe("rule 138: a step's on-fill effect calls the next wave", () => {
     expect(shown.beats[0]!.steps[0]!.onFill).toBe("When it fills, the next wave comes in.");
     const first = act(g, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
     expect(waveIns(flatEvents(first.events))).toEqual(["0:called"]);
-    // The Biter came in during your turn, so it showed its intent then and bit in that enemy turn (rule 54).
-    expect(first.state.run.hp).toBe(67);
+    // The Biter came in during your turn, so it is just in: it showed its intent then and sat that enemy turn out (rule 54).
+    expect(first.state.run.hp).toBe(70);
     s = first.state;
     const second = act(g, s, { t: "endTurn", spend: [enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "v_lips")!.uid], optionalFirst: false });
     expect(progressSteps(enc(second.state).progress)[1]!.filled).toBe(true);
@@ -120,6 +123,51 @@ describe("rule 182: a boss's last wave comes when his room is cleared, and again
     expect(waveIns(events)).toEqual(["0:cleared", "0:again", "0:again"]);
     expect(enc(s).enemies.map((e) => [e.uid, e.enemy])).toEqual([[4, DUMMY]]);
     expect(enc(s).outcome).toBe(null);
+  });
+});
+
+// The owner, 2026-12-06 (BRIEF 5.8): "when you defeat the current enemy and new enemies come in, they should not attack
+// right away." Until then each of these Biters bit in the enemy turn right after it came in.
+describe("rule 54: a person who comes in during your turn is just in, and does not attack right away", () => {
+  const screenOf = (st: ReturnType<typeof start>) => {
+    const v = observe(g, st).screen;
+    if (v.view !== "encounter") throw new Error("not in an encounter");
+    return v;
+  };
+
+  it("a cleared room's wave shows its move for the turn after, marked just in, out of Incoming, and first bites the enemy turn after next", () => {
+    let s = play(g, start(g, { case: "w_clear_biter", deck: Array<string>(10).fill("v_kill") }), 1, 1);
+    const v = screenOf(s);
+    expect(v.enemies.map((e) => [e.enemy, e.justIn, e.intent?.name ?? null])).toEqual([[BITER, true, "Bite"]]);
+    expect(v.incoming.total).toBe(0);
+    s = end(g, s);
+    expect(s.run.hp).toBe(70);
+    expect(screenOf(s).enemies.map((e) => e.justIn)).toEqual([false]);
+    expect(screenOf(s).incoming.total).toBe(3);
+    s = end(g, s);
+    expect(s.run.hp).toBe(67);
+  });
+
+  it("a step's call at the end of your turn: the plan shows the Biter coming in just in, landing nothing", () => {
+    const s = start(g, { case: "w_call", deck: ["v_lips", "v_lips", "v_none", "v_none", "v_none"] });
+    const spend = [enc(s).piles.hand[0]!.uid];
+    const plan = endTurnPlan(g, s, spend, false)!;
+    const called = plan.actors.find((a) => a.arrival !== null)!;
+    expect([called.arrival!.enemy, called.justIn, called.acts, called.hits, called.intent?.name]).toEqual([BITER, true, false, 0, "Bite"]);
+    expect(plan.afterBlock).toBe(0);
+    expect(plan.unknown).toEqual([]);
+  });
+
+  it("a boss's last wave coming again sits its first enemy turn out each time", () => {
+    let s = start(g, { case: "w_boss_biter", deck: Array<string>(10).fill("v_kill") });
+    s = play(g, s, 1, 1);
+    expect(enc(s).enemies.map((e) => [e.enemy, e.justIn])).toEqual([[BITER, true]]);
+    s = play(g, s, 2, 2);
+    expect(enc(s).enemies.map((e) => [e.uid, e.justIn])).toEqual([[3, true]]);
+    s = end(g, s);
+    expect(s.run.hp).toBe(70);
+    s = end(g, s);
+    expect(s.run.hp).toBe(67);
   });
 });
 

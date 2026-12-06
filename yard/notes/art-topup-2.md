@@ -31,3 +31,9 @@ The twelve cases batches B3 and B4 staged stand on plates that exist. The enemie
 ## tune-attrition (2026-12-05)
 
 Nothing new to paint. Rule 185's people (from day 5 and day 9 in every ordinary case with people) are existing enemy types with no cast name, so each wears its own type's art; the Mugger's Size Up is gone, so no pose names it, and his attack art still shows "Swing". If the screen later wants the calendar's people named (Haller's friends in the cellar, the corner boy on Ninth, the razor man the Ragman pays), each would wear its type's art and need only a cast line in `client/src/assets/cast.ts`.
+
+## tune-arrivals (2026-12-06)
+
+- `ui/glyph.just_in` (rule 54, BRIEF 5.8): the mark under a person who came in during your turn and will not act this
+  turn ("not this turn"). A man's hat hung on a coat peg, or a hat tipped down over the eyes: someone in the room who is
+  not in it yet. A small flat glyph in the set's ink and cream, readable at 24 px beside the intent chip; no orange.

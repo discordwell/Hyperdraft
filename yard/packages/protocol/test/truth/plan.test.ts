@@ -111,7 +111,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     expect(bad.slice(0, 10)).toEqual([]);
     expect(checked).toBeGreaterThan(1500);
     expect(closing).toBeGreaterThan(20);
-    // A step's call or a cleared room at the end of the turn brings someone in who acts: the case the old screen missed.
+    // A step's call or a cleared room at the end of the turn brings someone in (just in since rule 54: the plan shows them
+    // landing nothing): the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
     expect(floors).toBeLessThan(checked);
     expect(lethal).toBeLessThan(checked / 10);
@@ -196,8 +197,9 @@ describe("the plan after a staged spend is what ending the turn with it does", (
   });
 });
 
-// A step whose on-fill calls a wave of one enemy: with a fixed opener its move is known and lands; with a pick it
-// rolls as it comes in (rule 48) its move is not known, so it is left out and the plan names it.
+// A step whose on-fill calls a wave of one enemy. It comes in during your turn, so it is just in (rule 54, 2026-12-06,
+// BRIEF 5.8: "they should not attack right away"): it lands nothing in the coming enemy turn, and shows its move for the
+// one after, known with a fixed opener, not yet rolled with a pick (rule 48), which leaves nothing of what lands unknown.
 const SWING = { id: actionId("plan_swing"), name: "Swing", effect: [{ op: "attack", amount: 6, times: 1 }] } as const;
 const JAB = { id: actionId("plan_jab"), name: "Jab", effect: [{ op: "attack", amount: 2, times: 1 }] } as const;
 const OPENS = { ...enemy("plan_opens", "Swing", 30, []), pattern: { actions: [SWING, JAB], opener: [SWING.id], then: { kind: "cycle", order: [JAB.id] }, swaps: [] } } as const;
@@ -210,30 +212,30 @@ const callCase = (id: string, who: string) => ({
 const g = gameWith({ cards: [TALK], enemies: [OPENS as never, PICKS as never], cases: [callCase("plan_call_opens", "plan_opens") as never, callCase("plan_call_picks", "plan_picks") as never] });
 
 describe("an enemy the spend brings in", () => {
-  it("acts with its pattern's fixed opener, shown over its waiting figure, and the tag counts it", () => {
+  it("is just in: it shows its fixed opener over its waiting figure for the turn after, and the tag leaves it out", () => {
     const s = start(g, { case: "plan_call_opens", deck: ["plan_talk", ...Array<string>(9).fill("duck")] });
     const plan = endTurnPlan(g, s, [1 as never], false)!;
     const called = plan.actors.find((a) => a.arrival !== null)!;
     expect(called.arrival).toMatchObject({ enemy: "plan_opens", waiting: 0 });
-    expect(called.acts).toBe(true);
+    expect([called.justIn, called.acts, called.hits]).toEqual([true, false, 0]);
     expect(hitsOf(called.intent!.parts)).toEqual([6]);
     expect(plan.unknown).toEqual([]);
-    // The Biter's 3 and the arrival's 6, no Block: 9 lands.
-    expect(plan.afterBlock).toBe(9);
+    // Only the Biter's 3 lands, no Block.
+    expect(plan.afterBlock).toBe(3);
     const real = act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
-    expect(enemyTurn(real.events)).toEqual({ hits: [3, 6], lost: 9 });
-    // With nothing spent the step stays open, and only the Biter acts.
-    expect(endTurnPlan(g, s, [], false)!.afterBlock).toBe(3);
+    expect(enemyTurn(real.events)).toEqual({ hits: [3], lost: 3 });
+    // On the next turn it is just in no more, and its Swing 6 lands with the Biter's 3.
+    expect(endTurnPlan(g, real.state, [], false)!.afterBlock).toBe(9);
+    expect(enemyTurn(act(g, real.state, { t: "endTurn", spend: [], optionalFirst: false }).events)).toEqual({ hits: [3, 6], lost: 9 });
   });
 
-  it("whose move is a pick not yet rolled is left out, and named, so the tag is a floor", () => {
+  it("whose move is a pick not yet rolled shows no move, and nothing of what lands is unknown", () => {
     const s = start(g, { case: "plan_call_picks", deck: ["plan_talk", ...Array<string>(9).fill("duck")] });
     const plan = endTurnPlan(g, s, [1 as never], false)!;
     const called = plan.actors.find((a) => a.arrival !== null)!;
-    expect([called.unknown, called.acts, called.intent]).toEqual([true, false, null]);
-    expect(plan.unknown).toEqual([{ why: "hiddenPick", enemy: "plan_picks", name: "Swing" }]);
+    expect([called.justIn, called.unknown, called.acts, called.intent]).toEqual([true, true, false, null]);
+    expect(plan.unknown).toEqual([]);
     expect(plan.afterBlock).toBe(3);
-    const lost = enemyTurn(act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false }).events).lost;
-    expect(lost === 5 || lost === 9).toBe(true);
+    expect(enemyTurn(act(g, s, { t: "endTurn", spend: [1 as never], optionalFirst: false }).events).lost).toBe(3);
   });
 });

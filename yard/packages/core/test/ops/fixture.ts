@@ -217,6 +217,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       statuses: { ...noStatuses(), ...spec.statuses },
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
+      justIn: false,
     };
   });
   const enc: EncounterState = {
@@ -249,7 +250,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 9,
+    schema: 10,
     contentHash: "test",
     run: {
       seed: seed(1),
