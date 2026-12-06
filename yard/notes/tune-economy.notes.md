@@ -197,3 +197,82 @@ elite. B - A paired against the table's own play.
   bible's 3.1 table, the boss example and three tests follow.
 - 13:12 trace re-recorded; the act at every preset on confirm[0..200) and the valve arms on dev at the final content
   started (`out/te/final.sh`).
+
+## Step 3: the whole act on confirm[0..200) at the final content (measured; heal 3, Study 1, boss heal 50%, the shipped table not refit as said above; benches on confirm[200..248), T2, 2 samples; `cf-fin3-*`, `cfb-fin3-*`)
+
+| | expert | mid | newcomer | careless |
+|---|---|---|---|---|
+| survival | 197 (98.5%) | 103 (51.5%) | 59 (29.5%) | 21 (10.5%) |
+| act damage | 60.2 | 107.2 | 117.7 | 113.4 |
+| deaths | Cage 2, Vault 1 (all at the boss) | Cage 85, Vault 7, Roofs 2, ordinary 3, Twelve 1 (boss 94 of 97) | Twelve 45, Vault 39, Cage 33, Roofs 13, Big Sal 7, ordinary 4 (boss 85 of 141) | Twelve 83, Big Sal 32, Vault 21, Cage 18, Roofs 11, ordinary 14 (elites 115 of 179) |
+| elites a run | 0.03 | 0.03 | 1.83 | 1.56 |
+| Study / Rest / Fence a run | 2.15 / 0.82 / 1.00 | 1.24 / 1.75 / 1.00 | 0.10 / 1.60 / 0.32 | 0.10 / 1.32 / 0.27 |
+| Rest share of days off (median HP) | 20.7% (59) | 43.9% (56) | 79.6% (37) | 78.4% (32) |
+| ordinary: clean, median, mean, P90, 11+ | 22.8%, 4, 5.5, 12, 14.6% | 9.3%, 8, 10.2, 20, 38.4% | 19.0%, 6, 7.2, 16, 25.1% | 13.5%, 7, 8.8, 18, 32.3% |
+| ordinary turns median / mean / one-turn | 3 / 3.5 / 0.7% | 4 / 3.7 / 0.6% | 3 / 3.4 / 1.9% | 3 / 3.5 / 1.8% |
+| elites (HP, turns) | 12.8, 5 (5 fights) | 36.0, 9 (5) | 26.4, 5 | 35.2, 6 |
+| boss: HP, turns med/mean, deaths | 21.1, 9 / 8.7, 3 | 35.9, 10 / 10.6, 94 | 32.1, 9 / 8.8, 85 | 30.2, 9 / 8.9, 50 |
+| HP as the boss starts / after it (survivors) | 58.6 / 38.1 | 45.0 / 17.2 | 40.4 / 20.2 | 33.7 / 12.0 |
+| HP leaving Act 1 (after 50% of missing) | 53.8 [52.8, 54.8] | 43.3 [42.0, 44.6] | 44.9 [42.9, 46.9] | 40.8 [38.3, 43.2] |
+| leaving build: deck, upgraded, relics, Habits | 17.1, 2.2, 1.3, 0.46 | 17.0, 1.5, 1.3, 0.57 | 20.1, 0.1, 3.2, 0.53 | 20.3, 0.0, 3.0, 0.25 |
+| symbols | boot 29, key 23, lips 16, lens 15, book 11, wild 5% | boot 30, key 24, lips 17, lens 14, book 10, wild 4% | boot 25, key 20, lips 19, lens 17, book 11, wild 7% | key 26, boot 23, lips 16, lens 15, book 14, wild 5% |
+| gold leaving (counted, boss's 100 in) | about 221 | about 224 | about 300 | about 323 |
+| bench (builds) | -28.8 [-32.4, -25.1] (48) | -30.3 [-35.3, -25.2] (28) | -29.4 [-34.5, -24.4] (19) | -25.6 [-28.2, -23.1] (4) |
+
+## The valve at the final content (measured; dev[0..300) act, dev[300..348) bench, the shipped table; `arm-f3-*`)
+
+| arm | won | Study / Rest / Fence a run | survival B - A | act damage B - A | bench (build) | bench B - A |
+|---|---|---|---|---|---|---|
+| own | 298 (99.3%) | 2.21 / 0.79 / 1.00 (Rest 19.8% of days off, median 59 HP; days 3, 5, 9) | | | -26.7 (2.2 up, 1.5 relics) | |
+| never Rest | 285 | 2.98 / 0 / 1.00 | -4.3 [-7.0, -1.7] | -3.5 [-4.6, -2.5] | -23.9 (3.0 up) | +2.8 [1.0, 4.6] |
+| always Study | 286 | 3.98 / 0 / 0 | -4.0 [-6.6, -1.4] | -2.8 [-4.5, -1.1] | -24.1 (4.0 up, 1.0 relic) | +2.6 [0.3, 4.9] |
+| always the Fence | 247 | 0 / 0 / 2.17 | -17.0 [-21.5, -12.5] | +13.6 | -30.0 (19.1 cards, 0 up) | -4.4 [-7.3, -1.5] |
+| every elite | 290 (96.7%) | 0.82 / 1.80 / 1.00 (Rest 49.6%, median 52 HP) | -2.7 [-4.9, -0.4] | +17.8 | -21.8 (0.8 up, 3.5 relics) | +5.1 [1.9, 8.3] |
+
+- Against the bar: the expert Rests on one day off in five (19.8% dev, 20.7% confirm), and a player who never Rests
+  pays 4.3 points of survival (it gets 2.8 bench points back: Rest is a real price, not a free lunch). Study is no longer
+  the answer on every free day: always Study costs 4.0 points. The Fence is worth its one visit (never the Fence at Study
+  1: -0.3 [-2.5, 1.8], -0.3 bench) and ruinous as a habit. Each is one sentence: Rest heals 30% of max HP; Study
+  upgrades a card; the Fence sells cards, relics and a removal.
+- Ruling 22 checked: the expert's days off fall on days 3, 5, 7 (the Fence) and 9, one after each of its first four
+  leads, and it meets its first lead with no upgrade; the first Rest comes on day 3 in 9% of runs and day 9 in 53%.
+- Elites: the every-elite route now leaves a clearly better build (+5.1 [1.9, 8.3] a bench fight, 3.5 relics) for 2.7
+  [0.4, 4.9] points of survival, Resting on half its days off around its elites. By the labels' own prices (a death
+  about 1,460, a bench act 8 fights) that is even (2.7% x 1,460 = 39 against 5.1 x 8 = 41): the risky route is now a
+  real choice. The shipped table still takes none (0.01 a run): its elite weights were fitted at the old economy, and
+  no refit at this content beat it on both the act and the bench (above).
+
+## Verdict and what is still off (inferred from the tables above)
+
+- Done to the bar: Rest's job (one day off in five, never-Rest pays), Study no longer the answer every day, the Fence a
+  thing worth a day once, the risky route's better build, the boss as the expert's killer (21.1 HP over 9 turns, every
+  one of its 3 deaths), ordinary length (3 / 3.5 turns, one-turn 0.7%), weaker presets each paying more (98.5, 51.5,
+  29.5, 10.5% survival), the heal after the boss carrying half the gap (expert 53.8 HP into Act 2, mid 43.3).
+- Off, worst first:
+  1. The expert takes no elite and survives 98.5%: the act at the risk it chooses is still easy. The table, not the
+     game, is now the cause (the every-elite route pays by the bench); the run policy needs a refit that sees both the
+     act and the bench with less noise than one rollout's death at 1,460 points allows: more samples a board decision
+     (8 at least, at about 2.5x the time) or a death priced by its chance rather than its draw.
+  2. The expert's ordinary fights overshoot the rulings' lines: clean 22.8% (30-40), median 4 (near 2), mean 5.5
+     (about 4), 11+ 14.6% (one in ten). The cause is Study 1: the expert meets its leads with half the upgrades it had
+     (2.2 leaving Act 1, was 4.9-5.7), and the cases were sized to the old deck. Next: the ordinary cases' first waves
+     down by about a fifth, or the day-scaled sizes (rule 185) from day 5 instead of the first lead, by the fight tool
+     on the expert's own boards.
+  3. The skill gap became a cliff: mid 51.5% against 88.5% on the old economy (heal 2 alone -17.5 points, Study 1 -24.5;
+     heal 3 gave back 7.0). Mid pays twice the expert in every fight, so every point of heal and every upgrade it loses
+     is twice the expert's. With Acts 2 and 3 to come, the newcomer's 29.5% in Act 1 cannot reach one win in four over
+     the run; that check waits for those acts, as the rulings say, but item 2's softening would move mid most.
+  4. Growth for the day still pays nothing in ordinary fights (bottom / middle / top thirds 6.2 / 5.1 / 5.4 for mid),
+     as tune-attrition left it.
+  5. The coverage gate: 12 cards never played and 41 relics never fired in whole runs (Pawn Ticket among them; 10 are
+     boss relics that cannot fire while Act 1 is the last act). The shipped table takes no elite, which is where most
+     relics come from; item 1 is the fix.
+  6. Bench values fell for every preset (expert -28.8 against -20.0 before): one upgrade a day off leaves Act 1 with
+     fewer upgrades. That is the size of growth Acts 2 and 3 inherit, to be judged when they exist.
+
+## What Acts 2 and 3 inherit (confirm, final content; table above)
+
+Expert: 53.8 HP of 70, 17.1 cards, 2.2 upgraded, 1.3 relics, about 221 gold, 0.46 Habits, boot-heavy symbols (29%),
+bench -28.8. Mid: 43.3 HP, 17.0 cards, 1.5 upgraded, 1.3 relics, about 224 gold, bench -30.3. Newcomer: 44.9 HP, 20.1
+cards, 0.1 upgraded, 3.2 relics (its elites), about 300 gold, bench -29.4. Careless (21 survivors): 40.8 HP, 20.3
+cards, no upgrades, 3.0 relics, about 323 gold, bench -25.6 over 4 builds.
