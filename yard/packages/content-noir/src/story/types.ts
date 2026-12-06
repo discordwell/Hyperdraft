@@ -1,0 +1,131 @@
+// The story between cases (docs/yard/noir/bible/hub/office-and-city.md section 11.3): each case's opening and closing
+// how, each lead's what, the office's channels and the days off. Presentational only: kept outside `game.content`, so
+// no hash, seed or trace moves.
+
+import type { ActNo, CaseId, Condition, LeadId } from "@yard/core";
+import type { ArtKey, DistrictId, OfficeThing } from "../city/types.ts";
+
+/** Who in Harrow would know a thing (section 11.1). A how passes a what on only when it knows one of the what's circles. */
+export type Circle =
+  | "flats" | "laundry" | "street" | "jungle" | "rail" | "docks" | "river" | "morgue" | "pawn"
+  | "house" | "precinct" | "press" | "hill" | "lantern" | "cut";
+
+/** How a lead reaches the office when the last speaker would not know it. */
+export type ChannelId = "door" | "phone" | "paper" | "chalk" | "tag" | "ida" | "window" | "cobbler" | "rosa";
+
+/** Who speaks a scene: a bust, or Augie alone with no bust. */
+export type Speaker = ArtKey | "augie";
+
+/** Sentences, joined with one space. */
+export type Words = readonly string[];
+/** A variant chosen by flags, read after the case's onClose (rule 5 of section 11.2): every condition must hold. */
+export type FlagCondition = Extract<Condition, { readonly cond: "flag" }>;
+export type When<T> = { readonly when: readonly FlagCondition[]; readonly then: T };
+
+export type CaseStory = {
+  readonly case: CaseId;
+  /** The case card: why Augie is here. At most 30 words. */
+  readonly opening: Words;
+  /** When two leads reach the case, the card's opening by the lead followed. */
+  readonly openingBy?: Readonly<Partial<Record<LeadId, Words>>>;
+  readonly speaker: Speaker;
+  /** The closing how, at most 45 words. */
+  readonly cracked: Words;
+  /** Only where passing by fighting tells a different story (an ordinary case with people to fight). */
+  readonly passed?: Words;
+  readonly swap?: readonly When<{ readonly cracked: Words; readonly passed?: Words }>[];
+  /** One sentence each, at most 15 words. */
+  readonly add?: readonly When<string>[];
+  /** The joint before a handed-on what, at most 10 words. Absent: the how tells its follow-ups, or nothing more. */
+  readonly hands?: string;
+  readonly knows: readonly Circle[];
+};
+
+export type LeadStory = {
+  readonly lead: LeadId;
+  /** Pool and street leads: the fact, at most 25 words, written to follow any hands or joint. */
+  readonly what?: Words;
+  readonly circles?: readonly Circle[];
+  readonly channel: ChannelId;
+  /** Speakers the what is about, who therefore never tell it (Sorkin does not tell of Sorkin's tickets). */
+  readonly about?: readonly Speaker[];
+  /** The midpoint and the elites: their own passage, at most 45 words. */
+  readonly arrives?: Words;
+  /** An elite gone sour, at most 20 words. */
+  readonly soured?: Words;
+  readonly add?: readonly When<string>[];
+};
+
+export type Channel = {
+  readonly id: ChannelId;
+  /** The office's hotspot the channel's object stands at (a note at the letter slot, chalk on the door). */
+  readonly object: OfficeThing;
+  /** A silhouette behind the door's glass, for a channel that is a person on the landing. */
+  readonly glass?: ArtKey;
+  /** Who the channel is, for `LeadStory.about`. */
+  readonly speaker?: Speaker;
+  /** At most 10 words, ending in a colon; one per act the channel is used in. */
+  readonly joint: Readonly<Partial<Record<ActNo, string>>>;
+};
+
+export type DayOff = "rest" | "study" | "fence";
+
+export type DayOffStory = {
+  readonly act: ActNo;
+  readonly kind: DayOff;
+  readonly speaker: Speaker;
+  /** At most 15 words. */
+  readonly line: Words;
+  readonly lineWhen?: readonly When<Words>[];
+  readonly hands?: string;
+  readonly knows: readonly Circle[];
+};
+
+export type ActStory = {
+  readonly act: ActNo;
+  /** The office's caption on the act's first visit, at most 12 words. */
+  readonly caption: string;
+  /** The act's call before the cold open's card, at most 25 words. Act 1 has the intro instead. */
+  readonly call?: { readonly channel: ChannelId; readonly words: Words };
+  /** Going out by the door when only walking the beat is legal. */
+  readonly beat: Words;
+  /** A hazed district's teaser, at most 12 words. */
+  readonly hazed: Readonly<Partial<Record<DistrictId, string>>>;
+};
+
+export type IntroPanel = { readonly panel: ArtKey; readonly line: string };
+
+export type Story = {
+  readonly cases: readonly CaseStory[];
+  readonly leads: readonly LeadStory[];
+  readonly channels: readonly Channel[];
+  readonly daysOff: readonly DayOffStory[];
+  readonly acts: readonly ActStory[];
+  /** The black beat between the freeze and the panels (section 12.2). */
+  readonly black: string;
+  readonly intro: readonly IntroPanel[];
+  /** Each lead's cases, from the content, so a street case closed is never handed its own lead again. */
+  readonly targets: Readonly<Partial<Record<LeadId, readonly CaseId[]>>>;
+};
+
+/** What the player last did, which tells the day's passages (section 11.4). */
+export type Did =
+  | { readonly kind: "case"; readonly case: CaseId; readonly way: "cracked" | "passed" }
+  | { readonly kind: "dayOff"; readonly off: DayOff }
+  | { readonly kind: "beat" }
+  | { readonly kind: "actStart" };
+
+export type ArrivalWhy = "followUp" | "drawn" | "street" | "midpoint" | "elite";
+export type Arrival = { readonly lead: LeadId; readonly why: ArrivalWhy; readonly soured: boolean };
+
+export type Passage = {
+  readonly where: "scene" | "office";
+  readonly speaker: Speaker | ChannelId;
+  readonly lines: readonly string[];
+  /** A scene's handed-on what (its hands, then the what), shown under a thin rule with its pin beside it. */
+  readonly under?: readonly string[];
+  /** The leads this passage tells, whose pins drop beside it. */
+  readonly leads: readonly LeadId[];
+};
+
+export type Told = { readonly scene: Passage | null; readonly office: readonly Passage[] };
