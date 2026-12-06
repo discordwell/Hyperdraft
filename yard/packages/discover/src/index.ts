@@ -16,3 +16,4 @@ export * from "./discover.ts";
 export * from "./report.ts";
 export * from "./plant.ts";
 export * from "./pilot.ts";
+export * from "./cache.ts";

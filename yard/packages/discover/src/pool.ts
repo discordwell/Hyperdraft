@@ -2,8 +2,12 @@
 // The machine is shared: the default is 4 workers and the tool never starts more than it is given.
 
 import { Worker } from "node:worker_threads";
+import type { DiskCache } from "./cache.ts";
+import { CACHE_VERSION, DiskCache as Cache } from "./cache.ts";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
 import { runJob } from "./jobs.ts";
+import { fightSeed } from "./lab.ts";
+import type { FightOut, LabJob } from "./types.ts";
 
 type Reply = { readonly index: number; readonly ok: true; readonly result: unknown; readonly ms: number } | { readonly index: number; readonly ok: false; readonly error: string };
 
@@ -16,13 +20,18 @@ export class Pool {
   private readonly waiting = new Map<Worker, { job: Job; resolve: (r: unknown) => void; reject: (e: Error) => void }>();
   /** Thread-seconds spent in jobs, by kind. */
   readonly spent: Record<string, number> = {};
-  /** Lab fights played. */
+  /** Lab fights played, and lab fights read from the disk cache instead. */
   fights = 0;
+  cached = 0;
   readonly workers: number;
+  private readonly cache: DiskCache | null;
+  private readonly salt: string;
 
-  /** `workers` 0 runs every job on this thread (tests). */
-  constructor(workers = DEFAULT_WORKERS) {
+  /** `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt` names the game's content. */
+  constructor(workers = DEFAULT_WORKERS, cache: DiskCache | null = null, salt = "") {
     this.workers = workers;
+    this.cache = cache;
+    this.salt = `${CACHE_VERSION}|${salt}`;
     const url = new URL("./worker.ts", import.meta.url);
     for (let i = 0; i < workers; i++) {
       const w = new Worker(url);
@@ -62,7 +71,7 @@ export class Pool {
     if (job.kind === "lab") this.fights += (result as unknown[]).length;
   }
 
-  run<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+  private play<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
     const job = { kind, input } as Job;
     if (this.workers === 0) {
       const t0 = performance.now();
@@ -75,6 +84,37 @@ export class Pool {
       this.queue.push({ job, resolve, reject });
       this.pump();
     }) as Promise<JobMap[K][1]>;
+  }
+
+  /** A lab job fight by fight: those on disk are read, the rest played and kept. */
+  private async lab(job: LabJob): Promise<FightOut[]> {
+    const cache = this.cache!;
+    const g = job.gauntlet;
+    const which = job.only ?? Array.from({ length: g.fights.length * g.shuffles }, (_, i) => i);
+    const keyOf = (idx: number): string => {
+      const i = Math.floor(idx / g.shuffles);
+      return Cache.key([this.salt, "fight", job.game, job.shape, job.pilot, job.build, g.fights[i], fightSeed(g, i, idx % g.shuffles)]);
+    };
+    const keys = which.map(keyOf);
+    const missing = which.filter((_, n) => !cache.has(keys[n]!));
+    this.cached += which.length - missing.length;
+    if (missing.length > 0) {
+      const played = await this.play("lab", { ...job, only: missing });
+      missing.forEach((idx, n) => cache.put(keyOf(idx), played[n]));
+    }
+    return keys.map((k) => cache.get(k) as FightOut);
+  }
+
+  run<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+    if (this.cache === null) return this.play(kind, input);
+    if (kind === "lab") return this.lab(input as LabJob) as Promise<JobMap[K][1]>;
+    const cache = this.cache;
+    const key = Cache.key([this.salt, kind, input]);
+    if (cache.has(key)) return Promise.resolve(cache.get(key) as JobMap[K][1]);
+    return this.play(kind, input).then((r) => {
+      cache.put(key, r);
+      return r;
+    });
   }
 
   /** Thread-seconds in jobs so far, every kind together. */

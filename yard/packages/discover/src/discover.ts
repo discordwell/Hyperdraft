@@ -3,6 +3,8 @@
 // the search never saw.
 
 import type { CardDef, Difficulty, Game } from "@yard/core";
+import { contentHash } from "@yard/core";
+import { DiskCache } from "./cache.ts";
 import type { BotSpec, GameRef } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { Lab, add, buildKey, copies, describe, distinct, removeOne } from "./arms.ts";
@@ -79,6 +81,8 @@ export type Config = {
   readonly bounds?: Bounds;
   /** Every enemy's HP times this in the lab: the stand-in for later acts when the game has only this one. */
   readonly stress?: number;
+  /** A folder to keep every result in, so a stopped discovery starts again where it was. */
+  readonly cacheDir?: string;
   readonly log?: (line: string) => void;
 };
 
@@ -150,7 +154,8 @@ export type Report = {
   /** The pilot's regret against a deeper search; and, when the refit was adopted, the regret of the pilot before it. */
   readonly regret: RegretReport | null;
   readonly regretBefore: RegretReport | null;
-  readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
+  /** What this run cost. `cachedFights` were read from disk (an earlier, stopped run played them), so they are in none of the times. */
+  readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly cachedFights: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
 };
 
 function robustZ(xs: readonly number[]): (x: number) => number {
@@ -164,14 +169,16 @@ export async function discover(cfg: Config): Promise<Report> {
   const t0 = performance.now();
   const log = cfg.log ?? (() => {});
   const game: Game = await loadGame(cfg.game);
-  const pool = new Pool(cfg.workers);
+  const cache = cfg.cacheDir === undefined ? null : new DiskCache(cfg.cacheDir);
+  const pool = new Pool(cfg.workers, cache, contentHash(game.content));
+  if (cache !== null && cache.loaded > 0) log(`${cache.loaded} results read from ${cfg.cacheDir}`);
   const byStage: Record<string, number> = {};
   let counted = 0;
   const stage = (name: string): void => {
     const now = pool.threadSeconds();
     byStage[name] = (byStage[name] ?? 0) + now - counted;
     counted = now;
-    log(`[${((performance.now() - t0) / 1000).toFixed(0)} s] ${name} done (${pool.fights} fights so far)`);
+    log(`[${((performance.now() - t0) / 1000).toFixed(0)} s] ${name} done (${pool.fights} fights played${pool.cached > 0 ? `, ${pool.cached} read from disk` : ""})`);
   };
   try {
     const B = cfg.budget;
@@ -504,7 +511,7 @@ export async function discover(cfg: Config): Promise<Report> {
       runs,
       regret,
       regretBefore,
-      cost: { wallSeconds: (performance.now() - t0) / 1000, threadSeconds: pool.threadSeconds(), fights: pool.fights, workers: cfg.workers, byStage },
+      cost: { wallSeconds: (performance.now() - t0) / 1000, threadSeconds: pool.threadSeconds(), fights: pool.fights, cachedFights: pool.cached, workers: cfg.workers, byStage },
     };
   } finally {
     await pool.close();

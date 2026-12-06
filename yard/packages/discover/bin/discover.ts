@@ -51,9 +51,10 @@ const cfg: Config = {
   ...(flag("--stress") === undefined ? {} : { stress: Number(flag("--stress")) }),
   log: (line) => console.log(line),
 };
-const report = await discover(cfg);
-const dir = flag("--out") ?? join("packages", "discover", "out", `${report.game}-${difficulty}-${cfg.seed}`);
+// Results are kept in the out folder as they land (cache.jsonl): a stopped run started again plays only what is missing.
+const dir = flag("--out") ?? join("packages", "discover", "out", `${name}-${difficulty}-${cfg.seed}`);
 mkdirSync(dir, { recursive: true });
+const report = await discover(has("--no-cache") ? cfg : { ...cfg, cacheDir: dir });
 writeFileSync(join(dir, "report.json"), JSON.stringify(report, null, 1));
 writeFileSync(join(dir, "report.md"), renderReport(report));
 console.log(`wrote ${join(dir, "report.md")}`);

@@ -195,7 +195,7 @@ export function renderReport(r: Report): string {
 
   out.push("## Cost");
   out.push("");
-  out.push(`${f1(r.cost.wallSeconds / 60)} minutes on ${r.cost.workers} workers; ${f1(r.cost.threadSeconds / 60)} thread-minutes; ${r.cost.fights} lab fights. By stage (thread-minutes): ${Object.entries(r.cost.byStage).map(([k, v]) => `${k} ${f1(v / 60)}`).join("; ")}.`);
+  out.push(`${f1(r.cost.wallSeconds / 60)} minutes on ${r.cost.workers} workers; ${f1(r.cost.threadSeconds / 60)} thread-minutes; ${r.cost.fights} lab fights played${r.cost.cachedFights > 0 ? ` (and ${r.cost.cachedFights} read from an earlier, stopped run's results, in none of these times)` : ""}. By stage (thread-minutes): ${Object.entries(r.cost.byStage).map(([k, v]) => `${k} ${f1(v / 60)}`).join("; ")}.`);
   out.push("");
   return out.join("\n");
 }

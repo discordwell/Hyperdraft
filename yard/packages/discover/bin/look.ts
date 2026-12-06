@@ -8,7 +8,8 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Lab, Pool, add, bestUse, copies, fmt, loadGame, modes, pairs, setUpgraded, paired } from "../src/index.ts";
+import { contentHash } from "@yard/core";
+import { DiskCache, Lab, Pool, add, bestUse, copies, fmt, loadGame, modes, pairs, setUpgraded, paired } from "../src/index.ts";
 import type { Gauntlet, Pilot, Report } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -30,7 +31,8 @@ const build = where === "best" ? report.best.build : report.shell.build;
 const pilot: Pilot = flag("--pilot") === "refit" && report.refit !== null ? report.refit.pilot : report.pilot;
 // Fresh shuffles: neither the report's working fights nor its held-out ones.
 const g: Gauntlet = { ...report.gauntlet, shuffles, seedBase: report.gauntlet.seedBase + 37_000_000 };
-const pool = new Pool(Number(flag("--workers") ?? 4));
+// Kept in the report's folder with the discovery's own results, so a look stopped part-way carries on.
+const pool = new Pool(Number(flag("--workers") ?? 4), new DiskCache(dir), contentHash(game.content));
 const lab = new Lab(pool, ref, g, pilot, Number(flag("--stress") ?? report.stress));
 console.log(`${report.game}: in the ${where === "best" ? "best build" : "shell"}, ${g.fights.length} fights x ${shuffles} fresh shuffles, pilot ${JSON.stringify(pilot.bot)}, enemy HP x ${lab.stress}`);
 try {
@@ -53,7 +55,7 @@ try {
   for (const p of await pairs(lab, build, pairList)) {
     console.log(`${p.a} + ${p.b}: together ${fmt(p.together)} HP left, beyond their sum ${fmt(p.beyond)}; damage a turn together ${fmt(p.dealtTogether)}, beyond their sum ${fmt(p.dealtBeyond)}`);
   }
-  console.log(`${pool.fights} fights, ${(pool.threadSeconds() / 60).toFixed(1)} thread-minutes`);
+  console.log(`${pool.fights} fights played, ${pool.cached} read from disk, ${(pool.threadSeconds() / 60).toFixed(1)} thread-minutes`);
 } finally {
   await pool.close();
 }
