@@ -44,6 +44,21 @@ test("E asks before an empty end in the first encounter, and arms then ends a tu
   expect(errors).toEqual([]);
 });
 
+// Hub look (2026-12-06): "At 5 HP facing 15, END TURN stayed yellow and two presses didn't end the turn." The arm
+// lapsed after 3 seconds, so a second click made after reading the warning armed it again.
+test("END TURN on a turn that kills ends it on the second click, however long after the first", async ({ page }) => {
+  const errors = await open(page, { example: "run-lost", at: "start" });
+  const endTurn = page.locator("[data-region=end-turn] button").first();
+  await endTurn.click();
+  await expect(page.locator("[data-region=end-turn]")).toContainText("THIS KILLS YOU. PRESS AGAIN");
+  await page.waitForTimeout(3500);
+  await expect(page.locator("[data-region=end-turn]")).toContainText("THIS KILLS YOU. PRESS AGAIN");
+  await page.locator("[data-region=end-turn] button").first().click();
+  await waitIdle(page);
+  expect(["over", "room9"]).toContain(await page.locator("body").getAttribute("data-screen"));
+  expect(errors).toEqual([]);
+});
+
 // Defect 9: while aiming, Left, Right and Enter did nothing, and a click on a sprite or a bubble did nothing.
 test("aiming moves with Left and Right, plays with Enter, and plays on a sprite that is clicked", async ({ page }) => {
   const errors = await open(page, { cellar: { shuffles: 1, emptyTurns: 0 } });
