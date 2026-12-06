@@ -28,6 +28,10 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     }
     return false;
   }
+  if (e.key === "Escape" && snap.ask !== null) {
+    store.askDayOff(null);
+    return true;
+  }
   if (e.key === "Escape") {
     if (h.at === "district") store.goHub({ at: "map" });
     else if (h.at === "map" || h.at === "file") store.goHub({ at: "office" });
@@ -43,6 +47,7 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
   else if (k === "f") store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
   else if (k === "d") store.openDrawer("deck");
   else if (k === "l") store.openDrawer("log");
+  else if (k === "n") store.openDrawer("notebook");
   else return false;
   return true;
 }

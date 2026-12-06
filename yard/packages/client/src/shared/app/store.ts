@@ -6,6 +6,7 @@
 
 import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, View } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
+import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
@@ -23,7 +24,7 @@ import type { CityDistrict, Told } from "@yard/content-noir";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
 
@@ -154,7 +155,15 @@ export type Snapshot = {
   readonly toldPlace: string | null;
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
+  /**
+   * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
+   * once, and on touch with no hover tag first), or null.
+   */
+  readonly ask: DayOffAsk | null;
 };
+
+/** A day off a place offers. */
+export type DayOffAsk = "rest" | "study" | "fence";
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
 
@@ -236,6 +245,7 @@ export class Store {
   private hub: Hub = { at: "office" };
   private page = 0;
   private prologue: Prologue | null = null;
+  private ask: DayOffAsk | null = null;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
@@ -332,6 +342,7 @@ export class Store {
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
       prologue: this.prologue,
+      ask: this.ask,
     };
   }
 
@@ -512,7 +523,14 @@ export class Store {
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
   goHub(h: Hub): void {
     this.hub = h;
+    this.ask = null;
     if (h.at === "close") this.page = 0;
+    this.emit();
+  }
+
+  /** Asks about a day off before it is taken (its place pressed), or puts the question away. */
+  askDayOff(off: DayOffAsk | null): void {
+    this.ask = off;
     this.emit();
   }
 
@@ -619,6 +637,7 @@ export class Store {
     this.intents = intentsOf(r.before);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;
+    this.ask = null;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
     this.selected = null;
@@ -666,7 +685,10 @@ export class Store {
         this.presentedScreen = "board";
         this.shownObs = obs;
         // §1.1: the day's close scene first when what was done tells one, then the walk home to the office.
-        this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
+        // A day off whose own screen said its line closes with the card only when it handed a lead on.
+        const scene = this.session?.told()?.scene ?? null;
+        const said = this.session !== null && sceneSaid(this.session.journal);
+        this.hub = scene !== null && !(said && scene.under === undefined) ? { at: "close" } : { at: "office" };
         this.page = 0;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;

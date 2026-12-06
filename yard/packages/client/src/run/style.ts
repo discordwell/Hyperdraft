@@ -79,7 +79,8 @@ export const RUN_CSS = `
 .on-paper button.lead-face:hover { outline: none; }
 .on-paper button.lead-face:hover .lead-pics { outline: var(--stroke) solid var(--spot); outline-offset: 1px; }
 .on-paper button.lead-face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: none; }
-.lead-pics { position: relative; flex: 1; min-height: 64px; display: flex; gap: 4px; }
+/* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
+.lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
 .lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
@@ -141,13 +142,17 @@ export const RUN_CSS = `
 button.ware, span.ware { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px; margin: 0; background: transparent; color: var(--paper); border: var(--stroke-hair) solid transparent; border-radius: var(--radius); text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); min-width: 0; min-height: 0; }
 button.ware:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
-span.ware[data-cannot="true"] > :first-child { opacity: 0.45; filter: grayscale(0.6); }
+/* What you cannot afford is drawn dark and grey, not see-through, so the shop's painting does not show through it (hub look, defect 12). */
+span.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
 span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .relic-face { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; flex: 1; padding: 14px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); text-align: left; }
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
+.relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
+.relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
+.relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
 
 /* The Fence (SPEC §7.4). */
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
@@ -209,7 +214,11 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
 .fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); gap: 10px; align-content: start; }
+/* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
+.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
+.remove-grid > .col { height: 100%; }
+.remove-grid .pick { height: 100%; display: flex; align-items: stretch; }
+.remove-grid .pick > * { flex: 1; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * var(--face-k) + 12px), 1fr)); gap: 14px; padding: 16px; align-content: start; }
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {

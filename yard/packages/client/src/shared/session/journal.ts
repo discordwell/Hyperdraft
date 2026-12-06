@@ -4,6 +4,7 @@
 // with the run.
 
 import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
+import { actionKey } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 
 export type JournalEntry = {
@@ -36,3 +37,20 @@ export type JournalEntry = {
   /** A followed lead and what it paid as the board showed it: the case card's opening and pays read them (§7). */
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
 };
+
+/**
+ * Whether the newest telling's close scene was already said on its day off's own screen: Rest's beat speaks the rest
+ * line and the Fence's host speaks hers. The close card then shows only what was handed on, or nothing (hub look,
+ * defect 10: the Rest line played at the cot and again in the card; Sorkin's line again after LEAVE).
+ */
+export function sceneSaid(journal: readonly JournalEntry[]): boolean {
+  const i = journal.findLastIndex((e) => e.told !== undefined);
+  if (i < 0) return false;
+  const told = journal[i]!;
+  for (let j = i; j >= 0; j--) {
+    const e = journal[j]!;
+    if (e.act !== told.act || e.day !== told.day) return false;
+    if (e.t === "offDuty") return e.key === actionKey({ t: "offDuty", what: "rest" }) || e.key === actionKey({ t: "offDuty", what: "fence" });
+  }
+  return false;
+}

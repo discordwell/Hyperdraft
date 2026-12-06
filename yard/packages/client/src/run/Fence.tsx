@@ -180,13 +180,16 @@ export function Fence(props: { readonly frame: Frame }) {
                     <Sold name={r.name} kind="relic" />
                   ) : (
                     <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { title: `${r.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
-                      <span className="relic-face on-paper" data-relic-face="true">
+                      {/* The relic stands on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */}
+                      <span className="relic-face relic-ware" data-relic-face="true">
                         <span className="emblem">
                           <Art assetKey={`relic/${r.relic}`} act={act} fit="contain" />
                         </span>
-                        <span className="nm">{r.name}</span>
-                        <span className="tx" data-words="rules">
-                          {r.text}
+                        <span className="relic-tag on-paper">
+                          <span className="nm">{r.name}</span>
+                          <span className="tx" data-words="rules">
+                            {r.text}
+                          </span>
                         </span>
                       </span>
                       <Price price={r.price} short={short} />
@@ -242,7 +245,7 @@ function RemoveDialog(props: { readonly deck: readonly CardView[]; readonly pric
   const pick = snap.removal?.pick ?? null;
   const picked = props.deck.find((c) => c.uid === pick) ?? null;
   return (
-    <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 640, height: 600, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+    <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick the card that leaves your deck for good." }} />
         <Price price={props.price} short={0} />

@@ -65,10 +65,17 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "walkBeat": {
       // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
       // Esc, a passage's), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
-      for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)); i++) {
+      // A day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) asks before the key shows.
+      const at = action.t === "offDuty" ? `[data-ask-off="${action.what}"]` : null;
+      for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)) && !(at !== null && (await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`))); i++) {
         if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) {
           await page.keyboard.press(action.t === "follow" ? "f" : action.t === "offDuty" ? "m" : "Escape");
         } else await page.keyboard.press("Escape");
+      }
+      // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
+        if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
+        await page.locator(at).first().click();
       }
       await pressKey(page, key);
       return;

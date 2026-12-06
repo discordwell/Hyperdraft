@@ -11,9 +11,31 @@ export const HUB_CSS = `
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
-.hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: var(--ink); color: var(--paper); padding: 2px 8px; white-space: nowrap; pointer-events: none; opacity: 0; }
-.hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { opacity: 1; }
+/* Each control's name stands on a small plaque under it at rest, on touch too (hub look, defect 1); hover lights its outline. */
+.hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: color-mix(in srgb, var(--ink) 86%, transparent); color: var(--paper); border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent); padding: 2px 8px; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); }
+.hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { background: var(--ink); border-color: var(--spot); }
+.hot[data-idle="true"] .hot-label { opacity: 0.6; }
 .hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
+/* Today's number in ink on the wall calendar's blank pad. */
+.cal-pad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cal-pad text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 88%, transparent); }
+/* The enlarged calendar on its paper: a sheet of twelve days, today ringed in the red pencil. */
+[data-region="calendar-big"] { background: var(--paper); color: var(--on-paper); padding: 14px; border: var(--stroke) solid var(--ink); box-shadow: 0 12px 36px color-mix(in srgb, var(--ink) 55%, transparent); cursor: pointer; }
+[data-region="calendar-big"] .cal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: auto; }
+[data-region="calendar-big"] .cal-day { min-height: 118px; background: transparent; color: var(--on-paper); border: 2px solid var(--ink); }
+[data-region="calendar-big"] .cal-day .d { font-size: var(--fs-title); color: var(--on-paper); }
+[data-region="calendar-big"] .cal-day[data-past="true"] { opacity: 0.75; }
+[data-region="calendar-big"] .cal-day[data-today="true"] { background: transparent; color: var(--on-paper); border: 2px solid var(--ink); box-shadow: inset 0 0 0 4px var(--mark); }
+[data-region="calendar-big"] .cal-day[data-today="true"] .fact { color: var(--on-paper); --cut: var(--paper); }
+[data-region="calendar-big"] .cal-day .fact { color: var(--on-paper); --cut: var(--paper); }
+[data-region="calendar-big"] .cal-thumb { border-color: var(--ink); width: 64px; height: 40px; }
+[data-region="calendar-big"] .cal-day > .cal-thumb { width: 100%; height: auto; }
+/* A day off asked about before it spends the day (hub look, defect 2). */
+.dayoff-ask { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 14px 40px color-mix(in srgb, var(--ink) 60%, transparent); }
+.dayoff-ask .ask-head { display: flex; align-items: center; gap: 12px; }
+.dayoff-ask .ask-title { font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); text-transform: uppercase; }
+.dayoff-ask .ask-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.4; text-transform: none; letter-spacing: normal; }
+.dayoff-ask .ask-go { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
 .closed-card { position: absolute; right: 4px; top: 4px; background: var(--paper); color: var(--on-paper); font-family: var(--font-display); font-size: var(--fs-2xs); letter-spacing: 0.12em; padding: 1px 6px; border: 2px solid var(--ink); transform: rotate(-6deg); }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
@@ -25,6 +47,7 @@ export const HUB_CSS = `
 .page, .station, .page *, .station * { text-transform: none; letter-spacing: normal; }
 .page { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); padding: 18px 22px 14px; cursor: pointer; text-align: left; font: inherit; }
 .page .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.notebook-face { display: block; width: 40px; height: 40px; flex: none; border: 2px solid var(--paper); background: var(--paper); overflow: hidden; }
 .page .who .face { width: 46px; height: 46px; border: 2px solid var(--ink); flex: none; background: var(--paper); }
 .page .joint { font-family: var(--font-type); font-size: var(--fs-sm); opacity: 0.85; }
 .page .says { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.42; margin: 0; }
@@ -84,6 +107,7 @@ export const HUB_CSS = `
 .station:focus-visible { outline: none; }
 .station .door-wrap { display: block; }
 .station .figure { position: absolute; bottom: 0; pointer-events: none; filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--ink) 55%, transparent)); }
+.station .figure-bust { border: 3px solid var(--ink); border-radius: 50% / 46%; overflow: hidden; background: var(--paper); box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 55%, transparent); filter: none; }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .station .tag .facts { display: flex; gap: 4px; align-items: center; }
@@ -95,14 +119,21 @@ export const HUB_CSS = `
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
 .close-card { position: absolute; display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
-.close-card .words { min-height: 168px; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
+.close-card[data-short="true"] { justify-content: center; align-items: center; }
+.close-card[data-short="true"] .bust { width: 120px; height: 120px; }
+.close-card .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; opacity: 0.55; }
+.close-card .drop-slot { width: 44px; height: 44px; flex: none; }
+/* The words box hugs its words: a short day-off line sits in a small card, not an empty 840-wide one (hub look, defect 10). */
+.close-card .words { flex: 0 1 auto; min-width: 0; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
 .close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
 .close-card .under { display: flex; gap: 12px; align-items: flex-start; }
 .close-card .under p { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .drop { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
 @keyframes drop-in { 0% { transform: translateY(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.walk-line { fill: none; stroke: var(--mark); stroke-width: 4; stroke-dasharray: 2 10; stroke-linecap: round; }
+.walk-casing { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 10; stroke-linecap: round; }
+.walk-line { fill: none; stroke: var(--paper); stroke-width: 5; stroke-dasharray: 2 11; stroke-linecap: round; }
+.walk-from { cursor: default; }
 
 /* The card before a case (§7). */
 .case-card { position: absolute; inset: 0; z-index: var(--z-flight); display: flex; align-items: center; justify-content: center; background: var(--ink); pointer-events: auto; }
@@ -121,7 +152,10 @@ export const HUB_CSS = `
 /* The opening (§1.2). */
 .prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
 .prologue[data-phase="freeze"] { backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); }
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+/* The black beat is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
+.prologue[data-phase="black"], .prologue[data-phase="panel"] { isolation: isolate; }
+.prologue[data-phase="black"]::before, .prologue[data-phase="panel"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+.prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue .black-line { font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); }
 .prologue .panel-pic { border: var(--stroke) solid var(--paper); overflow: hidden; }

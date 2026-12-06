@@ -7,6 +7,7 @@ import type { Frame } from "../../shared/layout/screens.ts";
 import { Rest } from "../Rest.tsx";
 import { CityMap } from "./CityMap.tsx";
 import { Close, Walk } from "./Close.tsx";
+import { DayOffAskCard } from "./dayoff.tsx";
 import { District } from "./District.tsx";
 import { Office } from "./Office.tsx";
 
@@ -28,6 +29,7 @@ export function Hub(props: { readonly frame: Frame }) {
   return (
     <div data-region="board" data-hub-at={h.at} className="hub" style={{ background: "var(--ink)" }}>
       {body}
+      {snap.ask !== null && !snap.busy && <DayOffAskCard off={snap.ask} />}
       {snap.resting && <Rest />}
     </div>
   );

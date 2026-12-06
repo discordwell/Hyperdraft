@@ -12,6 +12,7 @@ import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
@@ -26,6 +27,18 @@ const MAP_H = 2000;
 
 /** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
 const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46 };
+
+/** The painted city darkened under the act's lights, as the map and the walk home both show it. */
+export function MapGround(props: { readonly act: ActNo }) {
+  return (
+    <>
+      <Art assetKey={noirCity.map} act={props.act} fit="fill" style={{ filter: `brightness(${MAP_DARK[props.act]})` }} />
+      <span style={{ position: "absolute", inset: 0 }}>
+        <Art assetKey={noirCity.acts[props.act].lights} act={props.act} fit="fill" />
+      </span>
+    </>
+  );
+}
 
 /** The map's picture in the design box: the whole painting, fitted, from the top. */
 export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
@@ -100,8 +113,29 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
   );
 }
 
+/**
+ * One line of the morning's news on the map: a lead gone off the board struck through, a soured one (still on the board,
+ * harder) marked with its lemon and not struck (hub look, defect 13); what happened in its tooltip.
+ */
+function News(props: { readonly news: DayNews }) {
+  const n = props.news;
+  const tip = useTip({ title: n.title, line: `It ${n.line}` });
+  return (
+    <span {...tip} data-news={n.why} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      {n.why === "sour" ? (
+        <>
+          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: n.title, line: `It ${n.line}` }} />
+          {n.title}
+        </>
+      ) : (
+        <s>{n.title}</s>
+      )}
+    </span>
+  );
+}
+
 /** A case's place as a pin's face when its lead has no contact. */
-function CaseCrop(props: { readonly caseId: string; readonly act: number }) {
+export function CaseCrop(props: { readonly caseId: string; readonly act: number }) {
   const store = useStore();
   const plate = store.game.content.cases[props.caseId as keyof typeof store.game.content.cases]?.place.plate ?? `bg/act/${props.act}`;
   return <Art assetKey={plate} act={props.act} fit="cover" />;
@@ -147,9 +181,12 @@ export function CityMap(props: { readonly frame: Frame }) {
     onPicture(pic, centroid(town.buildings.office.poly)),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
   const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(town, d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  const news = dayLine(snap.lastEvents, content);
+  // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
+  const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
   const at = separate(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names],
+    [...fixed, ...names, ...newsBox],
     136,
     76,
     26,
@@ -158,7 +195,6 @@ export function CityMap(props: { readonly frame: Frame }) {
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
   );
   const city = noirCity.acts[act];
-  const news = dayLine(snap.lastEvents, content);
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
   const office = town.buildings.office;
   // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
@@ -177,10 +213,7 @@ export function CityMap(props: { readonly frame: Frame }) {
     <div data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
-        <Art assetKey={noirCity.map} act={act} fit="fill" style={{ filter: `brightness(${MAP_DARK[act]})` }} />
-        <span style={{ position: "absolute", inset: 0 }}>
-          <Art assetKey={city.lights} act={act} fit="fill" />
-        </span>
+        <MapGround act={act} />
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <defs>
             <mask id="haze-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
@@ -258,9 +291,7 @@ export function CityMap(props: { readonly frame: Frame }) {
       {news.length > 0 && (
         <div className="day-line-map" data-region="day-line" style={{ left: 16, top: 44 }}>
           {news.map((n, i) => (
-            <span key={i} data-news={n.why}>
-              <s>{n.title}</s>
-            </span>
+            <News key={i} news={n} />
           ))}
         </div>
       )}

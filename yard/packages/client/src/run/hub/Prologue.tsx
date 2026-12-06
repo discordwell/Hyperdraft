@@ -18,13 +18,17 @@ export function Prologue(props: { readonly p: PrologueState }) {
   useHold(PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
   const enc = snap.encounter;
   const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
+  // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does
+  // (hub look, defect 14: the line showed twice).
+  const bubble = (snap.stage !== null ? snap.stage.line : (enc?.stage.line ?? null))?.says ?? null;
+  const caption = opening !== null && bubble !== opening.says ? opening : null;
   const act = snap.obs?.run.act ?? 1;
   const panel = p.phase === "panel" ? noirStory.intro[p.panel] : undefined;
   return (
     <div className="prologue" data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
-      {p.phase === "freeze" && opening !== null && (
+      {p.phase === "freeze" && caption !== null && (
         <div className="freeze-line" data-words="story">
-          {opening.says}
+          {caption.says}
         </div>
       )}
       {p.phase === "black" && (

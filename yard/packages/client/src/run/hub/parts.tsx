@@ -4,10 +4,12 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
-import type { Passage } from "@yard/content-noir";
+import type { CityThing, Passage } from "@yard/content-noir";
+import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { boxOf, officeNow } from "./city.ts";
 import { italicRuns } from "./places.ts";
 
 /** One story line, its `*italic*` runs set in italics. */
@@ -43,7 +45,7 @@ export function speakerArt(speaker: Passage["speaker"]): string {
 /** Each channel's object (§11.5's table): what moves in the office when a lead comes by it. */
 export const CHANNEL_ART: Readonly<Record<string, string>> = {
   door: "office/prop/note",
-  phone: "office/prop/note",
+  phone: "office/prop/note", // the painted office's telephone where it is painted (SpeakerFace)
   paper: "office/prop/paper",
   chalk: "office/prop/chalk",
   tag: "office/prop/tag",
@@ -72,6 +74,51 @@ export function figureOf(bust: string | null): { readonly key: string; readonly 
   const key = `person/${bust.slice("bust/".length)}`;
   const row = catalogRow(key);
   return row !== null && isReal(key) ? { key, facing: row.facing } : null;
+}
+
+/** The office things a channel is shown by on the painted office itself: the telephone rings its passage in. */
+const SPEAKER_THING: Readonly<Record<string, CityThing>> = { phone: "telephone" };
+
+/** The office picture's own pixels (its hotspots are shares of these). */
+const OFFICE_W = 1440;
+const OFFICE_H = 900;
+
+/**
+ * Who or what brought a passage: their bust or the channel's object, or for the telephone the painted office's own
+ * telephone, cropped square (hub look, defect 15: the phone's passage showed the note under the door).
+ */
+export function SpeakerFace(props: { readonly speaker: Passage["speaker"]; readonly act: number; readonly className?: string }) {
+  const thing = SPEAKER_THING[props.speaker];
+  if (thing === undefined || !isReal(noirCity.office.picture)) return <Face art={speakerArt(props.speaker)} act={props.act} {...(props.className === undefined ? {} : { className: props.className })} />;
+  const [x, y, w, h] = boxOf(officeNow().things[thing]);
+  const bw = w * OFFICE_W;
+  const bh = h * OFFICE_H;
+  const side = Math.min(bw, bh);
+  const pct = (v: number) => `${(v / side) * 100}%`;
+  return (
+    <span className={props.className ?? "face"} aria-hidden="true" data-crop={thing} style={{ position: "relative", overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: pct(-(x * OFFICE_W) - (bw - side) / 2), top: pct(-(y * OFFICE_H) - (bh - side) / 2), width: pct(OFFICE_W), height: pct(OFFICE_H) }}>
+        <Art assetKey={noirCity.office.picture} act={props.act} fit="fill" />
+      </span>
+    </span>
+  );
+}
+
+/** Esc puts away what is open (a dialog over a place) before the place's own keys see it. */
+export function useEscape(active: boolean, close: () => void): void {
+  const fn = useRef(close);
+  fn.current = close;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      fn.current();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [active]);
 }
 
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {

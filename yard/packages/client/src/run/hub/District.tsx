@@ -19,7 +19,7 @@ import { CasePicture } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { LeadPop } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
-import { Face, figureOf } from "./parts.tsx";
+import { figureOf } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
 import { buildingsOf, pinsOf } from "./places.ts";
@@ -45,10 +45,23 @@ const STATION_SPAN = 1.6;
  * A doorway with a person standing beside it on the side they face it from (§3.4), moved over so the pair is centred on
  * the station's slot while its tag stays under the slot; with no one, the doorway alone.
  */
-function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly w: number; readonly h: number; readonly act: number; readonly children: ReactNode }) {
+function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly bust?: string | null; readonly w: number; readonly h: number; readonly act: number; readonly children: ReactNode }) {
   const f = props.figure;
   // Everyone stands at one height: a head over a lead's arched doorway, whatever the frame beside them.
   const fh = props.w * DOOR_ASPECT * FIGURE_OVER_DOOR;
+  // A contact with no painted figure stands as their bust in an oval frame beside the doorway, at a figure's head
+  // height (hub look, defect 11: a coin-sized bust stuck on the doorway's corner).
+  if (f === null && props.bust != null) {
+    const bw = props.w * 0.62;
+    return (
+      <span className="door-wrap" style={{ position: "relative", width: props.w, height: props.h, transform: `translateX(${-props.w * FIGURE_SHIFT}px)` }}>
+        {props.children}
+        <span className="figure figure-bust" data-figure={props.bust} style={{ width: bw, height: bw * 1.3, left: `calc(100% - ${props.w * 0.08}px)`, bottom: props.h * 0.18 }}>
+          <Art assetKey={props.bust} act={props.act} fit="cover" />
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="door-wrap" style={{ position: "relative", width: props.w, height: props.h, transform: f === null ? undefined : `translateX(${(f.facing === "left" ? -1 : 1) * props.w * FIGURE_SHIFT}px)` }}>
       {props.children}
@@ -86,10 +99,9 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
       style={{ left: props.x, top: props.feet - doorH }}
       onClick={() => props.onOpen(props.x, props.feet - doorH / 2)}
     >
-      <Doorway figure={figure} w={props.w} h={doorH} act={props.act}>
+      <Doorway figure={figure} bust={props.pin.contact} w={props.w} h={doorH} act={props.act}>
         <span className="door" style={{ width: props.w, height: doorH }}>
           <CasePicture content={store.game.content} caseId={props.pin.caseId} act={props.act} />
-          {props.pin.contact !== null && figure === null && <Face art={props.pin.contact} act={props.act} className="contact" />}
           {l.redPencil && (
             <svg className="pencil-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-pencil="true">
               <path d="M12 6 C 50 -4, 96 6, 94 40 C 92 92, 20 98, 6 60 C 0 34, 10 14, 40 4" fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -117,11 +129,11 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
 }
 
 /** A day-off building standing in its district (§3.4): its scene's picture in a square frame, its sign. */
-function BuildingStation(props: { readonly id: keyof typeof noirCity.buildings; readonly offs: readonly ("rest" | "study" | "fence")[]; readonly x: number; readonly feet: number; readonly w: number; readonly act: number }) {
+function BuildingStation(props: { readonly id: keyof typeof noirCity.buildings; readonly offs: readonly ("rest" | "study" | "fence")[]; readonly x: number; readonly feet: number; readonly w: number; readonly act: number; readonly keeperAway: boolean }) {
   const b = noirCity.buildings[props.id];
   return (
     <div className="station" data-building-station={props.id} style={{ left: props.x, top: props.feet - props.w, cursor: "default" }}>
-      <Doorway figure={figureOf(KEEPER[props.id] ?? null)} w={props.w} h={props.w} act={props.act}>
+      <Doorway figure={props.keeperAway ? null : figureOf(KEEPER[props.id] ?? null)} w={props.w} h={props.w} act={props.act}>
         <span className="door" data-square="true" style={{ width: props.w, height: props.w }}>
           <Art assetKey={b.scene} act={props.act} fit="cover" />
         </span>
@@ -157,6 +169,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
   const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
+  const quiet = !hazed && n === 0;
   const teaser = hazed && pins.length === 0 ? (noirStory.acts.find((a) => a.act === act)?.hazed[props.district] ?? null) : null;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
@@ -179,8 +192,14 @@ export function District(props: { readonly frame: Frame; readonly district: City
         <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160), spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
       ))}
       {buildings.map((b, i) => (
-        <BuildingStation key={b.id} id={b.id} offs={b.offs} x={xs[pins.length + i]! * W} feet={feet} w={w} act={act} />
+        // A keeper who stands at a lead's doorway here already does not stand at their shop too (hub look, defect 11: Sorkin twice side by side).
+        <BuildingStation key={b.id} id={b.id} offs={b.offs} x={xs[pins.length + i]! * W} feet={feet} w={w} act={act} keeperAway={pins.some((p) => p.contact !== null && p.contact === KEEPER[b.id])} />
       ))}
+      {quiet && (
+        <div className="teaser" data-region="quiet">
+          Nothing doing here today.
+        </div>
+      )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}
       <button type="button" className="back" data-control="back-map" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "map" })}>
         THE MAP

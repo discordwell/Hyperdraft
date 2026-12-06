@@ -23,3 +23,22 @@ Task: merge the art tool's rows (hyperdraft-yard-design-64a80661) and yard-acts'
   alone, 120 s limit; heavy before this change too). Raised to 360 s. Second full gfx: green in 765 s.
   gfx:input green (74 passed). game:frames ok (662 s) after the merges.
 - Pins kept 12 px in from the picture's sides (a long day row runs wider than the 136 px box); re-shot, tag whole at 1024.
+
+## Look fixes (2026-12-06, hub-look.md defects)
+- Code done, not yet verified: TipLayer in App (3); office plaques at rest, cot/lamp/signs ask first via store.ask +
+  DayOffAskCard in Hub, Esc closes (1, 2); calendar pad numeral + paper sheet + Esc (6); notebook drawer of told
+  passages, N key (4); walk home at map grade, chalk route, case pin + OFFICE sign, 1.6 s (5); close card types how
+  then what, keeps layout, hugs words, day-off line not said twice (sceneSaid in journal.ts) (9, 10); case card big
+  type = followed lead's title, case name under (8); map news: soured not struck, pins avoid the box (13); district
+  quiet line, bust beside door, keeper once (7 partly, 11); Fence relics on counter tags, solid dim, picker even (12);
+  prologue near-black, freeze caption only without bubble (14); phone crop face, lead pics 5:4, hooks first person,
+  idle cot (15). Tests updated: controls.test (ask), e2e/drive (ask).
+- Painted voices (brakeman, desk sergeant, housekeeper, motorman, super) had figures in final/B but no catalog row:
+  added to HUB_FIGURES (defect 11's coin bust). Art asks written to big-fluffy yard/notes/art-hub-asks.md (district
+  plates' flat lower band, defect 7). Close card: TypedLines lays the untyped rest out hidden so the card holds its size.
+- gfx:input hub.spec.ts: 9 green (7 new checks: plaques at rest by touch, cot asks, calendar Esc, pin tooltip by hover
+  and long-press, notebook, walk marks, close typing; case card title in the old test). pnpm game ok (186 s).
+- e2e/drive: the hub loop stops where the day off's asking place shows (map sign in Acts 2-3), then asks. With
+  YARD_ART_OUT=final/B: pnpm game ok (314 s), pnpm gfx green (385 frames, 0 failing), pnpm gfx:input green (80).
+- Left: the Fence host as a bust, not behind the counter; district plates' flat lower band (art ask); the 1024 fight
+  teaching note over the landlady's bubble and END TURN at 5 HP facing 15 (outside the hub, not dug into).

@@ -68,20 +68,64 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
   };
 }
 
-/** A day off's sign: its symbol and number, pressed to take the day; CLOSED with why when it is not allowed today. */
+/** A day off's sign: its symbol and number, pressed to ask about the day (hub look, defect 2); CLOSED with why when it is not allowed today. */
 export function DayOffSign(props: { readonly off: DayOffKind; readonly label: string; readonly className?: string }) {
+  const store = useStore();
   const d = useDayOff(props.off);
   const open = d.key !== null;
   const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
+  if (open)
+    return (
+      <span className="dayoff-sign" data-dayoff={props.off}>
+        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} onClick={() => store.askDayOff(props.off)}>
+          <Fact sym={d.sym} n={d.n} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          {props.label}
+        </button>
+      </span>
+    );
   return (
     // A disabled button takes no pointer and no focus, so a closed sign's words ride the span around it.
-    <span {...(open ? {} : tip)} className="dayoff-sign" data-dayoff={props.off} data-closed={open ? undefined : "true"} role={open ? undefined : "img"} aria-label={open ? undefined : `${d.title}: closed today. ${d.whyNot}`}>
-      <ActionButton actionKey={d.key} className={props.className ?? "sign"} tip={open ? tip : undefined} reason={d.whyNot}>
-        <Fact sym={d.sym} n={open ? d.n : null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+    <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
+      <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
+        <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
         {props.label}
-        {!open && <span className="closed-mark">CLOSED</span>}
+        <span className="closed-mark">CLOSED</span>
       </ActionButton>
     </span>
+  );
+}
+
+/** The word on the button that takes a day off once asked. */
+const TAKE: Readonly<Record<DayOffKind, string>> = { rest: "REST", study: "STUDY", fence: "GO IN" };
+
+/**
+ * The question a day off's place asks before it spends the day (hub look, defect 2): what it gives as its symbol and
+ * number, its line (where, what, and that it uses the day and one day off), and the button that takes it. A click off
+ * the card, BACK or Esc puts it away.
+ */
+export function DayOffAskCard(props: { readonly off: DayOffKind }) {
+  const store = useStore();
+  const d = useDayOff(props.off);
+  const idle = props.off === "rest" && d.n === "+0";
+  return (
+    <>
+      <button type="button" className="pop-shade" data-control="close-ask" aria-label="Not today" onClick={() => store.askDayOff(null)} />
+      <div className="dayoff-ask on-paper" role="dialog" aria-label={d.title} data-region="dayoff-ask" data-ask={props.off} data-idle={idle ? "true" : undefined}>
+        <div className="ask-head">
+          <Fact sym={d.sym} n={d.n} tone="ink" size={34} tip={{ title: d.title, line: d.line }} />
+          <span className="ask-title">{d.title}</span>
+        </div>
+        <p className="ask-line">{d.line}</p>
+        <div className="ask-go">
+          <button type="button" data-control="ask-back" onClick={() => store.askDayOff(null)}>
+            BACK
+          </button>
+          <ActionButton actionKey={d.key} className="btn-big">
+            {TAKE[props.off]}
+          </ActionButton>
+        </div>
+      </div>
+    </>
   );
 }
 

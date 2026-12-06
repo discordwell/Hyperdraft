@@ -171,7 +171,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     place: async (tags) => {
       const v = (name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
       const screen = v("screen");
-      if (screen === "map" || screen === "close" || screen === "file") store.goHub({ at: screen });
+      if (screen === "map" || screen === "close" || screen === "file" || screen === "walk") store.goHub({ at: screen });
       else if (screen === "district") store.goHub({ at: "district", district: (v("district") ?? "flats") as CityDistrict });
       else if (screen === "card") store.showCaseCard();
       else if (screen === "prologue") {

@@ -82,7 +82,19 @@ export const HUB_BUSTS = ["vendor"] as const;
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
  */
-export const HUB_FIGURES: Readonly<Record<"doc" | "ida" | "vendor", Facing>> = { doc: "left", ida: "left", vendor: "left" };
+// The voices painted whole as well (the brakeman, the desk sergeant, the housekeeper, the motorman, the super) stand
+// beside their leads' doorways too. Regression (hub look, defect 11): their figures were painted but had no row here,
+// so the brakeman stood as a coin-sized bust in the doorway's corner.
+export const HUB_FIGURES: Readonly<Record<"doc" | "ida" | "vendor" | "brakeman" | "desk_sergeant" | "housekeeper" | "motorman" | "super", Facing>> = {
+  doc: "left",
+  ida: "left",
+  vendor: "left",
+  brakeman: "left",
+  desk_sergeant: "left",
+  housekeeper: "right",
+  motorman: "left",
+  super: "right",
+};
 
 /** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
 export const DUTIES = ["study"] as const;

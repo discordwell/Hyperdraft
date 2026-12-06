@@ -11,6 +11,7 @@ import { frameFor } from "../layout/screens.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { TipLayer } from "../ui/Tip.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
@@ -177,6 +178,8 @@ export function App() {
       {snap.actCard !== null && <ActCard card={snap.actCard} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
       <Margin />
+      {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
+      <TipLayer />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

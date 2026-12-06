@@ -8,7 +8,7 @@ import type { ActNo, BoardView, Observation } from "@yard/core";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity, noirStory } from "@yard/content-noir";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { keyOf } from "../../shared/app/legal.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
@@ -16,14 +16,14 @@ import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
-import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
 import { Calendar } from "../Calendar.tsx";
 import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { useDayOff } from "./dayoff.tsx";
-import { Backdrop, CHANNEL_THING, Face, Picture, StoryLines, speakerArt } from "./parts.tsx";
+import { Backdrop, CHANNEL_THING, Picture, SpeakerFace, StoryLines, useEscape } from "./parts.tsx";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
 
@@ -65,33 +65,54 @@ const PROP_OF: Readonly<Record<string, string>> = { door: "note", tag: "tag", pa
 /** The office picture's box in the design box: the whole painting, from the top. */
 export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 900);
 
-/** A clickable thing in the office: its box, its name on hover. */
-function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
+/**
+ * A clickable thing in the office: its box and its name on a small plaque under it, shown at rest as well as on hover
+ * (hub look, defect 1: with the names on hover only, the office was an unmarked painting to a touch player).
+ */
+function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
   return (
-    <button type="button" className="hot" data-thing={props.thing} data-lit={props.lit === true ? "true" : undefined} aria-label={props.label} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" className="hot" data-thing={props.thing} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       <span className="hot-label">{props.label}</span>
     </button>
   );
 }
 
-/** Act 1's Rest and Study at home (§5): the cot and the desk lamp, closed with why when the day off is not allowed. */
+/**
+ * Act 1's Rest and Study at home (§5): the cot and the desk lamp. A press asks first, with what the day gives (hub look,
+ * defect 2); closed with why when the day off is not allowed. The cot at full HP stands dim: resting heals nothing.
+ */
 function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: CityThing; readonly pic: Rect; readonly label: string }) {
+  const store = useStore();
   const d = useDayOff(props.off);
   const open = d.key !== null;
   const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
   const r = pos(thingRect(props.pic, props.thing));
+  const idle = props.off === "rest" && d.n === "+0";
   return open ? (
-    <ActionButton actionKey={d.key} className="hot" tip={tip} style={{ ...r, position: "absolute" }}>
-      <span data-thing={props.thing} data-dayoff={props.off} />
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
       <span className="hot-label">
         {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line }} />
       </span>
-    </ActionButton>
+    </button>
   ) : (
     <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
       <span className="closed-card">CLOSED</span>
     </span>
+  );
+}
+
+/** The wall calendar's pad: today's number written on it in ink, as the painted pad is blank (hub look, defect 6). */
+function CalendarPad(props: { readonly day: number }) {
+  return (
+    <svg className="cal-pad" data-pad-day={props.day} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <text x="50" y="66" textAnchor="middle" fontSize="44">
+        {props.day}
+      </text>
+      <text x="50" y="84" textAnchor="middle" fontSize="9" letterSpacing="2">
+        OF {DAYS_PER_ACT}
+      </text>
+    </svg>
   );
 }
 
@@ -117,7 +138,7 @@ function Page(props: { readonly passage: Passage; readonly at: number; readonly 
   return (
     <button type="button" className="page" data-region="passage" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
       <span className="who">
-        <Face art={speakerArt(p.speaker)} act={props.act} />
+        <SpeakerFace speaker={p.speaker} act={props.act} />
       </span>
       <p className="says" data-words="story">
         <StoryLines lines={p.lines} />
@@ -175,6 +196,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const store = useStore();
   const snap = useSnap();
   const [calendar, setCalendar] = useState(false);
+  // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
+  useEscape(calendar, () => setCalendar(false));
+  useEffect(() => {
+    if (props.file) setCalendar(false);
+  }, [props.file]);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board = obs.screen;
@@ -218,7 +244,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
         {act > 1 && <span className="office-night" aria-hidden="true" />}
-        <Hot thing="wall_map" pic={pic} label="THE MAP" onClick={() => store.goHub({ at: "map" })}>
+        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} act={act} pic={pic} />
         </Hot>
         {onlyWalk ? (
@@ -229,14 +255,17 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
             </span>
           </ActionButton>
         ) : (
-          <Hot thing="door" pic={pic} label="GO OUT" onClick={() => store.goHub({ at: "map" })} />
+          <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
         )}
-        <Hot thing="calendar" pic={pic} label={`DAY ${obs.run.day}`} onClick={() => setCalendar((c) => !c)} />
+        <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
+          <CalendarPad day={obs.run.day} />
+        </Hot>
         {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
         {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
-        <Hot thing="deck" pic={pic} label="DECK" onClick={() => store.openDrawer("deck")} />
-        <Hot thing="notebook" pic={pic} label="NOTEBOOK" onClick={() => store.openDrawer("log")} />
-        <Hot thing="case_file" pic={pic} label="CASE FILE" onClick={() => store.goHub({ at: "file" })} />
+        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" onClick={() => store.openDrawer("deck")} />
+        {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
+        <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
+        <Hot thing="case_file" pic={pic} label="CASE FILE" aria="Case file" onClick={() => store.goHub({ at: "file" })} />
         {act === 1 && <FourDollars pic={pic} />}
         {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
       </Picture>
@@ -246,10 +275,13 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         </div>
       )}
       {reading !== null && !props.file && <Page passage={reading} at={snap.page} of={passages.length} act={act} rect={pageRect} onNext={() => store.readPassage()} />}
-      {calendar && (
-        <div data-region="calendar-big" className="on-paper" role="dialog" aria-label="The calendar" style={{ position: "absolute", left: "50%", top: 70, transform: "translateX(-50%)", width: Math.min(980, props.frame.size.w - 48), background: "var(--paper)", color: "var(--on-paper)", padding: 12, border: "var(--stroke) solid var(--ink)", zIndex: 4 }} onClick={() => setCalendar(false)}>
-          <Calendar board={board} content={store.game.content} narrow={props.frame.fx < 0.5} turned={false} />
-        </div>
+      {calendar && !props.file && (
+        <>
+          <button type="button" className="pop-shade" data-control="close-calendar" aria-label="Put the calendar back" onClick={() => setCalendar(false)} />
+          <div data-region="calendar-big" className="on-paper" role="dialog" aria-label="The calendar" style={{ position: "absolute", left: "50%", top: 64, transform: "translateX(-50%)", width: Math.min(900, props.frame.size.w - 48), zIndex: 6 }} onClick={() => setCalendar(false)}>
+            <Calendar board={board} content={store.game.content} narrow={props.frame.fx < 0.5} turned={false} />
+          </div>
+        </>
       )}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} onClose={() => store.goHub({ at: "office" })} />}
     </div>

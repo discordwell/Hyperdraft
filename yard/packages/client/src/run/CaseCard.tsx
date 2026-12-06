@@ -72,6 +72,11 @@ export function CaseCard(props: { readonly intro: Intro }) {
   const opening = caseId === null ? [] : openingFor(noirStory, caseId, followed?.lead ?? null);
   // An act's first case: the act's call reached the office before it (§12.3).
   const call = i.day === 1 && act > 1 ? (snap.told?.office.find((p) => p.leads.length === 0) ?? null) : null;
+  // The big type is the lead the player followed; the case it opens stands under it (hub look, defect 8: The Cigar Box
+  // opened NINTH STREET SHAKEDOWN in the big type, which read as the wrong lead clicked).
+  const leadTitle = followed === null ? null : (content.leads[followed.lead]?.title ?? null);
+  const title = leadTitle ?? i.caseName;
+  const caseUnder = leadTitle !== null && leadTitle.toLowerCase() !== i.caseName.toLowerCase() ? i.caseName : null;
   const picW = 880;
   const elite = def?.tier === "elite";
   return (
@@ -84,14 +89,19 @@ export function CaseCard(props: { readonly intro: Intro }) {
           <div className="kicker" data-kicker="true" style={{ fontSize: "var(--fs-md)", letterSpacing: "0.3em" }}>
             {kicker}
           </div>
-          <h1 data-pencil={elite ? "true" : undefined}>
-            {i.caseName}
+          <h1 data-pencil={elite ? "true" : undefined} data-card-title={title}>
+            {title}
             {elite && (
               <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ position: "absolute", inset: "-10px -14px", width: "calc(100% + 28px)", height: "calc(100% + 20px)", pointerEvents: "none" }} aria-hidden="true">
                 <path d="M8 6 C 40 -2, 96 2, 96 20 C 96 38, 20 40, 4 26 C -2 14, 10 6, 30 2" fill="none" stroke="var(--mark)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
               </svg>
             )}
           </h1>
+          {caseUnder !== null && (
+            <div className="display case-of" data-case-of={caseUnder} style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", opacity: 0.85 }}>
+              {caseUnder}
+            </div>
+          )}
           {boss !== null && (
             <div className="display" style={{ fontSize: "var(--fs-xl)" }}>
               {boss.cast ?? boss.name}

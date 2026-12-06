@@ -45,6 +45,7 @@ function resetUi(store: Store): void {
   store.goHub({ at: "office" });
   store.setStaging([]);
   store.setRemoval(null);
+  store.askDayOff(null);
 }
 
 describe("controls", () => {
@@ -94,10 +95,9 @@ describe("controls", () => {
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.
           else if (a.t === "follow") keys = controls("file", () => store.goHub({ at: "file" }));
-          else if (a.t === "offDuty") {
-            keys = controls("rest", () => {});
-            if (!keys.has(l.key)) keys = controls("map", () => store.goHub({ at: "map" }));
-          } else keys = controls("rest", () => {});
+          // A day off's place asks before it spends the day (hub look, defect 2): the key rides the question's button.
+          else if (a.t === "offDuty") keys = controls(`ask ${a.what}`, () => store.askDayOff(a.what));
+          else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
           const n = keys.get(l.key) ?? 0;
           if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);

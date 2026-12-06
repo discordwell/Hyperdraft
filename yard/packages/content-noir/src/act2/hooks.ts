@@ -18,7 +18,7 @@ export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
   [A2_9]: "Section Four caved in this morning. Men are still tapping.",
   [A2_5]: "Coyle burns his books tonight, a page at a time, reading Lamentations.",
   [A2_6]: "Gus pours footings at night. Three Treasury talkers are on the roster.",
-  [A2_7]: "Benny Lusk wants to buy you a drink. His treat.",
+  [A2_7]: "Benny Lusk wants to buy me a drink. His treat.",
   [street("street_policy_writer_act2")]: "A policy writer on Lantern Row pays sixty to one. Nobody collects.",
   [street("street_tunnel_mouth_act2")]: "Crates come up out of the subway dig every night.",
   [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine, heavy with rye.",
