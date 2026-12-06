@@ -67,7 +67,7 @@ export function processWords(where: string, text: string): ProcessHit[] {
   return out;
 }
 
-/** Every text the player reads: the game's wiki data, the manual and every page but the build's own report. */
+/** Every text the player reads: the game's wiki data, the manual and every page of the site. */
 export function checkPlayerText(model: Model, files: ReadonlyMap<string, string>, manualMd: string): CheckResult {
   const hits: ProcessHit[] = [];
   for (const [n, t] of Object.entries(model.wiki.rules)) hits.push(...processWords(`rule ${n}`, t));
@@ -75,7 +75,7 @@ export function checkPlayerText(model: Model, files: ReadonlyMap<string, string>
   for (const d of [model.wiki.differ.lede, ...model.wiki.differ.standard, ...model.wiki.differ.different.map((x) => `${x.title} ${x.text}`)]) hits.push(...processWords("how it differs", d));
   hits.push(...processWords("manual.md", manualMd));
   for (const [path, html] of files) {
-    if (!path.endsWith(".html") || path === "checks.html") continue;
+    if (!path.endsWith(".html")) continue;
     hits.push(...processWords(path, visibleText(html)));
   }
   return {

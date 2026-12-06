@@ -405,7 +405,6 @@ function casePeople(model: Model, c: CaseFacts): PersonFacts[] {
 
 function caseBody(model: Model, from: string, c: CaseFacts): string {
   const d = c.def;
-  const eco = model.game.content.economy;
   // `data-step` and `on-fill` let checks.ts checkOnFill read each step's on-fill sentence back from the page.
   const steps = c.steps
     .map(
@@ -423,7 +422,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
 <dt>Act</dt><dd>${d.act}</dd>
 <dt>Kind</dt><dd>${esc(tierText(d.tier, d.street))}</dd>
 <dt>Hint symbol</dt><dd>${symbolChips(model, from, [c.hint])}</dd>
-<dt>Pays</dt><dd>${esc(c.reward)}${d.tier === "boss" ? `, and after an Act 1 or Act 2 boss more besides (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")})` : ""}; you also heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})</dd>
+<dt>Pays</dt><dd>${rich(c.pays, ro(model, from))}</dd>
 <dt>Starts with</dt><dd>${starts}</dd>
 </dl>`;
   const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${richFlags(model, from, w)}</li>`).join("")}</ul>`;

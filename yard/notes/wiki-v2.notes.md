@@ -60,3 +60,7 @@ Mapping (26 mapped / 54 own): see final report.
   wiki-art writes to dist/wiki/drawn/.
 - Word counts: manual 11,999 -> 11,985 (Order of play duplicate cut, glossary of 80 one-line terms added);
   rules 5,535 (bible, 185 incl. retired) / 5,516 in force -> 5,383 player text.
+
+## wiki-v2-fix: fixing the look's 17 defects (started 2026-12-06)
+- [start] read worker.md, look report; base 4eb0f574. Audio CREDITS/manifest.gen diffs not mine, left alone.
+- 85fdc830: text fixes D2 (Drunk 3/4, test), D7 (strategy cut), D9 (rules 2,151,83,100,129,142,146,150,158,161,170,172,13,21,165 rewritten; figures check ok), D14 (Augie in tagline/differ/manual), D15 (CANONICAL: restSite/rest/smith + genre words; test). Next: D1 boss pay, D10 checks.html, D3 intent icons, D4 pictures, D5 people, D6 links, D8 examples, D11-13, D16-17.

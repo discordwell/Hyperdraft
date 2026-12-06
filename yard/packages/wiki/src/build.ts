@@ -22,7 +22,10 @@ export type BuildOptions = {
 };
 
 export type BuildResult = {
+  /** The player's site: every page and asset. */
   readonly files: ReadonlyMap<string, string>;
+  /** The build's own report (checks.html), kept out of the player's site; it links into the site from beside it. */
+  readonly report: string;
   readonly checks: readonly CheckResult[];
   readonly ok: boolean;
   readonly coverage: Coverage;
@@ -52,11 +55,8 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));
-  // The report shows the link check of the whole site, itself included: a first report without the
-  // link check gives the links other pages make into it something to resolve to, then it is rebuilt.
-  files.set("checks.html", checksPage(model, checks));
-  files.set("checks.html", checksPage(model, [...checks, checkLinks(files)]));
   checks.push(checkLinks(files));
+  const report = checksPage(model, checks);
 
   const pages: Record<string, number> = {};
   for (const path of files.keys()) {
@@ -64,7 +64,7 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
     const folder = path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
     pages[folder] = (pages[folder] ?? 0) + 1;
   }
-  return { files, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
+  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
 }
 
 /** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */

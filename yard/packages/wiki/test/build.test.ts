@@ -23,16 +23,23 @@ describe("wiki build", () => {
     for (const id of Object.keys(c.cards)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
-    for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "checks.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
+    for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
       expect(result.files.has(p), p).toBe(true);
     }
   });
 
   // Regression: the report ran its link check before it existed itself, so it printed "Fails" for the home page's link to it.
   it("reports on its checks page exactly what the build found", () => {
-    const page = result.files.get("checks.html")!;
     expect(result.ok).toBe(true);
-    expect(page).not.toContain('<span class="stamp">Fails</span>');
+    expect(result.report).not.toContain('<span class="stamp">Fails</span>');
+  });
+
+  // Regression (wiki-v2 look, defect 10): the build's report, with its retired rules, dates and seeds, shipped in the
+  // player's site at checks.html.
+  it("keeps its report out of the player's site", () => {
+    expect(result.files.has("checks.html")).toBe(false);
+    expect(result.report).toContain("How this wiki is checked");
+    for (const [path, html] of result.files) expect(html.includes("checks.html"), path).toBe(false);
   });
 
   it("prints card text as the engine renders it", () => {
