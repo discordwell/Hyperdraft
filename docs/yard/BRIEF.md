@@ -886,6 +886,43 @@ What follows (decision, the maintainer's reading):
   roguelike from a theme, autonomously, with three default stops: the theme,
   Act 1, the finished game. Design: `docs/yard/harness/`.
 
+### 5.12 The owner on scry that stacks, and small screen faults (2026-12-06)
+
+> There are a A lot of asks here so you can spin up workflows for all of them. I
+> set you to Fable specifically to have the higher-power model for the sort of
+> self-redesign. Fully autonomous building.
+>
+> minor UI stuff:
+> - The side button to move on sometimes was clipped.
+> - The tooling for scry, for picking cards: issue 3, it should show you all the
+>   cards at once.
+> - If you then add additional, it should show you where you've placed the cards
+>   and your extra cards.
+> - When I do card scry it shouldn't move cards that I've placed in the (I guess)
+>   symbol box back into the main deck.
+>
+> When I scry it should pop out and then I see all the cards at once. I don't
+> have to click through them one by one. And remember that it's stacking. So if I
+> scry 3, I can't get back cards that I've put in the discard. But if I, say,
+> scry 3, take 2 of them, rearrange them, and put 1 into the discard, and then I
+> scry 3 again, then I should actually see 5 cards (with the default positioning
+> of the 2 that I've already placed). Then I see the next 3 and I can move them
+> in between the first few. The basic idea is that I want to make it at least
+> somewhat synergistic. Right now it's anti-synergistic because once you scry and
+> you scry again, you're just reordering an order you already made. Much of the
+> time
+
+What follows (decision, the maintainer's reading):
+
+- **Scry shows everything at once and stacks.** A scry opens one panel with the
+  whole window (the cards already placed, in their order) and every newly
+  revealed card together. The player arranges all of them freely and discards
+  what they choose; a discarded card does not come back. Rules 85 to 90 are
+  reworded to say so, and scrying twice is better than scrying once.
+- **A scry never disturbs cards already staged to spend.**
+- **The button that moves on is never clipped**, at any window size.
+- The harness redesign runs on the stronger model, as the owner set it.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
