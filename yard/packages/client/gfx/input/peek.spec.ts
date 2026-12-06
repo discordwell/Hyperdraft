@@ -10,7 +10,7 @@ import { mkdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { CardFaceView, Observation } from "@yard/core";
-import { lookOffDuty } from "@yard/core";
+import { lookOffDuty, observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { allFrames, frameObs, loadFrame } from "./frames.ts";
 import { openDayOff, waitIdle } from "../../e2e/drive.ts";
@@ -191,8 +191,8 @@ test("a long-press with a finger peeks, and its release takes nothing", async ({
   await face.dispatchEvent("click", { clientX: at.x, clientY: at.y });
   await expect(page.locator("[data-region=peek]")).toBeVisible();
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
-  // The next tap anywhere closes it, and takes nothing either.
-  await page.touchscreen.tap(at.x, at.y);
+  // The next tap anywhere off it closes it, and takes nothing either.
+  await page.touchscreen.tap(4, 384);
   await expect(page.locator("[data-region=peek]")).toHaveCount(0);
   expect(await hooks(page, (y) => y.observation())).toEqual(obs);
   expect(errors).toEqual([]);
@@ -319,6 +319,10 @@ for (const size of [
     const rest = page.locator("[data-region=dayoff-look][data-look=rest]");
     const heal = Number(await rest.locator("[data-rest-heal]").getAttribute("data-rest-heal"));
     expect(heal).toBeGreaterThan(0);
+    // The run's bar, LOOKING and the HP the rest leaves (peek look, defect 7: the look hid your HP).
+    await expect(rest.locator("[data-region=run-bar]")).toBeVisible();
+    await expect(rest.locator("[data-day-mark=look]")).toBeVisible();
+    await expect(rest.locator("[data-rest-hp]")).toHaveAttribute("data-rest-after", String(Math.min(board.run.maxHp, board.run.hp + heal)));
     // The heal reads on the paper line, at 3:1 contrast or better (it was drawn in the spot colour meant for ink).
     const n = rest.locator("[data-rest-heal] .fact-n");
     await expect(n).toHaveText(`+${heal}`);
@@ -349,3 +353,242 @@ for (const size of [
     expect(errors).toEqual([]);
   });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Regressions from the peek look (yard/notes/peek-look.md, 2026-12-06), each by the input the owner would use.
+
+/** A finger held on `el` at its centre (or at `at`) for 600 ms, then lifted, with the click its release makes. */
+async function longPress(el: Locator, at?: { x: number; y: number }): Promise<void> {
+  const box = (await el.boundingBox())!;
+  const p = at ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const ev = { pointerType: "touch", isPrimary: true, clientX: p.x, clientY: p.y, button: 0 };
+  await el.dispatchEvent("pointerdown", ev);
+  await el.page().waitForTimeout(600);
+  await el.dispatchEvent("pointerup", ev);
+  await el.dispatchEvent("click", { clientX: p.x, clientY: p.y });
+}
+
+const centre = async (el: Locator): Promise<{ x: number; y: number }> => {
+  const b = (await el.boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+async function open(page: Page, size?: { width: number; height: number }): Promise<string[]> {
+  const errors = watchErrors(page);
+  if (size !== undefined) await page.setViewportSize(size);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  return errors;
+}
+
+test("in the hand a held right press closes on release, a held left press never peeks, and U peeks the card under the mouse (defects 2, 6)", async ({ page }) => {
+  const errors = await open(page, { width: 1440, height: 900 });
+  await loadFrame(page, [frameObs(["turn-start"], (o) => hasHandUpgrade(o) && o.screen.view === "encounter" && o.screen.hand.length >= 4).id]);
+  await waitIdle(page);
+  const obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "encounter") throw new Error("not in a fight");
+  const [a, , c] = obs.screen.hand;
+  const cardA = page.locator(`[data-hand-uid="${a!.uid}"] [data-select]`);
+  const peek = page.locator("[data-region=peek]");
+  // Held right press, past the long-press's 400 ms: a mouse's peek, which its release closes.
+  const pa = await centre(cardA);
+  await page.mouse.move(pa.x, pa.y);
+  await page.mouse.down({ button: "right" });
+  await expect(peek).toHaveAttribute("data-peek-card", a!.card);
+  await page.waitForTimeout(600);
+  await expect(peek).toHaveAttribute("data-peek-how", "mouse");
+  await page.mouse.up({ button: "right" });
+  await expect(peek).toHaveCount(0);
+  // Held left press: no peek (it selects, as a click does).
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await expect(peek).toHaveCount(0);
+  await page.mouse.up();
+  // U with the mouse over another card peeks that one, not the card the click focused.
+  const pc = await centre(page.locator(`[data-hand-uid="${c!.uid}"] [data-select]`));
+  await page.mouse.move(pc.x, pc.y + 20, { steps: 4 });
+  await page.keyboard.down("u");
+  await expect(peek).toHaveAttribute("data-peek-card", c!.card);
+  await page.keyboard.up("u");
+  await expect(peek).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("by touch: a long-press in the hand peeks and selects nothing; a Habit, a window chip and the hand under a scry's veil peek; a ware's long-press opens no tooltip (defects 3, 4, 10)", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = await open(page);
+  const peek = page.locator("[data-region=peek]");
+  const closePeek = async () => {
+    await page.keyboard.press("Escape");
+    await expect(peek).toHaveCount(0);
+  };
+
+  // The hand: the peek opens, the release selects nothing.
+  await loadFrame(page, [frameObs(["turn-start"], hasHandUpgrade).id]);
+  await waitIdle(page);
+  let obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "encounter") throw new Error("not in a fight");
+  const h = obs.screen.hand[0]!;
+  await longPress(page.locator(`[data-hand-uid="${h.uid}"] [data-select]`));
+  await expect(peek).toHaveAttribute("data-peek-card", h.card);
+  await closePeek();
+  await expect(page.locator("[data-selected=true]")).toHaveCount(0);
+  await expect(page.locator("[data-card-controls]")).toHaveCount(0);
+  expect(await hooks(page, (y) => y.observation())).toEqual(obs);
+
+  // A Habit in play and a chip in the window.
+  const habitFrame = frameObs([], (o) => o.screen.view === "encounter" && o.screen.pending === null && o.screen.habits.length > 0);
+  await loadFrame(page, [habitFrame.id]);
+  await waitIdle(page);
+  obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "encounter") throw new Error("not in a fight");
+  await longPress(page.locator(`[data-region=in-play] [data-card-uid="${obs.screen.habits[0]!.uid}"]`));
+  await expect(peek).toHaveAttribute("data-peek-card", obs.screen.habits[0]!.card);
+  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  await closePeek();
+  const windowFrame = frameObs([], (o) => o.screen.view === "encounter" && o.screen.pending === null && o.screen.window.length > 0);
+  await loadFrame(page, [windowFrame.id]);
+  await waitIdle(page);
+  obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "encounter") throw new Error("not in a fight");
+  await longPress(page.locator(`[data-region=window] [data-card-uid="${obs.screen.window[0]!.uid}"]`));
+  await expect(peek).toHaveAttribute("data-peek-card", obs.screen.window[0]!.card);
+  await closePeek();
+
+  // A scry's veil over the hand: a long-press or a right-click there reads the card under it.
+  await loadFrame(page, [frameObs(["choice:scryPlace"], (o) => o.screen.view === "encounter" && o.screen.hand.length > 0).id]);
+  await waitIdle(page);
+  obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "encounter") throw new Error("not in a fight");
+  const top = obs.screen.hand[obs.screen.hand.length - 1]!;
+  const under = await centre(page.locator(`[data-hand-uid="${top.uid}"] [data-select]`));
+  const veil = page.locator("[data-hand-veil]");
+  await expect(veil).toBeVisible();
+  await longPress(veil, under);
+  await expect(peek).toHaveAttribute("data-peek-card", top.card);
+  await closePeek();
+  await page.mouse.click(under.x, under.y, { button: "right" });
+  await expect(peek).toHaveAttribute("data-peek-card", top.card);
+  await closePeek();
+  expect(await hooks(page, (y) => y.observation())).toEqual(obs);
+
+  // A Fence ware: the peek, and no BUY tooltip beside it.
+  await loadFrame(page, [frameObs(["screen:shop"], (o) => o.screen.view === "fence" && o.screen.cards.some((w) => !w.sold)).id]);
+  await waitIdle(page);
+  obs = await hooks(page, (y) => y.observation());
+  if (obs.screen.view !== "fence") throw new Error("not at the Fence");
+  const ware = obs.screen.cards.find((w) => !w.sold)!.card;
+  const wareFace = page.locator(`[data-region=fence-cards] [data-offer="${ware.card}"] [data-peek]`).first();
+  const at = await centre(wareFace);
+  await wareFace.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true, clientX: at.x, clientY: at.y, button: 0 });
+  await page.waitForTimeout(700);
+  await expect(peek).toHaveAttribute("data-peek-card", ware.card);
+  await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  await wareFace.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true, clientX: at.x, clientY: at.y, button: 0 });
+  await shot(page, "touch-ware");
+  await closePeek();
+  expect(await hooks(page, (y) => y.observation())).toEqual(obs);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+]) {
+  test(`the peek shows the card now beside its upgrade, larger than the card it covers, its symbol cut and a cost change plain, at ${size.width} (defects 8, 9)`, async ({ page }) => {
+    const errors = await open(page, size);
+    await loadFrame(page, [frameObs(["screen:reward"], rewardWithUpgrade).id]);
+    await waitIdle(page);
+    const obs = await hooks(page, (y) => y.observation());
+    if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "card") throw new Error("no card reward");
+    const offer = obs.screen.choice.options.find(changes)!;
+    const offered = page.locator(`[data-offer="${offer.card}"] [data-peek]`).first();
+    const covered = (await offered.boundingBox())!;
+    await offered.click({ button: "right" });
+    const peek = page.locator("[data-region=peek]");
+    await seesUpgrade(page, offer.card);
+    const now = (await peek.locator("[data-peek-face=now]").boundingBox())!;
+    const up = (await peek.locator("[data-peek-face=upgrade]").boundingBox())!;
+    expect(now.height).toBeCloseTo(up.height, 0);
+    expect(up.height).toBeGreaterThan(covered.height);
+    // The title's symbol: its cut lines drawn in the panel's paper, not left unset (a blank black card).
+    const cut = await peek.locator("svg[data-sym=upgrade] [stroke='var(--cut)']").first().evaluate((el) => [getComputedStyle(el).stroke, getComputedStyle(el.closest("[data-region=peek]")!).backgroundColor]);
+    expect(cut[0]).not.toBe("none");
+    expect(cut[0]).toBe(cut[1]);
+    await shot(page, "peek-pair");
+    await page.keyboard.press("Escape");
+
+    // A cost change: the old cost a disc the size of the new one's.
+    const costly = allFrames().find((f) => f.tags.includes("screen:office") && observe(noir, f.save).run.deck.some((d) => d.upgrade !== null && d.upgrade.from.cost !== d.upgrade.to.cost));
+    if (costly !== undefined) {
+      await loadFrame(page, [costly.id]);
+      await waitIdle(page);
+      const o = await hooks(page, (y) => y.observation());
+      const card = o.run.deck.find((d) => d.upgrade !== null && d.upgrade.from.cost !== d.upgrade.to.cost)!;
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("d");
+      await page.locator(`[data-region=drawer-deck] [data-card-uid="${card.uid}"] [data-peek]`).click({ button: "right" });
+      const old = (await peek.locator("[data-peek-face=upgrade] [data-up=cost]").boundingBox())!;
+      const disc = (await peek.locator("[data-peek-face=upgrade] .enc-cost").boundingBox())!;
+      expect(old.height).toBeGreaterThan(disc.height * 0.9);
+      await shot(page, "peek-cost");
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("Study keeps every card where it was and its scroll when the first upgrade takes the day (defect 5)", async ({ page }) => {
+  const errors = await open(page, { width: 1440, height: 900 });
+  const studyFrame = frameObs(["screen:office"], (o) => o.legal.some((l) => l.action.t === "offDuty" && l.action.what === "study"));
+  await loadFrame(page, [studyFrame.id]);
+  await waitIdle(page);
+  const look = lookOffDuty(noir, studyFrame.save, "study")!;
+  if (look.screen.view !== "study") throw new Error("no Study look");
+  await page.keyboard.press("Escape");
+  await openDayOff(page, "study");
+  const grid = page.locator("[data-region=dayoff-look] .study-grid");
+  const order = () => page.locator(".study-grid .study-slot").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-card-uid")));
+  const before = await order();
+  const top = await grid.evaluate((g) => (g.scrollTop = g.scrollHeight));
+  const scrolled = await grid.evaluate((g) => g.scrollTop);
+  expect(scrolled).toBeLessThanOrEqual(top);
+  // The last card, pressed from the bottom of the grid.
+  const last = look.screen.upgrades[look.screen.upgrades.length - 1]!;
+  await page.locator(`.study-slot[data-card-uid="${last.uid}"] button[data-look-key]`).click();
+  await waitIdle(page);
+  const after = await hooks(page, (y) => y.observation());
+  if (after.screen.view !== "study") return;
+  await expect(page.locator(`[data-region=study] .study-slot[data-done=true][data-card-uid="${last.uid}"]`)).toBeVisible();
+  expect(await order()).toEqual(before);
+  expect(Math.abs((await page.locator("[data-region=study] .study-grid").evaluate((g) => g.scrollTop)) - scrolled)).toBeLessThanOrEqual(2);
+  await page.mouse.move(2, 890);
+  await shot(page, "study-kept");
+  expect(errors).toEqual([]);
+});
+
+test("a closed day's Study opens a look marked CLOSED with nothing to press, and Esc leaves it (defect 11)", async ({ page }) => {
+  const errors = await open(page, { width: 1440, height: 900 });
+  const office = frameObs(["screen:office"], () => true);
+  // The same office with no day off left: Study is closed.
+  const save = JSON.parse(JSON.stringify(office.save)) as typeof office.save;
+  save.run.offDutyLeft = 0;
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), save as unknown);
+  await waitIdle(page);
+  const board = await hooks(page, (y) => y.observation());
+  await page.keyboard.press("Escape");
+  const lamp = page.locator("[data-region=office] [data-dayoff=study][data-closed=true]");
+  await expect(lamp).toBeVisible();
+  await lamp.click();
+  const study = page.locator("[data-region=dayoff-look][data-look=study]");
+  await expect(study.locator("[data-day-mark=closed]")).toBeVisible();
+  await expect(study.locator(".study-slot").first()).toBeVisible();
+  await expect(study.locator("button[data-look-key]")).toHaveCount(0);
+  await shot(page, "study-closed");
+  await page.keyboard.press("Escape");
+  await expect(study).toHaveCount(0);
+  expect(await hooks(page, (y) => y.observation())).toEqual(board);
+  expect(errors).toEqual([]);
+});

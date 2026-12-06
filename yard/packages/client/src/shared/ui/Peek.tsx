@@ -9,6 +9,7 @@ import type { MouseEvent, PointerEvent } from "react";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap } from "../app/context.tsx";
+import { INPUT_ATTR } from "../app/input.ts";
 import { skin } from "../theme/skin.ts";
 import { Card } from "./card/Card.tsx";
 import { keywordList, wikiSlug } from "./card/keywords.ts";
@@ -57,14 +58,16 @@ const faces = new WeakMap<Element, { face: CardFaceView }>();
 
 /**
  * The card U reads: the card under the mouse, else the focused element's own card (it, around it, or inside it), else
- * the hand's selected card. Focus a click gave counts after the mouse's card: after a hand card was clicked, U over
- * another one showed the clicked one (peek look, defect 6). Focus the keyboard gave counts first.
+ * the hand's selected card. Focus counts first while the keyboard was the last input; after a press, the mouse's card
+ * does: after a hand card was clicked, U over another one showed the clicked one (peek look, defect 6).
  */
 function keyTarget(): CardFaceView | null {
   const el = typeof document === "undefined" ? null : document.activeElement;
   const at = el === null || el === document.body ? null : (el.closest("[data-peek]") ?? el.querySelector("[data-peek]"));
   const focused = at === null ? undefined : faces.get(at)?.face;
-  if (focused !== undefined && el !== null && el.matches(":focus-visible")) return focused;
+  // The page's last input before this key (shared/app/input.ts; U's own keydown reaches the window first, so it is not
+  // counted yet): `:focus-visible` cannot say, since the key pressed makes any focus visible.
+  if (focused !== undefined && document.documentElement.getAttribute(INPUT_ATTR) === "keys") return focused;
   if (peeks.hovered !== null) return peeks.hovered;
   if (focused !== undefined) return focused;
   const selected = typeof document === "undefined" ? null : document.querySelector("[data-selected=true] [data-peek]");
