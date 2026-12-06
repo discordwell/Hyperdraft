@@ -19,13 +19,15 @@ import { BOSS_POSES, BUSTS, ENEMY_POSES } from "../../packages/client/src/shared
 import type { PersonId } from "../../packages/client/src/assets/cast.ts";
 import type { DistrictId } from "../../packages/client/src/assets/settings.ts";
 import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/settings.ts";
+import type { ActFigure } from "./acts.ts";
+import { ACT_FIGURES, OVERLAYS } from "./acts.ts";
 import { DEBTOR_FIGURES, DEBTOR_LINE } from "./debtors.ts";
 import type { DebtorFigure } from "./debtors.ts";
 import type { Layer, Recipe } from "./packets.ts";
-import { BYSTANDER, PEOPLE } from "./people.ts";
+import { BYSTANDER, PEOPLE, VOICES } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
 import { EXTRA_CARDS, artRows } from "./rows.ts";
-import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
+import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { Story } from "./story.ts";
 
 /** Where a row's image stands, read from disk: finished art, a raw generation waiting for its matte, the skin's stand-in, or the code drawing. */
@@ -304,6 +306,12 @@ const PANEL: Readonly<Record<string, { readonly subject: string; readonly anchor
   room9: { subject: "Room 9 of the Fourth Precinct, an interrogation room: green walls, a hanging bulb, no clock", anchors: ["green walls, a hanging bulb, no clock"], people: false },
   ball: { subject: "the Civic Improvement Ball at the moment the chandeliers go out, a ballroom of masked guests falling into darkness", anchors: ["The Civic Improvement Ball", "The chandeliers went out"], people: true },
   ending: { subject: "a case file going onto a library shelf in the Athenaeum under a brass lamp", anchors: ["The file goes into the Athenaeum library under a brass lamp"], people: false },
+  // Act 3's ending (art-acts, 2026-12-05; act3-staged §3.10): the Ledger, the doorstep both ways, the last image both ways.
+  ledger: { subject: "a stack of newspapers on a corner newsstand in the morning", anchors: ["MAYOR HALE DEAD AT 71"], people: false },
+  doorstep_home: { subject: "a girl giving her mother back four dollars on a tenement doorstep", anchors: ["Dot walks home beside Augie"], people: true },
+  doorstep_shut: { subject: "a door closing on a girl's back, a man alone on the step", anchors: ["never speaks to him again"], people: true },
+  last_image: { subject: "an old hobo handing a harmonica to a man at an oil-drum fire", anchors: ["Old Tuesday hands him a harmonica"], people: true },
+  last_image_alone: { subject: "an old hobo alone at an oil-drum fire with a harmonica", anchors: [], people: true },
 };
 
 /** The act a district is first played in (story §3), which picks its spot. */
@@ -425,6 +433,13 @@ const ORDINAL = ["first", "second", "third", "fourth"] as const;
 const BUST_REFERENCE =
   "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
 
+/**
+ * A figure painted from a person's portrait for the face alone (people.ts `face`): Dot in each act's dress from her
+ * Act 1 portrait in a boy's coat, so the face and the red hair carry over and the clothes are the act's.
+ */
+const FACE_REFERENCE =
+  "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair and build exactly, now seen full length from the top of the head to the feet and dressed as described below, not as in the portrait. This is a new image, not an edit of the reference.";
+
 /** A Debtor figure's attack and hit (debtors.ts), painted from its own idle so the three poses are one person. */
 const IDLE_REFERENCE =
   "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.";
@@ -505,6 +520,17 @@ function statusOf(row: ArtRow, byKey: ReadonlyMap<string, ArtRow>, paths: ArtPat
   if (has(paths.rawDir, row.file)) return "generated";
   if (row.standin !== null && (has(paths.lockedDir, row.standin) || has(join(paths.lockedDir, "recolour"), row.standin))) return "standin";
   return "drawn";
+}
+
+/**
+ * The reference sentence of a story panel that shows the story's people (scenes.ts PANEL_CAST): their sheets and
+ * portraits passed by path, in order, so the ending's Augie, Dot, Ida and Tuesday are the people of the run.
+ */
+function castReference(panel: string): string {
+  const cast = PANEL_CAST[panel];
+  if (cast === undefined) return "";
+  const named = cast.map((c, i) => `the ${ORDINAL[i]} shows ${c.who}`).join(", ");
+  return `The reference images show the people in this picture: ${named}. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.`;
 }
 
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
@@ -598,6 +624,30 @@ export function buildArtCatalog(o: {
     };
   };
 
+  /**
+   * An Act 2 or 3 enemy (acts.ts), as a Debtor figure is painted: the idle from the client's bust where there is one
+   * (Benny, Hale), else from its words alone; every other pose from that idle, so the poses are one person.
+   */
+  const actFigureJob = (row: ArtRow, f: ActFigure): Omit<Job, "key" | "kind" | "file" | "status" | "out"> => {
+    const pose = row.pose ?? "idle";
+    const words = f.poses[pose];
+    if (words === undefined) throw new Error(`acts.ts: ${row.contentId} has no words for pose ${pose}`);
+    const ref = pose !== "idle" ? out(`char.${row.contentId}.idle.png`) : f.bust === undefined ? null : out(`bust.${f.bust}.png`);
+    return {
+      size: f.wide === true ? SIZE.landscape : SIZE.portrait,
+      transparent: true,
+      prompt: prompt([
+        pose !== "idle" ? IDLE_REFERENCE : ref === null ? "" : BUST_REFERENCE,
+        SPRITE_FRAME(f.wide === true),
+        `Pose: ${amends[row.key]?.pose ?? words}.`,
+        `A character from ${story.world.replace(/\.$/, "")}: ${f.kind}. ${f.look}`,
+        ...style("figure", f.act, "one small detail of the figure"),
+        recipe.spriteBackground,
+      ]),
+      ...(ref === null ? {} : { refs: [ref] }),
+    };
+  };
+
   for (const row of rows) {
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
@@ -613,6 +663,11 @@ export function buildArtCatalog(o: {
         const debtor = DEBTOR_FIGURES[row.contentId];
         if (debtor !== undefined) {
           job(debtorJob(row, debtor));
+          break;
+        }
+        const actFigure = ACT_FIGURES[row.contentId];
+        if (actFigure !== undefined) {
+          job(actFigureJob(row, actFigure));
           break;
         }
         const c = character(row.contentId, content, story, recipe);
@@ -637,27 +692,30 @@ export function buildArtCatalog(o: {
         const p = PEOPLE[row.contentId];
         if (p === undefined) throw new Error(`no bystander ${row.contentId} in people.ts`);
         // A client bust's person is described as the story has them; one the art paints a bust for first (people.ts) is drawn from that bust too.
+        // A person painted from another bust for the face alone (people.ts `face`) is dressed by their look, not the portrait.
         const clientBust = (BUSTS as readonly string[]).includes(row.contentId);
-        const bust = clientBust || p.bust === "first";
-        const who = clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.who ?? p.name));
+        const bust = p.face === undefined && (clientBust || p.bust === "first");
+        const who = p.who !== undefined ? sentence(cap(p.who)) : clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.name));
+        const reference = p.face !== undefined ? FACE_REFERENCE : bust ? BUST_REFERENCE : "";
+        const refBust = p.face ?? (bust ? row.contentId : undefined);
         job({
           size: p.canvas === "square" ? SIZE.square : SIZE.portrait,
           transparent: true,
-          prompt: prompt([bust ? BUST_REFERENCE : "", SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? p.pose}.`, who, p.look, BYSTANDER, ...style("figure", 1, "one small detail of their clothes"), recipe.spriteBackground]),
-          ...(bust ? { refs: [out(`bust.${row.contentId}.png`)] } : {}),
+          prompt: prompt([reference, SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? p.pose}.`, who, p.look, BYSTANDER, ...style("figure", p.act ?? 1, "one small detail of their clothes"), recipe.spriteBackground]),
+          ...(refBust !== undefined ? { refs: [out(`bust.${refBust}.png`)] } : {}),
         });
         break;
       }
       case "bust": {
         const id = row.contentId as PersonId;
-        const ahead = (BUSTS as readonly string[]).includes(id) ? undefined : PEOPLE[id];
+        const ahead = (BUSTS as readonly string[]).includes(id) ? undefined : (PEOPLE[id] ?? VOICES[id]);
         if (ahead !== undefined) {
-          // A bust the art paints ahead of the client (people.ts): the person in a painter's words, from their figure when it came first.
-          const fromFigure = ahead.bust === "fromFigure";
+          // A bust the art paints ahead of the client (people.ts, and its VOICES): the person in a painter's words, from their figure when it came first.
+          const fromFigure = "bust" in ahead && ahead.bust === "fromFigure";
           job({
             size: SIZE.square,
             transparent: true,
-            prompt: prompt([fromFigure ? FIGURE_REFERENCE : "", BUST_FRAME, sentence(cap(ahead.who ?? ahead.name)), ahead.look, ...style("figure", 1, "one small detail of their clothes"), recipe.spriteBackground]),
+            prompt: prompt([fromFigure ? FIGURE_REFERENCE : "", BUST_FRAME, sentence(cap(ahead.who ?? ahead.name)), ahead.look, ...style("figure", ahead.act ?? 1, "one small detail of their clothes"), recipe.spriteBackground]),
             ...(fromFigure ? { refs: [out(`person.${id}.png`)] } : {}),
           });
           break;
@@ -697,8 +755,16 @@ export function buildArtCatalog(o: {
         else plate(platePrompt(row.key, row.act ?? 1, ""));
         break;
       case "scene":
-        skip("no Scene in content is drawn (story §13: only the Landlord, in Act 2)");
+      case "fx": {
+        // Act 3's two overlays (acts.ts OVERLAYS): a cut-out laid over a plate; content's own Scene rows draw nothing.
+        const o = OVERLAYS[row.contentId];
+        if (o === undefined || o.kind !== row.kind) {
+          skip("no Scene in content is drawn (story §13: only the Landlord, painted as an overlay)");
+          break;
+        }
+        job({ size: SIZE.portrait, transparent: true, prompt: prompt([o.frame, o.subject, ...style("figure", 3, "one small detail of the figure"), recipe.spriteBackground]) });
         break;
+      }
       case "card": {
         // A card the art paints ahead of content (rows.ts EXTRA_CARDS) has only its brief.
         const def = content.cards[row.contentId as keyof Content["cards"]];
@@ -743,7 +809,8 @@ export function buildArtCatalog(o: {
           prompt:
             cleared === undefined
               ? prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style(p.people ? "card" : "scenery", 3, p.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing])
-              : prompt([PANEL_FRAME, cleared.scene, ...style("card", cleared.act, CARD_ACCENT), recipe.framing]),
+              : prompt([castReference(row.contentId), PANEL_FRAME, cleared.scene, ...style("card", cleared.act, CARD_ACCENT), recipe.framing]),
+          ...(cleared === undefined || PANEL_CAST[row.contentId] === undefined ? {} : { refs: PANEL_CAST[row.contentId]!.map((c) => out(c.file)) }),
         });
         break;
       }
@@ -764,7 +831,8 @@ export function buildArtCatalog(o: {
   const cardIds = [...Object.keys(content.cards), ...EXTRA_CARDS.filter((id) => content.cards[id as keyof Content["cards"]] === undefined)];
   const groundless = recipe.cleared === null ? [] : cardIds.filter((id) => subjects.card[id] !== undefined && !namesGround(subjects.card[id]!));
   if (groundless.length > 0) notes.push(`card briefs that name no ground, which the card closing says the picture names: ${groundless.join(", ")}`);
-  const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && ENEMY_KIND[id] === undefined);
+  // An enemy drawn on another's sprite (a row with a parent: the Runner on the Pickpocket) has no prompt to describe it in.
+  const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && sheetMade.has(id) && ENEMY_KIND[id] === undefined);
   if (unnamed.length > 0) notes.push(`no painter's description in jobs.ts ENEMY_KIND for ${unnamed.join(", ")}: their prompts use the story's name alone`);
   const count = (have: Readonly<Record<string, string>>, ids: readonly string[]): BriefCount => ({
     total: ids.length,

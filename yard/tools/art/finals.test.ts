@@ -21,6 +21,7 @@ import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
 import { STAGE_CUTS } from "./cuts.ts";
+import { ACT_FIGURES } from "./acts.ts";
 import { DEBTOR_FIGURES } from "./debtors.ts";
 import { PEOPLE } from "./people.ts";
 import { artRows } from "./rows.ts";
@@ -110,8 +111,9 @@ describe("a character's poses share one canvas", () => {
 describe("the cast's heights", () => {
   const enemies = Object.keys(noir.content.enemies);
 
-  it("has a height for the detective, every enemy in content and every Debtor figure (debtors.ts)", () => {
-    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES)].sort());
+  it("has a height for the detective, every enemy in content, every Debtor figure (debtors.ts) and every figure of Acts 2 and 3 (acts.ts)", () => {
+    expect(Object.keys(HEIGHTS).sort()).toEqual([...new Set(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES), ...Object.keys(ACT_FIGURES)])].sort());
+    for (const [id, f] of Object.entries(ACT_FIGURES)) expect([HEIGHTS[id]!.share, HEIGHTS[id]!.anchor], id).toEqual([f.share, f.anchor]);
     for (const id of Object.keys(DEBTOR_FIGURES)) {
       expect(HEIGHTS[id]!.share, id).toBeGreaterThan(0.85);
       expect(HEIGHTS[id]!.share, id).toBeLessThan(1.1);
@@ -195,8 +197,9 @@ describe("stage cuts (cuts.ts; the screen's asks 1 and 2: occluders and ways as 
   const door: readonly (readonly [number, number])[] = [[0.05, 0.4], [0.12, 0.4], [0.12, 0.85], [0.05, 0.85]];
 
   it("writes a plate's occluders as a list and its ways by id, and gives a case staged on its district the district's", () => {
-    const staged = rows.find((r) => r.kind === "bgCase" && r.parent === "bg/district/flats")!;
-    const b = backgroundsOf(rows, PLATE_SCENES, {}, {
+    // Content no longer stages a case on the Flats (the yard-screen merge, 2026-12-05), so one staged there stands in.
+    const staged = { key: "bg/case/staged_on_the_flats", kind: "bgCase", contentId: "staged_on_the_flats", pose: null, file: "bg.case.staged_on_the_flats", parent: "bg/district/flats", standin: null, facing: "right", standinFacing: "right", poseScale: 1, role: null, act: 1 } as const;
+    const b = backgroundsOf([...rows, staged], PLATE_SCENES, {}, {
       "bg/case/night_court": { raw: "x", occluders: { desk }, why: "test" },
       "bg/district/flats": { raw: "x", ways: { cellar_door: door }, why: "test" },
     });

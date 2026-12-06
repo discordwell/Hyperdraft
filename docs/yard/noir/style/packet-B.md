@@ -264,6 +264,21 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | bg/act/1 | 1 | emerald night sky over a Flats back street | plum | `#5A2453` | dry |
 | bg/act/2 | 2 | electric-violet night sky over a Lantern Row alley | teal | `#145A55` | dry |
 | bg/act/3 | 3 | absinthe-seafoam dusk sky over a Crown Hill gate, pallid lilac stone | bruised plum | `#4B2C4E` | dry |
+| bg/case/last_call_at_the_gilded_bell | 2 | jade-green ceiling and upper walls of a speakeasy | plum | `#5A2453` | dry |
+| bg/case/rosa_hears_things | 2 | oxblood back-room walls under a green lamp | teal | `#145A55` | dry |
+| bg/case/union_hall_thursday_night | 2 | cold cerulean hall walls under bare bulbs | wine red | `#6A1E33` | dry |
+| bg/case/sluice_gate_nine | 2 | viridian brick vault | indigo | `#2A2E78` | dry |
+| bg/case/the_hill_account | 2 | pale cream marble bank walls | bottle green | `#1D5A34` | dry |
+| bg/case/the_deacons_furnace | 2 | cobalt girders and walls of a bottling plant | oxblood red | `#721C22` | dry |
+| bg/case/pour_night | 2 | blue-violet night sky over the dig | sea green | `#1C5E48` | dry |
+| bg/case/glass_plates | 2 | deep Prussian-blue darkroom walls under a red safelight | plum | `#5A2453` | dry |
+| bg/case/section_four | 2 | clay yellow tunnel, lemon side | Prussian blue | `#1C4470` | dry |
+| bg/case/the_civic_improvement_ball | 3 | pallid lilac ballroom, chartreuse gilt | plum | `#5A2453` | dry |
+| bg/case/the_reading_room | 3 | mauve shelves and walls | indigo | `#2A2E78` | dry |
+| bg/case/stop_press | 3 | absinthe-seafoam composing room walls | plum | `#5A2453` | dry |
+| bg/case/the_athenaeum_choir | 3 | corpse-pink marble rotunda | sea green | `#1C5E48` | dry |
+| bg/case/every_death_in_harrow | 3 | bone plaster walls | bottle green | `#1D5A34` | dry |
+| bg/case/under_crown_hill | 3 | bile-chartreuse brick vault | bruised plum | `#4B2C4E` | dry |
 
 ## Legs and shoes
 
@@ -307,6 +322,35 @@ A garment's colour in light and shade together, as the character's line under Ch
 | The first yard man | dark brown trousers | `#4A3426` | worn black boots | `#1C1A1A` | green |
 | The second yard man | shiny brown tweed trousers | `#7A5A40` | black shoes | `#151414` | brown |
 | The third yard man | patched dark brown trousers under a light grey overcoat | `#5C4A3A` | worn black boots | `#1E1C1B` | grey |
+| Bootlegger | chestnut-brown duck coveralls | `#7A4E30` | heavy black work boots | `#1E1C1B` | brown |
+| Torpedo | pale dove-grey chalk-stripe trousers | `#A8A6A0` | black-and-white shoes | `#D8D4CA` | grey |
+| Sandhog | trousers caked in pale grey tunnel mud | `#9A968E` | grey-mudded boots | `#8A867E` | red |
+| Picket Captain | grey work trousers | `#8A8984` | black boots | `#1E1C1B` | green |
+| Flatfoot on the Take | clear mid police-blue trousers, lighter than any night shadow | `#5470B0` | black shoes | `#1C1A1A` | police blue |
+| Precinct Dick | mid-grey trousers under a dusty violet raincoat | `#7E7A74` | black shoes | `#1C1A1A` | violet |
+| Bouncer | black dinner-suit trousers | `#1C1A1E` | black shoes | `#151414` | black |
+| Bookkeeper | mid-grey trousers | `#7E7A74` | black shoes | `#1C1A1A` | teal |
+| Leland Coyle, the Deacon | black trousers under a black frock coat to the knee | `#1E1C1E` | black boots | `#171515` | black |
+| Gus the Bricklayer | faded mid-blue denim overalls | `#5A7AA0` | heavy black boots | `#1E1C1B` | blue |
+| Sergeant Benny Lusk | police-blue trousers | `#2E4A86` | black shoes | `#1C1A1A` | police blue |
+| Harlan Dunne | black rubber hip waders to the thigh | `#26262A` | the waders' black rubber feet | `#26262A` | green |
+| Lamplighter | white stockings under pallid lilac breeches | `#E4E0DC` | black buckled shoes | `#171515` | lilac |
+| Masked Guest | black evening trousers | `#1C1A1E` | black patent shoes | `#151414` | black and white |
+| Usher | dove-grey striped trousers | `#9C9C97` | black shoes | `#1A1818` | plum-black |
+| Hollow Man | washed-out grey trousers | `#A4A4A0` | bare pale feet | `#D8C8C0` | grey |
+| Guest from Below | the same plum-black dark as its body | `#18121C` | the dark's feet | `#18121C` | shadow |
+| Pale Crawler | bone-white body flat to the floor | `#E4DCD0` | bone-white feet | `#E4DCD0` | white |
+| Alderman Corwin Ashworth | charcoal suit trousers under a dove-grey overcoat | `#8E8C88` | black shoes | `#171515` | dove grey |
+| Honoria Vail | a pale silver satin gown to the floor | `#C8C8CC` | the gown's hem over her feet | `#C8C8CC` | silver |
+| Recorder Josiah Penhallow | black trousers under a rusty black frock coat | `#2A2224` | black shoes | `#171515` | brown |
+| Mayor Ambrose Hale | black evening trousers | `#1C1A1E` | black patent shoes | `#151414` | black and red |
+| Dot Pruitt | dark stockings under a black coat-check dress | `#3A2F2E` | black strap shoes | `#161414` | black |
+| Rosa Quill | sheer stockings under an emerald dress to mid-calf | `#B8907C` | black shoes | `#161414` | green |
+| The chairman | dark grey trousers | `#5A5A5C` | black boots | `#1E1C1B` | white |
+| Emil Ostrow | dark grey trousers | `#5A5A5C` | black shoes | `#1C1A1A` | white |
+| The men in the forms | the grey wet concrete they stand in | `#9A9A96` | the timber form's front | `#7A5A3A` | mixed |
+| Dot Pruitt in the League's coat | dark stockings under a pallid lilac coat to the shins | `#3A2F2E` | black shoes | `#161414` | lilac |
+| The night foreman | the dark walnut wicket before him | `#4A3226` | hidden by the wicket | `#4A3226` | ink blue |
 
 ## Character colours
 
