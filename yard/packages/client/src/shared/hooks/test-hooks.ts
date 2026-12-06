@@ -145,7 +145,11 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     version: 1,
     ready: () => ready.then(untilIdle),
     load: async (spec, opts = {}) => {
-      if ("newRun" in spec) store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+      if ("newRun" in spec) {
+        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's.
+        if (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+      }
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));

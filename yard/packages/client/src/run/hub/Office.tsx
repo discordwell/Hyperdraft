@@ -22,7 +22,6 @@ import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { CHANNEL_THING, Face, Picture, StoryLines, speakerArt } from "./parts.tsx";
-import type { Pin } from "./places.ts";
 import { containIn, pinsOf } from "./places.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
@@ -71,7 +70,7 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
 }
 
 /** The wall map in miniature: today's pins on it, so a glance from the office says where the leads are (§2). */
-function WallMap(props: { readonly pins: readonly Pin[]; readonly act: number }) {
+function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act: number }) {
   return (
     <span style={{ position: "absolute", inset: 6, overflow: "hidden" }}>
       <Art assetKey={noirCity.map} act={props.act} fit="fill" />

@@ -5,14 +5,13 @@
 
 import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
 import type { CityDistrict, Poly } from "@yard/content-noir";
-import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
+import { DISTRICT_IDS, centroid, inside, leadHooks, noirCity } from "@yard/content-noir";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { leadHooks } from "@yard/content-noir";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
@@ -53,7 +52,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
 }
 
 /** One pin: the contact's face or the case's place in a brass ring, its hook on hover; a click turns up its card. */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly onOpen: () => void; readonly caseAt: number }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const hook = leadHooks[l.lead] ?? l.title;
@@ -167,7 +166,7 @@ export function CityMap(props: { readonly frame: Frame }) {
   const cardW = 250;
   const cardH = 410;
   return (
-    <div data-region="map" data-hub="map" data-act={act} className="hub" onClick={(e) => e.target === e.currentTarget && setOpenLead(null)}>
+    <div data-region="map" data-hub="map" data-act={act} className="hub">
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <Art assetKey={noirCity.map} act={act} fit="fill" />
         <span style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
@@ -175,11 +174,6 @@ export function CityMap(props: { readonly frame: Frame }) {
         </span>
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <defs>
-            {DISTRICT_IDS.map((d) => (
-              <clipPath key={d} id={`clip-${d}`} clipPathUnits="objectBoundingBox">
-                <polygon points={poly(noirCity.districts[d].poly)} />
-              </clipPath>
-            ))}
             <mask id="haze-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
               <rect width="1" height="1" fill="white" />
               {city.partial.map((p, i) => (
@@ -247,7 +241,6 @@ export function CityMap(props: { readonly frame: Frame }) {
           act={act}
           dim={must !== null && must !== p.lead.lead}
           arrived={arrived.has(p.lead.lead)}
-          caseAt={i}
           onOpen={() => setOpenLead({ lead: p.lead.lead, x: at[i]!.x, y: at[i]!.y })}
         />
       ))}
@@ -288,8 +281,12 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
   const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
   return (
-    <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
-      <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
-    </div>
+    <>
+      {/* A click anywhere off the card puts it back (§3.3). */}
+      <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
+      <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
+      </div>
+    </>
   );
 }

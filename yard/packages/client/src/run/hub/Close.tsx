@@ -4,7 +4,7 @@
 // the office, then the office. Esc goes straight to the office.
 
 import type { ActNo } from "@yard/core";
-import { noirCity } from "@yard/content-noir";
+import { centroid, noirCity } from "@yard/content-noir";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
@@ -14,7 +14,6 @@ import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { mapRect } from "./CityMap.tsx";
 import { Face, StoryLines, speakerArt, useHold } from "./parts.tsx";
 import { contactOf, onPicture, plainStory } from "./places.ts";
-import { centroid } from "@yard/content-noir";
 
 /** Characters a second the how types at (§1.4). */
 export const TYPE_CPS = 70;

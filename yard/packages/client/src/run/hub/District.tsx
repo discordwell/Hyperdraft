@@ -49,10 +49,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
       data-arrived={props.arrived ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
       style={{ left: props.x, top: props.feet }}
-      onClick={(e) => {
-        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        props.onOpen(props.x, props.feet - doorH / 2 - r.height * 0);
-      }}
+      onClick={() => props.onOpen(props.x, props.feet - doorH / 2)}
     >
       <span className="door" style={{ width: props.w, height: doorH }}>
         <CasePicture content={store.game.content} caseId={props.pin.caseId} act={props.act} />

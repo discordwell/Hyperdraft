@@ -62,8 +62,9 @@ export const HUB_CSS = `
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
 .day-strip span[data-today="true"] { background: var(--spot); color: var(--on-spot); }
 .day-strip span[data-boss="true"] { color: var(--mark); }
-.back { position: absolute; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .lead-pop { position: absolute; z-index: 6; }
+.pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
 .rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 35%, transparent) 9px 10px); }
 .fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 40%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
 
