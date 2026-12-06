@@ -310,7 +310,7 @@ Enemy HP counts every enemy over a typical case, every wave and arrival included
 | | Normal | Elite | Boss |
 |---|---|---|---|
 | Enemy HP on board | 18–50 in a first wave before day 5, a person more from day 5 and from day 9 (rule 185) | 60–84 | 100–170 |
-| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–20 | 10–16 |
+| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–22 | 10–16 |
 | Single hit | 2–11 | 8–14 | 10–16 |
 | Case | 4–7 symbols in 2–4 steps | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
 | Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
 | Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 1 Goon), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -500,7 +500,7 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 13 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: two Goons (36 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 14 a turn when they punch, and 20 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Enemies: a Goon (18 HP), his boy at the door. Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in on turn 2, or sooner when *Talk terms* fills and calls him (rules 138, 176) or the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3: 7, 15, 7 when the Goon punches, 22 on turn 2 after a grab (rule 65); his Call the Boys brings a Goon only while none stands, so a boy put down while Sal stands comes back. Resized to the expert's elite by tune-fights (2026-12-06): it was two Goons and a Sal who kept two in the room.
 - Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 

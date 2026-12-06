@@ -80,7 +80,8 @@ const gritAndShaken: Example = {
 /**
  * Exposed on you multiplies an attack by 1.5 and rounds down, counting from the intent before it in the same enemy turn;
  * it drops at the end of your turn, so the Goon applies 2. A step's on-fill effect calls the next wave: Big Sal stands
- * when the talk is done (encounter v2 6.4), and shows his intent at once.
+ * when the talk is done (encounter v2 6.4), and acts in that enemy turn after his boy's grab. Since tune-fights
+ * (2026-12-06) one boy keeps his door and Sal would get up on turn 2 anyway.
  */
 const exposedRounding: Example = {
   id: "exposed-rounds-down",
@@ -99,42 +100,37 @@ const exposedRounding: Example = {
       { actor: "Goon", turn: 1, action: actionId("grab") },
       { actor: "Goon", turn: 2, action: actionId("punch") },
       { actor: "Goon", turn: 3, action: actionId("punch") },
-      { actor: "Goon2", turn: 1, action: actionId("punch") },
-      { actor: "Goon2", turn: 2, action: actionId("punch") },
-      { actor: "Goon2", turn: 3, action: actionId("punch") },
     ],
-    enemies: { Goon: 1, Goon2: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   },
   script: [
     {
       expect: [
-        { check: "enemies", are: ["Goon", "Goon2"] },
+        { check: "enemies", are: ["Goon"] },
         { check: "intent", actor: "Goon", is: "Grab: 3 damage and 2 Exposed on you" },
-        // The grab's Exposed lands before the second Goon's punch: 7 x 1.5 = 10.5, rounded down (rules 47, 65).
-        { check: "intent", actor: "Goon2", is: "Punch 10" },
         { check: "intent", actor: "scene", is: "none" },
-        { check: "incoming", is: 13 },
+        { check: "incoming", is: 3 },
       ],
     },
     // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, shows his Shakedown and acts in
-    // this enemy turn, after his Goons (rules 54, 138, 176). Shakedown 8 x 1.5 = 12.
+    // this enemy turn, after his boy's grab, so its Exposed lands first: 8 x 1.5 = 12 (rules 47, 54, 65, 138, 176).
     endTurn("DuckA", "DuckB"),
-    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 55 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
-        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 2 Goons (does nothing now)" },
+        // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
+        // 7 x 1.5 = 10.5, rounded down.
         { check: "intent", actor: "Goon", is: "Punch 10" },
-        { check: "intent", actor: "Goon2", is: "Punch 10" },
-        { check: "incoming", is: 20 },
+        { check: "incoming", is: 10 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 25 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
-    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 7 again (rule 47).
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 7" }, { check: "intent", actor: "Goon2", is: "Punch 7" }] },
+    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 7" }] },
   ],
 };
 

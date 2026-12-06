@@ -55,8 +55,8 @@ describe("rules extraction", () => {
 // the rule and the screen together.
 describe("rule 155 against the screen", () => {
   const rule = loadRules().rules.find((r) => r.n === 155)!.text;
-  // Big Sal's Back Office: two Ducks' keys fill Talk terms, so Sal stands beside his two Goons on turn 1 (encounter v2 6.4),
-  // and his Call the Boys on turn 2 brings no one (rule 55).
+  // Big Sal's Back Office: two Ducks' keys fill Talk terms, so Sal stands beside his boy on turn 1 (encounter v2 6.4; one
+  // boy since tune-fights, 2026-12-06), and his Call the Boys on turn 2 brings no one (rule 55).
   const deck = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
   const opening = encounterState(noir, { caseId: caseId("big_sals_back_office"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
   const hand = opening.screen.screen === "encounter" ? opening.screen.enc.piles.hand.map((h) => h.uid) : [];
@@ -69,7 +69,7 @@ describe("rule 155 against the screen", () => {
     const v = observe(noir, turn2.state).screen;
     const sal = v.view === "encounter" ? v.enemies.find((e) => e.name === "Big Sal") : undefined;
     expect(sal?.intent).toMatchObject({ nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
-    expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain("; “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now");
+    expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain("; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now");
   });
 
   it("an action with no glyph, a Scene with no pattern, shows nothing", () => {

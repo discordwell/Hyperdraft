@@ -10,7 +10,7 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef } from "@yard/core";
+import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap } from "@yard/core";
 import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
@@ -148,8 +148,10 @@ export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId
   for (const id of only ?? sim.cases) {
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
-      // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up.
-      const flags = s % 2 === 0 ? flagIds : [];
+      // Half the fights run with flags set, so flag swaps and flag-gated enemies show up: every flag on every fourth
+      // seed, and on the others between them each flag at even odds, so two flag swaps on one action (the Ragman's
+      // cufflink and his warning, tune-fights 2026-12-06) are each seen deciding without the other.
+      const flags = s % 4 === 0 ? flagIds : s % 2 === 0 ? flagIds.filter((_, i) => ((Math.imul(s, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 15) % 2 === 0) : [];
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
       const started = new Set(flags);
       const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started }, flags: started };
@@ -230,21 +232,32 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       return { claim, ok, seen, measured, detail: `stated about ${claim.percent}%${which}, simulated ${measured.toFixed(1)}% over ${seen}` };
     }
     case "swap": {
-      // Every look at a position the pattern gives `from`: it shows `to` while the swap holds and `from` otherwise.
-      // The swap must be seen both holding and not, or the sentence was never tested.
-      const { from, to, when } = claim.swap;
+      // Every look at a position the pattern gives `from`: it shows what the pattern's swaps give, tried in the engine's
+      // order with the first that holds taking it (rule 139), so `to` while this swap holds and decides, and `from`
+      // while no swap holds. The swap must be seen both deciding and not holding, or the sentence was never tested.
+      const { from } = claim.swap;
+      const holdsAt = (w: PatternSwap["when"], t: Track, s: Track["shown"][number]) => (w.swap === "flag" ? t.flags.has(w.flag) : s.filled.has(w.step));
       let seen = 0;
       let held = 0;
+      let none = 0;
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
           if (s.base !== from) continue;
-          const holds = when.swap === "flag" ? t.flags.has(when.flag) : s.filled.has(when.step);
+          let action = from;
+          let decided: PatternSwap | null = null;
+          for (let pass = 0; pass <= claim.order.length; pass++) {
+            const next = claim.order.find((o) => o.from === action && holdsAt(o.when, t, s));
+            if (next === undefined) break;
+            if (pass === 0) decided = next;
+            action = next.to;
+          }
           seen++;
-          if (holds) held++;
-          if (s.action !== (holds ? to : from)) bad++;
+          if (decided === claim.swap) held++;
+          if (!holdsAt(claim.swap.when, t, s)) none++;
+          if (s.action !== action) bad++;
         }
-      const ok = bad === 0 && held > 0 && held < seen;
+      const ok = bad === 0 && held > 0 && none > 0;
       return { claim, ok, seen, measured: null, detail: `${bad} of ${seen} looks wrong; it held in ${held} of them` };
     }
     case "neverTwice": {

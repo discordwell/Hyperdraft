@@ -29,7 +29,8 @@ describe("Exposed is worth what the turns it lasts can use (bots-leaf's refit, 2
   // The Goons (14 HP, Punch 5, Grab 2) and the collectors' Mugger (no Grit a swing) at the numbers this test was written
   // on, before tune-attrition (2026-12-05): with them grown the talk's call of Sal costs more than half a talk saves,
   // which is the elites' tuning and not the Exposed weight this test reads.
-  const office = applyOverrides(noir, { tuning: [], content: [parseOverride("enemies.goon.hp=14"), parseOverride("enemies.goon.pattern.actions.0.effect.0.amount=5"), parseOverride("enemies.goon.pattern.actions.1.effect.0.amount=2"), parseOverride("enemies.mugger.pattern.actions.0.effect.1.stacks=0")] });
+  // And with his office as staged before tune-fights (2026-12-06): two Goons, Sal behind his desk until the talk.
+  const office = applyOverrides(noir, { tuning: [], content: [parseOverride("enemies.goon.hp=14"), parseOverride("enemies.goon.pattern.actions.0.effect.0.amount=5"), parseOverride("enemies.goon.pattern.actions.1.effect.0.amount=2"), parseOverride("enemies.mugger.pattern.actions.0.effect.1.stacks=0"), parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
   const s = start(office, { case: "big_sals_back_office", deck: ["get_under_his_skin", "get_under_his_skin", "jab", "duck", "duck", ...STARTER] });
 
   it("the expert blocks the punches and talks terms rather than stack Exposed on a Goon", () => {
@@ -45,8 +46,8 @@ describe("Exposed is worth what the turns it lasts can use (bots-leaf's refit, 2
 });
 
 describe("the newcomer's rush at the case's named enemy (bots-calibrate's fit, defeatTarget 0.6)", () => {
-  // Talk terms filled with two Ducks on turn 1, so Big Sal is in with both Goons; turn 2's hand is three Jabs and two
-  // Ducks. The model players went for the named man; the expert blocks and thins the Goons.
+  // Talk terms filled with two Ducks on turn 1, so Big Sal is in with his boy (one since tune-fights, 2026-12-06); turn
+  // 2's hand is three Jabs and two Ducks. The model players went for the named man; the expert blocks and thins the Goons.
   const s = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "jab", "jab", "jab", "jab", "jab", "jab", "duck", "duck", ...STARTER] }), [1, 2]);
 
   it("the newcomer puts every Jab into Big Sal; the expert does not", () => {

@@ -65,7 +65,7 @@ describe("wave sentences (rules 176-182)", () => {
     expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 6 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
-      "When the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
+      "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
       "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
     ]);
     expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);

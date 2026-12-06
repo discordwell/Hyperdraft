@@ -8,7 +8,7 @@
 // Every replay is booked by the fight log (fight-log.ts), so the fight table's lines read the result, and each board's
 // shuffles are kept together for the draw's spread.
 
-import type { Action, CaseId, Difficulty, Game, GameState } from "@yard/core";
+import type { Action, CaseId, CaseTier, Difficulty, Game, GameState } from "@yard/core";
 import { caseDef, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { FightLog } from "./fight-log.ts";
@@ -33,7 +33,15 @@ export type CaseBoard = {
 /** One board played again on each of its shuffles: a fight log row per shuffle, in order. */
 export type CaseReplay = { readonly seed: number; readonly day: number; readonly caseId: string; readonly fights: readonly FightRow[] };
 
-export type CaseHarvestJob = { readonly game: GameRef; readonly spec: BotSpec; readonly seeds: readonly number[]; readonly difficulty: Difficulty; readonly overrides: Overrides };
+export type CaseHarvestJob = {
+  readonly game: GameRef;
+  readonly spec: BotSpec;
+  readonly seeds: readonly number[];
+  readonly difficulty: Difficulty;
+  readonly overrides: Overrides;
+  /** The tiers whose boards are kept (tune-fights, 2026-12-06: elites and the boss are read on their boards too); ordinary by default. */
+  readonly tiers?: readonly CaseTier[];
+};
 
 export type CaseReplayJob = {
   readonly game: GameRef;
@@ -42,6 +50,8 @@ export type CaseReplayJob = {
   readonly overrides: Overrides;
   readonly boards: readonly CaseBoard[];
   readonly samples: number;
+  /** The HP each board is played again at, in place of the HP it was met with (an elite taken hurt or whole); absent keeps it. */
+  readonly hp?: number;
 };
 
 /** The fight loop's cap on decisions, as fights.ts caps a fight. */
@@ -55,20 +65,22 @@ function decide(game: Game, state: GameState, bot: Bot): Action {
   return legal.action;
 }
 
-/** Plays whole runs with `bot` and keeps every ordinary case's board, the cold open's as its seed. */
-export function harvestBoards(game: Game, bot: Bot, seeds: readonly number[], difficulty: Difficulty): CaseBoard[] {
+/** Plays whole runs with `bot` and keeps the board of every case of `tiers` they met (a lead followed, or the boss's day), the cold open's as its seed. */
+export function harvestBoards(game: Game, bot: Bot, seeds: readonly number[], difficulty: Difficulty, tiers: readonly CaseTier[] = ["normal"]): CaseBoard[] {
   const out: CaseBoard[] = [];
+  const kept = (id: CaseId): boolean => tiers.includes(caseDef(game.content, id).tier);
   for (const s of seeds) {
     let state = newRun(game, { seed: seed(s), difficulty });
     bot.reset();
-    if (state.screen.screen === "encounter" && caseDef(game.content, state.screen.enc.caseId).tier === "normal") out.push({ seed: s, day: state.run.day, caseId: state.screen.enc.caseId, board: null, follow: null });
+    if (state.screen.screen === "encounter" && kept(state.screen.enc.caseId)) out.push({ seed: s, day: state.run.day, caseId: state.screen.enc.caseId, board: null, follow: null });
     for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
       const action = decide(game, state, bot);
       const r = step(game, state, action, { events: false });
       if (!r.ok) throw new Error("case bench: a legal action was rejected");
-      if (action.t === "follow" && r.state.screen.screen === "encounter") {
+      // A lead followed, or the boss's case, which the step after the act's last day starts with no lead.
+      if (state.screen.screen !== "encounter" && r.state.screen.screen === "encounter") {
         const id = r.state.screen.enc.caseId;
-        if (caseDef(game.content, id).tier === "normal") out.push({ seed: s, day: state.run.day, caseId: id, board: state, follow: action });
+        if (kept(id) && (action.t === "follow" || caseDef(game.content, id).tier === "boss")) out.push({ seed: s, day: state.run.day, caseId: id, board: state, follow: action });
       }
       state = r.state;
     }
@@ -77,7 +89,7 @@ export function harvestBoards(game: Game, bot: Bot, seeds: readonly number[], di
 }
 
 /** The fight from `start` (in its encounter, or about to follow into it) to its end, booked by a fresh fight log. */
-function replayOne(game: Game, b: CaseBoard, k: number, bot: Bot, difficulty: Difficulty): FightRow | null {
+function replayOne(game: Game, b: CaseBoard, k: number, bot: Bot, difficulty: Difficulty, hp?: number): FightRow | null {
   const log = new FightLog(game);
   log.begin();
   bot.reset();
@@ -85,7 +97,7 @@ function replayOne(game: Game, b: CaseBoard, k: number, bot: Bot, difficulty: Di
   if (b.board === null || b.follow === null) {
     state = newRun(game, { seed: seed(mix(b.seed, b.day, k + 1)), difficulty, coldOpen: b.caseId as CaseId });
   } else {
-    const before: GameState = { ...b.board, run: { ...b.board.run, seed: seed(mix(b.seed, b.day, k + 1)) } };
+    const before: GameState = { ...b.board, run: { ...b.board.run, seed: seed(mix(b.seed, b.day, k + 1)), ...(hp === undefined ? {} : { hp: Math.min(hp, game.content.economy.maxHp) }) } };
     const r = step(game, before, b.follow, { events: true });
     if (!r.ok) throw new Error(`case bench: the follow into ${b.caseId} was rejected`);
     log.onStep({ before, action: b.follow, after: r.state, events: r.events, decision: null } as unknown as StepSeen);
@@ -99,26 +111,28 @@ function replayOne(game: Game, b: CaseBoard, k: number, bot: Bot, difficulty: Di
     state = r.state;
   }
   const row = log.finish({ seed: b.seed, result: state.screen.screen === "over" ? state.screen.result : "capped", act: state.run.act, day: state.run.day, encounters: 1, hpCurve: [], fightHp: [], bossHp: null, botSeconds: 0, seconds: 0 });
-  return row.fights.find((f) => f.case === b.caseId) ?? null;
+  // The fight the follow started: the board's own case, or another under a content override that chooses the case
+  // (the boss's form, rule 107).
+  return row.fights[0] ?? null;
 }
 
 /** Each board played again on `samples` shuffles. */
-export function replayBoards(game: Game, spec: BotSpec, boards: readonly CaseBoard[], samples: number, difficulty: Difficulty): CaseReplay[] {
+export function replayBoards(game: Game, spec: BotSpec, boards: readonly CaseBoard[], samples: number, difficulty: Difficulty, hp?: number): CaseReplay[] {
   const bot = makeBot(game, spec);
   return boards.map((b) => ({
     seed: b.seed, day: b.day, caseId: b.caseId,
-    fights: Array.from({ length: samples }, (_, k) => replayOne(game, b, k, bot, difficulty)).filter((f): f is FightRow => f !== null),
+    fights: Array.from({ length: samples }, (_, k) => replayOne(game, b, k, bot, difficulty, hp)).filter((f): f is FightRow => f !== null),
   }));
 }
 
 export async function caseHarvestJob(job: CaseHarvestJob): Promise<CaseBoard[]> {
   const game = applyOverrides(await loadGame(job.game), job.overrides);
-  return harvestBoards(game, makeBot(game, job.spec), job.seeds, job.difficulty);
+  return harvestBoards(game, makeBot(game, job.spec), job.seeds, job.difficulty, job.tiers);
 }
 
 export async function caseReplayJob(job: CaseReplayJob): Promise<CaseReplay[]> {
   const game = applyOverrides(await loadGame(job.game), job.overrides);
-  return replayBoards(game, job.spec, job.boards, job.samples, job.difficulty);
+  return replayBoards(game, job.spec, job.boards, job.samples, job.difficulty, job.hp);
 }
 
 /**

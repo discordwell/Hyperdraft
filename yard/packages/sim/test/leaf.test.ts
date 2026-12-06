@@ -37,15 +37,17 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
 
 describe("a Habit in play is worth what it does over the turns the case has left", () => {
-  // Big Sal's back office: two Goons, the talk, then Sal (36 HP) beside a 4-symbol ledger, a long fight at a starter deck's pace.
-  const bigSal = (habit: string) => start(noir, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
+  // Big Sal's back office as it was staged before tune-fights (2026-12-06), two Goons and Sal behind his desk until the
+  // talk, then Sal (36 HP) beside a 4-symbol ledger: a long fight at a starter deck's pace, which is what these read.
+  const longOffice = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
+  const bigSal = (habit: string) => start(longOffice, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {
-    expect(t2Turn(noir, bigSal("filing_system")).actions).toContain("play filing_system");
+    expect(t2Turn(longOffice, bigSal("filing_system")).actions).toContain("play filing_system");
   });
 
   it("early in a long fight T2 plays Con Artist, 3 damage for every status its Rough Ups and Sweet Talks apply", () => {
-    expect(t2Turn(noir, bigSal("con_artist")).actions).toContain("play con_artist");
+    expect(t2Turn(longOffice, bigSal("con_artist")).actions).toContain("play con_artist");
   });
 
   it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
@@ -188,7 +190,8 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   // fill and its Defeat step is the fourth, as the vault's were.
   // The cage without his pickers' wave: since tune-attrition (2026-12-05) made them 18 HP with Hook 6, the one-turn leaf
   // prices the kill's cleared room at the two pickers it brings, which is not what this test reads (statuses by turns left).
-  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]")] });
+  // The rag chute at 3 (it is 2 since tune-fights, 2026-12-06), so the turn's spends after the kill do not close the case.
+  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
   const vault = (): GameState =>
     edit(start(cage, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);

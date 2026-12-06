@@ -151,9 +151,12 @@ export const bigSalOffice: CaseDef = {
   place: salsOffice,
   opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
   people: [],
-  enemies: [goon, goon],
+  // tune-fights (2026-12-06): one boy at the door, not two (with Call the Boys up to 1, elites.ts), and Sal gets up from
+  // behind his desk on turn 2 if the talk or his boy's fall has not brought him sooner: two Goons and a Sal who kept two
+  // in the room cost the expert 41 HP and a quarter of its runs at full health (18.1 HP and 1% now).
+  enemies: [goon],
   waves: [
-    wave([slot(BIG_SAL)], null, undefined, { waits: { x: 0.5, lift: 0.1 } }),
+    wave([slot(BIG_SAL)], 2, undefined, { waits: { x: 0.5, lift: 0.1 } }),
     wave([goon, slot(MUGGER)], LAST_WAVE_TURN.elite),
   ],
   scene: { name: "The Back Office", pattern: null },
@@ -510,7 +513,10 @@ export const twelveDollars: CaseDef = {
     // room is cleared (rule 182), so the question always has someone to be put to.
     {
       steps: [
-        step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")], { at: 0.34, pose: "boot" }),
+        // tune-fights (2026-12-06): 4 (was 3), so the question is put while he swings: at 3 it filled on turn 2.7 and the
+        // expert spent turns 3 to 7 on the Peacoat alone, putting nothing on the case in 40% of its turns (26% at 4). At 5
+        // a deck of only book could not close it (lint 1). The case keeps section 3.3's 6 to 8 symbols.
+        step("who_paid_him", "Who paid him", [symbols(4, "boot", "lips")], { at: 0.34, pose: "boot" }),
         // 0.38: clear of the five the viaduct can hold by Augie's width (lint 20).
         step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)], { at: 0.38, pose: "boot" }),
       ],

@@ -98,8 +98,9 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     const report = process.env["YARD_LINT_REPORT"];
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
     // Encounter v2 6.4 (B1): Talk terms filled on turn 1 calls Sal beside the Goons (2 + 7 + 12 after a grab), at the ceiling.
-    // tune-attrition (2026-12-05): 25 with the Goons' Punch 7, under the elite ceiling of 30.
-    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(25);
+    // tune-attrition (2026-12-05): 25 with the Goons' Punch 7, under the elite ceiling of 30. tune-fights (2026-12-06):
+    // 15, his one boy's Punch and his Shakedown.
+    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(15);
     expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({});
   }, 300_000);
 });

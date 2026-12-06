@@ -421,17 +421,18 @@ describe("section 6.4 enemies", () => {
     // Grab: 3 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 7 x 1.5 = 10.
     expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
-  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
+  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
     expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 1 Grit");
     expect(log[3]!.intents[0]).toBe("Shakedown 9");
-    expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 3]);
+    expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 2]);
     expect(enc(s).enemies[0]!.maxHp).toBe(36);
-    // Up to 2 Goons: with two Goons already there, Call the Boys brings none.
-    const full = fight(["big_sal", "goon", "goon"], 3);
-    expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
+    // Up to 1 Goon: with a Goon already there, Call the Boys brings none.
+    const full = fight(["big_sal", "goon"], 3);
+    expect(full.log.map((l) => l.enemies)).toEqual([2, 2, 2]);
   });
   // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
   it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
@@ -458,11 +459,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
 
   it("Big Sal's Call the Boys keeps its name: 'Call the Boys: 1 Goon arrives', with the cap outside a fight", () => {
     const sal = enemyDef(g.content, enemyId("big_sal"));
-    expect(actionText(outOfFight, actionOf(sal.pattern, "call_the_boys"), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
-    // Big Sal with one Goon, as part 1 section 6.5 wrote his office before the door Goon (lint 8).
-    const office = caseOf("v_sal_office", { enemies: ["big_sal", "goon"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+    expect(actionText(outOfFight, actionOf(sal.pattern, "call_the_boys"), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 1 Goon");
+    // Big Sal with no Goon standing: the cap does not bind, so the intent reads as the arrival alone.
+    const office = caseOf("v_sal_office", { enemies: ["big_sal"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
     const gs = gameWith({ cases: [arena, noTargets, office] });
-    let s = start(gs, { case: "v_sal_office", deck, picks: [{ actor: 2, turn: 1, action: "punch" }] });
+    let s = start(gs, { case: "v_sal_office", deck });
     s = end(gs, s, []);
     const o = observe(gs, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");

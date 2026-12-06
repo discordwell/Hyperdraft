@@ -250,7 +250,7 @@ export const hardCase: RunExample = {
     difficulty: "hard",
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"], ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
-    enemies: { Goon: 1, Goon2: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   }),
   script: [
     expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
@@ -291,6 +291,7 @@ export const passedByFighting: RunExample = {
 /**
  * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
  * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 9 and 9 more each.
+ * Since tune-fights (2026-12-06) one boy keeps Sal's door.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
@@ -303,25 +304,24 @@ export const eliteWaveAgain: RunExample = {
       ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
       ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
     ],
-    enemies: { GoonA: 1, GoonB: 2, Sal: 3, Collector: 4, Mugger: 5, AgainGoon: 6, AgainMugger: 7 },
+    enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
   }),
   script: [
     play("Bourbon"),
-    play("DC1", "GoonA"),
-    // Both Goons down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
-    play("DC2", "GoonB"),
+    // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
+    play("DC1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
-    play("DC3", "Sal"),
+    play("DC2", "Sal"),
     // Sal down: "Talk terms, or put Sal down" fills as he falls, and its call brings the next wave, his collectors, the
     // last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens (rule 35).
-    play("DC4", "Sal"),
+    play("DC3", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
+    play("DC4", "Collector"),
     endTurn(),
     play("Bourbon"),
-    play("DC1", "Collector"),
-    play("DC2", "Mugger"),
+    play("DC1", "Mugger"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
-    play("DC3", "Mugger"),
+    play("DC2", "Mugger"),
     expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };
@@ -342,17 +342,17 @@ export const beats: RunExample = {
       card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"), card("SweetTalk", "sweet_talk"), card("DuckB", "duck"),
     ],
     shuffles: [["TipOff", "DuckA", "JabA", "JabB", "Snoop", "CaseFile", "Gumshoe", "RoughUp", "SweetTalk", "DuckB"]],
-    enemies: { GoonA: 1, GoonB: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   }),
   script: [
     // Only the talk's beat is open: the ledger takes no symbol yet (rule 31).
     expect({ check: "case", steps: [[0, 2], [0, 4], "open"] }),
     // Lips and key fill the talk, Sal stands, and the lens left over moves on to the ledger as its beat opens (rule 33).
     endTurn("TipOff", "Snoop"),
-    after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["GoonA", "GoonB", "Sal"] }),
+    after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
     // Both steps of the next beat are open: the ledger fills while Sal stands, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
     endTurn("CaseFile", "Gumshoe"),
-    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["GoonA", "GoonB", "Sal"] }),
+    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
   ],
 };
 

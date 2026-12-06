@@ -23,7 +23,8 @@ describe("enemy sentences", () => {
     // tune-attrition (2026-12-05): he swings from his first turn and grows (ruling 17).
     expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
-      "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 2 Goons, then Count the Money: gains 10 Block and 1 Grit, then Shakedown 8.",
+      // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
+      "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 1 Grit, then Shakedown.",
     );
   });
 
@@ -31,7 +32,7 @@ describe("enemy sentences", () => {
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
     expect(text(GOON)).toBe(
-      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 7 (about 65%) or Grab: 3 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
+      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.",
     );
   });
 
@@ -131,7 +132,8 @@ describe("claims against simulated tracks", () => {
     const c = actionId("c");
     const d = actionId("d");
     const s = stepKey("s");
-    const onStep: Claim = { kind: "swap", swap: { when: { swap: "stepFilled", step: s }, from: c, to: d } };
+    const stepSwap = { when: { swap: "stepFilled", step: s }, from: c, to: d } as const;
+    const onStep: Claim = { kind: "swap", swap: stepSwap, order: [stepSwap] };
     const look = (at: number, action: ActionId, filled: boolean, base: ActionId = c): Sighting => ({ at, action, base, filled: new Set(filled ? [s] : []) });
     const fight = (shown: Sighting[], flags: readonly FlagId[] = []): Track => ({ actions: new Map(), shown, flags: new Set(flags) });
 
@@ -157,7 +159,8 @@ describe("claims against simulated tracks", () => {
 
     it("on a flag holds for the whole fight when the flag was set as it began", () => {
       const flag = "f" as FlagId;
-      const onFlag: Claim = { kind: "swap", swap: { when: { swap: "flag", flag }, from: c, to: d } };
+      const flagSwap = { when: { swap: "flag", flag }, from: c, to: d } as const;
+      const onFlag: Claim = { kind: "swap", swap: flagSwap, order: [flagSwap] };
       expect(checkClaim(onFlag, [fight([look(0, d, false)], [flag]), fight([look(0, c, true)])]).ok).toBe(true);
       expect(checkClaim(onFlag, [fight([look(0, c, false)], [flag]), fight([look(0, c, true)])]).ok).toBe(false);
     });
@@ -179,29 +182,32 @@ describe("swap sentences against the engine (review R35)", () => {
   it("hold as the Ragman's page states them", () => {
     const real = described(ragman.pattern.swaps);
     // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence.
-    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: 7 damage twice and gains 1 Grit replaces Call in a Debt, and Hooked Pole 10 replaces Foreclose.");
+    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: 7 damage twice and gains 1 Grit replaces Call in a Debt, and Hooked Pole replaces Foreclose.");
     expect(real.sentences).toContain("If Augie pocketed the cufflink in the Ashworth study when the fight starts, Hesitate replaces Open the Ledger for the whole fight.");
-    expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual([
-      [true, expect.any(String)],
-      [true, expect.any(String)],
-      [true, expect.any(String)],
-    ]);
+    // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he fights from his first turn; the cufflink's
+    // Hesitate, tried first, still wins Open the Ledger (rule 139).
+    expect(real.sentences).toContain("If the Ragman was warned when the fight starts, Hooked Pole replaces Open the Ledger (unless Hesitate does) and Foreclose, and Count It Twice replaces Call in a Debt for the whole fight.");
+    expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual(ragman.pattern.swaps.map(() => [true, expect.any(String)]));
   });
 
+  /** The Ragman's own swaps with the one at `i` replaced, checked against fights with his real pattern: that one fails. */
+  const mutated = (i: number, swap: PatternDef["swaps"][number]) => described(ragman.pattern.swaps.map((s, k) => (k === i ? swap : s)));
+  const at = (s: PatternDef["swaps"][number]) => ragman.pattern.swaps.indexOf(s);
+
   it("fail on a sentence that names the wrong step", () => {
-    const wrong = described([{ ...countItTwice, when: { swap: "stepFilled", step: stepKey("the_wire_cage") } }, cufflink]);
+    const wrong = mutated(at(countItTwice), { ...countItTwice, when: { swap: "stepFilled", step: stepKey("the_wire_cage") } });
     expect(wrong.sentences.some((s) => s.startsWith("Once the step “The wire cage” fills, Count It Twice"))).toBe(true);
-    expect(wrong.swaps.map((r) => r.ok)).toEqual([false, true]);
+    expect(wrong.swaps[at(countItTwice)]!.ok).toBe(false);
   });
 
   it("fail on a sentence that gives the wrong condition", () => {
-    const wrong = described([{ ...countItTwice, when: { swap: "flag", flag: CUFFLINK } }, cufflink]);
+    const wrong = mutated(at(countItTwice), { ...countItTwice, when: { swap: "flag", flag: CUFFLINK } });
     expect(wrong.sentences.some((s) => s.includes("when the fight starts, Count It Twice"))).toBe(true);
-    expect(wrong.swaps.map((r) => r.ok)).toEqual([false, true]);
+    expect(wrong.swaps[at(countItTwice)]!.ok).toBe(false);
   });
 
   it("fail on a sentence about a swap the Ragman never makes", () => {
-    const wrong = described([countItTwice, { ...cufflink, when: { swap: "stepFilled", step: READ_THE_DEBTS } }]);
-    expect(wrong.swaps.map((r) => r.ok)).toEqual([true, false]);
+    const wrong = mutated(at(cufflink), { ...cufflink, when: { swap: "stepFilled", step: READ_THE_DEBTS } });
+    expect(wrong.swaps[at(cufflink)]!.ok).toBe(false);
   });
 });

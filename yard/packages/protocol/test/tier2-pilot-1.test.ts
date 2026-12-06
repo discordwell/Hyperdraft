@@ -12,20 +12,20 @@ import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen,
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
 describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
-  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his two Goons (encounter v2 6.4),
-  // and his Call the Boys on turn 2 brings no one.
+  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his boy (encounter v2 6.4;
+  // one boy since tune-fights, 2026-12-06), and his Call the Boys on turn 2 brings no one.
   const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }), [1, 2]);
 
   it("Big Sal's Call the Boys with the Goons at their cap", () => {
     const v = screen(noir, turn2);
-    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
     const sal = v.enemies.find((e) => e.name === "Big Sal")!;
     // Rule 155: its glyph with 0 (a Goon's face, none coming), and its sentence as written, so its cap shows.
-    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 2 Goons", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
-    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now: it would change nothing \(rule 155\)$/);
+    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 1 Goon", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
+    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now: it would change nothing \(rule 155\)$/);
     // It does nothing indeed: no Goon arrives in the enemy turn.
     const after = act(noir, turn2, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
   });
 
   it("a Scene's Quiet is not named: it never does anything", () => {

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, Observation, RelicId } from "@yard/core";
 import { actionKey, newRun, observe, progressSteps, seed, step } from "@yard/core";
-import { BOT_DEFAULTS, SearchBot, botOptions, makeBot, parseFlags, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, applyOverrides, botOptions, makeBot, parseFlags, parseOverride, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 import type { RunPolicy } from "../src/index.ts";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import { PROBE_ATTACK, PROBE_CANTRIP, PROBE_ENEMY_SLOW, PROBE_HABIT, PROBE_KNUCKLES, PROBE_MATCHBOOK, PROBE_SCRY, cantrip, probeGame } from "./probe-content.ts";
@@ -34,7 +34,8 @@ const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye"
 const SKILLS = ["--skill expert", "--skill newcomer"] as const;
 
 describe("a Habit no bot has seen", () => {
-  const game = probeGame();
+  // Big Sal's office as staged before tune-fights (2026-12-06): two Goons, Sal behind his desk until the talk, a long fight.
+  const game = applyOverrides(probeGame(), { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
   const bigSal = () => start(game, { case: "big_sals_back_office", deck: [PROBE_HABIT, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   for (const flags of SKILLS) {
