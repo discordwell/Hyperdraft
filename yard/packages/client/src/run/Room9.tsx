@@ -125,7 +125,7 @@ export function Room9() {
         <p className="serif" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, maxWidth: 820 }}>
           {line}
         </p>
-        <button type="button" data-control="room9-next" onClick={() => store.dismissRoom9()} style={{ marginTop: 8 }}>
+        <button type="button" data-control="room9-next" data-move-on="go-on" onClick={() => store.dismissRoom9()} style={{ marginTop: 8 }}>
           GO ON
         </button>
       </div>

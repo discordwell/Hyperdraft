@@ -49,7 +49,7 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
   const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
         <ScaledCard face={props.face} act={props.act} />
       </ActionButton>
     </div>
@@ -60,8 +60,10 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
 function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
   const tip = useTip({ title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
   return (
-    <div className="relic-offer" data-relic-id={props.relic} style={{ width: props.width }}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip}>
+    // Each relic as wide as its share of the row allows, up to its width: three at 300 overran the row at 1280 (the
+    // owner, 2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped.").
+    <div className="relic-offer" data-relic-id={props.relic} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip} moveOn="relic">
         <span className="relic-face on-paper" data-relic-face="true">
           <span className="emblem">
             <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
@@ -79,7 +81,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ title: "Skip", line: "Take none of these cards." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip}>
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
       SKIP
     </ActionButton>
   );
@@ -101,7 +103,7 @@ export function Reward() {
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).

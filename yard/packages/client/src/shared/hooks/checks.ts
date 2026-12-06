@@ -111,6 +111,38 @@ function offScreen(): string[] {
 }
 
 /**
+ * The controls that move the game on (`data-move-on`: END TURN, a scry's or a hand choice's DONE, SKIP, a relic, LEAVE,
+ * Study's DONE, FOLLOW, the map's and the file's way back, the office door, a passage's page, a day off's BACK and
+ * REST, the summary's NEW RUN and TITLE, Room 9's GO ON) stand whole inside the window and nothing covers them: their
+ * middle and four points near their corners are theirs. Only those a press would send count: an enabled one, not
+ * under a screen drawn over it (`inert`), and none while a press-anywhere card covers the screen (an act's card, a
+ * beat's panel, a case's card, the opening). The owner, 2026-12-06 (BRIEF 5.12): "The side button to move on
+ * sometimes was clipped."
+ */
+export function moveOn(): string[] {
+  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"]') !== null) return [];
+  const out: string[] = [];
+  const shown = all("[data-move-on]").filter((el) => !(el as HTMLButtonElement).disabled && el.closest("[inert]") === null && (el as HTMLElement).checkVisibility({ visibilityProperty: true }));
+  for (const el of shown) {
+    const name = el.getAttribute("data-move-on");
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) {
+      out.push(`${name} stands outside the window (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth} by ${innerHeight})`);
+      continue;
+    }
+    for (const [fx, fy] of [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]] as const) {
+      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      if (hit !== null && (el.contains(hit) || hit.contains(el))) continue;
+      const by = hit === null ? "nothing (cut by its box)" : `<${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>`;
+      out.push(`${name} is covered at ${Math.round(fx * 100)}%,${Math.round(fy * 100)}% by ${by}`);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
  * Words cut: a card's text, a plate, a tooltip or a lead whose words run past its own box (verify-b's `clipped`,
  * helpers' leadsCut).
  */
@@ -790,6 +822,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   }
   run("cut", cut());
   run("off-screen", offScreen());
+  run("move-on", moveOn());
   run("errors", errors(store, since));
   return { screen, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
 }

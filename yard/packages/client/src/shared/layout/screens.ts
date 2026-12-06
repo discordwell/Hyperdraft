@@ -1,9 +1,11 @@
 // The layout frame every screen shares (SPEC §3.1 `Layout`, §5.4): one pure
 // function from the viewport to a design box. Between 1024 by 768 and 1440 by
-// 900 the box is the viewport and rectangles interpolate; above, the 1440 by
-// 900 box scales uniformly to fit and centres on ink; below 1024 wide or 700
-// high, the client asks for landscape. React and Pixi both place from these
-// rectangles, so a sprite and its plate never disagree.
+// 900 the box is the viewport and rectangles interpolate; a side past that
+// range keeps its nearest in-range size and the box scales uniformly to fit the
+// viewport and centres on ink: larger past 1440 by 900, smaller below 1024 wide
+// or 768 high. Only a viewport the box would shrink below 60% of itself in asks
+// for landscape. React and Pixi both place from these rectangles, so a sprite
+// and its plate never disagree.
 
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type Point = { readonly x: number; readonly y: number };
@@ -11,7 +13,11 @@ export type Size = { readonly w: number; readonly h: number };
 
 export const WIDE: Size = { w: 1440, h: 900 };
 export const NARROW: Size = { w: 1024, h: 768 };
-export const MIN_SIZE: Size = { w: 1024, h: 700 };
+/**
+ * The smallest the box is drawn, as a share of its design size: below it (a phone, a window a few hundred pixels
+ * across) the client asks for landscape.
+ */
+export const MIN_SCALE = 0.6;
 
 /** The design box: its size in design pixels, and how it maps onto the viewport. */
 export type Frame = {
@@ -27,20 +33,19 @@ export type Frame = {
 export type FrameResult = { readonly ok: true; readonly frame: Frame } | { readonly ok: false; readonly reason: "landscape" };
 
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
+const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
 
+/**
+ * The box for a viewport: each side the viewport's, held between its 1024 by 768 and 1440 by 900 sizes, then scaled
+ * to fit the viewport whole. Regression (2026-12-06, BRIEF 5.12, the owner: "The side button to move on sometimes
+ * was clipped."): a viewport wider than 1440 and shorter than 768 (1920 by 720) took its height as the box's, shorter
+ * than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than 700 (a
+ * laptop's browser, or one at 125%) showed only the landscape ask.
+ */
 export function frameFor(viewport: Size): FrameResult {
-  if (viewport.w < MIN_SIZE.w || viewport.h < MIN_SIZE.h) return { ok: false, reason: "landscape" };
-  if (viewport.w <= WIDE.w && viewport.h <= WIDE.h) {
-    const size = { w: viewport.w, h: Math.max(viewport.h, NARROW.h) };
-    const scale = Math.min(1, viewport.h / size.h);
-    return {
-      ok: true,
-      frame: { size, scale, offset: { x: (viewport.w - size.w * scale) / 2, y: 0 }, fx: clamp01((size.w - NARROW.w) / (WIDE.w - NARROW.w)), fy: clamp01((size.h - NARROW.h) / (WIDE.h - NARROW.h)) },
-    };
-  }
-  // Wider or taller than 1440 by 900 on one side: keep the in-range side, scale the box to fit.
-  const size = { w: Math.min(viewport.w, WIDE.w), h: Math.min(viewport.h, WIDE.h) };
+  const size = { w: clamp(viewport.w, NARROW.w, WIDE.w), h: clamp(viewport.h, NARROW.h, WIDE.h) };
   const scale = Math.min(viewport.w / size.w, viewport.h / size.h);
+  if (scale < MIN_SCALE) return { ok: false, reason: "landscape" };
   return {
     ok: true,
     frame: {

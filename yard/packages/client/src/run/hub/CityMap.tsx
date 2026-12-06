@@ -269,7 +269,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           );
         })}
       <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
-        <button type="button" className="sign" data-control="home" onClick={() => store.goHub({ at: "office" })}>
+        <button type="button" className="sign" data-control="home" data-move-on="home" onClick={() => store.goHub({ at: "office" })}>
           <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ title: "The office", line: "Home, over the shoe repair." }} />
           OFFICE
         </button>
@@ -299,7 +299,7 @@ export function CityMap(props: { readonly frame: Frame }) {
       <div data-region="off-duty" className="day-line-map" style={{ right: 16, bottom: 66 }}>
         <DaysOffPips board={board} />
       </div>
-      <button type="button" className="back" data-control="back-office" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
+      <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
         THE OFFICE
       </button>
     </div>

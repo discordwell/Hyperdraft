@@ -204,7 +204,7 @@ function NewPin() {
 function RouteButton(props: { readonly name: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
   const tip = useTip({ title: props.name, line: props.hint === null ? "Follow it this way; the other way closes." : `Its case asks most for ${props.hint}. Follow it this way; the other way closes.` });
   return (
-    <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip}>
+    <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
       FOLLOW
     </ActionButton>
@@ -272,7 +272,7 @@ export function LeadCard(props: LeadCardProps) {
         <Facts lead={l} day={obs.run.day} />
         <div className="lead-go" data-split={split ? "true" : undefined}>
           {!split ? (
-            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."}>
+            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."}>
               FOLLOW
             </ActionButton>
           ) : (

@@ -117,7 +117,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
       {props.look ? (
         <LookBack />
       ) : (
-        <ActionButton actionKey={props.leave} className="btn-big btn-wide" tip={leave}>
+        <ActionButton actionKey={props.leave} className="btn-big btn-wide" tip={leave} moveOn="leave">
           LEAVE
         </ActionButton>
       )}

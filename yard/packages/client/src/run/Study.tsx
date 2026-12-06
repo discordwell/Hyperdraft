@@ -39,7 +39,7 @@ export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readon
 function Done(props: { readonly actionKey: string | null; readonly left: number }) {
   const tip = useTip({ title: "Done studying", line: props.left > 0 ? `${props.left} ${props.left === 1 ? "upgrade goes" : "upgrades go"} unused. The day ends.` : "The day ends." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip}>
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="done">
       DONE
     </ActionButton>
   );

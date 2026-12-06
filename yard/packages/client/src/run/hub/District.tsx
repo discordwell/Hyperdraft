@@ -201,7 +201,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}
-      <button type="button" className="back" data-control="back-map" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "map" })}>
+      <button type="button" className="back" data-control="back-map" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "map" })}>
         THE MAP
       </button>
     </div>

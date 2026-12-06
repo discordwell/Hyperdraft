@@ -187,7 +187,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
       <button type="button" {...reset} data-control="scry-reset" aria-label="Put every card back as shown" disabled={same} onClick={props.onReset} style={{ minWidth: 44, height: 36, padding: "0 8px", flex: "none" }}>
         <Sym name="undo" size={glyph * 0.8} />
       </button>
-      <ActionButton actionKey={answerKey(a)} className="spot-fill" style={{ height: 36, minHeight: 36, padding: "0 18px", flex: "none", position: "relative", borderColor: "var(--spot)" }}>
+      <ActionButton actionKey={answerKey(a)} className="spot-fill" moveOn="scry-done" style={{ height: 36, minHeight: 36, padding: "0 18px", flex: "none", position: "relative", borderColor: "var(--spot)" }}>
         <span data-words="prompt">DONE</span>
         <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
           ⏎
@@ -244,7 +244,7 @@ function Slot(props: {
         {!props.isNew && <Sym name="eye" size={14} />}
         {props.shuffled && <Sym name="discard" size={14} />}
       </span>
-      <div onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 3, transform: props.picked ? "translateY(-6px)" : undefined }}>
+      <div onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
         <Card face={props.c} act={props.act} w={r.w} h={r.h} tips />
       </div>
     </div>

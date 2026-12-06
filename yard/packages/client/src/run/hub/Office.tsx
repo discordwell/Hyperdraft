@@ -71,7 +71,7 @@ export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 90
  */
 function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
   return (
-    <button type="button" className="hot" data-thing={props.thing} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" className="hot" data-thing={props.thing} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       <span className="hot-label">{props.label}</span>
     </button>
@@ -141,7 +141,7 @@ function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act
 function Page(props: { readonly passage: Passage; readonly at: number; readonly of: number; readonly act: number; readonly rect: Rect; readonly onNext: () => void }) {
   const p = props.passage;
   return (
-    <button type="button" className="page" data-region="passage" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
+    <button type="button" className="page" data-region="passage" data-move-on="next-page" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
       <span className="who">
         <SpeakerFace speaker={p.speaker} act={props.act} />
       </span>
@@ -190,7 +190,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           />
         ))}
       </div>
-      <button type="button" className="back" data-control="close-file" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
+      <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
         THE OFFICE
       </button>
     </div>
@@ -236,6 +236,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         rect={pic}
         region="office-picture"
         grade={OFFICE_GRADE[act]}
+        // Under the case file the room is behind a screen: its door and hot spots take no press and no Tab.
+        inert={props.file}
         behind={
           <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act}>
             <Art assetKey={city.office.window} act={act} fit="cover" />
@@ -253,7 +255,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           <WallMap pins={pins} act={act} pic={pic} />
         </Hot>
         {onlyWalk ? (
-          <ActionButton actionKey={walk} className="hot hot-lit" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+          <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
             <span data-thing="door" data-walk-door="true" />
             <span className="hot-label" style={{ opacity: 1 }}>
               WALK THE BEAT

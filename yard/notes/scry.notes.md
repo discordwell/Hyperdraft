@@ -142,3 +142,20 @@ The observation's `screen.pending` while a scry waits:
   unlisted scry answer as the text game does. checks.ts holds every shown card in the panel (inside, >= 80 px,
   uncovered, numbered 1..n) and DONE. Fixtures client-scry-eight (8 cards) and client-scry-shuffle (shuffledAt 2).
   gfx/input/scry.spec.ts: 6 tests green; choices/verify-fixes/words ported.
+- [move-on] Every control that moves the game on carries `data-move-on` (END TURN, scry DONE, a hand choice's DONE,
+  a reward's cards, SKIP and relics, LEAVE, Study's DONE, FOLLOW, the map's/district's/file's way back, the office
+  door, a passage's page, a day off's BACK and REST, NEW RUN/AGAIN/TITLE, Room 9's GO ON). checks.ts `moveOn` holds
+  each enabled one whole in the window and uncovered (middle and four near-corner points), skipping one under an
+  `inert` screen and any while a press-anywhere card covers the screen; it runs on every frame of `pnpm gfx`.
+- [move-on] Swept (shots/sweep.ts, then gfx/input/move-on.spec.ts: widths 1024..1920 x heights 600..1200 x zoom
+  100/110/125%, 76 distinct sizes, 14 screens). Causes found on today's code:
+  1. frameFor: a viewport wider than 1440 and shorter than 768 (1920x720, 1680x720) took a design box 720 high,
+     shorter than any layout; the app box clipped the bottom of every screen (the hand, the piles; plates over cards).
+  2. frameFor: under 700 high (1024x600; 1440x900 at 125% is 1152x720 ok, 1280x720 at 125% is 1024x576) only the
+     landscape ask showed: no game at all.
+  3. Reward: a boss's three relics at fixed 300 px in a nowrap row overran the `1fr` column between 1280 and ~1300
+     wide; the third relic stood 4 px past the window's right edge.
+  Fixes: frameFor is one rule (each side clamped to 1024..1440 x 768..900, then scaled to fit; the ask only below
+  60%); relic offers flex to their share (`flex: 0 1 <w>px`), the grid column `minmax(0, 1fr)`. The office picture
+  is `inert` under the case file and the place under a day off's look (their controls were behind a screen and Tab
+  still reached them). SPEC §5.4 updated.

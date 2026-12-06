@@ -149,7 +149,7 @@ export function LookBack() {
   const store = useStore();
   const tip = useTip({ title: "Back", line: "Leave without taking the day off." });
   return (
-    <button type="button" {...tip} className="btn-big" data-control="look-back" onClick={() => store.askDayOff(null)}>
+    <button type="button" {...tip} className="btn-big" data-control="look-back" data-move-on="back" onClick={() => store.askDayOff(null)}>
       BACK
     </button>
   );
@@ -163,7 +163,7 @@ function RestLook() {
     <Rest heal={heal} look>
       <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
         <LookBack />
-        <ActionButton actionKey={d.key} className="btn-big">
+        <ActionButton actionKey={d.key} className="btn-big" moveOn="rest">
           REST
         </ActionButton>
       </span>

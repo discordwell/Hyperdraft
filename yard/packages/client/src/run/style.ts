@@ -204,7 +204,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .over-relic:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
-.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 288px 1fr; grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
+.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .offer-face { --face-k: 1.6; }

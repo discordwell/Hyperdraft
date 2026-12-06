@@ -282,4 +282,25 @@ const scryShuffle: Example = {
   ],
 };
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle];
+/**
+ * The owner's own case (2026-12-06, BRIEF 5.12): "if I, say, scry 3, take 2 of them, rearrange them, and put 1 into
+ * the discard, and then I scry 3 again, then I should actually see 5 cards". Eyes Open scries 3 and draws nothing:
+ * the first keeps Case File then Snoop and discards Sweet Talk; the second shows those two and three new.
+ */
+const OWNER: readonly (readonly [string, string])[] = [
+  ["EyesA", "eyes_open"], ["EyesB", "eyes_open"], ["Jab", "jab"], ["Duck", "duck"], ["Gumshoe", "gumshoe"],
+  ["Snoop", "snoop"], ["SweetTalk", "sweet_talk"], ["CaseFile", "case_file"], ["RoughUp", "rough_up"], ["Shot", "shot_of_rye"], ["JabB", "jab"], ["DuckB", "duck"],
+];
+const scryOwner: Example = {
+  id: "client-scry-owner",
+  title: "Scry 3, keep 2 rearranged and discard 1, then scry 3 again: five cards",
+  teaches: [],
+  setup: ninth(OWNER, [OWNER.map(([l]) => l)]),
+  script: [
+    { act: { do: "play", card: "EyesA", target: null } },
+    { act: { do: "scry", keep: ["CaseFile", "Snoop"] } },
+    { act: { do: "play", card: "EyesB", target: null } },
+  ],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle, scryOwner];

@@ -208,3 +208,25 @@ test("staged spends stay where they were through a scry and after it, and throug
   await page.screenshot({ path: `${SHOTS}staged-through-topdeck-1440x900.png` });
   expect(errors).toEqual([]);
 });
+
+test("photographs: the owner's first scry 3 and the second that stacks to five, at 1440 by 900 and 1024 by 768", async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+    await page.setViewportSize(size);
+    const errors = await open(page, { example: "client-scry-owner", at: 1 });
+    expect(await row(page)).toEqual(["Snoop", "Sweet Talk", "Case File"]);
+    await page.screenshot({ path: `${SHOTS}first-scry-${size.width}x${size.height}.png` });
+    await page.evaluate((s) => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load(s), { example: "client-scry-owner", at: "end" });
+    await waitIdle(page);
+    // Five at once: the two kept before, in the order chosen, then the three new.
+    expect(await row(page)).toEqual(["Case File", "Snoop", "Rough Up", "Shot of Rye", "Jab"]);
+    await expect(page.locator("[data-scry-card][data-new=true]")).toHaveCount(3);
+    await page.screenshot({ path: `${SHOTS}second-scry-stacks-${size.width}x${size.height}.png` });
+    // Moved between the first few, one placed before sent to the tray, and a card picked up.
+    await dragTo(page, card(page, "Rough Up"), await before(card(page, "Snoop")));
+    await dragTo(page, card(page, "Case File"), await centre(page.locator("[data-scry-tray]")));
+    await page.keyboard.press("3");
+    expect(await row(page)).toEqual(["Rough Up", "Snoop", "Shot of Rye", "Jab"]);
+    await page.screenshot({ path: `${SHOTS}second-scry-arranged-${size.width}x${size.height}.png` });
+    expect(errors).toEqual([]);
+  }
+});

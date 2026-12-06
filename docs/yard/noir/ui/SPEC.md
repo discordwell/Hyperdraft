@@ -444,8 +444,8 @@ The plate shows "SEWER RAT" in full. The abbreviations above only save columns.
 
 ### 5.4 Other sizes and tablets
 
-- Between 1024 by 768 and 1440 by 900, `Layout` interpolates every rectangle linearly on width and height. Above 1440 by 900 it scales the 1440 layout uniformly to fit and centres it on ink.
-- Below 1024 wide or 700 high, a card says "Turn the device to landscape, or widen the window." Phones are out of scope.
+- Between 1024 by 768 and 1440 by 900, `Layout` interpolates every rectangle linearly on width and height. A side past that range keeps its nearest size in it, and the box scales uniformly to fit the window whole and centres on ink: larger above 1440 by 900, smaller below 1024 wide or 768 high (a short window, or a browser zoomed to 125%). No control is ever cut by the window (2026-12-06, BRIEF 5.12).
+- Below 60% of that box (about 614 by 461), a card says "Turn the device to landscape, or widen the window." Phones are out of scope.
 - On a tablet in landscape the layout is the same. Every tap target is at least 44 by 44. A tap selects and a press of 400 ms inspects, because there is no hover. LOG and CASEBOOK fold into one MENU button.
 
 ### 5.5 Crowding

@@ -164,10 +164,10 @@ export function Backdrop(props: { readonly assetKey: string; readonly act: numbe
 }
 
 /** A picture placed in its box: what shows through its clear parts behind it, the hotspots inside it, as shares of its width and height. */
-export function Picture(props: { readonly assetKey: string; readonly act: number; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly behind?: ReactNode; readonly children?: ReactNode; readonly region?: string; readonly grade?: string | undefined }) {
+export function Picture(props: { readonly assetKey: string; readonly act: number; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly behind?: ReactNode; readonly children?: ReactNode; readonly region?: string; readonly grade?: string | undefined; readonly inert?: boolean }) {
   const r = props.rect;
   return (
-    <div className="hub-pic" data-region={props.region} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+    <div className="hub-pic" data-region={props.region} inert={props.inert === true ? true : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
       {props.behind}
       <span style={{ position: "absolute", inset: 0, filter: props.grade }}>
         <Art assetKey={props.assetKey} act={props.act} fit="fill" />

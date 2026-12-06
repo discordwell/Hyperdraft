@@ -6,10 +6,12 @@
 // with a line that says why.
 
 import { describe, expect, it } from "vitest";
-import { actionKey } from "@yard/core";
+import { actionKey, buildExampleState, cardId, caseId } from "@yard/core";
 import type { CardUid, EncounterView, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "./store-runs.ts";
 
 const enc = (o: Observation | null): EncounterView => {
@@ -82,5 +84,50 @@ describe("staged spends through a card's choice", () => {
     expect(e.pending).toBeNull();
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
     expect(store.getSnapshot().status).toBe("Jab is no longer staged: it went on top of your draw pile.");
+  });
+
+  it("with Ahead of the Story, a staged window card a later scry moves off the front goes back with why", () => {
+    const { store, clock } = testStore();
+    const deck = ["Ahead", "PeepA", "PeepB", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "Shot"];
+    const ids = ["ahead_of_the_story", "peephole", "peephole", "jab", "duck", "snoop", "sweet_talk", "case_file", "gumshoe", "shot_of_rye"];
+    const setup = {
+      difficulty: "regular" as const,
+      hp: 70,
+      gold: 99,
+      relics: [],
+      flags: [],
+      case: caseId("ninth_street_shakedown"),
+      deck: deck.map((label, i) => ({ label, card: cardId(ids[i]!), upgraded: false })),
+      shuffles: [deck],
+      picks: [],
+      enemies: { Mugger: 1, Pickpocket: 2 },
+    };
+    store.load(new Session(noir, buildExampleState(noir, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(1000);
+    const press = (key: string) => {
+      expect(store.press(key)).toBeNull();
+      clock.advance(400);
+    };
+    const e = () => enc(store.getSnapshot().obs);
+    const scryAll = (order?: (uids: CardUid[]) => CardUid[]) => {
+      const p = e().pending;
+      if (p?.choice !== "scryPlace") throw new Error("no scry");
+      const shown = [...p.window, ...p.revealed].map((c) => c.uid);
+      press(actionKey({ t: "scryPlace", window: order === undefined ? shown : order(shown) }));
+    };
+    press(actionKey({ t: "play", card: uidOf(e(), "Ahead of the Story"), target: null }));
+    press(actionKey({ t: "play", card: uidOf(e(), "Peephole"), target: null }));
+    scryAll();
+    const front = e().window[0]!;
+    expect(store.spendable().has(front.uid)).toBe(true);
+    store.stage(front.uid);
+    expect(store.getSnapshot().staging.spend).toEqual([front.uid]);
+    // The second scry keeps it staged while it waits, and its answer puts that card second.
+    press(actionKey({ t: "play", card: uidOf(e(), "Peephole"), target: null }));
+    expect(store.getSnapshot().staging.spend).toEqual([front.uid]);
+    scryAll((u) => [u[1]!, u[0]!, ...u.slice(2)]);
+    expect(e().window[1]!.uid).toBe(front.uid);
+    expect(store.getSnapshot().staging.spend).toEqual([]);
+    expect(store.getSnapshot().status).toBe(`${front.name} is no longer staged: it is no longer on top of your draw pile.`);
   });
 });

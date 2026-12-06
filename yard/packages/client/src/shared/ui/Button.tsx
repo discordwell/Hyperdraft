@@ -36,6 +36,8 @@ export function ActionButton(props: {
   readonly onFocus?: (() => void) | undefined;
   /** A tooltip's handlers (shared/ui/Tip.tsx), for a control drawn as a glyph whose words are its tooltip. */
   readonly tip?: TipProps | undefined;
+  /** A control that moves the game on (END TURN, SKIP, LEAVE, DONE ...): the frame checks hold it whole on screen (MOVE_ON). */
+  readonly moveOn?: string | undefined;
 }) {
   const store = useStore();
   const snap = useSnap();
@@ -53,6 +55,7 @@ export function ActionButton(props: {
       data-look-key={legal && look !== null ? key : undefined}
       data-action-name={name}
       data-danger={props.danger === true ? "true" : undefined}
+      data-move-on={props.moveOn}
       data-suggested={props.suggested === true || (legal && snap.suggested === key) ? "true" : undefined}
       aria-label={name}
       disabled={!legal}

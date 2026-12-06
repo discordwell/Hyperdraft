@@ -27,10 +27,14 @@ export function Hub(props: { readonly frame: Frame }) {
     ) : (
       <Office frame={props.frame} file={h.at === "file"} />
     );
+  const look = snap.ask !== null && !snap.busy;
   return (
     <div data-region="board" data-hub-at={h.at} className="hub" style={{ background: "var(--ink)" }}>
-      {body}
-      {snap.ask !== null && !snap.busy && <DayOffLook off={snap.ask} frame={props.frame} />}
+      {/* Under a day off's look the place is behind a screen: its controls take no press and no Tab. */}
+      <div data-region="hub-place" inert={look || snap.resting ? true : undefined} style={{ display: "contents" }}>
+        {body}
+      </div>
+      {look && <DayOffLook off={snap.ask!} frame={props.frame} />}
       {snap.resting && <Rest />}
     </div>
   );
