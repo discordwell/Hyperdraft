@@ -8,7 +8,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SUBPATH = "/play/yard-noir/";
-const root = resolve(fileURLToPath(new URL("../dist", import.meta.url)));
+const dist = resolve(fileURLToPath(new URL("../dist", import.meta.url)));
 
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
@@ -31,9 +31,11 @@ const TYPES: Readonly<Record<string, string>> = {
 
 /**
  * Serves dist/ on `port`. `skin` (YARD_E2E_SKIN) sends a page opened without `?skin=` to the same address with it, so
- * every page draws that skin and a spec's own `?skin=` still wins (README "Skins").
+ * every page draws that skin and a spec's own `?skin=` still wins (README "Skins"). `dir` serves another build (the
+ * resize capture's before and after, gfx/resize-capture.ts).
  */
-export function serve(port: number, skin = process.env["YARD_E2E_SKIN"]): Promise<{ readonly url: string; close(): void }> {
+export function serve(port: number, skin = process.env["YARD_E2E_SKIN"], dir?: string): Promise<{ readonly url: string; close(): void }> {
+  const root = dir === undefined ? dist : resolve(dir);
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     // Chromium's new headless mode asks a host for its icon as a browser does (the headless shell never did); the site
