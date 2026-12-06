@@ -1,0 +1,58 @@
+name: YARD
+
+# YARD's gameplay loop (yard/README.md: `pnpm game`, run after every change):
+# typechecks the gameplay packages and compiles the client against them, runs
+# their fast tests and checks the wiki. It needs no art, so LFS files stay
+# pointers.
+
+on:
+  push:
+    paths:
+      - "yard/**"
+      - ".github/workflows/yard.yml"
+  pull_request:
+    paths:
+      - "yard/**"
+      - ".github/workflows/yard.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yard-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    name: pnpm game
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: yard
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # The version is yard/package.json's packageManager (pnpm 10.28.2).
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: yard/package.json
+
+      # Node 25 or later runs the workspace's .ts sources directly (yard/README.md).
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "25.8.1"
+          cache: pnpm
+          cache-dependency-path: yard/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The loop's default is the machine's cores less 4, which is one on a hosted runner.
+      - name: Gameplay loop
+        run: pnpm game --workers 4
