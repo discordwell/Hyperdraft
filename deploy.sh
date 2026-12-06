@@ -107,6 +107,11 @@ if [ -n "${DEPLOY_REF}" ]; then
   echo "${EXPECT_SHA}" > "${STAGE}/DEPLOYED_SHA"   # traceability of what is live
   echo "  ✓ staged ${DEPLOY_REF} @ ${EXPECT_SHA:0:8} (guard passed)"
   SYNC_SRC="${STAGE}/"
+  # The roguelikes are built here, not on the host: its shared disk had no room
+  # for the build stage (2026-12-06). YARD_MUSIC=optional ships without a music
+  # bed that could not be downloaded.
+  echo ">> [3b/6] Building the roguelikes from ${DEPLOY_REF}..."
+  "${SCRIPT_DIR}/scripts/roguelike/build-yard.sh" "${DEPLOY_REF}" "${STAGE}/roguelike"
 else
   echo ">> [3/6] Syncing LIVE WORKING TREE (DEPLOY_REF unset) to ${SSH_HOST}:${REMOTE_DIR}..."
 fi
@@ -176,11 +181,7 @@ BUILD_FLAGS=""
 if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
   BUILD_FLAGS="--pull"
 fi
-# YARD_MUSIC=optional lets the build ship Four Dollars without a music bed it
-# could not download (Dockerfile, yard-builder stage); by default a missing
-# bed fails the build and the running container stays.
-YARD_MUSIC="${YARD_MUSIC:-required}"
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && YARD_MUSIC=${YARD_MUSIC} docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
