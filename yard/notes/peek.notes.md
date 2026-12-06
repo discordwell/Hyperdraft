@@ -32,3 +32,26 @@
   `pnpm gfx:input` green, 89 passed. Shots in packages/client/shots/peek/ (gitignored).
 - Not done: the e2e act1 run (`pnpm full`) is adapted (drive.performLook, policy rests where a look has nothing to
   do) but not run; it is the final integration's.
+
+## Fixing the peek look (notes/peek-look.md), 2026-12-06
+- db1dd132 core: combatCardView's upgrade reads the card as this view reads it, before and after (hand: handCardText on
+  a copy with only the deck entry upgraded; piles and Habits: their combat TextCtx). observe +10-15% per call
+  (0.23 to 0.26 ms, 286 encounter states). protocol truth/upgrade-face.test.ts (fails on the old code: Theory's before
+  read the rule, not "Deal 9 damage."). lookClosedOffDuty: Study/Fence on a closed day, from a copy with offDutyLeft >= 1.
+- f8ec8ab3 client: Peek.tsx usePeekPress(faceAt) (mouse: right only by contextmenu; finger/pen: long-press, then the
+  click swallowed); usePeek(face|null); withPeek merges a tooltip's handlers. HandCard spreads it (defects 2, 3, 6);
+  Habits, window chips (4); the scry veil reads the hand card under the point (4). keyTarget: focus-visible first, then
+  the mouse's card. Tips.takePress (10). .paper/.ink/.plate set --cut (8). Peek: was beside up, scaled by transform to
+  min(1.9, (h-230)/212) (9); old cost a slashed disc before the new (9). Study: slots in deck order, done ticked in
+  place, grid scroll kept per act|day (5); TipLayer closes a tip whose anchor's scroller scrolls. Rest look: RunBar,
+  LOOKING, data-rest-hp/after, no past-tense line (7). Closed Study lamp and Study/Fence signs open a read-only look
+  (LookRoute.closed; DayMark CLOSED) (11). Unit tests in test/run/read-by-eye.test.ts (5, 7, 11).
+- Next: gfx:input regressions in peek.spec.ts for 2, 3, 4, 6, 8, 9, 10, 5's scroll; then pnpm game, gfx, gfx:input.
+- 16aca6f7 gfx:input regressions in peek.spec.ts (14 pass). U: keyTarget reads data-input (the page's last input), since
+  U's own keydown makes any focus :focus-visible. The old finger test's closing tap moved off the (now larger) peek.
+- Test hook load({newRun}) rejects an unknown difficulty.
+- Green at this head: `pnpm game` 12 of 12 (fast tests 147 files, 3,075 tests); trace gate 101 items, identical;
+  `pnpm gfx` 385 frames, 733 pictures, 0 failing, 16 drawn; `pnpm gfx:input` 95 passed. Shots in shots/peek/.
+- Left: Study's third row cut at 900 px with no scroll cue; the office's tags below their hotspots; the "Days off are
+  earned" note clipped at 1024 (seen in passing, not this change's). The engine still allows offDuty then leaveFence
+  (a day spent to reroll the Fence); the client never sends it.
