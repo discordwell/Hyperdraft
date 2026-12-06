@@ -191,6 +191,11 @@ export type Skin = {
     readonly waiting: number;
     readonly rim: string;
     readonly dip: string;
+    /**
+     * Acts 2 and 3 drawn in code (stage/look-layer.ts; run-whole R12): Hale's Shadow's flat plum-black, the flood's
+     * water and its edge, the pour's concrete and its edge, and a lit lamp's glow.
+     */
+    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string };
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {

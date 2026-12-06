@@ -17,6 +17,7 @@ import { Board } from "../../run/Board.tsx";
 import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
 import { IntroCard } from "../../run/IntroCard.tsx";
+import { ActCard, PanelCard } from "../../run/ActCard.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
 import { Reward } from "../../run/Reward.tsx";
@@ -151,7 +152,9 @@ export function App() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <Screen frame={f} />
+      {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.intro !== null && <IntroCard intro={snap.intro} />}
+      {snap.actCard !== null && <ActCard card={snap.actCard} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>

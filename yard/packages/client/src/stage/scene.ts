@@ -14,6 +14,8 @@ import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { faceOf } from "../shared/assets/heads.ts";
 import { PAINTED_IN } from "../assets/cast.ts";
+import type { StageLook } from "./look.ts";
+import { lookOf } from "./look.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
@@ -78,6 +80,8 @@ export type StageScene = {
   readonly people: readonly StagePerson[];
   readonly waiting: readonly StageWaiting[];
   readonly reducedMotion: boolean;
+  /** Acts 2 and 3's grade, lights, overlays and the rival read in the picture (look.ts). */
+  readonly look: StageLook;
 };
 
 export type SceneInput = {
@@ -219,5 +223,6 @@ export function sceneOf(i: SceneInput): StageScene {
     people: standers.people,
     waiting: standers.waiting,
     reducedMotion: i.reducedMotion,
+    look: lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height }),
   };
 }

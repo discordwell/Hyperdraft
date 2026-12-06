@@ -196,10 +196,23 @@ function measuredBlocks(): Rect[] {
 /** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
 const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
+/**
+ * A line the profile changes (rule 150, run-whole R2): after a death in Act 2, Strand's warning at the Bell names the Cut.
+ * The engine says the first; the second is the profile's.
+ */
+const PROFILE_LINES: readonly { readonly by: string; readonly says: string; readonly act: number; readonly then: string }[] = [
+  { by: "strand", says: "Raid at midnight, Sloane. Be somewhere else.", act: 2, then: "Raid at midnight. And stay out of the Cut." },
+];
+export function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
+  const swap = PROFILE_LINES.find((p) => line.who.by === "person" && line.who.person === p.by && line.says === p.says && deaths.some((d) => d.act === p.act));
+  return swap?.then ?? line.says;
+}
+
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
   const { m } = props;
-  const line = snap.stage !== null ? snap.stage.line : m.enc.stage.line;
+  const said = snap.stage !== null ? snap.stage.line : m.enc.stage.line;
+  const line = said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) };
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
   const key = `${line?.says ?? ""}@${u}`;

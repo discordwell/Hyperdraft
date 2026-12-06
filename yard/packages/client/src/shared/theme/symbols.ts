@@ -128,6 +128,22 @@ export const SYMBOLS = {
     title: "Cold water {n}",
     line: "{n} damage to you from the room. Block stops it; no status changes it.",
   },
+  earth: {
+    family: "room",
+    // Acts 2 and 3 (notes/acts-client-asks.md item 5): Section Four's fall, a heap of earth under a broken beam and clods.
+    svg: `<path d="M1.4 22.4h21.2l-3.8-6.2-3.2 1.8-3.4-4.6-3.6 4.8-2.6-1.6Z"/><path d="M3.2 4.2 19.6 9.6l-.8 2.6L2.4 6.8Z"/><circle cx="8.6" cy="11.4" r="1.5"/><circle cx="14.2" cy="13.4" r="1.2"/><circle cx="5" cy="13.6" r="1"/>`,
+    name: "Falling earth",
+    title: "Falling earth {n}",
+    line: "{n} damage to you from the room. Block stops it; no status changes it.",
+  },
+  reach: {
+    family: "attack",
+    // Acts 3's Tenants and the Landlord (notes/acts-client-asks.md item 5): arms too long, reaching up and across.
+    svg: `<path d="M2 22.4C6.4 15.6 10.4 10.6 17.4 5.2" ${S} stroke-width="2.8"/><path d="M17.4 5.2l3.4-3M17.4 5.2l4.4-.6M17.4 5.2l3.2 3M7.4 22.4c2.6-3.6 6.4-6.8 12.2-8.6" ${S} stroke-width="2"/><path d="M19.6 13.8l3-1.8M19.6 13.8l2.8 1.4" ${S} stroke-width="1.6"/>`,
+    name: "Reach",
+    title: "Reach {n}",
+    line: "{n} damage to you, before your Block.",
+  },
   // --- a body's own state: Block (rule 78: not a status) and the four statuses
   shield: {
     family: "block",
@@ -559,7 +575,7 @@ export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "advance", "rewrite", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -580,10 +596,8 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
 
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
 export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water",
-  // The gameplay side's smallest edit for a contract change (loops/README.md): Acts 2 and 3's new hows draw their named
-  // fallbacks (act2-staged.md section 13: `club` for earth; act3-staged.md section 9 ask 4: `fist` for reach) until
-  // the screen draws their own glyphs (notes/acts-client-asks.md).
-  earth: "club", reach: "fist" };
+  // Acts 2 and 3: their own glyphs (notes/acts-client-asks.md item 5).
+  earth: "earth", reach: "reach" };
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 

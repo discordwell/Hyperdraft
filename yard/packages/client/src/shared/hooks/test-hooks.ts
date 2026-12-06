@@ -4,7 +4,7 @@
 // GameState or the presented View, because both hold the true draw order.
 
 import type { CardUid, GameState, Observation } from "@yard/core";
-import type { Store } from "../app/store.ts";
+import type { ActCard, Store } from "../app/store.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
@@ -58,6 +58,12 @@ export interface YardHooks {
   gallery(sizes: readonly GallerySize[], leadSizes?: readonly GallerySize[]): Promise<void>;
   /** Draws the combat screen's symbols as one sheet over the page at the screen's scale `u` (symbol-sheet.tsx); returns each symbol's drawing. */
   symbols(u?: number): ReturnType<typeof mountSymbolSheet>;
+  /** Shows the card between acts as `actStarted` would (null hides it): the graphics loop photographs it (R8). */
+  actCard(card: ActCard | null): void;
+  /** Shows a won run's ending picture `n` (past the last, the account): the graphics loop photographs each (R9). */
+  ending(n: number): void;
+  /** Shows a beat's wordless panel as `beatOpened` would (null hides it). */
+  beatPanel(panel: string | null): void;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -211,6 +217,9 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
     symbols: (u) => mountSymbolSheet(u),
+    actCard: (card) => store.showActCard(card),
+    ending: (n) => store.showEnding(n),
+    beatPanel: (panel) => store.showBeatPanel(panel === null ? null : { panel }),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

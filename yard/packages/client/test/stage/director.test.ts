@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { Director, beat } from "../../src/stage/director.ts";
 import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
+import { NO_LOOK } from "../../src/stage/look.ts";
 
 const env = { playPose: () => "book" as const, attacks: () => true, playTarget: () => null, hasArt: () => false };
 
@@ -28,6 +29,7 @@ function scene(uids: readonly number[]): StageScene {
     enemies: uids.map((uid, i) => ({ uid, id: "goon", role: "minion", feet: { x: 600 + w * (i + 0.5), y: 344 }, height: 190, slotWidth: w })),
     people: [],
     waiting: [],
+    look: NO_LOOK,
     reducedMotion: false,
   };
 }

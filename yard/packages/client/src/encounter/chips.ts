@@ -79,12 +79,15 @@ export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>,
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 
+/** The hows only the room does (rules 64, 66): fire, cold water, and Section Four's falling earth (Act 2). */
+const ROOM_HOWS: ReadonlySet<string | null> = new Set(["flame", "water", "earth"]);
+
 /**
  * How a hit's number is made, in words (ui-v2 section 4's small line): the statuses rule 65 counts, as they stand
  * when it lands. The room's damage is no attack, and no status changes it (rules 64, 66).
  */
 function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): string | null {
-  if (p.how === "flame" || p.how === "water" || ctx.actor === null || p.hits === 0) return null;
+  if (ROOM_HOWS.has(p.how) || ctx.actor === null || p.hits === 0) return null;
   const then = (status: StatusId, on: "you" | "it"): { stacks: number; later: boolean } => {
     const b = p.byThen.find((x) => x.status === status && x.on === on);
     const now = on === "you" ? ctx.you[status] : ctx.actor![status];
@@ -109,7 +112,7 @@ function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
 }
 
 function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
-  const room = p.how === "flame" || p.how === "water";
+  const room = ROOM_HOWS.has(p.how);
   const what = room ? "from the room" : "to you";
   const base =
     p.hits > 1

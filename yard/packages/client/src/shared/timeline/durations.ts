@@ -65,7 +65,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   spendLimit: () => fixed(300),
   arrived: () => fixed(350),
   waveIn: () => fixed(0),
-  beatOpened: () => fixed(0),
+  // A beat that opens on a wordless panel (the Ball's rupture) holds it 2.5 s (act3-staged §3.1; any press skips).
+  beatOpened: (e) => fixed(e.panel === undefined ? 0 : PANEL_MS),
   stepWorked: () => fixed(0),
   defeated: (e) => fixed(e.how === "killed" ? 400 : 350),
   triggered: () => fixed(250),
@@ -107,9 +108,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     }
   },
   runEnded: () => fixed(2000),
-  // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
-  // until the screen gives them one (notes/acts-client-asks.md).
-  actStarted: () => fixed(0),
+  // Acts 2 and 3 (notes/acts-client-asks.md): the card between acts holds before day 1's intro card (R8; a press skips).
+  actStarted: () => fixed(ACT_CARD_MS),
   told: () => fixed(0),
   ending: () => fixed(0),
 };
@@ -126,6 +126,10 @@ export function eventTiming(e: GameEvent, c: TimingCtx): Timing {
 export type BlockTiming = { readonly lead: number; readonly tail: number; readonly min: number; readonly cap: number | null };
 
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
+
+/** How long the card between acts stands (run-whole R8), and a wordless panel (the Ball's, the ending's: R9 "2.5 s"). */
+export const ACT_CARD_MS = 3200;
+export const PANEL_MS = 2500;
 
 /** How long the case's title card stands as an encounter opens (ui-v2 section 9: 200 in, 1100, 200 out). */
 export const TITLE_MS = 1500;

@@ -8,7 +8,7 @@
 import { PAINTED_IN } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
 import type { Store } from "../app/store.ts";
-import { assetErrors, rainsOn } from "../assets/resolve.ts";
+import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
 import { triangleMeetsRect } from "../layout/screens.ts";
 import type { ErrorMark } from "./test-hooks.ts";
 import { consoleErrors } from "./test-hooks.ts";
@@ -219,7 +219,15 @@ function picture(p: StageProbe, e: EncounterView, real: ReadonlySet<string>): st
   // A build with real case pictures has every one the stage names: a missing one is drawn in code or as the act's under
   // the same key, which no other check reads (loops-verify, 2026-12-05). A stand-in build has none at all.
   const named = e.stage.place.plate;
-  if (named.startsWith("bg/case/") && [...real].some((k) => k.startsWith("bg.case.")) && !real.has(named.replaceAll("/", "."))) out.push(`the art has no picture ${named}, which the stage names`);
+  // A plate content names that is another's picture (Ashworth's gate is the Act 3 painting, catalog.ts PLATE_ALIAS) has its parent's.
+  const shown = [named, catalogRow(named)?.parent ?? named].map((k) => k.replaceAll("/", "."));
+  if (named.startsWith("bg/case/") && [...real].some((k) => k.startsWith("bg.case.")) && !shown.some((k) => real.has(k))) out.push(`the art has no picture ${named}, which the stage names`);
+  // Acts 2 and 3 (look.ts): every overlay a way names is laid in its opening, and a reused plate in a later act is graded.
+  const look = p.look;
+  for (const w of e.stage.place.ways) if (w.overlay !== undefined && (look === undefined || !look.overlays.includes(w.overlay.replace(".", "/")))) out.push(`the way ${w.id} names the overlay ${w.overlay}, which is not drawn`);
+  const row = catalogRow(plate.key);
+  const act = Number(document.querySelector("[data-act]")?.getAttribute("data-act") ?? NaN);
+  if (look !== undefined && Number.isFinite(act) && act >= 2 && row !== null && row.act !== act && !look.graded) out.push(`${plate.key} is an earlier act's picture and is not graded for Act ${act}`);
   const rains = rainsOn(plate.key);
   if (p.raining !== rains) out.push(`it ${p.raining ? "rains" : "does not rain"} on ${plate.key}; the manifest says ${rains}`);
   return out;

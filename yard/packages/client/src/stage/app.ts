@@ -27,6 +27,7 @@ import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, placePlate, shadeTexture } from "./plate.ts";
+import { LookLayer } from "./look-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import { sample } from "./rig.ts";
@@ -99,6 +100,8 @@ export type StageProbe = {
   readonly raining: boolean;
   /** Where the near rain has scrolled to, or null with no rain: unchanged over time under reduced motion. */
   readonly rain: { readonly x: number; readonly y: number } | null;
+  /** Acts 2 and 3's look as drawn (look-layer.ts): the overlays with their art in, the Landlord, the lamps lit, the level, the grade. */
+  readonly look: ReturnType<LookLayer["probe"]>;
 };
 
 export class StageApp {
@@ -123,6 +126,7 @@ export class StageApp {
   private readonly occluderMask = new Graphics();
   private occluderKey = "";
   private readonly fx = new FxLayer();
+  private readonly look: LookLayer;
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
   private readonly ink = inkFill();
@@ -161,7 +165,8 @@ export class StageApp {
     this.occluder.mask = this.occluderMask;
     this.occluder.visible = false;
     this.figures.addChild(this.occluder, this.occluderMask);
-    app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.rain.root, this.shade, this.fx.root, this.dip);
+    this.look = new LookLayer((p) => this.track(p), this.plate);
+    app.stage.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root, this.shade, this.fx.root, this.dip);
     // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
     deps.clock.loop(() => {
       if (this.destroyed) return false;
@@ -287,6 +292,7 @@ export class StageApp {
     // The reverse shot: the same plate flipped left to right, read as the camera turning round (encounter v2 2.6).
     placePlate(this.plate, r, this.plateMirror);
     this.fitOccluder(r);
+    this.look.draw(s.look, s.act);
     const a = this.sceneArt.texture;
     if (this.sceneArt.visible && a.height > 0) {
       this.sceneArt.scale.set((s.picture.h * 0.3) / a.height);
@@ -446,6 +452,7 @@ export class StageApp {
       dip: d.dipAt(t),
       raining: this.raining,
       rain: this.rain.offset(),
+      look: this.look.probe(),
     };
   }
 

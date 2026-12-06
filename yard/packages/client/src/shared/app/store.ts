@@ -49,6 +49,12 @@ export type InspectTarget =
 /** The intro card over the stage plate (SPEC §7.2). */
 export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
 
+/** The card between acts (run-whole R8), shown on `actStarted` until day 1's intro card takes over. */
+export type ActCard = { readonly act: number; readonly name: string; readonly line: string | null };
+
+/** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
+export type BeatPanel = { readonly panel: string };
+
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
   readonly screen: ScreenKind;
@@ -78,6 +84,10 @@ export type Snapshot = {
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
   readonly inert: boolean;
   readonly intro: Intro | null;
+  readonly actCard: ActCard | null;
+  readonly beatPanel: BeatPanel | null;
+  /** How many of a won run's ending pictures (OverView.ending) have been shown; the account shows once all have. */
+  readonly endingShown: number;
   readonly resting: boolean;
   readonly staging: Staging;
   /** END TURN's guard after its first press, for this staging and this observation only. */
@@ -159,6 +169,9 @@ export class Store {
   /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
   private replayAction: Action | null = null;
   private intro: Intro | null = null;
+  private actCard: ActCard | null = null;
+  private beatPanel: BeatPanel | null = null;
+  private endingShown = 0;
   private resting = false;
   private room9 = false;
   private staging: Staging = NO_STAGING;
@@ -246,6 +259,9 @@ export class Store {
       replayKind: this.timeline.kind(),
       inert: this.isInert(),
       intro: this.intro,
+      actCard: this.actCard,
+      beatPanel: this.beatPanel,
+      endingShown: this.endingShown,
       resting: this.resting,
       staging: this.staging,
       endArmed: this.endArmedNow(),
@@ -358,6 +374,8 @@ export class Store {
 
   private begin(session: Session, beats: boolean): void {
     this.session = session;
+    // A session opened on a finished run (a save, a frame) shows its account; the ending's pictures play on `ending`.
+    this.endingShown = Number.MAX_SAFE_INTEGER;
     this.sessions++;
     this.appScreen = "game";
     this.room9 = false;
@@ -492,6 +510,7 @@ export class Store {
       if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
+      this.actCard = null;
       this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
       // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
@@ -499,6 +518,16 @@ export class Store {
       this.still = null;
     } else if (c.t === "event") {
       const e = c.event;
+      if (e.e === "actStarted") {
+        this.actCard = { act: e.act, name: e.name, line: e.line };
+        this.still = null;
+      } else if (e.e === "beatOpened" && e.panel !== undefined) {
+        this.beatPanel = { panel: e.panel };
+      } else if (e.e === "turnStarted" || e.e === "encounterEnded") {
+        this.beatPanel = null;
+      } else if (e.e === "ending") {
+        this.endingShown = 0;
+      }
       if (e.e === "encounterStarted") {
         this.intro = null;
         this.presentedScreen = "encounter";
@@ -529,6 +558,8 @@ export class Store {
     this.scenery = stageOf(obs) ?? this.scenery;
     this.replayAction = null;
     this.intro = null;
+    this.actCard = null;
+    this.beatPanel = null;
     this.resting = false;
     this.presentedScreen = screenOf(obs.screen);
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
@@ -542,6 +573,30 @@ export class Store {
         this.emit();
       }, INERT_MS + 10);
     }
+    this.emit();
+  }
+
+  /** The next of a won run's ending pictures (R9: each 2.5 s or until a press). */
+  nextEnding(): void {
+    this.endingShown++;
+    this.emit();
+  }
+
+  /** Shows ending picture `n` (the graphics loop photographs each); a number past the last shows the account. */
+  showEnding(n: number): void {
+    this.endingShown = n;
+    this.emit();
+  }
+
+  /** Shows the card between acts over whatever is on screen (the graphics loop photographs it; R8). */
+  showActCard(card: ActCard | null): void {
+    this.actCard = card;
+    this.emit();
+  }
+
+  /** Shows a beat's wordless panel (the graphics loop photographs the Ball's). */
+  showBeatPanel(panel: BeatPanel | null): void {
+    this.beatPanel = panel;
     this.emit();
   }
 
