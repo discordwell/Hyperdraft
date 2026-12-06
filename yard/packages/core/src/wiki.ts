@@ -8,33 +8,60 @@
 // behaviour is one of these, maps onto it, so the wiki can say "this is your
 // familiar Strength". A term that maps onto nothing is the game's own.
 
-/** The genre's shared behaviours, each under the name players know it by and in a few words. */
+/**
+ * The genre's shared behaviours, each under the name players know it by and in a few words. A behaviour is here when
+ * it works the same way across the genre's games (Slay the Spire and the games that follow it), so a game's word for it
+ * can say "familiar as": the card verbs, the common statuses, the card kinds and the run's places. A game maps a term
+ * onto one only when its behaviour matches the line; a near miss is the game's own word.
+ */
 export const CANONICAL = {
+  // Cards and piles
   draw: { name: "Draw", line: "take cards from your draw pile into your hand" },
   discard: { name: "Discard", line: "move a card from your hand to your discard pile" },
   exhaust: { name: "Exhaust", line: "a card removed from your deck for the rest of the fight" },
   retain: { name: "Retain", line: "a card that stays in your hand when your turn ends" },
+  innate: { name: "Innate", line: "a card always in your opening hand" },
+  ethereal: { name: "Ethereal", line: "a card exhausted if it is still in your hand when your turn ends" },
+  unplayable: { name: "Unplayable", line: "a card that cannot be played" },
   scry: { name: "Scry", line: "look at the top of your draw pile and reorder or discard it" },
-  block: { name: "Block", line: "absorbs damage until your next turn" },
-  energy: { name: "Energy", line: "what you pay to play cards; refills each turn" },
   upgrade: { name: "Upgrade", line: "a card's better version, once per card" },
   temporary: { name: "Temporary card", line: "a card added for one fight only" },
-  power: { name: "Power", line: "a card that stays in play for the rest of the fight" },
-  curse: { name: "Curse", line: "an unplayable card that clogs your deck" },
-  damageOverTime: { name: "Poison", line: "lose HP each turn, then it drops by 1" },
-  attackBonus: { name: "Strength", line: "a lasting bonus to every hit of your attacks" },
-  takeMore: { name: "Vulnerable", line: "takes more attack damage" },
-  dealLess: { name: "Weak", line: "deals less attack damage" },
-  intent: { name: "Intent", line: "what an enemy will do next, shown before it acts" },
-  relic: { name: "Relic", line: "a passive item kept for the whole run" },
-  shop: { name: "Shop", line: "buy cards and relics, or pay to remove a card" },
-  rest: { name: "Rest site", line: "heal or upgrade instead of fighting" },
-  elite: { name: "Elite", line: "an optional harder fight with a better reward" },
-  boss: { name: "Boss", line: "the fight that ends an act" },
+  xCost: { name: "X cost", line: "a card that spends all your energy, its effect growing with what it spent" },
   hand: { name: "Hand", line: "the cards you can play this turn" },
+  energy: { name: "Energy", line: "what you pay to play cards; refills each turn" },
+  // Card kinds
   attackCard: { name: "Attack", line: "a card that deals damage, changed by attack bonuses and penalties" },
   skillCard: { name: "Skill", line: "a card that does something other than attack" },
+  power: { name: "Power", line: "a card that stays in play for the rest of the fight" },
+  curse: { name: "Curse", line: "an unplayable card that clogs your deck" },
+  statusCard: { name: "Status card", line: "an unplayable card an enemy puts in your deck for one fight" },
+  // Defence and statuses
+  block: { name: "Block", line: "absorbs damage until your next turn" },
+  attackBonus: { name: "Strength", line: "a lasting bonus to every hit of your attacks" },
+  blockBonus: { name: "Dexterity", line: "a lasting bonus to the Block your cards give" },
+  takeMore: { name: "Vulnerable", line: "takes more attack damage" },
+  dealLess: { name: "Weak", line: "deals less attack damage" },
+  blockLess: { name: "Frail", line: "gains less Block from cards" },
+  damageOverTime: { name: "Poison", line: "lose HP each turn, then it drops by 1" },
+  thorns: { name: "Thorns", line: "deals damage back to whoever attacks it" },
+  artifact: { name: "Artifact", line: "stops the next debuff applied to its owner" },
+  intangible: { name: "Intangible", line: "every hit or loss of HP is reduced to 1" },
+  maxHp: { name: "Max HP", line: "the most HP you can have; healing never goes past it" },
+  // Enemies
+  intent: { name: "Intent", line: "what an enemy will do next, shown before it acts" },
+  elite: { name: "Elite", line: "a harder fight with a better reward" },
+  boss: { name: "Boss", line: "the fight that ends an act" },
+  // The run
+  map: { name: "Map", line: "the paths you choose between fights" },
+  event: { name: "Event", line: "a story stop with a choice instead of a fight" },
+  relic: { name: "Relic", line: "a passive item kept for the whole run" },
+  potion: { name: "Potion", line: "a one-use item you carry between fights" },
   gold: { name: "Gold", line: "money for the shop" },
+  shop: { name: "Shop", line: "buy cards and relics, or pay to remove a card" },
+  cardRemoval: { name: "Card removal", line: "take a card out of your deck for good" },
+  restSite: { name: "Rest site", line: "a stop to heal or upgrade instead of fighting" },
+  rest: { name: "Rest", line: "heal at a rest site instead of fighting" },
+  smith: { name: "Smith", line: "upgrade a card at a rest site instead of healing" },
 } as const satisfies Readonly<Record<string, { readonly name: string; readonly line: string }>>;
 
 export type CanonicalId = keyof typeof CANONICAL;

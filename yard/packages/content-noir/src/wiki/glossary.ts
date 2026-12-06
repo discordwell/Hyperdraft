@@ -21,7 +21,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "exposed", name: "Exposed", kind: "status", glyph: "exposed", canonical: "takeMore", short: "Takes 50% more attack damage. Drops by 1 at the end of its owner's turn.", rules: [74, 76, 65] },
   { id: "shaken", name: "Shaken", kind: "status", glyph: "shaken", canonical: "dealLess", short: "Deals 25% less attack damage. Drops by 1 at the end of its owner's turn.", rules: [75, 76, 65] },
   { id: "bleeding", name: "Bleeding", kind: "status", glyph: "bleeding", canonical: "damageOverTime", short: "Loses HP equal to its stacks as its owner's turn starts, then drops by 1. Block does not stop it.", rules: [77] },
-  { id: "drunk", name: "Drunk", kind: "keyword", glyph: "drunk", short: "How much you have drunk. From 3, as your turn starts, cards you draw may miss or have dead symbols. Drops by 1 each turn; at 10 you refuse another drink.", rules: [165, 80, 81, 82, 83, 172], forms: ["Drunk"] },
+  { id: "drunk", name: "Drunk", kind: "keyword", glyph: "drunk", short: "How much you have drunk. As your turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols. Drops by 1 each turn; at 10 you refuse another drink.", rules: [165, 80, 81, 82, 83, 172], forms: ["Drunk"] },
 
   // Card words
   { id: "block", name: "Block", kind: "keyword", glyph: "shield", canonical: "block", short: "Absorbs damage. Removed when its owner's turn starts; yours lasts through turn 1.", rules: [72, 66] },
@@ -82,11 +82,11 @@ export const glossary: readonly WikiTerm[] = [
   // The run
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
-  { id: "off-duty", name: "Off duty", kind: "term", canonical: "rest", short: "A day spent on Rest, Study or the Fence instead of a lead: at most 4 an act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
+  { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day spent on Rest, Study or the Fence instead of a lead: at most 4 an act, none before you have followed a lead in the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
   { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
-  { id: "study", name: "Study", kind: "term", glyph: "upgrade", short: "Off duty: upgrade 2 cards.", rules: [110] },
+  { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Fence", kind: "term", canonical: "shop", short: "Off duty: the shop. Cards, relics and a card removal, new stock every visit.", forms: ["Fence"], rules: [110, 126, 127] },
-  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
+  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
   { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case marked on its lead in red pencil. It pays 30 gold and a choice of 2 relics.", forms: ["elites?"], rules: [100, 112, 121] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
   { id: "cold-open", name: "Cold open", kind: "term", short: "Day 1's fixed case.", forms: ["cold open", "cold-open"], rules: [107] },

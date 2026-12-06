@@ -147,7 +147,7 @@ export function buildManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the whole game.`,
+          text: `You play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the whole game.`,
         },
         {
           kind: "p",

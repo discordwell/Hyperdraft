@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { WikiTerm } from "@yard/core";
-import { CANONICAL } from "@yard/core";
+import { CANONICAL, drunkChances } from "@yard/core";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { compileTerms, familiarLine, findTerms } from "../src/glossary.ts";
@@ -61,7 +61,28 @@ describe("Four Dollars' mapping", () => {
     expect(by.get("shaken")).toBe("dealLess");
     expect(by.get("bleeding")).toBe("damageOverTime");
     expect(by.get("pocket")).toBe("retain");
+    // Regression (wiki-v2 look, defect 15): Study was the game's own while Rest and Off duty both mapped to "Rest site".
+    expect(by.get("off-duty")).toBe("restSite");
+    expect(by.get("rest")).toBe("rest");
+    expect(by.get("study")).toBe("smith");
     for (const own of ["hunch", "floor", "drunk", "both", "paired", "wave", "beat"]) expect(by.get(own), own).toBeNull();
+  });
+});
+
+// Regression (wiki-v2 look, defect 2): the Drunk entry, which every Drunk tooltip shows, and "How it differs" said dead
+// symbols start at 3 Drunk; the tuning starts them at 4.
+describe("Drunk's thresholds", () => {
+  const t = source.game.content.tuning;
+  const first = (k: "miss" | "dead") => {
+    for (let d = 0; d <= t.drunkCap; d++) if (drunkChances(d, t)[k] > 0) return d;
+    return null;
+  };
+  const says = (text: string) => ({ miss: /from (\d+) Drunk each Attack card you draw may miss/.exec(text)?.[1], dead: /from (\d+) any card you draw may have dead symbols/.exec(text)?.[1] });
+  const want = { miss: String(first("miss")), dead: String(first("dead")) };
+
+  it("are the tuning's in the glossary entry and on the how-it-differs page", () => {
+    expect(says(wiki.terms.find((x) => x.id === "drunk")!.short)).toEqual(want);
+    expect(says(wiki.differ.different.find((x) => x.title === "Drinking")!.text)).toEqual(want);
   });
 });
 

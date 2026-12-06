@@ -10,7 +10,7 @@
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
-  2: "A wild counts as any one of the five symbols on a step or for a pair, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+  2: "A wild counts as any one of the five symbols on a step or for a pair. It adds no kind for Hunch or Theory.",
   3: "Every card shows 0 to 3 symbols; most show 1 or 2.",
   4: "Every card is an Attack, a Skill, a Habit or Junk.",
   5: "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
@@ -20,11 +20,11 @@ export const playerRules: Readonly<Record<number, string>> = {
   9: "**Junk** cannot be played or spent, shows no symbols, and says when it leaves your deck.",
   10: "Spending a card never does its text, only its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
   11: "Every card has one upgraded version, printed in full. A card can be upgraded once.",
-  151: "A symbol an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.",
+  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch or Theory (rule 2).",
 
   // The turn
   12: "Turn 1 is your first turn in an encounter. Each turn number covers your turn and the enemy turn after it.",
-  13: "Your turn starts in this order: your Block is removed (not on turn 1, so Block gained as the encounter starts lasts through your first turn); you lose HP to Bleeding; your Drunk is read (rule 165), then drops by 1, never below 0; your energy is set to 3; you draw 5 cards, or as many as your effects say, and each that is not Junk is rolled for a miss and for dead symbols as it joins your hand (rule 166); start-of-turn effects happen, relics in the order you got them, then Habits in the order you played them; then effects stored for this turn happen.",
+  13: "Your turn starts in this order: your Block is removed (not on turn 1); you lose HP to Bleeding; your Drunk is read (rule 165), then drops by 1, never below 0; your energy is set to 3; you draw 5 cards, or as many as your effects say, each but Junk rolled for a miss and for dead symbols (rule 166); start-of-turn effects happen, relics in the order you got them, then Habits in the order you played them; effects stored for this turn happen.",
   14: "Your hand is a row. Each card you draw goes to its right end.",
   15: "You play cards in any order while you have the energy to pay for them, and end your turn when you choose.",
   16: "A card you play leaves your hand at once and reaches your discard pile after its text has finished.",
@@ -32,7 +32,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   18: "Your hand holds at most 10 cards. A card you would draw into a full hand stays on top of your draw pile, and that draw ends.",
   19: "When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled into a new draw pile.",
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
-  21: "Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it fills first; end-of-turn effects happen; Hunch is checked, then effects that watch for a Hunch happen; your symbols are placed, with any wilds those two gave; the Floor is checked, then effects that watch for the Floor happen; each spent card's Spent: text happens, each followed by the effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken each drop by 1.",
+  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step fills first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
@@ -119,15 +119,15 @@ export const playerRules: Readonly<Record<number, string>> = {
   80: "A card with **Drink N** adds N Drunk when you play it. \"Drink\" alone means Drink 1.",
   81: "At 10 Drunk you refuse another drink: you cannot play a Drink card, even one that adds no Drunk, such as one Hip Flask makes free. Your Drunk never goes above 10.",
   82: "Your Drunk drops by 1 at the start of your turn, just after it is read (rules 13 and 165).",
-  83: "Your Drunk resets to 0 when an encounter ends, so Drunk no turn has read by then costs nothing.",
-  165: "As your turn starts your Drunk is read, before it drops (rule 13). Up to 2 it does nothing. From 3 it gives each Attack card of rule 13's draw a chance to **miss**, and from 4 each card a chance that its symbols are **dead**. The two chances rise 20 points in turn, the miss first: 20% and 0% at 3, 20% and 20% at 4, 40% and 20% at 5, 40% and 40% at 6, and so on to 80% and 80% at 10.",
+  83: "Your Drunk resets to 0 when an encounter ends.",
+  165: "As your turn starts your Drunk is read, before it drops (rule 13). Up to 2 it does nothing. From 3, each Attack card of rule 13's draw may **miss**; from 4, each card's symbols may be **dead**. The chances are 20% and 0% at 3, 20% and 20% at 4, 40% and 20% at 5, 40% and 40% at 6, rising 20 points in turn, the miss first, to 80% and 80% at 10.",
   166: "Each card other than Junk that you draw in rule 13's draw is rolled as it joins your hand: an Attack card for a miss, and every card for dead symbols, each by its own roll, before its pair is checked (rule 91).",
   167: "An Attack card marked to miss deals no damage when you play it. It does the rest of its text, counts as a played card, and can still be spent.",
   168: "A card whose symbols are dead shows no symbols: it cannot be spent, shares no symbol for a pair (rule 92) and adds no kind where symbols are counted, and a Both card played with dead symbols spends nothing at the end of the turn (rule 7). It can still be played, and an effect may give its symbols back.",
   169: "Only rule 13's draw is rolled. A card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn never miss and never have dead symbols.",
-  170: "A card's two rolls are keyed by encounter, turn and its place in rule 13's draw (rule 129), and made as it is drawn, never when it is played. Its marks show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
+  170: "A card is rolled for a miss and for dead symbols as it is drawn, never when it is played. Its marks show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
   171: "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
-  172: "While your Drunk gives either chance, a debuff under you shows your Drunk and both its chances, such as \"Drunk 5: 40% miss, 20% dead symbols\". Through your turn and the enemy turn after it, it also shows the Drunk your next turn will read if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act. It gives that Drunk's chances and those of the turn after if you drink no more, such as \"Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols\"; adds \"if no enemy adds Drunk\" when an enemy can (rule 143); warns when hidden intents may add more; and shows nothing when the encounter will end before your next turn.",
+  172: "While your Drunk gives either chance, a debuff under you shows it with both chances, such as \"Drunk 5: 40% miss, 20% dead symbols\". Through your turn and the enemy turn after, it also shows the Drunk your next turn will read if you end your turn now, after your end-of-turn effects and the Drunk the shown intents add (rules 47 and 154), and the turn after that if you drink no more, such as \"Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols\". It adds \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the encounter ends first.",
   174: "A card marked to miss or with dead symbols is otherwise a card in your hand like any other: it counts wherever your hand's cards are counted, and an effect may move it out of your hand.",
 
   // Scry and the window
@@ -153,7 +153,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: "A case pays 15 gold. An elite case pays 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, soured or not. A boss case pays 100 gold.",
+  100: "A case pays 15 gold. An elite case pays 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, also when its lead has soured. A boss case pays 100 gold.",
   101: "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",
@@ -179,7 +179,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on day 11 if it is still open then.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
   122: "Each case is played at most once in a run, except street cases.",
-  158: "A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
+  158: "A lead that would sour on the boss's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
 
   // Rewards, the Fence and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
@@ -190,7 +190,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   128: "You start each run with 99 gold.",
 
   // Randomness
-  129: "Each random roll comes from its own stream, named for what it decides: a shuffle by encounter and shuffle count; an intent by encounter, actor and turn, the Scene's arrivals included; a card offer by case; the Fence by act and visit; a new lead by act and day; a miss and dead symbols each by encounter, turn and place in rule 13's draw; a wave's coin by encounter and wave. A shuffle or a draw from a pool gives each card or candidate its own roll. So a choice you make never changes how an unrelated roll falls, and neither does the order your cards reached a pile.",
+  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the Fence's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
 
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
@@ -207,16 +207,16 @@ export const playerRules: Readonly<Record<number, string>> = {
   139: "A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts. A shown intent of the old action changes to the new one at once.",
   140: "An enemy whose text says \"when any step fills\" does that after each step's own on-fill effect, if it was present as the step filled.",
   141: "A step can start the encounter with symbols on it, up to its size, for each named flag that is set.",
-  142: "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and may only ask more, perhaps adding that enemy's defeat. An enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
+  142: "Each case names the step an enemy's Rewrite changes. The Rewrite may only make that step ask for more, perhaps adding that enemy's defeat. An enemy that arrives during the encounter Rewrites the step named for the case's first enemy of its type.",
   143: "Some enemy intents add Drunk to you, never taking it above 10. Your next turn reads it like any other Drunk.",
   144: "Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full. It is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.",
   145: "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes. An encounter's second and later copies of it are temporary.",
-  146: "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run, with a fallback. An enemy that arrives later shows no such name unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
+  146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from a list among those met in cases you have closed this run, else a fallback. An enemy that arrives later has no such name unless its arrival gives one. The name never changes what the enemy does, and no two standing enemies show the same person.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
   149: "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered. It is a street lead when none is left or when the lead drawn names a case already on the board.",
-  150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant, so the profile never changes what a seed deals.",
-  161: "Without a profile, Act 1's cold-open variant is chosen by a roll on the run's seed.",
+  150: "Your **profile** records how many runs you have finished and how far each got. It chooses only the Room 9 scene, Act 1's cold-open variant (one you have not seen first) and Strand's warning. It never changes what a seed deals; a seeded replay names the variant it plays.",
+  161: "Without a profile, Act 1's cold-open variant is chosen by the run's seed.",
 };
 
 /** The player's titles for the rule sections whose design titles say what they are for, not what they hold. */

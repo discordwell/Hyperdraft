@@ -8,7 +8,7 @@ import { playerRules, playerSectionTitles } from "./rules.ts";
 
 export const wiki: WikiData = {
   title: "Four Dollars",
-  tagline: "Harrow, 1931. A detective deckbuilder in three acts.",
+  tagline: "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
   terms: glossary,
   rules: playerRules,
   sectionTitles: playerSectionTitles,
