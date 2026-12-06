@@ -11,6 +11,7 @@ import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { dutySvg, panelSvg } from "./draw/plate.ts";
+import { hubSvg } from "./draw/hub.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
 import type { FIGURES } from "../../assets/cast.ts";
@@ -196,6 +197,9 @@ function drawing(row: CatalogRow, act: number): string | null {
       break;
     case "duty":
       svg = dutySvg(row.contentId);
+      break;
+    case "hub":
+      svg = hubSvg(row.key);
       break;
   }
   const url = svg === null ? null : svgUrl(svg);

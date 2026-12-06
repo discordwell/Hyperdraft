@@ -1,0 +1,110 @@
+// Pieces the places between cases share (office-and-city.md §1 to §11): a story line with its italics, a speaker's
+// face, a hold timed on the client's one clock (so a test that holds the clock holds it too), and the box a picture
+// fits in.
+
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { Passage } from "@yard/content-noir";
+import { useStore } from "../../shared/app/context.tsx";
+import { Art } from "../../shared/ui/Art.tsx";
+import { italicRuns } from "./places.ts";
+
+/** One story line, its `*italic*` runs set in italics. */
+export function StoryLine(props: { readonly text: string }) {
+  return (
+    <>
+      {italicRuns(props.text).map((r, i) => (r.italic ? <i key={i}>{r.text}</i> : <span key={i}>{r.text}</span>))}
+    </>
+  );
+}
+
+/** Sentences joined with one space, each with its italics. */
+export function StoryLines(props: { readonly lines: readonly string[] }) {
+  return (
+    <>
+      {props.lines.map((l, i) => (
+        <span key={i}>
+          {i > 0 && " "}
+          <StoryLine text={l} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The art key that shows who speaks a passage: a bust, Augie's own, or a channel's object in the office. */
+export function speakerArt(speaker: Passage["speaker"]): string {
+  if (speaker === "augie") return "bust/augie";
+  if (speaker.includes("/")) return speaker;
+  return CHANNEL_ART[speaker] ?? "office/prop/note";
+}
+
+/** Each channel's object (§11.5's table): what moves in the office when a lead comes by it. */
+export const CHANNEL_ART: Readonly<Record<string, string>> = {
+  door: "office/prop/note",
+  phone: "office/prop/note",
+  paper: "office/prop/paper",
+  chalk: "office/prop/chalk",
+  tag: "office/prop/tag",
+  ida: "bust/ida",
+  window: "office/window.1",
+  cobbler: "office/glass/cobbler",
+  rosa: "bust/rosa",
+};
+
+/** The office thing a channel's object stands at (§11.5): where the arrival's motion plays. */
+export const CHANNEL_THING: Readonly<Record<string, "letter_slot" | "telephone" | "door" | "window">> = {
+  door: "letter_slot",
+  phone: "telephone",
+  paper: "letter_slot",
+  chalk: "door",
+  tag: "letter_slot",
+  ida: "door",
+  window: "window",
+  cobbler: "door",
+  rosa: "telephone",
+};
+
+export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
+  return (
+    <span className={props.className ?? "face"} aria-hidden="true">
+      <Art assetKey={props.art} act={props.act} fit="cover" />
+    </span>
+  );
+}
+
+/**
+ * Calls `done` once `ms` have passed on the client's clock (§1.4's holds). A held clock (a test's `freeze`, the
+ * graphics loop's frozen page) holds the beat until it moves.
+ */
+export function useHold(ms: number, done: () => void, key: unknown = null): void {
+  const store = useStore();
+  const fn = useRef(done);
+  fn.current = done;
+  useEffect(() => {
+    const clock = store.clock;
+    const until = clock.now() + ms;
+    let live = true;
+    clock.loop(() => {
+      if (!live) return false;
+      if (clock.now() < until) return true;
+      live = false;
+      fn.current();
+      return false;
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, ms, key]);
+}
+
+/** A picture placed in its box: the hotspots inside it are shares of its width and height. */
+export function Picture(props: { readonly assetKey: string; readonly act: number; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly children?: ReactNode; readonly region?: string }) {
+  const r = props.rect;
+  return (
+    <div className="hub-pic" data-region={props.region} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
+      <Art assetKey={props.assetKey} act={props.act} fit="fill" />
+      {props.children}
+    </div>
+  );
+}

@@ -23,6 +23,9 @@ import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
 import { marksOf } from "./marks.ts";
+import type { Told } from "@yard/content-noir";
+import { noirStory } from "@yard/content-noir";
+import { toldFromState, toldOf } from "../../run/telling.ts";
 
 /** "run" writes the save; "guided" is the guided wine cellar (§11.1); "fixture" is a test or example load. */
 export type SessionMode = "run" | "guided" | "fixture";
@@ -91,6 +94,8 @@ export class Session {
   receipt: CaseReceipt | null;
   /** The last save error, shown on the run bar ("Not saving: ..."). */
   saveError: string | null = null;
+  /** The newest day's telling (office-and-city.md §11.4): the journal's last, else rebuilt from the state. */
+  private toldNow: { readonly told: Told; readonly place: string | null } | null = null;
 
   constructor(game: Game, state: GameState, init: SessionInit) {
     this.game = game;
@@ -102,6 +107,47 @@ export class Session {
     this.receipt = init.receipt ?? null;
     this.guide = init.guide ?? null;
     this.observation = observe(game, state);
+    this.toldNow = this.toldOfJournal();
+  }
+
+  /** The journal's last telling, or for a save with none (a frame) the day rebuilt from the state. */
+  private toldOfJournal(): { readonly told: Told; readonly place: string | null } | null {
+    const last = this.journal.findLast((e) => e.told !== undefined);
+    if (last?.told !== undefined) return { told: last.told, place: last.place ?? null };
+    const r = this.state.run;
+    if (this.state.screen.screen !== "board") return null;
+    return toldFromState(noirStory, this.game.content, {
+      act: r.act,
+      day: r.day,
+      flags: r.flags,
+      offered: r.offered,
+      board: r.leads.map((l) => l.lead),
+      last: r.lastEncounter,
+      closed: r.closed,
+      lastOffDuty: r.actLog.lastOffDuty,
+    });
+  }
+
+  /** The newest day's telling: the close scene and the office's passages (null before the first day turns). */
+  told(): Told | null {
+    return this.toldNow?.told ?? null;
+  }
+
+  /** The picture the newest close scene stands on, or null. */
+  toldPlace(): string | null {
+    return this.toldNow?.place ?? null;
+  }
+
+  /** The lead followed into the current case and what it paid, as the board showed it, or null (a cold open, the beat). */
+  followed(): JournalEntry["followed"] | null {
+    const i = this.journal.findLastIndex((e) => e.followed !== undefined || e.t === "walkBeat" || e.told !== undefined);
+    return i < 0 ? null : (this.journal[i]!.followed ?? null);
+  }
+
+  /** Whether the current case was reached by walking the beat (rule 111). */
+  walked(): boolean {
+    const i = this.journal.findLastIndex((e) => e.followed !== undefined || e.t === "walkBeat" || e.told !== undefined);
+    return i >= 0 && this.journal[i]!.t === "walkBeat";
   }
 
   /** A new run (§3.3): the state is already inside the cold open, with no events. */
@@ -179,6 +225,9 @@ export class Session {
     // The log a player looks at says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
     const lines = narrate(r.events, before, after, { turns: "rule" });
     const receipt = receiptOf(r.events, before, after);
+    const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
+    const action = legal.action;
+    const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
     const entry: JournalEntry = {
       key,
       name: this.nameOf(key),
@@ -190,6 +239,8 @@ export class Session {
       hp: after.run.hp,
       ...(before.screen.view === "encounter" ? { turn: before.screen.turn } : {}),
       ...(receipt !== null ? { closeHeal: receipt.heal } : {}),
+      ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}) } : {}),
+      ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
     };
     if (isUndoable(legal.action, r.events)) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
@@ -199,6 +250,7 @@ export class Session {
     this.state = r.state;
     this.commit(after);
     this.journal.push(entry);
+    if (told !== null) this.toldNow = told;
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
     return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
@@ -216,6 +268,7 @@ export class Session {
     this.journal.length = frame.journal;
     this.receipt = frame.receipt;
     this.commit(frame.obs);
+    this.toldNow = this.toldOfJournal();
     this.save();
     return true;
   }
@@ -223,6 +276,20 @@ export class Session {
   /** The run's seed, shown with COPY on the summary (§7.8): public only once the run is over. */
   seedIfOver(): number | null {
     return this.state.screen.screen === "over" ? this.state.run.seed : null;
+  }
+
+  /** The run's opening panels have played (office-and-city.md §1.2): they play once a profile. */
+  markIntroSeen(): void {
+    if (this.profile.introSeen) return;
+    this.profile = { ...this.profile, introSeen: true };
+    this.save();
+  }
+
+  /** A first-time teaching line has shown (§8): it never shows again on this profile. */
+  markTaught(id: string): void {
+    if (this.profile.taught.includes(id)) return;
+    this.profile = { ...this.profile, taught: [...this.profile.taught, id] };
+    this.save();
   }
 
   /** Room 9 marks a scene as played (§7.8). */

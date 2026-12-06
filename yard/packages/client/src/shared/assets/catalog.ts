@@ -11,12 +11,13 @@ import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
+import { HUB_ART } from "./draw/hub.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
  * off-duty tile's picture on the board (art top-up 3: Study's desk, as Rest and the Fence show a bust).
  */
-export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty" | "fx";
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty" | "fx" | "hub";
 
 export type Facing = "left" | "right";
 
@@ -75,6 +76,9 @@ export const artIdOf = (id: string): string => ART_OF[id] ?? id;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
+/** Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on Ninth). */
+export const HUB_BUSTS = ["vendor"] as const;
+
 /** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
 export const DUTIES = ["study"] as const;
 
@@ -173,7 +177,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
   // A person drawn as an enemy's idle at bystander scale (Benny at the Bell's door): that idle's art, no file of its own.
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `char.${artIdOf(enemy)}.idle`, parent: `char/${enemy}/idle`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
-  for (const b of [...BUSTS, ...SPEAKERS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -202,6 +206,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // The pictures between cases (office-and-city.md §10.1): drawn in code (draw/hub.ts) until the art run paints them.
+  for (const k of HUB_ART) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   return rows;
 }
 

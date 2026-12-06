@@ -800,6 +800,10 @@ export function buildArtCatalog(o: {
         job({ size: SIZE.square, transparent: true, prompt: prompt([frame, ...style("icon", 1, ICON_ACCENT), recipe.objectBackground]) });
         break;
       }
+      case "hub":
+        // The pictures between cases (office-and-city.md §10.1) are painted from that table's painter's sentences.
+        skip("painted from office-and-city.md section 10.1");
+        break;
       case "panel": {
         const p = PANEL[row.contentId];
         if (p === undefined) throw new Error(`no story panel ${row.contentId}`);

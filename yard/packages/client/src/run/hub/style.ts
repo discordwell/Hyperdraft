@@ -1,0 +1,134 @@
+// The stylesheet of the places between cases (office-and-city.md §2 to §8): the office's hotspots, the map's
+// districts and pins, a district's stations, the close scene, the case card, the opening and the pencil notes. Written
+// only in the skin's custom properties, as the run screens' are (run/style.ts installs it with them).
+
+export const HUB_CSS = `
+.hub { position: absolute; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; }
+.hub > [data-region="run-bar"] { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.hub-pic { position: absolute; overflow: hidden; }
+.hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
+.hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+.hot[disabled], .hot[data-closed="true"] { cursor: default; }
+.hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: var(--ink); color: var(--paper); padding: 2px 8px; white-space: nowrap; pointer-events: none; opacity: 0; }
+.hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label { opacity: 1; }
+.hot[data-lit="true"] { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
+.closed-card { position: absolute; right: 4px; top: 4px; background: var(--paper); color: var(--on-paper); font-family: var(--font-display); font-size: var(--fs-2xs); letter-spacing: 0.12em; padding: 1px 6px; border: 2px solid var(--ink); transform: rotate(-6deg); }
+.mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
+.mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
+
+/* The notebook's page: the day's passages, one at a time (§2, §11.4). */
+.page { position: absolute; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); padding: 18px 22px 14px; cursor: pointer; text-align: left; font: inherit; }
+.page .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.page .who .face { width: 46px; height: 46px; border: 2px solid var(--ink); flex: none; background: var(--paper); }
+.page .joint { font-family: var(--font-type); font-size: var(--fs-sm); opacity: 0.85; }
+.page .says { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.42; margin: 0; }
+.page .more { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.page .dot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink); }
+.page .dot[data-on="true"] { background: var(--ink); }
+.caption { position: absolute; font-family: var(--font-type); font-size: var(--fs-md); background: color-mix(in srgb, var(--ink) 82%, transparent); color: var(--paper); padding: 6px 12px; }
+.ring-ringing { animation: ring 0.15s linear 4; }
+@keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+
+/* The map (§3). */
+.map-district { cursor: pointer; }
+.map-district:hover .d-edge, .map-district:focus-visible .d-edge { stroke: var(--spot); stroke-width: 0.004; }
+.d-edge { fill: transparent; stroke: color-mix(in srgb, var(--ink) 0%, transparent); stroke-width: 0.002; vector-effect: none; }
+.d-busy { fill: color-mix(in srgb, var(--spot) 16%, transparent); }
+.d-haze { fill: color-mix(in srgb, var(--ink) 55%, transparent); }
+.d-name { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-sm); color: var(--paper); background: color-mix(in srgb, var(--ink) 72%, transparent); border: 2px solid transparent; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
+.d-name:hover, .d-name:focus-visible { border-color: var(--spot); outline: none; }
+.d-name[data-hazed="true"] { opacity: 0.75; font-size: var(--fs-xs); }
+.pin { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; padding: 0; border: 4px solid var(--spot); background: var(--ink); overflow: visible; cursor: pointer; box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
+.pin > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.pin:hover, .pin:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.pin[data-dim="true"] { filter: grayscale(0.8) brightness(0.6); }
+.pin[data-loose="true"] { transform: translate(-50%, -50%) rotate(14deg); }
+.pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
+@keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
+.pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
+.pin .lemon { position: absolute; right: -10px; top: -10px; }
+.pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+.pin-tag .day-pips { gap: 2px; }
+.building { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
+.building .sign:disabled { opacity: 0.55; cursor: default; }
+.building[data-dark="true"] .sign { filter: brightness(0.5); }
+.day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
+.day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
+.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
+.day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
+.day-strip span[data-today="true"] { background: var(--spot); color: var(--on-spot); }
+.day-strip span[data-boss="true"] { color: var(--mark); }
+.back { position: absolute; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.lead-pop { position: absolute; z-index: 6; }
+.rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 35%, transparent) 9px 10px); }
+.fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 40%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
+
+/* A district (§3.4). */
+.district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }
+.district-head h1 { font-size: var(--fs-title); line-height: 0.95; margin: 0; }
+.district-head .owner { font-family: var(--font-display); letter-spacing: 0.14em; font-size: var(--fs-sm); opacity: 0.9; }
+.district-head .tag { font-family: var(--font-type); font-size: var(--fs-sm); }
+.station { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.station .door { position: relative; border: 4px solid var(--ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0; overflow: hidden; background: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 50%, transparent); }
+.station .door[data-square="true"] { border-radius: 0; border-color: var(--spot); }
+.station:hover .door, .station:focus-visible .door { border-color: var(--spot); }
+.station:focus-visible { outline: none; }
+.station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
+.station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.station .tag .facts { display: flex; gap: 4px; align-items: center; }
+.station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
+.teaser { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 14px 24px; max-width: 70%; text-align: center; }
+
+/* The close scene and the walk home (§1.4, §11). */
+.close-scene { position: absolute; inset: 0; cursor: pointer; }
+.close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
+.close-card { position: absolute; display: flex; gap: 22px; align-items: flex-start; }
+.close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
+.close-card .words { background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
+.close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
+.close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
+.close-card .under { display: flex; gap: 12px; align-items: flex-start; }
+.close-card .under p { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
+.close-card .drop { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
+@keyframes drop-in { 0% { transform: translateY(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.walk-line { fill: none; stroke: var(--mark); stroke-width: 4; stroke-dasharray: 2 10; stroke-linecap: round; }
+
+/* The card before a case (§7). */
+.case-card { position: absolute; inset: 0; z-index: var(--z-flight); display: flex; align-items: center; justify-content: center; background: var(--ink); pointer-events: auto; }
+.case-card .inner { display: flex; gap: 32px; align-items: center; }
+.case-card .pic { border: var(--stroke) solid var(--paper); overflow: hidden; flex: none; }
+.case-card .side { display: flex; flex-direction: column; gap: 14px; }
+.case-card h1 { font-size: calc(var(--fs-title) * 1.15); line-height: 0.95; margin: 0; position: relative; }
+.case-card .opening { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
+.case-card .call { font-family: var(--font-type); font-size: var(--fs-sm); line-height: 1.4; border-left: 3px solid var(--spot); padding-left: 10px; }
+.case-card .steps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.case-card .step { display: inline-flex; align-items: center; gap: 2px; border: 2px solid var(--paper); padding: 2px 6px; }
+.case-card .together { display: inline-flex; gap: 4px; border-left: 3px solid var(--paper); border-right: 3px solid var(--paper); padding: 0 4px; }
+.case-card .pays { display: flex; gap: 10px; align-items: center; }
+.case-card .fact { color: var(--paper); }
+
+/* The opening (§1.2). */
+.prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
+.prologue[data-phase="freeze"] { backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); }
+.prologue[data-phase="black"], .prologue[data-phase="panel"] { background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
+.prologue .black-line { font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); }
+.prologue .panel-pic { border: var(--stroke) solid var(--paper); overflow: hidden; }
+.prologue .panel-line { font-family: var(--font-body); font-size: var(--fs-lg); text-align: center; max-width: 80%; }
+
+/* The pencil notes that teach once (§8). */
+.margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+.margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
+.margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+
+/* The shop and the days off as rooms (§5). */
+[data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
+.room-pic { position: absolute; inset: 0; z-index: -1; }
+.room-pic img { filter: brightness(0.55); }
+.host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
+.rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
+.rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }
+`;

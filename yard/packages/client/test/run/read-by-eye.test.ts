@@ -14,6 +14,7 @@ import { testStore } from "../shared/store-runs.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { salSpendGame } from "../encounter/sal-game.ts";
+import type { Store } from "../../src/shared/app/store.ts";
 
 function at(example: string, when: (o: Observation) => boolean) {
   for (let i = 0; i < 80; i++) {
@@ -30,11 +31,22 @@ function at(example: string, when: (o: Observation) => boolean) {
 
 const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
-describe("the board", () => {
-  it("draws each lead's pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
+/** The places between cases where a day off stands closed, by kind: the office's cot and desk (Act 1), the map's buildings. */
+function closedDaysOff(store: Store): string {
+  store.goHub({ at: "office" });
+  const office = render(store);
+  store.goHub({ at: "map" });
+  const map = render(store);
+  store.goHub({ at: "office" });
+  return unescape(office + map);
+}
+
+describe("between cases", () => {
+  it("draws each lead in the case file with its pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
     await assets();
     const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
     if (obs.screen.view !== "board") throw new Error("not a board");
+    store.goHub({ at: "file" });
     const markup = unescape(render(store));
     for (const l of obs.screen.leads) {
       const card = markup.slice(markup.indexOf(`data-lead-id="${l.lead}"`));
@@ -55,14 +67,23 @@ describe("the board", () => {
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
   });
 
+  it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    store.goHub({ at: "map" });
+    const markup = render(store);
+    for (const l of obs.screen.leads) expect(tagsWith(markup, { "data-pin": l.lead }), l.lead).toHaveLength(Math.max(1, l.routes.length));
+    expect(tagsWith(markup, { "data-district-name": "narrows" })).toHaveLength(1);
+  });
+
   it("closes a day off the observation does not allow, with why in its words, and opens one it does", async () => {
     await assets();
     const open = at("rest-and-walk-the-beat", (o) => o.screen.view === "board" && legalOf(o, "offDuty").length > 0);
-    const markup = render(open.store);
-    expect(tagsWith(markup, { "data-duty-closed": "rest" })).toHaveLength(0);
+    expect(tagsWith(closedDaysOff(open.store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
     const walk = at("rest-and-walk-the-beat", (o) => o.screen.view === "board" && legalOf(o, "offDuty").length === 0 && legalOf(o, "walkBeat").length > 0);
-    const closed = unescape(render(walk.store));
-    for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-duty-closed": what })).toHaveLength(1);
+    const closed = closedDaysOff(walk.store);
+    for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-dayoff": what, "data-closed": "true" }), what).toHaveLength(1);
     expect(closed).toContain("No days off are left in this act.");
   });
 });
@@ -94,19 +115,20 @@ describe("the board's days off, earned (ruling 22)", () => {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
       expect(board.offDutyNot, `day ${day}`).not.toBeNull();
-      const markup = unescape(render(store));
-      for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-duty-closed": what }), `day ${day} ${what}`).toHaveLength(1);
-      expect(markup, `day ${day}`).toContain(`aria-label="REST: closed today. ${board.offDutyNot}"`);
+      const markup = closedDaysOff(store);
+      for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-dayoff": what, "data-closed": "true" }), `day ${day} ${what}`).toHaveLength(1);
+      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}"`);
     }
-    // A lead followed, no day off yesterday: the tiles open.
+    // A lead followed, no day off yesterday: the cot opens.
     const { store } = boardOn(5, { followed: 2, lastOffDuty: 3 });
-    expect(tagsWith(render(store), { "data-duty-closed": "rest" })).toHaveLength(0);
+    expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
   });
 
   it("draws the days off left as pips, those the act's days no longer fit hollow", async () => {
     await assets();
     const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
     expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
+    store.goHub({ at: "map" });
     const markup = render(store);
     const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
     const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);

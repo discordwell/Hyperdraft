@@ -131,8 +131,11 @@ const block = (lead: number, tail: number, min: number, cap: number | null): Blo
 export const ACT_CARD_MS = 3200;
 export const PANEL_MS = 2500;
 
-/** How long the case's title card stands as an encounter opens (ui-v2 section 9: 200 in, 1100, 200 out). */
-export const TITLE_MS = 1500;
+/**
+ * How long the card before a case stands as an encounter opens (office-and-city.md §1.4, §7: "Holds; hover holds it,
+ * 3.5 s"; it was ui-v2 section 9's 1.5 s title card, before the card carried the case's opening and steps).
+ */
+export const TITLE_MS = 3500;
 
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),
@@ -148,7 +151,7 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   caseStep: block(0, 0, 500, null),
   // The intro card, the case's title card, holds 1.5 s before the case band deals in (ui-v2 section 9: "Case name fades
   // in 200, holds 1100, out 200"; SPEC §7.2 had 900). Any press skips it.
-  encounterStart: block(TITLE_MS, 0, 1800, null),
+  encounterStart: block(TITLE_MS, 0, TITLE_MS + 300, null),
   encounterEnd: block(0, 0, 0, null),
   day: block(0, 0, 600, null),
   reward: block(0, 0, 300, 600),

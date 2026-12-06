@@ -10,9 +10,13 @@ export type ClientProfile = Profile & {
   readonly deaths: readonly { readonly act: ActNo }[];
   /** Room 9 scenes already played; each plays once. */
   readonly room9Seen: readonly string[];
+  /** The run's opening panels have played (office-and-city.md §1.2): a returning player gets the freeze and the card. */
+  readonly introSeen: boolean;
+  /** First-time teaching lines already shown, by id (§8); each shows once a profile. */
+  readonly taught: readonly string[];
 };
 
-export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [] };
+export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: false, taught: [] };
 
 /** The profile once a run has ended. */
 export function afterRunEnded(profile: ClientProfile, state: GameState, result: "won" | "lost"): ClientProfile {
@@ -29,5 +33,7 @@ export function parseProfile(raw: unknown): ClientProfile {
     coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
     deaths: Array.isArray(r.deaths) ? r.deaths : [],
     room9Seen: Array.isArray(r.room9Seen) ? r.room9Seen : [],
+    introSeen: r.introSeen === true,
+    taught: Array.isArray(r.taught) ? r.taught.filter((t): t is string => typeof t === "string") : [],
   };
 }

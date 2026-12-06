@@ -5,6 +5,8 @@
 // The header is STUDY, the upgrades left as pips, and DONE. The old screen
 // showed each card twice, its new text a third time and a button naming it
 // again: 152 to 229 words (screen look 3).
+// Study as a place (office-and-city.md §5.1): the act's room behind the panel, Act 1 the desk lamp at home, Act 2 the
+// Public Library's basement, Act 3 the Athenaeum's reading room.
 
 import type { CardView } from "@yard/core";
 import { actionKey } from "@yard/core";
@@ -15,6 +17,10 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
+import { Art } from "../shared/ui/Art.tsx";
+
+/** The room Study is taken in, by act (§5). */
+export const STUDY_ROOM: Readonly<Record<number, string>> = { 1: "duty/study", 2: "dayoff/library", 3: "bg/case/the_reading_room" };
 
 /** The uids upgraded since the visit began: upgrade entries after the journal's last Study. */
 export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readonly CardView[]): readonly CardView[] {
@@ -56,6 +62,9 @@ export function Study() {
   const per = store.game.content.economy.studyUpgrades;
   return (
     <RunScreen region="study">
+      <div className="room-pic" data-room={STUDY_ROOM[act]}>
+        <Art assetKey={STUDY_ROOM[act] ?? "duty/study"} act={act} fit="cover" />
+      </div>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           <h1 style={{ fontSize: "calc(var(--fs-xl) * 1.5)" }}>STUDY</h1>

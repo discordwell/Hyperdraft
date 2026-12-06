@@ -315,6 +315,13 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
 
 /** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
 export const VOICES: Readonly<Record<string, Voice>> = {
+  // office-and-city.md §10.1: the newsstand man on Ninth, the face on Ninth Street's pin and station.
+  vendor: {
+    name: "The newsstand man on Ninth",
+    who: "the newsstand man on Ninth Street, a one-legged veteran of the Great War in his forties, an adult",
+    look: "A weathered, lean face under a flat cloth cap, a few days' stubble, a frayed dark wool coat with a Great War ribbon pinned to its breast, a bundle of folded newspapers under one arm.",
+    act: 1,
+  },
   ostrow: {
     name: "Emil Ostrow",
     who: "Emil Ostrow, the city's tunnel inspector, a thin man in his fifties, an adult",

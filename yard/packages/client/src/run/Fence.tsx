@@ -7,9 +7,13 @@
 // opens a dialog of the deck, where REMOVE commits the card picked. The old
 // screen said BUY, NEED 36 MORE, CARDS, RELICS and "Leave. This ends the day."
 // in words: about 90 (screen look 3).
+// The shop as a place (office-and-city.md §5.2): Act 1's Fence is Sorkin's front counter, Acts 2 and 3's the Gilded
+// Bell's bar; the room's picture stands behind the wares, the host and the host's line at the left, and the removal is
+// named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import type { CardFaceView, CardView } from "@yard/core";
+import type { ActNo, CardFaceView, CardView, FlagId } from "@yard/core";
+import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -23,8 +27,25 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 
-/** Story bible part 2 §7, Rosa Quill's line. */
-const ROSA = "I sell drinks and I sell what I hear. Only one of them's watered.";
+/** Who keeps the shop in an act, and the room it stands in (§5.2). */
+function hostOf(act: number): { readonly bust: string; readonly name: string; readonly room: string; readonly remove: string } {
+  const sorkin = act === 1;
+  return {
+    bust: sorkin ? "bust/sorkin" : "bust/rosa",
+    name: sorkin ? "Abe Sorkin" : "Rosa Quill",
+    room: sorkin ? "shop/pawnshop" : "shop/gilded_bell",
+    remove: sorkin ? "PAWN IT" : "WIPE THE SLATE",
+  };
+}
+
+/** The host's line (§11.5): the day off's line for the act, the first variant whose flags hold. */
+function hostLine(act: ActNo, flags: readonly FlagId[]): string {
+  const d = noirStory.daysOff.find((x) => x.act === act && x.kind === "fence");
+  if (d === undefined) return "";
+  const on = new Set(flags);
+  const v = d.lineWhen?.find((w) => w.when.every((c) => on.has(c.flag) === c.set))?.then ?? d.line;
+  return v.join(" ");
+}
 
 /**
  * The six card faces' scale: 1.15 at 1440 and the hand's size from 1279 down, but never wider than the row.
@@ -75,17 +96,18 @@ function Sold(props: { readonly name: string; readonly kind: "card" | "relic" })
   );
 }
 
-/** Rosa: her picture (her name its tooltip), her line, your gold and LEAVE. */
-function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null }) {
-  const bust = useTip({ title: "Rosa Quill", line: "She runs the Fence." });
+/** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE. */
+function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string }) {
+  const host = hostOf(props.act);
+  const bust = useTip({ title: host.name, line: "Runs the Fence." });
   const leave = useTip({ title: "Leave", line: "This ends the day." });
   return (
-    <aside className="col fence-rosa" style={{ gap: 10 }}>
-      <div {...bust} className="rosa-bust" role="img" aria-label="Rosa Quill" style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
-        <Art assetKey="bust/rosa" act={props.act} />
+    <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
+      <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
+        <Art assetKey={host.bust} act={props.act} />
       </div>
-      <p className="serif rosa-line" style={{ fontStyle: "italic", margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-        “{ROSA}”
+      <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+        “{props.line}”
       </p>
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
         <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "What you have to spend." }} />
@@ -116,8 +138,11 @@ export function Fence(props: { readonly frame: Frame }) {
   };
   return (
     <RunScreen region="fence">
+      <div className="room-pic" data-room={hostOf(act).room}>
+        <Art assetKey={hostOf(act).room} act={act} fit="cover" />
+      </div>
       <div className="fence-grid">
-        <Rosa act={act} gold={gold} leave={keyOf(obs, "leaveFence")} />
+        <Rosa act={act} gold={gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(6, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {
@@ -170,7 +195,7 @@ export function Fence(props: { readonly frame: Frame }) {
                 </div>
               );
             })}
-            <RemoveTile price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
+            <RemoveTile label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
           </div>
         </section>
       </div>
@@ -180,7 +205,7 @@ export function Fence(props: { readonly frame: Frame }) {
 }
 
 /** REMOVE A CARD (SPEC §7.4) as its symbol and price; it opens the dialog of the deck. */
-function RemoveTile(props: { readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
+function RemoveTile(props: { readonly label: string; readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
   const words: TipWords = props.used
     ? { title: "Removed", line: "One card a visit." }
     : props.can
@@ -193,7 +218,7 @@ function RemoveTile(props: { readonly price: number; readonly used: boolean; rea
     <>
       <span className="remove-face">
         <Fact sym="remove" tone="ink" size={56} focusable={false} tip={words} />
-        REMOVE
+        {props.label}
       </span>
       {props.used ? <Fact sym="tick" tone="ink" size={26} focusable={false} tip={words} /> : <Price price={props.price} short={props.short} />}
     </>

@@ -19,6 +19,7 @@ import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
+import type { CityDistrict, Told } from "@yard/content-noir";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -51,6 +52,22 @@ export type Intro = { readonly caseName: string; readonly day: number; readonly 
 
 /** The card between acts (run-whole R8), shown on `actStarted` until day 1's intro card takes over. */
 export type ActCard = { readonly act: number; readonly name: string; readonly line: string | null };
+
+/**
+ * Where the player stands between cases (office-and-city.md §1.1): the close scene of what was just done, the walk home
+ * across the map, the office, the map, a district, or the case file. Client state: the rules see only the actions taken
+ * from these places.
+ */
+export type Hub =
+  | { readonly at: "close" }
+  | { readonly at: "walk" }
+  | { readonly at: "office" }
+  | { readonly at: "map" }
+  | { readonly at: "district"; readonly district: CityDistrict }
+  | { readonly at: "file" };
+
+/** The run's opening (§1.2): the cold open frozen, Augie's line on black, then the four panels (`panel` 0 to 3). */
+export type Prologue = { readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number };
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
 export type BeatPanel = { readonly panel: string };
@@ -123,9 +140,22 @@ export type Snapshot = {
   readonly seed: number | null;
   /** Counts the sessions this store has begun: a new run, a continue, a fixture. The stage starts afresh with each. */
   readonly session: number;
+  /** Between cases: where the player stands (§1.1). */
+  readonly hub: Hub;
+  /** How many of the office's passages the player has read today (§2: a click folds each back into the notebook). */
+  readonly page: number;
+  /** The newest day's telling (§11.4). */
+  readonly told: Told | null;
+  /** The picture the newest close scene stands on. */
+  readonly toldPlace: string | null;
+  /** The run's opening, while it plays (§1.2), or null. */
+  readonly prologue: Prologue | null;
 };
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
+
+/** The run's opening panels (office-and-city.md §12.2). */
+export const PROLOGUE_PANELS = 4;
 
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -197,6 +227,9 @@ export class Store {
   private settings: Settings;
   private saveLoad: SaveLoad;
   private sessions = 0;
+  private hub: Hub = { at: "office" };
+  private page = 0;
+  private prologue: Prologue | null = null;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
@@ -287,6 +320,11 @@ export class Store {
       receipt: this.session?.receipt ?? null,
       seed: this.session?.seedIfOver() ?? null,
       session: this.sessions,
+      hub: this.hub,
+      page: this.page,
+      told: this.session?.told() ?? null,
+      toldPlace: this.session?.toldPlace() ?? null,
+      prologue: this.prologue,
     };
   }
 
@@ -391,14 +429,73 @@ export class Store {
     this.replayAction = null;
     this.presentedScreen = screenOf(session.obs().screen);
     this.timeline.reset(session.view());
+    this.hub = { at: "office" };
+    this.page = 0;
+    this.prologue = null;
     if (beats && session.obs().screen.view === "encounter") {
-      // §3.3: newRun returns the cold open with no events; the intro card plays from the observation.
-      const enc = session.obs().screen as EncounterView;
-      this.intro = { caseName: enc.case.name, day: session.obs().run.day, firstOfRun: true };
-      this.presentedScreen = "intro";
-      this.lastKind = "other";
-      this.timeline.play({ events: [], expected: session.view(), kind: "other", beats: ["intro"] });
+      // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
+      // the case card; a fixture or the guided cellar goes straight to the card.
+      if (session.mode === "run") this.prologue = { phase: "freeze" };
+      else this.playCaseCard();
     }
+    this.emit();
+  }
+
+  /** §3.3: newRun returns the cold open with no events; its case card plays from the observation. */
+  private playCaseCard(): void {
+    const s = this.session;
+    if (s === null || s.obs().screen.view !== "encounter") return;
+    const enc = s.obs().screen as EncounterView;
+    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: true };
+    this.presentedScreen = "intro";
+    this.lastKind = "other";
+    this.timeline.play({ events: [], expected: s.view(), kind: "other", beats: ["intro"] });
+  }
+
+  /**
+   * The run's opening moves on (§1.2, §1.4): the freeze to the black line, then each panel, the panels only on a
+   * profile that has not seen them; `toCard` (Esc) goes straight to the case card. The panels count as seen once left.
+   */
+  advancePrologue(toCard = false): void {
+    const p = this.prologue;
+    const s = this.session;
+    if (p === null || s === null) return;
+    const panels = s.profile.introSeen ? 0 : PROLOGUE_PANELS;
+    let next: Prologue | null;
+    if (toCard) next = null;
+    else if (p.phase === "freeze") next = panels > 0 ? { phase: "black" } : null;
+    else if (p.phase === "black") next = { phase: "panel", panel: 0 };
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1 } : null;
+    if (next === null && p.phase !== "freeze") s.markIntroSeen();
+    if (next === null && toCard && p.phase === "freeze" && panels > 0) s.markIntroSeen();
+    this.prologue = next;
+    if (next === null) this.playCaseCard();
+    this.emit();
+  }
+
+  /** Shows the opening at a phase (the graphics loop photographs each). */
+  showPrologue(p: Prologue | null): void {
+    this.prologue = p;
+    this.emit();
+  }
+
+  /** Moves between the places of the city (§1.1); the rules see nothing of it. */
+  goHub(h: Hub): void {
+    this.hub = h;
+    if (h.at === "close") this.page = 0;
+    this.emit();
+  }
+
+  /** The office's next passage (§2): a click or Space folds the page back into the notebook; `all` folds every one. */
+  readPassage(all = false): void {
+    const n = this.session?.told()?.office.length ?? 0;
+    this.page = all ? n : Math.min(n, this.page + 1);
+    this.emit();
+  }
+
+  /** A first-time teaching line has shown (§8). */
+  markTaught(id: string): void {
+    this.session?.markTaught(id);
     this.emit();
   }
 
@@ -429,6 +526,7 @@ export class Store {
   toTitle(): void {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
+    this.prologue = null;
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game);
     this.session = null;
     this.shownObs = null;
@@ -536,6 +634,9 @@ export class Store {
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
         this.shownObs = obs;
+        // §1.1: the day's close scene first when what was done tells one, then the walk home to the office.
+        this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
+        this.page = 0;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);

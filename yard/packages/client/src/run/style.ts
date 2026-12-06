@@ -4,6 +4,7 @@
 // here. Installed once, the first time a run screen module loads in a page.
 
 import { TEACH_CSS } from "./teach/style.ts";
+import { HUB_CSS } from "./hub/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -263,7 +264,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS;
   doc.head.appendChild(el);
 }
 

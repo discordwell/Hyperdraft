@@ -42,6 +42,7 @@ function enabledKeys(markup: string): Map<string, number> {
 
 function resetUi(store: Store): void {
   for (let i = 0; i < 4; i++) store.cancel();
+  store.goHub({ at: "office" });
   store.setStaging([]);
   store.setRemoval(null);
 }
@@ -74,7 +75,7 @@ describe("controls", () => {
           }
           return keys;
         };
-        for (const [key, n] of controls("rest", () => {})) {
+        for (const [key, n] of [...controls("rest", () => {}), ...controls("map", () => store.goHub({ at: "map" })), ...controls("file", () => store.goHub({ at: "file" }))]) {
           if (!legal.has(key)) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
           if (n > 1) problems.push(`seed ${seed} step ${i}: ${n} controls carry ${key}`);
         }
@@ -90,7 +91,13 @@ describe("controls", () => {
               });
           } else if (a.t === "endTurn") keys = controls(`stage ${a.spend.join(",")} ${a.optionalFirst}`, () => store.setStaging(a.spend, a.optionalFirst));
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
-          else keys = controls("rest", () => {});
+          // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
+          // taken at its place, the office's cot or desk in Act 1, else its building on the map.
+          else if (a.t === "follow") keys = controls("file", () => store.goHub({ at: "file" }));
+          else if (a.t === "offDuty") {
+            keys = controls("rest", () => {});
+            if (!keys.has(l.key)) keys = controls("map", () => store.goHub({ at: "map" }));
+          } else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
           const n = keys.get(l.key) ?? 0;
           if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);

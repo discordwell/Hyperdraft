@@ -95,3 +95,5 @@ export { leadHooks } from "./hooks.ts";
 // The city between cases (office-and-city.md §3 to §5): outside `content`, so no hash moves.
 export { DISTRICT_IDS, centroid, dayOffBuilding, inside, noirCity, whereOf } from "./city/index.ts";
 export type { ActCity, Building, BuildingId, City, District, DistrictId as CityDistrict, OfficeThing as CityThing, Poly, Pt } from "./city/index.ts";
+// The story between cases (office-and-city.md §11): outside `content`, so no hash moves.
+export * from "./story/index.ts";

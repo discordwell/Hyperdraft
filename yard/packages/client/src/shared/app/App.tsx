@@ -13,10 +13,12 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
-import { Board } from "../../run/Board.tsx";
+import { Hub } from "../../run/hub/Hub.tsx";
+import { Prologue } from "../../run/hub/Prologue.tsx";
+import { Margin } from "../../run/hub/Margin.tsx";
 import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
-import { IntroCard } from "../../run/IntroCard.tsx";
+import { CaseCard } from "../../run/CaseCard.tsx";
 import { ActCard, PanelCard } from "../../run/ActCard.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
@@ -24,7 +26,7 @@ import { Reward } from "../../run/Reward.tsx";
 import { Room9 } from "../../run/Room9.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
-import { runKey } from "../../run/keys.ts";
+import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 
 function useViewport(): FrameResult {
@@ -55,7 +57,7 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "encounter":
       return <EncounterScreen frame={frame} />;
     case "board":
-      return <Board frame={frame} />;
+      return <Hub frame={frame} />;
     case "reward":
       return <Reward />;
     case "fence":
@@ -92,6 +94,16 @@ export function App() {
       if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
+      // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
+      if (s.prologue !== null) {
+        store.advancePrologue(e.key === "Escape");
+        e.preventDefault();
+        return;
+      }
+      if (s.screen === "board" && s.drawer === null && !s.busy && hubKey(e, store, s)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === " ") {
         if (s.busy) {
           store.skip();
@@ -153,9 +165,11 @@ export function App() {
     >
       <Screen frame={f} />
       {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
-      {snap.intro !== null && <IntroCard intro={snap.intro} />}
+      {snap.intro !== null && <CaseCard intro={snap.intro} />}
+      {snap.prologue !== null && <Prologue p={snap.prologue} />}
       {snap.actCard !== null && <ActCard card={snap.actCard} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
+      <Margin />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

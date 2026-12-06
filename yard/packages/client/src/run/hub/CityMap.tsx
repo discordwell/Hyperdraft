@@ -1,0 +1,286 @@
+// The city map (office-and-city.md §3): Harrow painted from over the lake, its five districts (a click looks into
+// one), today's leads as pins at their cases' spots with the board's facts as symbols on a tag (a click turns up the
+// lead's card with FOLLOW), the act's day-off buildings as their signs, the office's boot sign that goes home, the day
+// strip and the day line. A district that holds a lead lights; a closed one is hazed and answers with its teaser.
+
+import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
+import type { CityDistrict, Poly } from "@yard/content-noir";
+import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
+import { useState } from "react";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import type { Frame, Rect } from "../../shared/layout/screens.ts";
+import { Art } from "../../shared/ui/Art.tsx";
+import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { leadHooks } from "@yard/content-noir";
+import { dayLine, morning } from "../account.ts";
+import { LeadCard } from "../LeadCard.tsx";
+import { Fact } from "../parts.tsx";
+import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
+import { Face } from "./parts.tsx";
+import type { Pin } from "./places.ts";
+import { busyDistricts, buildingsOf, containIn, fanOut, onPicture, pinsOf } from "./places.ts";
+
+const MAP_W = 1600;
+const MAP_H = 1000;
+
+/** The map's picture in the design box: the whole painting, fitted, from the top. */
+export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
+
+const poly = (p: Poly) => p.map(([x, y]) => `${x},${y}`).join(" ");
+
+/** The pin's small tag: the hint, the days left, the pay, what going cold does (§3.3), as symbols. */
+function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
+  const l = props.lead;
+  const left = l.lastDay - props.day + 1;
+  const pay = l.pays[0];
+  return (
+    <span className="pin-tag" data-pin-tag={l.lead}>
+      {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
+      <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
+        {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
+          <span key={i} className="day-pip" />
+        ))}
+      </span>
+      {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
+      {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick one of three when the case closes." }} />}
+      {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
+      {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} />}
+      {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: "Later it comes back harder, with no card." }} />}
+      {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
+    </span>
+  );
+}
+
+/** One pin: the contact's face or the case's place in a brass ring, its hook on hover; a click turns up its card. */
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly onOpen: () => void; readonly caseAt: number }) {
+  const p = props.pin;
+  const l = p.lead;
+  const hook = leadHooks[l.lead] ?? l.title;
+  const tip = useTip({ title: l.title, line: hook });
+  return (
+    <button
+      type="button"
+      {...tip}
+      className="pin"
+      data-pin={l.lead}
+      data-route={p.route ?? undefined}
+      data-elite={l.redPencil ? "true" : undefined}
+      data-soured={l.soured ? "true" : undefined}
+      data-dim={props.dim ? "true" : undefined}
+      data-loose={l.pushedOutNext ? "true" : undefined}
+      data-arrived={props.arrived ? "true" : undefined}
+      data-last-day={l.lastDay <= props.day ? "true" : undefined}
+      aria-label={`Lead: ${l.title}`}
+      style={{ left: props.at.x, top: props.at.y }}
+      onClick={props.onOpen}
+    >
+      {p.contact !== null ? (
+        <Face art={p.contact} act={props.act} />
+      ) : (
+        <span className="face">
+          <CaseCrop caseId={p.caseId} act={props.act} />
+        </span>
+      )}
+      {l.redPencil && (
+        <svg className="pencil-ring" viewBox="0 0 68 68" aria-hidden="true" data-pencil="true">
+          <path d="M14 10 C 40 -2, 66 12, 62 36 C 58 62, 18 66, 8 44 C 2 28, 10 14, 30 6" fill="none" stroke="var(--mark)" strokeWidth={4} strokeLinecap="round" />
+        </svg>
+      )}
+      {l.soured && (
+        <span className="lemon">
+          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} />
+        </span>
+      )}
+      <PinTag lead={l} day={props.day} />
+    </button>
+  );
+}
+
+/** A case's place as a pin's face when its lead has no contact. */
+function CaseCrop(props: { readonly caseId: string; readonly act: number }) {
+  const store = useStore();
+  const plate = store.game.content.cases[props.caseId as keyof typeof store.game.content.cases]?.place.plate ?? `bg/act/${props.act}`;
+  return <Art assetKey={plate} act={props.act} fit="cover" />;
+}
+
+/** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
+export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties }) {
+  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day. Day 12 is the act's last case." });
+  return (
+    <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
+      {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
+        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined}>
+          {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The district's polygon on the map, in the picture's shares; Act 1's Hill gate is a partial opening. */
+function districtState(act: ActNo, d: CityDistrict): "open" | "hazed" {
+  return noirCity.acts[act].open.includes(d) ? "open" : "hazed";
+}
+
+export function CityMap(props: { readonly frame: Frame }) {
+  const store = useStore();
+  const snap = useSnap();
+  const [openLead, setOpenLead] = useState<{ readonly lead: string; readonly x: number; readonly y: number } | null>(null);
+  const obs = snap.shown;
+  if (obs === null || obs.screen.view !== "board") return null;
+  const board: BoardView = obs.screen;
+  const act = obs.run.act as ActNo;
+  const content = store.game.content;
+  const pic = mapRect(props.frame);
+  const pins = pinsOf(board, content);
+  const busy = busyDistricts(pins);
+  const { arrived } = morning(snap.lastEvents);
+  const must = board.mustFollow?.lead ?? null;
+  const at = fanOut(
+    pins.map((p) => onPicture(pic, p.spot)),
+    44,
+  );
+  const city = noirCity.acts[act];
+  const news = dayLine(snap.lastEvents, content);
+  const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
+  const office = noirCity.buildings.office;
+  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
+  const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  pins.forEach((p, i) => {
+    const j = pins.findIndex((q, k) => k > i && q.lead.lead === p.lead.lead);
+    if (j > i) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[j]!.x, y2: at[j]!.y });
+    pins.forEach((q, k) => {
+      if (k > i && q.lead.lead !== p.lead.lead && q.caseId === p.caseId) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
+    });
+  });
+  const open = openLead === null ? null : (board.leads.find((l) => l.lead === openLead.lead) ?? null);
+  const cardW = 250;
+  const cardH = 410;
+  return (
+    <div data-region="map" data-hub="map" data-act={act} className="hub" onClick={(e) => e.target === e.currentTarget && setOpenLead(null)}>
+      <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
+        <Art assetKey={noirCity.map} act={act} fit="fill" />
+        <span style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+          <Art assetKey={city.lights} act={act} fit="fill" />
+        </span>
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+          <defs>
+            {DISTRICT_IDS.map((d) => (
+              <clipPath key={d} id={`clip-${d}`} clipPathUnits="objectBoundingBox">
+                <polygon points={poly(noirCity.districts[d].poly)} />
+              </clipPath>
+            ))}
+            <mask id="haze-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
+              <rect width="1" height="1" fill="white" />
+              {city.partial.map((p, i) => (
+                <polygon key={i} points={poly(p.poly)} fill="black" />
+              ))}
+            </mask>
+          </defs>
+          {DISTRICT_IDS.map((d) => {
+            const st = districtState(act, d);
+            return (
+              <g key={d} className="map-district" data-district={d} data-state={st} data-busy={busy.has(d) ? "true" : undefined} onClick={() => store.goHub({ at: "district", district: d })}>
+                {st === "hazed" && <polygon className="d-haze" points={poly(noirCity.districts[d].poly)} mask="url(#haze-mask)" />}
+                {busy.has(d) && <polygon className="d-busy" points={poly(noirCity.districts[d].poly)} />}
+                <polygon className="d-edge" points={poly(noirCity.districts[d].poly)} />
+              </g>
+            );
+          })}
+        </svg>
+        {[...rainOn].map((d) => (
+          <span key={d} className="rain-field" data-rain={d} style={{ clipPath: `polygon(${noirCity.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
+        ))}
+        {city.fog.map((d) => (
+          <span key={d} className="fog-field" data-fog={d} style={{ clipPath: `polygon(${noirCity.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
+        ))}
+      </div>
+      {DISTRICT_IDS.map((d) => {
+        const c = noirCity.districts[d];
+        const st = districtState(act, d);
+        // A name sits at its district's middle, nudged off a pin under it.
+        const mid = onPicture(pic, labelSpot(d));
+        return (
+          <button key={d} type="button" className="d-name" data-district-name={d} data-hazed={st === "hazed" ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
+            {c.name}
+          </button>
+        );
+      })}
+      {strings.map((s, i) => (
+        <svg key={i} className="red-string" data-red-string="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
+          <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="var(--mark)" strokeWidth={3} strokeDasharray="1 0" />
+        </svg>
+      ))}
+      {buildingsOf(act)
+        .filter((b) => b.id !== "office" || b.offs.length > 0)
+        .map((b) => {
+          const bd = noirCity.buildings[b.id];
+          const mid = onPicture(pic, centroid(bd.poly));
+          return (
+            <div key={b.id} className="building" data-building={b.id} style={{ left: mid.x, top: mid.y }}>
+              {b.id === "office" ? null : b.offs.map((o) => <DayOffSign key={o} off={o} label={bd.name} />)}
+            </div>
+          );
+        })}
+      <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
+        <button type="button" className="sign" data-control="home" onClick={() => store.goHub({ at: "office" })}>
+          <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ title: "The office", line: "Home, over the shoe repair." }} />
+          OFFICE
+        </button>
+      </div>
+      {pins.map((p, i) => (
+        <PinButton
+          key={`${p.lead.lead}:${p.route ?? 0}`}
+          pin={p}
+          at={at[i]!}
+          day={obs.run.day}
+          act={act}
+          dim={must !== null && must !== p.lead.lead}
+          arrived={arrived.has(p.lead.lead)}
+          caseAt={i}
+          onOpen={() => setOpenLead({ lead: p.lead.lead, x: at[i]!.x, y: at[i]!.y })}
+        />
+      ))}
+      {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={cardW} h={cardH} frame={props.frame} must={must === open.lead} onClose={() => setOpenLead(null)} />}
+      <RunBar style={{ height: 36 }} />
+      {news.length > 0 && (
+        <div className="day-line-map" data-region="day-line" style={{ left: 16, top: 44 }}>
+          {news.map((n, i) => (
+            <span key={i} data-news={n.why}>
+              <s>{n.title}</s>
+            </span>
+          ))}
+        </div>
+      )}
+      <DayStrip day={obs.run.day} style={{ right: 16, bottom: 16, width: Math.min(360, props.frame.size.w * 0.3) }} />
+      <div data-region="off-duty" className="day-line-map" style={{ right: 16, bottom: 66 }}>
+        <DaysOffPips board={board} />
+      </div>
+      <button type="button" className="back" data-control="back-office" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
+        THE OFFICE
+      </button>
+    </div>
+  );
+}
+
+/** Where a district's name sits on the map: its middle, or for the Flats and the Hill a clear spot off their pins. */
+function labelSpot(d: CityDistrict): readonly [number, number] {
+  const spots: Readonly<Record<CityDistrict, readonly [number, number]>> = { flats: [0.27, 0.17], narrows: [0.13, 0.82], lantern_row: [0.5, 0.2], cut: [0.63, 0.47], crown_hill: [0.7, 0.1] };
+  const s = spots[d];
+  return inside(s, noirCity.districts[d].poly) ? s : centroid(noirCity.districts[d].poly);
+}
+
+/** A lead's card turned up beside its pin (§3.3), kept on screen. */
+export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observation; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly frame: Frame; readonly must: boolean; readonly onClose: () => void }) {
+  const store = useStore();
+  const W = props.frame.size.w;
+  const H = props.frame.size.h;
+  const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
+  const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
+  return (
+    <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
+      <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
+    </div>
+  );
+}

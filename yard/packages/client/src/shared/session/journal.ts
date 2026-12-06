@@ -3,7 +3,8 @@
 // the calendar's past days and the run summary read it. Plain data, saved
 // with the run.
 
-import type { ActNo, ActionType } from "@yard/core";
+import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
+import type { Told } from "@yard/content-noir";
 
 export type JournalEntry = {
   readonly key: string;
@@ -24,4 +25,14 @@ export type JournalEntry = {
   readonly hp?: number;
   readonly turn?: number;
   readonly closeHeal?: number;
+  /**
+   * The story the step told, on a step that turned the day or started an act (office-and-city.md §9.2, §11.4): the
+   * close scene of what the player did and the passages that reached the office. The notebook replays them and a
+   * resumed run reopens on the last.
+   */
+  readonly told?: Told;
+  /** The picture the told close scene stands on (the closed case's place, a day off's building), or absent. */
+  readonly place?: string;
+  /** A followed lead and what it paid as the board showed it: the case card's opening and pays read them (§7). */
+  readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
 };
