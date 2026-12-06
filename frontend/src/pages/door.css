@@ -241,7 +241,6 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 24%;
 }
 
 .door-card::before {
@@ -253,6 +252,9 @@
 
 .door-card span {
   position: relative;
+  /* A share of the card's width (its containing block), so the code sits near
+     the top of the card, in the part the picture shows. */
+  margin-top: 28%;
   font-family: var(--font-mono);
   font-size: clamp(10px, 1.1vw, 14px);
   font-weight: 500;
