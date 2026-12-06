@@ -273,10 +273,14 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
     if (st === undefined) continue;
     if (w.clip !== null) {
       if (!inside(w.clip, { x: w.x, y: w.top + 0.1 * (w.y - w.top) })) out.push(`${w.id}'s head is not in its opening`);
-    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, not on its spot ${Math.round(feetAt(plate, st.at, true))}`);
+    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5 && Math.abs(w.y - feetAt(plate, 0, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, neither on its spot ${Math.round(feetAt(plate, st.at, true))} nor a step upstage of the fight line, clear of it`);
     if (w.value >= 0.3) out.push(`${w.id} waits lit (${w.value})`);
     if (w.rim !== (st.due ? 1 : 0)) out.push(`${w.id}'s rim is ${w.rim}; its tell is ${st.due ? "" : "not "}due`);
   }
+  // Who a tell says comes stands in the picture, waiting or told (screen look 5, defect 4: 17 of 36 told waves were a
+  // chip of faces over nobody).
+  const tell = e.scene.tell;
+  if (tell !== null && !p.figures.some((f) => f.kind === "waiting" && new RegExp(`^[wt]:${tell.wave}:`).test(String(f.who)))) out.push(`the tell of wave ${tell.wave} stands over nobody: who it says comes is not in the picture`);
   return out;
 }
 

@@ -110,6 +110,9 @@ export function standingOf(enc: EncounterView): Standing {
   return { place: enc.stage.place, people: enc.stage.people, waiting: enc.stage.waiting, tell: enc.scene.tell, room: { at: enc.scene.at, arrivals: arrivalsOf(enc.scene.intent) } };
 }
 
+/** Where a told wave with no way stands while its tell shows: at the picture's right edge, which it comes in by (core's `waveMark` null). */
+const EDGE: Mark = 0.95;
+
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
  * smaller as the picture's perspective makes them (layout/stand.ts). Where the art cut a way's opening on the plate
@@ -140,6 +143,8 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const seen = openingAt(p.at);
     return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
+  // Where each figure of a wave to come was put, and its spot and size, for `clearOfFighters`.
+  const spots = new Map<string, { readonly at: Mark; readonly share: number }>();
   const counts = new Map<number, number>();
   // A wave's figures wait at one spot; side by side there, half a figure apart, so each is seen.
   const together = (w: PresentedStage["waiting"][number]) => stage.waiting.filter((x) => x.wave === w.wave && markX(x.at) === markX(w.at) && markLift(x.at) === markLift(w.at)).length;
@@ -148,20 +153,31 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     counts.set(w.wave, n + 1);
     const share = enemyShare(content, w.enemy);
     const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
+    spots.set(base.key, { at: w.at, share });
     const opening = openingOf(w.wave);
     if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(w.enemy) ?? { down: 0.1, across: 0 } }) };
     const at = upstage(w.at, share);
     const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
     return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null, face: null };
   });
-  // A told wave with nobody waiting in the picture, at its way's opening: who the tell says comes, rim-lit.
+  // A told wave with nobody waiting in the picture: who the tell says comes, rim-lit, at its way's opening where the
+  // art cut one, else a step upstage at its way's spot, else at the picture's right edge, which a wave with no way
+  // comes in by (screen look 5, defect 4: 17 of 36 told waves were a chip of faces over nobody).
   const tell = stage.tell;
-  const opening = tell === null || tell.at === null || stage.waiting.some((w) => w.wave === tell.wave) ? null : openingOf(tell.wave);
-  if (tell !== null && tell.at !== null && opening !== null) {
+  if (tell !== null && !stage.waiting.some((w) => w.wave === tell.wave)) {
+    const opening = tell.at === null ? null : openingOf(tell.wave);
     const who = tell.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a));
+    const at: Mark = tell.at ?? EDGE;
+    const spread = 0.36 * layout.figureH * standAt(layout.picture, at, UPSTAGE).scale;
     who.forEach((a, n) => {
       const share = enemyShare(content, a.enemy);
-      waiting.push({ key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, opening, mirror, tell.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
+      const base = { key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true };
+      spots.set(base.key, { at, share });
+      if (opening !== null) return void waiting.push({ ...base, ...standInOpening(layout.picture, opening, mirror, at, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
+      const up = upstage(at, share);
+      // At a spot, side by side about it; at the edge, the last of them at it and the rest further in.
+      const dx = tell.at === null ? -(who.length - 1 - n) * spread : (n - (who.length - 1) / 2) * spread;
+      waiting.push({ ...base, feet: { x: up.feet.x + dx, y: up.feet.y }, height: up.height, clip: null, face: null });
     });
   }
   const room = stage.room;
@@ -173,7 +189,66 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
-  return { people, waiting };
+  return { people, waiting: clearOfFighters(layout, waiting, spots, upstage) };
+}
+
+/** About half a painted figure's width, as a share of its height. */
+const HALF_W = 0.22;
+/** About half its face's width, as a share of its height: what must not stand behind a fighter. */
+const HALF_FACE = 0.15;
+
+/**
+ * A wave to come stands where it is seen (screen look 5, defect 4, 2026-12-05: the Homburg's and the Paddy Wagon's told figures stood
+ * behind a fighter, the Ragman's Cart's and the Shell Game's waiting pair behind the fourth, the coal heap's told rats on
+ * the first rat). A wave any of whose figures would stand with its face behind a fighter or Augie stands instead, a
+ * step upstage and side by side as at its spot, in the free stretch of the picture nearest it; where no stretch is wide
+ * enough, it stays. Who the room brings in (`r:`) stands at the room's opening, which the room's own chips mark.
+ */
+function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots: ReadonlyMap<string, { readonly at: Mark; readonly share: number }>, upstage: (at: Mark, share: number) => { feet: Point; height: number; clip: null; face: null }): StageWaiting[] {
+  const fighters: (readonly [number, number])[] = layout.enemyFeet.map((f, i) => {
+    const half = Math.max((layout.enemySlots[i]?.w ?? 0) / 2, HALF_W * (layout.enemyHeights[i] ?? layout.figureH));
+    return [f.x - half, f.x + half] as const;
+  });
+  // Augie's poses reach out further than a fighter stands: a boot, a jab, a hand held out.
+  fighters.push([layout.augie.feet.x - 1.4 * HALF_W * layout.augie.height, layout.augie.feet.x + 1.4 * HALF_W * layout.augie.height]);
+  const hidden = (x: number, h: number) => fighters.some(([a, b]) => x + HALF_FACE * h > a && x - HALF_FACE * h < b);
+  const left = layout.picture.x;
+  const right = layout.picture.x + layout.picture.w;
+  const out = [...waiting];
+  for (const prefix of new Set(waiting.filter((w) => !w.key.startsWith("r:")).map((w) => w.key.split(":").slice(0, 2).join(":")))) {
+    const group = out.map((w, i) => ({ w, i })).filter(({ w }) => w.key.startsWith(`${prefix}:`));
+    if (!group.some(({ w }) => hidden(w.face?.x ?? w.feet.x, w.height))) continue;
+    // Standing free: a step upstage of the fight line (off its spot, off the stairs or the sill its lift stood on),
+    // half a figure apart about the group's middle.
+    const stood = group.map(({ w, i }) => ({ i, w, s: upstage(markX(spots.get(w.key)!.at), spots.get(w.key)!.share) }));
+    const tall = Math.max(...stood.map((x) => x.s.height));
+    const pad = HALF_W * tall;
+    const want = group.reduce((sum, { w }) => sum + w.feet.x, 0) / group.length;
+    // The free stretches between the fighters; in each the group fits half a figure apart, or closer down to a quarter.
+    const edges = [...fighters].sort((a, b) => a[0] - b[0]);
+    const free: [number, number][] = [];
+    let from = left;
+    for (const [a, b] of edges) {
+      if (a > from) free.push([from, a]);
+      from = Math.max(from, b);
+    }
+    if (from < right) free.push([from, right]);
+    const gaps = Math.max(1, stood.length - 1);
+    const fits = free.flatMap(([a, b]) => {
+      const spread = stood.length === 1 ? 0 : Math.min(0.36 * tall, (b - a - 2 * pad) / gaps);
+      if (b - a < 2 * pad || (stood.length > 1 && spread < 0.24 * tall)) return [];
+      const half = ((stood.length - 1) * spread) / 2 + pad;
+      return [{ x: Math.max(a + half, Math.min(b - half, want)), spread }];
+    });
+    if (fits.length === 0) continue;
+    const at = fits.reduce((best, c) => (Math.abs(c.x - want) < Math.abs(best.x - want) ? c : best));
+    const offs = stood.map((_, n) => (n - (stood.length - 1) / 2) * at.spread);
+    const x = at.x;
+    stood.forEach(({ i, w, s }, n) => {
+      out[i] = { ...w, ...s, feet: { x: x + offs[n]!, y: s.feet.y } };
+    });
+  }
+  return out;
 }
 
 /**
