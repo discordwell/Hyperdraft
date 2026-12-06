@@ -34,6 +34,28 @@ frontend/public/scp-art
 # Locally-built frontend output — stage-1 regenerates this inside the image
 frontend/dist
 
+# YARD: dependencies and everything its tools generate (yard/**/.gitignore).
+# The yard-builder stage installs and builds from the sources alone.
+yard/**/node_modules
+yard/packages/client/dist
+yard/packages/client/public/art
+yard/packages/client/public/audio/music
+yard/packages/client/public/audio/sfx
+yard/packages/client/public/audio/index.json
+yard/packages/client/play-build
+yard/packages/client/shots
+yard/packages/client/test-results
+yard/packages/client/playwright-report
+yard/packages/client/gfx/out
+yard/packages/wiki/dist
+yard/packages/sim/out
+yard/loops/frames.jsonl
+yard/loops/.cache
+yard/review-4a
+yard/verify-client
+yard/verify-drunk
+roguelike
+
 # Local logs / state / ephemeral data
 logs
 storage

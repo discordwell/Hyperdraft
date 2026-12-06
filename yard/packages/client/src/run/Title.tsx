@@ -66,12 +66,26 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
   );
 }
 
+/**
+ * The site that serves this build, when one does: HYPERDRAFT's Docker build sets VITE_YARD_HOME to its roguelike
+ * shelf ("/roguelike/"), and the kicker becomes the one quiet way back to it. The client's own builds leave it unset,
+ * so there the kicker stays plain text. owner 2026-12-06: "I would like visitors to be able to see yard."
+ */
+const HOME: string | undefined = import.meta.env["VITE_YARD_HOME"] || undefined;
+
 function TitleBlock() {
+  const kicker = { letterSpacing: "0.3em", fontSize: "var(--fs-md)" } as const;
   return (
     <div className="col" style={{ gap: 8 }}>
-      <div className="kicker" style={{ letterSpacing: "0.3em", fontSize: "var(--fs-md)" }}>
-        {skin.title.brand}
-      </div>
+      {HOME === undefined ? (
+        <div className="kicker" style={kicker}>
+          {skin.title.brand}
+        </div>
+      ) : (
+        <a href={HOME} data-control="home" className="kicker" aria-label={`${skin.title.brand}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none" }}>
+          ← {skin.title.brand}
+        </a>
+      )}
       <h1 style={{ fontSize: "calc(var(--fs-title) * 1.5)", lineHeight: 0.9 }}>{skin.title.name}</h1>
       <div className="serif spot" style={{ fontStyle: "italic", fontSize: "var(--fs-xl)" }}>
         {skin.title.place}

@@ -19,11 +19,13 @@ from .routes import (
     admin_router,
 )
 from . import auto_repair, spectator, strategy_doc
+from .roguelike import mount_roguelikes
 
 # Directories
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 CARD_ART_DIR = PROJECT_ROOT / "assets" / "card_art"
 FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
+ROGUELIKE_DIR = PROJECT_ROOT / "roguelike"
 from .session import session_manager
 from .models import WSJoinMatch, PlayerActionRequest
 
@@ -296,6 +298,9 @@ app.include_router(admin_router, prefix="/api")
 # Mount static files for card art
 if CARD_ART_DIR.exists():
     app.mount("/api/card-art", StaticFiles(directory=str(CARD_ART_DIR)), name="card-art")
+
+# The roguelike shelf's games (YARD builds), before the SPA's catch-all below.
+mount_roguelikes(app, ROGUELIKE_DIR)
 
 
 # Health check endpoint
