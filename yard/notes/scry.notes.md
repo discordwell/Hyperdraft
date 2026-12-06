@@ -159,3 +159,34 @@ The observation's `screen.pending` while a scry waits:
   60%); relic offers flex to their share (`flex: 0 1 <w>px`), the grid column `minmax(0, 1fr)`. The office picture
   is `inert` under the case file and the place under a day off's look (their controls were behind a screen and Tab
   still reached them). SPEC §5.4 updated.
+- [proof] The new specs on today's code (4653ad4d's client, only the new fixtures laid over so they load): all 21
+  fail (no panel; staging emptied; no move-on control marked). With only the causes put back on this branch
+  (frameFor, the relic row, reconcileStaging), the panel's 6 pass and the rest fail: every move-on sweep ("1024x600:
+  no control to move on" ... the landscape ask under 700; "1280x768: relic stands outside the window (984,271 to
+  1284,495 in 1280 by 768)") and the staged-spends test. Unit: staging-choices failed `expected [] to equal [4, 5]`;
+  layout.test's fit failed on 1920x720 (box 720 high) and 1024x600 (ask).
+
+## Client step: what was built (as it stands)
+
+- The panel (src/encounter/ScryPanel.tsx; arrangement, its store and geometry in scry.ts): over the stage, clear of
+  the hand (veiled) and of the spend clip; one row of every shown card, numbered in draw order (1 is drawn next): the
+  cards placed before on paper badges with the window's eye, the new ones on spot badges; a header of symbols and
+  numbers (eye N placed, +N new, discard>deck when rule 90 shuffled; the cards it turned up after the shuffle carry
+  the discard glyph on their numbers), one line "Drag to order: 1 is drawn next.", a reset glyph and DONE. Drag,
+  tap a card then a place (a card's left or right half, or the row's end) or the tray, keys (a number picks; Left
+  and Right move the picked card; Up and Down pick the one before or after; Backspace to the tray and back; Enter is
+  DONE; Esc puts the picked card down). The tray takes any card and gives it back until DONE. One answer:
+  actionKey({ t: scryPlace, window: kept }). Cards as large as fit up to a hand card (8 at 1024x768: one row, 88 px;
+  more: two or three rows), the row's size fixed for the scry. Right-click and long-press peek (the Card's own).
+- Staging (store.ts reconcileStaging): kept through every choice; after it, a staged card the step took, or one no
+  end of turn spends now (Ahead of the Story's front moved back), goes back with a status line saying why.
+- Move-on (see the [move-on] lines above): frameFor's one fit rule, the relic row, data-move-on + checks.ts moveOn on
+  every frame, gfx/input/move-on.spec.ts's sweep (14 screens x 76 sizes, ~15 s on four workers).
+- Loops: `pnpm game` ok (3,084 tests); `pnpm gfx` green (373 frames, 721 pictures, 0 failing; known findings moved
+  with the re-recorded frames, three of the stage's new ones held to their frames); `pnpm gfx:input` green (116);
+  client unit tests 333.
+- Photographs: packages/client/shots/scry/ (first-scry and second-scry-stacks and -arranged at 1440x900 and
+  1024x768, eight-1024x768, staged-through-topdeck-1440x900, second-scry-1440x900).
+- Open: the per-card shuffle mark stands for "a mark before revealed[shuffledAt]" (cards move, so the mark rides on
+  them). The hand-choice banner moved off the spend slots onto the stage's foot. Below 1024x768 the whole box scales
+  down (0.625 at 1024x600 zoomed 125%): nothing is cut, but text is small there.

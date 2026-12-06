@@ -122,12 +122,16 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", boxSizing: "border-box" })}>
         <Head p={p} a={a} g={g} glyph={glyph} onReset={() => set(fresh(p))} />
         {/* The row's ground: a tap on it, after a card is picked, puts that card at the place under it. */}
-        <div data-scry-row="true" aria-hidden="true" onClick={(e) => (e.target === e.currentTarget ? tap(() => tapRow(local(e.clientX, e.clientY).x, local(e.clientX, e.clientY).y))() : undefined)} style={{ position: "absolute", left: g.pad, top: g.pad + g.head, width: tray.x - g.pad - 8, height: tray.h }} />
+        <div data-scry-row="true" aria-hidden="true" onClick={(e) => {
+            if (e.target !== e.currentTarget) return;
+            const q = local(e.clientX, e.clientY);
+            tap(() => tapRow(q.x, q.y))();
+          }} style={{ position: "absolute", left: g.pad, top: g.pad + g.head, width: tray.x - g.pad - 8, height: tray.h }} />
         {a.kept.map((uid, i) => {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
           return (
-            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} shuffled={shuffled.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} glyph={glyph} onPointerDown={grab(uid)} onClick={(e) => tap(() => tapKept(uid, i, local(e.clientX, e.clientY).x))()} />
+            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} shuffled={shuffled.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tap(() => tapKept(uid, i, local(e.clientX, e.clientY).x))()} />
           );
         })}
         {/* While a card is picked, every place it can go shows as a dashed mark between the cards. */}
@@ -231,7 +235,6 @@ function Slot(props: {
   readonly picked: boolean;
   readonly lifted: boolean;
   readonly act: number;
-  readonly glyph: number;
   readonly onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
