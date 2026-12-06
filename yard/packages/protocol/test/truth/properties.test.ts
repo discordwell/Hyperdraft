@@ -240,7 +240,9 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       }
       case "drunk": {
         const got = of("drunk").reduce((n, t) => n + t.e.delta, 0);
-        if (got !== total) say(`Drunk changed by ${got}, shown Drink ${total}`);
+        // Rule 81: nothing takes Drunk above the cap, so a drink at 9 drinks 1 (Act 2's Bootleggers pour random encounters there).
+        const capped = of("drunk").some((t) => t.e.after === noir.content.tuning.drunkCap);
+        if (got !== total && !(capped && got < total)) say(`Drunk changed by ${got}, shown Drink ${total}`);
         break;
       }
       case "spendLimit": {
@@ -309,7 +311,7 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   for (const to of ["self", "left"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && p.to === to ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
     // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
-    const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
+    const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && self !== null && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
     const landed = sum(of("applyStatus").flatMap((t) => (t.e.e === "status" && t.e.status === status && (on === "you" ? t.e.unit.unit === "player" : t.e.unit.unit === "enemy" && t.e.unit.uid === self) ? [t.e.delta] : [])));
     say(`${status} on ${on}`, shown, landed);
   }

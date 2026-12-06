@@ -125,7 +125,8 @@ describe("flag facts", () => {
     expect(fire.changes[0]).toContain("The Jungle Under the Viaduct");
   });
 
-  it("say when nothing reads a flag yet", () => {
-    expect(facts.get("joe_named")!.changes).toEqual([]);
+  // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
+  it("say what a later act's case does with an Act 1 flag", () => {
+    expect(facts.get("joe_named")!.changes).toContain("in The Man in the Rain, the step “Say his name” starts with 3 progress");
   });
 });

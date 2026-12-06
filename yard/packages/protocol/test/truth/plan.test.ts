@@ -86,6 +86,9 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           // that lands, and the plan, which plays the turn out unhurt (forecast.ts UNHURT) so its tag says the whole
           // blow, must say it kills you: what gets past your Block is at least the HP you had.
           const hpBefore = s.run.hp;
+          // A fall from Bleeding as the next turn starts (Act 3's Pale Crawler bleeds you 2 a bite) is after the enemy turn the
+          // tag is about, and the screen shows it apart (the forecast's bleedNext).
+          if (real.state.run.hp <= 0 && hpBefore - got.lost > 0) continue;
           if (real.state.run.hp <= 0) {
             lethal++;
             // A hidden intent or a pick not rolled is left out of the tag (below), so the tag is then only a floor.

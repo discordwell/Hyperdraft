@@ -104,7 +104,7 @@ export type GameEvent =
    * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
    * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
    */
-  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null }
+  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
   | { readonly e: "meter"; readonly delta: number; readonly after: number }

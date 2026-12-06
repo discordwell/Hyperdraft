@@ -125,6 +125,8 @@ describe("the lead table", () => {
       const { stats, steps } = playOne(runSeed, new SteerBot());
       soured += steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "leadArrived" && e.soured === true).length;
       for (const [id, l] of Object.entries(stats.leads)) {
+        // A street lead may come up again on a later day (rules 122, 149); every other lead is offered once.
+        if (noir.content.leads[id as keyof typeof noir.content.leads]?.kind === "street") continue;
         expect(l.offered, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
         expect(l.followed + l.cold, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(l.offered);
       }

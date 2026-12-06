@@ -128,6 +128,7 @@ function flagReads(): { flag: FlagId; where: string }[] {
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
+  for (const act of content.acts) for (const slot of act.ending ?? []) for (const c of slot) conds(`act ${act.act} ending`, c.when);
   return out;
 }
 
@@ -473,14 +474,10 @@ describe("authoring lints (part 1 section 5)", () => {
    * it) or by `flag @ site` (one write). Each names the story's reader; the
    * list must shrink to nothing as Acts 2 and 3 land.
    */
-  const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {
-    letter_found: "story part 2 A2-4, The Hill Account: step 2 starts with 1",
-    tuesday_taught: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
-    mark_copied: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
-    joe_named: "story part 2 A3-1, The Man in the Rain: step 3 starts with 2",
-    // Once A1-2 has gone cold its two routes can no longer be played (rule 118), so the study's on-close never reads it.
-    "letter_burned @ lead a1_2_employers_letter cold": "story part 2 section 9, Act 3's Ashworth case: Ashworth starts with 2 Grit",
-  };
+  // Emptied as Acts 2 and 3 landed (run-whole.md section 10 item 11, 2026-12-06): every Act 1 write it listed now has its
+  // reader (letter_found: the Hill Account and Ashworth's Mirrors; tuesday_taught and mark_copied: the Reading Room;
+  // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
+  const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
   const runs = flagRuns(content);
   const dead = (m: ReadonlyMap<string, boolean>) => [...m].filter(([, live]) => !live).map(([k]) => k);
@@ -640,7 +637,8 @@ describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 34 });
+    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40.
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 40 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -691,10 +689,10 @@ describe("section 6.4: seven enemies", () => {
     expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
-  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6) and Hold the Note", () => {
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (9) and Hold the Note (act3-staged.md section 2.1)", () => {
     expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
     expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
-    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 6, times: 1 }]);
+    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 9, times: 1 }]);
   });
 });
 

@@ -120,7 +120,7 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 }
 
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
-  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b)));
+  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? new Map() })));
   return {
     enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
     scenes: new Map(model.cases.flatMap((c) => (c.scene.behaviour === null ? [] : [[c.def.id, check(c.scene.behaviour, tracks.scenes.get(c.def.id) ?? [])] as const]))),

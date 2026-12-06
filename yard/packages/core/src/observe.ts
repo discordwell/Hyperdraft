@@ -195,7 +195,7 @@ export type StageView = {
   /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened since. */
   readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
   /** Rule 184: the bystanders, with the name their hover shows. */
-  readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark }[];
+  readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark; readonly figure?: string }[];
   readonly waiting: readonly WaitingView[];
   /** Rule 175's opening line or the open beat's line, until your next action. */
   readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
@@ -524,7 +524,7 @@ function stageView(es: EncSim): StageView {
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
-    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at })),
+    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
     waiting,
     line: lineView(game, enc.stage.line === null ? null : enc.stage.line === "opening" ? kase.opening : beatLine(kase, enc.stage.line)),
   };

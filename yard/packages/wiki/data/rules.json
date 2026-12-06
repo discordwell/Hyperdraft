@@ -1166,7 +1166,7 @@
     {
       "n": 102,
       "section": "2.10",
-      "text": "Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).",
+      "text": "Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards (rule 96).",
       "order": false,
       "terms": [],
       "cites": [
@@ -1517,7 +1517,7 @@
     {
       "n": 142,
       "section": "2.15",
-      "text": "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
+      "text": "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and may only ask more, perhaps adding its enemy's defeat as a way; an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1545,10 +1545,12 @@
     {
       "n": 145,
       "section": "2.15",
-      "text": "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.",
+      "text": "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes; an encounter's second and later are temporary (rule 144).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        144
+      ]
     },
     {
       "n": 146,
@@ -1591,7 +1593,7 @@
     {
       "n": 150,
       "section": "2.15",
-      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene and Act 1's cold-open variant (an unseen one first), and a seeded replay names that variant, so the profile never changes what a seed deals.",
+      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant, so the profile never changes what a seed deals.",
       "order": false,
       "terms": [
         "profile"
@@ -1909,7 +1911,7 @@
     {
       "n": 185,
       "section": "2.11",
-      "text": "Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.",
+      "text": "Each act's calendar sets a flag on day 5 and another on day 9, and the ordinary cases that read them bring harder people.",
       "order": false,
       "terms": [],
       "cites": []

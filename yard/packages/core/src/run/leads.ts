@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, LeadDef } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -169,6 +169,17 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
     for (const c of bossCases) if (caseReads(game, caseDef(content, c)).has(flag)) out.push(caseDef(content, c));
   }
   return [...new Set(out)];
+}
+
+/**
+ * Rule 118's consequence as the board shows it. A consequence's line names its nearest reader, this act's (run-whole.md
+ * 2.2, 2026-12-06: A1-7's says the midpoint gains a Goon); once only a later act's case reads the flag, the board says
+ * the flag's own meaning instead (rule 105), so the words never name a case that is past.
+ */
+function consequenceCold(game: Game, run: RunState, cold: Extract<ColdOutcome, { cold: "consequence" }>, day: number, own: readonly CaseDef[]): LeadCold {
+  const readers = flagReaders(game, run, cold.flag, day).filter((c) => !own.includes(c));
+  const here = readers.some((c) => c.act === run.act);
+  return { cold: "consequence", says: here ? cold.says : (game.content.flags[cold.flag]?.meaning ?? cold.says), cases: readers.map((c) => c.name) };
 }
 
 // ---------------------------------------------------------------------------
@@ -495,7 +506,7 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
     : action === "sour"
       ? { cold: "sours", days: leadDays(game, run, SOURED_DAYS) }
       : action === "consequence" && def.cold.cold === "consequence"
-        ? { cold: "consequence", says: def.cold.says, cases: flagReaders(game, run, def.cold.flag, open.lastDay + 1).filter((c) => !cases.includes(c)).map((c) => c.name) }
+        ? consequenceCold(game, run, def.cold, open.lastDay + 1, cases)
         : { cold: "vanishes" };
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {

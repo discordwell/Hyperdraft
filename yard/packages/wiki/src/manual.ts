@@ -138,7 +138,7 @@ export function buildManual(model: Model): Manual {
   // Twelve of fifteen newcomers read rule 102's three acts and played on for acts the build does not have (tier 2 pilot 1, missing information 1).
   const lastAct = Math.max(...acts);
   const buildActs: [string, string][] =
-    acts.length === 3 ? [] : [["This build", `${acts.length === 1 ? `Act ${lastAct} only` : `Acts ${acts.join(" and ")} only`}: the run is won when you close the Act ${lastAct} boss's case and take its rewards. The rules are written for all three acts (rule 102).`]];
+    acts.length === 3 ? [] : [["This build", `${acts.length === 1 ? `Act ${lastAct} only` : `Acts ${acts.join(" and ")} only`}: the run is won when you close the Act ${lastAct} boss's case. The rules are written for all three acts (rule 102).`]];
 
   const sections: ManualSection[] = [
     {
@@ -317,7 +317,9 @@ export function laterActMentions(model: Model, md: string): string[] {
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
   for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
-  for (const c of Object.values(model.game.content.cases)) if (c.act !== 1) names.add(c.name);
+  // A later act's street case keeps its Act 1 shape's name (Rats in the Coal Cellar is both acts'), which is no spoiler.
+  const act1 = new Set(Object.values(model.game.content.cases).filter((c) => c.act === 1).map((c) => c.name));
+  for (const c of Object.values(model.game.content.cases)) if (c.act !== 1 && !act1.has(c.name)) names.add(c.name);
   return [...names];
 }
 

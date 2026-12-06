@@ -26,13 +26,16 @@ export type Claim =
   /** Never: this action twice in a row, from action number `after` on. */
   | { readonly kind: "neverTwice"; readonly action: ActionId; readonly after: number }
   /** Rule 139: wherever the pattern gives `swap.from`, `swap.to` shows instead, exactly while `swap.when` holds. */
-  | { readonly kind: "swap"; readonly swap: PatternSwap };
+  /** `all`: the pattern's swaps, which may chain with this one (rule 139); absent, this one alone. */
+  | { readonly kind: "swap"; readonly swap: PatternSwap; readonly all?: readonly PatternSwap[] };
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
   readonly claims: readonly Claim[];
   /** Pattern swaps (rule 139): the claims hold for the action before the swap. */
   readonly swapsBack: ReadonlyMap<ActionId, ActionId>;
+  /** A case's own swaps of this enemy's actions (swapAction on a step's fill), to -> from; a subset of swapsBack. */
+  readonly caseSwaps?: ReadonlyMap<ActionId, ActionId>;
 };
 
 function tcOf(game: Game): TextCtx {
@@ -170,9 +173,20 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const swapsBack = new Map<ActionId, ActionId>();
   const byStep = new Map<string, Map<ActionId, string[]>>();
   const byFlag: Sentence[] = [];
+  // A swap from an action another swap brings in (Hale's lamp after october_struck: Recite, then Recites a Struck Name,
+  // then Sash of Office) maps back to the pattern's own action, so a look counts as the position it stands in.
+  const root = (a: ActionId): ActionId => {
+    const seen = new Set<ActionId>();
+    let at = a;
+    for (let up = pattern.swaps.find((w) => w.to === at); up !== undefined && !seen.has(at); up = pattern.swaps.find((w) => w.to === at)) {
+      seen.add(at);
+      at = up.from;
+    }
+    return at;
+  };
   for (const s of pattern.swaps) {
-    swapsBack.set(s.to, s.from);
-    claims.push({ kind: "swap", swap: s });
+    swapsBack.set(s.to, root(s.from));
+    claims.push({ kind: "swap", swap: s, all: pattern.swaps });
     const from = actionOf(pattern, s.from).name;
     if (s.when.swap === "stepFilled") {
       const clauses = byStep.get(s.when.step) ?? new Map<ActionId, string[]>();
@@ -198,12 +212,16 @@ export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
   // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). The case page says it; here a look may
   // show the action swapped in where the pattern gives the one it replaced.
   const swapsBack = new Map(b.swapsBack);
+  const caseSwaps = new Map<ActionId, ActionId>();
   for (const c of Object.values(game.content.cases)) {
-    for (const op of caseEffects(c).flatMap((e) => opsIn(e))) {
-      if (op.op === "swapAction" && op.actor.actor === "enemy" && op.actor.enemy === enemy.id) swapsBack.set(op.to, op.from);
+    for (const op of [...caseEffects(c), ...(c.optional === null ? [] : [c.optional.reward])].flatMap((e) => opsIn(e))) {
+      if (op.op === "swapAction" && op.actor.actor === "enemy" && op.actor.enemy === enemy.id) {
+        swapsBack.set(op.to, op.from);
+        caseSwaps.set(op.to, op.from);
+      }
     }
   }
-  return { ...b, sentences: [...b.sentences, ...reactions], swapsBack };
+  return { ...b, sentences: [...b.sentences, ...reactions], swapsBack, caseSwaps };
 }
 
 /** A sentence as plain text, for search and tests. */

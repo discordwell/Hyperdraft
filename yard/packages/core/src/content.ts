@@ -218,14 +218,28 @@ export type Mark = number | { readonly x: number; readonly lift: number };
 export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
 
 /** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
-export type Way = { readonly id: WayId; readonly at: Mark };
+export type Way = {
+  readonly id: WayId;
+  readonly at: Mark;
+  /**
+   * An overlay the screen lays over the way (act3-staged.md section 9 ask 2: `fx.mirror_door`, the glass gone dark with
+   * one lit window, on the mirror the Tenants walk out of). No rule reads it.
+   */
+  readonly overlay?: string;
+};
 
 /**
  * The picture an encounter is played on. `mirror` is the reverse shot: the
  * plate drawn flipped left to right, read as the camera turning round. The
  * owner, 2026-12-04: "often this might mean changing the background."
  */
-export type Place = { readonly plate: PlateKey; readonly mirror: boolean; readonly ways: readonly Way[] };
+export type Place = {
+  readonly plate: PlateKey;
+  readonly mirror: boolean;
+  readonly ways: readonly Way[];
+  /** The plate with its lights out, a grade the screen lays over it (act3-staged.md section 9 ask 2: the Ball after the chandeliers die). */
+  readonly dark?: boolean;
+};
 
 /**
  * Augie's poses as the art manifest lists them, and the ninth, `force`, his
@@ -250,7 +264,12 @@ export type PersonDef = { readonly id: PersonId; readonly name: string };
  * they should have slight animation ... while still being clear that they're
  * not interactable with."
  */
-export type Person = { readonly who: PersonId; readonly at: Mark };
+export type Person = {
+  readonly who: PersonId;
+  readonly at: Mark;
+  /** The painted figure to draw when it is not the person's own (`person.<id>`): Dot in the League's coat on the dais (act3-staged.md section 8, `person.dot_league`). */
+  readonly figure?: string;
+};
 
 /**
  * Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). An enemy of a type a case
@@ -308,6 +327,8 @@ export type BeatDef = {
   readonly people?: readonly Person[];
   /** Said as the beat opens; play does not stop. */
   readonly line?: Line;
+  /** A wordless picture shown as the beat opens, like the opening tableau, play not stopping (act3-staged.md section 9 ask 1: `panel.ball`). */
+  readonly panel?: string;
 };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */

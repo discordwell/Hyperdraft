@@ -275,7 +275,7 @@ export const boss: RunExample = {
   kind: "run",
   id: "the-boss",
   title: "The boss case, and the end of the act",
-  teaches: [101, 146],
+  teaches: [101, 102, 146],
   setup: inCase("the_ledger_cage", {
     day: 12,
     hp: 30,

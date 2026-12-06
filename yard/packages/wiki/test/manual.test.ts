@@ -53,9 +53,10 @@ describe("the manual", () => {
   });
 
   // Tier 2 pilot 1, missing information 1: twelve newcomers read rule 102's three acts and played on for acts this build does not have.
-  it("says when the build has fewer than three acts, and which boss's case wins the run", () => {
-    expect(model.game.content.acts.map((a) => a.act)).toEqual([1]);
-    expect(md).toContain("- **This build:** Act 1 only: the run is won when you close the Act 1 boss's case and take its rewards. The rules are written for all three acts (rule 102).");
+  // All three acts are built (2026-12-06), so the manual says nothing about a shorter build.
+  it("says nothing of a shorter build once all three acts are built", () => {
+    expect(model.game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
+    expect(md).not.toContain("**This build:**");
   });
 
   // Tier 2 pilot 1, missing information 12: rule 48 puts each Scene's pattern on its wiki page, which a newcomer never sees.

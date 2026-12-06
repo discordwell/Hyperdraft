@@ -181,7 +181,9 @@ export function stepShapeFaults(c: CaseDef): string[] {
 /** The words that name a person in a step's name: "The landlady" by "landlady", "Lottie Brandt" by "Lottie" or "Brandt". */
 function namesOf(name: string): RegExp {
   const words = /^the /i.test(name) ? [name.replace(/^the /i, "")] : name.split(/\s+/).filter((w) => !/^(old|abe)$/i.test(w));
-  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
+  // A possessive names the person's thing, not the person (Act 3's "Tuesday's marks" in the Reading Room, the book read
+  // the way Tuesday taught Augie to read).
+  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b(?!['’]s\\b)`, "i");
 }
 
 /**

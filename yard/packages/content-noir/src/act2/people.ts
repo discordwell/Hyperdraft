@@ -24,7 +24,8 @@ export const laterPeople: readonly PersonDef[] = [
   // run-whole.md R2: Benny at the Bell's front door, drawn with his elite idle at bystander scale, no line.
   { id: BENNY, name: "The envelope's sergeant" },
   { id: STRAND, name: "Lt. Abel Strand" },
-  { id: HALE, name: "Mayor Hale" },
+  // Not "Mayor Hale": the boss case's "Defeat Mayor Hale" names the enemy, who is no bystander (lint 20).
+  { id: HALE, name: "The Honorable Ambrose Hale" },
   { id: CHAIRMAN, name: "The chairman" },
   { id: OSTROW, name: "Emil Ostrow" },
   { id: MEN_IN_THE_FORMS, name: "The men in the forms" },

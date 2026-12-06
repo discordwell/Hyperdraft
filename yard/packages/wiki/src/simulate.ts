@@ -10,7 +10,7 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef } from "@yard/core";
+import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap } from "@yard/core";
 import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
@@ -142,14 +142,23 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[]): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
+  const shadowing = new Set<FlagId>();
+  for (const e of Object.values(game.content.enemies)) {
+    const flagSwaps = e.pattern.swaps.filter((w) => w.when.swap === "flag");
+    flagSwaps.forEach((w, i) => {
+      if (w.when.swap === "flag" && flagSwaps.slice(i + 1).some((x) => x.from === w.from)) shadowing.add(w.when.flag);
+    });
+  }
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
-      // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up.
-      const flags = s % 2 === 0 ? flagIds : [];
+      // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up; every other one of those
+      // leaves out the flags whose swap an earlier flag swap of the same action shadows (Ashworth's letter_found and
+      // letter_burned, which never both hold in a run: run-whole.md R4), so the later swap shows too.
+      const flags = s % 2 !== 0 ? [] : s % 4 === 0 ? flagIds : flagIds.filter((f) => !shadowing.has(f));
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
       const started = new Set(flags);
       const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started }, flags: started };
@@ -189,7 +198,7 @@ export type ClaimResult = {
  * action to the actions a pattern swap (rule 139) can show in its place, so a
  * swapped action counts as the one it replaced.
  */
-export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
+export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
   const is = (got: ActionId, want: ActionId) => got === want || (swaps.get(want)?.includes(got) ?? false);
   switch (claim.kind) {
     case "opens": {
@@ -232,17 +241,42 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
     case "swap": {
       // Every look at a position the pattern gives `from`: it shows `to` while the swap holds and `from` otherwise.
       // The swap must be seen both holding and not, or the sentence was never tested.
-      const { from, to, when } = claim.swap;
+      // Rule 139's chain, as the engine applies it (intents.ts): the step swaps that hold, then the flag swaps, each taken
+      // in turn from the action the last gave. Act 3's Hale chains them (Recite, struck by a flag, then smashed by a step),
+      // and Ashworth's two flag swaps of one action never both hold in a run (run-whole.md R4), the first winning here.
+      const { from, to } = claim.swap;
       let seen = 0;
       let held = 0;
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
-          if (s.base !== from) continue;
-          const holds = when.swap === "flag" ? t.flags.has(when.flag) : s.filled.has(when.step);
+          if (s.base === null) continue;
+          const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : s.filled.has(w.when.step));
+          const all = claim.all ?? [claim.swap];
+          const steps = all.filter((w) => w.when.swap === "stepFilled" && live(w));
+          const flagged = all.filter((w) => w.when.swap === "flag" && live(w));
+          // Two orders: the engine's as an intent is picked (step swaps, then flag swaps), and a step filling on a shown
+          // intent, which swaps the flag's form at once (rule 139).
+          const chains = [[...steps, ...flagged], [...flagged, ...steps]].map((order) => {
+            let action = s.base!;
+            let passes = action === from;
+            let holds = false;
+            for (let pass = 0; pass <= order.length; pass++) {
+              const next = order.find((w) => w.from === action);
+              if (next === undefined) break;
+              if (next === claim.swap) holds = true;
+              action = next.to;
+              if (action === from) passes = true;
+            }
+            return { action, passes, holds };
+          });
+          // The looks whose chain comes to `from`: the pattern's own, or one an earlier swap made it.
+          if (!chains.some((c) => c.passes)) continue;
           seen++;
-          if (holds) held++;
-          if (s.action !== (holds ? to : from)) bad++;
+          if (chains.some((c) => c.passes && c.holds)) held++;
+          // A case's own swap (swaps: a swapAction on a step's fill) may change what shows on top of the pattern's.
+          const fits = (a: ActionId) => s.action === a || (caseSwaps.get(a)?.includes(s.action as ActionId) ?? false);
+          if (!chains.some((c) => fits(c.action))) bad++;
         }
       const ok = bad === 0 && held > 0 && held < seen;
       return { claim, ok, seen, measured: null, detail: `${bad} of ${seen} looks wrong; it held in ${held} of them` };
