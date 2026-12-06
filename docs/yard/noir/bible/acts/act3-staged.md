@@ -12,6 +12,7 @@ Act 3 is the rupture. Acts 1 and 2 had no ghost (story section 6). Act 3 opens o
 
 | Day | What |
 |---|---|
+| before 1 | The act card: `bg/act/3`, THE LONG NIGHT, and Act 2's twist in one line, "Dot has walked up the Hill to sell the book back." (`run-whole.md` R8) |
 | 1 | Cold open: **The Civic Improvement Ball** (one case; reads Act 2's *lapel_lamp*) |
 | 2 to 11 | Pool: **The Man in the Rain** (lips), **The Lamplighters' Round** (boot), **Stop Press** (lens). Elites: **Ashworth's Mirrors** (early, key), **The Athenaeum Choir** (late, boot), **Every Death in Harrow** (Hard, book). Street: eight Act 3 street cases |
 | 4 | Midpoint lead: **The Reading Room** (book), never cold |
@@ -31,7 +32,7 @@ Act 1's numbers as committed (`act1/enemies.ts`, `elites.ts`, `boss.ts`; `tune-a
 | A regular's HP | 18 (Pickpocket, Goon, Ragpicker, Mack, Buzzard), 24 (Yard Bull), 32 (Mugger) | 30 to 48; the Hollow Man 90 | ×2.2. The Act 1 expert deals about 25 a turn mid-act (encounter v2 1.2, inferred there). An Act 3 deck with 8 to 10 relics and half its offers upgraded (rule 125) deals about twice that (guess, from Spire's act-on-act growth) |
 | A regular's hit | 5 to 7; the Yard Bull's Club 11 | 8 to 13; the Pale Crawler's Bite 12 | ×1.6. Block grows less than damage: Duck's 5 becomes about 8 with an upgrade and a Block relic (guess) |
 | First wave of an ordinary case | 18 to 50 HP | 70 to 135 HP | ×2.2 to 2.7, the story bible's 67 to 119 widened at the top for the Hollow Man |
-| Incoming, turns 1 to 3 (lint 8) | normal 5 to 12; elite 9 to 20; boss 10 to 16 | normal 10 to 24; elite 14 to 32; boss 20 to 32 | ×2 for normal and boss, ×1.6 for elites, whose Act 1 top already moved ×1.4 in tune-attrition |
+| Incoming, turns 1 to 3 (lint 8) | normal 5 to 12; elite 9 to 20; boss 10 to 16 | normal 10 to 24; elite 16 to 32; boss 20 to 32 | ×2 for normal and boss, ×1.6 for elites, whose Act 1 top already moved ×1.4 in tune-attrition. The elite floor is 16, above Act 2's 14 (`run-whole.md` R6) |
 | Calendar tops (rule 185, read idle) | 30 from day 5, 45 from day 9 | 48 from day 5, 64 from day 9 | ×1.6 and ×1.4: Act 3's day people are one regular each, not Act 1's growing Muggers |
 | Symbols in an ordinary case | 6 or 7 (streets 7) | 11 to 13 | ×1.7. A late Act 1 deck spends about 4 symbols a turn (measured, `street.ts` header). An Act 3 deck spends about 4.5 to 5 (inferred: more two-symbol cards, Hunch relics). Act 3's ordinary fights should run 4 to 5 turns (bible 3.3; Spire's later acts, BRIEF 5.2) |
 | Elite | 36 to 44 HP; 6 symbols and a Defeat | 100 to 120 HP; 12 or 13 symbols and a Defeat | ×2.7 HP: the elite is where a build is tested |
@@ -68,7 +69,7 @@ Every regular passes lint 16: each attacks, calls or fills a meter at least once
 
 | Elite | HP | Pattern | Grit (lint 17) | Flag read |
 |---|---|---|---|---|
-| **Alderman Corwin Ashworth** | 110 | A Long Look (2 Shaken on you), then Glass Edge (16, knife), Turn Away (18 Block, 2 Grit), Glass Edge (16), Show You Yourself (2 Shaken, 2 Exposed on you), repeating | Turn Away, once in every four | *letter_found*: A Long Look becomes Hesitate (rule 139): "He's reading his own letter in your hand." |
+| **Alderman Corwin Ashworth** | 110 | A Long Look (2 Shaken on you), then Glass Edge (16, knife), Turn Away (18 Block, 2 Grit), Glass Edge (16), Show You Yourself (2 Shaken, 2 Exposed on you), repeating | Turn Away, once in every four | *letter_found*: A Long Look becomes Hesitate (rule 139): "He's reading his own letter in your hand." *letter_burned*: A Long Look becomes Nothing to Hide (2 Grit on himself; rule 139): "Ashworth's papers burned. He has nothing left to fear." The two never both hold (`run-whole.md` R4). |
 | **Honoria Vail**, choirmistress | 100 | Crescendo (6 three times, club), Downbeat (every enemy 1 Grit), Crescendo, Rest (Hesitate), repeating | Downbeat, once in every four | none |
 | **Recorder Josiah Penhallow** (Hard) | 120 | Strike Through (16, knife), Enter It in the Book (a Chalked Palm on top of your draw pile, and 1 Grit), in turn | every other action | none |
 
@@ -152,7 +153,7 @@ If the room is cleared before Augie serves the subpoena, the rupture wave walks 
 
 **Opening.** Dot: "Can't read it. Can't burn it. You read it, mister."
 
-**In the picture.** Dot Pruitt at the table's end (0.08), clutching the black book, a bystander. When beat 1 fills she comes to the table beside him (0.22, lift 0.02).
+**In the picture.** Dot Pruitt at the table's end (0.08), clutching the black book, a bystander: Act 2's `person.dot`, in the coat-check dress she ran in. When beat 1 fills she comes to the table beside him (0.22, lift 0.02).
 
 **First wave.** An Usher shown as "the night porter" (he sold the meeting to the League) and a Lamplighter.
 
@@ -179,11 +180,13 @@ Beat 2's line, from Dot: "Page eleven's me, mister. Nobody looks for girls like 
 
 **Pressure.** Turns 1 to 3 show 20, 15, 16, average 17. The meter fills on enemy turn 5 if neither Lamplighter falls (Lights on turns 3, 4 and 5, inferred from the pattern), so a slow reader meets a Tenant; a fast killer clears the room and meets the League's closers.
 
-**Passing by fighting.** Yes. But a case passed by fighting never reads the book: *rent_roll_read* is set only when the case is cracked (the maintainer's ruling 18's precedent, marked for the owner: a consequence of the loud way, not a reward for the quiet one).
+**Passing by fighting.** Yes, and it sets *rent_roll_read* as cracking does: rule 181 pays "the same rewards", and Sorkin's case sets *sorkin_tickets* when passed. Once the room is quiet she hands it over (`run-whole.md` R5).
 
 **Calendar.** From day 5, another Lamplighter in the first wave and an Usher in the last. From day 9, a Guest from Below in wave 2.
 
-**Pays.** An ordinary case's pay; on close, unless passed, *rent_roll_read*.
+**Pays.** An ordinary case's pay; on close, passed or not, *rent_roll_read*.
+
+**On close, in the log.** "Dot kept page eleven. A gentleman walked her up the Hill." This is how she comes to stand on the dais in a League coat (`run-whole.md` R1).
 
 **The question.** Read while the lamps are lit around you, or put out the lighters and bring the closers early?
 
@@ -289,7 +292,7 @@ The gentleman's Ring for the Staff brings the second Lamplighter on turn 1.
 |---|---|---|---|
 | 1 | *The reversed type* | 5 of lens or book; starts with 1 with *fire_unanswered* | 0.34, look, facing right, subject the stone (0.44) |
 | 2 (together) | *The foreman* | 3 of lips | 0.18, lips, facing left, subject the foreman |
-| | *Pull the column* (both Ushers' Hush aim here) | 4 of key or book (the quoin key, or knowing how a form locks) | 0.34, key, facing right, subject the stone |
+| | *Pull the column* (both Ushers' Hush aim here) | 4 of key or lens (the quoin key, or finding which slugs are the column) | 0.34, key, facing right, subject the stone |
 
 **In order, then together**: the type is read first, to know which column; then holding the press and lifting the column are two jobs at once.
 
@@ -333,7 +336,7 @@ The gentleman's Ring for the Staff brings the second Lamplighter on turn 1.
 
 Beat 2's line, from Ashworth: "It doesn't show the room. It shows the rent." **Together**, from the owner's sentence (BRIEF 1.4: "defeat the elite and also resolve the symbols"): the glass is read while he cuts, or he is put down first.
 
-**Pressure.** 10, 15, 27 (the Lamplighter 10, Chalk 5, Flare 6; the gentleman's Ring brings a second Lamplighter on turn 1; Ashworth's Long Look on turn 2, Glass Edge 16 on turn 3), average 17.3, inside the elite band of 14 to 32.
+**Pressure.** 10, 15, 27 (the Lamplighter 10, Chalk 5, Flare 6; the gentleman's Ring brings a second Lamplighter on turn 1; Ashworth's Long Look on turn 2, Glass Edge 16 on turn 3), average 17.3, inside the elite band of 16 to 32.
 
 **Passing by fighting.** No. Until the mirror is broken, its Tenants come back each time the room is cleared.
 
@@ -363,7 +366,7 @@ Beat 2's line, from Ashworth: "It doesn't show the room. It shows the rent." **T
 | Beat | Step | Asks | On fill | Augie |
 |---|---|---|---|---|
 | 1 | *Count the voices* | 6 of lens or lips | the Forty-First steps out of the choir | 0.28, look, facing right |
-| 2 (together) | *Break the hymn* | 6 of boot or book (smash the board, or read the hymn wrong) | | 0.36, force, facing right, subject the hymn board (0.46, lift 0.25) |
+| 2 (together) | *Break the hymn* | 6 of boot or book (smash the board, or read the hymn wrong) | every Chorister's Hold the Note becomes Hymnal, and Vail's Downbeat becomes Downbeat, Alone (2 Grit on herself) (rule 139; `run-whole.md` R10) | 0.36, force, facing right, subject the hymn board (0.46, lift 0.25) |
 | | *Defeat Honoria Vail* | Defeat | | 0.38, boot |
 
 **Pressure.** 18, 24, 27, average 23. Every enemy gains about 3 Grit in two turns while both Choristers sing, so the room grows faster than any other in the act (inferred from the patterns).
@@ -372,9 +375,9 @@ Beat 2's line, from Ashworth: "It doesn't show the room. It shows the rent." **T
 
 **Pays.** An elite's pay; on close, *hymn_broken*.
 
-**The question.** Silence the choir before it grows the room, or race the count?
+**The question.** Break the hymn and stop the room growing, at the price of a choir that sings at you every turn, or put Vail down in a room that grows?
 
-**Asks of no other case.** A whole room that grows together: the kill order is the case.
+**Asks of no other case.** A step that stops a whole room growing, at a price. Act 2's Deacon also grows his room, and there only killing answers it (`run-whole.md` R10).
 
 ### 3.8 A3-6, Every Death in Harrow (Hard-only elite, hint book)
 
@@ -471,7 +474,7 @@ Beat 2's line, from Dot: "They take who nobody looks for. I won't be taken." Bea
 What the player sees after *Shut the door* fills, in order. Each picture holds for 2.5 seconds or until input, as an opening does. Words are only those quoted.
 
 1. **In the chamber.** The mirror slams shut on the dark. The Landlord's last lit window goes out, the black lamp's flame goes out, and the glass shows only the chamber: Augie, and Dot (on the dais, or beside him). Without *dot_willing*, Augie takes Dot by the arm and hauls her off the dais; with it, she is already beside him.
-2. **The rewards** (rule 96, then rule 102 wins the run). The heal, the gold. (Open item 3: the card offer after the last boss buys nothing.)
+2. **No rewards.** Rule 102 is reworded: closing the Act 3 boss's case wins the run and pays nothing (`run-whole.md` R9). The ending follows at once.
 3. **The *Ledger*.** New panel `panel.ledger`: morning, a stack of the *Harrow Ledger* on the Ninth Street newsstand from Act 1. The headline, set by code: MAYOR HALE DEAD AT 71 / HEART FAILURE. Below the fold: LEAGUE NAMES NEW CHAIRMAN. No other words.
 4. **Ida's doorstep**, by *dot_willing*:
    - **With it**, `panel.doorstep_home`: Ida's doorstep in the Flats, morning. Dot in the too-big League coat, sleeves rolled, presses the knotted handkerchief with four dollars into her mother's cracked red hands. Augie stands a step below, hat in his hand. Dot: "It's four dollars, Ma. It's what there is." (Her mother's own line from the story's section 7, given back.)
@@ -506,13 +509,13 @@ Texts marked "story" are `02-story.md` section 8's, word for word. Hints are rul
 
 | Lead | Kind | Open | Cold | Hint | Case | Reads | Sets on close | Hook |
 |---|---|---|---|---|---|---|---|---|
-| The Reading Room | midpoint | never cold | | book | 3.2 | *tuesday_taught*, *mark_copied*, calendar | *rent_roll_read* (unless passed); optional *joe_named* | Dot sent word: the Athenaeum library, after hours. Come alone. |
+| The Reading Room | midpoint | never cold | | book | 3.2 | *tuesday_taught*, *mark_copied*, calendar | *rent_roll_read*; optional *joe_named* | Dot sent word: the Athenaeum library, after hours. Come alone. |
 | A3-1 The Man in the Rain (story) | pool | 4 | vanishes | lips | 3.3 | *joe_named*, calendar | *joe_put_down* (if he is killed) | A man stands in the rain where the jungle used to be. |
 | A3-1B Tuesday's Tally | pool | 4 | vanishes | lips | 3.3 | same | same | Tuesday says a man he buried is standing under the Viaduct. |
 | A3-2 The Lamplighters' Round (story) | pool | 4 | vanishes | boot | 3.4 | calendar | | Forty-one lamps since 1849. Tonight there are forty-two. |
 | A3-2B The Kessler Lamp | pool | 4 | vanishes | boot | 3.4 | calendar | | A new gas lamp at the Kessler yards, and nobody paid. |
 | A3-3 Stop Press (story) | pool | 2 | vanishes | lens | 3.5 | *fire_unanswered*, calendar | *column_pulled* | Tomorrow's obituaries are set a day early: eleven paupers. |
-| A3-4 Ashworth's Mirrors (story) | elite, early | 4 | sours | key | 3.6 | *letter_found* | *mirror_broken* | Alderman Ashworth let his staff go. His lamps burn in every room. |
+| A3-4 Ashworth's Mirrors (story) | elite, early | 4 | sours | key | 3.6 | *letter_found*, *letter_burned* | *mirror_broken* | Alderman Ashworth let his staff go. His lamps burn in every room. |
 | A3-5 The Athenaeum Choir (story) | elite, late | 4 | sours | boot | 3.7 | | *hymn_broken* | The *Ledger* counted forty voices in the League choir. Then forty-one. |
 | A3-6 Every Death in Harrow (story) | elite, Hard | 4 | sours | book | 3.8 | | *october_struck* | Somebody writes the same cause of death on paupers every October. |
 
@@ -555,11 +558,12 @@ The cold open (day 1), the elites and the boss read neither (Act 1's elites and 
 | *lapel_lamp* (Act 2, story) | Act 2's Union Hall optional step | the Ball | *Serve the subpoena* starts with 2 |
 | *survey_read* (Act 2, story) | Act 2's Steward in the Footing | the boss | chooses the Spur |
 | *letter_found* (Act 1) | either route of A1-2 | Ashworth's Mirrors | A Long Look becomes Hesitate |
+| *letter_burned* (Act 1) | the Study's Butler; A1-2 going cold | Ashworth's Mirrors | A Long Look becomes Nothing to Hide (2 Grit) |
 | *fire_unanswered* (Act 1) | A1-7 gone cold | Stop Press | *The reversed type* starts with 1; the lead names Lottie |
 | *tuesday_taught*, *mark_copied* (Act 1) | the Jungle's and the Water Tower's optional steps | the Reading Room | *Tuesday's marks* starts with 1 for each |
 | *joe_named* (Act 1, and Act 3) | A Clean Pair of Hands; the Reading Room's *Page nine* | the Man in the Rain | *Say his name* starts with 3 |
 | *league_knows*, *tenants_out* | the calendar | every ordinary case with people | section 5 |
-| *rent_roll_read* | the Reading Room, cracked | the boss | *Read the working backwards* starts with 2 |
+| *rent_roll_read* | the Reading Room, closed either way | the boss | *Read the working backwards* starts with 2 |
 | *column_pulled* | Stop Press | the boss | the Landlord's A Tenant Steps Out becomes It Waits |
 | *mirror_broken* | Ashworth's Mirrors | the boss | *Shut the door* starts with 2 |
 | *hymn_broken* | the Choir | the boss | Opens the Book becomes Hesitate |
@@ -571,7 +575,7 @@ Lint 6 needs every write read, every read reachable and both boss forms chosen b
 
 ## 7. Cards and relics
 
-**None new.** Act 3's own card is the Chalked Palm, the Junk the bible already holds (rule 145; `cards/junk.ts`): Lamplighters chalk it into the discard pile once each, and the Recorder puts it on top of the draw pile. By the boss a run has met about 6 to 8 of them (inferred: about two Lamplighters in four of a run's eight Act 3 cases, plus the elites). That is the act's theme in the deck: the chosen are chalked. Legwork and Scholar thin and filter it best (bible part 4).
+**None new.** Act 3's own card is the Chalked Palm, the Junk the bible already holds (rule 145; `cards/junk.ts`): Lamplighters chalk it into the discard pile once each, and the Recorder puts it on top of the draw pile. Counted from the cases, an uncapped run would meet 12 to 20 by the boss (inferred in `run-whole.md` 3.3: a Lamplighter is in most cases, and the calendar adds one from day 5). So the first Chalked Palm an encounter adds is act-long and any later one in that encounter is temporary (rule 144), which caps the load at one a case, 8 or fewer by the boss (`run-whole.md` R7). That is the act's theme in the deck: the chosen are chalked. Legwork and Scholar thin and filter it best (bible part 4).
 
 Why no others: Act 3's identity is carried by its enemies and rooms. Its rewards already grow the deck (half its offers come upgraded, rule 125), and a card or relic first seen in the last act is played for a handful of fights in a run that is nearly over. The candidate held back is a Masked Guest's toast, a temporary drink card like the Jungle Buzzard's Sneaky Pete, if drinking's design wants an Act 3 enemy that pours.
 
@@ -622,12 +626,12 @@ The Chorister exists. Hale's Shadow is derived from Hale's poses (3).
 
 **Boss (5).** Mayor Ambrose Hale: silver hair, perfect teeth, white tie with the red sash and a white carnation, a heavy gavel, his long plum shadow falling toward the viewer. Idle; Gavel (the gavel brought down); Recite (gavel aloft, other hand raised, mouth open); hit; defeat (on one knee, the carnation falling).
 
-**People (4).**
+**People (3 painted, 1 reused).**
 
 | Key | Painter's sentence |
 |---|---|
 | `person.hale` | Hale receiving at the ball: white tie, sash, carnation, a champagne glass in his hand, smiling, no gavel. |
-| `person.dot_cloakroom` | Dot Pruitt, 19, small, self-hacked red hair, in a coat-check girl's black dress, clutching a little black book to her chest. If Act 2's staging paints Dot in this dress, its figure is used instead. |
+| `person.dot` (Act 2's) | Not painted here: Act 2's figure of Dot in the coat-check dress, now painted holding the little black book, is used in the Reading Room (`run-whole.md` R12). |
 | `person.dot_league` | Dot in a lilac League coat with ochre braid, too big for her, sleeves rolled, chin up, a cigarette tin of lockpicks in one hand; not bound. |
 | `person.foreman` | A night foreman behind a brass wicket in shirt sleeves, an ink-dark apron and a green eyeshade, a composing stick in his hand. |
 
@@ -643,7 +647,7 @@ The Chorister exists. Hale's Shadow is derived from Hale's poses (3).
 
 **Code, not art.** The lights-out grade, the meter's table lamps lighting, the Guest's window brightening with Grit, the Landlord's image growing as it leans closer, Hale's Shadow standing up off the floor, the Long Night's lights going out, the headline text. Augie's tie in lamp gold for Act 3 (story section 2) as a tint on his poses' tie, for the screen to decide.
 
-**Count.** 6 plates, 2 overlays, 18 regular poses, 3 derived Shadow poses, 9 elite poses, 5 boss poses, 4 people, 5 panels: 52 images, 49 of them painted.
+**Count.** 6 plates, 2 overlays, 18 regular poses, 3 derived Shadow poses, 9 elite poses, 5 boss poses, 3 people (Dot's coat-check figure is Act 2's), 5 panels: 51 images, 48 of them painted. Augie's gold tie uses Act 2's 16 tie masks. The whole run's merged list is `run-whole.md` section 7.
 
 ## 9. What the build needs that the engine lacks
 
@@ -668,7 +672,7 @@ Each is small. Without one, the fallback is named.
 | "I don't want a timer." | Nothing counts turns. Hale's meter is filled by Hale and stopped by three things the player does; the Landlord's Grit comes from a lamp in the picture that can be smashed; every wave states its own turn and tell. |
 | "Maybe around turn 5, more or harder enemies show up." | Every ordinary last wave is on turn 4 or 5 with at least the first wave's HP or harder hits (section 3.11, lint 25); elites' on 5 or 6, back each time the room is cleared; the boss's when the room is cleared. |
 | The tell | Every wave on a turn shows its faces and count the turn before, at its way. Called waves show on the step card's on-fill glyph. |
-| "If you beat them you don't get anything extra but you can pass just by fighting." | Every ordinary case with enemies can be passed. The one exception that takes something is the Reading Room: passing it never reads the book (marked for the owner, ruling 18's precedent). |
+| "If you beat them you don't get anything extra but you can pass just by fighting." | Every ordinary case with enemies can be passed, for the same rewards, the Reading Room's *rent_roll_read* included (`run-whole.md` R5). |
 | "Whether the actions need to be done concurrently or they can be done in parallel." | Each case says in order or together, and why. |
 | "The characters will need to change their positions relative to what they're doing." | Every step names Augie's spot, pose and facing; Dot, Hale and Tuesday move when the action moves them. |
 | "Slight animation ... clear that they're not interactable." | Hale at the ball, Dot in the library and on the dais, Tuesday at the end of the block, the foreman at his wicket: bystanders (rule 184). Ashworth waits in his doorway as a waiting figure. |
@@ -707,7 +711,7 @@ No ghost appears before the Ball's beat 2. The cold open's first beat is a gatec
 
 The same as the story's table. Every ordinary case can be passed by fighting, and the Lamplighters' Round is built for it.
 
-**Symbol coverage** (each step once per symbol it names, a Defeat as boot, spine and variant cases, the Long Stair form): boot 13, lens 7, lips 8, key 7, book 11 of 46: 28%, 15%, 17%, 15%, 24%, all inside the referee's 12 to 30%.
+**Symbol coverage** (each step once per symbol it names, a Defeat as boot, spine and variant cases, the Long Stair form): boot 13, lens 8, lips 8, key 7, book 10 of 46: 28%, 17%, 17%, 15%, 22%, all inside the referee's 12 to 30%.
 
 ### 10.4 Against the content lints Act 1 passes
 
@@ -746,12 +750,23 @@ The same as the story's table. Every ordinary case can be passed by fighting, an
 13. **One cold open.** The task's shape names cold open variants; Act 3 has one (rule 107; mechanics section 5). Act 3 is met once or twice by a player (BRIEF 5), and the rupture is the one scene every run must show.
 14. **The calendar** is new: rule 185 for Act 3.
 15. **The street cases** are new: eight Act 3 versions of Act 1's shapes, the Ragman's Cart as the Dead Cart and the Dips as the Last Car Up the Hill.
+16. **From the whole-run pass** (`run-whole.md`, 2026-12-06), applied here:
+    - **Stop Press** (R11). *Pull the column* takes key or lens, not key or book. As staged, rule 113 computed its hint to book (two steps against lens's one), which left Act 3 with no lens lead. Section 10.3's coverage moves one step from book to lens.
+    - **Ashworth's Mirrors** (R4). It reads *letter_burned* again (Nothing to Hide, 2 Grit). Act 1's A1-2 writes that flag when it goes cold, and Act 1's tests list it as waiting for this reader.
+    - **The Choir** (R10). *Break the hymn* silences the room's growth. As staged, its idea, a room that grows together, was Act 2's Deacon's.
+    - **The Reading Room** (R5, R1). Passing it sets *rent_roll_read*, by rule 181. Its close line in the log sends Dot up the Hill, the cause of the dais. Dot's figure is Act 2's.
+    - **The Chalked Palm** (R7). At most one act-long Palm a case. The rest in an encounter are temporary.
+    - **Bands and pay** (R6, R9). The elite band floor is 16. The last boss pays nothing.
+    - **The act card** (R8) comes before day 1.
+    - **Section 12's open items** are ruled.
 
 ## 12. Open items
 
-1. **The Reading Room passed by fighting reads no book.** The maintainer's call by ruling 18's precedent; marked for the owner, whose sentence is "you don't get anything extra".
-2. **Two reads depend on Act 2** (*lapel_lamp*, *survey_read*). The two stagings are written apart; the joining step checks that Act 2 sets both.
-3. **The card offer after the last boss** (rule 96 through rule 102) buys nothing. Proposed: rule 102 skips it.
-4. **Every number here is a guess** sized by section 1. The gameplay loop measures the expert first: the ordinary spread, the elites' cost, the Long Night's share of runs (target: the expert stops it most of the time, the newcomer meets it), and the boss in 9 to 10 turns.
-5. **Chalked Palm load.** About 6 to 8 by the boss (inferred). If decks that cannot thin drown, the Lamplighter's chalk becomes rarer before anything else changes.
-6. **The toast.** Whether an Act 3 Masked Guest pours a temporary drink (section 7), for drinking's design to rule.
+Each is ruled in `run-whole.md` section 9 (2026-12-06). The ruling follows each item.
+
+1. **The Reading Room passed by fighting reads no book.** The maintainer's call by ruling 18's precedent; marked for the owner, whose sentence is "you don't get anything extra". *Ruled: overruled (R5). Rule 181 pays the same rewards, so passing sets the flag, and nothing goes to the owner.*
+2. **Two reads depend on Act 2** (*lapel_lamp*, *survey_read*). The two stagings are written apart; the joining step checks that Act 2 sets both. *Ruled: closed. Act 2 sets both.*
+3. **The card offer after the last boss** (rule 96 through rule 102) buys nothing. Proposed: rule 102 skips it. *Ruled: the last boss pays nothing at all (R9).*
+4. **Every number here is a guess** sized by section 1. The gameplay loop measures the expert first: the ordinary spread, the elites' cost, the Long Night's share of runs (target: the expert stops it most of the time, the newcomer meets it), and the boss in 9 to 10 turns. *Ruled: stands. `run-whole.md` section 3 checks the shape across the acts. Hale stays at 280.*
+5. **Chalked Palm load.** About 6 to 8 by the boss (inferred). If decks that cannot thin drown, the Lamplighter's chalk becomes rarer before anything else changes. *Ruled: counted at 12 to 20 uncapped, and capped at one act-long Palm a case (R7).*
+6. **The toast.** Whether an Act 3 Masked Guest pours a temporary drink (section 7), for drinking's design to rule. *Ruled: declined. Two Drunks already pours in Act 3.*

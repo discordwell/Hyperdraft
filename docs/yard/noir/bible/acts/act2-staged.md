@@ -44,7 +44,7 @@ Every first-wave incoming line in this file (turns 1, 2, 3 with nothing killed a
 Rule 185, as Act 1 has it, written for Act 2 (`ActDef.calendar`).
 
 - **Day 5, *coyle_asking*.** "Coyle's people are asking who Sloane works for." Every ordinary case with people brings one more person in its first wave and one in its last. The case says who.
-- **Day 9, *dunne_paying*.** "Dunne has put fifty dollars on Augie Sloane's head, and every torpedo on Lantern Row has heard." Every ordinary case with people brings a Torpedo on turn 2, told a turn ahead. Where the case already has a turn-2 wave, the Torpedo joins it.
+- **Day 9, *dunne_paying*.** "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head." (`run-whole.md` R1: the price is for the black book Dot took back on day 1.) Every ordinary case with people brings a Torpedo on turn 2, told a turn ahead. Where the case already has a turn-2 wave, the Torpedo joins it.
 - The hazards have no people and are not sized by the day: Section Four, and the street's whiskey truck. Nor are the cold open, the elites or the boss.
 
 Each lead that reads them shows the flag's sentence (rule 105). The tell shows who comes.
@@ -54,16 +54,18 @@ Each lead that reads them shows the flag's sentence (rule 105). The tell shows w
 **One cold open, not three.** Rule 107 gives Act 1 three cold opens because every run meets Act 1, four or more times at one win in four. An Act 2 cold open is met two or three times per player (part 1 section 5's exposure split, 4 : 3.1 : 1.7), and the plan budgets Act 2 three spine cases. So it has one form. If the owner wants variants, the second is the Bell's front door (section 14).
 
 - **Place.** `bg/case/last_call_at_the_gilded_bell` (new). The club floor: the coat-check half-door at the left, a swing door to the kitchen at the left edge, tables across the floor, the bandstand under the bronze bell at the right.
-- **Opening.** Rosa, a voice with her bust: "Coat check. Red hair under the wig. Raid's coming."
-- **People.** Dot behind the coat-check half-door at 0.12, in a coat-check girl's black dress and a black bobbed wig.
+- **Opening.** Lieutenant Strand, a voice with his bust at the front door: "Raid at midnight, Sloane. Be somewhere else." After a death in Act 2 the profile shows "Raid at midnight. And stay out of the Cut." (`run-whole.md` R2: Strand's in-run warning, and Room 9's *Another Dollar* naming the Cut.)
+- **People.**
+  - Dot behind the coat-check half-door at 0.12, in a coat-check girl's black dress and a black bobbed wig, holding a little black book to her chest: she has just lifted it back out of a coat she was checking (`run-whole.md` R1).
+  - Sergeant Benny Lusk at the front door, {x: 0.96, lift: 0.1}, the envelope's sergeant, watching. A bystander drawn with his elite idle at bystander scale, with no line (R2).
 - **First wave.** A Bouncer at 0.62. His Bar the Door aims at *Out the back*. A Precinct Dick of the dry squad, plainclothes, at 0.77.
 - **Wave 2, turn 2.** A Flatfoot on the Take comes in the front at the right. The tell is a whistle glyph over the front door with one face.
-- **Last wave, turn 4 or 5.** The sergeant and Coyle's man: a Flatfoot shown as "the raid sergeant" and a Torpedo covering the back. They come through the front at the right. The tell is the bandstand lights cutting out and two faces at the door.
+- **Last wave, turn 4 or 5.** The raid's muscle and Coyle's man: a Flatfoot and a Torpedo covering the back. They come through the front at the right. The tell is the bandstand lights cutting out and two faces at the door.
 - **Scene.** The Bell. It does nothing.
 
 | Beat | Step | Augie | On fill |
 |---|---|---|---|
-| 1 | *Get Dot talking*: 4 of lips or lens | 0.24, lips facing left, toward Dot | Dot slips out by the coat room. Beat 2's line is hers, "Nobody looks for girls like me, mister.", and she leaves the picture. |
+| 1 | *Get Dot talking*: 4 of lips or lens | 0.24, lips facing left, toward Dot | Dot slips out by the coat room with the book. Beat 2's line is hers, "Nobody looks for girls like me, mister.", and she leaves the picture. |
 | 2 | *Out the back*: 4 of key or boot (5 once the Bouncer bars it) | 0.10, force facing left, at the kitchen door (0.03) | |
 
 - **In order.** She has to talk before she can run, and he leaves after her.
@@ -141,7 +143,7 @@ A turn passes with no change to the water unless Dunne turned his wheel, so the 
   - Turns 7 to 10: *Who paid* sends the Sandhogs out, then the race against Dunne's Sinker and his Grit.
   - The estimate is 9 to 10 turns for 25 to 35 HP, the bible's 40 to 50% of a bar for an expert who answers the water.
 - **Its question.** Close the gate or save the book, and how many times do you let Dunne turn his wheel?
-- **Twist.** Played as the case closes, in the log and on the Act 3 title card, never on the combat screen: "The dig's money came from City Hall. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back."
+- **Twist.** Played as the case closes, in the log, never on the combat screen: "The dig's money came from City Hall. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back." The Act 3 act card carries its last sentence alone (`run-whole.md` R8).
 - **Pays.** 100 gold, the heal of 75% of missing HP, a choice of 3 boss relics and a card from 3 rares (rules 100 and 101).
 
 ## 7. Enemies
@@ -218,7 +220,7 @@ A row of 4 or more puts Augie's spots at 0.38 or less, and a row of 3 at 0.52 or
 | Beat | Step | Augie | On fill |
 |---|---|---|---|
 | 1 | *The site office*: 2 of key | 0.06, key, at the office door (subject: the door at 0.14) | none |
-| 1 | *The men who won't say his name*: 3 of lips | 0.30, lips, to the Sandhogs | Every Sandhog walks off the job (flee), and the delegate's Call the Line becomes Sign. |
+| 1 | *The men who won't say his name*: 3 of lips | 0.30, lips, to the Sandhogs | Every Sandhog walks off the job (flee). The delegate's Call the Line stays, so a delegate left standing calls men back (`run-whole.md` R10). |
 | 2 | *The survey*: 4 of book or lens | 0.12, book facing left, at the drafting table inside the office door (subject at 0.06) | none |
 
 - **Together, then in order.** The office and the men are two jobs in one yard. The survey is inside the office.
@@ -226,7 +228,7 @@ A row of 4 or more puts Augie's spots at 0.38 or less, and a row of 3 at 0.52 or
 - **Fight.** The delegate, every Sandhog he calls, and the last wave.
 - **On close.** Sets *survey_read*: "The tunnel bends under Crown Hill, to no station." Its follow-up is A2-8.
 - **Its question.** Talk the men home before their delegate calls more of them, or break the man who calls them?
-- **What only it asks.** A caller who refills the room against a talk that empties it. Each turn the player chooses the man or the men.
+- **What only it asks.** A caller who refills the room against a talk that empties it. Each turn the player chooses the man or the men: put the delegate down first and talk once, or talk first and meet the men he calls back. The midpoint's reports silence their callers, and this talk does not, so the two cases ask different things.
 
 ### A2-3. Rosa Hears Things (hint lips)
 
@@ -247,7 +249,7 @@ A row of 4 or more puts Augie's spots at 0.38 or less, and a row of 3 at 0.52 or
 | 2 | *Read his tell*: 3 of lens or lips (4 once barred) | 0.24, look, at the table |
 | 3 | *The payroll figure*: 3 of book (cooked: "Defeat the Bookkeeper, or 4 of book") | 0.30, book, his hand on the Bookkeeper's ledger |
 
-- **Lines.** Beat 2's line is Rosa's: "He's on his fourth. Watch his left hand."
+- **Lines.** Beat 2's line is Rosa's: "He's on his fourth. Watch his left hand." Beat 3's is Mayor Hale on the radio behind Rosa's bar, a voice with `bust.hale` at the left edge: "Harrow endures. Harrow improves. Harrow remembers its own." (`run-whole.md` R3: the third plant of "Hale is one man", and the words his Act 3 intents are named from.)
 - **In order.** He drinks to sit in, reads the man once he is drunk enough, and then takes the figure off him.
 - **Incoming.** 8, 11, 13.
 - **Fight.** All, the Torpedoes included. The Bookkeeper's death also fills the figure.
@@ -270,6 +272,7 @@ A row of 4 or more puts Augie's spots at 0.38 or less, and a row of 3 at 0.52 or
 | 3 | *The signature*: 3 of lens or book | 0.22, lens, a deposit slip under the lamp: silver, signed "C. Ashworth, for the C.I.L." |
 
 - **In order.** The books are in the cage, and the name is in the books.
+- **Line.** Beat 3's line is Augie's, reading the slip: "The Civic Improvement League. Rich men who like the old lamps." (`run-whole.md` R3: the third plant of "the lamps are the working", with its cover story spoken.)
 - **The lead.** With *letter_found*, the second line shows (story A2-4).
 - **Incoming.** 8, 11, 8 (the band's floor of 9 on average).
 - **Fight.** The night man's 40 HP behind Fold Arms is the act's wall.
@@ -302,7 +305,7 @@ A row of 4 or more puts Augie's spots at 0.38 or less, and a row of 3 at 0.52 or
 
 - **Place.** `bg/case/section_four` (new). The Crown Line's heading: timber sets receding into the dark, a cracked set at the centre, the fall of earth and broken timber at the right with a carbide lamp still lit under it.
 - **Opening.** The shift boss, a voice with no figure: "Four men under it. They're still tapping."
-- **People.** From beat 2, a trapped Sandhog in the fall at {x: 0.72, lift: 0.02}, one arm and his helmet lamp showing.
+- **People.** A trapped Sandhog in the fall at 0.72, one arm and his helmet lamp showing, painted into the plate as Act 1's truck driver is painted into his (`run-whole.md` R12), so he is in the picture from beat 1.
 - **Scene: the Fall** (at 0.6). "The Fall: 7 damage to you" every enemy turn. Rule 139 swaps it to "Settling: 4" once *Shore the set* fills. It is not an attack, and Block absorbs it. Its how is a new `earth` glyph (section 13); `club` is the fallback.
 - **No enemies, no waves, no way through by fighting** (lints 14 and 19). Cards that target an enemy cannot be played (rule 71).
 
@@ -435,7 +438,8 @@ Each of Act 1's eight street shapes keeps its one idea (`act1/street.ts`), resta
    - Question: take the bag man early, knowing the night man steps in the moment the street is clear.
 7. **Coffee on the Picket Line** (coffee on the side).
    - Place: `bg/district/cut`, mirrored, a burn barrel at the left.
-   - People: the old sandhog at his barrel. He opens: "Scabs took the coffee. Took the barrel next."
+   - People: the old sandhog at his barrel, drawn with the Sandhog's idle at bystander scale, with no line (`run-whole.md` R12).
+   - Opening, the scab foreman: "Coffee's for working men. You working, mister?"
    - First wave: a Goon shown as "the scab foreman" and a Precinct Dick. Wave 2, turn 2: a Sandhog the scabs brought.
    - Steps in order: *Ask the old man* (4 of lips or book, lips facing left to him), then *Off the scabs' wagon* (5 of boot or lens, on the reverse shot).
    - Optional: *Share the coffee* (1 of lips), heal 5.
@@ -499,7 +503,7 @@ Each street lead's text is two or three sentences in the same voice, written at 
 | Flag | Set by | Read by | Meaning |
 |---|---|---|---|
 | *coyle_asking* | day 5 (calendar) | every ordinary case with people | Coyle's people are asking who Sloane works for. |
-| *dunne_paying* | day 9 (calendar) | the same | Dunne has put fifty dollars on Augie Sloane's head. |
+| *dunne_paying* | day 9 (calendar) | the same | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. |
 | *survey_read* | closing A2-2 (story) | Sluice Gate Nine (*To the valve wheel* +1); the Act 3 boss (story) | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill. |
 | *payroll_figure* | closing A2-3 | Sluice Gate Nine (*The payroll book* +2) | Augie knows the dig's payroll figure from Coyle's bookkeeper. |
 | *plates_read* | closing A2-8 | Sluice Gate Nine (*Close it* +1) | Augie has read Ostrow's plates of Section Four. |
@@ -530,14 +534,14 @@ Style B "pulp", as the owner set it (BRIEF 5.1):
 ### 10.1 Plates: 9 new (the story bible's 9 for Act 2)
 
 1. `bg/case/last_call_at_the_gilded_bell`. A speakeasy floor at last call. The ceiling is jade green with two brass chandeliers. At the right, a bandstand under a hanging bronze bell. At the left, a coat-check half-door with a hat rack behind it and a kitchen swing door with a round porthole at the very edge. The floor is a calm band of deep plum with a few empty tables pushed back.
-2. `bg/case/rosa_hears_things`. A back room. A green-shaded lamp hangs low over a round card table at the centre-left, and its cone of light is the brightest thing in the picture. A short mahogany bar with three bottles sits at the left. At the right, a squat black safe and a door with a lit peephole. The walls are oxblood, and the floor band is dark and empty.
+2. `bg/case/rosa_hears_things`. A back room. A green-shaded lamp hangs low over a round card table at the centre-left, and its cone of light is the brightest thing in the picture. A short mahogany bar with three bottles and a cathedral radio sits at the left. At the right, a squat black safe and a door with a lit peephole. The walls are oxblood, and the floor band is dark and empty.
 3. `bg/case/union_hall_thursday_night`. A union hall at night under bare bulbs. At the right, a plank dais with a lectern, and above it three gilt-framed portraits of the same silver-haired man in three generations' collars. A cloth banner reads LOCAL 12. Rows of folding chairs hold men painted as dark seated silhouettes low in the frame. At the left, a floor microphone on a stand. The walls are cold blue and the bulbs are warm.
 4. `bg/case/sluice_gate_nine`. A brick vault under a subway dig. At the left, an iron sluice door with a valve wheel as tall as a man, and depth marks 1 to 4 chalked on the brick beside it. A small paymaster's desk with a ledger stands on a stone ledge at the centre-left. At the right, an iron catwalk with a second, upstream wheel. A dark channel runs across the floor. Teal-green brick and sodium-yellow work lamps on wires. The floor band is left dry and plain, because the water is drawn over it in code.
 5. `bg/case/the_hill_account`. A small bank after hours. At the left, a marble counter and a brass teller's cage, and a green banker's lamp on the counter. At the right, a round vault door standing open on silver bars. Cream marble walls in cool shadow and one warm lamp.
 6. `bg/case/the_deacons_furnace`. A bottling plant at night. At the left, a corrugated roller door half up on a loading dock. Across the middle, a bottling line of empty brown bottles on a belt. At the right, a furnace mouth, its glow the hottest light in the picture, with charred paper at its lip. Steel-blue girders above.
 7. `bg/case/pour_night`. A subway dig at night under two floodlights on poles. At the left, a board site fence. At the left-centre, timber footing forms with rebar standing out, and the grey surface of wet concrete in them. At the right, the long chute of a concrete truck swung out over the forms. A violet night sky over the Cut's crane.
 8. `bg/case/glass_plates`. A darkroom. At the left, a single red safelight bathing a bench of three developing trays. At the right, a clothesline strung with square glass plates, a few showing ghostly negatives, and at the right edge a door hanging off its broken lock. Everything else is deep blue-black under the red. Restraint matters here: this is the only red-lit plate in the act.
-9. `bg/case/section_four`. A tunnel heading. Square timber sets recede into the dark at the left. At the centre, one set is cracked and sagging. At the right, a fall of earth and broken timber fills the tunnel to the roof, with a carbide lamp still burning half-buried in it. Ochre clay and white lamplight, the dark cold.
+9. `bg/case/section_four`. A tunnel heading. Square timber sets recede into the dark at the left. At the centre, one set is cracked and sagging. At the right, a fall of earth and broken timber fills the tunnel to the roof, with a carbide lamp still burning half-buried in it, and a sandhog's arm and helmet lamp showing from the fall. Ochre clay and white lamplight, the dark cold.
 
 District plates used as they are:
 - `bg/district/narrows`, mirrored, for the *Molly B.*;
@@ -569,23 +573,23 @@ Each is one full figure at Augie's scale, facing left toward him, with a silhoue
 
 ### 10.3 People (bystanders, full length at about 85%, procedural sway only)
 
-- `person.dot`. Dot Pruitt, small, in a coat-check girl's black dress, a black bob wig not quite hiding red hair, a cigarette tin in her hand, matching `bust.dot`.
+- `person.dot`. Dot Pruitt, small, in a coat-check girl's black dress, a black bob wig not quite hiding red hair, a little black book held to her chest, matching `bust.dot`. Act 3's Reading Room uses the same figure (`run-whole.md` R1, R12).
 - `person.rosa`. Rosa Quill, in her thirties, Marcel waves, green beaded dress, a barman's apron and a bar towel on her shoulder, matching `bust.rosa`.
 - `person.chairman`. An old union chairman, bald with white side-whiskers, in shirtsleeves and braces, a gavel in hand.
 - `person.inspector`. Emil Ostrow, a thin bald man in his fifties, sleeve garters, wire spectacles, hands raised and stained with developer.
 - `person.men_in_the_forms`. Three working men standing shin-deep in grey wet concrete inside timber forms, hands bound, one image.
-- `person.trapped_sandhog`. A sandhog half-buried in earth and broken timber, one arm and his helmet lamp showing.
-- `person.old_sandhog`. An old sandhog in a mud-stiff coat warming his hands at a burn barrel.
+
+Not painted (`run-whole.md` R12): the trapped sandhog is painted into the Section Four plate; the old sandhog at the picket line is the Sandhog's idle at bystander scale; Benny at the Bell's door is his elite idle at bystander scale.
 
 ### 10.4 Busts (speaking portraits)
 
-New busts: `bust.coyle`, `bust.gus`, `bust.dunne`, `bust.ostrow`, `bust.chairman` and `bust.shift_boss`. The shift boss is a voice: a foreman in a hard hat streaked with clay, a lantern under his chin.
+New busts: `bust.ostrow`, `bust.chairman` and `bust.shift_boss`. The shift boss is a voice: a foreman in a hard hat streaked with clay, a lantern under his chin. Coyle, Gus and Dunne have none: an enemy's line bubble shows him as drawn, as Act 1's Sal, Peacoat, Professor and Ragman have none (`run-whole.md` R12).
 
-Existing busts used as they are: `bust.dot`, `bust.rosa`, `bust.benny`, `bust.hale`, `bust.strand` and `bust.doc`.
+Existing busts used as they are: `bust.dot`, `bust.rosa`, `bust.benny`, `bust.hale` (the radio), `bust.strand` (the cold open) and `bust.doc`.
 
 ### 10.5 Augie
 
-The story gives his tie a colour per act: "dried-blood red, then bottle green, then lamp gold". The cheapest faithful way is a tie mask per pose (16 small masks) and a hue swap in code, not 16 repaints. This is open in section 14.
+The story gives his tie a colour per act: "dried-blood red, then bottle green, then lamp gold". Ruled in `run-whole.md` R12: 16 tie masks, one per painted image, cut by a script that keys the tie's red and checked by eye, and a hue swap by act in code. Act 3 uses the same masks.
 
 ### 10.6 Code, not art
 
@@ -598,9 +602,10 @@ The story gives his tie a colour per act: "dried-blood red, then bottle green, t
 **Count.**
 - 9 plates.
 - 38 enemy images (24 + 9 + 5).
-- 7 people.
-- 6 busts.
-- 16 tie masks.
+- 5 people (7 before `run-whole.md` R12).
+- 3 busts (6 before R12).
+- 16 tie masks, made by script, shared with Act 3.
+- Painted: 55. The whole run's merged list is `run-whole.md` section 7.
 
 ## 11. Checks
 
@@ -614,8 +619,8 @@ The story gives his tie a colour per act: "dried-blood red, then bottle green, t
 | "If you beat them you don't get anything extra but you can pass just by fighting." | Every ordinary case with enemies can be passed, for the same pay. Section Four has no enemies and no fight path (lint 19). Elites and the boss are never passed (rule 182). |
 | "Whether the actions need to be done concurrently or they can be done in parallel." | Every case says in order or together, and why. Three have together beats that are a real choice: the boss's wheel or book, Section Four's shore or listen, and Glass Plates' tray or line. |
 | "The characters will need to change their positions relative to what they're doing." | Each step gives Augie's spot, pose and facing. People move with the beat: Dot leaves, the chairman crosses on the reverse shot, the men appear in the fall. |
-| "If someone's mentioned in the background ... slight animation ... not interactable." | Every person a step names stands in its picture: Dot, the men in the forms, the trapped sandhog, Rosa in the Raid Wagon. Speakers with no figure are voices with busts (Rosa in the cold open, the shift boss, the motorman). |
-| "Start the confrontation afterwards." | Each talk that would not happen in a fight is an opening line: Rosa's tip, the dock boss's warning, the night man, Benny's "Sit down" (the story's *Hear him out*), Coyle's sermon. The talks left in steps are talks in a fight: a hall shouting, men leaned on, a drunk at stud. |
+| "If someone's mentioned in the background ... slight animation ... not interactable." | Every person a step names stands in its picture: Dot, the men in the forms, the trapped sandhog, Rosa in the Raid Wagon. Speakers with no figure are voices with busts (Strand in the cold open, Hale on the radio, the shift boss, the motorman). Benny stands at the Bell's door, a bystander with no line. |
+| "Start the confrontation afterwards." | Each talk that would not happen in a fight is an opening line: Strand's warning, the dock boss's warning, the night man, Benny's "Sit down" (the story's *Hear him out*), Coyle's sermon. The talks left in steps are talks in a fight: a hall shouting, men leaned on, a drunk at stud. |
 | "Often this might mean changing the background." | Reverse shots bring the office (Steward), the dais (midpoint) and the furnace (Coyle) to Augie's side. The boss changes by its water, not its plate. |
 | "Way too many words" / combat by eye | Lines are at most 12 words, one a beat. Step names are 2 to 5 words. Every intent is a glyph and a number, including the new ones: a bullet "3×4", a wheel with rising water, a bar across a step. Statuses are under people. Sentences go to the log (the twist included). |
 | "An example shows a mechanism, not its numbers." (5.5) | The story's step counts are starting values, and all of them moved (section 12). |
@@ -629,10 +634,10 @@ The story gives his tie a colour per act: "dried-blood red, then bottle green, t
 ### 11.2 Section 6's foreshadowing plan
 
 Act 2 carries these plants:
-- **Hale is one man.** The union hall's three portraits (story), and new in Act 2, Ostrow's 1889 plate: "Spitting image."
+- **Hale is one man.** The union hall's three portraits (story), and new in Act 2, Ostrow's 1889 plate ("Spitting image.") and Hale on the radio in A2-3 (`run-whole.md` R3).
 - **The tunnel leads to the chamber.** Pacek's survey, *survey_read* (story). The buried safety reports (story). Ostrow's bearings and Section Four's heading turning north (new). Dunne's twist (story).
 - **Silver mirrors are doors.** The Hill Account paid in silver and now signed by Ashworth for the C.I.L. (story, sharpened).
-- **The lamps are the working.** The lapel lamp under the union hall's seats (story).
+- **The lamps are the working.** The lapel lamp under the union hall's seats (story), and Augie's line over the Hill Account's slip, "Rich men who like the old lamps" (`run-whole.md` R3).
 
 The other three truths are planted in Act 1, and Act 2 adds nothing against them. No ghost appears, and every odd detail has a grounded cover story: family resemblance, graft on a private spur, silver for soup kitchens.
 
@@ -728,6 +733,14 @@ Every archetype has an ordinary lead. The *Molly B.* is the case a pure combat d
 15. **Story section 9's table** gains Glass Plates (lens) and Section Four (key).
 16. **Story section 13's plates.** The *Molly B.* and the Steward use district plates. Rosa's back room, Glass Plates and Section Four are new. The count stays 9.
 17. **The twist** is told in the log and on the Act 3 title card, because a case ends the moment its last step fills (rule 39) and the combat screen carries no sentences.
+18. **From the whole-run pass** (`run-whole.md`, 2026-12-06), applied here:
+    - **The cold open** (R1, R2). Strand's warning is the opening, a voice, with a profile variant naming the Cut after an Act 2 death. Rosa's tip goes. Dot holds the black book she has just lifted back. Benny stands at the front door as a bystander, and the last wave's "raid sergeant" loses the cast name.
+    - ***dunne_paying*'s sentence** says the fifty is for the book (R1).
+    - **A2-2's on-fill** no longer silences the delegate (R10). As written it staged the midpoint's mechanism a second time, against the case's own "What only it asks".
+    - **Two plants** (R3): Hale on the radio in A2-3's beat 3, and Augie's line in A2-4's beat 3.
+    - **The twist's last sentence** is the Act 3 act card's line (R8).
+    - **Art** (R12): Dot's figure holds the book and is reused in Act 3. The trapped sandhog is painted into his plate. The old sandhog reuses the Sandhog's idle and loses his line to the scab foreman. Coyle's, Gus's and Dunne's busts are cut. The tie is masks by script.
+    - **Section 14's open decisions** are ruled.
 
 ## 13. What the build needs
 
@@ -746,9 +759,11 @@ The build needs little beyond content, and none of it is a new rule:
 
 ## 14. Open decisions
 
-1. **One cold open and one boss form** for Act 2, against Act 1's three each, as the plan's spine budget and Act 2's exposure suggest. If variants are wanted, the cheapest second cold open is the Bell's front door the same night: the doorman's line, then the raid from the street side, on `bg/district/lantern_row`.
-2. **Augie's green tie.** A tie mask and a hue swap (16 masks), a repaint of 16 poses, or the red tie kept.
-3. **`meterFilled`** for the flood, against a cruder flood whose damage steps up only at the meter's full result.
-4. **The Act 2 bands** in section 2 are proposals for lint 8. The Act 1 retune's measure, "the top third gets by on about half of what the bottom third pays", is the check once Act 2 is played.
-5. **The Sandhog never grows.** He is the act's honest man, answered by talk, and the one ordinary enemy outside ruling 17. If measurement shows him held up cheaply, he gains a Grit on Shore Up.
-6. **Act 1's plates reused by the street.** A run sees the bakery truck, the wagon, the trolley and the Anchor in both acts, each with a new story. If that reads as repetition, the street's Act 2 shapes can move to the Act 2 districts, with three more plates.
+Each is ruled in `run-whole.md` section 9 (2026-12-06). The ruling follows each item.
+
+1. **One cold open and one boss form** for Act 2, against Act 1's three each, as the plan's spine budget and Act 2's exposure suggest. If variants are wanted, the cheapest second cold open is the Bell's front door the same night: the doorman's line, then the raid from the street side, on `bg/district/lantern_row`. *Ruled: one of each.*
+2. **Augie's green tie.** A tie mask and a hue swap (16 masks), a repaint of 16 poses, or the red tie kept. *Ruled: 16 masks by script, shared with Act 3.*
+3. **`meterFilled`** for the flood, against a cruder flood whose damage steps up only at the meter's full result. *Ruled: build it.*
+4. **The Act 2 bands** in section 2 are proposals for lint 8. The Act 1 retune's measure, "the top third gets by on about half of what the bottom third pays", is the check once Act 2 is played. *Ruled: first-pass bands, monotone with Acts 1 and 3. Act 2's elite HP is pinned to Act 1's retuned elites times 1.4 (R6).*
+5. **The Sandhog never grows.** He is the act's honest man, answered by talk, and the one ordinary enemy outside ruling 17. If measurement shows him held up cheaply, he gains a Grit on Shore Up. *Ruled: kept.*
+6. **Act 1's plates reused by the street.** A run sees the bakery truck, the wagon, the trolley and the Anchor in both acts, each with a new story. If that reads as repetition, the street's Act 2 shapes can move to the Act 2 districts, with three more plates. *Ruled: kept, each shown under its act's grade.*
