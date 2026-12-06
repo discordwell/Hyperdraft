@@ -610,7 +610,7 @@ The optional card carries a TAKE SYMBOLS FIRST toggle whenever a legal `endTurn`
 END TURN sends the legal `endTurn` whose spend equals the staged set in ascending uid order and whose `optionalFirst` equals the toggle.
 
 - It needs a press and release on itself. A card dropped on it does nothing, and it ignores input for 250 ms after any drop.
-- When the spend preview's prefix brings HP to 0, or holds an `encounterEnded` with `loss`, the button arms in two presses. The first turns it into "THIS KILLS YOU. PRESS AGAIN" for 3 seconds.
+- When the spend preview's prefix brings HP to 0, or holds an `encounterEnded` with `loss`, the button arms in two presses. The first turns it into "THIS KILLS YOU. PRESS AGAIN", which holds until the staging or the game changes or Esc takes it back; the second sends.
 - In the player's first encounter of their first run only: ending a turn with nothing staged, while some single card would place a symbol on the current step (one `previewSpend` per spendable card), asks inline: "End without spending? Your hand is discarded." with END ANYWAY and BACK.
 
 ### 6.9 Undo

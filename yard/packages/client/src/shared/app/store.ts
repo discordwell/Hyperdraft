@@ -40,9 +40,6 @@ export type EndGuard = "kills" | "ask";
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
 
-/** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
-export const ARM_MS = 3000;
-
 export type InspectTarget =
   | { readonly kind: "card"; readonly uid: CardUid }
   | { readonly kind: "enemy"; readonly uid: number }
@@ -221,8 +218,7 @@ export class Store {
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
-  private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
-  private armTimer: ReturnType<typeof setTimeout> | null = null;
+  private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging } | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
   private enemies = new Map<number, KnownEnemy>();
   /** `enemies` as the snapshot hands it out, copied when it changes. */
@@ -806,18 +802,16 @@ export class Store {
 
   private endArmedNow(): EndGuard | null {
     const a = this.endArm;
-    if (a === null || a.staging !== this.staging || a.revision !== (this.session?.revision ?? -1)) return null;
-    return this.deps.clock.now() < a.until ? a.kind : null;
+    return a === null || a.staging !== this.staging || a.revision !== (this.session?.revision ?? -1) ? null : a.kind;
   }
 
-  /** The first press of a guarded END TURN (SPEC §6.8); any change to the staging or the game disarms it. */
+  /**
+   * The first press of a guarded END TURN (SPEC §6.8). It holds until the staging or the game changes, or Esc or BACK
+   * takes it back. Regression (2026-12-06, hub look): a kill's arm lapsed after 3 seconds, so a second press made
+   * after reading THIS KILLS YOU. PRESS AGAIN armed it again, and the turn would not end.
+   */
   armEndTurn(kind: EndGuard): void {
-    this.endArm = { kind, revision: this.session?.revision ?? -1, staging: this.staging, until: kind === "kills" ? this.deps.clock.now() + ARM_MS : Number.POSITIVE_INFINITY };
-    if (this.armTimer !== null) clearTimeout(this.armTimer);
-    this.armTimer = kind === "kills" ? setTimeout(() => {
-      this.armTimer = null;
-      this.emit();
-    }, ARM_MS + 10) : null;
+    this.endArm = { kind, revision: this.session?.revision ?? -1, staging: this.staging };
     this.emit();
   }
 
