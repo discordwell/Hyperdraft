@@ -18,7 +18,7 @@ export const differ: WikiData["differ"] = {
   different: [
     {
       title: "Every card has two uses",
-      text: "Play a card for its text, paying energy, or keep it, and as your turn ends spend it for the symbols it shows, for free. Never both. You spend up to 2 cards a turn. A strong card held back is often worth more as symbols.",
+      text: "Play a card for its text, paying energy, or keep it, and as your turn ends spend it for the symbols it shows, for free. Never both, unless the card says Both. You spend up to 2 cards a turn. A strong card held back is often worth more as symbols.",
       rules: [10, 22, 23],
     },
     {

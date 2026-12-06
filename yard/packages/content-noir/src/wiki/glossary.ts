@@ -42,15 +42,15 @@ export const glossary: readonly WikiTerm[] = [
   { id: "upgrade", name: "Upgrade", kind: "keyword", glyph: "upgrade", canonical: "upgrade", short: "Every card but Junk has one upgraded version, printed in full. A card can be upgraded once.", forms: ["upgrades?", "upgraded"], rules: [11, 110, 125] },
 
   // Card types
-  { id: "attack", name: "Attack", kind: "term", short: "A card type. Its damage is an attack, which Grit, Exposed and Shaken change.", forms: ["Attack", "Attacks"], rules: [4, 64] },
-  { id: "skill", name: "Skill", kind: "term", short: "A card type. Its damage is not an attack.", forms: ["Skill", "Skills"], rules: [4, 64] },
+  { id: "attack", name: "Attack", kind: "term", canonical: "attackCard", short: "A card type. Its damage is an attack, which Grit, Exposed and Shaken change.", forms: ["Attack", "Attacks"], rules: [4, 64] },
+  { id: "skill", name: "Skill", kind: "term", canonical: "skillCard", short: "A card type. Its damage is not an attack.", forms: ["Skill", "Skills"], rules: [4, 64] },
   { id: "habit", name: "Habit", kind: "term", canonical: "power", short: "A card type that stays in play after you play it until the encounter ends; its text applies the whole time.", forms: ["Habit", "Habits"], rules: [5, 97] },
   { id: "junk", name: "Junk", kind: "term", glyph: "junk", canonical: "curse", short: "A card that cannot be played or spent and shows no symbols. Each says when it leaves your deck.", rules: [9, 63, 145] },
 
   // The turn and spending
   { id: "energy", name: "Energy", kind: "term", canonical: "energy", short: "Pays for cards you play. Set to 3 as your turn starts; what you do not use is lost.", forms: ["energy"], rules: [13, 15, 17] },
   { id: "hand", name: "Hand", kind: "term", canonical: "hand", short: "Your cards, in a row. At most 10.", forms: ["hand"], rules: [14, 18] },
-  { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "At the end of your turn, put cards from your hand on the case for their symbols instead of playing them. Never both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
+  { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "At the end of your turn, put cards from your hand on the case for their symbols instead of playing them. A card is played or spent, not both, unless it has Both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
   { id: "spend-limit", name: "Spend limit", kind: "term", short: "How many cards you may spend in a turn: 2, never below 1.", forms: ["spend limit"], rules: [23, 24] },
   { id: "hunch", name: "Hunch", kind: "term", short: "Spend cards showing 4 different symbols in a turn for 1 wild; all 5 for 2.", rules: [26] },
   { id: "floor", name: "Floor", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
@@ -99,7 +99,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, paying gold but no card.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
   { id: "consequence", name: "Consequence", kind: "term", glyph: "consequence", short: "A lead that goes cold sets a flag that changes a later case.", forms: ["consequences?"], rules: [118] },
   { id: "flag", name: "Flag", kind: "term", glyph: "clue", short: "A named fact about the run, set by what you do, that later cases read.", forms: ["flags?"], rules: [103, 104, 105] },
-  { id: "gold", name: "Gold", kind: "term", glyph: "coin", short: "Money for the Fence. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
+  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the Fence. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
   { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
   { id: "profile", name: "Profile", kind: "term", short: "Your record of finished runs. It picks only which story scenes you see, never what a seed deals.", forms: ["profile"], rules: [150, 161] },

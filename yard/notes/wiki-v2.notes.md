@@ -40,3 +40,23 @@ a KW template (icon + link + tooltip) everywhere, upgrade shown inline/toggle, s
 - client keywords.ts: tooltips quote player text, link glossary anchors; rules/ paths.
 - manual: Order of play section dropped (duplicate; site keeps order.html) -> under 12k.
 Next: CSS/JS style B (assets.ts), client wiki-art script (fills data-art src), screenshots.
+
+## Commit 2 (c4f3d7a6) and after
+- style B CSS/JS in wiki/src/site/assets.ts; galleries (cards/enemies/relics) with filters in the URL; + tab and
+  Upgraded toggle (hovering a whole card to flip it hid its keywords from hover, so the flip moved to a tab);
+  tooltips on hover/focus/long-press, re-placed on scroll.
+- client scripts/wiki-art.ts fills <img data-art=KEY> with resolveAsset's file (real/standin/drawn SVG) after vite;
+  scripts/wiki-shots.ts serves dist on 4831 and photographs 11 pages x 2 widths into shots/wiki (gitignored dir).
+- pnpm game green (3052 tests, wiki:check ok). gfx needs loops/frames.jsonl: running game:frames then gfx.
+- client build's music --ensure rewrote public/audio/CREDITS.md and src/audio/manifest.gen.ts (3 lines each);
+  not mine, left uncommitted.
+- Spend glossary/differ said "Never both": wrong for Both cards; fixed. Attack, Skill, Gold mapped to new
+  canonical entries (attackCard, skillCard, gold).
+Mapping (26 mapped / 54 own): see final report.
+- gfx first run: 1 failing frame run/expert/regular/1056031/835, the known Landlord-in-reverse-shot finding that
+  known.ts holds at frame 823: d8434ddd (rule 142) re-recorded the trace after 173f158d wrote known.ts, so the same
+  moment moved to 835 (base problem). known.ts now matches 823|835. gfx green after (251 s).
+- Drawn stand-ins checked: resolveAsset with no status gives drawn SVG for card/relic/enemy/bust/place keys, which
+  wiki-art writes to dist/wiki/drawn/.
+- Word counts: manual 11,999 -> 11,985 (Order of play duplicate cut, glossary of 80 one-line terms added);
+  rules 5,535 (bible, 185 incl. retired) / 5,516 in force -> 5,383 player text.

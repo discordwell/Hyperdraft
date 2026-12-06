@@ -236,21 +236,22 @@ export const KNOWN: readonly Known[] = [
   {
     check: "room",
     match: /^the room's chips reach over an enemy's chips at their height$/,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/(823|835)|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
+    // 835: the same moment of the expert's won seed once d8434ddd (rule 142) re-recorded the trace.
     why: "Under Crown Hill's beat 4 is the reverse shot (the mirror at the left), but the Landlord still acts at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants'. A Scene's spot that follows the reverse shot is content's (or the engine's: a beat cannot move it).",
   },
   {
     check: "off-line",
     match: /^"The Landlord: /,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/(823|835)|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
     why: "The same: the Landlord's line at x 0.84 in the reverse shot, among the Tenants' chips.",
   },
   {
     check: "staged",
     match: /staged: "The Landlord: /,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/(823|835)|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
     why: "The same, with each spend staged.",
   },

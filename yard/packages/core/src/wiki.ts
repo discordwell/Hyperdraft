@@ -32,6 +32,9 @@ export const CANONICAL = {
   elite: { name: "Elite", line: "an optional harder fight with a better reward" },
   boss: { name: "Boss", line: "the fight that ends an act" },
   hand: { name: "Hand", line: "the cards you can play this turn" },
+  attackCard: { name: "Attack", line: "a card that deals damage, changed by attack bonuses and penalties" },
+  skillCard: { name: "Skill", line: "a card that does something other than attack" },
+  gold: { name: "Gold", line: "money for the shop" },
 } as const satisfies Readonly<Record<string, { readonly name: string; readonly line: string }>>;
 
 export type CanonicalId = keyof typeof CANONICAL;
