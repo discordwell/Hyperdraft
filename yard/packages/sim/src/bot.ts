@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import type { EventLog } from "@yard/core";
@@ -333,7 +333,12 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
-    const held = forecastHeld(shown.incoming.total, result.events, next);
+    // The screen's Incoming is the turn ended with no spend; a spend that changes what fills (the optional first, a Floor)
+    // can change who stands (Act 3's Guests from Below leave when any step fills), so a spend is held to its own plan.
+    const a = chosen.action;
+    const plan = a.t === "endTurn" && a.spend.length > 0 ? endTurnPlan(game, state, a.spend, a.optionalFirst) : null;
+    const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
+    const held = expected === null ? null : forecastHeld(expected, result.events, next);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     forecastChecked = held === true;
   }
