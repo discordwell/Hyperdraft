@@ -6,7 +6,7 @@
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import type { Bot, Decision, GameRef, Plan, PublicModel } from "@yard/sim";
-import { botOptions, determinize, mix, planActions, publicModel, searchTurn } from "@yard/sim";
+import { applyInPlace, botOptions, determinize, mix, planActions, publicModel, resolvePending, searchTurn, simOf, spendOptions } from "@yard/sim";
 import { actionKey, observe, step } from "@yard/core";
 import { gameAndBot } from "./jobs.ts";
 import { fightSeed, fightStart, fightValue, playOut } from "./lab.ts";
@@ -30,9 +30,11 @@ export type RegretJob = {
   /** The judge's search: the pilot's beam and nodes times these. */
   readonly beamTimes: number;
   readonly nodesTimes: number;
-  /** Plans tried at a position beside the pilot's own, and worlds each is played out on. */
+  /** Plans of the judge's search tried at a position beside the pilot's own, and worlds each is played out on. */
   readonly candidates: number;
   readonly rollouts: number;
+  /** The pilot's own plays ended with other spends: how many of those are tried too (the leaf picks one spend a plan). */
+  readonly spends: number;
 };
 
 export type RegretRow = {
@@ -127,10 +129,31 @@ export async function regretJob(job: RegretJob): Promise<RegretRow[]> {
     const plans: { plan: Plan; sig: string[] }[] = [{ plan: own, sig: ownSig }];
     for (const p of searchTurn(game, sample, deep, { steps: 0 }).plans) {
       if (plans.length > job.candidates) break;
+      if (p.chance) continue;
       const sig = signature(game, s, p);
       if (seen.has(sig.join("|"))) continue;
       seen.add(sig.join("|"));
       plans.push({ plan: p, sig });
+    }
+    // The pilot's own plays with each other way to end the turn: what the search's leaf chose among by its own prices.
+    if (job.spends > 0 && !own.chance && own.end !== null) {
+      const es = simOf(game, sample);
+      for (const a of own.plays) {
+        applyInPlace(es, a);
+        resolvePending(es, { steps: 0 });
+      }
+      if (es.enc.outcome === null && es.enc.pending === null) {
+        let added = 0;
+        for (const option of spendOptions(es, false)) {
+          if (added >= job.spends) break;
+          const variant: Plan = { ...own, end: option };
+          const sig = signature(game, s, variant);
+          if (seen.has(sig.join("|"))) continue;
+          seen.add(sig.join("|"));
+          plans.push({ plan: variant, sig });
+          added++;
+        }
+      }
     }
     const key = mix(fightSeed(g, job.fight, job.shuffle), t, 0x7e9);
     const worlds = Array.from({ length: job.rollouts }, (_, m) => determinize(game, s, mix(key, m)));
@@ -167,13 +190,13 @@ export type RegretReport = {
   readonly byTag: readonly { readonly tag: string; readonly est: Est }[];
   /** What the better plans do differently, counted over positions with a held-out lead above 1. */
   readonly differs: readonly { readonly what: string; readonly positions: number; readonly mean: number }[];
-  readonly judge: { readonly beamTimes: number; readonly nodesTimes: number; readonly candidates: number; readonly rollouts: number };
+  readonly judge: { readonly beamTimes: number; readonly nodesTimes: number; readonly candidates: number; readonly rollouts: number; readonly spends: number };
 };
 
 export type RegretInput = { readonly pool: Pool; readonly game: GameRef; readonly shape: Shape; readonly pilot: Pilot; readonly build: Build; readonly gauntlet: Gauntlet; readonly positions: number; readonly log: (line: string) => void };
 
 export async function regretStage(x: RegretInput): Promise<RegretReport> {
-  const judge = { beamTimes: 4, nodesTimes: 16, candidates: 5, rollouts: 16 };
+  const judge = { beamTimes: 4, nodesTimes: 16, candidates: 3, rollouts: 12, spends: 3 };
   const per = 3;
   const g = x.gauntlet;
   const jobs: RegretJob[] = [];

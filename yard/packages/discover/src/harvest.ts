@@ -11,8 +11,12 @@ import { loadGame } from "./game.ts";
 import { shaped } from "./shape.ts";
 import type { Build, Mask, Shape, Uses } from "./types.ts";
 
-/** A kind of run action always taken when it is legal, or never taken when anything else is. */
-export type Force = { readonly kind: string; readonly mode: "always" | "never" };
+/**
+ * A kind of run action forced: `always` taken when it is legal; `never` taken when anything else is; or taken
+ * `instead`, whenever the reference's own choice is another kind of the same type of action and this one is legal
+ * (the day's choice among its kinds, without changing how often a day is spent that way).
+ */
+export type Force = { readonly kind: string; readonly mode: "always" | "never" | "instead" };
 
 /**
  * Values the tool found, used in place of the reference's own scores: a card reward takes the offered card with the
@@ -93,18 +97,28 @@ export function startOf(game: Game, difficulty: Difficulty): { build: Build; hp:
 
 type Table = Readonly<Record<string, unknown>>;
 
+/** The content's tables of definitions: every record whose entries carry their own key as `id`. */
+function tablesOf(game: Game): Table[] {
+  return (Object.values(game.content) as unknown[]).filter((t): t is Table => {
+    if (typeof t !== "object" || t === null || Array.isArray(t)) return false;
+    const first = Object.entries(t)[0];
+    return first !== undefined && typeof first[1] === "object" && first[1] !== null && (first[1] as { id?: unknown }).id === first[0];
+  });
+}
+
 /**
  * The kind of a run action, with no content id in it: its type, every literal it carries, and for a content entry it
  * names, that entry's own `kind` or `tier`. And the content id it is about (a card or relic), if any.
  */
 export function kindOf(game: Game, state: GameState, action: Action): { kind: string; item: string | null } {
-  const tables = (Object.values(game.content) as unknown[]).filter((t): t is Table => typeof t === "object" && t !== null && !Array.isArray(t));
+  const tables = tablesOf(game);
   let kind: string = action.t;
   let item: string | null = null;
   for (const [field, v] of Object.entries(action)) {
     if (field === "t") continue;
     if (typeof v === "number") {
-      const held = (state.run.deck as Record<number, { card: string } | undefined>)[v];
+      // A number names a card held in the deck when the field is the action's card.
+      const held = field === "card" ? (state.run.deck as Record<number, { card: string } | undefined>)[v] : undefined;
       if (held !== undefined) item = held.card;
       continue;
     }
@@ -148,8 +162,8 @@ function guided(game: Game, state: GameState, obs: Observation, guide: Guide): s
   return null;
 }
 
-/** The forced choice among the legal actions, or null when no force applies. `ranked` is the reference's own order, best first. */
-function forced(game: Game, state: GameState, ranked: readonly { readonly key: string; readonly action: Action }[], force: readonly Force[]): string | null {
+/** The forced choice among the legal actions, or null when no force applies. `ranked` is the reference's own order, best first; `own` its choice. */
+function forced(game: Game, state: GameState, ranked: readonly { readonly key: string; readonly action: Action }[], own: string, force: readonly Force[]): string | null {
   if (force.length === 0) return null;
   const kinds = ranked.map((r) => kindOf(game, state, r.action).kind);
   for (const f of force) {
@@ -157,8 +171,16 @@ function forced(game: Game, state: GameState, ranked: readonly { readonly key: s
     const i = kinds.findIndex((k) => k === f.kind);
     if (i >= 0) return ranked[i]!.key;
   }
+  const ownAt = ranked.findIndex((r) => r.key === own);
+  const ownKind = ownAt < 0 ? null : kinds[ownAt]!;
+  for (const f of force) {
+    if (f.mode !== "instead" || ownKind === null || ownKind === f.kind) continue;
+    if (ownKind.split(":")[0] !== f.kind.split(":")[0]) continue;
+    const i = kinds.findIndex((k) => k === f.kind);
+    if (i >= 0) return ranked[i]!.key;
+  }
   const never = new Set(force.filter((f) => f.mode === "never").map((f) => f.kind));
-  if (never.size === 0) return null;
+  if (never.size === 0 || ownKind === null || !never.has(ownKind)) return null;
   const i = kinds.findIndex((k) => !never.has(k));
   return i < 0 ? null : ranked[i]!.key;
 }
@@ -190,7 +212,7 @@ export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<Harvest
     if (obs.screen.view !== "encounter") {
       const ranked = runChoice(game, obs, o.run, o.variant).map((r) => r.legal);
       const g = job.guide === null ? null : guided(game, state, obs, job.guide);
-      const f = forced(game, state, ranked, job.force);
+      const f = forced(game, state, ranked, g ?? key, job.force);
       key = f ?? g ?? key;
       const all = obs.legal.map((l) => kindOf(game, state, l.action));
       const chosen = kindOf(game, state, obs.legal.find((l) => l.key === key)!.action);

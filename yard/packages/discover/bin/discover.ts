@@ -25,18 +25,25 @@ argv.forEach((a, i) => {
   if (a !== "--set") return;
   const [k, v] = (argv[i + 1] ?? "").split("=");
   if (k === undefined || !(k in budget) || !Number.isFinite(Number(v))) throw new Error(`--set ${argv[i + 1]}: not a number of the budget`);
-  budget = { ...budget, [k]: Number(v) };
+  budget = { ...budget, [k]: typeof budget[k as keyof Budget] === "boolean" ? Number(v) !== 0 : Number(v) };
 });
 const difficulty = has("--hard") ? "hard" : "regular";
 const hp = Number(flag("--hp") ?? 40);
 const fights = flag("--fights")?.split(",").map((c) => ({ case: c, difficulty, hp }) as const);
 // The shipped strongest preset: the turn search with the fitted run policy.
 const reference: BotSpec = { bot: "t2" };
+// The engine's other in-fight players, for the pilot ladder.
+const ladder: { name: string; bot: BotSpec }[] = [
+  { name: "one play at a time", bot: { bot: "greedy" } },
+  { name: "twice the beam, three times the nodes", bot: { bot: "t2", t2: { beam: 20, maxNodes: 400, chanceSamples: 6 } } },
+  { name: "four rollouts to the end at each turn", bot: { bot: "c3", rollouts: 4 } },
+];
 const cfg: Config = {
   game: { module, export: name },
   difficulty,
   act: Number(flag("--act") ?? 1),
   reference,
+  ladder,
   workers: Number(flag("--workers") ?? 4),
   budget,
   seed: Number(flag("--seed") ?? 1),

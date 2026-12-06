@@ -72,3 +72,18 @@ export function rng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/**
+ * Many noisy estimates of the same kind, each pulled toward their common mean by its own noise (empirical Bayes): an
+ * estimate whose error is as large as the spread between the things measured says little, and the best of a hundred
+ * such is mostly luck. Returns the shrunk means in order.
+ */
+export function shrink(ests: readonly Est[]): number[] {
+  const ok = ests.filter((e) => Number.isFinite(e.se));
+  if (ok.length < 3) return ests.map((e) => e.mean);
+  const grand = ok.reduce((a, e) => a + e.mean, 0) / ok.length;
+  const spread = ok.reduce((a, e) => a + (e.mean - grand) ** 2, 0) / (ok.length - 1);
+  const noise = ok.reduce((a, e) => a + e.se ** 2, 0) / ok.length;
+  const between = Math.max(0, spread - noise);
+  return ests.map((e) => (Number.isFinite(e.se) ? grand + ((e.mean - grand) * between) / (between + e.se ** 2 || 1) : grand));
+}

@@ -8,7 +8,7 @@ import type { Est } from "./stats.ts";
 import { estimate, interaction, paired } from "./stats.ts";
 import { hasSpentText } from "./tags.ts";
 import type { Measure } from "./lab.ts";
-import type { Build, FightOut, Gauntlet, Mask, Uses } from "./types.ts";
+import type { Build, FightOut, Gauntlet, Mask, Pilot, Uses } from "./types.ts";
 
 /** Copies of a card put into a shell to read its value: one copy is drawn too rarely to see on a gauntlet's fights. */
 export const COPIES = 2;
@@ -41,10 +41,20 @@ export type ModeRow = {
   readonly play: Est;
   /** What its text on being spent adds: as printed against the same card without that text; null when it has none. */
   readonly spent: Est | null;
-  /** Shares of the times it was drawn (as printed, by this pilot). */
+  /** What its marks add when it is spent: as printed against the same card with none; null when it has none. */
+  readonly marks: Est | null;
+  /** Shares of the times it was drawn (as printed, by this pilot). The rest of the time it was let go unused. */
   readonly played: number;
   readonly spentShare: number;
 };
+
+/** The use a card is worth most for, with that use's worth: its play, its text on being spent, or its marks. */
+export function bestUse(m: ModeRow): { use: "play" | "spent text" | "marks"; est: Est } {
+  const uses: { use: "play" | "spent text" | "marks"; est: Est }[] = [{ use: "play", est: m.play }];
+  if (m.spent !== null) uses.push({ use: "spent text", est: m.spent });
+  if (m.marks !== null) uses.push({ use: "marks", est: m.marks });
+  return uses.sort((a, b) => b.est.mean - a.est.mean)[0]!;
+}
 
 function share(outs: readonly FightOut[], card: string): { played: number; spent: number } {
   const u: Uses = { drawn: 0, played: 0, spent: 0 };
@@ -59,8 +69,8 @@ function share(outs: readonly FightOut[], card: string): { played: number; spent
 }
 
 /** Each card's uses, one switched off at a time (method C), in `shell` with COPIES of the card (or as the shell holds it). */
-export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly string[], g?: Gauntlet): Promise<ModeRow[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly string[], g?: Gauntlet, pilot?: Pilot): Promise<ModeRow[]> {
+  const o = { ...(g === undefined ? {} : { gauntlet: g }), ...(pilot === undefined ? {} : { pilot }) };
   return Promise.all(
     cards.map(async (card): Promise<ModeRow> => {
       const b = copies(shell, card) > 0 ? shell : add(shell, card, COPIES);
@@ -69,8 +79,16 @@ export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly 
       const def = (game.content.cards as Record<string, CardDef>)[card]!;
       const noPlay = lab.values(b, mask("noPlay"));
       const noSpent = hasSpentText(def) ? lab.values(b, mask("noSpent")) : null;
+      const noMarks = def.type !== "junk" && def.symbols.length > 0 ? lab.values(b, mask("noMarks")) : null;
       const seen = share(await lab.outs(b, o), card);
-      return { card, play: paired(await printed, await noPlay), spent: noSpent === null ? null : paired(await printed, await noSpent), played: seen.played, spentShare: seen.spent };
+      return {
+        card,
+        play: paired(await printed, await noPlay),
+        spent: noSpent === null ? null : paired(await printed, await noSpent),
+        marks: noMarks === null ? null : paired(await printed, await noMarks),
+        played: seen.played,
+        spentShare: seen.spent,
+      };
     }),
   );
 }

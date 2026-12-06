@@ -4,13 +4,15 @@ import { describe } from "./arms.ts";
 import type { Finding, Report } from "./discover.ts";
 import type { ArmEst } from "./runs.ts";
 import type { Est } from "./stats.ts";
-import { COPIES } from "./stages.ts";
+import type { ModeRow } from "./stages.ts";
+import { COPIES, bestUse } from "./stages.ts";
 
 const f1 = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : "?");
 const est = (e: Est | null): string => (e === null ? "" : `${e.mean >= 0 ? "+" : ""}${f1(e.mean)} [${f1(e.lo)}, ${f1(e.hi)}]`);
 const pct = (x: number): string => `${Math.round(100 * x)}%`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]): string => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 const arm = (a: ArmEst | null): string[] => (a === null ? ["", "", ""] : [est(a.survive), est(a.hp), est(a.later)]);
+const use = (m: ModeRow | null): string => (m === null ? "" : bestUse(m).use);
 
 function findingLine(f: Finding): string {
   return `| ${f.kind} | ${f.subject.join(" + ")} | ${f.claim} | ${est(f.est)} | ${est(f.confirm)} | ${f.holds ? "yes" : "no"} |`;
@@ -61,18 +63,20 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(`The shell (the deck each card is first read in): ${describe(r.shell.build)}; worth ${f1(r.shell.working.value.mean)}, wins ${pct(r.shell.working.wins)}.`);
   out.push("");
-  out.push(`In: ${COPIES} copies added to the shell. Best build: one copy added to it (or, in brackets, one copy taken out). Upgrade: ${COPIES} copies upgraded against not. Play: as printed against never played. Spent text: as printed against the card without it. Shares are of the times it was drawn.`);
+  out.push(`In: ${COPIES} copies added to the shell. Best build: one copy added to the search's best build (or, in brackets, one copy taken out of it). Upgrade: ${COPIES} copies upgraded against not. Uses, each switched off in turn: play (as printed against never playable), spent text (against the card without its text on being spent), marks (against the card placing nothing when spent). Best use: the largest of the three. Played and spent: shares of the times it was drawn; the rest it was let go.`);
   out.push("");
   out.push(
     table(
-      ["card", "in", "best build", "upgrade", "play", "spent text", "played", "spent", "does"],
+      ["card", "in", "best build", "upgrade", "play", "spent text", "marks", "best use", "played", "spent", "does"],
       [...r.cards].sort((a, b) => b.weak.mean - a.weak.mean).map((c) => [
         c.card,
         est(c.weak),
         c.strongIn !== null ? est(c.strongIn) : c.strongOut !== null ? `(${est(c.strongOut)})` : "",
         est(c.upgrade),
         c.mode === null ? "" : est(c.mode.play),
-        c.mode === null || c.mode.spent === null ? "" : est(c.mode.spent),
+        c.mode === null ? "" : est(c.mode.spent),
+        c.mode === null ? "" : est(c.mode.marks),
+        use(c.mode),
         c.mode === null ? "" : pct(c.mode.played),
         c.mode === null ? "" : pct(c.mode.spentShare),
         c.tags.join(", "),
@@ -80,10 +84,21 @@ export function renderReport(r: Report): string {
     ),
   );
   out.push("");
+  const modeTable = (rows: readonly ModeRow[]): string => table(["card", "play", "spent text", "marks", "best use", "played", "spent"], rows.map((m) => [m.card, est(m.play), est(m.spent), est(m.marks), use(m), pct(m.played), pct(m.spentShare)]));
   if (r.best.modes.length > 0) {
     out.push("Uses inside the best build:");
     out.push("");
-    out.push(table(["card", "play", "spent text", "played", "spent"], r.best.modes.map((m) => [m.card, est(m.play), est(m.spent), pct(m.played), pct(m.spentShare)])));
+    out.push(modeTable(r.best.modes));
+    out.push("");
+  }
+  if (r.refitModes.shell.length + r.refitModes.best.length > 0) {
+    out.push("Uses of the cards with a text on being spent, read again by the refit pilot, in the shell:");
+    out.push("");
+    out.push(modeTable(r.refitModes.shell));
+    out.push("");
+    out.push("And in the best build:");
+    out.push("");
+    out.push(modeTable(r.refitModes.best));
     out.push("");
   }
   out.push(`Pairs (${COPIES} copies of each in the shell): what the two add together, and how much of it is beyond their two values, in HP left and in damage a turn. ${r.pairs.length} pairs were read on the working fights; the 12 that multiply most:`);
@@ -109,12 +124,12 @@ export function renderReport(r: Report): string {
   out.push("");
   if (r.runs !== null) {
     const ru = r.runs;
-    out.push(`Whole runs. The reference player survives the act in ${pct(ru.reference.survive)} of ${ru.reference.runs} runs (deaths: ${Object.entries(ru.reference.deaths).map(([c, k]) => `${c} ${k}`).join(", ") || "none"}). Each kind of action below was forced always or never on the same seeds. Later value: the build the run leaves, on the gauntlet with every enemy's HP times ${ru.laterStress}; a dead run counts ${-g.death}.`);
+    out.push(`Whole runs. The reference player survives the act in ${pct(ru.reference.survive)} of ${ru.reference.runs} runs (deaths: ${Object.entries(ru.reference.deaths).map(([c, k]) => `${c} ${k}`).join(", ") || "none"}). Each kind of action below was forced on the same seeds, against the reference's own choices: on (always when it is legal, or instead of its sibling choices whenever the reference picked one of them) and never. Survival is in points. Later value: the build the run leaves, on ${ru.later.fights.join(", ")} with every enemy's HP times ${ru.later.stress}; a dead run counts ${-g.death}.`);
     out.push("");
     out.push(
       table(
-        ["action", "on offer", "reference takes", "always: survival", "HP at the end", "later value", "never: survival", "HP at the end", "later value"],
-        ru.actions.map((a) => [a.kind, String(a.offered), pct(a.taken), ...arm(a.always), ...arm(a.never)]),
+        ["action", "on offer", "reference takes", "forced on", "survival", "HP at the end", "later value", "never: survival", "HP at the end", "later value"],
+        ru.actions.map((a) => [a.kind, String(a.offered), pct(a.taken), a.on === null ? "" : a.on.mode, ...arm(a.on === null ? null : a.on.est), ...arm(a.never)]),
       ),
     );
     out.push("");
@@ -128,18 +143,34 @@ export function renderReport(r: Report): string {
     out.push("");
     if (ru.guided !== null) {
       const gd = ru.guided;
-      out.push(`The tool's line as a whole-run player (its card, relic and upgrade values in place of the reference's draft; rules: ${gd.rules.map((m) => `${m.card} ${m.mode}`).join(", ") || "none"}; forced: ${gd.force.map((x) => `${x.mode} ${x.kind}`).join(", ") || "nothing"}) on ${gd.est.runs} seeds neither saw: survival ${pct(gd.survive)} against ${pct(gd.referenceSurvive)} (${est(gd.est.survive)} points), HP at the end ${est(gd.est.hp)}, later value ${est(gd.est.later)}.`);
+      out.push(`The tool's line as a whole-run player (its card, relic and upgrade values in place of the reference's draft; pilot: ${JSON.stringify(gd.pilot.bot)}; rules: ${gd.pilot.rules.map((m) => `${m.card} ${m.mode}`).join(", ") || "none"}; forced: ${gd.force.map((x) => `${x.mode} ${x.kind}`).join(", ") || "nothing"}) on ${gd.est.runs} seeds neither saw: survival ${pct(gd.survive)} against ${pct(gd.referenceSurvive)} (${est(gd.est.survive)} points), HP at the end ${est(gd.est.hp)}, later value ${est(gd.est.later)}.`);
       out.push("");
     }
     out.push(table(["decision", "the reference", "the strongest line", "worth"], ru.gap.map((x) => [x.where, x.reference, x.strongest, x.worth])));
     out.push("");
   }
 
-  if (r.regret !== null) {
-    const x = r.regret;
-    out.push("## The pilot's regret");
+  if (r.refit !== null) {
+    const p = r.refit;
+    out.push("## The pilot");
     out.push("");
-    out.push(`${x.positions} turn-start positions from the best build's gauntlet fights. Judge: the pilot's search with ${x.judge.beamTimes} times the beam and ${x.judge.nodesTimes} times the nodes; its ${x.judge.candidates} best different plans and the pilot's own each played to the end of the fight on ${x.judge.rollouts} re-drawn worlds, chosen on half and read on the other half. Mean regret ${est(x.mean)} HP a turn; the judge chose another plan at ${x.changed} positions; ${x.over3} positions over 3.`);
+    out.push(`Every number of the pilot's leaf was doubled and halved (up to four steps each way) on the best build and the shell, ${p.tried} arms. ${p.moves.length} moves won on the working fights${p.together === null ? "" : `; together ${est(p.together)}, on the held-out fights ${est(p.confirm)}: ${p.adopted ? "adopted" : "not adopted"}`}.`);
+    out.push("");
+    if (p.moves.length > 0) {
+      out.push(table(["number", "from", "to", "worth a fight"], p.moves.map((m) => [m.path, String(m.from), String(m.to), est(m.est)])));
+      out.push("");
+    }
+    out.push("The ladder, on the held-out fights (best build and shell):");
+    out.push("");
+    out.push(table(["pilot", "value", "wins", "against the pilot before", "ms a fight"], p.ladder.map((l) => [l.name, f1(l.value), pct(l.wins), est(l.est), Number.isFinite(l.msAFight) ? l.msAFight.toFixed(0) : ""])));
+    out.push("");
+  }
+
+  for (const [x, who] of [[r.regretBefore, "the pilot before its refit"], [r.regret, "the pilot"]] as const) {
+    if (x === null) continue;
+    out.push(`## Regret of ${who}`);
+    out.push("");
+    out.push(`${x.positions} turn-start positions from the best build's gauntlet fights. Judge: the pilot's search with ${x.judge.beamTimes} times the beam and ${x.judge.nodesTimes} times the nodes; its ${x.judge.candidates} best different plans, the pilot's own, and the pilot's plays ended with up to ${x.judge.spends} other spends, each played to the end of the fight on ${x.judge.rollouts} re-drawn worlds with the pilot carrying on; the best is chosen on half of the worlds and its lead read on the other half. Mean regret ${est(x.mean)} HP a turn; the judge chose another plan at ${x.changed} positions; ${x.over3} positions over 3.`);
     out.push("");
     out.push(table(["cards in hand carry", "mean regret"], x.byTag.slice(0, 10).map((t) => [t.tag, est(t.est)])));
     out.push("");
