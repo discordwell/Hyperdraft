@@ -17,3 +17,6 @@ Task: build Acts 2 and 3 from docs/yard/noir/bible/acts/{act2-staged,act3-staged
 - Rules reworded (bible): 102, 142 (growth), 145 (R7), 150 (Strand), 185 (each act), data paragraph. Manual at 11999 words (owner's 12000).
 - Wiki: case swapActions tolerated; swap claims follow the engine chain both orders; chained swaps map to root; shadowed flag swaps seen alone; laterActNames skips Act 1 street names; the-boss example ends the act (teaches 101, 102, 146).
 - pnpm game green at this point (2026-12-05 ~20:40).
+- Tuning passes (expert, 60 dev runs each): start: Act 2 boss killed 28/55, Act 3 boss reached 5%. After pass 3 (commit "tune(yard)..."): Act 2 boss reached 95%, Act 3 reached 78%, Act 3 boss reached 38%, won 12%; act damage 47 / 83.5 / 81.4. Then Sinker 8x2. 200-run sims for expert/mid/newcomer/careless running in background -> scratchpad fights-<skill>-200.txt/.json; analysis script scratchpad/acts.cjs <json>.
+- Soak: trace re-recorded; ladder/leaf on noirAct1/Act-1 draws; hidden-twins Act 1 draw. Need to re-run soak + trace --write after tuning (content changed).
+- Text play: session dir scratchpad/play1, seed 7; helper scratchpad/p.sh "<cmds>". Act 1 day 3 reached (mark_copied set).
