@@ -142,3 +142,14 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
 - The expert a thread on the same seeds at the trunk (scratchpad gate/, `sim-runs.ts --skill expert --workers 0`):
   dev[0..20) 1.653, 1.642, 1.641 s (HEAD 1.130: 1.45x); dev[0..10) 1.192, 1.183, 1.180 s (HEAD 0.836, 0.818, 0.821:
   1.44x). The 0.8 s target depends on the seeds: met on neither set, 0.82 s on the ten the builder used.
+- 17:31-18:10 one refit round alone (`pnpm sim:fit --runs 40 --rounds 1 --dir <scratch> --write <scratch>/table.json`,
+  default 8 workers): 2,330 s = 38.8 min, load 6.6 to 22.8 (11 to 14 most of it). Census 11 s, decisions 11 s, 769
+  label jobs (729 labels) 2,318 s. Its 769 label files are byte-identical to the gameplay builder's 8-worker round
+  (scratchpad fit-round-8, made before this step's task-size change), the fitted weights and rates the same (the
+  table's "made" date differs). 25.4 worker-seconds a label (the trunk's 38.4 on 4 workers; the builder's 20 at
+  load <= 31).
+- 18:11-18:24 second batch (scratchpad time/run2.sh): 300 expert runs at the new default task size 64.2, 67.3, 65.9 s
+  on 8 threads (load 6.8-23.6), tables identical to the 3-thread run's; gfx:input after the rain fix 48.6, 47.1, 46.2
+  s, all green; `pnpm game` with `pnpm gfx`: 24.6 and 103.9 s, both green; `pnpm game:soak` with `pnpm gfx`: 81.5 and
+  109.1 s, both green (load 6.7-17.2).
+- 18:25 report written: notes/loops-verify.md.

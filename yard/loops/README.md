@@ -7,7 +7,7 @@ enough to run after every change, and neither needs the other.
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 80 s. | Before a step is called done |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 70 s. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 1 minute. | After a change to input |
