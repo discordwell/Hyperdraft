@@ -625,7 +625,7 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 **Measured 2026-12-03** (T2 on dev seeds after the bot calibration in `yard/notes/balance-bots.notes.md`):
 
 - **Fork 9 passes.** On 1,039 turn starts from 100 runs, scoring one spend per signature found the same best value and the same plan as scoring every spend on 100% of turns, including the turns holding Grease Palm (11), Both (5), Pocket (36), an open optional step (89) or a Spent: text (57). Grouping saves 13% of engine calls.
-- **Fork 10 fails its threshold.** On 723 scries, greedy insertion loses 3.46% of the expected window value that expectimax over the unseen pile finds (scry 2: 10.7%, scry 3: 3.3%). The exact search changes no outcome: on 400 paired runs it won 0.3 points less [−0.7, 0.2], so greedy stays the bot's default and the exact search is an option (`--exact-scry 1`).
+- **Fork 10 passes (2026-12-06).** A scry shows every card at once (rules 86 and 87), so its answer meets no hidden card. On 2,713 scries of the legwork-forced build (T2, dev[0..60)), T2's answer, insertion then single moves, loses 0.03% of the window value the best of every answer finds (any loss on 1.4%, worst 11.7%); trying every answer is an option (`--exact-scry 1`). Placing one card at a time had lost 3.46% to expectimax on 723 scries.
 - **Turn classes**, with plans told apart up to symmetric enemies and cards (6,187 T2 turns; bands in `yard/packages/sim/src/metrics.ts`): forced 24%, clear 29%, close 41%, trap 7%. Close sits in the 20–50% band; forced plus clear (53%) is just above the 50% target.
 
 **Measured 2026-12-03, forks 1 to 8** (`pnpm sim:forks`: every arm on dev[0..200) under T2 and T2 fallible at epsilon 10, the five archetype-forced decks where a threshold is per archetype, arms that looked better rerun on confirm[0..200); tables and the full reading in `yard/notes/forks.md`). No default changed. The drafts' alternatives that need rules code are tuning knobs, off unless an arm sets them (`yard/DESIGN.md` section 5.6).
@@ -848,6 +848,16 @@ The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave sho
 - **Section 6.4**: the Mugger swings from his first turn and gains 2 Grit each swing (ruling 17's grower; Size Up is gone); the Pickpocket 18 HP and Jostle 5; the Goon 18 HP, Punch 7, Grab 3. Outside the samples: the Ragpicker 18 and Hook 6, the Yard Bull 24 and Club 11, the Mack 18 and Razor 6, the Jungle Buzzard 18 and Bottle 6. The Sewer Rat is unchanged, so section 7 replays as it stands.
 - **Section 3.3**: Act 1's ordinary band is 5 to 12 (was 4 to 8), with its own tops for the calendar's versions, and an elite's top 20 (was 14), moved by the regulars it calls.
 - **Section 6.5**: Ninth Street's last step 5 (was 4), Tar Street's window 3 (was 2) and its fire 5 and 8 (were 4 and 6); every last wave holds at least its first wave's HP (lint 25).
+
+### 11.24 A scry shows everything at once (2026-12-06)
+
+The owner (BRIEF 5.12): "When I scry it should pop out and then I see all the cards at once. I don't have to click through them one by one. And remember that it's stacking", and "when my draw pile is too small, scrying should force a shuffle."
+
+- **Rules 86 and 87**: a scry reveals its cards at once beside the window and takes one answer, the window's cards and the new ones in any order and any of them discarded for good, so a later scry can move or discard what an earlier one kept; until moved, new cards follow the window in the order revealed.
+- **Rule 90**: a scry short of unseen cards shuffles the discard pile in below its cards and reveals on (it did not shuffle); its own discards reach the discard pile after that shuffle, and a scry that reveals nothing does nothing.
+- **Rule 85**: a card counts the window after its own scry, as rule 68 read it; a scry can now shrink the window, so Paper Trail, Stakeout, Eyes Open, Case Board and Cross-Check weigh keeping against discarding.
+- **Measured** (`yard/notes/scry.notes.md`): the expert on Hard over dev[0..200), paired with the old rule: 3 wins each, encounters played −0.07 [−0.31, 0.16], HP as the boss starts +0.48 [−0.56, 1.53]; the legwork-forced build: encounters +0.17 [−0.09, 0.43], HP as the boss starts +1.74 [−1.75, 5.23]. Fork 10 passes (section 9).
+- **Mayor Hale**: the black lamp now also turns Harrow Endures, Alone (Talk Dot down's form) into Harrow Remembers, as section 2.4 of act 3 says its swaps cover each form.
 
 ## 12. Referee
 

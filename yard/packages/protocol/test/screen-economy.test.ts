@@ -114,6 +114,15 @@ describe("what the smoke playtest found hard to read", () => {
     expect(narrate(hit(player, 5, 0), obs, obs)).toEqual(["Ragpicker: you take 5."]);
   });
 
+  it("rules 86-87 (2026-12-06): a scry's reveals are one line, and so are its discards, a window card's included", () => {
+    const moved = (card: number, from: "unseen" | "revealed" | "window", to: "revealed" | "discard" | "window", index: number) => ({ e: "cardMoved" as const, card: cardUid(card), from, to, index });
+    const events: EventBlock[] = [
+      { block: "play", label: "Snoop", children: [moved(2, "unseen", "revealed", 0), moved(1, "unseen", "revealed", 1)] },
+      { block: "play", label: "scry", children: [moved(1, "window", "discard", 0), moved(2, "revealed", "discard", 1)] },
+    ];
+    expect(narrate(events, obs, obs)).toEqual(["Scry reveals Snoop, Jab.", "Scry discards Jab, Snoop."]);
+  });
+
   it("line 7: lost symbols say why", () => {
     const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ block: "spend", label: "spend", children: [{ e: "spent", cards: [cardUid(2)], symbols: ["lens"] }, { e: "symbolsLost", n: 1, symbols: ["lens"], wilds: 0 }] }] }];
     expect(narrate(events, obs, obs)).toEqual(["Spent Snoop: lens.", "1 spent symbol lost: no step could take it."]);

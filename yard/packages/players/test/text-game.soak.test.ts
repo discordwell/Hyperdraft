@@ -41,6 +41,7 @@ function expertRun(): { readonly states: GameState[]; readonly keys: string[]; r
 describe("the text game plays a whole Act 1 run to its end", () => {
   const run = expertRun();
 
+  // A scry's answer the list does not hold (rules 86-87: any order of any shown cards) is typed as its key.
   it("through pnpm play --json: a number a line, the screen it prints each time the engine's", async () => {
     const child = spawn("node", [PLAY, "--seed", String(SEED), "--json"], { stdio: ["pipe", "pipe", "inherit"] });
     const lines = createInterface({ input: child.stdout });
@@ -52,7 +53,7 @@ describe("the text game plays a whole Act 1 run to its end", () => {
       last = shown.observation;
       if (i === run.keys.length) break;
       expect(shown.observation, `before action ${i}`).toEqual(observe(noir, run.states[i]!));
-      child.stdin.write(`${shown.actions.find((a) => a.key === run.keys[i])!.n}\n`);
+      child.stdin.write(`${shown.actions.find((a) => a.key === run.keys[i])?.n ?? run.keys[i]}\n`);
       i++;
     }
     child.stdin.end();
@@ -65,7 +66,10 @@ describe("the text game plays a whole Act 1 run to its end", () => {
     const dir = join(freshDir("yard-text-game-"), "run");
     const session = (...args: string[]) => execFileSync("node", [SESSION, ...args], { encoding: "utf8" });
     session("new", "--dir", dir, "--seed", String(SEED));
-    const names = run.states.map((s, i) => actionNames(observe(noir, s)).find((n) => n.legal.key === run.keys[i])!.name);
+    const names = run.states.map((s, i) => {
+      const obs = observe(noir, s);
+      return (actionNames(obs).find((n) => n.legal.key === run.keys[i]) ?? actionNames({ ...obs, legal: [legalAction(noir, s, run.keys[i]!)!] })[0]!).name;
+    });
     let done = 0;
     while (done < names.length) {
       // A batch stops when the screen changes under it (a fight ends, a choice opens), so the rest is sent again.

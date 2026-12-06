@@ -66,3 +66,47 @@ Deck: 1, 2 = Scry 3; 3..12 blanks; hand 1..5, unseen 6..12.
   the case form). The wiki's simulated fights reached that order for the first time once scries changed the random
   play. Fixed with a lamp swap from the case form; regression test in content-noir acts-2-3; the wiki's swap check
   now starts a chain from a case swap's form too, and two swaps into one action map back to the first.
+
+## 4. Measured (bots no weaker)
+
+Paired by seed, old rule (base 17a6f39b, a snapshot) against the new, expert T2 on Hard, dev[0..200):
+- expert: wins 3 / 3 (discordant 1 and 1); encounters played B-A -0.07 [-0.31, 0.16]; act ended -0.04 [-0.07, 0.00]
+  (ended in act 1/2/3: 62/118/20 -> 65/119/16); HP as the boss starts +0.48 [-0.56, 1.53] over 168 pairs; HP over the
+  first six fights' ends +1.14 [-1.15, 3.42].
+- legwork-forced (`--archetype lens`): wins 0 / 0; encounters +0.17 [-0.09, 0.43]; HP as the boss starts +1.74
+  [-1.75, 5.23] over 73 pairs; first six fights +1.75 [-2.24, 5.74].
+- Fork 10 (`forks-search --runs 60 --archetype lens`): 2,713 scries; T2's answer loses 0.03% of the window objective
+  to the best of every answer (any loss 1.4%, worst 11.7%): passes its 2% (the old one-at-a-time lost 3.46%). Its turn
+  value line (T2 loses 7.0 HP-eq to the best answer, worst 1173) is a hindsight bound: each answer's turn is searched
+  on the sample's own unseen order and the max over up to 150 answers of a noisy value is biased up.
+- The trace gate re-recorded (all 101 items moved: every starter deck holds Snoop, so every run scries; the state's
+  pending scry changed shape).
+
+## 5. For the client step: what the scry panel draws (contract, core at 3169ccba and after)
+
+The observation's `screen.pending` while a scry waits:
+`{ choice: "scryPlace", window: CardView[], revealed: CardView[], shuffledAt: number | null }`.
+- `window`: the cards a scry kept before (the window as it stands, same as `screen.window`), front first.
+- `revealed`: this scry's new cards, in the order revealed. `shuffledAt`: index in `revealed` of the first card that
+  came after the discard pile was shuffled in (rule 90), or null; draw a small shuffle mark before it.
+- One panel shows ALL of them at once, in one row, left = drawn first: the window's cards, then the new cards (the
+  default places; mark the new ones, e.g. a NEW tab or a fresh-card glint, and the earlier ones as already placed).
+  Confirming unchanged leaves the draw pile as it is.
+- The player rearranges freely (drag; tap a card then a slot; keyboard: arrows move a selected card, a key sends it to
+  the discard tray and back) and discards any card, earlier ones too. A discard tray in the panel; a discarded card
+  can be pulled back until the confirm (nothing moves until then); after the confirm it is gone for good.
+- One confirm sends `{ t: "scryPlace", window: <uids of the kept cards, front first> }`; everything left out is
+  discarded. Build the key with core's `actionKey`; `session.act(key)` already accepts any such answer
+  (`legalAction`), though `obs.legal` lists only a menu (as shown; each card discarded alone; each card moved to the
+  front). Use `obs.legal` only to know a scry is pending, never to enumerate answers.
+- Nothing else may move while the panel is open: the hand's staged spends (the "symbol box") stay staged through the
+  scry and after it (BRIEF 5.12 item 4; the staging is the client's, core never touches it). One core tie: with Ahead
+  of the Story (spendFromWindow) a staged window card is the window's FRONT card; if the answer changes the front,
+  re-read it (the end-of-turn spend sets are recomputed from the new state).
+- The events of the answer: discards `cardMoved window|revealed -> discard`, then each kept card not already in place
+  `cardMoved window|revealed -> window index i`, front first; the reveal was `cardMoved unseen -> revealed index i`
+  (with `shuffled` between when rule 90 shuffles). `undo.ts` treats a reveal as not undoable (as before).
+- Today's bridge (only so the client compiles): ScryTray shows the first revealed card and places it, keeping the other
+  revealed cards after the window in one answer (`scryBridgeKey` in ScryTray.tsx, used by keys.ts). Replace it.
+- The frames tag stays `choice:scryPlace`. The text game's wording for reference: "Scry: your window and the cards this
+  scry revealed, in the order you would draw them now:" then "1. window: Jab #3", "2. new: Snoop #6 ...".

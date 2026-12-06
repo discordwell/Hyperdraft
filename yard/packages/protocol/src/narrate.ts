@@ -271,6 +271,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
+  /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
+  let grouped: { at: number; head: string; cards: string[] } | null = null;
+  const group = (head: string, card: string): void => {
+    if (grouped !== null && grouped.head === head && grouped.at === lines.length - 1) grouped.cards.push(card);
+    else grouped = { at: lines.push("") - 1, head, cards: [card] };
+    lines[grouped.at] = `${head} ${grouped.cards.join(", ")}.`;
+  };
   for (const [at, { e, actor, within }] of flat.entries()) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     if (marksDue && !within.includes("turnStart")) sayMarks();
@@ -287,7 +294,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           joined.delete(e.card);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
-        else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
+        // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
+        else if (e.to === "revealed") group("Scry reveals", n.card(e.card));
+        else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", n.card(e.card));
         break;
       }
       case "shuffled":
