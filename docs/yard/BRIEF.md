@@ -702,6 +702,32 @@ cases the player is in Augie's office with a painted map of Harrow's five
 districts; leads show in their districts; Study, Rest and the Fence are
 buildings on the map; the shop is a scene with a counter and wares.
 
+### 5.8 The owner on damage, statuses and arrivals (2026-12-06)
+
+After playing Act 1 of the three-act build:
+
+> damage feels low and more to the point, it feels like there are not a lot of
+> options for scaling damage. in general it's much easier to finish the cases
+> than it is to fight. Which is fine. But the giving one, Expose, that ends
+> after the turn ends, is fairly weak. Weaken, the status effect, should
+> probably do a little bit more. Again it feels like even if I built a
+> super-optimized deck, what would be my option for doing a big chunk of damage
+> very quickly? It does not feel like there's anything whereas in Slay the
+> Spire there's a lot, relatively speaking.
+
+> when you defeat the current enemy and new enemies come in, they should not
+> attack right away.
+
+What follows (decision, the maintainer's reading): cracking a case stays the
+easier path. A committed build must have real routes to damage that scales
+over a fight and over a run, and to a big turn, in every deck, on the scale
+Slay the Spire offers. Exposed must outlast the turn it is applied in, and
+Shaken must cut more than it does. The owner's sentences set the direction;
+the numbers are the maintainer's, set by measurement. People who come in
+during your turn, because the room was cleared or a step called them, do not
+act in the enemy turn that follows; they show what they will do on the turn
+after.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
