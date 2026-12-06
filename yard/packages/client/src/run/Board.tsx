@@ -127,8 +127,11 @@ function WalkBeat(props: { readonly actionKey: string | null }) {
   );
 }
 
-/** Rest's preview for each board the tiles have drawn, kept so a board still shown says what it said. */
-const restPreviews = new WeakMap<Observation, { readonly heal: number; readonly after: number } | null>();
+/**
+ * What Rest heals and how many cards Study upgrades, for each board the tiles have drawn, each the engine's own step on
+ * a copy; kept so a board still shown says what it said.
+ */
+const dutyPreviews = new WeakMap<Observation, { readonly rest: { readonly heal: number; readonly after: number } | null; readonly study: number | null }>();
 
 /**
  * Why no day off may be taken today, from the observation: its own sentence where it gives one (`offDutyNot`, ruling
@@ -189,11 +192,16 @@ function OffDuty() {
   const snap = useSnap();
   const obs = snap.shown ?? snap.obs!;
   const live = obs === snap.obs;
-  if (live && !restPreviews.has(obs)) restPreviews.set(obs, store.currentSession()?.previewRest() ?? null);
-  const rest = restPreviews.get(obs) ?? null;
+  if (live && !dutyPreviews.has(obs)) {
+    const session = store.currentSession();
+    dutyPreviews.set(obs, { rest: session?.previewRest() ?? null, study: session?.previewStudy() ?? null });
+  }
+  const rest = dutyPreviews.get(obs)?.rest ?? null;
+  // Study's count as the engine's Study gives it, with the relics owned (screen look 5, defect 2: the base economy's 2
+  // while the Forged Library Card made it 3); none on a closed tile, as Rest's.
+  const study = dutyPreviews.get(obs)?.study ?? null;
   const board = obs.screen.view === "board" ? obs.screen : null;
   const whyNot = board === null ? "Not today." : offDutyWhyNot(board);
-  const economy = store.game.content.economy;
   const left = board?.offDutyLeft ?? 0;
   const usable = board?.offDutyUsable ?? left;
   const keyFor = (what: "rest" | "study" | "fence") => keyOf(obs, "offDuty", (a) => a.what === what);
@@ -201,12 +209,12 @@ function OffDuty() {
   const heal = rest?.heal ?? 0;
   return (
     <div className="duty-row">
-      {/* Ruling 22: a day off is earned, so of those left only `offDutyUsable` still fit the act's days; the rest are drawn hollow. */}
+      {/* Ruling 22: a day off is earned, so of those left only `offDutyUsable` still fit the act's days; the rest are drawn dashed. Only those left are drawn: the act's total moves with relics and the observation does not carry it (screen look 5, defect 2). */}
       <CountPips
         on={left}
-        of={economy.offDutyPerAct}
+        of={left}
         usable={usable}
-        tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}${economy.offDutyPerAct} days off an act: Rest, Study or the Fence.` }}
+        tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}Rest, Study or the Fence.` }}
         data={{ "off-duty-left": left, "off-duty-usable": usable }}
       />
       <DutyTile
@@ -220,7 +228,7 @@ function OffDuty() {
         tipLine={heal === 0 ? "At Doc's. You are at full HP." : `At Doc's. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`}
         whyNot={whyNot}
       />
-      <DutyTile what="study" title="STUDY" face="duty/study" act={obs.run.act} actionKey={keyFor("study")} sym={OFF_DUTY_SYM.study} n={String(economy.studyUpgrades)} tipLine={`Upgrade ${economy.studyUpgrades} cards.`} whyNot={whyNot} />
+      <DutyTile what="study" title="STUDY" face="duty/study" act={obs.run.act} actionKey={keyFor("study")} sym={OFF_DUTY_SYM.study} n={study === null ? null : String(study)} tipLine={study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`} whyNot={whyNot} />
       <DutyTile what="fence" title="THE FENCE" face="bust/rosa" act={obs.run.act} actionKey={keyFor("fence")} sym={OFF_DUTY_SYM.fence} n={String(obs.run.gold)} tipLine={`Rosa's. Buy cards and relics, or remove a card. You have ${obs.run.gold} gold.`} whyNot={whyNot} />
     </div>
   );

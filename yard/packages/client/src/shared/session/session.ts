@@ -279,6 +279,16 @@ export class Session {
     });
   }
 
+  /** Study's upgrades: the engine's Study step on a copy (relics change the number), or null when Study is not legal. */
+  previewStudy(): number | null {
+    const legal = this.observation.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
+    if (legal === undefined) return null;
+    return this.cached("study", () => {
+      const screen = previewAction(this.game, this.state, legal.action)?.obs?.screen;
+      return screen?.view === "study" ? screen.left : null;
+    });
+  }
+
   // -------------------------------------------------------------------------
 
   private commit(obs: Observation): void {

@@ -9,7 +9,7 @@
 import type { CardView } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
@@ -45,7 +45,6 @@ function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonl
 }
 
 export function Study() {
-  const store = useStore();
   const snap = useSnap();
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "study") return null;
@@ -53,13 +52,12 @@ export function Study() {
   const act = obs.run.act;
   const deck = new Map<number, CardView>(obs.run.deck.map((c) => [c.uid, c]));
   const done = upgradedThisVisit(snap.journal, obs.run.deck);
-  const per = store.game.content.economy.studyUpgrades;
   return (
     <RunScreen region="study">
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           <h1 style={{ fontSize: "calc(var(--fs-xl) * 1.5)" }}>STUDY</h1>
-          <CountPips on={s.left} of={Math.max(per, s.left)} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
+          <CountPips on={s.left} of={s.left + done.length} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
           <span style={{ flex: 1 }} />
           <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />
         </header>

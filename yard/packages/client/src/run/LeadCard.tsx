@@ -176,7 +176,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
           <span key={i} className="pay">
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
             <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
-            {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick one of three for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
+            {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
           </span>
         ))}
