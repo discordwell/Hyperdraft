@@ -728,6 +728,19 @@ during your turn, because the room was cleared or a step called them, do not
 act in the enemy turn that follows; they show what they will do on the turn
 after.
 
+### 5.9 The owner on looking before you spend (2026-12-06)
+
+> when I right-click on a card, I should be able to see the upgraded version or
+> what it would look like upgraded. I should be able to back out if I want to
+> check the study to see what I can upgrade before forcing a spend. Now if I see
+> the shop once I've seen the inventory, you can't really back out, and same for
+> healing.
+
+What follows (decision, the maintainer's reading): right-click or long-press on
+any card shows its upgraded face. Study, Rest and the Fence can be entered and
+looked at without spending the day, and backed out of; the day is spent by the
+first thing done there. Backing out never rerolls what the Fence offers.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
