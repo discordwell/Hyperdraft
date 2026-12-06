@@ -138,11 +138,62 @@ export const KNOWN: readonly Known[] = [
     owner: "screen",
     why: "A hand of ten with The Fix Is In in play (a sampled Twelve Dollars): IN PLAY prints the Habit's whole sentence at rest, 16 words, and the screen reaches 53.",
   },
+  // Restored with the cherry-pick of yard-screen fc4ad0f2 (IN PLAY names its Habits), which retired these against
+  // yard-screen fixes this branch does not hold yet (a1f1edee's contrast rule for a dimmed cost; a934809e, look 5 defect 4,
+  // who a tell says comes stands clear of the fighters). They go when those land here.
+  {
+    check: "contrast",
+    match: /^"\d" at 2\.(78|93) to 1/,
+    owner: "screen",
+    why: "A card's cost the player cannot pay (the Fence; the hand with no energy left) dims its yellow disc to 2.8 or 2.9 to 1.",
+  },
+  {
+    check: "faces",
+    match: /^(the chips of 3|a shield chip) covers \d+% of (yard_bull|mugger|pickpocket)'s face$/,
+    where: /^run\/greedy\/hard\/1056612\/99@/,
+    owner: "screen",
+    why: "Chalk on the Water Tower, a wave just in (day 11, Hard): the Pickpocket's Block chip row stands over the two waiting far back by the shed (three quarters of their faces) and over his own face (an eighth to a half).",
+  },
+  {
+    check: "faces",
+    match: /^2 covers \d+% of t:1:[12]'s face$/,
+    where: /^run\/greedy\/hard\/1056668\/51@/,
+    owner: "screen",
+    why: "The Paddy Wagon with the tell up: the silhouettes of the wave coming next stand behind the Pickpocket, two fifths and two thirds of their faces covered.",
+  },
+  {
+    check: "faces",
+    match: /^t:1:1 covers 81% of 6's face$/,
+    where: /^run\/mid\/regular\/1056010\/144@/,
+    owner: "screen",
+    why: "The Gray Homburg, beat 2 with the tell up: the coming wave's silhouette stands in front of enemy 6, over four fifths of his face.",
+  },
+  {
+    check: "faces",
+    match: /^4 covers \d+% of w:1:1's face$/,
+    where: /^run\/greedy\/regular\/(1057459\/79|1056157\/77)@/,
+    owner: "screen",
+    why: "The Ragman's Cart and the Shell Game with four in the row: the figure waiting for the next wave stands behind the fourth fighter, a quarter to three fifths of his face covered.",
+  },
+  {
+    check: "faces",
+    match: /^(the chips of 3|a bite chip) covers \d+% of sewer_rat's face$/,
+    where: /^run\/greedy\/hard\/1057928\/11@/,
+    owner: "screen",
+    why: "Rats in the Coal Cellar, a wave just in: the third enemy's Bite chip row stands over the sewer rats' faces (two thirds to all of a face).",
+  },
+  {
+    check: "contrast",
+    match: /^"\+\d+" at 2\.(2|4)\d to 1/,
+    where: /-A$/,
+    owner: "screen (skin A)",
+    why: "Skin A draws a stage chip's +N (a Pour's, a Grit's) in paper on its pale chip, 2.25 to 2.48 to 1: Acts 2 and 3's first turns in the skin A sample.",
+  },
   // Acts 2 and 3 on the screen (yard-acts, 2026-12-06; notes/acts-screen.notes.md): the first pass's frames, each looked
   // at; what is left is the content's staging or a class the screen already holds for Act 1.
   {
     check: "words",
-    match: /^3\d words at rest \(screen 1[13] \+ cards 2[13]\)/,
+    match: /^3\d words at rest \(screen 1[13] \+ cards \d+\)/,
     where: /^run\/greedy\/regular\/(1057277\/194|1057074\/716|1057074\/727)@/,
     owner: "staging",
     why: "Hands of nine or ten under a long step name (The Steward in the Footing's \"The men who won't say his name\", seven words; Under Crown Hill's \"Read the working backwards\"): the names and the cards' names and types alone pass 30 at rest. A shorter step name is content's.",
@@ -156,10 +207,10 @@ export const KNOWN: readonly Known[] = [
   },
   {
     check: "faces",
-    match: /^3 covers \d+% of w:1:1's face$/,
-    where: /^run\/expert\/regular\/1056003\/442@/,
+    match: /^3 covers \d+% of w:1:[01]'s face$/,
+    where: /^run\/(expert\/regular\/1056003\/442|greedy\/regular\/1056185\/267)@/,
     owner: "staging",
-    why: "The Shell Game in Act 3: the second wave waits behind the third fighter, his body over their faces; the waiting spot is content's.",
+    why: "The Shell Game in Act 3 and the Policy Writer in Act 2: the next wave waits behind the third fighter, his body over their faces; the waiting spot is content's.",
   },
   {
     check: "faces",
@@ -181,13 +232,6 @@ export const KNOWN: readonly Known[] = [
     where: /^run\/expert\/regular\/1056045\/227@/,
     owner: "staging",
     why: "The Raid Wagon, beat 2: the told wave of three stands at the wagon's way, behind the third fighter (the flatfoot); the way's spot is content's.",
-  },
-  {
-    check: "contrast",
-    match: /^"1" at 2\.78 to 1 against what is behind it$/,
-    where: /^run\/newcomer\/regular\/1056045\/244@/,
-    owner: "screen",
-    why: "The Deacon's Furnace with the exhaust choice open: a 1 on the furnace's fire-lit wall reads 2.78 to 1, under 3.",
   },
   {
     check: "room",
