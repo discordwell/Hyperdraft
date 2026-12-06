@@ -342,7 +342,7 @@ describe("hooks V20-V28", () => {
   it("V27 (order): caseClosed runs after the heal and before the case's gold", () => {
     const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_pawn"], 50), [1]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
     const order = flatEvents(events).filter((e) => e.e === "gold" || (e.e === "hp" && (e["delta"] as number) > 0)).map((e) => `${e.e}${e["delta"] as number}`);
-    expect(order).toEqual(["hp5", "gold10", "gold15"]);
+    expect(order).toEqual(["hp2", "gold10", "gold15"]);
   });
 
   it("V28: status narrows the hook to one status", () => {

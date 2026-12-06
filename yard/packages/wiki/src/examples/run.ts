@@ -258,7 +258,7 @@ export const betweenCases: RunExample = {
     play("Deduce"),
     expect({ check: "drunk", is: 1 }, { check: "pile", pile: "exhausted", is: ["Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
     endTurn("CrossRef", "IndexCards"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 51 }, { check: "deck", size: 10 }),
     act({ do: "skipCard" }),
     act({ do: "follow", lead: L.chalk }),
     expect({ check: "playing", case: caseId("chalk_on_the_water_tower") }, { check: "drunk", is: 0 }, { check: "block", is: 0 }),
@@ -310,7 +310,7 @@ export const boss: RunExample = {
     // The key Cross-Reference left on turn 2 was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then 75% of the 45 missing, 33 (rule 101).
+    // The chute fills, the last step: victory. HP 20 heals 2 (rule 96), then 75% of the 48 missing, 36 (rule 101).
     endTurn("IndexCards", "CrossRef"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 58 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),

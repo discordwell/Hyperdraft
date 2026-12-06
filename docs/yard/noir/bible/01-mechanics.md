@@ -178,7 +178,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
 175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
-96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
+96. **(order)** When you close a case, you heal 2 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
@@ -229,7 +229,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 130. You choose Regular or Hard at the start of a run.
 131. On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.
 132. On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.
-133. On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.
+133. On Hard, you heal 1 HP after a case and 50% of your missing HP after a boss.
 134. On Hard, every wave's turn comes 1 turn earlier, never before turn 2.
 135. On Hard, your starting deck holds Hangover, a Junk card that can never be removed.
 136. On Hard, in Acts 2 and 3 the largest symbol step of every case, counting a two-way step's symbol way and taking the earliest on a tie, asks for 1 more symbol.
@@ -553,7 +553,7 @@ End of turn: Case File and Gumshoe, lens, book and key, no Hunch. Step 2 fills a
 
 **Turn 3.** Block is removed, and Drunk is 0. The draw pile is empty, so all ten cards are shuffled [19] and Snoop, Duck A, Duck B, Jab A and Rough Up are drawn. The Ducks share key and Jab A and Rough Up share boot, so all four are Paired [91]. The last wave's coin came up turn 5, so the drain shows no tell [178, 179]. Spend Duck A and Jab A: the key fills step 3, and the boot moves on and fills step 4, the last step [33], so the encounter ends at once [39, 40], before the rats act.
 
-**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 5, capped at 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
+**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 2, back to 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
 ### 7.3 What it shows
 

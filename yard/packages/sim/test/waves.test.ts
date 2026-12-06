@@ -111,7 +111,7 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     expect(passed.way).toBe("passed");
     expect(cracked.way).toBe("cracked");
     expect({ ...passed, way: null }).toEqual({ ...cracked, way: null });
-    expect(passed).toMatchObject({ gold: 15, healed: 5, reward: "card", offered: 3 });
+    expect(passed).toMatchObject({ gold: 15, healed: noir.content.economy.healAfterCase.regular, reward: "card", offered: 3 });
   });
 
   it("passing the Anchor by fighting sets letter_found, its on-close flag (the owner's docks route: \"beat it out of him\")", () => {

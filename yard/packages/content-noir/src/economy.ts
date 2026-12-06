@@ -9,7 +9,10 @@ export const economy: Economy = {
   handCap: 10,
   // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  healAfterCase: { regular: 5, hard: 3 },
+  // tune-economy (2026-12-06; act1-rulings item 4, "health lost in a bad fight is still mostly missing at the next one,
+  // and Rest has a job", the rulings' 2 or 3 against a mean cost near 5): 5 and 3 healed what the expert's ordinary case
+  // cost (mean 4.4), so its health never fell and Rest had no job. Provisional: final with Acts 2 and 3.
+  healAfterCase: { regular: 2, hard: 1 },
   bossHealMissing: { regular: 7500, hard: 5000 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },

@@ -307,7 +307,7 @@ describe("rule 96: heal, gold, relic, card choice, then follow-up leads join", (
     let w = start(noir, { case: "wine_cellar", deck: ["sweet_talk", ...DUCKS.slice(1)], hp: 60 });
     w = edit(w, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; });
     const r = act(noir, w, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
-    expect(r.state.run.hp).toBe(65);
+    expect(r.state.run.hp).toBe(62);
     expect(r.state.run.gold).toBe(114);
     expect(r.state.screen.screen).toBe("reward");
     expect(r.state.run.leads.map((l) => l.lead)).not.toContain(leadId("a1_2_employers_letter"));

@@ -1118,7 +1118,7 @@
     {
       "n": 96,
       "section": "2.10",
-      "text": "When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+      "text": "When you close a case, you heal 2 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1440,7 +1440,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
+      "text": "On Hard, you heal 1 HP after a case and 50% of your missing HP after a boss.",
       "order": false,
       "terms": [],
       "cites": []

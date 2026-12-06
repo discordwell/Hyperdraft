@@ -167,7 +167,7 @@ const hunchAndFloor: Example = {
     { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 8 damage to you" }, { check: "incoming", is: 8 }] },
     // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
     endTurn("Jab", "CrossRef"),
-    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 62 }, { check: "gold", is: 114 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 59 }, { check: "gold", is: 114 }] },
   ],
 };
 

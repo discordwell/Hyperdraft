@@ -249,12 +249,12 @@ describe("rule 95: an encounter starts in order", () => {
 });
 
 describe("rule 96: closing a case in order", () => {
-  it("heal 5, gold, then the card choice; Shoeshine's heal comes with them", () => {
+  it("heal 2, gold, then the card choice; Shoeshine's heal comes with them", () => {
     const { events, state } = endR(begin("o_close", ["f_book"], { hp: 40, relics: ["shoeshine_kit"] }), [1]);
     const ev = flat(events).filter((e) => e.e === "hp" || e.e === "gold");
     // V27: the caseClosed hook runs after the heal and before the gold.
-    expect(ev.map((e) => `${e.e}:${e["delta"]}`)).toEqual(["hp:5", "hp:3", "gold:15"]);
-    expect(state.run.hp).toBe(48);
+    expect(ev.map((e) => `${e.e}:${e["delta"]}`)).toEqual(["hp:2", "hp:3", "gold:15"]);
+    expect(state.run.hp).toBe(45);
     expect(state.run.gold).toBe(99 + 15);
     expect(state.screen.screen).toBe("reward");
   });

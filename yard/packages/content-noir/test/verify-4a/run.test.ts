@@ -60,7 +60,7 @@ describe("rule 101 after the Act 1 boss", () => {
   // D3, fixed: rule 101 is read by act number, not "not the last act".
   it("DEFECT (fixed): closing the Act 1 boss heals 75% of missing HP and offers 1 of 3 boss relics", () => {
     const s = closeBoss();
-    expect(s.run.hp).toBe(35 + Math.floor((70 - 35) * 0.75));
+    expect(s.run.hp).toBe(32 + Math.floor((70 - 32) * 0.75));
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
   it("Act 1 is still the last act: after the boss relic and the rare card, the run is won", () => {
