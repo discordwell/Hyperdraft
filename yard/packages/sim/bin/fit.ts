@@ -2,9 +2,9 @@
 // the bots' card picks, relic buys and off-duty days follow the game as it is
 // now. Run it after any change to cards, relics, cases or the economy.
 //
-//   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers N] [--dir DIR] [--write PATH]
+//   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 3] [--workers N] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300,1000] [--passes 2]
-//                [--death 100] [--bench-acts 0] [--bench] [--la-beam N] [--la-nodes N] [--refit]
+//                [--death 100] [--bench-acts 0] [--bench] [--race CAP,Z,FLOOR | off] [--la-beam N] [--la-nodes N] [--la-chance N] [--refit]
 //                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
@@ -12,8 +12,10 @@
 //   census/I.json              the play rates: --census-runs whole runs played with events (seeds from --from + 2000)
 //   round-R/decisions/S.json   the decisions of round R's run on seed S that labels value (--runs gives each round's
 //                              count, the last repeating; seeds follow on from --from): one play of the run
-//   round-R/labels/S-I.json    the label of the run's I-th action (null for a choice with no consequence): each
-//                              option on --samples public samples, played to the act's end. One job a decision, so
+//   round-R/labels/S-I.json    the label of the run's I-th action (null for a choice with no consequence): two
+//                              races on their own public samples, each option playing --samples and the close ones
+//                              on to --race's cap, each played to the act's end (fit.ts raceOptions; --race off: every
+//                              option on --samples, today's label before tune-fit). One job a decision, so
 //                              the workers stay busy to the round's end and a stopped round loses only the labels
 //                              in progress (loops-game, 2026-12-05; the jobs were two whole runs each)
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
@@ -38,11 +40,11 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVerdicts, cardVerdicts, chunk, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench } from "../src/index.ts";
+import { FIT_DEFAULTS, MATTERS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
-const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--bench-acts", "--hold"];
+const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--bench-acts", "--hold", "--race"];
 const rest: string[] = [];
 let refit = false;
 let benchFlag = false;
@@ -76,7 +78,11 @@ const overridden = flags.overrides.tuning.length + flags.overrides.content.lengt
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
 const la = flags.spec.lookahead?.rollout ?? {};
-const params: FitParams = { ...FIT_DEFAULTS, samples, bench, death: Number(own["death"] ?? FIT_DEFAULTS.death), rollout: { ...(la.beam === undefined ? {} : { beam: la.beam }), ...(la.maxNodes === undefined ? {} : { maxNodes: la.maxNodes }) } };
+// --race CAP,Z,FLOOR (or off): each label races its options from --samples to CAP shuffles (fit.ts raceOptions).
+const raceText = own["race"];
+const race = raceText === undefined ? FIT_DEFAULTS.race : raceText === "off" ? null : (([cap, z, floor]) => ({ cap: cap!, z: z!, floor: floor! }))(raceText.split(",").map(Number));
+if (race !== null && (![race.cap, race.z, race.floor].every(Number.isFinite) || race.cap < samples || samples < 2)) throw new Error("--race needs CAP,Z,FLOOR with CAP at least --samples, and --samples at least 2");
+const params: FitParams = { ...FIT_DEFAULTS, samples, race, bench, death: Number(own["death"] ?? FIT_DEFAULTS.death), rollout: { ...FIT_DEFAULTS.rollout, ...(la.beam === undefined ? {} : { beam: la.beam }), ...(la.maxNodes === undefined ? {} : { maxNodes: la.maxNodes }), ...(la.chanceSamples === undefined ? {} : { chanceSamples: la.chanceSamples }) } };
 const workers = Math.max(1, flags.workers);
 const { lookahead: _la, ...spec } = flags.spec;
 
@@ -171,6 +177,13 @@ if (result !== null) {
     console.log(line(`${kind} start`, h.start));
     console.log(line(`${kind} fit`, h.fitted));
   }
+  // The labels' own repeatability over every label, not only the held-out fifth.
+  const whole = agreement(decisionsOf(game, labels, { weights: result.weights, rates }, benchActs), result.weights);
+  const byKind = (["card", "board", "fence"] as const).map((k) => {
+    const a = agreement(decisionsOf(game, labels.filter((l) => l.kind === k), { weights: result!.weights, rates }, benchActs), result!.weights);
+    return `${k} ${pc(a.splitHalf)} (where it matters ${pc(a.splitHalfMatters)} of ${a.matters})`;
+  });
+  console.log(`every label's split-half: ${pc(whole.splitHalf)} of ${whole.n}; where the decision matters (its best ${MATTERS} paired SEs past its second) ${pc(whole.splitHalfMatters)} of ${whole.matters}; ${byKind.join(", ")}`);
   console.log(`lambdas tried (held-out value lost +- SE, r2; the largest within one SE of the least is kept): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)} +- ${t.lostSe.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
   const moved = Object.keys(result.weights)
     .map((k) => ({ k, from: start.weights[k] ?? 0, to: result!.weights[k] ?? 0 }))
