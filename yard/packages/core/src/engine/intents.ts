@@ -2,7 +2,8 @@
 
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
-import type { ActionDef, PatternDef } from "../content.ts";
+import type { ActionDef, PatternDef, PatternSwap } from "../content.ts";
+import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -82,6 +83,31 @@ export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId
     action = swap.to;
   }
   return action;
+}
+
+/**
+ * Rule 139: whether a pattern's step swap changes what its actor does once the step fills, given the swaps in force
+ * now. A flag swap can already make the same change: the warned Ragman on the Roofs swings Count It Twice from turn 1,
+ * so reading the debts changes nothing of his (tune-midcheck T1, 2026-12-06).
+ */
+export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef, swap: PatternSwap): boolean {
+  const mine = (s: ActiveSwap) => (actor.actor === "scene" ? s.actor.actor === "scene" : s.actor.actor === "enemy" && s.actor.enemy === actor.enemy);
+  const flagged = es.enc.swaps.filter(mine);
+  // The step's own swaps count as not yet made, so a filled step still says what filling it did.
+  const own = swap.when.swap === "stepFilled" ? swap.when.step : null;
+  const steps = (withIt: boolean) =>
+    pattern.swaps.filter((s) => s.when.swap === "stepFilled" && (withIt ? s === swap || (s.when.step !== own && stepFilled(es, s.when.step)) : s.when.step !== own && stepFilled(es, s.when.step)));
+  // effectiveAction's order: the pattern's filled step swaps, then the swaps in force.
+  const chain = (list: readonly { readonly from: ActionId; readonly to: ActionId }[]): ActionId => {
+    let action = swap.from;
+    for (let pass = 0; pass <= list.length; pass++) {
+      const s = list.find((x) => x.from === action);
+      if (s === undefined) break;
+      action = s.to;
+    }
+    return action;
+  };
+  return chain([...steps(true), ...flagged]) !== chain([...steps(false), ...flagged]);
 }
 
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {

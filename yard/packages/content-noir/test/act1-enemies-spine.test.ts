@@ -357,6 +357,26 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 20, "a yard man": 20 });
   });
 
+  // Regression (tune-midcheck, 2026-12-06): rule 146 checked only the Debtors standing, so Leon Hatch, beaten twice in
+  // Sorkin's Vault, came in a third time. A name the encounter has shown, defeated or fled, is not rolled again.
+  it("a Debtor defeated in this encounter does not come back under the same name", () => {
+    let repeats = 0;
+    let rolled = 0;
+    for (let n = 1; n <= 60; n++) {
+      const s = begin(THE_LEDGER_CAGE, { seed: n * 7919 + 13, closed: [NIGHT_COURT] });
+      const e = enc(s);
+      const first = e.enemies.find((x) => x.enemy === DEBTOR)!;
+      e.enemies.splice(e.enemies.indexOf(first), 1);
+      e.defeated.push({ enemy: first.enemy, cast: first.cast });
+      for (const later of enc(endTurn(s)).enemies.filter((x) => x.enemy === DEBTOR)) {
+        rolled++;
+        if (later.cast === first.cast) repeats++;
+      }
+    }
+    expect(rolled).toBeGreaterThan(30);
+    expect(repeats).toBe(0);
+  });
+
   it("rule 107: the boss case is the Roofs with ragman_warned, else Sorkin's Vault with sorkin_tickets, else the Ledger Cage", () => {
     const boss = (flags: FlagId[]) => bossCase(g, { ...initialRun(g, { seed: seed(1), difficulty: "regular" }), flags });
     expect(boss([])).toBe(THE_LEDGER_CAGE);

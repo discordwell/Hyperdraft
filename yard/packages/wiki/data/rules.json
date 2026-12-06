@@ -1553,7 +1553,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy of the encounter shows or has shown, defeated or fled: a person is one person.",
       "order": false,
       "terms": [],
       "cites": []

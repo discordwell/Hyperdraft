@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { BoardView, EventBlock, Game, GameState, LeadId, StudyView } from "@yard/core";
 import { cardUid, legalActions, newRun, observe, seed, step } from "@yard/core";
 import { actionNames, narrate, parseCommand, renderObservation, shownCardTexts, statusNoteKey } from "../src/index.ts";
-import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen, skill, start } from "./truth/helpers.ts";
+import { BITER, POST, act, caseOf, edit, enc, encounterOf, end, flat, gameWith, noir, screen, skill, start, starter } from "./truth/helpers.ts";
+import { caseId } from "@yard/core";
 
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
@@ -238,5 +239,28 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
     });
     expect(screen(noir, plain).drinking.next).toBeNull();
     expect(lines(plain).some((l) => l.startsWith("Next turn:"))).toBe(false);
+  });
+});
+
+// Regression (tune-midcheck, 2026-12-06): a row shows a named enemy as "the Ragman's yard man (Mugger) 4", and the
+// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken.
+describe("a target typed as its row shows it", () => {
+  it("is taken with the kind after a cast name, and names the same play", () => {
+    for (let n = 1; n <= 20; n++) {
+      const s = encounterOf(noir, starter(noir, caseId("the_ledger_cage")), n);
+      const obs = observe(noir, s);
+      const named = actionNames(obs);
+      const v = obs.screen;
+      if (v.view !== "encounter") continue;
+      const who = v.enemies.find((e) => e.cast !== null);
+      const plain = who === undefined ? undefined : named.find((a) => a.name.endsWith(` -> ${who.cast} ${who.uid}`));
+      if (who === undefined || plain === undefined) continue;
+      const row = `${who.cast} (${who.name}) ${who.uid}`;
+      expect(renderObservation(obs)).toContain(row);
+      const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${row}`);
+      expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      return;
+    }
+    throw new Error("no named enemy could be targeted");
   });
 });

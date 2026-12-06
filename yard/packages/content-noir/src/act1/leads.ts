@@ -106,7 +106,7 @@ export const act1Leads: readonly LeadDef[] = [
   // --- Elites (story A1-9 to A1-11).
   {
     id: A1_9, act: 1, kind: "elite", title: "Big Sal's Back Office",
-    text: "Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and two of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.",
+    text: "Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [],
   },
   {

@@ -125,7 +125,7 @@ function whyNot(s: string, obs: Observation): string | null {
     if (card === undefined) return `${play[1]} is not a card in your hand`;
     if (card.why !== null) return `${handName(card)} cannot be played now: ${card.why}`;
     const target = play[2];
-    if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`))) return `${target} is not on the board`;
+    if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`) || (e.cast !== null && same(target, `${e.cast} (${e.name}) ${e.uid}`)))) return `${target} is not on the board`;
     return null;
   }
   const spend = /^spend (.+?)(, optional step first)?$/i.exec(t);
@@ -158,8 +158,10 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
+  // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
+  // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).
   const canon = (name: string) => {
-    const t = name.toLowerCase().replace(/\s+/g, " ").trim();
+    const t = name.toLowerCase().replace(/\s+/g, " ").trim().replace(/ -> (.+?) \([^()]*\) (\d+)$/, " -> $1 $2");
     const m = /^spend (.*?)(, optional step first)?$/.exec(t);
     if (m === null) return t;
     return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;

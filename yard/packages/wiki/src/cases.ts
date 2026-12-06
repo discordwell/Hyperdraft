@@ -235,17 +235,29 @@ function reachedBy(game: Game, c: CaseDef): string[] {
 
 /**
  * The screen as the case opens: `observe` on its first turn, with every flag
- * set so every enemy it can start with is on the board. Case pages take each
- * step's on-fill sentence from it (R33), so the page and the screen word it
- * with one function, rule 139's swaps included.
+ * set so every enemy it can start with is on the board, except a flag that
+ * would have chosen another of the act's boss cases (rule 107: first match
+ * wins, so the Ledger Cage is never met warned). Case pages take each step's
+ * on-fill sentence from it (R33), so the page and the screen word it with one
+ * function, rule 139's swaps included.
  */
 export function openingView(game: Game, c: CaseDef): EncounterView {
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
-  const flags = Object.keys(game.content.flags) as FlagId[];
-  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: game.content.economy.maxHp }, 1);
+  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(game, c), hp: game.content.economy.maxHp }, 1);
   const view = observe(game, state).screen;
   if (view.view !== "encounter") throw new Error(`${c.id} does not open on an encounter`);
   return view;
+}
+
+/** openingView's flags: every flag but those that choose a boss case listed before this one (rule 107). */
+export function openingFlags(game: Game, c: CaseDef): FlagId[] {
+  const earlier = new Set<FlagId>();
+  for (const act of game.content.acts) {
+    const at = act.boss.variants.findIndex((v) => v.case === c.id);
+    const before = at === -1 ? (act.boss.fallback === c.id ? act.boss.variants : []) : act.boss.variants.slice(0, at);
+    for (const v of before) for (const w of v.when) if (w.cond === "flag" && w.set) earlier.add(w.flag);
+  }
+  return (Object.keys(game.content.flags) as FlagId[]).filter((f) => !earlier.has(f));
 }
 
 export function caseFacts(game: Game): CaseFacts[] {
