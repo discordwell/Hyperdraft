@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/hoodlum_idle.png",
+ "prompt": "The reference image is a character model sheet showing one dockside thug from the front, side and back. Draw that same character, matching his face, cap, coat, trousers, boots, lead pipe, colours, line weight and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, cap to boots, centred, filling about 70% of the canvas height, with clear margins. Pose: standing in a hunched, menacing stance facing screen-left in profile, the same angle as the side view on the sheet; feet apart, shoulders forward, the lead pipe in his right hand hanging low at his side, his left hand balled into a fist.\nThe hoodlum: a burly dockside thug in his thirties with a thick neck, a flattened broken nose, a heavy brow, small mean eyes and a dark unshaven jaw; a dark oxblood-red knit watch cap pulled down to his eyebrows; a short navy-blue wool pea coat, buttoned up, with the collar turned up; dark charcoal trousers rolled at the ankle over heavy black work boots; a short rusty lead pipe, steel grey, gripped in his right hand. Both hands are bare, with big knuckles.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: broad angular shoulders, long torso, tapered legs, small feet, square jaw. Large solid black shadow shapes, such as the hat brim's shadow falling across the upper face. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/hoodlum_sheet.png",
+   "sha256": "054ccfdbb8714ed56bf155ce20e65e988cd0ad7bb53d5fd1f363d1276258b6f2"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "97a2023251c5751ff80f9fe57abceb844a04c2a4a3e987d55961d665f68fc00e",
+ "generation_id": "d928f050-4e3e-4ee5-bc35-7e3335ba981f",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-29-40-01a23985-80db-7bc3-9e0b-507591ed7449.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23985-80db-7bc3-9e0b-507591ed7449/exec-813c866a-efaa-4711-8882-7de92b1dd2a7.png",
+ "wall_seconds": 46.8,
+ "tool_seconds": 24.1
+}

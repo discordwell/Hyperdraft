@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.masked_guest.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing very straight and still, the champagne coupe held out at arm's length toward screen-left, his other hand behind his back, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a rich gentleman at a masked charity ball, a man. A gentleman of middle age in full evening dress: a white tie, a white waistcoat and a stiff white shirt front, a black tailcoat and black trousers with a satin stripe, black patent shoes, white gloves. A plain white half-mask over his eyes and nose, smooth and blank. A champagne coupe of clear glass in his left hand.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "0525e2b1a5adba2ccee40870ed3129f32e23e38978c345b627fccf115998a038",
+ "generation_id": "4004825c-fb7e-4b5c-8751-61ecf573270a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T19-52-35-01a2490d-91e3-7462-903f-3b5d224afc55.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2490d-91e3-7462-903f-3b5d224afc55/exec-1a68a063-a199-4664-b1e5-8ce0fd4127ee.png",
+ "wall_seconds": 45.8,
+ "tool_seconds": 24.2
+}

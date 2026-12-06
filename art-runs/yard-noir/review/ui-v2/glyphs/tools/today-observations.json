@@ -1,0 +1,3250 @@
+{
+ "B-encounter": {
+  "run": {
+   "act": 1,
+   "day": 1,
+   "difficulty": "regular",
+   "hp": 70,
+   "maxHp": 70,
+   "gold": 99,
+   "relics": [],
+   "deck": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 2,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 3,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 4,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 5,
+     "card": "rough_up",
+     "name": "Rough Up",
+     "type": "attack",
+     "cost": 2,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 9 damage. Apply 1 Exposed."
+    },
+    {
+     "uid": 6,
+     "card": "snoop",
+     "name": "Snoop",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens"
+     ],
+     "upgraded": false,
+     "text": "Scry 3. Draw 1 card."
+    },
+    {
+     "uid": 7,
+     "card": "sweet_talk",
+     "name": "Sweet Talk",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Apply 2 Shaken."
+    },
+    {
+     "uid": 8,
+     "card": "shot_of_rye",
+     "name": "Shot of Rye",
+     "type": "skill",
+     "cost": 0,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Gain 1 energy. Drink."
+    },
+    {
+     "uid": 9,
+     "card": "case_file",
+     "name": "Case File",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards."
+    },
+    {
+     "uid": 10,
+     "card": "gumshoe",
+     "name": "Gumshoe",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Deal 4 damage. Gain 4 Block."
+    }
+   ],
+   "flags": [],
+   "flagMeanings": {
+    "letter_burned": "The Ashworth butler burned the Alderman's papers.",
+    "letter_found": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+    "cufflink": "Augie pocketed the cufflink in the Ashworth study.",
+    "fire_unanswered": "Nobody answered the fire on Tar Street.",
+    "tuesday_taught": "Old Tuesday taught Augie the hobo marks.",
+    "mark_copied": "Augie copied the chalk mark off the Kessler yards water tower.",
+    "joe_named": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
+    "sorkin_tickets": "Augie read Abe Sorkin's pawn tickets.",
+    "ragman_warned": "The Ragman's runner got word to the Ragman first."
+   }
+  },
+  "screen": {
+   "view": "encounter",
+   "case": {
+    "id": "somebodys_been_in_her_room",
+    "name": "Somebody's Been in Her Room"
+   },
+   "turn": 1,
+   "heatTurn": 5,
+   "energy": 3,
+   "energyPerTurn": 3,
+   "drunk": 0,
+   "bill": {
+    "free": 2,
+    "cap": 4,
+    "reeling": false,
+    "blurred": {
+     "playExtra": null,
+     "spend": "no"
+    },
+    "next": null
+   },
+   "drunkStays": null,
+   "spendLimit": 2,
+   "block": 0,
+   "statuses": {
+    "grit": 0,
+    "exposed": 0,
+    "shaken": 0,
+    "bleeding": 0
+   },
+   "hand": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 8,
+     "card": "shot_of_rye",
+     "name": "Shot of Rye",
+     "type": "skill",
+     "cost": 0,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Gain 1 energy. Drink.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 9,
+     "card": "case_file",
+     "name": "Case File",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 3,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 2,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    }
+   ],
+   "window": [],
+   "unseenCount": 5,
+   "discard": [],
+   "exhausted": [],
+   "habits": [],
+   "enemies": [
+    {
+     "uid": 1,
+     "enemy": "ragpicker",
+     "name": "Ragpicker",
+     "cast": null,
+     "hp": 14,
+     "maxHp": 14,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "hook",
+      "name": "Hook",
+      "text": "Hook 5",
+      "hesitate": false,
+      "attack": {
+       "perHit": 5,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    }
+   ],
+   "scene": {
+    "name": "Dot's Room",
+    "intent": {
+     "action": "up_the_stairs",
+     "name": "Up the stairs",
+     "text": "1 Ragpicker arrives",
+     "hesitate": false,
+     "attack": null,
+     "byThen": []
+    },
+    "idle": null
+   },
+   "steps": [
+    {
+     "key": "the_landlady",
+     "name": "The landlady",
+     "text": "1 of lips",
+     "placed": 0,
+     "size": 1,
+     "survived": 0,
+     "filled": false,
+     "current": true,
+     "onFill": null
+    },
+    {
+     "key": "the_loose_floorboard",
+     "name": "The loose floorboard",
+     "text": "2 of lens or book",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "down_the_stairs",
+     "name": "Down the stairs",
+     "text": "Defeat all enemies, or 3 of boot or key",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    }
+   ],
+   "optional": null,
+   "meter": null,
+   "pending": null,
+   "intentsHidden": false,
+   "nextTurn": [],
+   "nextPlayHasBoth": false,
+   "bothSpends": [],
+   "floorOff": false,
+   "plays": null,
+   "energyCarry": null,
+   "stalling": null,
+   "incoming": {
+    "total": 5,
+    "afterBlock": 5
+   }
+  },
+  "legal": [
+   {
+    "key": "play:1:e1",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:8",
+    "action": {
+     "t": "play",
+     "card": 8,
+     "target": null
+    }
+   },
+   {
+    "key": "play:9",
+    "action": {
+     "t": "play",
+     "card": 9,
+     "target": null
+    }
+   },
+   {
+    "key": "play:3",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": null
+    }
+   },
+   {
+    "key": "play:2:e1",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 1
+    }
+   },
+   {
+    "key": "endTurn:",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:9",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      9
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,9",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      9
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,9",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      9
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,9",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      9
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:8,9",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      8,
+      9
+     ],
+     "optionalFirst": false
+    }
+   }
+  ]
+ },
+ "B-encounter-big-sal": {
+  "run": {
+   "act": 1,
+   "day": 3,
+   "difficulty": "regular",
+   "hp": 61,
+   "maxHp": 70,
+   "gold": 99,
+   "relics": [],
+   "deck": [
+    {
+     "uid": 1,
+     "card": "get_under_his_skin",
+     "name": "Get Under His Skin",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Apply 2 Exposed and 1 Shaken."
+    },
+    {
+     "uid": 2,
+     "card": "cheap_shot",
+     "name": "Cheap Shot",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "wild"
+     ],
+     "upgraded": false,
+     "text": "Deal 5 damage. Apply 2 Bleeding."
+    },
+    {
+     "uid": 3,
+     "card": "mutual_friend",
+     "name": "Mutual Friend",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Apply 1 Exposed, 1 Shaken and 1 Bleeding."
+    },
+    {
+     "uid": 4,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 5,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    }
+   ],
+   "flags": [],
+   "flagMeanings": {
+    "letter_burned": "The Ashworth butler burned the Alderman's papers.",
+    "letter_found": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+    "cufflink": "Augie pocketed the cufflink in the Ashworth study.",
+    "fire_unanswered": "Nobody answered the fire on Tar Street.",
+    "tuesday_taught": "Old Tuesday taught Augie the hobo marks.",
+    "mark_copied": "Augie copied the chalk mark off the Kessler yards water tower.",
+    "joe_named": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
+    "sorkin_tickets": "Augie read Abe Sorkin's pawn tickets.",
+    "ragman_warned": "The Ragman's runner got word to the Ragman first."
+   }
+  },
+  "screen": {
+   "view": "encounter",
+   "case": {
+    "id": "big_sals_back_office",
+    "name": "Big Sal's Back Office"
+   },
+   "turn": 2,
+   "heatTurn": 7,
+   "energy": 3,
+   "energyPerTurn": 3,
+   "drunk": 0,
+   "bill": {
+    "free": 2,
+    "cap": 4,
+    "reeling": false,
+    "blurred": {
+     "playExtra": null,
+     "spend": "no"
+    },
+    "next": null
+   },
+   "drunkStays": null,
+   "spendLimit": 2,
+   "block": 0,
+   "statuses": {
+    "grit": 0,
+    "exposed": 2,
+    "shaken": 0,
+    "bleeding": 0
+   },
+   "hand": [
+    {
+     "uid": 1,
+     "card": "get_under_his_skin",
+     "name": "Get Under His Skin",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Apply 2 Exposed and 1 Shaken.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 5,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 4,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 2,
+     "card": "cheap_shot",
+     "name": "Cheap Shot",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "wild"
+     ],
+     "upgraded": false,
+     "text": "Deal 5 damage. Apply 2 Bleeding.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 3,
+     "card": "mutual_friend",
+     "name": "Mutual Friend",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Apply 1 Exposed, 1 Shaken and 1 Bleeding.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    }
+   ],
+   "window": [],
+   "unseenCount": 0,
+   "discard": [],
+   "exhausted": [],
+   "habits": [],
+   "enemies": [
+    {
+     "uid": 1,
+     "enemy": "big_sal",
+     "name": "Big Sal",
+     "cast": null,
+     "hp": 56,
+     "maxHp": 56,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": null,
+     "idle": "Call the Boys: 1 Goon arrives, up to 2 Goons"
+    },
+    {
+     "uid": 2,
+     "enemy": "goon",
+     "name": "Goon",
+     "cast": null,
+     "hp": 4,
+     "maxHp": 14,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 2,
+      "shaken": 1,
+      "bleeding": 2
+     },
+     "intent": {
+      "action": "punch",
+      "name": "Punch",
+      "text": "Punch 5",
+      "hesitate": false,
+      "attack": {
+       "perHit": 5,
+       "hits": 1
+      },
+      "byThen": [
+       "your Exposed 1"
+      ]
+     },
+     "idle": null
+    },
+    {
+     "uid": 3,
+     "enemy": "goon",
+     "name": "Goon",
+     "cast": null,
+     "hp": 14,
+     "maxHp": 14,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "grab",
+      "name": "Grab",
+      "text": "Grab: 3 damage and 2 Exposed on you",
+      "hesitate": false,
+      "attack": {
+       "perHit": 3,
+       "hits": 1
+      },
+      "byThen": [
+       "your Exposed 1"
+      ]
+     },
+     "idle": null
+    }
+   ],
+   "scene": {
+    "name": "The Back Office",
+    "intent": null,
+    "idle": null
+   },
+   "steps": [
+    {
+     "key": "past_the_door",
+     "name": "Past the door",
+     "text": "3 of lips or key",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": true,
+     "onFill": null
+    },
+    {
+     "key": "defeat_big_sal",
+     "name": "Defeat Big Sal",
+     "text": "Defeat Big Sal",
+     "placed": 0,
+     "size": null,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "the_ledger",
+     "name": "The ledger",
+     "text": "3 of lens or book",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    }
+   ],
+   "optional": null,
+   "meter": null,
+   "pending": null,
+   "intentsHidden": false,
+   "nextTurn": [],
+   "nextPlayHasBoth": false,
+   "bothSpends": [],
+   "floorOff": false,
+   "plays": null,
+   "energyCarry": null,
+   "stalling": null,
+   "incoming": {
+    "total": 8,
+    "afterBlock": 8
+   }
+  },
+  "legal": [
+   {
+    "key": "play:1:e1",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:1:e2",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:1:e3",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 3
+    }
+   },
+   {
+    "key": "play:5:e1",
+    "action": {
+     "t": "play",
+     "card": 5,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:5:e2",
+    "action": {
+     "t": "play",
+     "card": 5,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:5:e3",
+    "action": {
+     "t": "play",
+     "card": 5,
+     "target": 3
+    }
+   },
+   {
+    "key": "play:4",
+    "action": {
+     "t": "play",
+     "card": 4,
+     "target": null
+    }
+   },
+   {
+    "key": "play:2:e1",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:2:e2",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:2:e3",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 3
+    }
+   },
+   {
+    "key": "play:3:e1",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:3:e2",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:3:e3",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": 3
+    }
+   },
+   {
+    "key": "endTurn:",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      5
+     ],
+     "optionalFirst": false
+    }
+   }
+  ]
+ },
+ "B-encounter-boss": {
+  "run": {
+   "act": 1,
+   "day": 12,
+   "difficulty": "regular",
+   "hp": 30,
+   "maxHp": 70,
+   "gold": 99,
+   "relics": [
+    {
+     "relic": "brass_knuckles",
+     "name": "Brass Knuckles",
+     "text": "Start each encounter with 1 Grit."
+    }
+   ],
+   "deck": [
+    {
+     "uid": 1,
+     "card": "knuckle_up",
+     "name": "Knuckle Up",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": true,
+     "text": "Gain 3 Grit. Exhaust."
+    },
+    {
+     "uid": 2,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 9 damage. Paired: deal 9 damage again."
+    },
+    {
+     "uid": 3,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 9 damage. Paired: deal 9 damage again."
+    },
+    {
+     "uid": 4,
+     "card": "index_cards",
+     "name": "Index Cards",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "lips",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Gain 6 Block. Spent: gain 2 Block."
+    },
+    {
+     "uid": 5,
+     "card": "cross_reference",
+     "name": "Cross-Reference",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "key",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards."
+    },
+    {
+     "uid": 6,
+     "card": "cross_reference",
+     "name": "Cross-Reference",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "key",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards."
+    },
+    {
+     "uid": 7,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 9 damage. Paired: deal 9 damage again."
+    },
+    {
+     "uid": 8,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 9 damage. Paired: deal 9 damage again."
+    },
+    {
+     "uid": 9,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 9 damage. Paired: deal 9 damage again."
+    },
+    {
+     "uid": 10,
+     "card": "index_cards",
+     "name": "Index Cards",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "lips",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Gain 6 Block. Spent: gain 2 Block."
+    }
+   ],
+   "flags": [],
+   "flagMeanings": {
+    "letter_burned": "The Ashworth butler burned the Alderman's papers.",
+    "letter_found": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+    "cufflink": "Augie pocketed the cufflink in the Ashworth study.",
+    "fire_unanswered": "Nobody answered the fire on Tar Street.",
+    "tuesday_taught": "Old Tuesday taught Augie the hobo marks.",
+    "mark_copied": "Augie copied the chalk mark off the Kessler yards water tower.",
+    "joe_named": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
+    "sorkin_tickets": "Augie read Abe Sorkin's pawn tickets.",
+    "ragman_warned": "The Ragman's runner got word to the Ragman first."
+   }
+  },
+  "screen": {
+   "view": "encounter",
+   "case": {
+    "id": "the_ledger_cage",
+    "name": "The Ledger Cage"
+   },
+   "turn": 1,
+   "heatTurn": 10,
+   "energy": 3,
+   "energyPerTurn": 3,
+   "drunk": 0,
+   "bill": {
+    "free": 2,
+    "cap": 4,
+    "reeling": false,
+    "blurred": {
+     "playExtra": null,
+     "spend": "no"
+    },
+    "next": null
+   },
+   "drunkStays": null,
+   "spendLimit": 2,
+   "block": 0,
+   "statuses": {
+    "grit": 1,
+    "exposed": 0,
+    "shaken": 0,
+    "bleeding": 0
+   },
+   "hand": [
+    {
+     "uid": 1,
+     "card": "knuckle_up",
+     "name": "Knuckle Up",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": true,
+     "text": "Gain 3 Grit. Exhaust.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 2,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 10 damage. Paired: deal 10 damage again.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 3,
+     "card": "double_cross",
+     "name": "Double Cross",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "key"
+     ],
+     "upgraded": true,
+     "text": "Deal 10 damage. Paired: deal 10 damage again.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 4,
+     "card": "index_cards",
+     "name": "Index Cards",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "boot",
+      "lips",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Gain 6 Block. Spent: gain 2 Block.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 5,
+     "card": "cross_reference",
+     "name": "Cross-Reference",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "key",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards.",
+     "paired": true,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    }
+   ],
+   "window": [],
+   "unseenCount": 5,
+   "discard": [],
+   "exhausted": [],
+   "habits": [],
+   "enemies": [
+    {
+     "uid": 1,
+     "enemy": "debtor",
+     "name": "Debtor",
+     "cast": "a yard man",
+     "hp": 8,
+     "maxHp": 8,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "shove",
+      "name": "Shove",
+      "text": "Shove 3",
+      "hesitate": false,
+      "attack": {
+       "perHit": 3,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 2,
+     "enemy": "ragman",
+     "name": "The Ragman",
+     "cast": null,
+     "hp": 110,
+     "maxHp": 110,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "open_the_ledger",
+      "name": "Open the Ledger",
+      "text": "Open the Ledger: 1 Debtor arrives",
+      "hesitate": false,
+      "attack": null,
+      "byThen": []
+     },
+     "idle": null
+    }
+   ],
+   "scene": {
+    "name": "The Ragman's Loft",
+    "intent": null,
+    "idle": null
+   },
+   "steps": [
+    {
+     "key": "the_wire_cage",
+     "name": "The wire cage",
+     "text": "3 of boot or key",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": true,
+     "onFill": null
+    },
+    {
+     "key": "read_the_debts",
+     "name": "Read the debts",
+     "text": "3 of lips or book",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."
+    },
+    {
+     "key": "defeat_the_ragman",
+     "name": "Defeat the Ragman",
+     "text": "Defeat the Ragman",
+     "placed": 0,
+     "size": null,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "dots_page",
+     "name": "Dot's page",
+     "text": "3 of lens or book",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "out_the_rag_chute",
+     "name": "Out the rag chute",
+     "text": "3 of boot or key",
+     "placed": 0,
+     "size": 3,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    }
+   ],
+   "optional": null,
+   "meter": null,
+   "pending": null,
+   "intentsHidden": false,
+   "nextTurn": [],
+   "nextPlayHasBoth": false,
+   "bothSpends": [],
+   "floorOff": false,
+   "plays": null,
+   "energyCarry": null,
+   "stalling": null,
+   "incoming": {
+    "total": 3,
+    "afterBlock": 3
+   }
+  },
+  "legal": [
+   {
+    "key": "play:1",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": null
+    }
+   },
+   {
+    "key": "play:2:e1",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:2:e2",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:3:e1",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:3:e2",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:4",
+    "action": {
+     "t": "play",
+     "card": 4,
+     "target": null
+    }
+   },
+   {
+    "key": "play:5",
+    "action": {
+     "t": "play",
+     "card": 5,
+     "target": null
+    }
+   },
+   {
+    "key": "endTurn:",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      5
+     ],
+     "optionalFirst": false
+    }
+   }
+  ]
+ },
+ "B-encounter-rain": {
+  "run": {
+   "act": 1,
+   "day": 1,
+   "difficulty": "regular",
+   "hp": 70,
+   "maxHp": 70,
+   "gold": 99,
+   "relics": [],
+   "deck": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 2,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 3,
+     "card": "snoop",
+     "name": "Snoop",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens"
+     ],
+     "upgraded": false,
+     "text": "Scry 3. Draw 1 card."
+    },
+    {
+     "uid": 4,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 5,
+     "card": "case_file",
+     "name": "Case File",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards."
+    }
+   ],
+   "flags": [],
+   "flagMeanings": {
+    "letter_burned": "The Ashworth butler burned the Alderman's papers.",
+    "letter_found": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+    "cufflink": "Augie pocketed the cufflink in the Ashworth study.",
+    "fire_unanswered": "Nobody answered the fire on Tar Street.",
+    "tuesday_taught": "Old Tuesday taught Augie the hobo marks.",
+    "mark_copied": "Augie copied the chalk mark off the Kessler yards water tower.",
+    "joe_named": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
+    "sorkin_tickets": "Augie read Abe Sorkin's pawn tickets.",
+    "ragman_warned": "The Ragman's runner got word to the Ragman first."
+   }
+  },
+  "screen": {
+   "view": "encounter",
+   "case": {
+    "id": "a_truck_off_pier_nine_act1",
+    "name": "A Truck Off Pier Nine"
+   },
+   "turn": 1,
+   "heatTurn": 5,
+   "energy": 3,
+   "energyPerTurn": 3,
+   "drunk": 0,
+   "bill": {
+    "free": 2,
+    "cap": 4,
+    "reeling": false,
+    "blurred": {
+     "playExtra": null,
+     "spend": "no"
+    },
+    "next": null
+   },
+   "drunkStays": null,
+   "spendLimit": 2,
+   "block": 0,
+   "statuses": {
+    "grit": 0,
+    "exposed": 0,
+    "shaken": 0,
+    "bleeding": 0
+   },
+   "hand": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": false,
+     "why": "it targets an enemy and none is on the board (rule 71)"
+    },
+    {
+     "uid": 2,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 3,
+     "card": "snoop",
+     "name": "Snoop",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens"
+     ],
+     "upgraded": false,
+     "text": "Scry 3. Draw 1 card.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 4,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": false,
+     "why": "it targets an enemy and none is on the board (rule 71)"
+    },
+    {
+     "uid": 5,
+     "card": "case_file",
+     "name": "Case File",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    }
+   ],
+   "window": [],
+   "unseenCount": 0,
+   "discard": [],
+   "exhausted": [],
+   "habits": [],
+   "enemies": [],
+   "scene": {
+    "name": "The Cold Water",
+    "intent": {
+     "action": "cold_water",
+     "name": "Cold water",
+     "text": "Cold water: 4 damage to you",
+     "hesitate": false,
+     "attack": null,
+     "byThen": []
+    },
+    "idle": null
+   },
+   "steps": [
+    {
+     "key": "the_cab_door",
+     "name": "The cab door",
+     "text": "2 of boot or key",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": true,
+     "onFill": null
+    },
+    {
+     "key": "the_drivers_belt",
+     "name": "The driver's belt",
+     "text": "2 of lens or lips",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "up_the_ladder",
+     "name": "Up the ladder",
+     "text": "2 of boot or book",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    }
+   ],
+   "optional": {
+    "key": "the_glovebox",
+    "name": "The glovebox",
+    "text": "1 of book",
+    "placed": 0,
+    "size": 1,
+    "survived": 0,
+    "filled": false,
+    "current": true,
+    "onFill": null,
+    "reward": "gain 10 gold"
+   },
+   "meter": null,
+   "pending": null,
+   "intentsHidden": false,
+   "nextTurn": [],
+   "nextPlayHasBoth": false,
+   "bothSpends": [],
+   "floorOff": false,
+   "plays": null,
+   "energyCarry": null,
+   "stalling": null,
+   "incoming": {
+    "total": 4,
+    "afterBlock": 4
+   }
+  },
+  "legal": [
+   {
+    "key": "play:2",
+    "action": {
+     "t": "play",
+     "card": 2,
+     "target": null
+    }
+   },
+   {
+    "key": "play:3",
+    "action": {
+     "t": "play",
+     "card": 3,
+     "target": null
+    }
+   },
+   {
+    "key": "play:5",
+    "action": {
+     "t": "play",
+     "card": 5,
+     "target": null
+    }
+   },
+   {
+    "key": "endTurn:",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn::opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:1",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:5:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      5
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:1,2",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      2
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,2:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      2
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:1,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,3:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      3
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:1,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,4:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      4
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:1,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,5:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      5
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:2,3",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      3
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,3:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      3
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:2,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,4:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      4
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:2,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:2,5:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      2,
+      5
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:3,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,4:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      4
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:3,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:3,5:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      3,
+      5
+     ],
+     "optionalFirst": true
+    }
+   },
+   {
+    "key": "endTurn:4,5",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      5
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,5:opt",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      5
+     ],
+     "optionalFirst": true
+    }
+   }
+  ]
+ },
+ "B-encounter-crowded": {
+  "run": {
+   "act": 1,
+   "day": 1,
+   "difficulty": "regular",
+   "hp": 56,
+   "maxHp": 70,
+   "gold": 99,
+   "relics": [],
+   "deck": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 2,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage."
+    },
+    {
+     "uid": 3,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 4,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block."
+    },
+    {
+     "uid": 5,
+     "card": "rough_up",
+     "name": "Rough Up",
+     "type": "attack",
+     "cost": 2,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 9 damage. Apply 1 Exposed."
+    },
+    {
+     "uid": 6,
+     "card": "snoop",
+     "name": "Snoop",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens"
+     ],
+     "upgraded": false,
+     "text": "Scry 3. Draw 1 card."
+    },
+    {
+     "uid": 7,
+     "card": "sweet_talk",
+     "name": "Sweet Talk",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Apply 2 Shaken."
+    },
+    {
+     "uid": 8,
+     "card": "shot_of_rye",
+     "name": "Shot of Rye",
+     "type": "skill",
+     "cost": 0,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Gain 1 energy. Drink."
+    },
+    {
+     "uid": 9,
+     "card": "case_file",
+     "name": "Case File",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "book"
+     ],
+     "upgraded": false,
+     "text": "Draw 2 cards."
+    },
+    {
+     "uid": 10,
+     "card": "gumshoe",
+     "name": "Gumshoe",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "lens",
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Deal 4 damage. Gain 4 Block."
+    }
+   ],
+   "flags": [],
+   "flagMeanings": {
+    "letter_burned": "The Ashworth butler burned the Alderman's papers.",
+    "letter_found": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+    "cufflink": "Augie pocketed the cufflink in the Ashworth study.",
+    "fire_unanswered": "Nobody answered the fire on Tar Street.",
+    "tuesday_taught": "Old Tuesday taught Augie the hobo marks.",
+    "mark_copied": "Augie copied the chalk mark off the Kessler yards water tower.",
+    "joe_named": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
+    "sorkin_tickets": "Augie read Abe Sorkin's pawn tickets.",
+    "ragman_warned": "The Ragman's runner got word to the Ragman first."
+   }
+  },
+  "screen": {
+   "view": "encounter",
+   "case": {
+    "id": "wine_cellar",
+    "name": "Down in the Wine Cellar"
+   },
+   "turn": 3,
+   "heatTurn": 5,
+   "energy": 3,
+   "energyPerTurn": 3,
+   "drunk": 0,
+   "bill": {
+    "free": 2,
+    "cap": 4,
+    "reeling": false,
+    "blurred": {
+     "playExtra": null,
+     "spend": "no"
+    },
+    "next": null
+   },
+   "drunkStays": null,
+   "spendLimit": 2,
+   "block": 0,
+   "statuses": {
+    "grit": 0,
+    "exposed": 0,
+    "shaken": 0,
+    "bleeding": 0
+   },
+   "hand": [
+    {
+     "uid": 1,
+     "card": "jab",
+     "name": "Jab",
+     "type": "attack",
+     "cost": 1,
+     "symbols": [
+      "boot"
+     ],
+     "upgraded": false,
+     "text": "Deal 6 damage.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 7,
+     "card": "sweet_talk",
+     "name": "Sweet Talk",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Apply 2 Shaken.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 6,
+     "card": "snoop",
+     "name": "Snoop",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "lens"
+     ],
+     "upgraded": false,
+     "text": "Scry 3. Draw 1 card.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 8,
+     "card": "shot_of_rye",
+     "name": "Shot of Rye",
+     "type": "skill",
+     "cost": 0,
+     "symbols": [
+      "lips"
+     ],
+     "upgraded": false,
+     "text": "Gain 1 energy. Drink.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    },
+    {
+     "uid": 4,
+     "card": "duck",
+     "name": "Duck",
+     "type": "skill",
+     "cost": 1,
+     "symbols": [
+      "key"
+     ],
+     "upgraded": false,
+     "text": "Gain 5 Block.",
+     "paired": false,
+     "blurred": false,
+     "playable": true,
+     "why": null
+    }
+   ],
+   "window": [],
+   "unseenCount": 5,
+   "discard": [],
+   "exhausted": [],
+   "habits": [],
+   "enemies": [
+    {
+     "uid": 1,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 2,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 3,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 4,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 5,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    },
+    {
+     "uid": 6,
+     "enemy": "sewer_rat",
+     "name": "Sewer Rat",
+     "cast": null,
+     "hp": 5,
+     "maxHp": 5,
+     "block": 0,
+     "statuses": {
+      "grit": 0,
+      "exposed": 0,
+      "shaken": 0,
+      "bleeding": 0
+     },
+     "intent": {
+      "action": "bite",
+      "name": "Bite",
+      "text": "Bite 2",
+      "hesitate": false,
+      "attack": {
+       "perHit": 2,
+       "hits": 1
+      },
+      "byThen": []
+     },
+     "idle": null
+    }
+   ],
+   "scene": {
+    "name": "The Cellar",
+    "intent": null,
+    "idle": null
+   },
+   "steps": [
+    {
+     "key": "calm_her",
+     "name": "Calm her",
+     "text": "1 of lips",
+     "placed": 0,
+     "size": 1,
+     "survived": 0,
+     "filled": false,
+     "current": true,
+     "onFill": null
+    },
+    {
+     "key": "find_the_bottle",
+     "name": "Find the bottle",
+     "text": "2 of lens or book",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "the_locked_door",
+     "name": "The locked door",
+     "text": "2 of key",
+     "placed": 0,
+     "size": 2,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    },
+    {
+     "key": "get_her_out",
+     "name": "Get her out",
+     "text": "1 of boot or lips",
+     "placed": 0,
+     "size": 1,
+     "survived": 0,
+     "filled": false,
+     "current": false,
+     "onFill": null
+    }
+   ],
+   "optional": null,
+   "meter": null,
+   "pending": null,
+   "intentsHidden": false,
+   "nextTurn": [],
+   "nextPlayHasBoth": false,
+   "bothSpends": [],
+   "floorOff": false,
+   "plays": null,
+   "energyCarry": null,
+   "stalling": null,
+   "incoming": {
+    "total": 12,
+    "afterBlock": 12
+   }
+  },
+  "legal": [
+   {
+    "key": "play:1:e1",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:1:e2",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:1:e3",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 3
+    }
+   },
+   {
+    "key": "play:1:e4",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 4
+    }
+   },
+   {
+    "key": "play:1:e5",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 5
+    }
+   },
+   {
+    "key": "play:1:e6",
+    "action": {
+     "t": "play",
+     "card": 1,
+     "target": 6
+    }
+   },
+   {
+    "key": "play:7:e1",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 1
+    }
+   },
+   {
+    "key": "play:7:e2",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 2
+    }
+   },
+   {
+    "key": "play:7:e3",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 3
+    }
+   },
+   {
+    "key": "play:7:e4",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 4
+    }
+   },
+   {
+    "key": "play:7:e5",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 5
+    }
+   },
+   {
+    "key": "play:7:e6",
+    "action": {
+     "t": "play",
+     "card": 7,
+     "target": 6
+    }
+   },
+   {
+    "key": "play:6",
+    "action": {
+     "t": "play",
+     "card": 6,
+     "target": null
+    }
+   },
+   {
+    "key": "play:8",
+    "action": {
+     "t": "play",
+     "card": 8,
+     "target": null
+    }
+   },
+   {
+    "key": "play:4",
+    "action": {
+     "t": "play",
+     "card": 4,
+     "target": null
+    }
+   },
+   {
+    "key": "endTurn:",
+    "action": {
+     "t": "endTurn",
+     "spend": [],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:6",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      6
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:7",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      7
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,4",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      4
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,6",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      6
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,7",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      7
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:1,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      1,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,6",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      6
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,7",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      7
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:4,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      4,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:6,7",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      6,
+      7
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:6,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      6,
+      8
+     ],
+     "optionalFirst": false
+    }
+   },
+   {
+    "key": "endTurn:7,8",
+    "action": {
+     "t": "endTurn",
+     "spend": [
+      7,
+      8
+     ],
+     "optionalFirst": false
+    }
+   }
+  ]
+ }
+}

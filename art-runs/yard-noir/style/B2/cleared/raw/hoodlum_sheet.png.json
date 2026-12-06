@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/hoodlum_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same dockside hoodlum drawn three times side by side at the same scale and height, left to right: front view, three-quarter view facing screen-left, and profile view facing screen-left. Full body in every view, from hat to shoes, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe hoodlum: a burly, thick-necked dockside thug in his thirties with a flattened nose, a heavy stubbled jaw, a swollen cauliflower left ear and small mean eyes under a dark slate-blue flat cap. A navy-and-cream horizontally striped sailor's jersey under an open, worn mustard-yellow oilskin dock jacket. Brown canvas work trousers held up by red braces, and heavy dark-brown work boots. A dull grey lead pipe, as long as his forearm, gripped in his left hand. His right hand is bare, with a dirty white bandage wrapped around the knuckles.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "126632e849582f31a2df4bf16941dff82eaad90e53115a6405b128f73f768115",
+ "generation_id": "7d2797ca-843c-4e1d-b989-627a92610074",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-09-16-01a23c3c-ef91-7ff3-bccd-a54fb5de68c0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c3c-ef91-7ff3-bccd-a54fb5de68c0/exec-1b2728ad-7d5e-44dc-b189-5b78e779bbf5.png",
+ "wall_seconds": 44.9,
+ "tool_seconds": 23.7
+}

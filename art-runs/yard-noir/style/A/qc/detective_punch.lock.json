@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper"], "opaque_px": 453663, "off_palette_share": 0.0, "mean_residual": 7.2, "flat_midtone_share": 0.0285, "edge_share": 0.1675, "ink_shares": {"ink": 0.5587, "paper": 0.4413}, "src": "sprites/detective_punch.png", "dst": "locked/detective_punch.png"}

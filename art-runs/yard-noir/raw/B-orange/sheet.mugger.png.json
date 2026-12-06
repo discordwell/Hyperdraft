@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.mugger.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "b6ce61fd8b7ed63f6031a67776ad3a4cccc24498da9abd332932abc7f9355818",
+ "generation_id": "9ee7406e-cd59-4ff2-a604-48d05369d41a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-44-22-01a23c5d-13b7-7362-a2d8-31af44c70349.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c5d-13b7-7362-a2d8-31af44c70349/exec-cccdee92-fb0e-46c9-b02e-388e113e4afd.png",
+ "wall_seconds": 50.1,
+ "tool_seconds": 27.0
+}

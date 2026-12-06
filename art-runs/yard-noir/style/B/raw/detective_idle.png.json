@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/detective_idle.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, three-quarter and side. Draw that same character, matching his face, stubble, hair, hat, coat, belt, shirt, tie, watch, plaster, trousers, shoes, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: standing in a tired, wary fighting stance in a three-quarter view facing screen-right, weight on the back foot, shoulders a little hunched, both fists loosely raised in front of his chest.\nThe detective: a lean, rangy man in his mid-forties with a long hollow-cheeked face, a once-broken nose, heavy-lidded tired eyes with dark bags under them, and two days of dark stubble on his jaw; short dark-brown hair greying at the temples. A battered charcoal-brown fedora with a black band, tilted low. A long tan trench coat with wide lapels and shoulder epaulettes, its belt tied in a loose knot at the front, not buckled. A rumpled off-white shirt with the collar open and a loosened oxblood-red tie pulled askew. Dark navy trousers and scuffed brown oxford shoes. A steel wristwatch on his right wrist; nothing on his left wrist. A small white sticking plaster on his right cheekbone; his left cheek is bare.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/detective_sheet.png",
+   "sha256": "2367601aa8c878620eb17505e9e2f538ab403e1770bca80a60c0db83beb133d5"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "4033df0d2ffef90e5cb8efc93333745dbd9947d327b45f0e5d767d923740fa27",
+ "generation_id": "aa074448-a60a-4361-b26e-6388518f7942",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-31-24-01a23987-163f-7ae2-b72a-ffb8ce901e7e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23987-163f-7ae2-b72a-ffb8ce901e7e/exec-9ddb8f8e-2362-4f5e-8d2e-d67c27d09017.png",
+ "wall_seconds": 48.7,
+ "tool_seconds": 27.0
+}

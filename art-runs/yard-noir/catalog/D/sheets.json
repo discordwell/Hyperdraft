@@ -1,0 +1,210 @@
+[
+ {
+  "key": "sheet/augie",
+  "kind": "sheet",
+  "file": "sheet.augie.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-right and in profile facing screen-right, each full body from top to bottom, standing at rest, with clear space between them.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch against the dark coat. Broken nose, gray stubble. A brown fedora with a crushed crown. A charcoal overcoat a size too big, worn open, with one mismatched brass police button. A loosened tie in the act's spot color: dried-blood red, then bottle green, then lamp gold.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.augie.png"
+ },
+ {
+  "key": "sheet/big_sal",
+  "kind": "sheet",
+  "file": "sheet.big_sal.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Sal. Loan shark: huge, camel coat over his shoulders.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.big_sal.png"
+ },
+ {
+  "key": "sheet/butler",
+  "kind": "sheet",
+  "file": "sheet.butler.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Butler. Tall, white-gloved, a tray of papers held toward a hearth.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.butler.png"
+ },
+ {
+  "key": "sheet/chorister",
+  "kind": "sheet",
+  "file": "sheet.chorister.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister. White surplice, open mouth, hymnal high: a pale column.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.chorister.png"
+ },
+ {
+  "key": "sheet/goon",
+  "kind": "sheet",
+  "file": "sheet.goon.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a goon. Flat cap, upright wide stance, fists on hips: a triangle.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.goon.png"
+ },
+ {
+  "key": "sheet/jungle_buzzard",
+  "kind": "sheet",
+  "file": "sheet.jungle_buzzard.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a jungle buzzard. Bearded heap of rags, broken bottle, crouched.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.jungle_buzzard.png"
+ },
+ {
+  "key": "sheet/mack",
+  "kind": "sheet",
+  "file": "sheet.mack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mack. Pinstripes, pomade, razor held low, one shoulder forward.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.mack.png"
+ },
+ {
+  "key": "sheet/mugger",
+  "kind": "sheet",
+  "file": "sheet.mugger.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger. Knit cap, hunched, lead pipe raised high.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.mugger.png"
+ },
+ {
+  "key": "sheet/nightbird",
+  "kind": "sheet",
+  "file": "sheet.nightbird.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird. Fox stole, cloche, cigarette held high.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.nightbird.png"
+ },
+ {
+  "key": "sheet/peacoat",
+  "kind": "sheet",
+  "file": "sheet.peacoat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Peacoat. A laughing sailor half again Augie's height.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.peacoat.png"
+ },
+ {
+  "key": "sheet/pickpocket",
+  "kind": "sheet",
+  "file": "sheet.pickpocket.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pickpocket. Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.pickpocket.png"
+ },
+ {
+  "key": "sheet/professor",
+  "kind": "sheet",
+  "file": "sheet.professor.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Professor. Frail, in a mortarboard and moth-eaten gown, pointer raised.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.professor.png"
+ },
+ {
+  "key": "sheet/ragman",
+  "kind": "sheet",
+  "file": "sheet.ragman.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman. A coat of fifty coats, wider than tall, a ledger chained to his wrist.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.ragman.png"
+ },
+ {
+  "key": "sheet/ragpicker",
+  "kind": "sheet",
+  "file": "sheet.ragpicker.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a ragpicker. Stooped under a bulging sack, hooked pole: a hump and a hook.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.ragpicker.png"
+ },
+ {
+  "key": "sheet/sewer_rat",
+  "kind": "sheet",
+  "file": "sheet.sewer_rat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat. Fat wet rat, low and wide.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.sewer_rat.png"
+ },
+ {
+  "key": "sheet/yard_bull",
+  "kind": "sheet",
+  "file": "sheet.yard_bull.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull. Long slicker, lantern in one hand, club in the other.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/D/sheet.yard_bull.png"
+ }
+]

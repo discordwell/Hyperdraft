@@ -1,0 +1,1379 @@
+{
+ "label": "old busts",
+ "method": "(all on 8-bit sRGB, CIELAB D65; every image is first box-filtered so its long side is 512 px, which also\nmerges a printed halftone into its colour):\n  near-black      L* < 20\n  near-white      L* > 88 and C* < 15 (aged paper and white ink both land here)\n  near-neutral    C* < 12, and neither near-black nor near-white\n  muted           12 <= C* < 20 (not near-black or near-white): weak colour, counted in no hue band\n  saturated       C* >= 20 and L* >= 20: put into one of 12 hue bands by HSV hue, 30 degrees wide, centred on\n                  red 0, orange 30, yellow 60, lime 90, green 120, emerald 150, cyan 180, azure 210,\n                  blue 240, violet 270, magenta 300, rose 330. Brown and tan are dark or dull orange here, and the old\n                  palette's chrome yellow (#F5C02C, hue 44) falls in orange, at its edge with yellow.\n  band share      share of all measured pixels that are saturated and in that band\n  bands_over_8    number of bands whose share is 8% or more of all measured pixels\n  chroma          mean C* over all measured pixels\n  ground          the largest of 6 k-means colour clusters (Lab), with its share and band (or black/white/neutral)\n  light           mean colour of the lightest 3% of pixels; shadow: mean colour of the darkest 10%\nAdded after the first look at the covers, to say where the colour sits rather than only which band:\n  L_mean          mean L*; light_share: L* > 70; dark_share: L* < 30\n  warm_hue        median HSV hue of the saturated pixels in red, orange and yellow (a cadmium orange is 26,\n                  a scan's aged yellow ground 40 to 45, a lemon yellow 55 to 60)\n  cool_cast       share of pixels with any visible cool cast: C* >= 6 and CIELAB hue angle from 140 to 330 (green,\n                  cyan, blue, violet), whatever their lightness, so a grey-blue sky and a violet-black count too\n  black_C         mean C* of the near-black pixels: near 0 is a neutral black ink, above 10 a coloured dark",
+ "crop": [
+  0,
+  1,
+  0,
+  1
+ ],
+ "key": null,
+ "images": {
+  "bust.augie.png": {
+   "pixels": 63138,
+   "bands": {
+    "red": 0.2642,
+    "orange": 0.5989,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0059,
+    "magenta": 0.0133,
+    "rose": 0.0319
+   },
+   "saturated": 0.9142,
+   "muted": 0.0056,
+   "neutral": 0.0,
+   "black": 0.0801,
+   "white": 0.0,
+   "chroma": 50.8,
+   "L_mean": 46.8,
+   "light_share": 0.1021,
+   "dark_share": 0.1982,
+   "warm_hue": 21.3,
+   "cool_cast": 0.0445,
+   "black_C": 19.2,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.5989,
+   "ground": {
+    "hex": "#CB6329",
+    "L": 53.8,
+    "C": 62.7,
+    "name": "orange",
+    "share": 0.299
+   },
+   "palette": [
+    {
+     "hex": "#CB6329",
+     "L": 53.8,
+     "C": 62.7,
+     "name": "orange",
+     "share": 0.299
+    },
+    {
+     "hex": "#A64D30",
+     "L": 43.6,
+     "C": 48.7,
+     "name": "red",
+     "share": 0.217
+    },
+    {
+     "hex": "#482538",
+     "L": 19.9,
+     "C": 20.1,
+     "name": "black",
+     "share": 0.153
+    }
+   ],
+   "light": {
+    "hex": "#FBB430",
+    "L": 78.1,
+    "C": 73.3,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#3F1F31",
+    "L": 16.8,
+    "C": 18.8,
+    "name": "black"
+   }
+  },
+  "bust.benny.png": {
+   "pixels": 126326,
+   "bands": {
+    "red": 0.0691,
+    "orange": 0.2429,
+    "yellow": 0.0011,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.076,
+    "violet": 0.0081,
+    "magenta": 0.0109,
+    "rose": 0.0187
+   },
+   "saturated": 0.4267,
+   "muted": 0.016,
+   "neutral": 0.0079,
+   "black": 0.5493,
+   "white": 0.0,
+   "chroma": 41.2,
+   "L_mean": 28.7,
+   "light_share": 0.0786,
+   "dark_share": 0.6704,
+   "warm_hue": 24.1,
+   "cool_cast": 0.611,
+   "black_C": 31.3,
+   "bands_over_8": 1,
+   "top_band": "orange",
+   "top_band_share": 0.2429,
+   "ground": {
+    "hex": "#201535",
+    "L": 9.7,
+    "C": 24.1,
+    "name": "black",
+    "share": 0.321
+   },
+   "palette": [
+    {
+     "hex": "#201535",
+     "L": 9.7,
+     "C": 24.1,
+     "name": "black",
+     "share": 0.321
+    },
+    {
+     "hex": "#282462",
+     "L": 18.3,
+     "C": 42.5,
+     "name": "black",
+     "share": 0.316
+    },
+    {
+     "hex": "#D96124",
+     "L": 55.5,
+     "C": 69.6,
+     "name": "orange",
+     "share": 0.157
+    }
+   ],
+   "light": {
+    "hex": "#F5BD60",
+    "L": 79.9,
+    "C": 54.7,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#1B0E25",
+    "L": 6.1,
+    "C": 17.6,
+    "name": "black"
+   }
+  },
+  "bust.bridget.png": {
+   "pixels": 97963,
+   "bands": {
+    "red": 0.0791,
+    "orange": 0.3885,
+    "yellow": 0.0611,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.018,
+    "violet": 0.0753,
+    "magenta": 0.0236,
+    "rose": 0.0148
+   },
+   "saturated": 0.6604,
+   "muted": 0.1295,
+   "neutral": 0.0041,
+   "black": 0.2059,
+   "white": 0.0,
+   "chroma": 40.8,
+   "L_mean": 53.8,
+   "light_share": 0.3233,
+   "dark_share": 0.2804,
+   "warm_hue": 27.1,
+   "cool_cast": 0.2715,
+   "black_C": 29.2,
+   "bands_over_8": 1,
+   "top_band": "orange",
+   "top_band_share": 0.3885,
+   "ground": {
+    "hex": "#3A204E",
+    "L": 17.8,
+    "C": 32.6,
+    "name": "black",
+    "share": 0.222
+   },
+   "palette": [
+    {
+     "hex": "#3A204E",
+     "L": 17.8,
+     "C": 32.6,
+     "name": "black",
+     "share": 0.222
+    },
+    {
+     "hex": "#E8722D",
+     "L": 61.1,
+     "C": 70.2,
+     "name": "orange",
+     "share": 0.209
+    },
+    {
+     "hex": "#EBC59F",
+     "L": 82.0,
+     "C": 25.6,
+     "name": "orange",
+     "share": 0.177
+    }
+   ],
+   "light": {
+    "hex": "#FBE691",
+    "L": 91.4,
+    "C": 44.2,
+    "name": "yellow"
+   },
+   "shadow": {
+    "hex": "#2C142E",
+    "L": 10.7,
+    "C": 21.6,
+    "name": "black"
+   }
+  },
+  "bust.doc.png": {
+   "pixels": 107723,
+   "bands": {
+    "red": 0.3413,
+    "orange": 0.3292,
+    "yellow": 0.0776,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0175,
+    "violet": 0.0275,
+    "magenta": 0.0186,
+    "rose": 0.0518
+   },
+   "saturated": 0.8636,
+   "muted": 0.0321,
+   "neutral": 0.0089,
+   "black": 0.0955,
+   "white": 0.0,
+   "chroma": 46.9,
+   "L_mean": 50.1,
+   "light_share": 0.2521,
+   "dark_share": 0.3104,
+   "warm_hue": 39.4,
+   "cool_cast": 0.0843,
+   "black_C": 27.8,
+   "bands_over_8": 2,
+   "top_band": "red",
+   "top_band_share": 0.3413,
+   "ground": {
+    "hex": "#84222C",
+    "L": 30.1,
+    "C": 46.1,
+    "name": "red",
+    "share": 0.295
+   },
+   "palette": [
+    {
+     "hex": "#84222C",
+     "L": 30.1,
+     "C": 46.1,
+     "name": "red",
+     "share": 0.295
+    },
+    {
+     "hex": "#572E4D",
+     "L": 25.3,
+     "C": 26.3,
+     "name": "magenta",
+     "share": 0.193
+    },
+    {
+     "hex": "#E26E37",
+     "L": 59.6,
+     "C": 65.4,
+     "name": "orange",
+     "share": 0.18
+    }
+   ],
+   "light": {
+    "hex": "#FBE777",
+    "L": 91.2,
+    "C": 56.8,
+    "name": "yellow"
+   },
+   "shadow": {
+    "hex": "#47162D",
+    "L": 16.0,
+    "C": 26.2,
+    "name": "black"
+   }
+  },
+  "bust.dot.png": {
+   "pixels": 116751,
+   "bands": {
+    "red": 0.2343,
+    "orange": 0.4405,
+    "yellow": 0.0019,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.011,
+    "magenta": 0.0214,
+    "rose": 0.0383
+   },
+   "saturated": 0.7473,
+   "muted": 0.0631,
+   "neutral": 0.0009,
+   "black": 0.1886,
+   "white": 0.0,
+   "chroma": 42.0,
+   "L_mean": 37.9,
+   "light_share": 0.0539,
+   "dark_share": 0.4184,
+   "warm_hue": 18.1,
+   "cool_cast": 0.1631,
+   "black_C": 18.3,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.4405,
+   "ground": {
+    "hex": "#36223A",
+    "L": 16.6,
+    "C": 19.0,
+    "name": "black",
+    "share": 0.217
+   },
+   "palette": [
+    {
+     "hex": "#36223A",
+     "L": 16.6,
+     "C": 19.0,
+     "name": "black",
+     "share": 0.217
+    },
+    {
+     "hex": "#603230",
+     "L": 26.8,
+     "C": 22.8,
+     "name": "red",
+     "share": 0.217
+    },
+    {
+     "hex": "#D57339",
+     "L": 58.6,
+     "C": 58.8,
+     "name": "orange",
+     "share": 0.21
+    }
+   ],
+   "light": {
+    "hex": "#F9B22F",
+    "L": 77.5,
+    "C": 72.9,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#26192E",
+    "L": 11.3,
+    "C": 16.7,
+    "name": "black"
+   }
+  },
+  "bust.hale.png": {
+   "pixels": 114547,
+   "bands": {
+    "red": 0.4251,
+    "orange": 0.3542,
+    "yellow": 0.0006,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0112,
+    "magenta": 0.0362,
+    "rose": 0.033
+   },
+   "saturated": 0.8603,
+   "muted": 0.0331,
+   "neutral": 0.0009,
+   "black": 0.1058,
+   "white": 0.0,
+   "chroma": 46.3,
+   "L_mean": 45.4,
+   "light_share": 0.1336,
+   "dark_share": 0.3074,
+   "warm_hue": 15.3,
+   "cool_cast": 0.0554,
+   "black_C": 15.4,
+   "bands_over_8": 2,
+   "top_band": "red",
+   "top_band_share": 0.4251,
+   "ground": {
+    "hex": "#512829",
+    "L": 21.6,
+    "C": 21.3,
+    "name": "red",
+    "share": 0.258
+   },
+   "palette": [
+    {
+     "hex": "#512829",
+     "L": 21.6,
+     "C": 21.3,
+     "name": "red",
+     "share": 0.258
+    },
+    {
+     "hex": "#E17838",
+     "L": 61.3,
+     "C": 63.4,
+     "name": "orange",
+     "share": 0.208
+    },
+    {
+     "hex": "#CD2A14",
+     "L": 45.3,
+     "C": 80.2,
+     "name": "red",
+     "share": 0.177
+    }
+   ],
+   "light": {
+    "hex": "#F8CA79",
+    "L": 83.8,
+    "C": 47.0,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#3D232D",
+    "L": 17.5,
+    "C": 14.0,
+    "name": "black"
+   }
+  },
+  "bust.haller.png": {
+   "pixels": 120786,
+   "bands": {
+    "red": 0.2038,
+    "orange": 0.5681,
+    "yellow": 0.0031,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0246,
+    "violet": 0.0413,
+    "magenta": 0.0235,
+    "rose": 0.0292
+   },
+   "saturated": 0.8936,
+   "muted": 0.0336,
+   "neutral": 0.004,
+   "black": 0.0687,
+   "white": 0.0001,
+   "chroma": 45.5,
+   "L_mean": 51.0,
+   "light_share": 0.244,
+   "dark_share": 0.2214,
+   "warm_hue": 21.4,
+   "cool_cast": 0.1085,
+   "black_C": 22.0,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.5681,
+   "ground": {
+    "hex": "#D45D2C",
+    "L": 54.0,
+    "C": 66.3,
+    "name": "orange",
+    "share": 0.278
+   },
+   "palette": [
+    {
+     "hex": "#D45D2C",
+     "L": 54.0,
+     "C": 66.3,
+     "name": "orange",
+     "share": 0.278
+    },
+    {
+     "hex": "#5F2F29",
+     "L": 25.5,
+     "C": 25.2,
+     "name": "red",
+     "share": 0.218
+    },
+    {
+     "hex": "#EBB26D",
+     "L": 76.6,
+     "C": 45.0,
+     "name": "orange",
+     "share": 0.215
+    }
+   ],
+   "light": {
+    "hex": "#F9C769",
+    "L": 83.0,
+    "C": 53.8,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#3E1F32",
+    "L": 16.6,
+    "C": 19.0,
+    "name": "black"
+   }
+  },
+  "bust.ida.png": {
+   "pixels": 121764,
+   "bands": {
+    "red": 0.3541,
+    "orange": 0.3449,
+    "yellow": 0.0056,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0241,
+    "violet": 0.0433,
+    "magenta": 0.0198,
+    "rose": 0.0255
+   },
+   "saturated": 0.8172,
+   "muted": 0.0238,
+   "neutral": 0.0,
+   "black": 0.159,
+   "white": 0.0,
+   "chroma": 44.6,
+   "L_mean": 40.3,
+   "light_share": 0.0635,
+   "dark_share": 0.3662,
+   "warm_hue": 16.1,
+   "cool_cast": 0.12,
+   "black_C": 19.0,
+   "bands_over_8": 2,
+   "top_band": "red",
+   "top_band_share": 0.3541,
+   "ground": {
+    "hex": "#CF5C33",
+    "L": 53.0,
+    "C": 61.8,
+    "name": "orange",
+    "share": 0.254
+   },
+   "palette": [
+    {
+     "hex": "#CF5C33",
+     "L": 53.0,
+     "C": 61.8,
+     "name": "orange",
+     "share": 0.254
+    },
+    {
+     "hex": "#823A2B",
+     "L": 33.9,
+     "C": 38.5,
+     "name": "red",
+     "share": 0.24
+    },
+    {
+     "hex": "#49252E",
+     "L": 19.8,
+     "C": 18.7,
+     "name": "black",
+     "share": 0.238
+    }
+   ],
+   "light": {
+    "hex": "#F9BD51",
+    "L": 80.3,
+    "C": 62.3,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#381D2D",
+    "L": 15.0,
+    "C": 16.6,
+    "name": "black"
+   }
+  },
+  "bust.june.png": {
+   "pixels": 111692,
+   "bands": {
+    "red": 0.0927,
+    "orange": 0.3569,
+    "yellow": 0.0068,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0218,
+    "violet": 0.1313,
+    "magenta": 0.1245,
+    "rose": 0.0555
+   },
+   "saturated": 0.7896,
+   "muted": 0.0123,
+   "neutral": 0.0003,
+   "black": 0.1978,
+   "white": 0.0,
+   "chroma": 41.7,
+   "L_mean": 38.6,
+   "light_share": 0.0836,
+   "dark_share": 0.5528,
+   "warm_hue": 24.6,
+   "cool_cast": 0.3623,
+   "black_C": 20.4,
+   "bands_over_8": 4,
+   "top_band": "orange",
+   "top_band_share": 0.3569,
+   "ground": {
+    "hex": "#432956",
+    "L": 21.8,
+    "C": 31.3,
+    "name": "violet",
+    "share": 0.361
+   },
+   "palette": [
+    {
+     "hex": "#432956",
+     "L": 21.8,
+     "C": 31.3,
+     "name": "violet",
+     "share": 0.361
+    },
+    {
+     "hex": "#E37633",
+     "L": 61.3,
+     "C": 66.0,
+     "name": "orange",
+     "share": 0.218
+    },
+    {
+     "hex": "#482735",
+     "L": 20.4,
+     "C": 17.9,
+     "name": "rose (muted)",
+     "share": 0.185
+    }
+   ],
+   "light": {
+    "hex": "#F3BE59",
+    "L": 79.9,
+    "C": 57.5,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#2D1F35",
+    "L": 14.2,
+    "C": 17.0,
+    "name": "black"
+   }
+  },
+  "bust.leon.png": {
+   "pixels": 102102,
+   "bands": {
+    "red": 0.4673,
+    "orange": 0.2429,
+    "yellow": 0.0073,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0073,
+    "violet": 0.0204,
+    "magenta": 0.0073,
+    "rose": 0.0174
+   },
+   "saturated": 0.7699,
+   "muted": 0.0095,
+   "neutral": 0.0022,
+   "black": 0.2184,
+   "white": 0.0,
+   "chroma": 43.3,
+   "L_mean": 35.0,
+   "light_share": 0.0661,
+   "dark_share": 0.5785,
+   "warm_hue": 45.8,
+   "cool_cast": 0.0649,
+   "black_C": 20.3,
+   "bands_over_8": 2,
+   "top_band": "red",
+   "top_band_share": 0.4673,
+   "ground": {
+    "hex": "#3E1F33",
+    "L": 16.8,
+    "C": 19.5,
+    "name": "black",
+    "share": 0.257
+   },
+   "palette": [
+    {
+     "hex": "#3E1F33",
+     "L": 16.8,
+     "C": 19.5,
+     "name": "black",
+     "share": 0.257
+    },
+    {
+     "hex": "#681C26",
+     "L": 23.4,
+     "C": 37.0,
+     "name": "red",
+     "share": 0.237
+    },
+    {
+     "hex": "#8A2629",
+     "L": 31.7,
+     "C": 48.0,
+     "name": "red",
+     "share": 0.206
+    }
+   ],
+   "light": {
+    "hex": "#F8CA66",
+    "L": 83.6,
+    "C": 55.6,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#301624",
+    "L": 11.4,
+    "C": 15.9,
+    "name": "black"
+   }
+  },
+  "bust.lottie.png": {
+   "pixels": 112516,
+   "bands": {
+    "red": 0.0987,
+    "orange": 0.5433,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0112,
+    "violet": 0.1015,
+    "magenta": 0.0459,
+    "rose": 0.0388
+   },
+   "saturated": 0.8395,
+   "muted": 0.0534,
+   "neutral": 0.0,
+   "black": 0.1071,
+   "white": 0.0,
+   "chroma": 43.9,
+   "L_mean": 51.8,
+   "light_share": 0.2255,
+   "dark_share": 0.2015,
+   "warm_hue": 25.1,
+   "cool_cast": 0.1773,
+   "black_C": 20.9,
+   "bands_over_8": 3,
+   "top_band": "orange",
+   "top_band_share": 0.5433,
+   "ground": {
+    "hex": "#E2762E",
+    "L": 61.1,
+    "C": 67.1,
+    "name": "orange",
+    "share": 0.327
+   },
+   "palette": [
+    {
+     "hex": "#E2762E",
+     "L": 61.1,
+     "C": 67.1,
+     "name": "orange",
+     "share": 0.327
+    },
+    {
+     "hex": "#F1BB75",
+     "L": 79.3,
+     "C": 44.0,
+     "name": "orange",
+     "share": 0.161
+    },
+    {
+     "hex": "#532620",
+     "L": 21.2,
+     "C": 24.6,
+     "name": "red",
+     "share": 0.151
+    }
+   ],
+   "light": {
+    "hex": "#FACD84",
+    "L": 84.7,
+    "C": 42.6,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#3B1D26",
+    "L": 15.2,
+    "C": 15.6,
+    "name": "black"
+   }
+  },
+  "bust.rosa.png": {
+   "pixels": 114997,
+   "bands": {
+    "red": 0.1976,
+    "orange": 0.4873,
+    "yellow": 0.0666,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0001,
+    "cyan": 0.0131,
+    "azure": 0.0005,
+    "blue": 0.0,
+    "violet": 0.0001,
+    "magenta": 0.0253,
+    "rose": 0.0511
+   },
+   "saturated": 0.8417,
+   "muted": 0.0533,
+   "neutral": 0.0051,
+   "black": 0.0999,
+   "white": 0.0,
+   "chroma": 46.9,
+   "L_mean": 54.5,
+   "light_share": 0.2678,
+   "dark_share": 0.1889,
+   "warm_hue": 24.6,
+   "cool_cast": 0.0955,
+   "black_C": 18.9,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.4873,
+   "ground": {
+    "hex": "#E67333",
+    "L": 61.0,
+    "C": 67.5,
+    "name": "orange",
+    "share": 0.321
+   },
+   "palette": [
+    {
+     "hex": "#E67333",
+     "L": 61.0,
+     "C": 67.5,
+     "name": "orange",
+     "share": 0.321
+    },
+    {
+     "hex": "#F9D074",
+     "L": 85.2,
+     "C": 50.7,
+     "name": "orange",
+     "share": 0.215
+    },
+    {
+     "hex": "#30323A",
+     "L": 21.0,
+     "C": 5.2,
+     "name": "neutral",
+     "share": 0.148
+    }
+   ],
+   "light": {
+    "hex": "#FBE98C",
+    "L": 92.1,
+    "C": 47.8,
+    "name": "yellow"
+   },
+   "shadow": {
+    "hex": "#391B23",
+    "L": 14.3,
+    "C": 15.7,
+    "name": "black"
+   }
+  },
+  "bust.sorkin.png": {
+   "pixels": 124779,
+   "bands": {
+    "red": 0.1728,
+    "orange": 0.327,
+    "yellow": 0.0444,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0044,
+    "violet": 0.0502,
+    "magenta": 0.0325,
+    "rose": 0.0786
+   },
+   "saturated": 0.7099,
+   "muted": 0.0335,
+   "neutral": 0.0006,
+   "black": 0.2559,
+   "white": 0.0,
+   "chroma": 41.0,
+   "L_mean": 43.7,
+   "light_share": 0.1761,
+   "dark_share": 0.396,
+   "warm_hue": 28.9,
+   "cool_cast": 0.2806,
+   "black_C": 24.3,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.327,
+   "ground": {
+    "hex": "#3F2B56",
+    "L": 21.9,
+    "C": 30.0,
+    "name": "violet",
+    "share": 0.244
+   },
+   "palette": [
+    {
+     "hex": "#3F2B56",
+     "L": 21.9,
+     "C": 30.0,
+     "name": "violet",
+     "share": 0.244
+    },
+    {
+     "hex": "#4C2739",
+     "L": 21.0,
+     "C": 20.6,
+     "name": "rose",
+     "share": 0.215
+    },
+    {
+     "hex": "#DE7433",
+     "L": 60.2,
+     "C": 64.0,
+     "name": "orange",
+     "share": 0.181
+    }
+   ],
+   "light": {
+    "hex": "#FBD85C",
+    "L": 87.1,
+    "C": 63.9,
+    "name": "yellow"
+   },
+   "shadow": {
+    "hex": "#2B1B33",
+    "L": 12.9,
+    "C": 18.2,
+    "name": "black"
+   }
+  },
+  "bust.stanley.png": {
+   "pixels": 101308,
+   "bands": {
+    "red": 0.1926,
+    "orange": 0.4863,
+    "yellow": 0.0011,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0028,
+    "violet": 0.0357,
+    "magenta": 0.0262,
+    "rose": 0.0415
+   },
+   "saturated": 0.7863,
+   "muted": 0.0419,
+   "neutral": 0.0006,
+   "black": 0.1712,
+   "white": 0.0,
+   "chroma": 43.1,
+   "L_mean": 44.3,
+   "light_share": 0.1252,
+   "dark_share": 0.3445,
+   "warm_hue": 23.4,
+   "cool_cast": 0.1414,
+   "black_C": 17.4,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.4863,
+   "ground": {
+    "hex": "#D56A2D",
+    "L": 56.8,
+    "C": 64.0,
+    "name": "orange",
+    "share": 0.315
+   },
+   "palette": [
+    {
+     "hex": "#D56A2D",
+     "L": 56.8,
+     "C": 64.0,
+     "name": "orange",
+     "share": 0.315
+    },
+    {
+     "hex": "#3F2331",
+     "L": 17.9,
+     "C": 15.9,
+     "name": "black",
+     "share": 0.207
+    },
+    {
+     "hex": "#803A35",
+     "L": 33.8,
+     "C": 34.8,
+     "name": "red",
+     "share": 0.18
+    }
+   ],
+   "light": {
+    "hex": "#FACB61",
+    "L": 83.8,
+    "C": 58.0,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#2F1E30",
+    "L": 14.2,
+    "C": 14.3,
+    "name": "black"
+   }
+  },
+  "bust.strand.png": {
+   "pixels": 113127,
+   "bands": {
+    "red": 0.1642,
+    "orange": 0.3463,
+    "yellow": 0.0128,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0974,
+    "violet": 0.0773,
+    "magenta": 0.0136,
+    "rose": 0.0236
+   },
+   "saturated": 0.7354,
+   "muted": 0.0255,
+   "neutral": 0.0018,
+   "black": 0.2368,
+   "white": 0.0005,
+   "chroma": 48.1,
+   "L_mean": 40.5,
+   "light_share": 0.13,
+   "dark_share": 0.4455,
+   "warm_hue": 21.7,
+   "cool_cast": 0.3957,
+   "black_C": 35.1,
+   "bands_over_8": 3,
+   "top_band": "orange",
+   "top_band_share": 0.3463,
+   "ground": {
+    "hex": "#382668",
+    "L": 20.9,
+    "C": 44.4,
+    "name": "violet",
+    "share": 0.287
+   },
+   "palette": [
+    {
+     "hex": "#382668",
+     "L": 20.9,
+     "C": 44.4,
+     "name": "violet",
+     "share": 0.287
+    },
+    {
+     "hex": "#D16638",
+     "L": 55.4,
+     "C": 59.1,
+     "name": "orange",
+     "share": 0.251
+    },
+    {
+     "hex": "#3B2144",
+     "L": 17.6,
+     "C": 25.8,
+     "name": "black",
+     "share": 0.15
+    }
+   ],
+   "light": {
+    "hex": "#FACD54",
+    "L": 84.1,
+    "C": 63.9,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#2B1740",
+    "L": 12.7,
+    "C": 29.6,
+    "name": "black"
+   }
+  },
+  "bust.tuesday.png": {
+   "pixels": 119626,
+   "bands": {
+    "red": 0.2358,
+    "orange": 0.5128,
+    "yellow": 0.0061,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0352,
+    "magenta": 0.0207,
+    "rose": 0.0215
+   },
+   "saturated": 0.8321,
+   "muted": 0.0351,
+   "neutral": 0.0003,
+   "black": 0.1325,
+   "white": 0.0001,
+   "chroma": 41.5,
+   "L_mean": 39.6,
+   "light_share": 0.067,
+   "dark_share": 0.3597,
+   "warm_hue": 18.3,
+   "cool_cast": 0.1091,
+   "black_C": 20.6,
+   "bands_over_8": 2,
+   "top_band": "orange",
+   "top_band_share": 0.5128,
+   "ground": {
+    "hex": "#6B3327",
+    "L": 28.6,
+    "C": 30.5,
+    "name": "red",
+    "share": 0.267
+   },
+   "palette": [
+    {
+     "hex": "#6B3327",
+     "L": 28.6,
+     "C": 30.5,
+     "name": "red",
+     "share": 0.267
+    },
+    {
+     "hex": "#432741",
+     "L": 20.1,
+     "C": 21.2,
+     "name": "magenta",
+     "share": 0.213
+    },
+    {
+     "hex": "#904425",
+     "L": 38.3,
+     "C": 44.4,
+     "name": "orange",
+     "share": 0.203
+    }
+   ],
+   "light": {
+    "hex": "#F9CA65",
+    "L": 83.5,
+    "C": 55.9,
+    "name": "orange"
+   },
+   "shadow": {
+    "hex": "#341A2C",
+    "L": 13.5,
+    "C": 17.1,
+    "name": "black"
+   }
+  }
+ },
+ "summary": {
+  "saturated": {
+   "p10": 0.6851,
+   "median": 0.8034,
+   "p90": 0.8786,
+   "min": 0.4267,
+   "max": 0.9142
+  },
+  "muted": {
+   "p10": 0.0109,
+   "median": 0.0333,
+   "p90": 0.0583,
+   "min": 0.0056,
+   "max": 0.1295
+  },
+  "neutral": {
+   "p10": 0.0,
+   "median": 0.0009,
+   "p90": 0.0065,
+   "min": 0.0,
+   "max": 0.0089
+  },
+  "black": {
+   "p10": 0.0878,
+   "median": 0.1651,
+   "p90": 0.2464,
+   "min": 0.0687,
+   "max": 0.5493
+  },
+  "white": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.0001,
+   "min": 0.0,
+   "max": 0.0005
+  },
+  "chroma": {
+   "p10": 41.1,
+   "median": 43.6,
+   "p90": 47.5,
+   "min": 40.8,
+   "max": 50.8
+  },
+  "bands_over_8": {
+   "p10": 1.5,
+   "median": 2.0,
+   "p90": 3.0,
+   "min": 1.0,
+   "max": 4.0
+  },
+  "top_band_share": {
+   "p10": 0.3342,
+   "median": 0.4328,
+   "p90": 0.5557,
+   "min": 0.2429,
+   "max": 0.5989
+  },
+  "L_mean": {
+   "p10": 36.45,
+   "median": 44.0,
+   "p90": 52.8,
+   "min": 28.7,
+   "max": 54.5
+  },
+  "light_share": {
+   "p10": 0.0648,
+   "median": 0.1276,
+   "p90": 0.26,
+   "min": 0.0539,
+   "max": 0.3233
+  },
+  "dark_share": {
+   "p10": 0.1998,
+   "median": 0.3521,
+   "p90": 0.5656,
+   "min": 0.1889,
+   "max": 0.6704
+  },
+  "warm_hue": {
+   "p10": 17.1,
+   "median": 23.75,
+   "p90": 34.15,
+   "min": 15.3,
+   "max": 45.8
+  },
+  "cool_cast": {
+   "p10": 0.0601,
+   "median": 0.1307,
+   "p90": 0.379,
+   "min": 0.0445,
+   "max": 0.611
+  },
+  "black_C": {
+   "p10": 17.85,
+   "median": 20.5,
+   "p90": 30.25,
+   "min": 15.4,
+   "max": 35.1
+  },
+  "band_red": {
+   "mean": 0.2245,
+   "median": 0.2007,
+   "p90": 0.3896,
+   "max": 0.4673
+  },
+  "band_orange": {
+   "mean": 0.4106,
+   "median": 0.3727,
+   "p90": 0.5557,
+   "max": 0.5989
+  },
+  "band_yellow": {
+   "mean": 0.0185,
+   "median": 0.0059,
+   "p90": 0.0639,
+   "max": 0.0776
+  },
+  "band_lime": {
+   "mean": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "max": 0.0
+  },
+  "band_green": {
+   "mean": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "max": 0.0
+  },
+  "band_emerald": {
+   "mean": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "max": 0.0001
+  },
+  "band_cyan": {
+   "mean": 0.0008,
+   "median": 0.0,
+   "p90": 0.0,
+   "max": 0.0131
+  },
+  "band_azure": {
+   "mean": 0.0,
+   "median": 0.0,
+   "p90": 0.0,
+   "max": 0.0005
+  },
+  "band_blue": {
+   "mean": 0.0191,
+   "median": 0.0092,
+   "p90": 0.0503,
+   "max": 0.0974
+  },
+  "band_violet": {
+   "mean": 0.0422,
+   "median": 0.0355,
+   "p90": 0.0894,
+   "max": 0.1313
+  },
+  "band_magenta": {
+   "mean": 0.029,
+   "median": 0.0224,
+   "p90": 0.0411,
+   "max": 0.1245
+  },
+  "band_rose": {
+   "mean": 0.0357,
+   "median": 0.0324,
+   "p90": 0.0537,
+   "max": 0.0786
+  },
+  "top_band_counts": {
+   "orange": 12,
+   "red": 4
+  },
+  "ground_counts": {
+   "orange": 6,
+   "black": 4,
+   "red": 3,
+   "violet": 3
+  }
+ }
+}

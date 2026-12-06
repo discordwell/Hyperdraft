@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bg.district.crown_hill.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: Crown Hill in Harrow, 1931: Mansions behind iron fences, City Hall's clock tower, the Athenaeum club with a facade of open-mouthed grotesques, and the last gas lamps, lit at dusk by lamplighters in the livery of the Civic Improvement League, a charity, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black, turned Expressionist. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. The Art Deco architecture has warped: verticals lean and tilt, perspectives skew, sharp jagged shadows are painted onto walls and floor, as in a 1920s German silent horror film set. Palette: black, sickly absinthe green light, oxblood red, gilt gold ornament, bone white. No people, no characters, no text, letters or readable symbols.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b3df50ef231bdced83190a2aa85d075ef3edb086c9d9bf707562ab8e34f2a949",
+ "generation_id": "3dcc348c-8506-456b-8cc2-98043be499a2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-17-01-01a23c0d-1af5-7c63-a871-18f7291982fc.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0d-1af5-7c63-a871-18f7291982fc/exec-2faf49dc-4255-47f0-bb3c-94c7d8c079aa.png",
+ "wall_seconds": 40.7,
+ "tool_seconds": 23.1
+}

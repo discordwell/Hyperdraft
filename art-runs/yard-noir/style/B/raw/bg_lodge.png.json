@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/bg_lodge.png",
+ "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout: a low eye level; the bottom third of the picture is an open, flat floor running straight across the whole width, empty and uncluttered, where characters will stand; the middle band is kept clear of objects so figures can stand in front of it; detail sits at the left and right edges and in the upper half. No people, no figures, no silhouettes, no animals. Scene: the inside of a secret lodge hall where the city's elite hold their rites. A long hall of fluted pale marble columns and heavy mauve velvet drapes; at the back, a raised dais with an altar draped in lilac cloth under a huge painted emblem of an open eye; tall iron candelabra with sickly chartreuse flames; a haze of incense. The floor is pale chartreuse and plum checkerboard tiles.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in dense stippled dots. No pure black anywhere. Visible brushstrokes inside every form, bold simplified planes and an unhealthy light from below. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "9de8adcde95956715519e70f4313e1ec45728a8075785b14794b4bcf05e67aa3",
+ "generation_id": "e884d1a5-868d-40c0-a4e4-8df7aa7805df",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-06-01a2398c-4f46-7c41-900d-6c058ea54c23.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398c-4f46-7c41-900d-6c058ea54c23/exec-357f5f7a-855f-42eb-a641-89adc4ce0931.png",
+ "wall_seconds": 45.4,
+ "tool_seconds": 26.1
+}

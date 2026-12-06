@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Down in the Wine Cellar · Encounter study</title>
+<style>@font-face{font-family:League Gothic;src:url("file:///Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/node_modules/.pnpm/%40fontsource%2Bleague-gothic%405.3.0/node_modules/%40fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2") format("woff2");font-display:block}
+@font-face{font-family:Courier Prime;src:url("file:///Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/node_modules/.pnpm/%40fontsource%2Bcourier-prime%405.3.0/node_modules/%40fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:Source Serif 4;src:url("file:///Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/node_modules/.pnpm/%40fontsource%2Bsource-serif-4%405.3.1/node_modules/%40fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2") format("woff2");font-display:block}
+:root{--cream:#F3ECDA;--paper:#F6F1E3;--navy:#253140;--slate:#3E5268;--grey:#8A8D90;--ink:#1D1A19;--coal:#26272B;--red:#D2312B;--deep:#7E2420;--yellow:#F2D03C;--green:#3D6B45;--rule:#F3ECDA96;--night:#253140;--floor:84px;--goth:"League Gothic","Arial Narrow",sans-serif;--mono:"Courier Prime",monospace;--serif:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--navy);color:var(--cream)}
+body{font-family:var(--serif);overflow:hidden}
+main{height:100%;display:grid;grid-template-rows:58px 88px minmax(0,1fr) 239px;isolation:isolate}
+button{color:inherit;font:inherit;border:0;background:transparent;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}
+.g{width:21px;height:21px;display:inline-block;flex:none;overflow:visible;vertical-align:middle;filter:drop-shadow(1px 1px 0 var(--offset,#26272B65))}
+.paper{--offset:#25314042}
+header{padding:0 26px;border-bottom:1px solid var(--rule);background:var(--navy);display:flex;align-items:center;gap:14px;min-width:0;z-index:3}
+h1{margin:0 auto 0 0;font:34px/1 var(--goth);text-transform:uppercase;letter-spacing:.024em}
+header .case-icon{width:25px;height:25px;color:var(--yellow);margin-right:1px}
+.tools{display:flex;gap:7px;align-items:center}
+.tool{height:42px;min-width:44px;padding:0 9px;color:var(--cream);background:var(--slate);border:1px solid var(--rule);border-radius:4px;box-shadow:2px 2px 0 var(--coal);display:inline-flex;align-items:center;justify-content:center;gap:6px;font:700 16px/1 var(--mono)}
+.tool.book .g{color:var(--yellow)}
+.relic{width:39px;height:38px;padding:1px;object-fit:contain}
+.case-band{display:flex;align-items:center;gap:12px;padding:9px 26px 12px;background:var(--navy);border-bottom:3px solid var(--yellow);z-index:2}
+.sequence{display:flex;min-width:0;gap:9px;flex:1;align-items:stretch;height:100%}
+.mode{align-self:stretch;color:var(--yellow);display:grid;place-items:center;width:39px;flex:none;border-right:1px solid var(--rule);padding-right:9px}
+.step-spacer{width:8px;flex:none;align-self:center;color:var(--cream);text-align:center}
+.step-spacer .g{width:9px;height:13px;vertical-align:middle;filter:none}
+.step{text-align:left;min-width:0;flex:1;background:var(--slate);border:1px solid var(--rule);border-radius:4px;box-shadow:3px 3px 0 var(--coal);padding:6px 10px;display:grid;align-content:center;gap:3px;position:relative}
+.step b{font:20px/1.05 var(--goth);text-transform:uppercase;letter-spacing:.018em;font-weight:400;white-space:nowrap}
+.req{display:flex;align-items:center;gap:5px;font:700 16px/1 var(--mono);height:24px}
+.req .g{width:18px;height:18px}
+.step.current{border:2px solid var(--yellow);box-shadow:3px 3px 0 var(--deep);background:var(--cream);color:var(--ink);--offset:#25314048;padding:5px 9px}
+.step.current::after{content:"";position:absolute;width:0;height:0;left:12px;bottom:-9px;border:5px solid transparent;border-top-color:var(--yellow);border-bottom:0}
+.step.done{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+.locked{position:absolute;right:6px;top:6px;opacity:.78}
+.locked .g{width:13px;height:13px}
+.step.goal,.step.optional{flex:none;width:205px}
+.step.goal{border:2px double var(--yellow)}
+.step.optional{border-style:dashed}
+.step.optional .req .choose{margin-left:auto;color:var(--yellow)}
+.req .swap{margin-left:auto;color:var(--yellow)}
+.req .small{width:14px;height:14px;align-self:center}
+.req .slash{width:9px;height:18px;margin:0 -1px}
+.stage{position:relative;isolation:isolate;min-width:0;background:var(--coal)}
+.backdrop,.veil,.rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.backdrop{object-fit:cover;object-position:center var(--focus,54%);z-index:-4}
+.veil{z-index:-3;background:linear-gradient(0deg,#26272BE8 0%,#26272B92 14%,transparent 31%),linear-gradient(180deg,#25314057 0%,transparent 30%)}
+.rain{z-index:-2;opacity:.35}
+.figure{position:absolute;left:calc(var(--x)*1%);bottom:var(--floor);height:100%;width:0;pointer-events:none;z-index:1}
+.figure.player{z-index:2}
+.sprite-box{position:absolute;left:0;bottom:0;width:calc(var(--w)*1px*var(--scale,1));height:calc(var(--h)*1px*var(--scale,1));transform:translateX(-50%);overflow:hidden}
+.sprite-box img{position:absolute;left:calc(var(--offx)*1px*var(--scale,1));top:calc(var(--offy)*1px*var(--scale,1));width:calc(var(--iw)*1px*var(--scale,1));height:calc(var(--ih)*1px*var(--scale,1))}
+.shadow{position:absolute;bottom:-4px;left:0;width:calc(var(--w)*1px*var(--scale,1)*.86);height:18px;border-radius:50%;transform:translateX(-50%);background:#1D1A197A;filter:blur(2px);z-index:-1}
+.hitbox{pointer-events:auto;position:absolute;inset:0;width:100%;height:100%;border-radius:38% 33% 19% 25%}
+.hitbox:focus-visible{outline-offset:-3px}
+.plate{pointer-events:auto;position:absolute;left:0;top:calc(100% + 5px);width:var(--plate,152px);transform:translateX(-50%);padding:6px 8px;background:var(--navy);color:var(--cream);border:1px solid var(--rule);border-radius:4px;box-shadow:3px 3px 0 var(--coal);display:grid;gap:4px}
+.plate-name{display:flex;align-items:center;justify-content:space-between;gap:5px;white-space:nowrap}
+.plate-name b{font:17px/1 var(--goth);font-weight:400;text-transform:uppercase;letter-spacing:.018em;overflow:hidden;text-overflow:ellipsis}
+.plate-name span{font:700 14px/1 var(--mono)}
+.health{background:var(--coal);height:5px;border-radius:1px;overflow:hidden;border:1px solid var(--rule)}
+.health::before{content:"";display:block;height:100%;width:var(--hp);background:var(--red)}
+.statuses{display:flex;gap:5px;pointer-events:auto;position:absolute;left:0;top:calc(100% + 49px);transform:translateX(-50%)}
+.status{height:27px;min-width:35px;display:flex;align-items:center;justify-content:center;gap:2px;padding:0 4px;border:1px solid var(--rule);border-radius:3px;background:var(--navy);box-shadow:2px 2px var(--coal);font:700 15px/1 var(--mono);white-space:nowrap}
+.status .g,.intent .extra .g{width:16px;height:16px}
+.status.grit,.status.block{color:var(--yellow)}
+.status.bleed,.status.exposed,.status.shaken{background:var(--deep)}
+.intent{pointer-events:auto;position:absolute;bottom:calc(var(--h)*1px*var(--scale,1) + 10px);left:0;transform:translateX(-50%);display:flex;align-items:center;gap:7px;min-height:38px;white-space:nowrap;padding:4px 9px 4px 8px;background:var(--cream);color:var(--navy);border:2px solid var(--navy);border-radius:4px;font:700 22px/1 var(--mono);box-shadow:4px 4px var(--coal);z-index:2;--offset:#25314042}
+.intent::after{content:"";position:absolute;left:calc(50% - 5px);bottom:-6px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid var(--navy)}
+.intent .g{width:22px;height:22px}
+.intent .danger{color:var(--deep)}
+.intent .extra{font-size:16px;border-left:1px solid var(--slate);padding-left:6px;display:flex;gap:2px;align-items:center;color:var(--deep)}
+.intent.arrive{border-color:var(--yellow);background:var(--navy);color:var(--yellow)}
+.intent.arrive::after{border-top-color:var(--yellow)}
+.intent.cancel{color:var(--slate);background:var(--cream);border-style:dashed}
+.scene-action{position:absolute;right:24px;top:18px;z-index:4;display:flex;align-items:center}
+.scene-action .intent{position:relative;inset:0;transform:none;border-radius:4px;padding:6px 10px;min-width:58px}
+.scene-action .intent .g:last-child:not(:first-child){width:22px;height:22px}
+.scene-action .intent::after{left:auto;right:8px}
+.scene-action.hazard{top:auto;right:19%;bottom:30%;transform:translateX(50%)}
+.bystander{position:absolute;left:var(--bx);bottom:var(--by);width:var(--bw,116px);pointer-events:none;z-index:-1;transform:translateX(-50%);mask-image:linear-gradient(black 82%,transparent 100%)}
+.bystander img{width:100%;display:block;filter:saturate(.7) brightness(.76);animation:breathe 3.8s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes breathe{0%,100%{transform:translate(0,0) rotate(-.3deg)}50%{transform:translate(1px,-1.5px) rotate(.3deg)}}
+.scene-action .quiet{display:none}
+.figure.dense .plate{--plate:86px}
+.figure.dense .intent{min-height:32px;padding-left:6px;padding-right:6px;font-size:19px;gap:5px}
+.figure.dense .intent .g{width:18px;height:18px}
+.table{z-index:5;min-height:0;display:grid;grid-template-columns:136px minmax(0,1fr) 214px;gap:18px;padding:14px 26px 16px;background:var(--navy);border-top:1px solid var(--rule);box-shadow:0 -4px 0 #26272B9E;position:relative}
+.table::before{position:absolute;inset:0;content:"";pointer-events:none;background-image:radial-gradient(#F3ECDA19 .6px, transparent .6px);background-size:5px 5px;mask-image:linear-gradient(90deg,#000,transparent 29%,transparent 76%,#000)}
+.gear,.hand,.action-dock{position:relative;min-width:0}
+.gear{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0 0 1px;gap:7px}
+.burst{height:104px;width:116px;position:relative;display:grid;place-items:center;isolation:isolate;flex:none}
+.burst::before,.burst::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,58% 17%,77% 7%,77% 25%,96% 22%,90% 40%,100% 50%,91% 60%,96% 79%,76% 75%,77% 94%,58% 83%,50% 100%,41% 83%,22% 94%,24% 75%,5% 78%,11% 61%,0 50%,12% 40%,5% 22%,24% 25%,22% 7%,42% 17%)}
+.burst::before{background:var(--red);z-index:-2;filter:drop-shadow(4px 5px var(--coal))}
+.burst::after{inset:5px;background:var(--yellow);z-index:-1}
+.burst span{font:47px/1 var(--goth);letter-spacing:.025em;color:var(--deep);paint-order:stroke fill;-webkit-text-stroke:3px var(--paper);text-shadow:3px 4px var(--coal);transform:rotate(-7deg)}
+.pile-stack{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.pile-stack .tool{min-width:48px;height:43px;padding:0 5px}
+.pile-stack .tool .g{width:18px;height:18px}
+.pile-stack .tool.window{grid-column:span 2;height:35px;justify-content:flex-start}
+.pile-stack .tool.window .g{color:var(--yellow)}
+.hand{display:flex;align-items:stretch;justify-content:center;gap:8px;min-height:0}
+.hand-card{display:grid;grid-template-rows:30px 40% 1fr 34px;flex:1;max-width:181px;min-width:0;min-height:0;background:var(--cream);color:var(--ink);border:2px solid var(--cream);border-radius:6px;box-shadow:4px 5px var(--coal);overflow:hidden;text-align:left;position:relative}
+.hand-card .face{position:absolute;inset:0;z-index:1;border-radius:4px}
+.hand-card:focus-within{outline:3px solid var(--yellow);outline-offset:2px}
+.card-top{display:flex;align-items:center;gap:6px;color:var(--cream);background:var(--slate);padding:3px 5px}
+.card-top.attack{background:var(--deep)}
+.card-top.habit{background:var(--green)}
+.card-top b{font:19px/1 var(--goth);font-weight:400;text-transform:uppercase;white-space:nowrap;min-width:0}
+.cost{height:24px;width:24px;flex:none;display:grid;place-items:center;font:700 16px/1 var(--mono);color:var(--navy);border-radius:50%;background:var(--yellow);border:1px solid var(--navy)}
+.cost.unavailable{background:var(--paper);border-style:dashed}
+.card-top .g{width:13px;height:13px;margin-left:auto;color:var(--yellow)}
+.card-art{width:100%;height:100%;object-fit:cover;object-position:center 50%;display:block;border-bottom:2px solid var(--navy)}
+.card-text{position:relative;padding:7px 7px 4px;font:14px/1.2 var(--serif);text-align:center}
+.card-footer{display:flex;align-items:center;padding:1px 6px;gap:3px;background:var(--slate);color:var(--cream)}
+.card-footer .g{width:19px;height:19px}
+.card-footer .trait{margin-left:auto;color:var(--yellow)}
+.card-footer.match{box-shadow:inset 0 -3px var(--yellow)}
+.action-dock{display:grid;grid-template-rows:auto 47px 30px 50px 22px;align-content:space-between;gap:3px}
+.spend-hd{display:flex;align-items:center;justify-content:space-between;font:20px/1 var(--goth);letter-spacing:.04em;text-transform:uppercase}
+.spend-hd span{font:700 16px/1 var(--mono)}
+.spend-hd .g{color:var(--yellow);width:18px;height:18px}
+.slot-row{display:flex;gap:7px}
+.slot{height:100%;color:var(--cream);background:var(--coal);border:1px dashed var(--rule);border-radius:3px;flex:1;display:grid;place-items:center}
+.slot .g{width:25px;height:25px;opacity:.8}
+.utils{display:flex;align-items:center;gap:9px}
+.utils .simple{font:700 16px/1 var(--mono);display:flex;align-items:center;gap:3px;justify-content:center;padding:3px 5px;color:var(--cream)}
+.utils .simple:last-child{margin-left:auto}
+.utils .simple .g{width:19px;height:19px}
+.utils .drink .g{color:var(--yellow)}
+.simple.undo .g{opacity:.64}
+.end{position:relative;isolation:isolate;display:grid;place-items:center;height:100%;color:var(--yellow);font:31px/1 var(--goth);letter-spacing:.035em;text-transform:uppercase;text-shadow:2px 3px var(--coal);width:100%;transform:rotate(-2deg)}
+.end::before,.end::after{content:"";position:absolute;inset:0;clip-path:polygon(0 4%,100% 0,94% 50%,100% 100%,0 96%,6% 50%);z-index:-1}
+.end::before{background:var(--coal);inset:4px -4px -4px 4px}
+.end::after{background:linear-gradient(180deg,#F6F1E34A 0 2px,transparent 2px 92%,#26272B44 92%),var(--red);background-blend-mode:normal}
+.forecast{display:flex;align-items:center;justify-content:center;gap:12px;font:700 16px/1 var(--mono);white-space:nowrap}
+.forecast button{display:inline-flex;align-items:center;gap:4px}
+.forecast .g{width:17px;height:17px}
+.forecast .hp{color:var(--cream)}
+.forecast .hp .g{color:var(--yellow)}
+.forecast .gain .g{color:var(--yellow)}
+@media (max-width:1180px),(max-height:820px){
+  :root{--floor:79px}
+  main{grid-template-rows:50px 77px minmax(0,1fr) 217px}
+  header,.case-band{padding-left:13px;padding-right:13px}
+  h1{font-size:29px}
+  .case-band{gap:9px;padding-top:7px;padding-bottom:10px}
+  .sequence{gap:5px}
+  .mode{width:33px;padding-right:5px}
+  .step{padding:4px 7px}
+  .step.current{padding:3px 6px}
+  .step b{font-size:17px}
+  .step.goal,.step.optional{width:154px}
+  .step-spacer{width:5px}
+  .req{font-size:15px;gap:4px}
+  .req .g{height:17px;width:17px}
+  .req .slash{width:8px}
+  .figure{--scale:.76}
+  .plate{width:var(--smallplate,124px)}
+  .figure.dense .plate{width:68px;padding:5px 4px}
+  .figure.dense .plate-name b{font-size:15px}
+  .figure.dense .plate-name span{font-size:12px}
+  .intent{min-height:35px}
+  .figure.dense .intent{min-height:30px}
+  .scene-action{right:13px;top:13px}
+  .table{grid-template-columns:108px minmax(0,1fr) 169px;gap:9px;padding:12px 13px}
+  .burst{height:85px;width:97px}
+  .burst span{font-size:43px}
+  .hand{gap:6px}
+  .hand-card{grid-template-rows:29px 36% 1fr 31px}
+  .card-top{padding:3px;gap:4px}
+  .card-top b{font-size:16px}
+  .card-top .g{width:11px;height:11px}
+  .cost{width:20px;height:20px;font-size:14px}
+  .card-text{padding:6px 4px 2px;font-size:13px}
+  .action-dock{grid-template-rows:auto 43px 29px 45px 21px}
+  .end{font-size:28px}
+  .bystander{width:calc(var(--bw,116px)*.78)}
+}
+@media (prefers-reduced-motion:reduce){.bystander img{animation:none}}
+/* Final hierarchy for the prototypes. */
+header .case-icon{display:none}
+.step.done{background:var(--slate);color:var(--cream);border-color:var(--rule)}
+.step.done .req .g{color:var(--yellow)}
+.step.done .locked{display:none}
+.step.goal{background:var(--slate);color:var(--cream);border:2px solid var(--rule);box-shadow:3px 3px 0 var(--coal)}
+.step.goal::after,.step.optional::after{display:none}
+.goal-link{display:grid;place-items:center;color:var(--yellow);flex:none;width:20px}
+.goal-link .g{width:15px;height:15px}
+.step.optional{background:var(--navy);color:var(--cream);border:1px dashed var(--rule);box-shadow:3px 3px 0 var(--coal)}
+.step.optional .req .choose{color:var(--yellow)}
+.plate-name span{letter-spacing:-.015em}
+.health{position:relative}
+.player .health::after{content:"";display:block;position:absolute;top:0;bottom:0;right:calc(100% - var(--hp));width:var(--loss,0%);background:repeating-linear-gradient(135deg,var(--cream) 0 1px,var(--deep) 1px 3px)}
+.arrival-face{display:grid;place-items:center;width:32px;height:25px;background:var(--coal);border-radius:2px;overflow:hidden}
+.arrival-face img{display:block;width:100%;height:100%;object-fit:contain}
+.scene-action.entry{left:var(--entry-x);top:var(--entry-y);right:auto;transform:translate(-50%,-50%)}
+.scene-action.arrive-left .intent::after{left:8px;right:auto}
+.intent .danger{color:var(--deep)}
+.status.block .g{color:var(--cream)}
+.bystander.behind-shelf{clip-path:polygon(0 0,100% 0,100% 71%,71% 72%,50% 84%,0 84%);mask-image:none}
+.forecast .hp{font-size:18px}
+.forecast .hp .g{width:18px;height:18px;color:var(--yellow)}
+@media (max-width:1180px),(max-height:820px){
+  .goal-link{width:12px}
+  .scene-action.entry{top:var(--entry-sm,var(--entry-y))}
+  .figure.elite-big{--scale:.73}
+  .step b{white-space:normal}
+  .slot{min-width:44px}
+}
+</style></head>
+<body><main>
+<header data-region="header">
+<svg class="g case-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5h9l2 3h9v13H2z"/><path d="M6 12h12m-12 4h9" stroke="var(--navy)" stroke-width="1.6"/></svg><h1>Down in the Wine Cellar</h1>
+<nav class="tools" aria-label="Encounter tools">
+<button class="tool " aria-label="Deck. 10 cards." title="Deck. 10 cards."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 4h14v17H6zM4 19H2V2h14"/><path fill="currentColor" d="m13 8 3 4-3 4-3-4z"/></svg><span>10</span></button><button class="tool book" aria-label="Casebook. Case details, run day, gold, rules and people." title="Casebook. Case details, run day, gold, rules and people."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5h9l2 3h9v13H2z"/><path d="M6 12h12m-12 4h9" stroke="var(--navy)" stroke-width="1.6"/></svg></button><button class="tool " aria-label="Log. Read what has happened in this case." title="Log. Read what has happened in this case."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 2h16v20H4zM7 7h10M7 12h10M7 17h10"/></svg></button><button class="tool " aria-label="Menu. Settings and shortcuts." title="Menu. Settings and shortcuts."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M3 5h18M3 12h18M3 19h18"/></svg></button></nav>
+</header>
+<div class="case-band" data-region="case"><button class="mode" aria-label="These steps open in order, from left to right." title="These steps open in order, from left to right."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 10h6v5H1zm8 0h6v5H9zm8-3 6 5-6 5z"/></svg></button>
+<div class="sequence"><button class="step current " aria-label="Calm her. Place 1 lips symbol. Bridget is sheltering by the steps. Open." title="Calm her. Place 1 lips symbol. Bridget is sheltering by the steps. Open."><b>Calm her</b><span class="req"><span>0/1</span><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 6 7l4-1 2 2 3-2 3 1 5 4-3 2-8-1-7 1zm1 2 10 1 10-1-6 5H8z"/></svg></span></button><span class="step-spacer" aria-hidden="true"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="m6 4 10 8-10 8"/></svg></span><button class="step waiting " aria-label="Find the bottle. Place 2 lens or book symbols in any mix. Locked until the preceding step fills." title="Find the bottle. Place 2 lens or book symbols in any mix. Locked until the preceding step fills."><b>Find the bottle</b><span class="locked"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10h16v12H4z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M7 11V6a5 5 0 0 1 10 0v5"/></svg></span><span class="req"><span>0/2</span><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="m13 14 3-3 8 8-4 4z"/></svg><svg class="g slash" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 21 12-18" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 3c4-1 7 0 10 3v15c-4-3-7-4-10-3zm22 0c-4-1-7 0-10 3v15c4-3 7-4 10-3z"/></svg></span></button><span class="step-spacer" aria-hidden="true"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="m6 4 10 8-10 8"/></svg></span><button class="step waiting " aria-label="The locked door. Place 2 key symbols. Locked until the preceding step fills." title="The locked door. Place 2 key symbols. Locked until the preceding step fills."><b>The locked door</b><span class="locked"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10h16v12H4z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M7 11V6a5 5 0 0 1 10 0v5"/></svg></span><span class="req"><span>0/2</span><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 9a6 6 0 1 1 11 3h10v4h-3v3h-4v-3h-5a6 6 0 0 1-9-7zm4 1a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg></span></button><span class="step-spacer" aria-hidden="true"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="m6 4 10 8-10 8"/></svg></span><button class="step waiting " aria-label="Get her out. Place 1 boot or lips symbol. Locked until the preceding step fills." title="Get her out. Place 1 boot or lips symbol. Locked until the preceding step fills."><b>Get her out</b><span class="locked"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10h16v12H4z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M7 11V6a5 5 0 0 1 10 0v5"/></svg></span><span class="req"><span>0/1</span><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 2h9v9l4 4h5v6H3v-5l2-4zM3 22h19v2H3z"/></svg><svg class="g slash" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 21 12-18" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 6 7l4-1 2 2 3-2 3 1 5 4-3 2-8-1-7 1zm1 2 10 1 10-1-6 5H8z"/></svg></span></button></div></div>
+<section class="stage" data-region="stage" aria-label="The scene" style="--focus:49%">
+<img class="backdrop" src="../../../final/B/bg.case.wine_cellar.webp" alt=""><div class="veil"></div>
+<div class="bystander behind-shelf" style="--bx:37.5%;--by:38.5%;--bw:120px" role="img" aria-label="Bridget, a frightened bystander by the stairs."><img src="../../../final/B/bust.bridget.webp" alt=""></div><div class="scene-action entry " style="--entry-x:54.5%;--entry-y:46%;--entry-sm:48%;" data-region="scene"><button class="intent arrive paper" aria-label="The Cellar. 1 Sewer Rat arrives after the enemies act. It first acts next enemy turn. Up to 6 rats can be on the board." title="The Cellar. 1 Sewer Rat arrives after the enemies act. It first acts next enemy turn. Up to 6 rats can be on the board."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.3" d="M4 11V2h13v20H4v-5M2 14h19m-5-4 5 4-5 4"/></svg><span>1</span><span class="arrival-face"><img src="../../../final/B/char.sewer_rat.idle.webp" alt=""></span></button></div>
+<div class="figure player  " data-region="augie" style="--w:134.020;--h:306.000;--iw:188.635;--ih:315.684;--offx:-5.035;--offy:-8.134;--x:17;--plate:158px;--hp:100.0%;--smallplate:133px;--loss:8.571%">
+<div class="shadow"></div><div class="sprite-box"><img src="../../../final/B/char.augie.idle.webp" alt=""></div>
+
+<div class="plate" aria-label="Augie. 70/70 health."><div class="plate-name"><b>Augie</b><span>70/70</span></div><div class="health"></div></div>
+<div class="statuses"></div></div><div class="figure   " data-region="enemy" style="--w:188.911;--h:104.000;--iw:241.570;--ih:135.266;--offx:-1.316;--offy:-29.949;--x:64.5;--plate:115px;--hp:100.0%;--smallplate:97px;--loss:0.000%">
+<div class="shadow"></div><div class="sprite-box"><img src="../../../final/B/char.sewer_rat.idle.webp" alt=""><button class="hitbox" aria-label="Inspect Sewer Rat 1" title="Inspect Sewer Rat 1"></button></div>
+<button class="intent  paper" aria-label="Bite. One hit for 2 attack damage before Block." title="Bite. One hit for 2 attack damage before Block."><svg class="g danger" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 4h22v4l-4 8-3-8H8l-3 8-4-8zm2 16h18v2H3z"/></svg><span>2</span></button>
+<div class="plate" aria-label="Sewer Rat 1. 5/5 health."><div class="plate-name"><b>Rat 1</b><span>5/5</span></div><div class="health"></div></div>
+<div class="statuses"></div></div><div class="figure   " data-region="enemy" style="--w:188.911;--h:104.000;--iw:241.570;--ih:135.266;--offx:-1.316;--offy:-29.949;--x:77;--plate:115px;--hp:100.0%;--smallplate:97px;--loss:0.000%">
+<div class="shadow"></div><div class="sprite-box"><img src="../../../final/B/char.sewer_rat.idle.webp" alt=""><button class="hitbox" aria-label="Inspect Sewer Rat 2" title="Inspect Sewer Rat 2"></button></div>
+<button class="intent  paper" aria-label="Bite. One hit for 2 attack damage before Block." title="Bite. One hit for 2 attack damage before Block."><svg class="g danger" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 4h22v4l-4 8-3-8H8l-3 8-4-8zm2 16h18v2H3z"/></svg><span>2</span></button>
+<div class="plate" aria-label="Sewer Rat 2. 5/5 health."><div class="plate-name"><b>Rat 2</b><span>5/5</span></div><div class="health"></div></div>
+<div class="statuses"></div></div><div class="figure   " data-region="enemy" style="--w:188.911;--h:104.000;--iw:241.570;--ih:135.266;--offx:-1.316;--offy:-29.949;--x:89.5;--plate:115px;--hp:100.0%;--smallplate:97px;--loss:0.000%">
+<div class="shadow"></div><div class="sprite-box"><img src="../../../final/B/char.sewer_rat.idle.webp" alt=""><button class="hitbox" aria-label="Inspect Sewer Rat 3" title="Inspect Sewer Rat 3"></button></div>
+<button class="intent  paper" aria-label="Bite. One hit for 2 attack damage before Block." title="Bite. One hit for 2 attack damage before Block."><svg class="g danger" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 4h22v4l-4 8-3-8H8l-3 8-4-8zm2 16h18v2H3z"/></svg><span>2</span></button>
+<div class="plate" aria-label="Sewer Rat 3. 5/5 health."><div class="plate-name"><b>Rat 3</b><span>5/5</span></div><div class="health"></div></div>
+<div class="statuses"></div></div>
+</section>
+<div class="table">
+<div class="gear" data-region="gear">
+<button class="burst" aria-label="Energy: 3/3" title="Energy: 3/3"><span>3/3</span></button>
+<div class="pile-stack">
+<button class="tool " aria-label="Draw pile. 5 cards unseen." title="Draw pile. 5 cards unseen."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 12v10h18V12M12 2v15m-5-5 5 5 5-5"/></svg><span>5</span></button><button class="tool " aria-label="Discard pile. 0 cards." title="Discard pile. 0 cards."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 4h14M7 4v-2h10v2M6 8l1 13h10l1-13m-6 1v9"/></svg><span>0</span></button>
+<button class="tool window" aria-label="Window. Seen top cards in draw order. Empty." title="Window. Seen top cards in draw order. Empty."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 3h20v18H2zM12 3v18M2 12h20"/></svg><span>0</span></button>
+</div></div>
+<div class="hand" aria-label="Hand"><article class="hand-card" data-region="hand">
+<div class="card-top attack"><span class="cost ">1</span><b>Jab</b><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m3 10 3-3 2 1V4h3v1h1V3h3v2h1V4h3v2h1V5h3v9l-4 5v3H8v-4l-5-5z"/><path fill="var(--cream)" d="M9 8h12v1.4H9z"/></svg></div>
+<img class="card-art" src="../../../final/B/card.jab.webp" alt="">
+<div class="card-text" data-rules>Deal 6 damage.</div>
+<div class="card-footer "><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 2h9v9l4 4h5v6H3v-5l2-4zM3 22h19v2H3z"/></svg></div>
+<button class="face" aria-label="Jab. Attack. Costs 1. Deal 6 damage. Spend symbols: boot." title="Jab. Attack. Costs 1. Deal 6 damage. Spend symbols: boot."></button></article><article class="hand-card" data-region="hand">
+<div class="card-top skill"><span class="cost ">1</span><b>Duck</b><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 1 2 8 8 3-8 2-2 9-2-9-8-2 8-3z"/></svg></div>
+<img class="card-art" src="../../../final/B/card.duck.webp" alt="">
+<div class="card-text" data-rules>Gain 5 Block.</div>
+<div class="card-footer "><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 9a6 6 0 1 1 11 3h10v4h-3v3h-4v-3h-5a6 6 0 0 1-9-7zm4 1a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg></div>
+<button class="face" aria-label="Duck. skill. Costs 1. Gain 5 Block. Spend symbols: key." title="Duck. skill. Costs 1. Gain 5 Block. Spend symbols: key."></button></article><article class="hand-card" data-region="hand">
+<div class="card-top attack"><span class="cost ">2</span><b>Rough Up</b><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m3 10 3-3 2 1V4h3v1h1V3h3v2h1V4h3v2h1V5h3v9l-4 5v3H8v-4l-5-5z"/><path fill="var(--cream)" d="M9 8h12v1.4H9z"/></svg></div>
+<img class="card-art" src="../../../final/B/card.rough_up.webp" alt="">
+<div class="card-text" data-rules>Deal 9 damage. Apply 1 Exposed.</div>
+<div class="card-footer "><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 2h9v9l4 4h5v6H3v-5l2-4zM3 22h19v2H3z"/></svg></div>
+<button class="face" aria-label="Rough Up. Attack. Costs 2. Deal 9 damage. Apply 1 Exposed. Spend symbols: boot." title="Rough Up. Attack. Costs 2. Deal 9 damage. Apply 1 Exposed. Spend symbols: boot."></button></article><article class="hand-card" data-region="hand">
+<div class="card-top skill"><span class="cost ">1</span><b>Snoop</b><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 1 2 8 8 3-8 2-2 9-2-9-8-2 8-3z"/></svg></div>
+<img class="card-art" src="../../../final/B/card.snoop.webp" alt="">
+<div class="card-text" data-rules>Scry 3. Draw 1 card.</div>
+<div class="card-footer "><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="m13 14 3-3 8 8-4 4z"/></svg></div>
+<button class="face" aria-label="Snoop. skill. Costs 1. Scry 3. Draw 1 card. Spend symbols: lens." title="Snoop. skill. Costs 1. Scry 3. Draw 1 card. Spend symbols: lens."></button></article><article class="hand-card" data-region="hand">
+<div class="card-top skill"><span class="cost ">0</span><b>Shot of Rye</b><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 1 2 8 8 3-8 2-2 9-2-9-8-2 8-3z"/></svg></div>
+<img class="card-art" src="../../../final/B/card.shot_of_rye.webp" alt="">
+<div class="card-text" data-rules>Gain 1 energy. Drink.</div>
+<div class="card-footer match"><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 6 7l4-1 2 2 3-2 3 1 5 4-3 2-8-1-7 1zm1 2 10 1 10-1-6 5H8z"/></svg></div>
+<button class="face" aria-label="Shot of Rye. skill. Costs 0. Gain 1 energy. Drink. Spend symbols: lips." title="Shot of Rye. skill. Costs 0. Gain 1 energy. Drink. Spend symbols: lips."></button></article></div>
+<div class="action-dock" data-region="turn-controls">
+<div class="spend-hd">Spend <span>0/2</span></div>
+<div class="slot-row"><button class="slot" aria-label="Spend slot 1. Put a card here to use its symbols at the end of your turn." title="Spend slot 1. Put a card here to use its symbols at the end of your turn."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="m6 2 12 1-1 19-12-1zM8 13h7m-3-3v6"/></svg></button><button class="slot" aria-label="Spend slot 2. Put a card here to use its symbols at the end of your turn." title="Spend slot 2. Put a card here to use its symbols at the end of your turn."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" d="m6 2 12 1-1 19-12-1zM8 13h7m-3-3v6"/></svg></button></div>
+<div class="utils">
+<button class="simple drink" aria-label="Drinks consumed: 0. No bill this turn or next." title="Drinks consumed: 0. No bill this turn or next."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 3h16l-2 18H6zM6 12h12"/><path d="M8 16h8" stroke="currentColor" stroke-width="2"/></svg><span>0</span></button>
+<button class="simple undo" aria-label="Undo. No reversible action." title="Undo. No reversible action."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M6 7h9a6 6 0 0 1 0 12h-4m0-16L6 7l5 5"/></svg></button>
+</div>
+<button class="end" aria-label="End Turn. Spend the staged cards and end your turn." title="End Turn. Spend the staged cards and end your turn.">End Turn</button>
+<div class="forecast" data-region="forecast"><button class="hp" aria-label="Ending the turn with this plan costs 6 HP." title="Ending the turn with this plan costs 6 HP."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21 2 11C-2 4 6 .5 12 6c6-5.5 14-2 10 5z"/></svg><span>−6</span></button><button aria-label="5 unspent cards go to the discard pile." title="5 unspent cards go to the discard pile."><svg class="g " viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 4h14M7 4v-2h10v2M6 8l1 13h10l1-13m-6 1v9"/></svg><span>5</span></button></div></div>
+</div></main></body></html>

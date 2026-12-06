@@ -1,0 +1,330 @@
+{
+ "M1-ordinary-case-turn1": {
+  "whole": {
+   "interfacePixels": 108180,
+   "saturatedShareOfInterface": 0.682,
+   "nearBlackShareOfInterface": 0.029,
+   "saturatedByHue": {
+    "red": 0.076,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.899,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 9576,
+   "saturatedShareOfInterface": 0.596,
+   "nearBlackShareOfInterface": 0.121,
+   "saturatedByHue": {
+    "red": 0.37,
+    "orange": 0.001,
+    "yellow": 0.035,
+    "green": 0.0,
+    "blue/slate": 0.594,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85653,
+   "saturatedShareOfInterface": 0.662,
+   "nearBlackShareOfInterface": 0.023,
+   "saturatedByHue": {
+    "red": 0.062,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.913,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "M2-elite-mid-fight": {
+  "whole": {
+   "interfacePixels": 121620,
+   "saturatedShareOfInterface": 0.665,
+   "nearBlackShareOfInterface": 0.047,
+   "saturatedByHue": {
+    "red": 0.101,
+    "orange": 0.001,
+    "yellow": 0.033,
+    "green": 0.0,
+    "blue/slate": 0.866,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 23013,
+   "saturatedShareOfInterface": 0.648,
+   "nearBlackShareOfInterface": 0.099,
+   "saturatedByHue": {
+    "red": 0.267,
+    "orange": 0.001,
+    "yellow": 0.077,
+    "green": 0.0,
+    "blue/slate": 0.656,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85658,
+   "saturatedShareOfInterface": 0.637,
+   "nearBlackShareOfInterface": 0.04,
+   "saturatedByHue": {
+    "red": 0.076,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.898,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "M3-bystander-arrival": {
+  "whole": {
+   "interfacePixels": 115429,
+   "saturatedShareOfInterface": 0.722,
+   "nearBlackShareOfInterface": 0.034,
+   "saturatedByHue": {
+    "red": 0.081,
+    "orange": 0.001,
+    "yellow": 0.022,
+    "green": 0.0,
+    "blue/slate": 0.895,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 16819,
+   "saturatedShareOfInterface": 0.583,
+   "nearBlackShareOfInterface": 0.13,
+   "saturatedByHue": {
+    "red": 0.339,
+    "orange": 0.005,
+    "yellow": 0.035,
+    "green": 0.0,
+    "blue/slate": 0.622,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85658,
+   "saturatedShareOfInterface": 0.725,
+   "nearBlackShareOfInterface": 0.02,
+   "saturatedByHue": {
+    "red": 0.056,
+    "orange": 0.001,
+    "yellow": 0.021,
+    "green": 0.0,
+    "blue/slate": 0.922,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "M4-same-as-today": {
+  "whole": {
+   "interfacePixels": 109782,
+   "saturatedShareOfInterface": 0.681,
+   "nearBlackShareOfInterface": 0.03,
+   "saturatedByHue": {
+    "red": 0.081,
+    "orange": 0.001,
+    "yellow": 0.023,
+    "green": 0.0,
+    "blue/slate": 0.895,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 11171,
+   "saturatedShareOfInterface": 0.58,
+   "nearBlackShareOfInterface": 0.119,
+   "saturatedByHue": {
+    "red": 0.276,
+    "orange": 0.001,
+    "yellow": 0.031,
+    "green": 0.0,
+    "blue/slate": 0.692,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85659,
+   "saturatedShareOfInterface": 0.662,
+   "nearBlackShareOfInterface": 0.023,
+   "saturatedByHue": {
+    "red": 0.075,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.899,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "redraw-big-sal": {
+  "whole": {
+   "interfacePixels": 111744,
+   "saturatedShareOfInterface": 0.669,
+   "nearBlackShareOfInterface": 0.035,
+   "saturatedByHue": {
+    "red": 0.1,
+    "orange": 0.001,
+    "yellow": 0.023,
+    "green": 0.0,
+    "blue/slate": 0.875,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 13134,
+   "saturatedShareOfInterface": 0.554,
+   "nearBlackShareOfInterface": 0.136,
+   "saturatedByHue": {
+    "red": 0.45,
+    "orange": 0.001,
+    "yellow": 0.028,
+    "green": 0.0,
+    "blue/slate": 0.521,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85659,
+   "saturatedShareOfInterface": 0.654,
+   "nearBlackShareOfInterface": 0.025,
+   "saturatedByHue": {
+    "red": 0.075,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.899,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "redraw-boss": {
+  "whole": {
+   "interfacePixels": 114631,
+   "saturatedShareOfInterface": 0.664,
+   "nearBlackShareOfInterface": 0.037,
+   "saturatedByHue": {
+    "red": 0.079,
+    "orange": 0.001,
+    "yellow": 0.023,
+    "green": 0.0,
+    "blue/slate": 0.897,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 16020,
+   "saturatedShareOfInterface": 0.591,
+   "nearBlackShareOfInterface": 0.13,
+   "saturatedByHue": {
+    "red": 0.209,
+    "orange": 0.001,
+    "yellow": 0.022,
+    "green": 0.0,
+    "blue/slate": 0.769,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85659,
+   "saturatedShareOfInterface": 0.648,
+   "nearBlackShareOfInterface": 0.025,
+   "saturatedByHue": {
+    "red": 0.072,
+    "orange": 0.001,
+    "yellow": 0.025,
+    "green": 0.0,
+    "blue/slate": 0.902,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "redraw-crowded": {
+  "whole": {
+   "interfacePixels": 116422,
+   "saturatedShareOfInterface": 0.686,
+   "nearBlackShareOfInterface": 0.035,
+   "saturatedByHue": {
+    "red": 0.115,
+    "orange": 0.001,
+    "yellow": 0.023,
+    "green": 0.0,
+    "blue/slate": 0.86,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 17809,
+   "saturatedShareOfInterface": 0.656,
+   "nearBlackShareOfInterface": 0.115,
+   "saturatedByHue": {
+    "red": 0.483,
+    "orange": 0.004,
+    "yellow": 0.029,
+    "green": 0.0,
+    "blue/slate": 0.484,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85661,
+   "saturatedShareOfInterface": 0.662,
+   "nearBlackShareOfInterface": 0.023,
+   "saturatedByHue": {
+    "red": 0.062,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.913,
+    "purple/magenta": 0.0
+   }
+  }
+ },
+ "redraw-rain": {
+  "whole": {
+   "interfacePixels": 110583,
+   "saturatedShareOfInterface": 0.67,
+   "nearBlackShareOfInterface": 0.026,
+   "saturatedByHue": {
+    "red": 0.077,
+    "orange": 0.001,
+    "yellow": 0.025,
+    "green": 0.0,
+    "blue/slate": 0.896,
+    "purple/magenta": 0.0
+   }
+  },
+  "stage overlay (chips, plates, case band)": {
+   "interfacePixels": 11979,
+   "saturatedShareOfInterface": 0.482,
+   "nearBlackShareOfInterface": 0.08,
+   "saturatedByHue": {
+    "red": 0.255,
+    "orange": 0.001,
+    "yellow": 0.053,
+    "green": 0.0,
+    "blue/slate": 0.691,
+    "purple/magenta": 0.0
+   }
+  },
+  "table (hand, energy, clip, END TURN)": {
+   "interfacePixels": 85653,
+   "saturatedShareOfInterface": 0.663,
+   "nearBlackShareOfInterface": 0.023,
+   "saturatedByHue": {
+    "red": 0.075,
+    "orange": 0.001,
+    "yellow": 0.024,
+    "green": 0.0,
+    "blue/slate": 0.899,
+    "purple/magenta": 0.0
+   }
+  }
+ }
+}

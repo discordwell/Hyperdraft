@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/alpha/light_2.png",
+ "prompt": "One full-body 2D game character sprite: a nightclub singer facing screen-right in a three-quarter view, standing with one hand raised. She wears a long pale cream satin gown and long cream evening gloves; pale skin; platinum-blonde hair in finger waves with a single sodium-amber flower; a cream feather fan in her lowered hand. The figure is mostly cream and pale tones, outlined in black. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "One full-body 2D game character sprite: a nightclub singer facing screen-right in a three-quarter view, standing with one hand raised. She wears a long pale cream satin gown and long cream evening gloves; pale skin; platinum-blonde hair in finger waves with a single sodium-amber flower; a cream feather fan in her lowered hand. The figure is mostly cream and pale tones, outlined in black. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "0a83196c53b2b480df9251ef6b4a960429915e730313863dfd60b6eeafd1aff2",
+ "generation_id": "452474d7-0fea-4e0c-88b2-943dc8cc2946",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-07-29-01a23971-3154-78a2-9329-e449f36ee937.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23971-3154-78a2-9329-e449f36ee937/exec-c9b375df-7712-4c03-877b-936e7f3a2d03.png",
+ "wall_seconds": 29.5,
+ "tool_seconds": 17.7
+}

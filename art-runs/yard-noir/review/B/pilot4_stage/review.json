@@ -1,0 +1,148 @@
+{
+ "char/augie/idle": {
+  "file": "char.augie.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6255,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.65,
+    0.418
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   181,
+   66,
+   213,
+   30
+  ],
+  "body_median_lum": 126
+ },
+ "char/goon/idle": {
+  "file": "char.goon.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6659,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    1.0,
+    0.776,
+    0.513
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   158,
+   64,
+   176,
+   27
+  ],
+  "body_median_lum": 91
+ },
+ "char/goon/attack": {
+  "file": "char.goon.attack.png",
+  "kind": "char",
+  "size": [
+   1199,
+   1312
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6822,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 4,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.693,
+    0.479
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   77,
+   67,
+   78,
+   48
+  ],
+  "body_median_lum": 90
+ },
+ "char/mugger/idle": {
+  "file": "char.mugger.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6708,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.99,
+    0.557,
+    0.326
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   147,
+   33,
+   159,
+   24
+  ],
+  "body_median_lum": 67
+ },
+ "bg/case/sorkins_vault": {
+  "file": "bg.case.sorkins_vault.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.057,
+  "band_lum": 48.0,
+  "behind_heads_p95": 219
+ },
+ "bg/case/the_gray_homburg": {
+  "file": "bg.case.the_gray_homburg.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.616,
+  "band_lum": 23.0,
+  "behind_heads_p95": 32
+ }
+}

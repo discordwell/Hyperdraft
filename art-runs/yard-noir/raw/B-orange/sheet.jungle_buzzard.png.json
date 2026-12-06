@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.jungle_buzzard.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a jungle buzzard, a hobo from the camp under the railway viaduct, a man. Bearded heap of rags, broken bottle, crouched. An old hobo, a grown man, with a long bushy beard and wild hair, both pale cream streaked with umber. Layer on layer of rags in trench tan, raw umber, cadmium orange and faded harbour teal, a torn oxblood blanket round his shoulders. A brown glass bottle broken off at the neck in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "a62c9a7dbb3dac98bc423d65627110ac28493cb08526c5e58630e6225c932868",
+ "generation_id": "8428d07d-7dcd-4f89-9402-eaed1169c69f",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-43-40-01a23c5c-7021-7ad2-8673-b58e8b8fdfe3.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c5c-7021-7ad2-8673-b58e8b8fdfe3/exec-5a8e875e-3f14-48fc-8e9a-169cdf17c588.png",
+ "wall_seconds": 41.8,
+ "tool_seconds": 20.6
+}

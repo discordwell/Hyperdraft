@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.sewer_rat.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat, an animal, not a person. Fat wet rat, low and wide. An animal on all fours, with no clothes. Fur in raw umber and burnt umber, wet and laid in a few broad clumps, with cool ultramarine in its shadows and a pale cream shine along its back where the light falls. A flesh-pink belly, a long bare pink tail, small pink feet and small dark beady eyes.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "47776f3a9cb72d8de808a4f2429cc25ff68ffbff8d4b6ec4a80fec5c716597d3",
+ "generation_id": "f9981d96-1ee0-4886-8c2f-e19fda979319",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-46-03-01a23c5e-9e67-7c63-b3c8-501202d1d10f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c5e-9e67-7c63-b3c8-501202d1d10f/exec-5942af65-40c7-4fef-aaa5-d494e4df540f.png",
+ "wall_seconds": 39.5,
+ "tool_seconds": 19.7
+}

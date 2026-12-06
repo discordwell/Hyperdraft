@@ -1,0 +1,106 @@
+{
+ "1-first-case-turn-1": {
+  "ui_share_of_screen": 0.246,
+  "saturated_share": 0.564,
+  "near_black_share": 0.032,
+  "by_hue": {
+   "red": 0.128,
+   "orange": 0.014,
+   "yellow": 0.051,
+   "green": 0.0,
+   "blue": 0.801,
+   "violet": 0.006
+  }
+ },
+ "2-elite-mid-fight": {
+  "ui_share_of_screen": 0.277,
+  "saturated_share": 0.562,
+  "near_black_share": 0.033,
+  "by_hue": {
+   "red": 0.131,
+   "orange": 0.015,
+   "yellow": 0.058,
+   "green": 0.0,
+   "blue": 0.794,
+   "violet": 0.002
+  }
+ },
+ "3-bystander-and-arrival": {
+  "ui_share_of_screen": 0.257,
+  "saturated_share": 0.573,
+  "near_black_share": 0.032,
+  "by_hue": {
+   "red": 0.132,
+   "orange": 0.018,
+   "yellow": 0.077,
+   "green": 0.004,
+   "blue": 0.769,
+   "violet": 0.001
+  }
+ },
+ "4-same-moment-as-today": {
+  "ui_share_of_screen": 0.249,
+  "saturated_share": 0.515,
+  "near_black_share": 0.031,
+  "by_hue": {
+   "red": 0.149,
+   "orange": 0.016,
+   "yellow": 0.044,
+   "green": 0.0,
+   "blue": 0.785,
+   "violet": 0.006
+  }
+ },
+ "c-big-sal": {
+  "ui_share_of_screen": 0.253,
+  "saturated_share": 0.499,
+  "near_black_share": 0.034,
+  "by_hue": {
+   "red": 0.162,
+   "orange": 0.013,
+   "yellow": 0.045,
+   "green": 0.0,
+   "blue": 0.776,
+   "violet": 0.004
+  }
+ },
+ "c-boss": {
+  "ui_share_of_screen": 0.261,
+  "saturated_share": 0.505,
+  "near_black_share": 0.033,
+  "by_hue": {
+   "red": 0.145,
+   "orange": 0.017,
+   "yellow": 0.05,
+   "green": 0.0,
+   "blue": 0.778,
+   "violet": 0.009
+  }
+ },
+ "c-crowded": {
+  "ui_share_of_screen": 0.258,
+  "saturated_share": 0.521,
+  "near_black_share": 0.031,
+  "by_hue": {
+   "red": 0.157,
+   "orange": 0.02,
+   "yellow": 0.04,
+   "green": 0.004,
+   "blue": 0.777,
+   "violet": 0.001
+  }
+ },
+ "c-rain": {
+  "ui_share_of_screen": 0.249,
+  "saturated_share": 0.511,
+  "near_black_share": 0.031,
+  "by_hue": {
+   "red": 0.141,
+   "orange": 0.011,
+   "yellow": 0.044,
+   "green": 0.0,
+   "blue": 0.804,
+   "violet": 0.001
+  }
+ }
+}

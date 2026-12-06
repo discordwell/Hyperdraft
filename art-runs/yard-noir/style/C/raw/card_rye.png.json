@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/card_rye.png",
+ "prompt": "A wide landscape illustration in a 16:9 frame. Card illustration for a card called Rye: a still life of a short, heavy cut-glass tumbler of amber rye whiskey with one large ice cube, standing on a dark polished wooden bar top near the right third of the frame, with a faint reflection in the varnish; beside it a book of matches and a cigarette resting in a small round ashtray, a thin line of smoke rising. Behind it, out of focus and painted light-on-black, the back bar of an Art Deco cocktail lounge: a stepped sunburst mirror, rows of bottles as silhouettes caught in warm sodium-amber light, one small red neon accent.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "8a96cb203710108deca6e58d99d82a62e90b812e23aaa243018f818f2522ddcb",
+ "generation_id": "1a780f8b-74e3-46dd-bb83-b50dbe270bce",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-32-01-01a23987-a833-7a91-a1a7-875b484fe512.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23987-a833-7a91-a1a7-875b484fe512/exec-b974401c-3c75-4996-9de3-21ff72706fc5.png",
+ "wall_seconds": 32.0,
+ "tool_seconds": 16.7
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/bg/bg_lodge.png",
+ "prompt": "A wide 16:9 landscape game background with no characters, no people and no text. The great hall of a secret society's lodge where the city's elite hold their rites, seen side-on like a stage. At the back, a huge round window of occult tracery, an eye inside a many-pointed star inside concentric rings, glows pale absinthe; this back light is the brightest part of the picture and sits behind the middle of the frame. In front of it, tall gothic arches and columns, a balcony with a carved balustrade, heavy drapes, hanging lamps and a raised altar dais with tall candles, each a flat silhouette plane in a darker tint. Tall slatted shutters throw long bands of light, as if through venetian blinds, across the floor. A pale ritual circle with a star inside it is inlaid in the floor. The nearest plane is solid black framing at the left and right edges only: a drape and a column. The lower middle of the frame is an open, empty, pale stretch of floor where characters will stand, with nothing in it. Keep everything important away from the top and bottom eighths of the frame.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nThe scene is a backlit cut-paper diorama: four or five flat paper planes stacked in depth, each plane one flat tint, palest at the back light and darker toward the viewer, the nearest plane solid black (#0D0B0A). Light falls through unseen venetian blinds as long parallel bands of paler tint across the planes. Palette: #E4EDB4, #B4CC62, #6E8A34, #2F3F1A, #0D0B0A, with absinthe green (#A8C64A) as the only accent colour.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "813b4709a36a3619303581f85e5e7e8e6e75dbf4fffcf63fa7aa6fe9c975f5af",
+ "generation_id": "73e156de-3085-4d37-90cf-33ae5f652a17",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-56-01a2398d-11e1-7cf1-98fb-6e09d7fbae05.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398d-11e1-7cf1-98fb-6e09d7fbae05/exec-da29f55b-6c2b-40ea-af6d-20cac34938cb.png",
+ "wall_seconds": 53.0,
+ "tool_seconds": 33.8
+}

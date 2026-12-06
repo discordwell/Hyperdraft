@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="tools/screen.css"><style>
+  body{background:#253140;padding:22px;overflow:auto} h1{font:400 34px "League Gothic";color:#F3ECDA;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:10px} .c{background:#3E5268;border-radius:8px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#F3ECDA;--cut:#3E5268}
+  .c .big{width:52px;height:52px} .c .sm{width:18px;height:18px} .c span{font:400 16px "League Gothic";letter-spacing:.03em}
+  </style></head><body><h1>THE GLYPHS · {N} · AT 52 AND 18 PIXELS</h1><div class="grid" id="grid"></div>
+  <script src="tools/glyphs.js"></script><script>
+  const defs=Object.entries(GLYPHS).map(([k,v])=>'<symbol id="g-'+k+'" viewBox="0 0 24 24" fill="currentColor">'+v+'</symbol>').join('');
+  document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute">'+defs+'</svg>');
+  const g=(k,c)=>'<svg class="g '+c+'" viewBox="0 0 24 24"><use class="sh" href="#g-'+k+'"/><use href="#g-'+k+'"/></svg>';
+  document.querySelector('h1').textContent=document.querySelector('h1').textContent.replace('{N}',GLYPH_NAMES.length);
+  document.getElementById('grid').innerHTML=GLYPH_NAMES.map(k=>'<div class="c">'+g(k,'big')+g(k,'sm')+'<span>'+k+'</span></div>').join('');
+  document.body.dataset.ready=1;</script></body></html>

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.lamplighter.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: swinging the brass pole down like a club at someone at screen-left in both hands, its small flame at the far end, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a lamplighter in the livery of a rich men's charity, a tall man. A tall, thin man with a long, pallid, expressionless face. A livery coat of pallid lilac to the knee with sick-ochre braid on its cuffs and collar, a peaked lilac cap with an ochre band, lilac breeches, white stockings and black buckled shoes. A long brass pole nearly twice his height held upright beside him, a small live flame at its tip painted as a flat shape of white and pale lemon yellow, the flame the brightest thing on him.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.lamplighter.idle.png",
+   "sha256": "103cb5460b8dc703e94da42df2bbcdddf2f8084918fb4d1d397c843405618adf"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "237767cb90a41ff4c7f6b575790e4bab1d0c225da9c981911b755a1b77083a71",
+ "generation_id": "cdb658b0-13dc-44d2-86e4-a4ee64ed9b2c",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T20-08-44-01a2491c-580f-72f0-9597-72b5080fa741.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2491c-580f-72f0-9597-72b5080fa741/exec-8bfa146f-7319-4a7c-b472-432afcc1b6c0.png",
+ "wall_seconds": 51.1,
+ "tool_seconds": 28.1
+}

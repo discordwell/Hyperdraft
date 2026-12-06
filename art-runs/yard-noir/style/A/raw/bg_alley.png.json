@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/bg_alley.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: an empty rain-wet alley at night, seen straight on from eye level like a stage set. Brick walls rise on both sides with fire escapes, drainpipes and shuttered back doors; garbage cans and wooden crates sit against the walls; at the far end a single sodium street lamp hangs over the alley's mouth. The heaviest black masses sit at the top and the left and right edges of the picture. The middle band, where characters will stand, is open and uncluttered: wet cobbles in the lower third catch the lamp as flat amber and cream reflections, and the far wall behind that band is lit, so dark figures standing in front of it will read clearly. Rain falls as thin straight cream streaks. No people, no figures, no animals, no signs or writing.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the street lamp's light, the lit far wall and the puddle reflections.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "bc9ff7f3ff6e82373ee4b6186ffb1eab6cb2a1d329073e00a58b0393b0733e10",
+ "generation_id": "6ddf606f-ad4d-409a-9f47-038580632c95",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-15-01a2398c-718b-73e2-828c-76ee03e3d656.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398c-718b-73e2-828c-76ee03e3d656/exec-c5003e0c-f24e-4a44-95e8-7c9f96ba9329.png",
+ "wall_seconds": 38.3,
+ "tool_seconds": 23.0
+}

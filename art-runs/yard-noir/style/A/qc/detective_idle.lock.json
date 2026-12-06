@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper"], "opaque_px": 431649, "off_palette_share": 0.0, "mean_residual": 7.3, "flat_midtone_share": 0.016, "edge_share": 0.1641, "ink_shares": {"ink": 0.5534, "paper": 0.4466}, "src": "sprites/detective_idle.png", "dst": "locked/detective_idle.png"}

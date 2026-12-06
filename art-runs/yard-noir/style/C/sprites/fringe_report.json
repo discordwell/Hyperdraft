@@ -1,0 +1,68 @@
+{
+ "detective_idle": {
+  "partial_px": 6483,
+  "light_partial_px": 21,
+  "light_share": 0.0032,
+  "fringe_px": 1,
+  "components": 1,
+  "canvas": [
+   1024,
+   1536
+  ]
+ },
+ "detective_punch": {
+  "partial_px": 15723,
+  "light_partial_px": 261,
+  "light_share": 0.0166,
+  "fringe_px": 1,
+  "components": 1,
+  "canvas": [
+   1064,
+   1478
+  ]
+ },
+ "detective_examine": {
+  "partial_px": 10904,
+  "light_partial_px": 41,
+  "light_share": 0.0038,
+  "fringe_px": 1,
+  "components": 1,
+  "canvas": [
+   1024,
+   1536
+  ]
+ },
+ "hoodlum_idle": {
+  "partial_px": 9578,
+  "light_partial_px": 0,
+  "light_share": 0.0,
+  "fringe_px": 2,
+  "components": 1,
+  "canvas": [
+   1024,
+   1536
+  ]
+ },
+ "hoodlum_attack": {
+  "partial_px": 11554,
+  "light_partial_px": 39,
+  "light_share": 0.0034,
+  "fringe_px": 1,
+  "components": 1,
+  "canvas": [
+   1536,
+   1024
+  ]
+ },
+ "cultist_idle": {
+  "partial_px": 13188,
+  "light_partial_px": 181,
+  "light_share": 0.0137,
+  "fringe_px": 2,
+  "components": 1,
+  "canvas": [
+   1024,
+   1536
+  ]
+ }
+}

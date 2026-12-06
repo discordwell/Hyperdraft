@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/detective_punch.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, three-quarter and side. Draw that same character, matching his face, stubble, eyes, hat, coat, belt ends, shirt, tie, wristwatch, trousers, shoes, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: throwing a hard straight punch toward screen-right, three-quarter view facing screen-right: his right arm fully extended at shoulder height ending in a closed fist, his left fist pulled back beside his chin, his body twisted into the blow, front foot planted in a long step, the open coat flaring out behind him.\nThe detective: a lean, tall man in his forties with a long, hollow-cheeked face, a strong jaw covered in dark stubble, a slightly crooked nose and tired, heavy-lidded eyes with dark bags under them; short dark hair showing at the temples; a black fedora with a black band, its brim pulled low; a long cream trench coat worn open and unbelted, with wide lapels, the collar turned up, shoulder epaulettes, and the coat belt's two loose ends hanging at his hips; underneath, a rumpled cream shirt with the top button undone and a black tie loosened and pulled askew toward his left shoulder; black trousers; scuffed black shoes; a plain black wristwatch on his left wrist only, his right wrist bare.\nOnly two flat colours: solid black ink (#0F0D0C) and warm cream paper (#EFE4CB). Skin, shirt and coat are all cream paper; there is no other colour on this figure.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/detective_sheet.png",
+   "sha256": "62ed3310504777105820c8c61a5a3fe24297ab0f3da5760ef8cbd500a4383f88"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "da59076c232804b557b22f4e9e802500d8ba08842e72cd2bd457543f6d249db6",
+ "generation_id": "d524b18e-565b-42bb-8b04-1f2a0588bcaa",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-28-51-01a23984-c3ac-7c90-b456-46d52a879b15.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23984-c3ac-7c90-b456-46d52a879b15/exec-4744f395-59b2-461f-8bc5-13fe9bcb0f6a.png",
+ "wall_seconds": 50.1,
+ "tool_seconds": 28.6
+}

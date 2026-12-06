@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/detective_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same film-noir private detective drawn three times side by side at the same scale and height, left to right: front view, three-quarter view facing screen-right, right-facing profile view. Full body in every view, hat to shoes, standing straight with arms relaxed at his sides, evenly spaced with clear gaps between the views.\nThe detective: a lean, tall man in his forties with a long, hollow-cheeked face, a strong jaw covered in dark stubble, a slightly crooked nose and tired, heavy-lidded eyes with dark bags under them; short dark hair showing at the temples; a black fedora with a black band, its brim pulled low; a long cream trench coat worn open and unbelted, with wide lapels, the collar turned up, shoulder epaulettes, and the coat belt's two loose ends hanging at his hips; underneath, a rumpled cream shirt with the top button undone and a black tie loosened and pulled askew toward his left shoulder; black trousers; scuffed black shoes; a plain black wristwatch on his left wrist only, his right wrist bare.\nOnly two flat colours: solid black ink (#0F0D0C) and warm cream paper (#EFE4CB). Skin, shirt and coat are all cream paper; there is no other colour on this figure.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "62ed3310504777105820c8c61a5a3fe24297ab0f3da5760ef8cbd500a4383f88",
+ "generation_id": "a784043f-b844-42b1-a9f0-2b81b1185e88",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-27-52-01a23983-dc46-7de2-9774-3963d365786d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23983-dc46-7de2-9774-3963d365786d/exec-299ba64b-185a-400e-87d0-df625748acbd.png",
+ "wall_seconds": 39.0,
+ "tool_seconds": 22.0
+}

@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same film-noir private detective drawn three times side by side at the same scale and height, left to right: front view, right-facing profile view, back view. Full body in every view, hat to shoes, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "Character model sheet for a 2D game: the same film-noir private detective drawn three times side by side at the same scale and height, left to right: front view, right-facing profile view, back view. Full body in every view, hat to shoes, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "5ade7e651d5100fa158f4a67c1a112b95439e6f7b834cc9b0bca72a75be1fd15",
+ "generation_id": "fea08bb5-b21f-405f-9d80-ad166ea82685",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-05-45-01a2396f-9c38-72d2-8325-707479c4e6d5.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2396f-9c38-72d2-8325-707479c4e6d5/exec-63506853-6284-4bba-96ad-c5fc5854290f.png",
+ "wall_seconds": 41.8,
+ "tool_seconds": 26.9
+}

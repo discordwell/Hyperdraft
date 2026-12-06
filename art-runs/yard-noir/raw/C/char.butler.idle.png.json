@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.butler.idle.png",
+ "prompt": "The reference image is a character model sheet showing one butler from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Butler, a rich man's butler. Tall, white-gloved, a tray of papers held toward a hearth. A tall, thin old man with grey hair. A black tailcoat whose lit side is dark navy, a white shirt front, white waistcoat and white bow tie, grey striped trousers, black shoes, white gloves. A silver tray of loose off-white papers held out in both hands.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.butler.png",
+   "sha256": "ac5e9aa770f06273a0ac77305004d296ac42ad1f95b55c56d245efa9f50c19f5"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "7da4aa03d9ef227969d7ad4960395033e5c0d756fd666f07c0ae506c2ce4f315",
+ "generation_id": "50311d63-7d72-4035-b39c-b0ac725d847e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-36-22-01a23c1e-d01a-70a0-9a99-25eaa9fa0032.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c1e-d01a-70a0-9a99-25eaa9fa0032/exec-2c69f33c-8aa4-4593-b23c-e7a3e556c1d7.png",
+ "wall_seconds": 49.7,
+ "tool_seconds": 30.0
+}

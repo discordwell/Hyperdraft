@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.yard_bull.hit.png",
+ "prompt": "The reference image is a character model sheet showing one railroad policeman from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull, a railroad policeman who guards the freight yards. Long slicker, lantern in one hand, club in the other. A heavy-set railroad policeman. A long mustard-yellow oilskin rain slicker to the shins, buttoned. An ultramarine-blue peaked railroad cap. Burnt-umber boots. A brass railroad lantern with flat amber glass and no glow in his left hand, a short raw-umber wooden club in his right.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.yard_bull.png",
+   "sha256": "ff393fe75e2eac7f00af107dd7fa1003799bc1925271ad81469a63085f219a83"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "0fb0c60eec767d6114d2e3792f756cbda049cc3f1686dc6ac045be713b36d4e2",
+ "generation_id": "318423a9-51e4-4e48-8219-d01b7b381440",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-35-12-01a23c8b-9e7e-7552-a29d-f1002d25b095.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c8b-9e7e-7552-a29d-f1002d25b095/exec-4aaa7c8c-e2c7-4025-b042-2c893ee4bee2.png",
+ "wall_seconds": 59.2,
+ "tool_seconds": 35.0
+}

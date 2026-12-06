@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "amber"], "opaque_px": 1573352, "off_palette_share": 0.0004, "mean_residual": 4.8, "flat_midtone_share": 0.0, "edge_share": 0.0891, "ink_shares": {"ink": 0.4113, "paper": 0.5254, "amber": 0.0633}, "spot_share": 0.0633, "src": "raw/card_haymaker.png", "dst": "locked/card_haymaker.png"}

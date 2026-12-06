@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.pale_crawler.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: lunging forward toward screen-left with its head raised and its wide mouth gaping open, its front legs off the floor, seen from the side.\nA character from Harrow, a gray port city on a lake, autumn 1931: a huge blind cave salamander as long as a man, an animal, not a person. A blind white salamander as long as a man, flat to the floor on four short splayed legs, bone white with a faint corpse-pink flush, frilled mauve gills at the sides of its broad flat head and no eyes, a long flat tail. Its mouth is wide and low, open. The act's only white thing that crawls.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.pale_crawler.idle.png",
+   "sha256": "a6f082b39584dd2479141ffaa74373c9223259c6cca6efd53d1519fe4d045083"
+  }
+ ],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGBA",
+ "sha256": "7b2f2ece3aef2c15c89598be103d1f1fbbefbb8fda8f2e2ed5cdbf4926b2b216",
+ "generation_id": "0459f2f7-2bfd-48e1-b787-4002ae41aa33",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T20-11-41-01a2491f-0d37-7050-818e-7a6844078b49.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2491f-0d37-7050-818e-7a6844078b49/exec-969e8f86-67d5-4421-b96c-6e622917dff6.png",
+ "wall_seconds": 50.6,
+ "tool_seconds": 23.4
+}

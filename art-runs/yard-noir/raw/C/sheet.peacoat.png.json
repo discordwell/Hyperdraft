@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.peacoat.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Peacoat, a giant sailor, half again as tall as a tall man. A laughing sailor half again Augie's height. A giant, broad sailor, laughing with his mouth wide open. A navy pea coat worn open, its lit planes a clear steel blue, with brass buttons. A cream cable-knit roll-neck sweater. A cream knit watch cap. Navy bell-bottom trousers, black boots. Big bare fists.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "97a56eb99457ee040e4e32df125a237ba4d7881811e6fbb74659d91a4ee966db",
+ "generation_id": "4c4a9348-aa19-409f-9aeb-efd811809e85",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-07-18-01a23c04-344a-7cc2-93d6-c5674e326c4e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c04-344a-7cc2-93d6-c5674e326c4e/exec-b6dc9254-0583-4170-bfeb-93ca62842333.png",
+ "wall_seconds": 39.4,
+ "tool_seconds": 21.4
+}

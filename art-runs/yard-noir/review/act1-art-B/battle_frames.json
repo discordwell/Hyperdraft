@@ -1,0 +1,150 @@
+[
+ {
+  "screen": "court",
+  "plate": "bg.case.night_court",
+  "raining": false,
+  "feet_y": 886,
+  "sprite_scale": 0.5742,
+  "sprites": [
+   {
+    "name": "augie__idle",
+    "x": 227,
+    "y": 428,
+    "w": 204,
+    "h": 458
+   },
+   {
+    "name": "nightbird__idle",
+    "x": 1436,
+    "y": 427,
+    "w": 140,
+    "h": 459
+   },
+   {
+    "name": "pickpocket__idle",
+    "x": 1638,
+    "y": 428,
+    "w": 240,
+    "h": 458
+   }
+  ],
+  "hand": [
+   "jab",
+   "sweet_talk",
+   "shot_of_rye",
+   "snoop",
+   "gumshoe"
+  ]
+ },
+ {
+  "screen": "roofs_rain",
+  "plate": "bg.case.the_roofs",
+  "raining": true,
+  "feet_y": 886,
+  "sprite_scale": 0.5742,
+  "sprites": [
+   {
+    "name": "augie__idle",
+    "x": 227,
+    "y": 428,
+    "w": 204,
+    "h": 458
+   },
+   {
+    "name": "debtor__attack",
+    "x": 1352,
+    "y": 536,
+    "w": 348,
+    "h": 350
+   },
+   {
+    "name": "ragman__idle",
+    "x": 1623,
+    "y": 428,
+    "w": 326,
+    "h": 458
+   }
+  ],
+  "hand": [
+   "haymaker",
+   "duck",
+   "rough_up",
+   "case_file",
+   "dutch_courage"
+  ]
+ },
+ {
+  "screen": "dawn",
+  "plate": "bg.case.fulton_street_at_dawn",
+  "raining": false,
+  "feet_y": 886,
+  "sprite_scale": 0.5742,
+  "sprites": [
+   {
+    "name": "augie__boot",
+    "x": 223,
+    "y": 437,
+    "w": 279,
+    "h": 449
+   },
+   {
+    "name": "pickpocket__hit",
+    "x": 1355,
+    "y": 482,
+    "w": 275,
+    "h": 404
+   },
+   {
+    "name": "mugger__idle",
+    "x": 1626,
+    "y": 428,
+    "w": 226,
+    "h": 458
+   }
+  ],
+  "hand": [
+   "jab",
+   "rough_up",
+   "duck",
+   "iron_jaw",
+   "black_coffee"
+  ]
+ },
+ {
+  "screen": "back_office",
+  "plate": "bg.case.big_sals_back_office",
+  "raining": false,
+  "feet_y": 886,
+  "sprite_scale": 0.5742,
+  "sprites": [
+   {
+    "name": "augie__idle",
+    "x": 227,
+    "y": 428,
+    "w": 204,
+    "h": 458
+   },
+   {
+    "name": "big_sal__idle",
+    "x": 1355,
+    "y": 337,
+    "w": 300,
+    "h": 549
+   },
+   {
+    "name": "goon__idle",
+    "x": 1658,
+    "y": 428,
+    "w": 222,
+    "h": 458
+   }
+  ],
+  "hand": [
+   "haymaker",
+   "low_blow",
+   "bluff",
+   "walk_it_off",
+   "snoop"
+  ]
+ }
+]

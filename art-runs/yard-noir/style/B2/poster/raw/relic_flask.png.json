@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/relic_flask.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A curved pewter hip flask with a deep dent in one side and its screw cap hanging open on a tiny hinge.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. Few details: the object is a few large flat shapes, so it reads at a glance at a small size. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "be140091934ff4ba16038af97ae9b984fc2aa307ea3e9a1af91f7a41b09b3c22",
+ "generation_id": "dfbe6807-7a5c-436d-8655-6397d46ab91b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-54-24-01a23c2f-5476-7c71-a75e-ff70e157f4dc.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2f-5476-7c71-a75e-ff70e157f4dc/exec-d83d557c-f973-4870-bd79-ef0432d30499.png",
+ "wall_seconds": 58.5,
+ "tool_seconds": 40.8
+}

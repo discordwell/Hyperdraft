@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.big_sal.attack.png",
+ "prompt": "The reference image is a character model sheet showing one loan shark from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Shakedown\": grabbing forward with one huge ringed hand, the camel coat swinging on his shoulders, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Sal, a loan shark, a huge man. Loan shark: huge, camel coat over his shoulders. A huge, heavy man in his fifties, jowled and clean-shaven. A pale camel-hair overcoat in light warm cream-tan, draped over his shoulders like a cape with its sleeves hanging empty. Under it a chocolate burnt-umber three-piece suit, a pulp-cream shirt, a cadmium-red tie and a gold watch chain. A pale cream fedora with an umber band. Gold rings on his thick fingers.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.big_sal.png",
+   "sha256": "42772b8206470d72e31775459703c0cdc25104e73282ce27b5c2f4e9709ff631"
+  }
+ ],
+ "width": 1102,
+ "height": 1427,
+ "mode": "RGBA",
+ "sha256": "954841572f772299fefcf1295aac8d896ed828399708ae71cedcbac006e63348",
+ "generation_id": "60401fb3-17e3-4ddf-b8ea-ad6e3329f3d4",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-23-56-01a23c81-4b0c-7152-a4bf-482671f1ced2.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c81-4b0c-7152-a4bf-482671f1ced2/exec-0226e21b-cc63-49bd-8548-6e2576a334d5.png",
+ "wall_seconds": 62.1,
+ "tool_seconds": 36.7
+}

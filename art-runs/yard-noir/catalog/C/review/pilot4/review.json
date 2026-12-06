@@ -1,0 +1,162 @@
+{
+ "char/ragman/defeat": {
+  "file": "char.ragman.defeat.png",
+  "kind": "char",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5173,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.553,
+    0.207
+   ]
+  },
+  "margins": [
+   93,
+   55,
+   74,
+   17
+  ],
+  "body_median_lum": 68
+ },
+ "char/mugger/hit": {
+  "file": "char.mugger.hit.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7496,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.998,
+    0.401,
+    0.13
+   ]
+  },
+  "margins": [
+   114,
+   82,
+   134,
+   72
+  ],
+  "body_median_lum": 63
+ },
+ "char/nightbird/idle": {
+  "file": "char.nightbird.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7478,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 2,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.977,
+    0.287,
+    0.126
+   ]
+  },
+  "margins": [
+   293,
+   53,
+   287,
+   29
+  ],
+  "body_median_lum": 80
+ },
+ "char/augie/idle": {
+  "file": "char.augie.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6603,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 3,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.641,
+    0.423
+   ]
+  },
+  "margins": [
+   196,
+   82,
+   206,
+   37
+  ],
+  "body_median_lum": 67
+ },
+ "char/mugger/idle": {
+  "file": "char.mugger.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6896,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.615,
+    0.31
+   ]
+  },
+  "margins": [
+   178,
+   77,
+   150,
+   33
+  ],
+  "body_median_lum": 56
+ },
+ "bg/case/night_court": {
+  "file": "bg.case.night_court.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.584,
+  "near_black_shown": 0.412
+ }
+}

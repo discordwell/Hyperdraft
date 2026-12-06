@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.second_opinion.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: A round old morgue attendant in a rubber apron holds an X-ray film of a man's hand up to a hanging lamp and squints, a ring showing pale on one finger, while a second man leans in beside him to look.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry: simplified graphic shapes and flat planes of light, with no photographic detail, no brick, stone or gravel texture and no realistic 3D rendering. The only people in the picture are the ones the subject names; the background has no other figures, faces or silhouettes. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e97191e1faf91d7a7f90de854fbf183b866cfab96c6416bbd3b1450df28b29aa",
+ "generation_id": "be5cbfcc-36ff-4fbc-b127-7e78cd46abd9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-27-08-01a23c16-5e62-7b52-9954-bdd7313992d3.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c16-5e62-7b52-9954-bdd7313992d3/exec-b94e6a80-8641-4e69-9975-757e19bade5e.png",
+ "wall_seconds": 33.2,
+ "tool_seconds": 18.8
+}

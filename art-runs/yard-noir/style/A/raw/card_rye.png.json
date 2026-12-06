@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/card_rye.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format: a glass of rye whiskey on a bar. A short, heavy tumbler with two fingers of rye and one ice cube stands on a dark wooden bar top in a hard pool of lamp light; behind it, a bottle half swallowed by black shadow and an ashtray with a resting cigarette; the bar's edge runs across the bottom of the picture.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the whiskey in the glass.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "87ac6cf1366f41af90f4bbda323cb885ef101f52b1abc9497cc120f025f90095",
+ "generation_id": "3642072c-f9a0-4610-a6e2-9b01bf149a30",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-36-25-01a2398b-b0cc-7252-bc4b-0b5af59e21d7.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398b-b0cc-7252-bc4b-0b5af59e21d7/exec-4e45144e-6823-4ab2-90d8-26355c5aa60a.png",
+ "wall_seconds": 31.5,
+ "tool_seconds": 17.9
+}

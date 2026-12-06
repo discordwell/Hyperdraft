@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.every_angle.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: In a barbershop with mirrors on facing walls, one punch lands on a man half out of a barber chair, the same blow repeated down a long row of shrinking reflections, under a row of white globe lights.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry: simplified graphic shapes and flat planes of light, with no photographic detail, no brick, stone or gravel texture and no realistic 3D rendering. The only people in the picture are the ones the subject names; the background has no other figures, faces or silhouettes. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "fad3ff41868d6230a6a368fa1fe348fd8246d018b75abe697ef7e7f05fd80c39",
+ "generation_id": "a30cf20c-57fb-49e9-bbae-632022375ff9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-26-33-01a23c15-d2f5-7381-ab6a-4274d8fcf897.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c15-d2f5-7381-ab6a-4274d8fcf897/exec-125f4149-5ccf-42e6-b94a-ab6cc1c7644c.png",
+ "wall_seconds": 38.6,
+ "tool_seconds": 23.6
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.case_board.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a cork board where four blank index cards are pinned in a rough square and joined pin to pin by taut red string, one string running off the edge.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "77695fdcfa5c090b697460fea3d1b48f8a06b5de21e841d63e11f1398b8201a0",
+ "generation_id": "d2395696-c3a5-4a90-8b66-91855c049c30",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-57-22-01a23c68-f85a-71f2-a149-5ecb2a5976c7.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c68-f85a-71f2-a149-5ecb2a5976c7/exec-1b368d08-f240-4264-bc86-49316e8dd779.png",
+ "wall_seconds": 31.6,
+ "tool_seconds": 14.2
+}

@@ -1,0 +1,205 @@
+[
+ {
+  "key": "char/peacoat/idle",
+  "file": "art-runs/yard-noir/matte/B/char.peacoat.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Same sailor as the sheet: red watch cap, mid cobalt pea coat worn open with big dark buttons, white cable-knit roll-neck, off-white bell-bottoms, black boots, big fists; laughing up with mouth wide open; faces screen-left; clean oil handling, cream light from the upper left; holds on the Prussian band (0% lost edge).",
+  "amend": ""
+ },
+ {
+  "key": "char/peacoat/attack",
+  "file": "art-runs/yard-noir/matte/B/char.peacoat.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two Swings: right fist swung out toward screen-left, left cocked back, laughing, weight thrown forward; reads as a punch at 400 px; same person and colours as the sheet; 6% lost edge on flat Prussian, outline intact by eye.",
+  "amend": ""
+ },
+ {
+  "key": "char/peacoat/hit",
+  "file": "art-runs/yard-noir/matte/B/char.peacoat.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thrown back toward screen-right off balance, eyes squeezed shut, mouth open, both open hands flung out (five fingers each), no wounds; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/pickpocket/idle",
+  "file": "art-runs/yard-noir/matte/B/char.pickpocket.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Matches the sheet and the probe's kept idle: grey tweed newsboy cap, clear jade-green coat past the knees, lemon scarf, mid-grey trousers, black shoes, brass watch held out on its chain toward screen-left, other hand in the pocket; faces screen-left.",
+  "amend": ""
+ },
+ {
+  "key": "char/pickpocket/attack",
+  "file": "art-runs/yard-noir/matte/B/char.pickpocket.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The Jostle: bent low and lunging toward screen-left, his reaching hand open and empty darting in low at hip height, the other fist tucked at his waist, no watch and no hand in a pocket, face intent. It no longer repeats the idle (watch held out, hand in pocket). Grey tweed cap, lemon scarf, jade-green overcoat, grey trousers, black shoes, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "Not the Jostle. The upper body repeats the idle exactly (the watch dangled at arm's length toward screen-left, the other hand in the coat pocket, a calm face) and only the legs spread into a lunge: no shoulder driven into anyone, no hand darting for a pocket. At 400 px it reads as the idle (or the hit, which has the same arm out) with wider feet, so the attack barely shows as a move. Cause: the character line's fixed pose (one arm reaching with the watch, the other hand in the pocket) beats the attack words, as packet B records for the Nightbird's first hit.",
+   "amend": "Pose: lunging toward screen-left with the move called \"Jostle\": his near shoulder driven forward and down into someone at screen-left, his body bent low behind it, his face intent; in this pose the watch is out of sight and neither hand is in a pocket: his reaching hand is open and empty, darting in low at hip height toward a pocket at screen-left, his other arm tucked against his side; three-quarter view facing screen-left. (And scope the character line's 'one arm reaches out ... holding a lifted brass pocket watch ...; his other hand is in his coat pocket' to the idle stance, so a pose line can replace it.)",
+   "file": "art-runs/yard-noir/matte/B/char.pickpocket.attack.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "The Jostle: bent low and lunging toward screen-left, his reaching hand open and empty darting in low at hip height, the other fist tucked at his waist, no watch and no hand in a pocket, face intent. It no longer repeats the idle (watch held out, hand in pocket). Grey tweed cap, lemon scarf, jade-green overcoat, grey trousers, black shoes, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/char.pickpocket.attack.png"
+   }
+  ]
+ },
+ {
+  "key": "char/pickpocket/hit",
+  "file": "art-runs/yard-noir/matte/B/char.pickpocket.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Reeling back toward screen-right, head knocked back, eyes shut, mouth open, weight on the back foot; reads as struck at 400 px; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/professor/idle",
+  "file": "art-runs/yard-noir/matte/B/char.professor.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Same old man as the sheet: black mortarboard with lemon tassel, white hair and side-whiskers, round wire spectacles, moth-eaten violet gown, grey suit and wing collar, pointer raised in the left (near, screen-right) hand; faces screen-left. Gown is the sheet's strong purple rather than 'faded', the same in all three poses.",
+  "amend": ""
+ },
+ {
+  "key": "char/professor/attack",
+  "file": "art-runs/yard-noir/matte/B/char.professor.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Rap the Knuckles: pointer cocked high overhead ready to rap down, crouched and leaning toward screen-left, scowling; reads as a strike; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/professor/hit",
+  "file": "art-runs/yard-noir/matte/B/char.professor.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thrown back toward screen-right with the front foot lifted, eyes shut, mouth open, free hand flung out (five fingers), pointer kept; no wounds; same person as the sheet; 0% lost edge on the school's teal.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragman/idle",
+  "file": "art-runs/yard-noir/matte/B/char.ragman.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "As the sheet: broad squat heap of patched coats (blue, bottle green, mustard, grey, off-white, violet, brick red), grey cap, sly pale stubbled face, oxblood ledger chained to the left wrist, hooked pole in the right; faces screen-left; the patchwork is the brief's, in large patches, not clutter.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragman/attack1",
+  "file": "art-runs/yard-noir/matte/B/char.ragman.attack1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Hooked Pole: pole driven out toward screen-left in a wide braced stance; more a thrust than an arc, but reads plainly as the pole attack and differs from attack2; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragman/attack2",
+  "file": "art-runs/yard-noir/matte/B/char.ragman.attack2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Foreclose: the ledger flung out on its chain toward screen-left like a flail, pole held high in the other hand; a different action from attack1; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragman/hit",
+  "file": "art-runs/yard-noir/matte/B/char.ragman.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, the cuffed hand flung out (five fingers), front foot lifted, thrown back off balance; pole and ledger kept; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragman/defeat",
+  "file": "art-runs/yard-noir/matte/B/char.ragman.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Knocked down and slumped in his own spread coats, dazed with eyes half shut and mouth slack, pole and ledger still held; nothing drawn under him but his coat; faces screen-left; no wounds.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragpicker/idle",
+  "file": "art-runs/yard-noir/matte/B/char.ragpicker.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "As the sheet: stooped old man under a huge patched off-white sack rising above his head, faded denim-blue patched coat, grey cap, rag-wrapped shins, hooked pole in the left (near) hand; faces screen-left. Trousers greige rather than light grey, as the sheet. On flat Prussian 15% lost edge on the coat's shadow side; on the real flats and coal-cellar plates the figure keeps its outline.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragpicker/attack",
+  "file": "art-runs/yard-noir/matte/B/char.ragpicker.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Hook: pole thrust out two-handed toward screen-left to snag, lunging; reads as an attack; same person as the sheet; 25% lost edge on flat Prussian (coat shadow side) but the outline holds by eye on the real Prussian plates.",
+  "amend": ""
+ },
+ {
+  "key": "char/ragpicker/hit",
+  "file": "art-runs/yard-noir/matte/B/char.ragpicker.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, free hand flung out (five fingers), thrown back toward screen-right with the front foot up; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/sewer_rat/idle",
+  "file": "art-runs/yard-noir/matte/B/char.sewer_rat.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "As the sheet: fat, low, wide grey-brown rat on all fours, pink belly, feet and long bare tail, small dark eye, wet shine along the back; faces screen-left. Fur in many small tufts rather than 'a few broad clumps', but it reads as one fat body at the rat's half-person size.",
+  "amend": ""
+ },
+ {
+  "key": "char/sewer_rat/attack",
+  "file": "art-runs/yard-noir/matte/B/char.sewer_rat.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Bite: lunging low toward screen-left with jaws open, incisors showing, no blood; same rat as the sheet; reads well on the wine-cellar plate.",
+  "amend": ""
+ },
+ {
+  "key": "char/sewer_rat/hit",
+  "file": "art-runs/yard-noir/matte/B/char.sewer_rat.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Reared up and thrown back, head back, eyes squeezed shut, mouth open, forepaws flung wide, four limbs; plainly struck; same rat as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/yard_bull/idle",
+  "file": "art-runs/yard-noir/matte/B/char.yard_bull.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "As the sheet: heavy-set railroad policeman, true black buttoned oilskin to the shins with soft grey shine on the shoulders, Prussian-blue peaked cap, black boots, brass lantern with flat pale glass and no glow in the left (near) hand, short dark club in the right; faces screen-left; 0% lost edge on every band.",
+  "amend": ""
+ },
+ {
+  "key": "char/yard_bull/attack",
+  "file": "art-runs/yard-noir/matte/B/char.yard_bull.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Club: brought down overhand toward screen-left, lantern held back behind him, wide stance; same person as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/yard_bull/hit",
+  "file": "art-runs/yard-noir/matte/B/char.yard_bull.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thrown back toward screen-right with the front foot lifted, eyes shut, mouth open, club arm flung out, lantern kept; same person as the sheet.",
+  "amend": ""
+ }
+]

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.goon.idle.png",
+ "prompt": "The reference image is a character model sheet showing one tough from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a goon, a hired tough, a man. Flat cap, upright wide stance, fists on hips: a triangle. A big, thick-necked man in his thirties. A steel-grey flat cap. A collarless off-white undershirt with its sleeves rolled to the elbow, navy braces, charcoal trousers, heavy black boots. Bare forearms and big bare hands.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.goon.png",
+   "sha256": "a136d7a37ac949b02391729c846b343bbdf68e7419e166f3e21683a951e609ba"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "469823e12de6306fc47300c1070b9d240c7eaee842b348a97646509a91ff63c9",
+ "generation_id": "b45db633-d72e-4969-be85-8b44cf800d81",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-38-10-01a23c20-77ee-7402-97a7-37878c2d0d36.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c20-77ee-7402-97a7-37878c2d0d36/exec-14263e7f-9572-4136-9cb2-bdc6e58b3bb0.png",
+ "wall_seconds": 45.6,
+ "tool_seconds": 25.4
+}

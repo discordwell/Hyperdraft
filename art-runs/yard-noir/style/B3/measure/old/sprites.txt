@@ -1,0 +1,58 @@
+image                              sat  neu  blk  wht  C*  n8  red oran yell lime gree emer cyan azur blue viol mage rose   L* lite dark wHue cool blkC  ground
+char.augie.book.png                 81    0    9    0 42.4  2   30   51    0    0    0    0    0    0    0    0    0    0   41    6   30   20    5   16  #833D29 red 22%
+char.augie.boot.png                 86    0    9    0 44.2  2   31   53    0    0    0    0    0    0    0    0    1    1   42    6   29   20    4   16  #CC6E31 orange 20%
+char.augie.drink.png                85    0   11    0 43.1  2   30   52    0    0    0    0    0    0    0    1    1    1   41    5   31   21    7   16  #BF652F orange 34%
+char.augie.hurt.png                 86    0    9    0 44.9  2   39   45    0    0    0    0    0    0    0    0    1    0   42    6   29   18    3   16  #C6652F orange 26%
+char.augie.idle.png                 82    0   12    0 42.4  2   30   49    0    0    0    0    0    0    0    0    1    1   40    4   35   21    6   16  #C66A2E orange 21%
+char.augie.key.png                  83    1   10    0 43.3  2   32   50    0    0    0    0    0    0    0    0    0    0   42    6   28   20    4   15  #8C412A red 21%
+char.augie.lens.png                 83    0   12    0 45.9  2   30   50    0    0    0    0    0    0    0    1    1    1   43    7   29   21    8   17  #D97534 orange 20%
+char.augie.lips.png                 86    0   11    0 46.0  2   32   51    0    0    0    0    0    0    0    0    1    2   42    6   31   21    6   18  #C4662B orange 30%
+char.big_sal.attack.png             75    0   24    0 41.2  2   38   25    1    0    0    0    0    0    0    0    4    7   35    6   55   20    7   22  #482139 black 33%
+char.big_sal.hit.png                80    0   20    0 43.1  2   38   29    1    0    0    0    0    0    0    1    5    6   38   10   53   24   11   23  #49223E black 32%
+char.big_sal.idle.png               79    0   21    0 47.0  2   41   31    0    0    0    0    0    0    0    0    2    5   38   10   48   22    8   26  #6C272F red 24%
+char.butler.attack.png              73    0   25    0 36.2  3   32   24    0    0    0    0    0    0    0    3    5    9   35   11   60   28   20   22  #422442 black 31%
+char.butler.hit.png                 70    0   28    0 35.8  2   35   24    0    0    0    0    0    0    0    1    2    7   35    9   57   22   18   20  #39213C black 26%
+char.butler.idle.png                61    0   38    0 37.5  2   33   20    0    0    0    0    0    0    0    1    2    5   33    9   62   19   19   24  #3C1E3D black 32%
+char.chorister.attack.png           38   23    0    0 18.8  1    3    1    3    0    0    0    0    0    0    0    1   30   58   36    7   46    0   19  #C4A8A1 neutral 23%
+char.chorister.hit.png              40   31    0    0 18.7  1    3    1    1    0    0    0    0    0    0    0    4   31   60   43    6   48    0   -1  #D5CAB3 orange (muted) 27%
+char.chorister.idle.png             56    8    0    0 22.6  2    6    5   12    0    0    0    0    0    0    0    1   31   62   49    7   47    0   22  #793B5D rose 27%
+char.goon.attack.png                83    0   17    0 40.3  3   40   24    0    0    0    0    0    0    1    2    4   11   39   10   45   24   14   23  #462544 magenta 28%
+char.goon.hit.png                   90    0   10    0 42.3  3   48   27    0    0    0    0    0    0    1    1    2   11   41   11   40   23    6   23  #742F2F red 31%
+char.goon.idle.png                  88    0   12    0 44.4  3   41   27    1    0    0    0    0    0    1    2    3   12   42   14   41   23   12   25  #502746 magenta 30%
+char.jungle_buzzard.attack.png      67    8   14    0 37.3  2   26   32    0    0    0    0    0    0    0    1    1    7   38    4   35   25   18   12  #422E3D magenta (muted) 30%
+char.jungle_buzzard.hit.png         66    4   17    0 36.5  3   28   25    0    0    0    0    0    0    1    2    1    9   37    4   39   24   24   17  #402A40 magenta (muted) 31%
+char.jungle_buzzard.idle.png        66    5   16    0 35.8  3   23   26    0    0    0    0    0    0    1    2    2   12   36    4   44   25   23   16  #6E3742 red 29%
+char.mack.attack.png                74    0   25    0 40.6  3   39   17    0    0    0    0    0    0    0    1    2   16   32    5   60  346   14   26  #3F1C3D black 25%
+char.mack.hit.png                   76    0   22    0 43.3  3   42   17    0    0    0    0    0    0    0    1    1   14   34    4   51  346   12   27  #922C30 red 30%
+char.mack.idle.png                  81    0   18    0 45.4  3   56   12    0    0    0    0    0    0    0    1    1   10   32    4   56  351   11   28  #982829 red 30%
+char.mugger.attack.png              54   11   20    0 30.4  2   22   21    0    0    0    0    0    0    4    2    2    3   33    5   55   20   43   21  #382746 black 32%
+char.mugger.hit.png                 47   17   21    0 27.5  2   18   23    0    0    0    0    0    0    2    2    1    1   31    3   61   18   40   18  #3C273F black 35%
+char.mugger.idle.png                54   11   21    0 30.4  2   22   23    0    0    0    0    0    1    2    2    2    2   31    2   61   18   37   21  #362546 black 22%
+char.nightbird.attack.png           82    0   17    0 52.9  3   58   14    0    0    0    0    0    0    0    0    1    9   35    3   36  349    6   26  #A21C1C red 35%
+char.nightbird.hit.png              89    0    9    0 51.0  3   53   17    0    0    0    0    0    0    0    0    2   16   38    5   34  349    4   23  #A61F23 red 31%
+char.nightbird.idle.png             84    0   16    0 56.5  3   54   17    0    0    0    0    0    0    0    0    2   11   37    5   34   36    7   28  #B0161A red 36%
+char.peacoat.attack.png             79    0   19    0 42.8  3   21   37    1    0    0    0    0    0    0   13    2    5   45   18   37   24   31   31  #402566 violet 23%
+char.peacoat.hit.png                77    0   22    0 42.8  3   16   40    0    0    0    0    0    0    1   14    1    4   45   22   39   28   34   27  #422967 violet 22%
+char.peacoat.idle.png               78    0   21    0 44.3  3   17   37    1    0    0    0    0    0    2   15    2    5   45   22   40   28   36   31  #40276D violet 26%
+char.pickpocket.attack.png          78    5    9    0 44.2  2   44   25    0    0    0    0    0    0    0    0    1    7   37    4   39   15    8   15  #502B38 rose (muted) 31%
+char.pickpocket.hit.png             79    4   11    0 47.1  3   37   31    0    0    0    0    0    0    0    0    1    9   40    8   34   16    7   16  #422E3E magenta (muted) 22%
+char.pickpocket.idle.png            78    3   13    0 50.0  2   40   33    0    0    0    0    0    0    0    0    1    5   38    5   34   15   12   17  #D83805 red 26%
+char.professor.attack.png           85    0   12    0 46.5  3   55   12    0    0    0    0    0    0    0    1    3   13   36    4   36   20    4   19  #482538 black 22%
+char.professor.hit.png              82    0   11    0 41.9  3   51   15    0    0    0    0    0    0    0    0    3   13   36    5   35   16    4   20  #50293E rose 31%
+char.professor.idle.png             86    0   12    0 48.0  3   56   13    0    0    0    0    0    0    0    1    3   13   37    4   33   14    7   20  #CF371F red 22%
+char.ragman.attack1.png             65    2   26    0 37.9  2   30   27    0    0    0    0    0    0    0    1    1    6   35    4   47   21   18   19  #40283B black 39%
+char.ragman.attack2.png             61    4   25    0 34.4  2   25   28    0    0    0    0    0    0    0    2    2    3   35    4   47   21   23   15  #3B2436 black 37%
+char.ragman.defeat.png              65    4   20    0 35.4  2   29   28    0    0    0    0    0    0    0    1    1    4   37    4   42   20   15   15  #3E2535 black 30%
+char.ragman.hit.png                 62    4   24    0 34.8  2   29   24    1    0    0    0    0    0    0    2    2    5   36    5   46   22   24   15  #3D2D3F magenta (muted) 37%
+char.ragman.idle.png                64    6   25    0 37.8  2   30   28    0    0    0    0    0    0    0    1    1    3   36    3   44   20   20   17  #37222F black 24%
+char.ragpicker.attack.png           80    0   13    0 44.0  2   36   32    1    0    0    0    0    0    0    4    3    5   42    9   29   17   15   22  #8D453A red 20%
+char.ragpicker.hit.png              80    0   12    0 44.1  2   29   37    1    0    0    0    0    0    0    3    4    5   43   10   31   19   15   18  #462B43 magenta (muted) 27%
+char.ragpicker.idle.png             84    0   12    0 47.7  2   33   38    1    0    0    0    0    0    1    3    5    4   43    8   28   17   15   20  #4C2D47 magenta 29%
+char.sewer_rat.attack.png           86    0   14    0 41.3  3   51   14    0    0    0    0    0    0    0    4    3   13   36    7   44   23   13   26  #8E3732 red 28%
+char.sewer_rat.hit.png              87    0   13    0 41.5  3   61   11    0    0    0    0    0    0    0    2    3   11   38    3   41   13    7   25  #843436 red 25%
+char.sewer_rat.idle.png             84    0   15    0 40.4  3   53   14    0    0    0    0    0    0    0    5    4    9   36    6   46   13   14   25  #863529 red 29%
+char.yard_bull.attack.png           92    0    7    0 51.4  2   21   54    0    0    0    0    0    0    1    4    5    7   44    6   24   28   14   29  #D26A0C orange 30%
+char.yard_bull.hit.png              91    0    6    0 52.8  3   18   56    1    0    0    0    0    0    1    3    4    8   48   12   23   30   12   26  #EA8007 orange 25%
+char.yard_bull.idle.png             92    0    7    0 57.1  2   16   66    0    0    0    0    0    0    1    4    2    4   48    8   19   30   11   27  #D26B0F orange 26%
+{"saturated": {"p10": 0.5789, "median": 0.797, "p90": 0.8753, "min": 0.3781, "max": 0.9236}, "muted": {"p10": 0.0025, "median": 0.0384, "p90": 0.1407, "min": 0.0004, "max": 0.3966}, "neutral": {"p10": 0.0, "median": 0.0003, "p90": 0.0835, "min": 0.0, "max": 0.3101}, "black": {"p10": 0.0781, "median": 0.1398, "p90": 0.2488, "min": 0.0, "max": 0.3764}, "white": {"p10": 0.0, "median": 0.0, "p90": 0.0002, "min": 0.0, "max": 0.0014}, "chroma": {"p10": 32.0, "median": 42.8, "p90": 50.6, "min": 18.7, "max": 57.1}, "bands_over_8": {"p10": 2.0, "median": 2.0, "p90": 3.0, "min": 1.0, "max": 3.0}, "top_band_share": {"p10": 0.2825, "median": 0.4009, "p90": 0.5559, "min": 0.2181, "max": 0.6578}, "L_mean": {"p10": 33.08, "median": 37.7, "p90": 45.04, "min": 30.9, "max": 62.1}, "light_share": {"p10": 0.0365, "median": 0.0577, "p90": 0.1626, "min": 0.019, "max": 0.4896}, "dark_share": {"p10": 0.2575, "median": 0.3879, "p90": 0.5633, "min": 0.0551, "max": 0.62}, "warm_hue": {"p10": 15.9, "median": 21.4, "p90": 47.76, "min": 12.7, "max": 350.7}, "cool_cast": {"p10": 0.0405, "median": 0.1207, "p90": 0.2798, "min": 0.0002, "max": 0.4336}, "black_C": {"p10": 15.43, "median": 20.7, "p90": 27.18, "min": 11.7, "max": 31.0}, "top_band_counts": {"red": 31, "orange": 21, "rose": 3}, "ground_counts": {"red": 16, "black": 14, "orange": 10, "magenta": 8, "rose": 3, "violet": 3, "neutral": 1}}
+band means: {'red': 0.3369, 'orange': 0.2881, 'yellow': 0.0051, 'lime': 0.0, 'green': 0.0, 'emerald': 0.0, 'cyan': 0.0, 'azure': 0.0003, 'blue': 0.0039, 'violet': 0.0195, 'magenta': 0.0212, 'rose': 0.0808}

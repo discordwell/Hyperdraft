@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.marked_bill.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a worn banknote held up against a desk lamp's bulb, the light shining through a tiny pattern of pinpricks in one corner; the note's printing is worn to nothing.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry: simplified graphic shapes and flat planes of light, with no photographic detail, no brick, stone or gravel texture and no realistic 3D rendering. The only people in the picture are the ones the subject names; the background has no other figures, faces or silhouettes. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "57cc4fb14afb69c7f0184aace7cf928702f00d85dffd1ff888612f7f15972ce0",
+ "generation_id": "d60dfb88-15fe-4af7-bd2c-60a7c5224222",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-27-11-01a23c16-68aa-7273-8acb-281d9f909660.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c16-68aa-7273-8acb-281d9f909660/exec-bf26501f-8371-4bcb-93e8-e0a9454217ff.png",
+ "wall_seconds": 34.1,
+ "tool_seconds": 19.1
+}

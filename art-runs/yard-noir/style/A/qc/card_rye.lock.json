@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "amber"], "opaque_px": 1572864, "off_palette_share": 0.0001, "mean_residual": 3.7, "flat_midtone_share": 0.0, "edge_share": 0.0664, "ink_shares": {"ink": 0.7241, "paper": 0.2597, "amber": 0.0162}, "spot_share": 0.0162, "src": "raw/card_rye.png", "dst": "locked/card_rye.png"}

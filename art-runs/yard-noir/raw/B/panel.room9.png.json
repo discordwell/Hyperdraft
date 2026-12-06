@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.room9.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: Room 9 of a city precinct in 1931, an interrogation room with green walls and no clock, at night. A single bare bulb hanging on its cord over a bare wooden table, seen close, is the one light source and the focal point, a clear warm white, its light falling on the empty table top. The ground is the walls' strong institutional green, going to a rich bottle green in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "6374219642bf7791fa7c0761eaef573207cfbc2a75e76802ded559464398820e",
+ "generation_id": "ceca1817-633e-4793-8b59-85a68016c2e8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T13-03-25-01a23d4a-3cd5-7f80-bb17-222d573073c4.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23d4a-3cd5-7f80-bb17-222d573073c4/exec-59806b72-4de6-4c3a-b8fb-8e8df84aed61.png",
+ "wall_seconds": 36.0,
+ "tool_seconds": 15.8
+}

@@ -1,0 +1,324 @@
+[
+ {
+  "key": "char/augie/idle",
+  "file": "art-runs/yard-noir/matte/B/char.augie.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Fists loosely up, the taped left fist far and the bare right near, as the sheet's three-quarter view; brass button top of the row, red tie, crushed brown fedora with cream band, dove-grey suit, oxblood shoes; faces screen-right. Coat median #BE763A, hue 27, as the approved sheet (#B6763D). Legs and shoes keep their outline on all eight bands at 400 px. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/boot",
+  "file": "art-runs/yard-noir/matte/B/char.augie.boot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Short bare right driving to screen-right at chin height, taped left at the jaw; same man, coat and colours as the sheet; reads as a punch at 400 px. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/lens",
+  "file": "art-runs/yard-noir/matte/B/char.augie.lens.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Crouched on his heels, a struck match low to the floor in the bare right hand, taped left on the knee; brass button, tie, hat as the sheet; faces screen-right. He looks ahead more than down, which does not show at sprite size. The small match flame has no glow.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/lips",
+  "file": "art-runs/yard-noir/matte/B/char.augie.lips.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Leans in from the waist toward screen-right with one open hand out (the taped left), face pushed forward; bare right hangs near. Same man as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/key",
+  "file": "art-runs/yard-noir/matte/B/char.augie.key.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Bent at the waist working a long hatpin into a padlock held up in the taped left hand, pin in the bare right; reads at 400 px as picking a lock. Same man as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/book",
+  "file": "art-runs/yard-noir/matte/B/char.augie.book.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head bowed over a small notebook held in the taped left hand, thumbed by the bare right; same coat, hat and colours as the sheet; faces screen-right.",
+  "amend": ""
+ },
+ {
+  "key": "char/augie/drink",
+  "file": "art-runs/yard-noir/matte/B/char.augie.drink.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head tipped back, drinking from the dented flask held in his taped left hand, the far arm on the screen-right side; the bare right hand, the near one, is in his coat pocket. Two arms, the tape on the left hand only as in the sheet's three-quarter view and every other pose, so the white patch no longer jumps hands. Facing screen-right; tan coat with the brass top button, red tie, dove-grey suit, oxblood shoes, feet whole. Matte: real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6
+   ],
+   "why": "The white tape is on the wrong hand. The body faces the viewer three-quarter toward screen-right, with the button row (his right front edge) on screen-left of the opening, and the taped hand hangs at the screen-left side: his right hand. The flask is in the far hand, his left. The prompt and the line say flask in the right hand, tape on the left only; every other pose and the sheet put the tape on the far side. At 400 px the white patch is plain and would jump hands when the pose changes.",
+   "amend": "He raises the dented flask in his bare right hand, the arm nearer the viewer on the screen-left side of his body; the white tape is on his left hand only, the far hand, which hangs at his side on the screen-right side of his body, as in the model sheet's three-quarter view.",
+   "file": "art-runs/yard-noir/matte/B/char.augie.drink.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     4
+    ],
+    "why": "Three arms: the near arm on the screen-left side hangs with its hand in the coat pocket, the far arm on the screen-right side raises the flask, and a second taped hand hangs out of a sleeve on the screen-right side as well. The model put the flask in the screen-right hand again, against the pose's words, and added a hand to carry the tape.",
+    "file": "art-runs/yard-noir/rejected/B/char.augie.drink.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Head tipped back, drinking from the dented flask held in his taped left hand, the far arm on the screen-right side; the bare right hand, the near one, is in his coat pocket. Two arms, the tape on the left hand only as in the sheet's three-quarter view and every other pose, so the white patch no longer jumps hands. Facing screen-right; tan coat with the brass top button, red tie, dove-grey suit, oxblood shoes, feet whole. Matte: real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/char.augie.drink.png"
+   }
+  ]
+ },
+ {
+  "key": "char/augie/hurt",
+  "file": "art-runs/yard-noir/matte/B/char.augie.hurt.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Doubled over, taped left hand across the stomach, bare right on the knee, grimace, hat still on, faces screen-right. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/big_sal/idle",
+  "file": "art-runs/yard-noir/matte/B/char.big_sal.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Huge, jowled, clean-shaven; pale camel coat draped as a cape with empty sleeves over the deep wine-red three-piece suit, slate-blue tie, gold chain and rings, pearl-grey fedora with black band; thumbs at the lapels as the sheet; faces screen-left. Wine suit and shoes read on the indigo band. Shoes are oxblood as on the approved sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/big_sal/attack",
+  "file": "art-runs/yard-noir/matte/B/char.big_sal.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Grabs toward screen-left with one ringed hand, the camel coat swinging off his shoulders, weight thrown left; same man as the sheet. Reads as a grab at 400 px.",
+  "amend": ""
+ },
+ {
+  "key": "char/big_sal/hit",
+  "file": "art-runs/yard-noir/matte/B/char.big_sal.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one ringed arm flung out, body thrown back toward screen-right, hat on; no blood. Same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/butler/idle",
+  "file": "art-runs/yard-noir/matte/B/char.butler.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Tall, thin, white-haired; true black tailcoat with grey-lit shoulders, white front, waistcoat and bow tie, grey striped trousers, white gloves, silver tray of papers held out in both hands; faces screen-left. The black coat and grey legs keep their outline on the Prussian band.",
+  "amend": ""
+ },
+ {
+  "key": "char/butler/attack",
+  "file": "art-runs/yard-noir/matte/B/char.butler.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Turns to screen-left tipping the tray so the papers slide off. The matte's second component (components 2, largest_share 0.988, the one sprite gate miss in the batch) is a single sheet of paper falling free below the tray: part of the asked-for action, reading at 400 px as papers spilling, not a stray speck; edge_px 1, nothing cut, and the loose sheet sits at mid-height so it does not move finals' feet_x (bottom 6% of the box). Passed on purpose despite the components count.",
+  "amend": ""
+ },
+ {
+  "key": "char/butler/hit",
+  "file": "art-runs/yard-noir/matte/B/char.butler.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one gloved arm flung wide to screen-right, the tray still level in the other hand, thrown back off balance; same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/chorister/idle",
+  "file": "art-runs/yard-noir/matte/B/char.chorister.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Act 3 palette as the sheet: bone surplice shaded lilac, seafoam cassock hiding the feet, mauve hymnal with ochre edges held up in both hands, mouth open in song; faces screen-left; reads on the bruised-plum band. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/chorister/attack",
+  "file": "art-runs/yard-noir/matte/B/char.chorister.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The hymnal raised high over his head in both hands, about to come down like a club, his mouth open in song, facing screen-left; it reads at 400 px as a blow coming, not a book lowered, and its silhouette is far from the idle (book open at the chest). Bone-white surplice, seafoam cassock over his feet, corpse-pink skin, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1, nothing cut.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "Does not read as an attack. The hymnal is held low and forward at hip height in both hands with the face turned up singing: the end of a downswing, which at 400 px reads as a choirboy lowering his book, a smaller change from the idle (book at the chest) than any other enemy's attack. The pilot passed it as its weakest and flagged it for this look.",
+   "amend": "Pose: the hymnal raised high above his head in both hands, about to smash down toward screen-left like a club, his body leaning toward screen-left over his front foot, his mouth still open in song.",
+   "file": "art-runs/yard-noir/matte/B/char.chorister.attack.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "The hymnal raised high over his head in both hands, about to come down like a club, his mouth open in song, facing screen-left; it reads at 400 px as a blow coming, not a book lowered, and its silhouette is far from the idle (book open at the chest). Bone-white surplice, seafoam cassock over his feet, corpse-pink skin, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1, nothing cut.",
+    "file": "art-runs/yard-noir/matte/B/char.chorister.attack.png"
+   }
+  ]
+ },
+ {
+  "key": "char/chorister/hit",
+  "file": "art-runs/yard-noir/matte/B/char.chorister.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one arm flung wide to screen-right with the hymnal kept in the other hand, body thrown back off balance; same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/goon/idle",
+  "file": "art-runs/yard-noir/matte/B/char.goon.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Big, thick-necked; slate-grey flat cap, white collarless undershirt, sleeves rolled, red braces, mid-grey trousers, black boots, fists planted on the hips (the triangle); faces screen-left. Grey legs and black boots read on teal. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/goon/attack",
+  "file": "art-runs/yard-noir/matte/B/char.goon.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Big punch thrown to screen-left from a wide stance, whole weight behind it; same man as the sheet. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/goon/hit",
+  "file": "art-runs/yard-noir/matte/B/char.goon.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, arm flung toward screen-left, body thrown back to screen-right on the back foot; same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/jungle_buzzard/idle",
+  "file": "art-runs/yard-noir/matte/B/char.jungle_buzzard.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Old hobo crouched in blue-grey and off-white rags under the torn faded red blanket, grey-white beard and wild hair, rag-wrapped feet, broken brown bottle in hand; faces screen-left; same as the sheet. Ragged hems are the subject, not clutter, and read as large shapes at 400 px.",
+  "amend": ""
+ },
+ {
+  "key": "char/jungle_buzzard/attack",
+  "file": "art-runs/yard-noir/matte/B/char.jungle_buzzard.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Low crouching lunge jabbing the broken bottle toward screen-left; same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/jungle_buzzard/hit",
+  "file": "art-runs/yard-noir/matte/B/char.jungle_buzzard.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one arm flung out to screen-left, bottle kept in the other hand, body thrown back toward screen-right; same man as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/mack/idle",
+  "file": "art-runs/yard-noir/matte/B/char.mack.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Lean, black pomaded hair with one white shine, light slate-blue double-breasted pinstripe suit, lemon tie, white-and-black two-tone shoes, one shoulder forward, open razor low, other hand in the pocket; faces screen-left; as the sheet. Suit stays lighter than the Prussian band (its closest, dE 21.6) and keeps its outline.",
+  "amend": ""
+ },
+ {
+  "key": "char/mack/attack",
+  "file": "art-runs/yard-noir/matte/B/char.mack.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Low sideways sweep of the open razor toward screen-left from a wide lunge; same man and colours as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/mack/hit",
+  "file": "art-runs/yard-noir/matte/B/char.mack.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one arm flung wide to screen-right, razor still in the other hand, thrown back off balance; same man as the sheet.",
+  "amend": ""
+ },
+ {
+  "key": "char/mugger/idle",
+  "file": "art-runs/yard-noir/matte/B/char.mugger.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Burly, heavy brow, unshaven; mustard knit cap to the eyebrows, crimson jacket buttoned with the collar up, mid-grey trousers rolled at the ankle, black work boots, hunched, pipe raised high in one hand; faces screen-left; as the sheet. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/mugger/attack",
+  "file": "art-runs/yard-noir/matte/B/char.mugger.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Mid-swing: the bent lead pipe brought down to chest height in both hands, aimed at screen-left, his weight lunging over his bent front knee; plainly a blow, and a different silhouette from the idle's pipe held overhead. Mustard cap, unshaven jaw, crimson jacket, off-white undershirt, grey trousers rolled at the ankle, black boots, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1, feet whole.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The pipe is held overhead behind his head in both hands with his weight centred: the top of a wind-up, not the pipe swinging down with the weight thrown toward screen-left that the prompt asks for. His idle already holds the pipe raised high, so at 400 px the two poses are near one silhouette (the pair in this share a player would mix up) and the attack shows no blow landing.",
+   "amend": "Pose: mid-swing, the lead pipe brought down in front of him in both hands to the height of his chest, aimed at screen-left, his arms reaching toward screen-left and his body lunging forward over his bent front knee; not the pipe held overhead, which is his idle.",
+   "file": "art-runs/yard-noir/matte/B/char.mugger.attack.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Mid-swing: the bent lead pipe brought down to chest height in both hands, aimed at screen-left, his weight lunging over his bent front knee; plainly a blow, and a different silhouette from the idle's pipe held overhead. Mustard cap, unshaven jaw, crimson jacket, off-white undershirt, grey trousers rolled at the ankle, black boots, as his sheet. Matte: alpha real, RGBA, components 1, edge_px 1, feet whole.",
+    "file": "art-runs/yard-noir/matte/B/char.mugger.attack.png"
+   }
+  ]
+ },
+ {
+  "key": "char/mugger/hit",
+  "file": "art-runs/yard-noir/matte/B/char.mugger.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, one arm flung out to screen-right, the pipe kept up in the other hand, thrown back off balance; same man and colours as the sheet. Pilot pass, confirmed.",
+  "amend": ""
+ },
+ {
+  "key": "char/nightbird/idle",
+  "file": "art-runs/yard-noir/matte/B/char.nightbird.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Adult woman, tall and poised; pale dove-grey cloche, black bob, dark red lips, silver fox stole, clear red belted coat closed to the throat, dark stockings, black heels, cigarette high in one hand with no smoke, white clutch low; faces screen-left; as the sheet. Dark stockings keep their outline on teal.",
+  "amend": ""
+ },
+ {
+  "key": "char/nightbird/attack",
+  "file": "art-runs/yard-noir/matte/B/char.nightbird.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two fingers at her lips whistling, the other hand still holding the cigarette high; same woman and colours as the sheet; head turned to screen-left, body nearer frontal but readable. The clutch is not shown, as the pose uses that hand.",
+  "amend": ""
+ },
+ {
+  "key": "char/nightbird/hit",
+  "file": "art-runs/yard-noir/matte/B/char.nightbird.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Head knocked back, eyes shut, mouth open, the cigarette arm flung up toward screen-right, clutch kept low, stumbling back on her heels; same woman and colours as the sheet; no blood.",
+  "amend": ""
+ }
+]

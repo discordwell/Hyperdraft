@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/scene.landlord.png",
+ "prompt": "One huge figure for a game overlay, seen straight on, centred, filling about 85% of a tall canvas's height, with clear margins.\nA man-shaped dark the size of a tenement front, seen as if through glass: broad shoulders and a head, its arms hanging, its body ending at the bottom in a straight horizontal cut at about the knees, every edge crisp; a mass of deep plum-black dark stippled with bruised plum, with no eyes, teeth, wounds or clothes. Its face is one tall lit window of warm bone-white light in a plain dark frame, with its blind half pulled down. Across its chest and body, smaller lit windows in rows, each with a blind half down, and in each window the small dark seated silhouette of a person, one to a window, sitting still.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "cfced57f67396bd9bb0655d4d68f2c4f2987a514168130a80805435fe4bf689d",
+ "generation_id": "ab7583a8-34c5-4302-8506-3b8a46a9b19d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T20-19-18-01a24926-04c4-7711-b48e-4d14b742b6bc.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24926-04c4-7711-b48e-4d14b742b6bc/exec-8675a655-448f-4966-b6a3-63e6b826fa32.png",
+ "wall_seconds": 39.4,
+ "tool_seconds": 19.1
+}

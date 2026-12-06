@@ -1,0 +1,357 @@
+[
+ {
+  "key": "relic/ashtray",
+  "file": "art-runs/yard-noir/matte/B/relic.ashtray.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thick bottle-green glass ashtray with stubbed cigarettes and one on the rim; cream light, strong green, reads at 48 px. It holds four stubs, not three, which no one sees at 64 px.",
+  "amend": ""
+ },
+ {
+  "key": "relic/bar_tab",
+  "file": "art-runs/yard-noir/matte/B/relic.bar_tab.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brass bar spike through a stack of white slips with pencilled tally marks; brass reads as brass, white light, no letters or numerals. Clear at 48 px.",
+  "amend": ""
+ },
+ {
+  "key": "relic/bellboys_tip",
+  "file": "art-runs/yard-noir/matte/B/relic.bellboys_tip.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Red felt pillbox cap with brass trim and a silver coin under the chin strap; strong signal red, unmistakable at 48 px. The coin's profile head looks modern up close but is a silver disc at game size.",
+  "amend": ""
+ },
+ {
+  "key": "relic/blank_check",
+  "file": "art-runs/yard-noir/matte/B/relic.blank_check.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A thin, flimsy pale-yellow check with a perforated torn edge and a few blue ruled lines, wavy as paper, painted in oil; no emblem, building or symbol (attempt 1's vector slab and bank pictogram are gone). At 64 and 48 px it reads as a yellow paper slip, long and thin, apart from the calling card (a stiff cream card with a folded corner). hue.py: yellow 62%, not orange. Matte: real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    1,
+    2
+   ],
+   "why": "Painted as a flat vector icon: a modern bank-building pictogram (a UI glyph, not a 1931 check), hard printed lines and a thick slab edge like a board, with little of the oil modelling the kept relics have. At 64 px it reads as a ticket or coupon, and it is the closer look-alike of the calling card (both pale-yellow landscape cards at the same angle).",
+   "amend": "A long, thin pale-yellow paper bank check, flimsy and slightly curled at one end, torn from its book along a perforated left edge, its ruled lines and signature line all left empty, with no emblem, building, picture or symbol printed anywhere on it.",
+   "file": "art-runs/yard-noir/matte/B/relic.blank_check.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A thin, flimsy pale-yellow check with a perforated torn edge and a few blue ruled lines, wavy as paper, painted in oil; no emblem, building or symbol (attempt 1's vector slab and bank pictogram are gone). At 64 and 48 px it reads as a yellow paper slip, long and thin, apart from the calling card (a stiff cream card with a folded corner). hue.py: yellow 62%, not orange. Matte: real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.blank_check.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/bootleggers_truck",
+  "file": "art-runs/yard-noir/matte/B/relic.bootleggers_truck.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Bottle-green 1920s flatbed with crates roped under a tan tarp, rear springs flattened; seen three-quarter rather than side-on (the relic frame's angle), which reads better. Distinct from the maroon getaway car.",
+  "amend": ""
+ },
+ {
+  "key": "relic/brass_knuckles",
+  "file": "art-runs/yard-noir/matte/B/relic.brass_knuckles.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Moderation let the fifth call through: an old brass knuckle-duster half wrapped in a folded white handkerchief with red stripes, its four rings showing. Reads at 64 and 48 px as brass knuckles, unlike every other relic; no glow, no blood. Matte: real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "No image exists: all three attempts were refused by the image tool's moderation (HTTP 400 moderation_blocked, flagged 'illicit'). Nothing to judge.",
+   "amend": "Not a wording fix: the same brief was refused three times. Someone with authority over the relic list should pick another subject for this Bruiser relic or leave it unillustrated.",
+   "file": null
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Moderation let the fifth call through: an old brass knuckle-duster half wrapped in a folded white handkerchief with red stripes, its four rings showing. Reads at 64 and 48 px as brass knuckles, unlike every other relic; no glow, no blood. Matte: real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.brass_knuckles.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/breath_mints",
+  "file": "art-runs/yard-noir/matte/B/relic.breath_mints.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Small red enamel tin, lid open on white lozenges, enamel worn to bare tin at the corners, no lettering. Clean and strong.",
+  "amend": ""
+ },
+ {
+  "key": "relic/calling_card",
+  "file": "art-runs/yard-noir/matte/B/relic.calling_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up: a small round silver salver with a beaded rim, a cool grey with white highlights, and on it a blank white calling card with its top corner folded down; nothing written. At 64 and 128 px on the paper tile it reads as a dish with a card, plainly apart from Blank Check's yellow slip and Press Card's hat. Oil, cream light, no glow; matte real alpha, 1 component, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Blank ivory card with its top corner folded down, as briefed; plain but it is what the brief asks, and the dog-ear reads at 48 px. Distinct from the ruled library card.",
+   "file": "art-runs/yard-noir/rejected/B/relic.calling_card.a1.png"
+  },
+  "touchup": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up: a small round silver salver with a beaded rim, a cool grey with white highlights, and on it a blank white calling card with its top corner folded down; nothing written. At 64 and 128 px on the paper tile it reads as a dish with a card, plainly apart from Blank Check's yellow slip and Press Card's hat. Oil, cream light, no glow; matte real alpha, 1 component, edge_px 1."
+   }
+  ]
+ },
+ {
+  "key": "relic/desk_drawer",
+  "file": "art-runs/yard-noir/matte/B/relic.desk_drawer.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A long, shallow drawer of dark chocolate-brown walnut (wood median #431B0E, hue 15, where attempt 1 was #89330C rust orange) with a clear bottle-green bottle lying in it and a brass ring pull hanging loose. Not led by orange (hue.py: 65% deep dark brown). At 48 to 64 px it reads as an open drawer with a green bottle, apart from index_box. Matte: real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    1,
+    2
+   ],
+   "why": "The oak came back a saturated rust orange (median #89330C, HSV hue 19, saturation 0.88; hue.py 77% orange band), so an orange-led picture with no orange thing named, the cast the owner asked to lose; the brown bottle vanishes into it. At 48-64 px it is an orange box with a brass front fitting at the same angle as the index box: the two get mixed up, and the drawer is the weaker of the pair.",
+   "amend": "The drawer is dark walnut, a deep chocolate brown, plainly brown and never orange or red; it is long and shallow, clearly longer than it is deep, seen from the front corner; the bottle lying in it is clear bottle-green glass, so the drawer reads apart from the honey-oak index box.",
+   "file": "art-runs/yard-noir/matte/B/relic.desk_drawer.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A long, shallow drawer of dark chocolate-brown walnut (wood median #431B0E, hue 15, where attempt 1 was #89330C rust orange) with a clear bottle-green bottle lying in it and a brass ring pull hanging loose. Not led by orange (hue.py: 65% deep dark brown). At 48 to 64 px it reads as an open drawer with a green bottle, apart from index_box. Matte: real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.desk_drawer.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/desk_sergeants_ledger",
+  "file": "art-runs/yard-noir/matte/B/relic.desk_sergeants_ledger.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Fat ledger with green-and-cream marbled boards, cracked brown leather spine, banknote corners between the pages; no legible letters. Strong and distinct from the little black book.",
+  "amend": ""
+ },
+ {
+  "key": "relic/dime_novel",
+  "file": "art-runs/yard-noir/matte/B/relic.dime_novel.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thin pulp with a lurid masked gunman in a yellow hat and red cloak on cobalt, no title or letters, dog-eared, rolled spine. The strongest colour in the share; reads at 48 px.",
+  "amend": ""
+ },
+ {
+  "key": "relic/field_glasses",
+  "file": "art-runs/yard-noir/matte/B/relic.field_glasses.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Olive-drab field glasses worn through to brass at the hinge, one leather eyecup, the other missing; blue lenses. The left barrel's round bottom is flattened over 53 px at the canvas edge, about 2 px at 64 px, so not visible.",
+  "amend": ""
+ },
+ {
+  "key": "relic/flashlight",
+  "file": "art-runs/yard-noir/matte/B/relic.flashlight.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Red-enamelled barrel, steel head with a dented lens rim, tape round the battery cap. Same diagonal as the lead pipe but red against grey, so the two never mix.",
+  "amend": ""
+ },
+ {
+  "key": "relic/forged_library_card",
+  "file": "art-runs/yard-noir/matte/B/relic.forged_library_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Buff ruled card with a hand-drawn, uneven blue stamp ring. Painted a little thick, like a pad, but at 64 px it reads as a ruled card, and the blue ring makes it unlike the check and the calling card.",
+  "amend": ""
+ },
+ {
+  "key": "relic/forged_warrant",
+  "file": "art-runs/yard-noir/matte/B/relic.forged_warrant.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pale-blue folded paper tied with red tape under a gold foil seal; the seal is not visibly crooked and the cross-tie is parcel-like, but the gold seal reads as an official paper at 64 px and nothing else in the share looks like it.",
+  "amend": ""
+ },
+ {
+  "key": "relic/fountain_pen",
+  "file": "art-runs/yard-noir/matte/B/relic.fountain_pen.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Oxblood lacquer pen, cap posted, gold nib and clip. Thin at 48 px but the gold nib carries it; clearly a pen, not the flashlight.",
+  "amend": ""
+ },
+ {
+  "key": "relic/four_dollars",
+  "file": "art-runs/yard-noir/matte/B/relic.four_dollars.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Four sage-green notes fanned from a knotted blue handkerchief, no printing; clearer blue than the probe's kept one. Matches the bar.",
+  "amend": ""
+ },
+ {
+  "key": "relic/getaway_car",
+  "file": "art-runs/yard-noir/matte/B/relic.getaway_car.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Deep maroon 1930 sedan side-on with whitewalls and the rear door open on green seats. Reads at 48 px; distinct from the green truck.",
+  "amend": ""
+ },
+ {
+  "key": "relic/gin_mill",
+  "file": "art-runs/yard-noir/matte/B/relic.gin_mill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Short brass key on a ring with a little brass bell fob, teeth worn smooth; brass is named, highlights pale cream. The bell keeps it apart from any other key.",
+  "amend": ""
+ },
+ {
+  "key": "relic/hair_of_the_dog",
+  "file": "art-runs/yard-noir/matte/B/relic.hair_of_the_dog.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Tall faceted tumbler of red tonic with an unbroken yolk and a celery stalk; tomato red, not blood. Strong at 48 px.",
+  "amend": ""
+ },
+ {
+  "key": "relic/hip_flask",
+  "file": "art-runs/yard-noir/matte/B/relic.hip_flask.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cool-grey pewter flask with a deep dent and the cap open on its hinge; matches the probe's kept flask.",
+  "amend": ""
+ },
+ {
+  "key": "relic/index_box",
+  "file": "art-runs/yard-noir/matte/B/relic.index_box.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A small steel index-card file box painted a soft sage green, lid hinged open, cream cards with blank tabs, an empty brass label holder: nothing orange left (two oak attempts came back amber). Reads at 64 and 48 px as a green box of cards, apart from the desk drawer. Oil, matte real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    1
+   ],
+   "why": "The oak came back burnt orange (median #AA470A, HSV hue 23, saturation 0.91; hue.py 72% orange band), the most orange object in the share after the drawer: an orange-led picture with no orange thing named. The cards, hinges and empty brass label holder are right; only the wood colour fails. It is also the drawer's look-alike at game size.",
+   "amend": "The box is light golden oak, a soft honey brown with a plain grain, plainly brown and never orange or red; its lid stands open high behind the row of cream cards.",
+   "file": "art-runs/yard-noir/matte/B/relic.index_box.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     1
+    ],
+    "why": "The cards, the hinges and the blank brass label holder are right, but the oak came back a saturated amber (wood median #AB590F, HSV hue 29, saturation 0.91; hue.py orange 88%), still led by orange where the brief asks for a soft honey brown, never orange; attempt 1 measured #9A3C07. Wood asked for as oak keeps coming back amber.",
+    "file": "art-runs/yard-noir/rejected/B/relic.index_box.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A small steel index-card file box painted a soft sage green, lid hinged open, cream cards with blank tabs, an empty brass label holder: nothing orange left (two oak attempts came back amber). Reads at 64 and 48 px as a green box of cards, apart from the desk drawer. Oil, matte real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.index_box.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/iron_liver",
+  "file": "art-runs/yard-noir/matte/B/relic.iron_liver.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Liver-shaped iron model, cool grey, riveted seams, one rivet polished bright. The silhouette reads as a liver beside its name; distinct from everything else.",
+  "amend": ""
+ },
+ {
+  "key": "relic/lamp_pin",
+  "file": "art-runs/yard-noir/matte/B/relic.lamp_pin.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A flat brass lapel pin shaped like a street-lamp head with a red enamel flame, pinned through a fold of mid-grey suit lapel with the steel point showing through; no bracket, glass or light. At 64 and 48 px it reads as a small brass lamp badge on grey cloth, not a lantern. Matte: real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2,
+    1
+   ],
+   "why": "Shows a full wall lantern on a round wall bracket, its panes lit pale like a glow, not a small lapel pin: at 64 px a player sees a wall lamp. The relic is Strand's brass lamp pin, the one he wears on his lapel in the story.",
+   "amend": "A small flat brass lapel pin, the size of a thumbnail, in the shape of an old street gas-lamp head in shallow relief, its tiny flame a chip of deep red enamel and its panes plain brass, seen at a three-quarter angle so the short steel pin behind it shows; no wall bracket, post or mount, and nothing lit.",
+   "file": "art-runs/yard-noir/matte/B/relic.lamp_pin.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     2
+    ],
+    "why": "The bracket and the lit panes are gone and a steel pin shows behind, but it is still a whole three-dimensional street lantern with glass panes and a candle, not a flat lapel pin; at 64 px a player sees a brass lantern, the same reading attempt 1 was rejected for.",
+    "file": "art-runs/yard-noir/rejected/B/relic.lamp_pin.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A flat brass lapel pin shaped like a street-lamp head with a red enamel flame, pinned through a fold of mid-grey suit lapel with the steel point showing through; no bracket, glass or light. At 64 and 48 px it reads as a small brass lamp badge on grey cloth, not a lantern. Matte: real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.lamp_pin.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/late_hours",
+  "file": "art-runs/yard-noir/matte/B/relic.late_hours.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brass twin-bell alarm clock, plain face with tick marks and no numbers, hands near the top, one bell dented. Clear at 48 px.",
+  "amend": ""
+ },
+ {
+  "key": "relic/lead_pipe",
+  "file": "art-runs/yard-noir/matte/B/relic.lead_pipe.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Short cool-grey lead pipe, crimped end, dark cloth tape grip. Grey against the flashlight's red, so no mix-up.",
+  "amend": ""
+ },
+ {
+  "key": "relic/little_black_book",
+  "file": "art-runs/yard-noir/matte/B/relic.little_black_book.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Small blue-black leather book with a cracked spine, a rubber band and a red pencil under it (a full pencil more than a stub, unseen at 64 px). The black is named by the brief, and its highlights keep it readable on dark ground.",
+  "amend": ""
+ },
+ {
+  "key": "relic/loaded_dice",
+  "file": "art-runs/yard-noir/matte/B/relic.loaded_dice.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two ivory dice with deep red pips and a fine ring round one pip. The left die shows 3 beside 4 (opposite faces on a real die), which no one sees at 64 px.",
+  "amend": ""
+ }
+]

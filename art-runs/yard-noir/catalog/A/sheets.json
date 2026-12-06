@@ -1,0 +1,210 @@
+[
+ {
+  "key": "sheet/augie",
+  "kind": "sheet",
+  "file": "sheet.augie.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-right and in profile facing screen-right, each full body from top to bottom, standing at rest, with clear space between them.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch against the dark coat. Broken nose, gray stubble. A brown fedora with a crushed crown. A charcoal overcoat a size too big, worn open, with one mismatched brass police button. A loosened tie in the act's spot color: dried-blood red, then bottle green, then lamp gold.\nOnly two flat colours: solid black ink (#0F0D0C) and warm cream paper (#EFE4CB). Skin, shirt and coat are all cream paper; there is no other colour on this figure.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.augie.png"
+ },
+ {
+  "key": "sheet/big_sal",
+  "kind": "sheet",
+  "file": "sheet.big_sal.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Sal. Loan shark: huge, camel coat over his shoulders.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his tie.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.big_sal.png"
+ },
+ {
+  "key": "sheet/butler",
+  "kind": "sheet",
+  "file": "sheet.butler.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Butler. Tall, white-gloved, a tray of papers held toward a hearth.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on one burning page on the tray.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.butler.png"
+ },
+ {
+  "key": "sheet/chorister",
+  "kind": "sheet",
+  "file": "sheet.chorister.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister. White surplice, open mouth, hymnal high: a pale column.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, absinthe green (#8FC43A), used only on the sigil on the hymnal.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.chorister.png"
+ },
+ {
+  "key": "sheet/goon",
+  "kind": "sheet",
+  "file": "sheet.goon.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a goon. Flat cap, upright wide stance, fists on hips: a triangle.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the band of his cap.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.goon.png"
+ },
+ {
+  "key": "sheet/jungle_buzzard",
+  "kind": "sheet",
+  "file": "sheet.jungle_buzzard.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a jungle buzzard. Bearded heap of rags, broken bottle, crouched.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the broken bottle's glass.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.jungle_buzzard.png"
+ },
+ {
+  "key": "sheet/mack",
+  "kind": "sheet",
+  "file": "sheet.mack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mack. Pinstripes, pomade, razor held low, one shoulder forward.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his razor's blade.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.mack.png"
+ },
+ {
+  "key": "sheet/mugger",
+  "kind": "sheet",
+  "file": "sheet.mugger.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger. Knit cap, hunched, lead pipe raised high.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his knotted neckerchief.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.mugger.png"
+ },
+ {
+  "key": "sheet/nightbird",
+  "kind": "sheet",
+  "file": "sheet.nightbird.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird. Fox stole, cloche, cigarette held high.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the ember of her cigarette.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.nightbird.png"
+ },
+ {
+  "key": "sheet/peacoat",
+  "kind": "sheet",
+  "file": "sheet.peacoat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Peacoat. A laughing sailor half again Augie's height.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his knit watch cap.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.peacoat.png"
+ },
+ {
+  "key": "sheet/pickpocket",
+  "kind": "sheet",
+  "file": "sheet.pickpocket.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pickpocket. Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the lifted pocket watch on its chain.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.pickpocket.png"
+ },
+ {
+  "key": "sheet/professor",
+  "kind": "sheet",
+  "file": "sheet.professor.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Professor. Frail, in a mortarboard and moth-eaten gown, pointer raised.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the tassel of his mortarboard.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.professor.png"
+ },
+ {
+  "key": "sheet/ragman",
+  "kind": "sheet",
+  "file": "sheet.ragman.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman. A coat of fifty coats, wider than tall, a ledger chained to his wrist.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the ledger chained to his wrist.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.ragman.png"
+ },
+ {
+  "key": "sheet/ragpicker",
+  "kind": "sheet",
+  "file": "sheet.ragpicker.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a ragpicker. Stooped under a bulging sack, hooked pole: a hump and a hook.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on one patch on the sack.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.ragpicker.png"
+ },
+ {
+  "key": "sheet/sewer_rat",
+  "kind": "sheet",
+  "file": "sheet.sewer_rat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat. Fat wet rat, low and wide.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on its eyes.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.sewer_rat.png"
+ },
+ {
+  "key": "sheet/yard_bull",
+  "kind": "sheet",
+  "file": "sheet.yard_bull.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left, each full body from top to bottom, standing at rest, with clear space between them.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull. Long slicker, lantern in one hand, club in the other.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on the lantern's light.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/A/sheet.yard_bull.png"
+ }
+]

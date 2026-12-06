@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/raw/relic_flask.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A curved pewter hip flask with a deep dent in one side and its screw cap hanging open on a tiny hinge.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache, painted with restraint. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in saturated ultramarine blue and deep violet. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Bold simplified planes and strong value contrast. Every form is painted in three flat value planes, light, half-tone and shadow, each laid in with a few broad, smooth strokes so that the paint inside a plane is nearly even: no hatching, no scratchy dry-brush, no scumbled or speckled texture, no small busy marks. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. Few details: the object is a few large shapes, so it reads at a glance at a small size. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "3de3747dc624e4ba309e97cc1a9e03d6203e1e20b9d4a2d602858d2b0f7bf5c4",
+ "generation_id": "5c1fe14e-3fb1-4221-a5de-72605711cbe9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-54-24-01a23c2f-5476-7af1-809f-d4e216e3d72c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2f-5476-7af1-809f-d4e216e3d72c/exec-5dd54f5f-0a00-4c6c-9924-1f43ae3f84ef.png",
+ "wall_seconds": 57.1,
+ "tool_seconds": 35.9
+}

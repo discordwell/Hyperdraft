@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/key/light_magenta.png",
+ "prompt": "One full-body 2D game character sprite: a nightclub singer facing screen-right in a three-quarter view, standing with one hand raised. She wears a long pale cream satin gown and long cream evening gloves; pale skin; platinum-blonde hair in finger waves with a single sodium-amber flower; a cream feather fan in her lowered hand. The figure is mostly cream and pale tones, outlined in black. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid magenta (#FF00FF), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "One full-body 2D game character sprite: a nightclub singer facing screen-right in a three-quarter view, standing with one hand raised. She wears a long pale cream satin gown and long cream evening gloves; pale skin; platinum-blonde hair in finger waves with a single sodium-amber flower; a cream feather fan in her lowered hand. The figure is mostly cream and pale tones, outlined in black. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid magenta (#FF00FF), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "6322ccf5991f158f676e874f94ae98facb0163fd804c9733f8ee4d4f81fd8e25",
+ "generation_id": "9f008358-b68d-44bf-9530-7eaa25d11471",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-08-06-01a23971-c29b-7cb3-a296-07c2d320ebf7.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23971-c29b-7cb3-a296-07c2d320ebf7/exec-d3423ff4-1831-4571-85c6-afee004acca6.png",
+ "wall_seconds": 29.7,
+ "tool_seconds": 17.6
+}

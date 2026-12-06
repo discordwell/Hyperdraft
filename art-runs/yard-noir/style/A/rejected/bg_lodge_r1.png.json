@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/bg_lodge.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: the empty ceremonial hall of a secret society of the city's elite, seen straight on from eye level like a stage set. A tall symmetrical chamber: black marble columns on both sides, heavy black curtains, a black-and-cream checkerboard floor, and at the back a raised dais with a carved stone altar between two tall black candle stands whose flames are flat cream shapes. On the wall above the altar hangs a huge circular occult sigil, a circle crossed by three wavy lines ringed with strange glyphs. The heaviest black masses sit at the top and the left and right edges of the picture. The middle band, where characters will stand, is open floor, and the wall behind it is lit, so dark figures standing in front of it will read clearly. No people, no figures, no animals, no writing.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, absinthe green (#8FC43A), used only on the great sigil, the glyphs and the light it throws on the back wall.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b0b13ccb5040075be51f107969c3d3de6379e44b5eb93c8e4c9e6c4cae25f882",
+ "generation_id": "c69a4a5c-dab5-4433-86c2-ca4ce339a27f",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-15-01a2398c-718b-73e1-b909-bcd60f35c7f9.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398c-718b-73e1-b909-bcd60f35c7f9/exec-ab630baa-51a5-421a-8351-1de6ae76b673.png",
+ "wall_seconds": 46.3,
+ "tool_seconds": 26.3
+}

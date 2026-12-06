@@ -1,0 +1,287 @@
+{
+ "detective_sheet": {
+  "parts": {
+   "coat_tan_orange": {
+    "share": 0.337,
+    "median_rgb": [
+     200,
+     114,
+     44
+    ]
+   },
+   "tie_red": {
+    "share": 0.054,
+    "median_rgb": [
+     124,
+     54,
+     44
+    ]
+   },
+   "trousers_violet": {
+    "share": 0.115,
+    "median_rgb": [
+     46,
+     34,
+     68
+    ]
+   }
+  }
+ },
+ "detective_idle": {
+  "parts": {
+   "coat_tan_orange": {
+    "share": 0.23,
+    "median_rgb": [
+     213,
+     112,
+     35
+    ]
+   },
+   "tie_red": {
+    "share": 0.072,
+    "median_rgb": [
+     127,
+     55,
+     43
+    ]
+   },
+   "trousers_violet": {
+    "share": 0.172,
+    "median_rgb": [
+     44,
+     30,
+     73
+    ]
+   }
+  },
+  "tone_drift_max_channel": {
+   "coat_tan_orange": 13,
+   "tie_red": 3,
+   "trousers_violet": 5
+  },
+  "hist_overlap_vs_sheet": 0.787,
+  "thumb_r_vs_sheet_views_front_34_profile": [
+   0.51,
+   0.54,
+   0.39
+  ],
+  "features_kept": "13/13"
+ },
+ "detective_punch": {
+  "parts": {
+   "coat_tan_orange": {
+    "share": 0.258,
+    "median_rgb": [
+     234,
+     122,
+     23
+    ]
+   },
+   "tie_red": {
+    "share": 0.103,
+    "median_rgb": [
+     134,
+     60,
+     49
+    ]
+   },
+   "trousers_violet": {
+    "share": 0.203,
+    "median_rgb": [
+     45,
+     28,
+     74
+    ]
+   }
+  },
+  "tone_drift_max_channel": {
+   "coat_tan_orange": 34,
+   "tie_red": 10,
+   "trousers_violet": 6
+  },
+  "hist_overlap_vs_sheet": 0.629,
+  "thumb_r_vs_sheet_views_front_34_profile": [
+   0.31,
+   0.27,
+   0.17
+  ],
+  "features_kept": "13/13"
+ },
+ "detective_examine": {
+  "parts": {
+   "coat_tan_orange": {
+    "share": 0.303,
+    "median_rgb": [
+     222,
+     119,
+     33
+    ]
+   },
+   "tie_red": {
+    "share": 0.064,
+    "median_rgb": [
+     132,
+     60,
+     48
+    ]
+   },
+   "trousers_violet": {
+    "share": 0.168,
+    "median_rgb": [
+     39,
+     27,
+     63
+    ]
+   }
+  },
+  "tone_drift_max_channel": {
+   "coat_tan_orange": 22,
+   "tie_red": 8,
+   "trousers_violet": 7
+  },
+  "hist_overlap_vs_sheet": 0.766,
+  "thumb_r_vs_sheet_views_front_34_profile": [
+   0.23,
+   0.31,
+   0.4
+  ],
+  "features_kept": "13/13"
+ },
+ "hoodlum_sheet": {
+  "parts": {
+   "jacket_mustard": {
+    "share": 0.106,
+    "median_rgb": [
+     229,
+     140,
+     17
+    ]
+   },
+   "braces_red": {
+    "share": 0.132,
+    "median_rgb": [
+     129,
+     61,
+     43
+    ]
+   },
+   "trousers_brown": {
+    "share": 0.187,
+    "median_rgb": [
+     130,
+     66,
+     42
+    ]
+   },
+   "cap_slate": {
+    "share": 0.024,
+    "median_rgb": [
+     60,
+     53,
+     86
+    ]
+   }
+  }
+ },
+ "hoodlum_idle": {
+  "parts": {
+   "jacket_mustard": {
+    "share": 0.069,
+    "median_rgb": [
+     246,
+     146,
+     8
+    ]
+   },
+   "braces_red": {
+    "share": 0.188,
+    "median_rgb": [
+     134,
+     62,
+     43
+    ]
+   },
+   "trousers_brown": {
+    "share": 0.196,
+    "median_rgb": [
+     133,
+     65,
+     42
+    ]
+   },
+   "cap_slate": {
+    "share": 0.023,
+    "median_rgb": [
+     61,
+     55,
+     91
+    ]
+   }
+  },
+  "tone_drift_max_channel": {
+   "jacket_mustard": 17,
+   "braces_red": 5,
+   "trousers_brown": 3,
+   "cap_slate": 5
+  },
+  "hist_overlap_vs_sheet": 0.875,
+  "thumb_r_vs_sheet_views_front_34_profile": [
+   0.71,
+   0.6,
+   0.41
+  ],
+  "features_kept": "10/10"
+ },
+ "hoodlum_attack": {
+  "parts": {
+   "jacket_mustard": {
+    "share": 0.086,
+    "median_rgb": [
+     245,
+     150,
+     12
+    ]
+   },
+   "braces_red": {
+    "share": 0.186,
+    "median_rgb": [
+     136,
+     61,
+     42
+    ]
+   },
+   "trousers_brown": {
+    "share": 0.121,
+    "median_rgb": [
+     135,
+     64,
+     42
+    ]
+   },
+   "cap_slate": {
+    "share": 0.032,
+    "median_rgb": [
+     51,
+     46,
+     76
+    ]
+   }
+  },
+  "tone_drift_max_channel": {
+   "jacket_mustard": 16,
+   "braces_red": 7,
+   "trousers_brown": 5,
+   "cap_slate": 10
+  },
+  "hist_overlap_vs_sheet": 0.829,
+  "thumb_r_vs_sheet_views_front_34_profile": [
+   0.51,
+   0.48,
+   0.33
+  ],
+  "features_kept": "10/10"
+ },
+ "card_haymaker": {
+  "features_kept": "11/11 (trousers and shoes out of frame)"
+ }
+}

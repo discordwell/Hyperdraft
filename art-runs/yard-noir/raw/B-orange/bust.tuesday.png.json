@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.tuesday.png",
+ "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nOld Tuesday, about 70. Eyepatch, army greatcoat over newspaper. Prop: yellow chalk behind his ear. The army greatcoat is raw umber, newspaper showing cream at the collar; the eyepatch is burnt umber; the chalk behind his ear is chrome yellow.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "4ca172eeef9ef392d8a6d0a4382e153bc13121479623490db5094131d6d24a86",
+ "generation_id": "dbc6b4e2-591e-4301-9454-211e49b89081",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-36-08-01a23c8c-76ab-7070-93e3-e70cb50ee445.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c8c-76ab-7070-93e3-e70cb50ee445/exec-6ac473ef-945c-4812-999e-e9b9a3d2e3a2.png",
+ "wall_seconds": 53.3,
+ "tool_seconds": 34.8
+}

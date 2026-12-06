@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.hip_flask.png",
+ "prompt": "A single object on its own for a game icon, centred, filling about 70% of a square canvas: A curved pewter hip flask with a deep dent in one side and its screw cap hanging open on a tiny hinge.\nStyle: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "7634e3e31a8296073120d1e9e3e0d514e3c53985a1ef060603a82bda77fdcbae",
+ "generation_id": "0cf6aa91-7ef7-439c-a48a-3918a03b745d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-19-13-01a23c0f-1d41-7ad0-8c90-5b0eee083475.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0f-1d41-7ad0-8c90-5b0eee083475/exec-2e604761-6273-4903-b999-90dc929b746c.png",
+ "wall_seconds": 45.8,
+ "tool_seconds": 32.2
+}

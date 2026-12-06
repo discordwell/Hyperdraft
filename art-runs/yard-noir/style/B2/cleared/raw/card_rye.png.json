@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/card_rye.png",
+ "prompt": "A landscape card illustration for a card game, wider than tall, with the subject filling the frame edge to edge. Scene: a single heavy cut-glass tumbler of amber rye whiskey with one ice cube, seen close, on a dark-wood bar top late at night. Hot orange light from an unseen neon sign rakes across the glass from the upper left, and the bar behind falls into deep ultramarine and violet shadow.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "d773cb2cb0b3f6101cb209564de178a1ec486ff3500528cd48d56cf6210bfaa4",
+ "generation_id": "96d4a5ce-3ff1-4274-a0b6-9d66800f7530",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-10-48-01a23c3e-5928-7950-a31b-3c9591098cef.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c3e-5928-7950-a31b-3c9591098cef/exec-945e3c18-1fa8-47ef-8e13-bc30e6c4f95f.png",
+ "wall_seconds": 31.8,
+ "tool_seconds": 16.0
+}

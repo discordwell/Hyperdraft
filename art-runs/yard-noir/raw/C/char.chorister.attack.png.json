@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.chorister.attack.png",
+ "prompt": "The reference image is a character model sheet showing one choir singer from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Hymnal\": bringing the hymnal down in both hands like a club, still singing, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister, a choir singer of a secret society of rich men. White surplice, open mouth, hymnal high: a pale column. An adult man, a choir singer of a secret society. A long white surplice over a floor-length black-green cassock whose lit side is a dark green. Pale skin. A hymnal bound in oxblood with gilt edges, held high in both hands.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.chorister.png",
+   "sha256": "f024af0f19e4a60ba4e7359f06d92c2f00f1010e06606df83238157312333fcc"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "739310d408bbfadc2de4eeeb05e5f149049e695b82de1127d1e9e7567db5b749",
+ "generation_id": "4d81d920-b6c7-492b-8e7b-d2e765f27f4e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-38-03-01a23c20-5b80-7e83-9f2c-e26f7b87d767.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c20-5b80-7e83-9f2c-e26f7b87d767/exec-ae6c3698-15b2-4a56-bf5d-341bc2aceccf.png",
+ "wall_seconds": 53.9,
+ "tool_seconds": 28.7
+}

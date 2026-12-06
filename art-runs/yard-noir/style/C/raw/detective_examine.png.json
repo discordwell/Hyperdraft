@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/detective_examine.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching his face, stubble, eyes, hat, coat, belt, shirt, tie, trousers, shoes, colours, line weight and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: examining a clue, seen in profile facing screen-right; bent forward at the waist, holding a round magnifying glass in his right hand up to his eye at chest height and peering through it at something just off-frame to the right, his left hand resting on his knee.\nThe detective: a lean, tall man in his forties with a long, tired face, heavy-lidded tired eyes, dark stubble shading his square jaw and cheeks, and short dark brown hair showing at the temples; a charcoal-grey fedora with a black band, its brim pulled low; a long dusty-tan trench coat that falls below the knee, worn open, with wide lapels and its belt hanging loose and untied at both sides; a rumpled off-white shirt with the top button undone; a dark oxblood-red tie, loosened, its knot pulled down a hand's width below the open collar; charcoal trousers; scuffed dark brown shoes. Both hands are bare.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: broad angular shoulders, long torso, tapered legs, small feet, square jaw. Large solid black shadow shapes, such as the hat brim's shadow falling across the upper face. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/detective_sheet.png",
+   "sha256": "05a1d9532a02028e8dcc2a2f3795bf62fa12bc26db44d0907bfad8dc40d50b6d"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "75eb3d3cb2300fa1b57abb930673ce78d78101f3a3060ef5cc9b401052b472e1",
+ "generation_id": "816d3be4-5c57-4de0-85f1-495a351495b9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-27-04-01a23983-2224-7fa2-af51-4dcdd1e35812.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23983-2224-7fa2-af51-4dcdd1e35812/exec-4c8c0566-dbdc-45b2-9c54-9a109911cb96.png",
+ "wall_seconds": 50.6,
+ "tool_seconds": 28.0
+}

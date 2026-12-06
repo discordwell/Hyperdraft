@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.yard_bull.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull, a railroad policeman who guards the freight yards. Long slicker, lantern in one hand, club in the other. A heavy-set railroad policeman. A long mustard-yellow oilskin rain slicker to the shins, buttoned. An ultramarine-blue peaked railroad cap. Burnt-umber boots. A brass railroad lantern with flat amber glass and no glow in his left hand, a short raw-umber wooden club in his right.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "ff393fe75e2eac7f00af107dd7fa1003799bc1925271ad81469a63085f219a83",
+ "generation_id": "21b8b975-d576-4160-8861-d7303bcae46b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-46-39-01a23c5f-2b06-7313-a8bd-890780859799.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c5f-2b06-7313-a8bd-890780859799/exec-e8f06253-927c-4f7d-b25f-72f7e892aae7.png",
+ "wall_seconds": 46.9,
+ "tool_seconds": 23.8
+}

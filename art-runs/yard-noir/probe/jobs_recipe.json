@@ -1,0 +1,33 @@
+[
+ {
+  "out": "identity/RTa_idle_1.png",
+  "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "identity/sheet.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "identity/RTa_punch_1.png",
+  "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: throwing a hard straight punch with her gloved right fist toward screen-right, body twisted into the blow, back foot pushing off.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "identity/sheet.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "identity/RTa_recoil_1.png",
+  "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: recoiling from a blow to the jaw, staggering backward away from screen-right, head snapped back, arms flung out for balance, still facing screen-right.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "identity/sheet.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "identity/RT_idle_1.png",
+  "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+  "refs": [
+   "identity/sheet.png"
+  ]
+ }
+]

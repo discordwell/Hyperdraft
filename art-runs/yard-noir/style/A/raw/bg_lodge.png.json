@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/bg_lodge.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: the empty ceremonial hall of a secret society of the city's elite, seen straight on from eye level like a stage set. A tall symmetrical chamber: black marble columns on both sides, heavy black curtains, a black-and-cream checkerboard floor, and at the back a low dais with a carved stone altar between two short black candle stands whose flames are flat cream shapes. High on the back wall, entirely in the top third of the picture, hangs a circular occult sigil, a circle crossed by three wavy lines ringed with strange glyphs. The heaviest black masses sit at the top corners and the far left and right edges of the picture; the columns stand only at the outer edges. The middle band of the picture, where three characters will stand side by side, is open floor, and behind that band the back wall is plain, flat, lit absinthe green across most of the picture's width, with nothing drawn on it, so dark figures standing in front of it will read clearly. No people, no figures, no animals, no writing.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, absinthe green (#8FC43A), used only on the great sigil, the glyphs and the light it throws on the back wall.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "3e46a43f638e2fd1845059c0f5d88d3792ce32ba65efcdbb491a67f2c0f19ec7",
+ "generation_id": "10fba336-386d-4843-a10c-8eea4882b3e7",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-43-18-01a23991-fc80-7672-b6c8-b0db7b5d60b0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23991-fc80-7672-b6c8-b0db7b5d60b0/exec-9a2087a0-8f04-411b-b70a-ee8b1717ce1f.png",
+ "wall_seconds": 44.8,
+ "tool_seconds": 23.7
+}

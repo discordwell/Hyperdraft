@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/raw/hood_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same film-noir dockside hoodlum drawn three times side by side, left to right: a full-body view in left-facing profile, a full-body front view, and a large head-and-shoulders close-up in left-facing profile. The two full-body views are at the same scale and height, cap to boots, standing straight with arms hanging slightly away from the body so both hands and the pipe show in silhouette, evenly spaced with clear gaps between the views.\nThe hoodlum: a burly dockside thug in his thirties, thick-necked and barrel-chested, with a broken boxer's nose, a heavy jutting jaw and a cauliflower ear. He wears a flat newsboy cap pulled low; a short double-breasted wool peacoat with the collar turned up; a cream neckerchief knotted at the throat; trousers rolled up above heavy laced work boots. A cream cigarette stub hangs from his lip. He carries a two-foot lead pipe in his right hand: the pipe is black, with one thin cream highlight along its length and a cream threaded collar at its end. In silhouette his face reads through its profile edge and one small cream cut-out eye, a mean narrow slit under a low brow. Cream appears only in the neckerchief, the cigarette, the eye and the pipe's highlight and collar. He has no spot colour.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "b8e8b4597f77654a8c69291bb31032dea1865cbfc2cf4d03745a3f2303744c0c",
+ "generation_id": "1883a2f1-5df6-403c-ac43-da7c708e42f8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-32-47-01a23988-5cb0-7d90-b5ff-6ab1f36d819c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23988-5cb0-7d90-b5ff-6ab1f36d819c/exec-e61e2a03-f918-4632-86f5-b10f63df0a27.png",
+ "wall_seconds": 46.1,
+ "tool_seconds": 23.8
+}

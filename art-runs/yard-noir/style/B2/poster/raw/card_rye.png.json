@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/card_rye.png",
+ "prompt": "A landscape card illustration for a card game, wider than tall, with the subject filling the frame edge to edge. Scene: a still life on a bar top late at night. A single heavy cut-glass tumbler holds two fingers of amber rye whiskey and one ice cube. Hot orange light from an unseen neon sign rakes across the glass from the upper left. Behind it, the bar is two or three large flat shapes of deep ultramarine and violet shadow. Nothing else: no ashtray, no cigarette, no matchbook, no bottles.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. The subject stands against two or three large flat shapes of colour and nothing else: no props, no scenery, no other figures, no texture behind it.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "75a0f567b05b274e6557abbc8dce781bfeb35c17bbd736c8cb28b64f02eb74b2",
+ "generation_id": "9d0140a3-ab07-4962-afb9-aa0e8847eb53",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-51-31-01a23c2c-b01a-78e3-9dd4-bb3ba58ba63f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2c-b01a-78e3-9dd4-bb3ba58ba63f/exec-2925eda1-c9ce-41d8-9527-89f602e9ab5c.png",
+ "wall_seconds": 33.6,
+ "tool_seconds": 18.4
+}

@@ -1,0 +1,502 @@
+[
+ {
+  "key": "card/night_owl",
+  "file": "art-runs/yard-noir/raw/B/card.night_owl.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A speckled grey-and-white owl, eyes wide, side-on on a stone ledge against a clear Prussian-blue ground. Painted, not photographic; one subject, calm. Only the tail tip leaves the 2:1 window. Reads at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/night_shift",
+  "file": "art-runs/yard-noir/raw/B/card.night_shift.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "An old night watchman (navy peaked cap, white moustache, heavy grey coat) holds a steel lantern up by his face and peers past it; its flame is a flat white shape with no glow. His head and the whole lantern sit inside the middle two-thirds of the width, so the 2:1 window keeps both whole (attempt 1 lost the lantern through its flame). Deep teal ground, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The watchman is right (peaked cap, heavy grey coat, lantern held out, flat white flame, deep teal ground), but in skin B's 2:1 window (the middle two-thirds of this 3:1 strip's width) the right edge cuts the lantern in half through its flame. The card's one prop is chopped by the frame the player sees.",
+   "amend": "Chest-up and side-on: an old night watchman in a peaked cap and a heavy grey coat holds his lantern up in front of his face with his elbow bent, its small flame a flat white shape with no glow, and peers past it; his head and the whole lantern sit inside the middle two-thirds of the picture's width, with plain ground at both ends.",
+   "file": "art-runs/yard-noir/raw/B/card.night_shift.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "An old night watchman (navy peaked cap, white moustache, heavy grey coat) holds a steel lantern up by his face and peers past it; its flame is a flat white shape with no glow. His head and the whole lantern sit inside the middle two-thirds of the width, so the 2:1 window keeps both whole (attempt 1 lost the lantern through its flame). Deep teal ground, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.night_shift.png"
+   }
+  ]
+ },
+ {
+  "key": "card/off_the_books",
+  "file": "art-runs/yard-noir/raw/B/card.off_the_books.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two hands tear a ruled, blank page out along the spine of a green-bound ledger, against a clear signal-red ground. The page and both hands survive the 2:1 window, and the 3:1 strip cuts only the knuckles. No writing.",
+  "amend": ""
+ },
+ {
+  "key": "card/old_partner",
+  "file": "art-runs/yard-noir/raw/B/card.old_partner.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A thick-necked sergeant in a tight police-blue uniform grins and holds out an open pewter flask, against a cream paper ground. He matches Benny Lusk's bust: the heavy face, dark hair, gold chevrons and brass buttons. It shows two or three gold teeth where the brief asks for one, which no one sees at 300 px. The cap badge is blank.",
+  "amend": ""
+ },
+ {
+  "key": "card/paper_trail",
+  "file": "art-runs/yard-noir/raw/B/card.paper_trail.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A green ledger smacks a bookkeeper in a green eyeshade full in the face, and blank adding-machine tape ribbons out behind, against signal red. The 2:1 window shows the whole picture. The 3:1 strip cuts the top of his head but keeps the face and the book.",
+  "amend": ""
+ },
+ {
+  "key": "card/peephole",
+  "file": "art-runs/yard-noir/raw/B/card.peephole.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A man in a pale grey hat in a round lens view on a plum ground. In skin B's window, which crops this 16:9 picture only slightly, the circle is whole and reads as a peephole. The face barely bulges, and his hat is closer to a fedora than a homburg; neither shows at card size.",
+  "amend": ""
+ },
+ {
+  "key": "card/pick_the_lock",
+  "file": "art-runs/yard-noir/raw/B/card.pick_the_lock.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A thumb and forefinger work a pearl-headed hatpin, bent at its tip, into the keyhole of an oval brass escutcheon; fingertips, pin and the whole plate sit in the middle and read in the 2:1 window and the 3:1 strip at 138 px. Prussian-blue ground, warm peach flesh, oil.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "At full size it is right: two big fingers, a pearl-headed hatpin bent at its tip, the brass keyhole, Prussian blue. But in skin B's 2:1 window (the middle two-thirds of this 3:1 strip's width) only a sliver of the brass plate stays at the right edge and the keyhole falls outside. A player sees a pin pointing at nothing.",
+   "amend": "Close on two big fingers working a long pearl-headed hatpin into the brass keyhole of a door, the pin bent at its tip; the fingertips, a short length of pin and the whole brass keyhole plate sit together inside the middle two-thirds of the picture's width.",
+   "file": "art-runs/yard-noir/raw/B/card.pick_the_lock.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A thumb and forefinger work a pearl-headed hatpin, bent at its tip, into the keyhole of an oval brass escutcheon; fingertips, pin and the whole plate sit in the middle and read in the 2:1 window and the 3:1 strip at 138 px. Prussian-blue ground, warm peach flesh, oil.",
+    "file": "art-runs/yard-noir/raw/B/card.pick_the_lock.png"
+   }
+  ]
+ },
+ {
+  "key": "card/process_of_elimination",
+  "file": "art-runs/yard-noir/raw/B/card.process_of_elimination.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Three men in a line-up against cream: two have turned away (green coat, wine coat) and the one in the middle faces front, sweating, in a blue suit and red tie. It matches the probe's kept picture. The 2:1 window trims the outer two backs, which is harmless.",
+  "amend": ""
+ },
+ {
+  "key": "card/rainy_day_fund",
+  "file": "art-runs/yard-noir/raw/B/card.rainy_day_fund.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A pried-up floorboard over a dented red coffee tin with no label, packed with rolled banknotes, against a Prussian-blue ground. The notes carry patterns but no letters or numbers. The wood is the brief's own orange thing. Reads at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/rotgut",
+  "file": "art-runs/yard-noir/raw/B/card.rotgut.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A grimy hand in a fingerless dark red wool glove holds up a dented tin cup of cloudy, murky liquor, against deep teal. The fingers wrapped round the cup are hard to follow up close but read as a grip at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/rough_up",
+  "file": "art-runs/yard-noir/raw/B/card.rough_up.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two fists come in from the left out of golden-tan overcoat sleeves with no cuff, the lower one taped, and bunch the crimson jacket of the Mugger as his sheet shows him: mustard knit cap, heavy brow, dark unshaven jaw, off-white undershirt; his bent lead pipe drops from his hand. Lemon-side chrome-yellow ground, oil, cream light. His whole face is inside the 2:1 window; the 3:1 strip cuts the cap, not the face.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6,
+    2
+   ],
+   "why": "The taped left fist says these are Augie's hands, but they come out of navy-blue suit sleeves with white shirt cuffs, not his golden-tan overcoat's long sleeves. A player sees a man in a blue suit roughing up the Mugger, the class attempt 1 was rejected for. The Mugger is clean-shaven with a teal sweater at the collar, where his sheet has a heavy brow, a dark unshaven jaw and an off-white undershirt. The 3:1 strip (skin A, and skin B on a long-text card) cuts his face off at the nose.",
+   "amend": "Close and side-on: two big bare fists, the knuckles of the left one wound in white tape, reach in from the left edge of the picture out of the loose sleeves of a warm golden-tan overcoat that hang down over the wrists, with no suit sleeve or shirt cuff showing, and bunch the lapels of a mugger with a heavy brow and a dark unshaven jaw, in a mustard knit cap and a short crimson wool jacket over an off-white undershirt, slamming him back, his lead pipe dropping from his fingers; his whole head stays inside the middle of the picture's height.",
+   "file": "art-runs/yard-noir/raw/B/card.rough_up.png"
+  },
+  "redo": [
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Two fists come in from the left out of golden-tan overcoat sleeves with no cuff, the lower one taped, and bunch the crimson jacket of the Mugger as his sheet shows him: mustard knit cap, heavy brow, dark unshaven jaw, off-white undershirt; his bent lead pipe drops from his hand. Lemon-side chrome-yellow ground, oil, cream light. His whole face is inside the 2:1 window; the 3:1 strip cuts the cap, not the face.",
+    "file": "art-runs/yard-noir/raw/B/card.rough_up.png"
+   }
+  ]
+ },
+ {
+  "key": "card/rumor_mill",
+  "file": "art-runs/yard-noir/raw/B/card.rumor_mill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two middle-aged women lean out of facing windows across a gap, one cupping a hand to call across, with a laundry line strung between them, against deep teal. Clear, calm, and whole in both windows.",
+  "amend": ""
+ },
+ {
+  "key": "card/sacramental_wine",
+  "file": "art-runs/yard-noir/raw/B/card.sacramental_wine.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two glass cruets on white linen against bottle green: one of water with its stopper in, one with the last of the red wine and its stopper lying beside it. Reads as cruets at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/second_opinion",
+  "file": "art-runs/yard-noir/raw/B/card.second_opinion.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A round old attendant in a black rubber apron squints at an X-ray of a hand (five digits) with a ring showing pale on one finger, against bright peacock blue. The 3:1 strip cuts the top of the film and his crown, but the face and the ring stay.",
+  "amend": ""
+ },
+ {
+  "key": "card/shoe_leather",
+  "file": "art-runs/yard-noir/raw/B/card.shoe_leather.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Only one leg comes in from the left edge, light dove-grey trousers and an oxblood brogue cut off above the knee, kicking through a puddle into the shin of the ragpicker (grey cap, long patched denim-blue coat, red neckerchief), whose off-white sack flies off his shoulder in a fan of water. No other figure. Bottle-green ground, oil, cream light. Kick, splash and sack read in the 2:1 window; the 3:1 strip cuts the brogue's toe but keeps the splash and the stumble.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6,
+    2
+   ],
+   "why": "The brief asks for a kicking brogue, but the picture draws the whole kicker: a young, clean-shaven man in a pale fedora with a blue band, a navy suit, a red tie and a tan trench coat. He reads as a second detective who is not Augie (Augie's fedora is dark brown with a cream band, his suit dove-grey, his face long, stubbled and broken-nosed). This is the class rough_up attempt 1 was rejected for. The Ragpicker is fine (patched denim-blue coat, off-white sack flying), and so is the bottle-green ground.",
+   "amend": "Low and side-on: only a leg comes in from the left edge of the picture, cut off by the frame above the knee, a light dove-grey trouser leg and a scuffed dark oxblood-brown brogue kicking up through a puddle into the shin of a stooped ragpicker in a long patched denim-blue coat and a grey cap, spraying water in a fan and knocking the bulging off-white sack off his shoulder; no other figure but the ragpicker.",
+   "file": "art-runs/yard-noir/raw/B/card.shoe_leather.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Only one leg comes in from the left edge, light dove-grey trousers and an oxblood brogue cut off above the knee, kicking through a puddle into the shin of the ragpicker (grey cap, long patched denim-blue coat, red neckerchief), whose off-white sack flies off his shoulder in a fan of water. No other figure. Bottle-green ground, oil, cream light. Kick, splash and sack read in the 2:1 window; the 3:1 strip cuts the brogue's toe but keeps the splash and the stumble.",
+    "file": "art-runs/yard-noir/raw/B/card.shoe_leather.png"
+   }
+  ]
+ },
+ {
+  "key": "card/shot_of_rye",
+  "file": "art-runs/yard-noir/raw/B/card.shot_of_rye.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A heavy shot glass on a scarred bar top, filled near to the rim as rye runs from the neck of a tilted green bottle, against cream. There is no hand, so attempt 1's fault is gone. The orange comes from the rye the brief names, and the cream ground counts as orange in hue.py, as the probe's kept cream did. The 3:1 strip trims only the bottle's mouth.",
+  "amend": ""
+ },
+ {
+  "key": "card/sleeve_card",
+  "file": "art-runs/yard-noir/raw/B/card.sleeve_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A gambler in a navy suit and hat watches a red-backed playing card slide out of his shirt cuff into his palm, at the edge of green felt, against lemon-side chrome yellow. The card back is a pattern with no writing. The 2:1 window cuts his ear and fingertips but keeps the eye, the card and the palm.",
+  "amend": ""
+ },
+ {
+  "key": "card/smoking_gun",
+  "file": "art-runs/yard-noir/raw/B/card.smoking_gun.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A steel revolver with a wood grip and a gold-tipped cigarette butt still burning beside it, on a plum ground. The smoke is the brief's own. In the 2:1 window the muzzle's curl of smoke is mostly outside, but the gun and the smouldering butt with its smoke still read as a smoking gun at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/snap_judgment",
+  "file": "art-runs/yard-noir/raw/B/card.snap_judgment.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A man in a dove-grey overcoat with a dark fur collar jerks away behind a raised hand (five digits) from a white flashbulb burst, against plum. One focal action, calm ground, whole in both windows.",
+  "amend": ""
+ },
+ {
+  "key": "card/snoop",
+  "file": "art-runs/yard-noir/raw/B/card.snoop.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie peers round a red-brick corner toward the right edge, against bottle green. He matches his sheet: crushed brown fedora with a cream band, golden-tan coat, brass top button over brown horn, red tie, dove-grey suit, stubble, and the taped hand on the brick with the bare one below. Whole in skin B's window.",
+  "amend": ""
+ },
+ {
+  "key": "card/spit_on_your_hands",
+  "file": "art-runs/yard-noir/raw/B/card.spit_on_your_hands.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A big man in a blue suit heaves a gangster up across his shoulders, the tommy gun tumbling, against cream. The 2:1 window loses the tumbling gun and the torpedo's lower legs, but the heave, which is the card, reads. The torpedo's suit came very dark green, not black, which no one sees at card size.",
+  "amend": ""
+ },
+ {
+  "key": "card/squeeze",
+  "file": "art-runs/yard-noir/raw/B/card.squeeze.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A big hand squeezes a sweating man's cheeks together, his eyes wide and darting and his red bow tie askew, against bottle green. The brief names no owner for the hand, so its navy sleeve is allowed. Whole in skin B's window.",
+  "amend": ""
+ },
+ {
+  "key": "card/stack_the_deck",
+  "file": "art-runs/yard-noir/raw/B/card.stack_the_deck.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Recast as a still life with no hand: a ballot box of dark walnut-brown stained oak with a brass keyhole, its slot crammed so full of folded blank ballots that they bulge up and spill over the lid. Painted in oil like the rest of the set, soft modelling, visible wood strokes, no contour and no poster shapes (the three hand-at-the-slot attempts all came back as flat posters). Plum ground, cream light from the upper left; hue.py led by the plum (rose 45%), orange 22% from the wood. Box and ballots fill both windows.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    1
+   ],
+   "why": "The subject is right (a hand stuffing blank ballots into a wooden ballot box, plum ground), but it is painted as a flat poster or vector picture: a dark ink contour runs round the hand and sleeve, the shapes are posterised and flat, and the flesh and box are a saturated orange. It has none of the soft oil modelling of the rest of the set, and at hand size it reads as a different style.",
+   "amend": "Painted in oil like the rest of the set, with soft modelling inside each form and no dark outline round the hand or sleeve: the hand warm peach and pink, the ballot box dark stained oak, the ballots cream.",
+   "file": "art-runs/yard-noir/raw/B/card.stack_the_deck.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     1
+    ],
+    "why": "Same fault as attempt 1: a flat poster style, the hand ringed by a dark contour, its modelling in hard posterised patches of saturated orange-pink, the box streaked in flat orange-brown bands and the plum ground flat as a print; the rest of the set is broad oil with soft modelling. The subject (a hand stuffing blank ballots into a box's slot) reads.",
+    "file": "art-runs/yard-noir/rejected/B/card.stack_the_deck.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "reject",
+    "faults": [
+     1
+    ],
+    "why": "A third time in the flat poster style: a dark contour round the hand and cuff, hard posterised patches of orange-pink, a flat plum ground, the box in flat streaks. The oil wording in the brief changed nothing, so the hand-at-the-ballot-box composition itself calls up a poster.",
+    "file": "art-runs/yard-noir/rejected/B/card.stack_the_deck.a3.png"
+   },
+   {
+    "attempt": 4,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Recast as a still life with no hand: a ballot box of dark walnut-brown stained oak with a brass keyhole, its slot crammed so full of folded blank ballots that they bulge up and spill over the lid. Painted in oil like the rest of the set, soft modelling, visible wood strokes, no contour and no poster shapes (the three hand-at-the-slot attempts all came back as flat posters). Plum ground, cream light from the upper left; hue.py led by the plum (rose 45%), orange 22% from the wood. Box and ballots fill both windows.",
+    "file": "art-runs/yard-noir/raw/B/card.stack_the_deck.png"
+   }
+  ]
+ },
+ {
+  "key": "card/stakeout",
+  "file": "art-runs/yard-noir/raw/B/card.stakeout.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two fingers part the slats of a white venetian blind, and a Prussian-blue gap opens between them. Simple, calm, and whole in both windows.",
+  "amend": ""
+ },
+ {
+  "key": "card/sucker_punch",
+  "file": "art-runs/yard-noir/raw/B/card.sucker_punch.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A plainclothes cop in a navy raincoat and hat looks down at his notebook while a fist comes in from the right edge an inch from his ear, against cream. The 2:1 window cuts the notebook in half, but his downcast face and the fist carry the card.",
+  "amend": ""
+ },
+ {
+  "key": "card/sweet_talk",
+  "file": "art-runs/yard-noir/raw/B/card.sweet_talk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The Nightbird (red coat, silver fox stole, pale grey cloche, cigarette held high) turns away with a curl of the lip while Augie leans in talking, against deep teal. Augie matches his sheet, taped hand included. Her hair is dark auburn curls where her sheet has a short black bob, a small area under the cloche at 300 px. Her coat, stole and cloche carry her identity.",
+  "amend": ""
+ },
+ {
+  "key": "card/talk_him_down",
+  "file": "art-runs/yard-noir/raw/B/card.talk_him_down.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie, palms open and low with one hand taped, eases toward a jittery man in shirtsleeves and braces who holds out a broken green bottle, against peacock blue. Augie matches his sheet. Whole in skin B's window, and the 3:1 strip cuts only hat tops.",
+  "amend": ""
+ },
+ {
+  "key": "card/telegraphed",
+  "file": "art-runs/yard-noir/raw/B/card.telegraphed.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Both heads now sit in the middle of the height, inside the 2:1 window and the 3:1 strip: the Peacoat as his sheet (red watch cap, dark hair, square jaw, laughing, cobalt pea coat, white roll-neck) winds his fist far back while Augie, inside his reach, pops him on the nose. The pop is two straight fingers to the nose rather than a closed fist, quick and cheeky rather than a punch; the card's idea (a slow wind-up beaten by a quick touch) reads. Lemon-side chrome yellow, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6
+   ],
+   "why": "Augie, with taped fists to the nose, is right. But the Peacoat wears a white sailor's cap with a navy band and has ginger hair and a round face, where his sheet has a red knit watch cap, dark hair and a square jaw. A player who meets him on stage in that red cap sees another sailor here. On this signal-red ground a red cap would also lose its outline, so the ground has to change with the cap.",
+   "amend": "Side-on: a huge laughing sailor with dark hair and a square jaw, in a red knit watch cap, a cobalt-blue peacoat and a white cable-knit roll-neck, winds his fist far back for a slow, enormous punch while the detective, already inside his reach, pops him twice on the nose. The ground behind them is a strong chrome yellow, on the lemon side.",
+   "file": "art-runs/yard-noir/raw/B/card.telegraphed.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     2
+    ],
+    "why": "The Peacoat is now his sheet (red watch cap, dark hair, square laughing jaw, cobalt pea coat, white roll-neck) and Augie pops him on the nose on a lemon-side chrome yellow, but both heads sit in the top quarter of a 1536x1024 canvas: the 2:1 window cuts the cap and Augie's crown, and the 3:1 strip shows only their coats, no face at all.",
+    "file": "art-runs/yard-noir/rejected/B/card.telegraphed.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Both heads now sit in the middle of the height, inside the 2:1 window and the 3:1 strip: the Peacoat as his sheet (red watch cap, dark hair, square jaw, laughing, cobalt pea coat, white roll-neck) winds his fist far back while Augie, inside his reach, pops him on the nose. The pop is two straight fingers to the nose rather than a closed fist, quick and cheeky rather than a punch; the card's idea (a slow wind-up beaten by a quick touch) reads. Lemon-side chrome yellow, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.telegraphed.png"
+   }
+  ]
+ },
+ {
+  "key": "card/the_fix_is_in",
+  "file": "art-runs/yard-noir/raw/B/card.the_fix_is_in.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A judge in blue robes leans over the bench, smiling down, one hand on a fat envelope against his gavel block, against signal red. The 2:1 window trims only the gavel handle.",
+  "amend": ""
+ },
+ {
+  "key": "card/the_long_con",
+  "file": "art-runs/yard-noir/raw/B/card.the_long_con.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A dapper con man lights a fat, smiling mark's cigar with a gold lighter, his eyes sliding down toward the mark's gold watch chain, against bright peacock blue. Whole in skin B's window.",
+  "amend": ""
+ },
+ {
+  "key": "card/theory",
+  "file": "art-runs/yard-noir/raw/B/card.theory.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A gangster, his white fedora knocked off, takes a seltzer jet, a glass ashtray and a thrown telephone from different sides, against Prussian blue. The rotary dial is blank. It is fuller than most cards because the brief asks for three missiles, but it has one focal face, and in the 2:1 window the spray, ashtray, hat and handset all stay.",
+  "amend": ""
+ },
+ {
+  "key": "card/throw_him_out",
+  "file": "art-runs/yard-noir/raw/B/card.throw_him_out.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A man in a light grey suit flies flat through the air with his arms flailing and his hat and a shoe trailing, against deep teal. The 2:1 window loses the flying shoe and his feet but keeps the hat, his face and his hands.",
+  "amend": ""
+ },
+ {
+  "key": "card/tip_off",
+  "file": "art-runs/yard-noir/raw/B/card.tip_off.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A shoeshine man bent over a black shoe murmurs up out of the corner of his mouth, eyes on the street, rag in hand, against cream. The 2:1 window cuts the customer's trouser leg but keeps the shoe.",
+  "amend": ""
+ },
+ {
+  "key": "card/train_of_thought",
+  "file": "art-runs/yard-noir/raw/B/card.train_of_thought.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "One lit window of a navy elevated car on its trestle, and in it a hatted man in green sitting alone with his chin on his fist, against deep teal. The figure is small but readable at 300 px, and the rivets are too fine to clutter it.",
+  "amend": ""
+ },
+ {
+  "key": "card/twist_the_knife",
+  "file": "art-runs/yard-noir/raw/B/card.twist_the_knife.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A workman, not an officer: grey flat cap, collarless off-white shirt, brown braces, a red armband, bent face-down on a teal table, grimacing, his arm twisted up behind his back by a big hand from a navy sleeve at the top. On the 1536x1024 canvas the 2:1 window keeps the full width, so his face and the twisted wrist in its grip both show; the 3:1 strip cuts the grip but keeps the face, armband and bent arm. Paper-cream ground, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The 'picket captain' came back in a navy peaked officer's cap with gold braid and a navy uniform, so he reads as a policeman or a ship's officer, not a striker (the red armband is there). In skin B's 2:1 window the left edge cuts his face through the eye and his twisted-up hand falls outside the right edge, so the lock no longer reads.",
+   "amend": "Close and side-on: a picket captain, a striking workman in a grey flat cap, a collarless work shirt and braces, with a red armband on his upper arm, is bent face-down over a table, his arm twisted up behind his back by a big hand; his whole head and his twisted hand sit inside the middle two-thirds of the picture's width.",
+   "file": "art-runs/yard-noir/raw/B/card.twist_the_knife.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A workman, not an officer: grey flat cap, collarless off-white shirt, brown braces, a red armband, bent face-down on a teal table, grimacing, his arm twisted up behind his back by a big hand from a navy sleeve at the top. On the 1536x1024 canvas the 2:1 window keeps the full width, so his face and the twisted wrist in its grip both show; the 3:1 strip cuts the grip but keeps the face, armband and bent arm. Paper-cream ground, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.twist_the_knife.png"
+   }
+  ]
+ },
+ {
+  "key": "card/under_the_table",
+  "file": "art-runs/yard-noir/raw/B/card.under_the_table.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Under a white tablecloth's hem, a fat manila envelope passes from a hand in a navy cuff to an open hand in a green cuff, between the knees, against deep teal. Clear, and whole in both windows.",
+  "amend": ""
+ },
+ {
+  "key": "card/walk_it_off",
+  "file": "art-runs/yard-noir/raw/B/card.walk_it_off.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up try 2, recast brief: Augie seen from behind walking away, the plain back of his golden-tan coat with no buttons, the collar turned up, his brown fedora with its cream band knocked crooked, a taped hand rubbing his neck, on a strong bottle green. At 138 px in skin B's 2:1 window it reads as a different card from Dutch Courage (red ground, three-quarter front, glass at his face). Skin A's 3:1 strip cuts the hat's crown, as it cuts Dutch Courage's head. Departure: the tape is on the hand from his right sleeve (the sheet tapes the left); in both tries the model raised the near-right arm in a back view, and the side does not read at hand size.",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The brief asks for the detective striding along, working his jaw, his hat knocked askew. The picture shows him still, his hat square, his chin resting on his taped hand: a thinking pose that reads as pondering, not shaking off a punch. At hand size it is also the same picture as snoop (Augie alone, chest-up and side-on facing right, hunched in the tan coat, a hand by his face), and it is the weaker of the two. Augie himself matches his sheet.",
+   "amend": "Chest-up and side-on, the detective strides along just after taking a punch: his hat knocked crooked down over one ear, his jaw pushed sideways under the heel of his taped left hand as he rubs it, one eye squeezed shut in a wince, his coat swinging out behind him.",
+   "file": "art-runs/yard-noir/raw/B/card.walk_it_off.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Augie strides forward after a punch, his coat swinging behind him, hat knocked crooked, one eye screwed shut in a wince and his jaw pushed sideways under the heel of his taped left hand. It reads as shaking off a blow, not pondering, and stays apart from snoop (green ground, peering round a brick wall). Signal-red ground, oil, cream light. His face is inside the 2:1 window (the hat's crown just touches its top).",
+    "file": "art-runs/yard-noir/raw/B/card.walk_it_off.png"
+   }
+  ],
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Augie strides forward after a punch, his coat swinging behind him, hat knocked crooked, one eye screwed shut in a wince and his jaw pushed sideways under the heel of his taped left hand. It reads as shaking off a blow, not pondering, and stays apart from snoop (green ground, peering round a brick wall). Signal-red ground, oil, cream light. His face is inside the 2:1 window (the hat's crown just touches its top).",
+   "file": "art-runs/yard-noir/rejected/B/card.walk_it_off.a2.png"
+  },
+  "touchup": [
+   {
+    "attempt": 3,
+    "verdict": "reject",
+    "faults": [
+     4,
+     2
+    ],
+    "why": "Touch-up try 1: a back view on bottle green, unlike Dutch Courage at hand size, but the coat's buttons, the brass police button and the red tie show on his back, and the hat sits at 15-35% of a 3:2 canvas so skin A's 3:1 strip cuts its crown. Brief recast once."
+   },
+   {
+    "attempt": 4,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up try 2, recast brief: Augie seen from behind walking away, the plain back of his golden-tan coat with no buttons, the collar turned up, his brown fedora with its cream band knocked crooked, a taped hand rubbing his neck, on a strong bottle green. At 138 px in skin B's 2:1 window it reads as a different card from Dutch Courage (red ground, three-quarter front, glass at his face). Skin A's 3:1 strip cuts the hat's crown, as it cuts Dutch Courage's head. Departure: the tape is on the hand from his right sleeve (the sheet tapes the left); in both tries the model raised the near-right arm in a back view, and the side does not read at hand size."
+   }
+  ]
+ }
+]
