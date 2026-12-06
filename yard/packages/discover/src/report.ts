@@ -120,6 +120,17 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(table(["one upgrade of", "worth a fight"], [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, est(u.est)])));
   out.push("");
+  {
+    const ups = [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean);
+    const strong = r.relics.filter((x) => x.strong !== null).sort((a, b) => b.strong!.mean - a.strong!.mean);
+    const mid = <T>(xs: readonly T[]): T | undefined => xs[xs.length >> 1];
+    const parts: string[] = [];
+    if (ups.length > 0) parts.push(`the best single upgrade (${ups[0]!.card}) ${est(ups[0]!.est)} in every later fight, the median upgrade ${est(mid(ups)!.est)}`);
+    if (strong.length > 0) parts.push(`the best relic (${strong[0]!.relic}) ${est(strong[0]!.strong)} in every later fight, the median relic ${est(mid(strong)!.strong)}`);
+    parts.push(`10 HP ${est(r.best.hp10)} in the one fight it is spent in`);
+    out.push(`In one unit, on the best build: ${parts.join("; ")}.`);
+    out.push("");
+  }
   out.push("Start cards upgraded (every copy) in the shell:");
   out.push("");
   out.push(table(["card", "copies", "worth a fight"], [...r.startUpgrades].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, String(u.copies), est(u.est)])));

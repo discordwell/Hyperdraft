@@ -55,3 +55,44 @@ Built `packages/discover` and `packages/content-plant`.
   1 of 18 elite and boss fights at 50 HP, so on noir the shell cards are read
   in is the reference player's median build, not the start deck (the tool
   picks this itself when the start deck wins under a quarter of the gauntlet).
+
+## 2026-12-06: first noir runs, and what they changed in the tool
+
+Two smoke runs on noir Act 1 Hard at tiny budgets (2 shuffles; then 12 cards
+only) to prove the whole loop. They changed the tool:
+
+- A real mid-run build costs 0.7 to 2 thread-seconds a fight here (machine
+  load 20 to 37 from other runs), against 0.3 for the start deck. A full noir
+  run is hours, not minutes. Budget is the binding limit.
+- The start deck wins 17% of the gauntlet, so cards are read in the
+  reference's median build (the shell).
+- The gauntlet is now at most 2 cases a tier, the ones that cost the reference
+  most HP. As chosen from 200 reference runs: sorkins_vault at 54 HP,
+  the_roofs at 44, the_school_on_cable_street at 60, twelve_dollars_and_a_watch
+  at 65. The elite the reference takes in 99% of runs and never loses is not
+  in it.
+- "Always take X when legal" was the wrong arm for a day's choice (always Rest
+  rests on full health). A kind with sibling kinds of the same action type is
+  now forced "instead": taken whenever the reference picked a sibling and it
+  is legal. Mirrored kinds (take a card, skip a card) run once.
+- A bug: an action literal that is also a key of a content table read as a
+  content entry (the day-off literal for the shop is a key of the economy).
+  Content tables are now only records whose entries carry their own key as
+  `id`. Caught by the smoke report, covered by `runs.test.ts`.
+- The reference's runs hold at most 2 upgrades (90th percentile), because it
+  Studies on a third of its days off. Bounding the search by the reference
+  alone would hide what a player who always Studies or takes every elite can
+  build. Bounds are now a union: one set for each way of spending a run that
+  was played (the forced arms), and each best build says which runs reach it.
+- Uses are read three ways (play, spent text, marks) with a best use.
+- The pilot: every number of its leaf is doubled and halved on the best build
+  and the shell; kept moves are confirmed together on held-out fights; a
+  ladder (greedy, the pilot, twice the search, rollouts) is read on the same
+  fights; regret is measured for the pilot and, if a refit is adopted, for the
+  pilot before it. The regret judge also tries the pilot's own plays with
+  other spends, because the search's leaf picks one spend a plan by its own
+  prices.
+- `pnpm discover:look` reads single claims of a report on fresh shuffles.
+
+Planted proof after all of that: seeds 2 and 5 pass with fights given; seed 3
+passes with whole runs (fights and bounds from the reference's runs).

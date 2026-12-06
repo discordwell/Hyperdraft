@@ -30,6 +30,8 @@
     "sim:cases": "node packages/sim/bin/sim-cases.ts",
     "discover": "node packages/discover/bin/discover.ts",
     "discover:plant": "node packages/discover/bin/plant-check.ts",
+    "discover:look": "node packages/discover/bin/look.ts",
+    "discover:render": "node packages/discover/bin/render.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "wiki:manual": "node packages/wiki/bin/manual.ts",
