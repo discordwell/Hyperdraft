@@ -83,3 +83,19 @@ final/B-frozen-1205c and review/, this file. Image calls: codex_image.py batch -
     red banner. scenes.ts `likeness` now passes bust.hale for the portraits' face (a new prompt line and ref), the
     banner short and wine, the band "wine leaning to purple, never scarlet".
   - In place every idle reads on its plate beside the detective at its height.
+- Stage cuts (cuts.ts, committed a2d8131c), measured on grid crops (looks/acts/cuts/*.png) and drawn back
+  (looks/acts/cuts/_checks.png): the Bell's coat-check shelf and half-door (occluders, Dot behind them), its kitchen
+  door and front door (ways `kitchen_door`, `front_door`); the ballroom's `mirror` (arched, inside the gilt frame) and
+  `service_door`; Under Crown Hill's `mirror`; and the Act 1 study's `mirror` over the hearth (Ashworth's Mirrors lays
+  fx.mirror_door on it). The other new plates' ways wait for content to name them.
+- acts2 (from 01:58:35Z, 72 jobs): the busts (chairman, shift boss, Ostrow) PASS: the chairman's white side-whiskers
+  and gavel, the shift boss's clay-streaked hard hat and lantern (held at his chest, not under his chin), Ostrow thin,
+  bald, spectacled, his fingertips stained. People: PASS Dot in the coat-check dress (black bob wig, red at the nape,
+  the book at her chest, facing right), Rosa (her bust's face, emerald dress, apron, towel, wiping a glass), the men in
+  the forms (three bound men shin-deep in grey concrete in a pine form), the foreman (eyeshade, ink apron, composing
+  stick, behind his brass-barred wicket). REJECT dot_league a1 and hale a1: both turned head and eyes to screen-right
+  as their portraits face, though asked left (amendments.json pose, as the desk sergeant's in top-up 2).
+- Hue (the probe's hue.py, share of saturated pixels in each band): the bootlegger's chestnut coveralls measure 69%
+  red+orange (idle), the most orange new figure; Big Sal's camel is 75, the Nightbird's red coat 64. Kept: one brown
+  figure among 22, every colour family near it taken by a figure it shares cases with (green the captain, blue the
+  Flatfoot, red the Sandhog, grey the Torpedo); a tuning candidate if the set's measure says so.
