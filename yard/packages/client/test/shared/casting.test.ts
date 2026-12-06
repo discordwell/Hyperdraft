@@ -49,6 +49,10 @@ describe("a cast enemy's figure", () => {
     expect(castFigure("debtor", "the Ragman's yard man", new Set())).toBeNull();
     expect(castFigure("debtor", null, new Set())).toBeNull();
     expect(castFigure("mugger", "a yard man", new Set())).toBeNull();
+    // Screen look 5, defect 5: one person is his own painting whatever enemy shows him (Stanley a Pickpocket at the
+    // School, Haller a Mugger at the Anchor).
+    expect(castFigure("pickpocket", "Stanley Kowalczyk", new Set())).toBe("debtor_stanley");
+    expect(castFigure("mugger", "Fritz Haller", new Set())).toBe("debtor_haller");
     // A figure whose idle is not on disk is never drawn: the Debtor's own art instead.
     await art(["debtor_yard_man_2"]);
     expect(castFigure("debtor", "a yard man", new Set())).toBe("debtor_yard_man_2");

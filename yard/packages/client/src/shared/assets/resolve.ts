@@ -125,8 +125,12 @@ export function wayOpening(key: string, way: string): Polygon | null {
  * and whose idle is on disk; null when there is none, and it is drawn as its own kind (the Debtor wears the Mugger's).
  */
 export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
-  if (cast === null) return null;
-  return manifest?.casts[enemy]?.[cast]?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  if (cast === null || manifest === null) return null;
+  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  // One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a
+  // Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A
+  // name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's.
+  return free(manifest.casts[enemy]?.[cast]) ?? free(Object.values(manifest.casts).find((names) => names[cast]?.length === 1)?.[cast]);
 }
 
 /** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
