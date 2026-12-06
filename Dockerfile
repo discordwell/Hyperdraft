@@ -31,8 +31,10 @@ RUN npm run build
 # are for the music beds (tools/audio/music.ts), which `--ensure` downloads,
 # checks against pinned hashes and encodes; their download cache is a BuildKit
 # cache mount, so a rebuild reads it instead of the network. A failed download
-# warns and leaves that bed silent rather than failing the build.
-FROM node:25.8.1-slim AS yard-builder
+# warns and leaves that bed silent rather than failing the build. Debian 13
+# (trixie) for ffmpeg 7: bookworm's 5.1 refuses music.ts's raw-PCM loudness
+# pass ("Error reinitializing filters!") and every bed comes out silent.
+FROM node:25.8.1-trixie-slim AS yard-builder
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates ffmpeg unzip \
     && rm -rf /var/lib/apt/lists/* \

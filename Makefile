@@ -48,22 +48,17 @@ seed-art-local:
 	git lfs pull --include='assets/card_art/**,frontend/public/scp-art/**'
 	@echo ">> Local art seed complete."
 
-# Writes only the art folder's files from $(YARD_ART_REF), LFS smudging them to
-# the real pictures; HEAD and the index stay as they are (deploy.sh rsyncs the
-# code and leaves art-runs/ alone). Fails while any file is still a pointer.
-YARD_ART_SEED = git lfs install --local && \
-	git fetch --quiet origin && \
-	git restore --source=$(YARD_ART_REF) --worktree -- $(YARD_ART_DIR) && \
-	! grep -rlq '^version https://git-lfs' $(YARD_ART_DIR) && \
-	ls $(YARD_ART_DIR) | wc -l
-
+# scripts/roguelike/seed-yard-art.sh: writes only that folder, through the LFS
+# smudge filter, from $(YARD_ART_REF); HEAD and the index stay as they are,
+# and deploy.sh's rsync leaves art-runs/ alone. Fails while a pointer is left.
 seed-yard-art:
 	@echo ">> Seeding $(YARD_ART_DIR) on ${SSH_HOST}:${REMOTE_DIR} via Git LFS..."
-	ssh ${SSH_HOST} "cd ${REMOTE_DIR} && command -v git-lfs >/dev/null && $(YARD_ART_SEED)"
+	ssh ${SSH_HOST} "cd ${REMOTE_DIR} && git lfs install --local && sh -s -- $(YARD_ART_REF) $(YARD_ART_FOLDER)" < scripts/roguelike/seed-yard-art.sh
 	@echo ">> YARD art seed complete."
 
 seed-yard-art-local:
-	$(YARD_ART_SEED)
+	git lfs install --local
+	sh scripts/roguelike/seed-yard-art.sh $(YARD_ART_REF) $(YARD_ART_FOLDER)
 
 docker-build:
 	docker compose -f docker-compose.prod.yml -p hyperdraft build
