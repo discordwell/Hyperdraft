@@ -154,7 +154,8 @@ export function CityMap(props: { readonly frame: Frame }) {
     76,
     26,
     60,
-    { x: pic.x + 4, y: Math.max(pic.y, 40), w: pic.w - 8, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
+    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides.
+    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
   );
   const city = noirCity.acts[act];
   const news = dayLine(snap.lastEvents, content);
