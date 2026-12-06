@@ -30,7 +30,8 @@ RUN npm run build
 # pnpm is the version in yard/package.json's packageManager. ffmpeg and unzip
 # are for the music beds (tools/audio/music.ts), which `--ensure` downloads,
 # checks against pinned hashes and encodes; their download cache is a BuildKit
-# cache mount, so a rebuild reads it instead of the network. Debian 13
+# cache mount, so a rebuild reads it instead of the network. To reclaim disk
+# without emptying it: docker builder prune -f --filter 'type!=exec.cachemount'. Debian 13
 # (trixie) for ffmpeg 7: bookworm's 5.1 refuses music.ts's raw-PCM loudness
 # pass ("Error reinitializing filters!") and every bed comes out silent.
 #

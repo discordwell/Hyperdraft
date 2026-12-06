@@ -28,15 +28,19 @@ tar -x -C "$tmp"
 [ -d "$tmp/$dir" ] || { echo "$dir is not in the archive on stdin" >&2; exit 1; }
 
 mkdir -p "$dir"
-(cd "$tmp" && find "$dir" -type f) | while IFS= read -r f; do
+# Eight at a time: each smudge is one download.
+export tmp
+(cd "$tmp" && find "$dir" -type f -print0) | xargs -0 -n 1 -P 8 sh -c '
+  set -e
+  f="$1"
   mkdir -p "$(dirname "$f")"
-  if head -c 40 "$tmp/$f" | grep -q '^version https://git-lfs'; then
+  if head -c 40 "$tmp/$f" | grep -q "^version https://git-lfs"; then
     git lfs smudge -- "$f" < "$tmp/$f" > "$f.seed"
   else
     cp "$tmp/$f" "$f.seed"
   fi
   mv "$f.seed" "$f"
-done
+' _
 
 if grep -rlq '^version https://git-lfs' "$dir"; then
   echo "LFS pointers left in $dir" >&2
