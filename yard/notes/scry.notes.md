@@ -110,3 +110,18 @@ The observation's `screen.pending` while a scry waits:
   revealed cards after the window in one answer (`scryBridgeKey` in ScryTray.tsx, used by keys.ts). Replace it.
 - The frames tag stays `choice:scryPlace`. The text game's wording for reference: "Scry: your window and the cards this
   scry revealed, in the order you would draw them now:" then "1. window: Jab #3", "2. new: Snoop #6 ...".
+
+## 6. Loops and the rest
+
+- `pnpm game` green (3,084 tests); `pnpm game:soak` green (trace gate included). Random-policy volume runs with the
+  deep Tier 0 checks (event fold, JSON round trip): 300 encounters and 20 runs, 0 problems.
+- leaf.soak's draw-value bound: its 100-turn mean had a standard error near 4, so the re-rolled random turns moved it
+  over 5.5 (old rule over three blocks: 4.69, -0.59, 6.22). It now pools 300 turns: old rule 4.32, new 5.90 (se ~2.6);
+  bound 6.5, still below the 7.9 it guards. The new answer is fitted to each sample's whole reveal, so a little more
+  winner's curse is expected; outcomes did not move (section 4).
+- Speed: 12 legwork runs side by side on one thread, old 2.78 s a run, new 3.10 (87 and 90 encounters: about 8% more
+  a fight). scryChoice recomputes each card's hand value per window tried; a per-choice cache is the lever if it matters.
+- The hand-run recorder stopped at a won run, which now means all three acts; it records to Act 2's cold open as its
+  test reads, and seed 16 still meets every situation (recorded again: 152 actions).
+- The client compiles and its unit tests pass (controls test: a scry's answers are checked by `isLegal`, not the menu);
+  the graphics loop was not run (no client work in this step).
