@@ -39,17 +39,10 @@ export const KNOWN: readonly Known[] = [
   },
   {
     check: "contrast",
-    match: /^"2" at 1\.00 to 1/,
-    where: /^ex\/scry-and-the-window@1@1440x900-A$/,
-    owner: "screen (skin A)",
-    why: "Skin A draws the scry tray's \"2 more to reveal\" in ink on its ink panel: unreadable.",
-  },
-  {
-    check: "contrast",
-    match: /^"0" at 2\.09 to 1/,
+    match: /^"0" at 2\.(09|52) to 1/,
     where: /-A$/,
     owner: "screen (skin A)",
-    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1.",
+    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1 (2.5 for the Landlord's in Under Crown Hill's beat 4).",
   },
   // Found when the frames pass first drew the gameplay loop's real play (loops-verify, 2026-12-05,
   // notes/loops-verify.notes.md): states no spec and none of the client's own frames reached. Each is held to its frame

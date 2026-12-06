@@ -67,7 +67,8 @@ describe("skin B's encounter", () => {
     expect(tagsWith(armed, { "data-pennant": "armed" })).toHaveLength(1);
     expect(text(armed)).toContain("THIS KILLS YOU. PRESS AGAIN");
 
-    // A choice pending (Snoop's scry in the cellar) leaves END TURN with nothing legal to send: the flat slate cloth.
+    // A choice pending (Snoop's scry in the cellar) leaves END TURN with nothing legal to send, drawn in its ready cloth
+    // with why as its tooltip: the slate "off" cloth read as the turn being over (the owner's first game, 2026-12-06).
     // Turn 1 of the cellar, whose hand the bible's stated first shuffle deals: turn 3's comes from a reshuffle
     // rule 129 keys (2026-12-03), which no longer deals Snoop there.
     const t1 = testStore();
@@ -80,7 +81,10 @@ describe("skin B's encounter", () => {
     expect(c.press(play.key)).toBeNull();
     c.timeline.finish();
     expect(enc(c).pending).not.toBeNull();
-    expect(tagsWith(render(c), { "data-pennant": "off" })).toHaveLength(1);
+    const waiting = render(c);
+    expect(tagsWith(waiting, { "data-pennant": "off" })).toHaveLength(0);
+    expect(tagsWith(waiting, { "data-pennant": "ready" })).toHaveLength(1);
+    expect(tagsWith(waiting, { "data-end-turn-waits": "true" })[0]).toContain('data-tip="End turn"');
   });
 
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3". The "/3" is the observation's energy per turn

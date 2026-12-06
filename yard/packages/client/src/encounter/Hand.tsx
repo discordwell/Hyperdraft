@@ -4,6 +4,8 @@
 // so no card moves when another is staged; and while the pointer is over the hand, cards
 // keep their places after a play, so the next card never slides under it.
 // Cards that drew as a pair are tied by a short link across the gap.
+// While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
+// owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
@@ -56,9 +58,14 @@ export function Hand(props: { readonly m: EncounterModel }) {
     const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
     ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
   }
+  const veiled = m.live && m.enc.pending?.choice === "scryPlace";
+  // The veil covers every card's rect too: a card and its cost disc stand a little above the hand's row.
+  const top = Math.min(area.y, ...m.layout.handCards.map((r) => r.y)) - 8;
+  const veil = { x: area.x, y: top, w: area.w, h: area.y + area.h - top };
   return (
     <>
       <div data-region="hand" style={at(m.layout.hand, { pointerEvents: "none" })} />
+      {veiled && <div data-hand-veil="true" aria-hidden="true" style={at(veil, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
         const r = rects.get(h.uid);
         if (r === undefined) return null;

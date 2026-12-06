@@ -169,9 +169,19 @@ export async function textContrast(png: string): Promise<string[]> {
     if (el === null || seen.has(el) || !/[\p{L}\d]/u.test(text) || el.closest("script, style") !== null || !shown(el)) continue;
     seen.add(el);
     const s = getComputedStyle(el);
-    const m = s.color.match(/[\d.]+/g)?.map(Number);
+    // An SVG text is painted in its fill, and one outlined under its fill (paint-order stroke) stands on its outline:
+    // the energy burst's red numeral on its paper outline, which its inherited colour against the burst's yellow
+    // measured at 2.38 to 1 for a lone "1" (the owner's first game, 2026-12-06, when the scry tray stopped covering it).
+    const svg = el instanceof SVGElement;
+    const m = (svg ? s.fill : s.color).match(/[\d.]+/g)?.map(Number);
     if (m === undefined || (m[3] ?? 1) < 0.99) continue;
     const lt = luminance(m[0]!, m[1]!, m[2]!);
+    const outline = svg && s.paintOrder.startsWith("stroke") && parseFloat(s.strokeWidth) > 0 ? s.stroke.match(/^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/)?.slice(1).map(Number) : undefined;
+    if (outline !== undefined) {
+      const q = ratio(lt, luminance(outline[0]!, outline[1]!, outline[2]!));
+      if (q < 3) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against its outline`);
+      continue;
+    }
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) {
@@ -579,6 +589,51 @@ function tiles(): { key: string; optional: boolean; placed: number; count: numbe
 }
 
 /**
+ * A pending choice reads as a choice, never as the turn ending (the owner's first game, 2026-12-06: Snoop's scry tray
+ * covered the hand, its places had no words, and END TURN drew its off cloth: "One energy cost and then my turn is
+ * over."). Every hand card is still drawn (the point inside its left edge is the card, or the veil that dims it); the
+ * choice says what it is (a shown `[data-choice-prompt]` with a title and a line of four words or more); every legal
+ * choice action is a shown button with a word on it, not only a glyph; and END TURN is not the off cloth and has a
+ * tooltip saying why it waits.
+ */
+function choice(e: EncounterView, obs: Observation): string[] {
+  if (e.pending === null) return [];
+  const out: string[] = [];
+  for (const h of e.hand) {
+    const el = document.querySelector(`[data-hand-uid="${h.uid}"], [data-ghost-uid="${h.uid}"]`);
+    if (el === null || !el.checkVisibility({ visibilityProperty: true })) {
+      out.push(`hand card ${h.name} is not drawn during the ${e.pending.choice} choice`);
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + Math.min(12, r.width / 4), r.top + r.height / 2);
+    if (hit === null || (hit.closest("[data-hand-veil]") === null && !el.contains(hit))) out.push(`hand card ${h.name} is covered during the ${e.pending.choice} choice${hit === null ? "" : ` (by <${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>)`}`);
+  }
+  const prompt = [...document.querySelectorAll<HTMLElement>("[data-choice-prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
+  const words = (el: Element | null | undefined) => (el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
+  else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
+  const buttons = [...document.querySelectorAll<HTMLElement>("button[data-action-key]")];
+  for (const l of obs.legal) {
+    if (l.action.t !== "scryPlace" && l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
+    const b = buttons.find((x) => x.dataset["actionKey"] === l.key);
+    if (b === undefined || !b.checkVisibility({ visibilityProperty: true })) {
+      out.push(`no button shown for ${l.key}`);
+      continue;
+    }
+    const shown = b.cloneNode(true) as HTMLElement;
+    for (const x of shown.querySelectorAll(".sr-only, .keycap")) x.remove();
+    if (words(shown) === 0) out.push(`the button for ${l.key} shows no word`);
+  }
+  const end = document.querySelector("[data-region=end-turn]");
+  if (end !== null) {
+    if (end.querySelector("[data-pennant=off]") !== null) out.push("END TURN is drawn as the off cloth during a choice");
+    if (end.querySelector("[data-tip]") === null) out.push("END TURN has no tooltip saying why it waits during a choice");
+  }
+  return out;
+}
+
+/**
  * The largest legal spend staged, its ghost pips are where the session's plan (core's endTurnPlan) lands its symbols
  * (band.spec). That the plan is what ending the turn does is the gameplay loop's to hold (protocol/test/truth/landing).
  */
@@ -688,6 +743,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     run("plates", plates());
     run("band", band(e));
     run("player-plate", playerPlate());
+    if (obs !== null) run("choice", choice(e, obs));
     if (innerWidth <= 1024) run("small", small());
     if (opts.heart === true) run("heart", heart(e));
     if (opts.ghosts === true && obs !== null) run("ghosts", await ghosts(store, e, obs));
