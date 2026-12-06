@@ -178,12 +178,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
 175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
-96. **(order)** When you close a case, you heal 2 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
+96. **(order)** When you close a case, you heal 3 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
 100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
-101. After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
+101. After the Act 1 and Act 2 bosses you also heal 50% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
@@ -229,7 +229,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 130. You choose Regular or Hard at the start of a run.
 131. On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.
 132. On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.
-133. On Hard, you heal 1 HP after a case and 50% of your missing HP after a boss.
+133. On Hard, you heal 2 HP after a case and 25% of your missing HP after a boss.
 134. On Hard, every wave's turn comes 1 turn earlier, never before turn 2.
 135. On Hard, your starting deck holds Hangover, a Junk card that can never be removed.
 136. On Hard, in Acts 2 and 3 the largest symbol step of every case, counting a two-way step's symbol way and taking the earliest on a tie, asks for 1 more symbol.
@@ -266,9 +266,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Drunk | free to 2, refused at 10, −1 a turn; read as the next turn starts: each Attack of that draw misses and each card's symbols are dead on 20/0 at 3, 20/20 at 4, 40/20 at 5, 40/40 at 6, up to 80/80 at 10 | owner (2026-12-04, BRIEF 5.3); the tables in core `tuning` |
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
-| Heal after a case | 2 (Hard 1) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
+| Heal after a case | 3 (Hard 2) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
 | Rest | 30% of max HP (21) | R: spire-economy rec 8 |
-| Heal after a boss | 75% of missing (Hard 50%) | R: spire-economy rec 8 |
+| Heal after a boss | 50% of missing (Hard 25%) | R: spire-economy rec 8 |
 | Gold | start 99; per case 15, elite 30, boss 100; about 235 an act | R: spire-economy recs 3, 7; D |
 | Prices | cards 50/75/150; relics 150/250/300; removal 75, +25 each | R: spire-economy rec 7 |
 | Study | upgrade 1 card | owner (BRIEF 1.4: "Upgrade a card"); tune-economy measured 2 against 1 |
@@ -553,7 +553,7 @@ End of turn: Case File and Gumshoe, lens, book and key, no Hunch. Step 2 fills a
 
 **Turn 3.** Block is removed, and Drunk is 0. The draw pile is empty, so all ten cards are shuffled [19] and Snoop, Duck A, Duck B, Jab A and Rough Up are drawn. The Ducks share key and Jab A and Rough Up share boot, so all four are Paired [91]. The last wave's coin came up turn 5, so the drain shows no tell [178, 179]. Spend Duck A and Jab A: the key fills step 3, and the boot moves on and fills step 4, the last step [33], so the encounter ends at once [39, 40], before the rats act.
 
-**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 2, back to 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
+**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 3, back to 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
 ### 7.3 What it shows
 

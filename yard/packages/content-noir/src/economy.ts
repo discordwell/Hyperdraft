@@ -11,9 +11,12 @@ export const economy: Economy = {
   playsPerTurn: { limit: 30, shownFrom: 20 },
   // tune-economy (2026-12-06; act1-rulings item 4, "health lost in a bad fight is still mostly missing at the next one,
   // and Rest has a job", the rulings' 2 or 3 against a mean cost near 5): 5 and 3 healed what the expert's ordinary case
-  // cost (mean 4.4), so its health never fell and Rest had no job. Provisional: final with Acts 2 and 3.
-  healAfterCase: { regular: 2, hard: 1 },
-  bossHealMissing: { regular: 7500, hard: 5000 },
+  // cost (mean 4.4), so its health never fell and Rest had no job. 3, not 2: with Study at 1 the expert still Rests on
+  // about one day off in five, and mid survives 7.0 [1.1, 12.9] points more (dev). Provisional: final with Acts 2 and 3.
+  healAfterCase: { regular: 3, hard: 2 },
+  // tune-economy (2026-12-06; act1-rulings item 4, "some of a good act carries into Act 2"): at 75% a quarter of the
+  // gap between the expert and mid after the boss fight survived (21 HP -> 5); at 50% half of it does. Provisional.
+  bossHealMissing: { regular: 5000, hard: 2500 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },

@@ -231,9 +231,9 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 2 nor rule 101's 75% of missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 2, then 75% of the 38 missing, rounded down.
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(60);
+  it("Four Dollars: closing a boss case heals nothing either, neither the 3 nor rule 101's 50% of missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 3, then 50% of the 37 missing, rounded down.
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(51);
     const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
@@ -512,9 +512,9 @@ describe("relics with part 4 vocabulary", () => {
   });
 
   // "When you close a case, heal 3."
-  it("Shoeshine Kit: closing a case heals 2 + 3", () => {
+  it("Shoeshine Kit: closing a case heals 3 + 3", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["shoeshine_kit"], hp: 50 }), [1]);
-    expect(s.run.hp).toBe(55);
+    expect(s.run.hp).toBe(56);
   });
   it("Shoeshine Kit: no heal on a lost encounter (the run is over)", () => {
     const s = end(begin("v4_biter", [], { relics: ["shoeshine_kit"], hp: 3 }));

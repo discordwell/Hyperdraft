@@ -626,7 +626,7 @@ describe("section 6.1 to 6.3 tables", () => {
     const t = content.tuning;
     expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
-    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 2, hard: 1 }, { regular: 7500, hard: 5000 }, 3000]);
+    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 3, hard: 2 }, { regular: 5000, hard: 2500 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
     ]);

@@ -156,3 +156,44 @@ elite. B - A paired against the table's own play.
 - 10:54 refit on this content (`out/te/snaps/fit2`, `out/te/fit2`): `sim:fit --runs 30,15 --rounds 2`, act-only labels
   (the default; game2-players measured bench weight 0 best on the act and no worse on the bench, and the bench-valued
   labels at heal 2 were noise, above), from the shipped table.
+- 11:58 fit2 round 1 (573 label jobs, 281 board labels). The valve read off the labels at Study 1 (`valve.ts`; the
+  states the shipped table reaches, 107 of 122 at 60-70 HP):
+  - act-only values (what the fit sees): best action Study 34%, lead 33%, the Fence 19%, Rest 7%, elite 7%; best day off
+    Study 57%, the Fence 27%, Rest 16% (days 2-4: 33 / 47 / 20; days 5-7: 57 / 28 / 15; days 8-11: 81 / 6 / 13).
+    Always Study gives up 3.4 HP a decision against the best day off, always Rest 8.9, always the Fence 5.5.
+  - with one act of the STAND-IN bench read off each rollout's build: best action Study 37%, elite 27%, lead 21%, the
+    Fence 14%, Rest 1%; best day off Study 71%, the Fence 23%, Rest 6%. At Study 2 (fit1's labels) elites were best on
+    17% and Study's day-off share was 66%, the Fence 26%, Rest 9%.
+  - Reading (inferred): at one upgrade the lookahead sends the expert to the Fence early (days 2-4: 40-47% of days off),
+    to Study late, and to Rest on about one day off in six by the act alone; with the bench in the value, the elite
+    lead is now the best action on a quarter of the board decisions.
+- 12:10 fit2's round 2 (293 jobs) read about 6,000 s at load 250; paused (it resumes from its directory) to read round
+  1's table first. fit2 round 1 (act-only labels at Study 1) played on dev[0..300), paired with the shipped table at the
+  same content: survival +0.0 [-2.1, 2.1], act damage -22.7 [-25.1, -20.4], ordinary fights clean 38%, mean 3.6; but it
+  turtles the boss (12.3 HP over a median 16 turns) and its builds are worse on the bench, -4.5 [-8.0, -1.0] a fight
+  (2.5 upgrades, 1.5 relics): act-only labels draft defence for the Ragman, as tune-fit's act1-only table did. Not shipped.
+- So no refit at this content beats the shipped table on both the act and the bench: bench-valued labels are noise at
+  heal 2 (fit1), act-only labels draft for Act 1 alone (fit2). The shipped table (the trunk's, run-policy.json) stays the
+  expert's and mid's, and every run-level number below is its play at the new content, said so.
+- 12:45 the whole act on confirm[0..200) at every preset and the leaving builds of confirm[200..248) started
+  (`out/te/confirm.sh fin`).
+
+## The act at heal 2 and Study 1 (measured, confirm[0..200), the shipped table; `cf-fin-*`), and why the heal went to 3
+
+- Expert: won 198 (99.0%), act damage 62.0, elites 0.03 a run; Rest 1.06 a run (26.8% of days off, median 59 HP), Study
+  1.91, the Fence 1.00; ordinary fights clean 22.7%, median 5, mean 5.6, P90 12, 11+ 15.2%, turns 3 / 3.5, one-turn
+  0.6%; boss 22.5 HP over 9 / 8.8 turns, 2 deaths. Leaving builds: 17.1 cards, 1.8 upgraded, 1.3 relics, bench -30.5.
+- Mid 93 (46.5%), newcomer 65 (32.5%), careless 19 (9.5%). Mid's drop decomposed on the same seeds (measured): the old
+  economy (heal 5, Study 2) 177 (88.5%); heal 2 alone 142 (71.0%, -17.5 [-24.5, -10.5]); Study 1 on top 93 (-24.5
+  [-31.8, -17.2]). Mid's ordinary fight costs 8.8-10.3 HP against the expert's 4.5-5.6, and its boss 30-35 against 22.5,
+  so every point of heal and every upgrade it loses is twice the expert's: the skill gap became a cliff.
+- Heal 3 against 2 at Study 1 (dev[0..300), paired, measured): expert won +1.0 [-0.1, 2.1], HP at the boss +1.9, Rest
+  -0.21 a run (to about 0.8, one day off in five); mid won +7.0 [1.1, 12.9] points. Kept 3 (Hard 2), still the
+  rulings' "2 or 3": a bad fight (11+, one in seven for the expert now) is still 8 or more short at the next case.
+- The heal after the boss, from the gaps at the end of the boss fight (survivors, confirm, heal 2): expert 34.2 HP,
+  mid 13.1, newcomer 13.6, careless 14.5. At 75% of missing they left Act 1 with 60.7, 55.4, 55.5, 55.7: a quarter of the
+  expert's 21-HP lead over mid carried (5.3). Set to 50% (Hard 25%), so half carries (expert about 52, mid about 42).
+  Nothing in Act 1 moves (the boss is its last fight); what Acts 2 and 3 inherit is below. Rules 101 and 133, the
+  bible's 3.1 table, the boss example and three tests follow.
+- 13:12 trace re-recorded; the act at every preset on confirm[0..200) and the valve arms on dev at the final content
+  started (`out/te/final.sh`).

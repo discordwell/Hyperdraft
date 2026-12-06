@@ -261,7 +261,7 @@ describe("8.4 Fence-only relics", () => {
 
   it("Shoeshine Kit: closing a case heals 3 after the case's heal", () => {
     const { state, events } = spendAll(setHand(begin("r_one", ["r_lips"], ["shoeshine_kit"], 50), [1]), [1]);
-    expect([healed(events), state.run.hp]).toEqual([[2, 3], 55]);
+    expect([healed(events), state.run.hp]).toEqual([[3, 3], 56]);
   });
 });
 
@@ -326,6 +326,6 @@ describe("8.5 boss relics", () => {
     expect(caseShape(s)).toEqual(["2/3"]);
     const { state, events } = spendAll(setHand(s, [1]), [1]);
     expect([state.screen.screen, healed(events), state.run.hp]).toEqual(["reward", [], 50]);
-    expect(end(G, setHand(begin("r_one", ["r_lips"], [], 50), [1]), [1]).run.hp).toBe(52);
+    expect(end(G, setHand(begin("r_one", ["r_lips"], [], 50), [1]), [1]).run.hp).toBe(53);
   });
 });
