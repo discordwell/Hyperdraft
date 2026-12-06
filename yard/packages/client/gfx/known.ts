@@ -39,13 +39,6 @@ export const KNOWN: readonly Known[] = [
   },
   {
     check: "contrast",
-    match: /^"2" at 1\.00 to 1/,
-    where: /^ex\/scry-and-the-window@1@1440x900-A$/,
-    owner: "screen (skin A)",
-    why: "Skin A draws the scry tray's \"2 more to reveal\" in ink on its ink panel: unreadable.",
-  },
-  {
-    check: "contrast",
     match: /^"0" at 2\.09 to 1/,
     where: /-A$/,
     owner: "screen (skin A)",

@@ -59,15 +59,17 @@ function StagedPlace(props: { readonly uid: CardUid; readonly name: string; read
 }
 
 /**
- * A hand choice's button on a card (SPEC §6.6): the glyph of what the choice does to it, the draw pile for "put on
- * top", the Exhaust card for "Exhaust", and its number as a keycap; the words are its tooltip and the prompt over the
- * hand. Screen look 2, defect 3 (2026-12-04): every card printed CHOOSE, four or five words a screen.
+ * A hand choice's button on a card (SPEC §6.6): the glyph of what the choice does to it (the draw pile for "put on top",
+ * the Exhaust card for "Exhaust"), its word (ON TOP, EXHAUST) and its number as a keycap. Screen look 2, defect 3
+ * (2026-12-04) cut every card's CHOOSE; the owner's first game (2026-12-06) read a button with no word as nothing to
+ * press, so the word is the option's own, counted with the choice's prompt.
  */
 function ChooseButton(props: { readonly actionKey: string | null; readonly choice: "topdeck" | "exhaustFromHand"; readonly name: string; readonly index: number; readonly size: number }) {
   const tip = useTip(props.choice === "topdeck" ? { title: `Put ${props.name} on top`, line: "On top of your draw pile, so you draw it again." } : { title: `Exhaust ${props.name}`, line: "Gone until the case ends." });
   return (
-    <ActionButton tip={tip} actionKey={props.actionKey} style={{ width: "100%", height: "100%", minHeight: 0, borderWidth: "var(--stroke)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+    <ActionButton tip={tip} actionKey={props.actionKey} style={{ width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: "0 4px", borderWidth: "var(--stroke)", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, fontSize: props.size < 24 ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
       <Sym name={props.choice === "topdeck" ? "deck" : "exhaust"} size={props.size} />
+      <span data-words="prompt">{props.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span>
       <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
         {slotKey(props.index)}
       </span>

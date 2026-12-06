@@ -65,6 +65,11 @@ const EXAMPLES: readonly { readonly id: string; readonly at: "start" | "end" | n
   { id: "the-fence", at: 1 },
   { id: "a-full-board", at: "start" },
   { id: "scry-and-the-window", at: 1 },
+  // Every choice a card's text opens, drawn at the three sizes (notes/choice-trays.notes.md): a scry with a card
+  // already on top of the draw pile, a card put on top, cards Exhausted from the hand.
+  { id: "scry-and-the-window", at: 2 },
+  { id: "client-topdeck", at: "end" },
+  { id: "client-exhaust", at: "end" },
   { id: "rest-and-walk-the-beat", at: 1 },
   { id: "run-lost", at: "start" },
   { id: "junk-and-targets", at: "start" },

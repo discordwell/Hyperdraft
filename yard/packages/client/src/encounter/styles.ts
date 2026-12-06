@@ -127,6 +127,10 @@ button.pennant .pennant-label {
   position: relative; transform: rotate(-3deg); line-height: 1; white-space: nowrap; text-shadow: 3px 3px 0 var(--pennant-shadow);
 }
 button.pennant:disabled .pennant-label { text-shadow: none; }
+/* END TURN while a choice is pending: not pressable, but drawn as ready, never faded (the owner's first game, 2026-12-06). */
+[data-waiting="true"] button:not(.pennant):disabled { border-style: solid; }
+[data-waiting="true"] button.pennant:disabled { color: var(--on-pennant); }
+[data-waiting="true"] button.pennant:disabled .pennant-label { text-shadow: 3px 3px 0 var(--pennant-shadow); }
 button.pennant .pennant-label[data-long="true"] {
   white-space: normal; text-align: center; max-width: 9em; font-size: var(--fs-lg); line-height: 0.95; text-shadow: 1.5px 1.5px 0 var(--pennant-shadow);
 }
