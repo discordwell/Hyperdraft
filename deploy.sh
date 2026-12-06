@@ -142,14 +142,23 @@ rsync -az --delete \
 # we just warn here rather than refuse, so the operator can deploy code-only
 # changes even if art is mid-sync.
 echo ">> [4/6] Verifying art hydration..."
+# Four Dollars' art (docker-compose.prod.yml's default HYPERDRAFT_YARD_ART_PATH)
+# is made here as the deploy user if missing, so Docker never creates the
+# mount point as root and `make seed-yard-art` can still write into it.
+YARD_ART_DIR="${REMOTE_DIR}/art-runs/yard-noir/final/B-frozen-acts"
 ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
+  mkdir -p ${YARD_ART_DIR}
   card_art_count=\$(find ${REMOTE_DIR}/assets/card_art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
   scp_art_count=\$(find ${REMOTE_DIR}/frontend/public/scp-art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
-  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count}\"
+  yard_art_count=\$(find ${YARD_ART_DIR} -type f -name '*.webp' 2>/dev/null | head -10 | wc -l || echo 0)
+  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count} yard_art=\${yard_art_count}\"
 ")"
 echo "  ${ART_STATUS}"
 if printf '%s' "$ART_STATUS" | grep -q 'card_art=0\|scp_art=0'; then
   echo "  WARN: art directory empty or missing. Run 'make seed-art' to hydrate."
+fi
+if printf '%s' "$ART_STATUS" | grep -q 'yard_art=0'; then
+  echo "  WARN: Four Dollars' art is missing; the game draws every picture in code until 'make seed-yard-art'."
 fi
 
 # --- Step 5: migrate off systemd (one-shot, idempotent), then docker compose ---

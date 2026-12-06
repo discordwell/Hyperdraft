@@ -181,3 +181,72 @@ the build step prints how many music files it produced.
 --frozen-lockfile`, `pnpm game --workers 4` (the loop's default is cores
 less 4, one worker on a hosted runner). No LFS checkout: the loop needs no
 art.
+
+### D9. Phones
+
+- The door and the shelf are one column under 760px with a 16px gutter.
+- The Draft page (today's home) had no phone layout: `home.css` stacks its
+  masthead, hero, builder and duel grids, gives the library two columns and
+  hides the fixed caption rail under 760px (inline styles overridden; above
+  760px nothing changes). The card games' own screens are not phone layouts;
+  that is theirs and unchanged.
+- Four Dollars refuses windows under 1024 by 700 ("Turn the device to
+  landscape, or widen the window"; client `MIN_SIZE`), a phone held sideways
+  included. The registry's `screen` field says so on the shelf before the
+  visitor taps Play.
+
+## 4. Proof (2026-12-06)
+
+Image built from this branch (`docker build -t hyperdraft-front:local .`)
+and run with the production mounts: card art and SCP art from the main
+checkout, Four Dollars' art from a `B-frozen-acts` folder, all read-only, on
+127.0.0.1:8039. Shots at 1440×900 and 390×844 in `front-door-shots/` (WebP):
+
+| Shot | What it shows |
+|---|---|
+| 01 | The door, first visit (phone also full page) |
+| 02 | Draft → the rack (phone layout from D9) |
+| 03 | The door again: Draft marked "Last time" |
+| 04 | Roguelike → the shelf (phone also full page) |
+| 05 | Play → Four Dollars' title with real art and "← HYPERDRAFT YARD"; the phone shot is the game's own rotate message |
+| 06a–d | NEW RUN → Regular → the first case; Jab chosen, played on the Ragpicker (18 → 12), END TURN, the enemy turn (Augie 70 → 64), turn 2's hand |
+| 07a–b | Reload: the title offers CONTINUE (day 1, 64/70); continuing returns to the same turn (12/18, 64/70) |
+| 08 | The title's way back → the shelf, now "Continue the run" |
+| 09 | The door: "Four Dollars: run in progress" (phone full page shows both marks) |
+| 10 | Draft → "Open match" → an MTG match against the bot (`/game/<id>`) |
+
+No page errors or failed requests on any step. `/roguelike/four-dollars`
+308s to the slash; `art/B/status.json` lists 430 pictures from the mount.
+An unshared mount (Docker Desktop could not see a /private/tmp folder) gave
+an empty `art/B/`: status listed nothing and the game drew everything in
+code, no broken images, which is the fallback D5 promises.
+
+Found and fixed on the way:
+
+- The wiki builds its rules from `docs/yard`, outside the workspace: the
+  stage copies it, and the GitHub check also runs on `docs/yard/**`.
+- Debian 12's ffmpeg 5.1 fails music.ts's raw-PCM loudness pass, so every
+  bed came out silent with only a warning: the stage is on trixie (ffmpeg
+  7.1); 22 music files built.
+- `git restore` skips pointer files git thinks are clean, so the first seed
+  target left pointers: `scripts/roguelike/seed-yard-art.sh` writes each file
+  through `git lfs smudge`. Proven twice on a clean clone (431 files,
+  byte-identical to the frozen folder on disk; the second run is a no-op).
+- The title's h1 line box covered the way-back link, so clicks landed on the
+  h1: the link sits above it now.
+
+## 5. The next deploy
+
+1. Merge `hd-front` (it carries 6036d9d7, YARD's art in LFS; its LFS objects
+   are already on the LFS server: a batch request for
+   `char.augie.idle.webp` answered with a download link).
+2. `make seed-yard-art` (from a checkout with `origin/main` holding the
+   merge): pulls `B-frozen-acts` onto ovh2. Idempotent.
+3. `./deploy.sh`: rebuilds with the yard-builder stage (first build several
+   minutes: pnpm fetch, music downloads; later builds read the BuildKit
+   cache). Step 4 now also creates and checks the YARD art folder.
+4. Check: `curl -sI https://hyperdraft.discordwell.com/roguelike/four-dollars/`
+   (200), `curl -s https://hyperdraft.discordwell.com/roguelike/four-dollars/art/B/status.json | head -c 200`
+   (`"source": "art/B"` and a non-empty `real`), and
+   `ssh ovh2 'docker exec hyperdraft-hyperdraft-1 ls /app/roguelike/four-dollars/audio/music | wc -l'`
+   (22; 0 means the music downloads failed during the build).
