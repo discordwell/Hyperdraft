@@ -66,12 +66,29 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
   );
 }
 
+/**
+ * The site that serves this build, when one does: HYPERDRAFT's Docker build sets VITE_YARD_HOME to its roguelike
+ * shelf ("/roguelike/"), and the kicker becomes the one quiet way back to it, in the site's words for that shelf
+ * (VITE_YARD_HOME_LABEL, "HYPERDRAFT / ROGUELIKE"; the skin's brand when unset). The client's own builds leave
+ * both unset, so there the kicker stays plain text. owner 2026-12-06: "I would like visitors to be able to see yard."
+ */
+const HOME: string | undefined = import.meta.env["VITE_YARD_HOME"] || undefined;
+const HOME_LABEL: string = import.meta.env["VITE_YARD_HOME_LABEL"] || skin.title.brand;
+
 function TitleBlock() {
+  const kicker = { letterSpacing: "0.3em", fontSize: "var(--fs-md)" } as const;
   return (
     <div className="col" style={{ gap: 8 }}>
-      <div className="kicker" style={{ letterSpacing: "0.3em", fontSize: "var(--fs-md)" }}>
-        {skin.title.brand}
-      </div>
+      {HOME === undefined ? (
+        <div className="kicker" style={kicker}>
+          {skin.title.brand}
+        </div>
+      ) : (
+        // Above the title's h1, whose tight line box reaches up over the kicker.
+        <a href={HOME} data-control="home" className="kicker" aria-label={`${HOME_LABEL}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none", alignSelf: "flex-start", position: "relative", zIndex: 1 }}>
+          ← {HOME_LABEL}
+        </a>
+      )}
       <h1 style={{ fontSize: "calc(var(--fs-title) * 1.5)", lineHeight: 0.9 }}>{skin.title.name}</h1>
       <div className="serif spot" style={{ fontStyle: "italic", fontSize: "var(--fs-xl)" }}>
         {skin.title.place}

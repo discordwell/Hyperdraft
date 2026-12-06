@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harrow Review Stop One</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* Layout: one reading column for decisions and rules; the four art directions break out into a wide 2x2 wall. */
+:root {
+  --bg: #e9ecef; --surface: #f6f7f8; --fg: #1b2228; --muted: #55626d; --rule: #c3cbd2;
+  --lamp: #b56a00; --lamp-soft: #f3dfc0; --flag: #8d2a2a;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171b; --surface: #1b2227; --fg: #e4e9ec; --muted: #98a6b0; --rule: #36424b;
+  --lamp: #f0a63a; --lamp-soft: #3a2c14; --flag: #e58a8a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #1b2227; --fg: #e4e9ec; --muted: #98a6b0; --rule: #36424b;
+  --lamp: #f0a63a; --lamp-soft: #3a2c14; --flag: #e58a8a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 400 1rem/1.6 var(--body); }
+.wrap { max-width: 44rem; margin: 0 auto; padding-block: 2.5rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 1.25rem; }
+.wide { max-width: 84rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.05; margin: 0; letter-spacing: .01em; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); font-weight: 800; text-transform: uppercase; }
+h2 { font-size: 2rem; font-weight: 800; text-transform: uppercase; padding-top: 1.5rem; border-top: 3px solid var(--fg); }
+h3 { font-size: 1.45rem; font-weight: 600; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.2rem; display: flex; flex-direction: column; gap: .4rem; }
+.eyebrow { font: 500 .78rem/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--lamp); }
+.lede { font-size: 1.15rem; color: var(--muted); }
+.ask { background: var(--lamp-soft); border-left: 4px solid var(--lamp); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .6rem; }
+.ask ol { gap: .55rem; }
+code, .path { font: 400 .86em var(--mono); overflow-wrap: anywhere; }
+.wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+@media (max-width: 760px) { .wall { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { font-size: .9rem; color: var(--muted); }
+figcaption b { color: var(--fg); font-family: var(--display); font-size: 1.25rem; font-weight: 600; letter-spacing: .02em; margin-right: .4rem; }
+.style { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+@media (max-width: 900px) { .style { grid-template-columns: minmax(0, 1fr); } }
+.style > div { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.pick { color: var(--lamp); font: 500 .78rem var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .45rem .6rem .45rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+details { border: 1px solid var(--rule); background: var(--surface); padding: .6rem .8rem; }
+summary { cursor: pointer; font-weight: 500; }
+summary:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+details img { margin-top: .75rem; display: block; }
+blockquote { margin: 0; padding-left: 1rem; border-left: 2px solid var(--rule); font-style: italic; color: var(--muted); }
+.warn { color: var(--flag); font-weight: 500; }
+</style>
+
+</head>
+<body>
+<main>
+<div class="wrap">
+  <p class="eyebrow">HYPERDRAFT YARD · review stop 1 of 3</p>
+  <h1>Harrow, 1931</h1>
+  <p class="lede">The design for the first YARD game is written and the four art directions are drawn. Nothing is built yet. This page is what I need from you before the engine starts.</p>
+
+  <div class="ask">
+    <h3>What I need from you</h3>
+    <ol>
+      <li><b>Pick an art direction</b>, A to D, below. I recommend A, with D second.</li>
+      <li><b>Drinking costs investigation, not damage.</b> Past 2 drinks you lose one spend per drink. You suggested a damage penalty as a starting point and asked for something more interesting. Say if this is the wrong direction.</li>
+      <li><b>An upgrade action upgrades 2 cards</b>, where you said "upgrade a card". The reasoning is that it costs a whole encounter.</li>
+      <li><b>Enemy count:</b> 25 regular types plus 9 elites and 3 bosses. You said about 25 types. Confirm the larger roster or I cut to 25 in all.</li>
+      <li><b>Variety:</b> the game rewards variety of symbols. Two cards reward variety of statuses. There is no general reward for variety of buffs. Say if you want one.</li>
+    </ol>
+    <p>If you answer only the first, I go ahead with the rest as written.</p>
+  </div>
+</div>
+
+<div class="wrap wide">
+  <h2>Four art directions</h2>
+  <p>Each direction drew the same things: one detective in three poses, a dockside hoodlum, an Act 3 cultist or the thing it summoned, two card illustrations and two backgrounds. The interface on every screen is drawn in code to match. These are composed mock screens, not a running game, and the card text on them is placeholder.</p>
+  <div class="wall">
+    <figure><img src="img/a-act1.jpg" alt="Direction A: black and cream ink with amber spot colour; detective and two hoodlums in an alley under one lamp"><figcaption><b>A</b>Ink and one lamp</figcaption></figure>
+    <figure><img src="img/b-act1.jpg" alt="Direction B: saturated painted pulp-cover alley in orange and purple"><figcaption><b>B</b>Pulp cover gouache</figcaption></figure>
+    <figure><img src="img/c-act1.jpg" alt="Direction C: clean cel figures in a dark Art Deco alley with gold interface lines"><figcaption><b>C</b>Dark deco cel</figcaption></figure>
+    <figure><img src="img/d-act1.jpg" alt="Direction D: black silhouettes over a backlit amber layered city"><figcaption><b>D</b>Shadow theatre</figcaption></figure>
+  </div>
+
+  <div class="style">
+    <div>
+      <figure><img src="img/a-act3.jpg" alt="Direction A in Act 3: green spot colour, masked cultist and a many-eyed summoned creature"><figcaption>Act 3. The spot colour changes by act: amber, then red, then green.</figcaption></figure>
+    </div>
+    <div>
+      <p class="pick">My recommendation</p>
+      <h3>A · Ink and one lamp</h3>
+      <ul>
+        <li>The code-drawn interface and the generated art look like one thing. That matters most, because half of what you see in play is drawn in code.</li>
+        <li>Three inks only, so every image can be snapped to the palette. Off-palette pixels measured under 0.4% on every asset.</li>
+        <li>The cultist and the creature stayed in style on the first try.</li>
+        <li class="warn">Black clothing vanishes on black backgrounds. Every background has to be composed with a lit area behind the figures.</li>
+        <li class="warn">Red reads weakly on black, so Act 2's interface needs cream for small marks.</li>
+      </ul>
+      <p>14 images, 2 redone.</p>
+      <figure><img src="img/a-tween.gif" alt="Direction A punch animation built from two poses"><figcaption>A punch from two poses and code.</figcaption></figure>
+      <details><summary>Every asset in direction A</summary><img src="img/a-sheet.jpg" alt="Contact sheet of all direction A assets"></details>
+    </div>
+  </div>
+
+  <div class="style">
+    <div>
+      <figure><img src="img/d-act3.jpg" alt="Direction D in Act 3: green lodge hall, silhouette detective facing an antlered many-armed creature"><figcaption>Act 3.</figcaption></figure>
+    </div>
+    <div>
+      <p class="pick">Second choice</p>
+      <h3>D · Shadow theatre</h3>
+      <ul>
+        <li>The best fit for few-pose animation. Swapping poses is what shadow puppets do, so nothing looks missing.</li>
+        <li>The most consistent across images: a silhouette leaves little room to drift. Two runs of the creature from text alone produced the same design.</li>
+        <li>The backlit layered scenery is the most beautiful background treatment of the four.</li>
+        <li class="warn">Faces show almost nothing at game size. The story has eight recurring characters who talk, so each would need a separate close-up portrait.</li>
+        <li class="warn">The detective's head grew up to 16% between poses and needs per-pose correction.</li>
+      </ul>
+      <p>16 images, 4 redone.</p>
+      <figure><img src="img/d-tween.gif" alt="Direction D punch animation"><figcaption>A punch from two poses and code.</figcaption></figure>
+      <details><summary>Every asset in direction D</summary><img src="img/d-sheet.jpg" alt="Contact sheet of all direction D assets"></details>
+    </div>
+  </div>
+
+  <div class="style">
+    <div>
+      <figure><img src="img/c-act3.jpg" alt="Direction C in Act 3: green and gold deco lodge with a masked cultist in an embroidered robe"><figcaption>Act 3.</figcaption></figure>
+    </div>
+    <div>
+      <h3>C · Dark deco cel</h3>
+      <ul>
+        <li>The cleanest and most legible screen. Flat fills and an even outline survive scaling and tinting in code.</li>
+        <li>Strong card illustrations.</li>
+        <li class="warn">Dark-clothed enemies sit at nearly the same brightness as the backgrounds. The cultist measured 27 against 28.</li>
+        <li class="warn">Designs drift without a reference sheet, and one background came back half photographic.</li>
+        <li class="warn">It is the least distinctive of the four.</li>
+      </ul>
+      <p>15 images, 3 redone.</p>
+      <figure><img src="img/c-tween.gif" alt="Direction C punch animation"><figcaption>A punch from two poses and code.</figcaption></figure>
+      <details><summary>Every asset in direction C</summary><img src="img/c-sheet.jpg" alt="Contact sheet of all direction C assets"></details>
+    </div>
+  </div>
+
+  <div class="style">
+    <div>
+      <figure><img src="img/b-act3.jpg" alt="Direction B in Act 3: sickly pink and green painted temple with a pale robed cultist"><figcaption>Act 3, drifting toward Weird Tales pastels.</figcaption></figure>
+    </div>
+    <div>
+      <h3>B · Pulp cover gouache</h3>
+      <ul>
+        <li>The richest card art by a distance. The cards look like real pulp covers.</li>
+        <li>Sprites sit in the scene well, with painted light and code-drawn rain and reflections.</li>
+        <li class="warn">The busiest screen to read. The code-drawn interface fights the painting.</li>
+        <li class="warn">Each image is lit differently, so colours drift. The detective's coat moved up to 34 levels between poses.</li>
+        <li class="warn">Painted edges are soft. 4 of 6 sprites missed the clean-edge gate.</li>
+      </ul>
+      <p>14 images, 2 redone.</p>
+      <figure><img src="img/b-tween.gif" alt="Direction B punch animation"><figcaption>A punch from two poses and code.</figcaption></figure>
+      <details><summary>Every asset in direction B</summary><img src="img/b-sheet.jpg" alt="Contact sheet of all direction B assets"></details>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h2>The game</h2>
+  <p>Three designers wrote competing rule sets and three wrote competing stories. Two panels of three judges each chose a base unanimously. The best parts of the losing drafts were grafted in, and a referee then replayed your wine cellar encounter against the final rules line by line.</p>
+
+  <h3>A turn</h3>
+  <ul>
+    <li>You have 3 energy and draw 5 cards. You play cards for their effects.</li>
+    <li>At the end of the turn you may spend up to 2 of the cards left in hand for their symbols. The symbols fill the case. A card is played or spent, never both, except a few premium cards.</li>
+    <li>With 5 cards, 3 energy and 2 spends, a hand is usually used up exactly. Most turns ask which two cards the case needs more than the fight does.</li>
+    <li>Two spent cards that fit nothing still earn one wild symbol, so no deck gets locked out of a case.</li>
+  </ul>
+
+  <h3>An encounter</h3>
+  <ul>
+    <li>Every encounter is a case: a row of steps filled left to right. A step asks for symbols, a kill, or survival.</li>
+    <li>A fight is a case whose step is "Defeat all enemies". Many steps offer both: "Defeat all enemies, or 3 of boot or key".</li>
+    <li>The room acts through visible intents like an enemy: rats arrive, a fire spreads.</li>
+    <li>From a set turn on, enemies grow stronger every turn, so stalling never pays.</li>
+  </ul>
+
+  <h3>Your hooks</h3>
+  <div class="tbl"><table>
+    <tr><th>You asked for</th><th>The rule</th></tr>
+    <tr><td>Drinks</td><td>Drinks are the energy cards. Up to 2 is free. Each drink past 2 removes one spend that turn. One burns off each turn.</td></tr>
+    <tr><td>Stacking scry</td><td>Cards you have seen on top of your deck form a window you can always look at. Each scry reveals new cards and lets you place them anywhere in it.</td></tr>
+    <tr><td>Adjacency</td><td>A card drawn next to a card that shares a symbol becomes Paired, and some cards do more while Paired. The scry window sets the draw order, so scrying builds pairs.</td></tr>
+    <tr><td>A reward for variety</td><td>Hunch: spend 4 different symbols in one turn and gain a wild. Spend all 5 and gain two.</td></tr>
+    <tr><td>Leads that go cold</td><td>Each day you follow one lead or take one action. A lead shows its text, one hint symbol, its last open day, and what going cold will do.</td></tr>
+    <tr><td>About four actions an act</td><td>Rest, Study or the Fence, at most 4 per act, each costing a day.</td></tr>
+  </table></div>
+  <p>If playtests show overload, the cut order is written down: pairs go first and drinking goes last.</p>
+
+  <h3>The shape of a run</h3>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Number</th></tr>
+    <tr><td>Act</td><td>12 days: a fixed opening, 10 free days, the boss</td></tr>
+    <tr><td>Encounters</td><td>8 per act with all actions taken, 24 per winning run</td></tr>
+    <tr><td>Run length</td><td>about 75 minutes practised; a first win may reach 100</td></tr>
+    <tr><td>Health</td><td>70, carried over; heal 5 after a case</td></tr>
+    <tr><td>Card pool</td><td>100 reward cards: 5 archetypes of 13, 10 bridges, 25 neutral</td></tr>
+    <tr><td>Relics</td><td>56</td></tr>
+    <tr><td>Card reward</td><td>pick 1 of 3, or skip</td></tr>
+  </table></div>
+  <p>Five archetypes, one per symbol: Bruiser (boot), Legwork (magnifying glass), Grifter (lips), Fixer (key), Scholar (book). No card names an archetype. Every payoff reads something in the game, such as statuses on a target or how many cards you can see ahead.</p>
+
+  <h3>Hard</h3>
+  <p>Hard changes seven rules, and six of them tax planning instead of adding numbers: leads last a day less, a third elite must be faced, healing drops, enemies escalate a turn sooner, a dead card sits in your deck for good, and the largest step of each later case asks for one more symbol. The seventh, elite and boss health, is the dial tuned until the model expert wins about one in four.</p>
+
+  <h2>The story</h2>
+  <p>Harrow, autumn 1931. A laundress hands ex-cop Augie Sloane four dollars to find her daughter Dot, nineteen, gone eleven days and written off by the police.</p>
+  <ul>
+    <li><b>Act 1, the Flats.</b> Pickpockets, muggers, hobos and railroad bulls, under the Ragman, who owns the poor through their debts.</li>
+    <li><b>Act 2, Lantern Row and the Cut.</b> A bootlegger's speakeasy and a union boss's flooding subway dig.</li>
+    <li><b>Act 3, Crown Hill.</b> Augie serves a subpoena on the mayor at a charity ball. Something steps out of a mirror.</li>
+  </ul>
+  <p>Nothing supernatural appears before Act 3. Every Act 3 truth is planted three times earlier with an ordinary explanation given in the scene, so a fourth trip through Act 1 reads as a clue hunt.</p>
+  <blockquote>The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.</blockquote>
+  <p>Your wine cellar encounter is the first lead in the game, with your steps as you wrote them. Its follow-up is your docks-or-house split. Death puts Augie in an interrogation room, retelling the case to a lieutenant who slowly shows he remembers tellings Augie never gave.</p>
+  <p>Two rulings I made on content: every character is an adult, and a joke about a real mass poisoning was cut.</p>
+
+  <h2>What is not settled</h2>
+  <ul>
+    <li><b>Twelve questions go to simulation</b>, each with a default, alternatives, and the measurement that decides it. The main ones: 2 spends against 3, Hunch at 4 symbols against 3, whether drinking differs by archetype, and whether pairs earn their place.</li>
+    <li><b>Damage numbers on the story's encounters are drafts.</b> The referee found many outside their act's band. Tuning them is the job of the bots.</li>
+    <li><b>The story has 27 leads written of about 48 planned</b>, and the 8 street encounters are not written yet.</li>
+    <li><b>The expert's 75% on regular is a hypothesis.</b> Published studies show strategy notes alone move a model by 0 to 10 points, so the expert will be a harness with rules, helper code and search checking its play. I will report what it reaches.</li>
+  </ul>
+
+  <h2>What happens after your answer</h2>
+  <ol>
+    <li>The engine and a text version of the game. Your wine cellar becomes the first executable example.</li>
+    <li>The bots, and the twelve questions settled by measurement.</li>
+    <li>The wiki generator, live from then on.</li>
+    <li>Act 1 in full, with art in the style you pick, animation and sound.</li>
+    <li>Review stop 2: a playable Act 1. I will ask you to play a few first runs, which calibrate the newcomer.</li>
+  </ol>
+
+  <h2>Where to read more</h2>
+  <ul>
+    <li><span class="path">docs/yard/noir/bible/01-mechanics.md</span> — 150 numbered rules, the numbers, sample cards, relics and enemies, the wine cellar replay</li>
+    <li><span class="path">docs/yard/noir/bible/02-story.md</span> — the city, the cast, 27 leads, the enemy roster, the art list</li>
+    <li><span class="path">docs/yard/noir/bible/03-build-and-evals.md</span> — how it gets built and tested</li>
+    <li><span class="path">docs/yard/noir/style/PROBE.md</span> — the measured image recipe</li>
+    <li><span class="path">docs/yard/BRIEF.md</span> — your asks and answers as recorded</li>
+  </ul>
+</div>
+</main>
+</body>
+</html>

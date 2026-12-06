@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.sewer_rat.idle.png",
+ "prompt": "The reference image is a character model sheet showing one rat from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat, an animal, not a person. Fat wet rat, low and wide. An animal on all fours, with no clothes. Fur in raw umber and burnt umber, wet and laid in a few broad clumps, with cool ultramarine in its shadows and a pale cream shine along its back where the light falls. A flesh-pink belly, a long bare pink tail, small pink feet and small dark beady eyes.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.sewer_rat.png",
+   "sha256": "47776f3a9cb72d8de808a4f2429cc25ff68ffbff8d4b6ec4a80fec5c716597d3"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "61a76ee7d206a49aff20e3887ab060a273107ff426b48c9fd6324af622f135bd",
+ "generation_id": "ee8e850f-c06c-422f-8549-1e6d75949df9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-34-23-01a23c8a-dd14-7b30-897a-8d60cacd8e7c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c8a-dd14-7b30-897a-8d60cacd8e7c/exec-0b57129a-7313-4d7c-bac7-ffd5bde95b1f.png",
+ "wall_seconds": 43.5,
+ "tool_seconds": 22.1
+}

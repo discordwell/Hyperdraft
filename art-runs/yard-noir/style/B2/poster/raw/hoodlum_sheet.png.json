@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/hoodlum_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same dockside hoodlum drawn three times side by side at the same scale and height, left to right: front view, three-quarter view facing screen-left, and profile view facing screen-left. Full body in every view, from hat to shoes, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe hoodlum: a burly, thick-necked dockside thug in his thirties with a flattened nose, a heavy stubbled jaw, a swollen cauliflower left ear and small mean eyes under a dark slate-blue flat cap. A navy-and-cream horizontally striped sailor's jersey under an open, worn mustard-yellow oilskin dock jacket. Brown canvas work trousers held up by red braces, and heavy dark-brown work boots. A dull grey lead pipe, as long as his forearm, gripped in his left hand. His right hand is bare, with a dirty white bandage wrapped around the knuckles.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. Few details: folds and seams are a few large flat shapes, not many small ones. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "98733bcb0d41c1c94c2e4a766d227fff5d93e533c29eed1987a015952e1abcfc",
+ "generation_id": "5fc42038-b121-4f4b-bd09-6e27553a6d27",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-50-47-01a23c2c-02fa-7762-b70d-f6f01a8087bd.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2c-02fa-7762-b70d-f6f01a8087bd/exec-61b893f8-4cc2-4e78-910d-85eba7df3e48.png",
+ "wall_seconds": 54.8,
+ "tool_seconds": 36.8
+}

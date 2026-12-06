@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bg.case.night_court.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: the night court at the precinct: the judge's high bench and the rail, in The Flats of Harrow, 1931, indoors, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters, and three characters will stand side by side across the middle of it with their feet two thirds of the way down. Lay the scene out like a theatre stage seen from the stalls: the back wall, or the far end of the street, meets the floor about halfway down the picture, and from there to the bottom edge the floor is an open, empty plane with no rail, bench, step, kerb, table or other object standing on it. Behind the characters the scene stays simple and quiet, large dim planes with soft pools of lamplight and deep shadow and no small busy detail, never a blank screen, billboard or flat bright panel. The setting's lamps, signs and emblems sit just inside the top of the shown band and toward its left and right sides, and the heaviest black masses sit at the top and at the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "fb68120ac0879f49657b178a38cd42264b4101d3321b08620a8c751d6dc762a2",
+ "generation_id": "b356292a-a011-4257-8d0f-22dec8b37c86",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-22-52-01a23c12-74cf-7f02-a20d-d2f6a72788aa.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c12-74cf-7f02-a20d-d2f6a72788aa/exec-7685c903-a37d-49d2-9a8c-c0c3031435b1.png",
+ "wall_seconds": 40.9,
+ "tool_seconds": 19.4
+}

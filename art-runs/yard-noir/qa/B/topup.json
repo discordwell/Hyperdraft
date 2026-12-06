@@ -1,0 +1,170 @@
+[
+ {
+  "key": "person/bridget",
+  "file": "art-runs/yard-noir/matte/B/person.bridget.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. The maid of bust.bridget: white ruffled cap, dark waved hair, navy dress with puffed sleeves and white collar, white bib apron, dark stockings, black shoes; hands pressed at her chest, eyes down; faces screen-right. In place on the wine cellar at x 0.07, 85%: navy and white read on the wine band among the casks; no weapon, no stance.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "person/landlady",
+  "file": "art-runs/yard-noir/matte/B/person.landlady.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A stout woman in her fifties, grey hair under a brown net, sage-green print housedress, off-white apron, grey stockings, black shoes, a ring of keys in one fist, the other hand at her collar; suspicious and scared; faces screen-right. Not Ida (no blue, no cardigan). In place in Dot's room at x 0.04: sage on the plum band reads.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "person/lottie",
+  "file": "art-runs/yard-noir/matte/B/person.lottie.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. The young woman of bust.lottie: violet kerchief, brown hair, rose-pink cardigan over a soot-streaked white nightdress, grey slippers; coughing into one hand, the other braced on a dark wooden door post that is part of the figure; faces screen-left. Height share 0.95 (the post reaches her kerchief). In place on Tar Street at x 0.86 by the plate's door: white and rose on the Prussian band read.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "person/june",
+  "file": "art-runs/yard-noir/matte/B/person.june.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. June of bust.june: deep teal cloche, dark waved bob, royal-blue coat, cream scarf, black handbag on her lap, navy shoes; seated on a walnut bench that is part of the figure; looks screen-left. In place in the night court at x 0.34: blue on bottle green reads; her face the size of a standing woman's beside the detective.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "person/tuesday",
+  "file": "art-runs/yard-noir/matte/B/person.tuesday.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Tuesday of bust.tuesday: wild white hair, black eyepatch, yellow chalk behind his ear, long olive-drab greatcoat, brown boots; warming his hands over a dented grey steel drum (part of the figure) with small pale flames, no glow or smoke; faces screen-right. In place at x 0.06 on the jungle (plum) and Coffee in the Jungle (teal): olive and grey read on both.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "person/sorkin",
+  "file": "art-runs/yard-noir/matte/B/person.sorkin.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Sorkin of bust.sorkin: bald with grey sides, green eyeshade, gold spectacles, moustache, cream shirt, sleeve garters, red tie, navy apron, loupe on its cord in one hand, the other flat on an open green ledger, behind a walnut counter that is part of the figure; looks screen-left. Height share 0.9 (at 0.95 his face was larger than the detective's). In place at x 0.45 on the pawnshop plate: reads; his counter stands in front of the plate's own desk there, so a stage spot clear of that desk reads better. Reddest of the six (hue.py red+orange 57: counter, tie, flesh).",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "char/augie/force",
+  "file": "art-runs/yard-noir/matte/B/char.augie.force.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Driving his right shoulder into screen-right, body leaning in, head down, coat flaring behind, back leg braced; brass button top of his right front edge, horn buttons, tape on the far (left) fist, dried-blood tie, crushed fedora. Drawn a fifth small: DRAWN_SCALE 0.8 (finals.py drawn 0.800 on 18 matches, re-measured 1.012 with it). In place: on the feet line and the anchor in Augie's onion with his eight poses; his canvas widened to 737x815, the other eight poses' pixels unchanged.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/case/chalk_on_the_water_tower",
+  "file": "art-runs/yard-noir/raw/B/bg.case.chalk_on_the_water_tower.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Lavender-violet night sky, peacock band (measured hue 195, Fulton's 193), yard lamp upper left, the wooden tank on its trestle between the characters with a small chalk mark on a leg just above the band, the yard office dark at the back, the chain-link fence and gate across the right third. Yard Bulls' black slickers and the detective read. Weak: the chalk mark (a slashed circle) is small at game size; the tank's wood is the plate's one warm mass.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/case/the_jungle_under_the_viaduct",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_jungle_under_the_viaduct.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Under the viaduct at dusk: cream sky through two arches, a lit stone pier between the characters, lean-tos at the right, bedrolls at the left, no fire. Plum band (hue 317, Dot's room 327). Tuesday with his drum at 0.06, the Buzzard and the Yard Bull read. Weak: the cream sky comes to the band's top behind the heads (behind-heads p95 232), as on the Flats plate.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/case/coffee_in_the_jungle_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.coffee_in_the_jungle_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Morning: cerulean sky and a low sun, a signal post's two arms above the viaduct's side, a stone pier at the far left, lean-tos with bundles at the right, no fire. Teal band (hue 183). Unlike the jungle plate in hour, ground and band. Tuesday, the Buzzard and the Pickpocket read (the Pickpocket's jade coat is the cast's weakest on teal, as before).",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/case/twelve_dollars_and_a_watch",
+  "file": "art-runs/yard-noir/raw/B/bg.case.twelve_dollars_and_a_watch.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 3 of 3. Under the viaduct on payday: the deck a narrow strip at the top, a spring-green sky below it, iron stairs climbing at the right (where the Peacoat waits), the shuttered arcade dark in the peacock band (hue 190), open street at the left. Weakest: the stairs' lit upper flight comes down to the band's top at 0.55 to 0.75 of the width, behind the second enemy slot's head (p95 213); caps and faces still read against it.",
+  "amend": "",
+  "history": [
+   {
+    "attempt": 1,
+    "verdict": "reject",
+    "why": "the pay office's brick pier wall at the left lit from the top to 60% behind the detective (p95 143), lower railings lit behind the first enemy (204), a neon lime ground"
+   },
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "why": "lit wall and railings fixed (p95 108), but the deck filled the whole top: the green only a corner, grey iron carrying the picture"
+   }
+  ],
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/case/ninth_street_shakedown",
+  "file": "art-runs/yard-noir/raw/B/bg.case.ninth_street_shakedown.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 2. Sweet-pea pink evening sky (hue 319), grey stone tenements, a tall newsstand kiosk between the characters with its magazines hung high under the roof as flat colour blocks, a telegraph pole at the right, a shop door at the left; sea-green band (hue 167, nearer the morgue's 160 than try 1's 173). Weak: the magazine blocks sit at the band's top edge just right of the detective's shoulder (his slot p95 206, the lit stone's foot).",
+  "amend": "",
+  "history": [
+   {
+    "attempt": 1,
+    "verdict": "reject",
+    "why": "magazines at counter height, bright blocks mid-band; lit red brick under a cerise sky; band hue 173"
+   }
+  ],
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/act/1",
+  "file": "art-runs/yard-noir/raw/B/bg.act.1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Act 1's back street: emerald night sky, a gasholder's frame between the roofs, tenements closing in, a bracket lamp upper left, plain plum brick in the band (hue 323) and plum cobbles. Holds every Act 1 enemy (Big Sal's wine trousers ΔE 30). Unlike the Flats plate. Weak: the lit red brick above the band at the left meets the detective's hat.",
+  "amend": "",
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/act/2",
+  "file": "art-runs/yard-noir/raw/B/bg.act.2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 2. Act 2's alley behind Lantern Row: electric-violet sky, sooty grey brick, a hoist beam with a slung barrel between the characters, barrels low in the teal band (hue 181), a teal floor. The Goon and the black Butler read.",
+  "amend": "",
+  "history": [
+   {
+    "attempt": 1,
+    "verdict": "reject",
+    "why": "the floor the sky's bright violet, not the band's teal; lit red brick"
+   }
+  ],
+  "judged_by": "art-topup"
+ },
+ {
+  "key": "bg/act/3",
+  "file": "art-runs/yard-noir/raw/B/bg.act.3.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 2. Act 3's Crown Hill gate at dusk: seafoam sky, pallid lilac mansion and gateposts, plain dark iron gates between the characters, posts dark inside the bruised-plum band (hue 313), yews at the right. The Chorister reads on the dark gate. Weak: the lit urns sit just above the detective's and the first enemy's heads (p95 171, as Crown Hill's 171).",
+  "amend": "",
+  "history": [
+   {
+    "attempt": 1,
+    "verdict": "reject",
+    "why": "pale lilac gateposts from the band's top to the floor behind the detective and an enemy (p95 181-187), gilt ironwork"
+   }
+  ],
+  "judged_by": "art-topup"
+ }
+]

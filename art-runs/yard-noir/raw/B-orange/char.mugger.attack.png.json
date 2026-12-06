@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.mugger.attack.png",
+ "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Swing\": swinging the lead pipe down overhand with both hands, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.mugger.png",
+   "sha256": "b6ce61fd8b7ed63f6031a67776ad3a4cccc24498da9abd332932abc7f9355818"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "d981c99b927a7f69fcd51c042f4cc88363848a0d34169d3377526cf04b0a1026",
+ "generation_id": "387d4755-0350-42ec-87fa-ac9a32a535b2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-53-52-01a23c65-c6d1-7403-8482-b5fdc1f4b788.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c65-c6d1-7403-8482-b5fdc1f4b788/exec-3af5602b-656f-4b86-87f8-28af6c51f06c.png",
+ "wall_seconds": 54.6,
+ "tool_seconds": 28.7
+}

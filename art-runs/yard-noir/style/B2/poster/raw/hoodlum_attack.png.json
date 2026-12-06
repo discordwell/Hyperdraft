@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/hoodlum_attack.png",
+ "prompt": "The reference image is a character model sheet showing one dockside thug from the front, three-quarter and side. Draw that same character, matching his face, ear, cap, jersey, jacket, braces, trousers, boots, pipe, bandage, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, cap to boots, centred, filling about 70% of the canvas height, with clear margins. Pose: swinging the lead pipe in a vicious downward blow toward screen-left, three-quarter view facing screen-left, lunging forward onto his bent front leg, his left arm sweeping the pipe down and forward in front of his body, his bandaged right fist pulled back, mouth open in a snarl.\nThe hoodlum: a burly, thick-necked dockside thug in his thirties with a flattened nose, a heavy stubbled jaw, a swollen cauliflower left ear and small mean eyes under a dark slate-blue flat cap. A navy-and-cream horizontally striped sailor's jersey under an open, worn mustard-yellow oilskin dock jacket. Brown canvas work trousers held up by red braces, and heavy dark-brown work boots. A dull grey lead pipe, as long as his forearm, gripped in his left hand. His right hand is bare, with a dirty white bandage wrapped around the knuckles.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. Few details: folds and seams are a few large flat shapes, not many small ones. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/hoodlum_sheet.png",
+   "sha256": "98733bcb0d41c1c94c2e4a766d227fff5d93e533c29eed1987a015952e1abcfc"
+  }
+ ],
+ "width": 1247,
+ "height": 1261,
+ "mode": "RGBA",
+ "sha256": "2578bb0cf162a7d432eca8c34e706a15e6a3278369e8488abc5bdf08d1de2572",
+ "generation_id": "9501b731-424e-4cb8-82ea-2ae8ff215a25",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-57-05-01a23c31-c888-7670-b351-4b317d6dd4d4.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c31-c888-7670-b351-4b317d6dd4d4/exec-a1168644-0a19-482f-bea9-dfd2119a7f8c.png",
+ "wall_seconds": 65.5,
+ "tool_seconds": 38.3
+}

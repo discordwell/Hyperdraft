@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.mack.idle.png",
+ "prompt": "The reference image is a character model sheet showing one hustler from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mack, a flashy street hustler, a man. Pinstripes, pomade, razor held low, one shoulder forward. A lean man in his thirties. Dark hair slicked back with pomade, with one flat cream shine shape. A double-breasted oxblood suit with thin pulp-cream pinstripes, a pulp-cream shirt, a narrow chrome-yellow tie, two-tone cream-and-brown shoes. One shoulder pushed forward, and a folding straight razor held low in his left hand, its steel blade open.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.mack.png",
+   "sha256": "55773d36b923046659136803e3f3b25f4584dffd41515c037117839abefc3dbc"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "f453cb21acc93d790032f32961f85ed3a5f008fc620dc02bd69bef50f944ffe3",
+ "generation_id": "866c6b9d-64a2-4a34-b757-f98eb295f623",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-27-42-01a23c84-be13-79a3-acda-cbe3daad83dc.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c84-be13-79a3-acda-cbe3daad83dc/exec-f220b164-f507-4d82-ad7b-b8cb0c5076af.png",
+ "wall_seconds": 48.9,
+ "tool_seconds": 26.0
+}

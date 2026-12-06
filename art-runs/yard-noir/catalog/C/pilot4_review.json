@@ -1,0 +1,108 @@
+[
+ {
+  "key": "char/ragman/defeat",
+  "kind": "char",
+  "file": "char.ragman.defeat.png",
+  "status": "drawn",
+  "out": "../../raw/C/char.ragman.defeat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one crime boss from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman, the crime boss of the slums, who owns the poor through their debts. A coat of fifty coats, wider than tall, a ledger chained to his wrist. A broad, squat old man in a coat made of fifty coats sewn together: patches, sleeves and collars of dusty tan, navy, rust, oxblood, grey and brown piled over one another. A narrow, sly, pale face with grey stubble under a dirty grey wool cap. A thick ledger bound in oxblood leather chained to his left wrist by a steel chain. A long wooden pole with a steel hook on its end in his right hand.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/C/sheet.ragman.png"
+  ]
+ },
+ {
+  "key": "char/mugger/hit",
+  "kind": "char",
+  "file": "char.mugger.hit.png",
+  "status": "drawn",
+  "out": "../../raw/C/char.mugger.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short navy wool jacket, buttoned, collar up, its lit planes a clear steel blue, a cream undershirt at the collar. Charcoal trousers rolled at the ankle, heavy black work boots. A steel-grey lead pipe in his right hand.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/C/sheet.mugger.png"
+  ]
+ },
+ {
+  "key": "char/nightbird/idle",
+  "kind": "char",
+  "file": "char.nightbird.idle.png",
+  "status": "drawn",
+  "out": "../../raw/C/char.nightbird.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one woman from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird, a woman who works the night streets. Fox stole, cloche, cigarette held high. An adult woman in her thirties, dressed against a cold night, her coat closed to the throat. A russet fox stole round her shoulders. A small close-fitting oxblood cloche hat. A long steel-blue coat to mid-calf, dark stockings, black heeled shoes. Pale skin, dark red lipstick. A cigarette in her right hand, with no smoke.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/C/sheet.nightbird.png"
+  ]
+ },
+ {
+  "key": "char/augie/idle",
+  "kind": "char",
+  "file": "char.augie.idle.png",
+  "status": "drawn",
+  "out": "../../raw/C/char.augie.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: cupping a match: standing stooped, cupping a lit match to a cigarette at his mouth in both hands, the flame a small flat shape with no glow, three-quarter view facing screen-right.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat hangs open off his stooped shoulders, its sleeves long; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain dark brown. The fedora is dark brown felt. A rumpled off-white shirt, the collar open. Charcoal trousers, scuffed dark brown shoes. The tape is off-white cloth wound round the knuckles of his left hand only; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, gray stubble on his jaw and cheeks.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/C/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "char/mugger/idle",
+  "kind": "char",
+  "file": "char.mugger.idle.png",
+  "status": "drawn",
+  "out": "../../raw/C/char.mugger.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short navy wool jacket, buttoned, collar up, its lit planes a clear steel blue, a cream undershirt at the collar. Charcoal trousers rolled at the ankle, heavy black work boots. A steel-grey lead pipe in his right hand.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/C/sheet.mugger.png"
+  ]
+ },
+ {
+  "key": "bg/case/night_court",
+  "kind": "bgCase",
+  "file": "bg.case.night_court.png",
+  "status": "drawn",
+  "out": "../../raw/C/bg.case.night_court.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A 2D game battle background, wide 16:9 landscape: the night court at the precinct: the judge's high bench and the rail, in The Flats of Harrow, 1931, indoors, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
+ },
+ {
+  "key": "bg/case/night_court",
+  "kind": "bgCase",
+  "file": "bg.case.night_court.png",
+  "status": "drawn",
+  "out": "../../raw/C/bg.case.night_court.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A 2D game battle background, wide 16:9 landscape: the night court at the precinct: the judge's high bench and the rail, in The Flats of Harrow, 1931, indoors, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters, and three characters will stand side by side across the middle of it with their feet two thirds of the way down. Lay the scene out like a theatre stage seen from the stalls: the back wall, or the far end of the street, meets the floor about halfway down the picture, and from there to the bottom edge the floor is an open, empty plane with no rail, bench, step, kerb, table or other object standing on it. Behind the characters the scene stays simple and quiet, large dim planes with soft pools of lamplight and deep shadow and no small busy detail, never a blank screen, billboard or flat bright panel. The setting's lamps, signs and emblems sit just inside the top of the shown band and toward its left and right sides, and the heaviest black masses sit at the top and at the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
+ }
+]

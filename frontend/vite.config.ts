@@ -21,6 +21,12 @@ export default defineConfig({
         target: backendTarget,
         changeOrigin: true,
       },
+      // The roguelikes are their own static apps, served by the backend at /roguelike/<id>/
+      // (src/server/roguelike.py). /roguelike alone is this app's shelf, so it is not proxied.
+      '^/roguelike/[^/]+': {
+        target: backendTarget,
+        changeOrigin: true,
+      },
       '/socket.io': {
         target: backendTarget,
         changeOrigin: true,

@@ -1,0 +1,929 @@
+[
+ {
+  "key": "bust/chairman",
+  "file": "art-runs/yard-noir/matte/B/bust.chairman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bust/ostrow",
+  "file": "art-runs/yard-noir/matte/B/bust.ostrow.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bust/shift_boss",
+  "file": "art-runs/yard-noir/matte/B/bust.shift_boss.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/dot",
+  "file": "art-runs/yard-noir/matte/B/person.dot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/rosa",
+  "file": "art-runs/yard-noir/matte/B/person.rosa.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/chairman",
+  "file": "art-runs/yard-noir/matte/B/person.chairman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/inspector",
+  "file": "art-runs/yard-noir/matte/B/person.inspector.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: head and eyes to screen-left, toward the wall; a2 (amendments.json pose) faces the room at screen-right. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/men_in_the_forms",
+  "file": "art-runs/yard-noir/matte/B/person.men_in_the_forms.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/hale",
+  "file": "art-runs/yard-noir/matte/B/person.hale.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 and a2 rejected: both from his bust turned his head and smile to screen-right; a3 painted from his boss idle (people.ts figure) faces left. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/dot_league",
+  "file": "art-runs/yard-noir/matte/B/person.dot_league.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: head and eyes to screen-right as her portrait faces; a2 (amendments.json pose) faces left. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "person/foreman",
+  "file": "art-runs/yard-noir/matte/B/person.foreman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bootlegger/idle",
+  "file": "art-runs/yard-noir/matte/B/char.bootlegger.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bootlegger/attack",
+  "file": "art-runs/yard-noir/matte/B/char.bootlegger.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bootlegger/hit",
+  "file": "art-runs/yard-noir/matte/B/char.bootlegger.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/torpedo/idle",
+  "file": "art-runs/yard-noir/matte/B/char.torpedo.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/torpedo/attack",
+  "file": "art-runs/yard-noir/matte/B/char.torpedo.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/torpedo/hit",
+  "file": "art-runs/yard-noir/matte/B/char.torpedo.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/sandhog/idle",
+  "file": "art-runs/yard-noir/matte/B/char.sandhog.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/sandhog/attack",
+  "file": "art-runs/yard-noir/matte/B/char.sandhog.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/sandhog/hit",
+  "file": "art-runs/yard-noir/matte/B/char.sandhog.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/picket_captain/idle",
+  "file": "art-runs/yard-noir/matte/B/char.picket_captain.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/picket_captain/attack",
+  "file": "art-runs/yard-noir/matte/B/char.picket_captain.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/picket_captain/hit",
+  "file": "art-runs/yard-noir/matte/B/char.picket_captain.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/flatfoot/idle",
+  "file": "art-runs/yard-noir/matte/B/char.flatfoot.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: a deep police blue, trousers ΔE 13 from the paddy wagon's Prussian band; a2 a clear mid police blue (#5470B0). Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/flatfoot/attack",
+  "file": "art-runs/yard-noir/matte/B/char.flatfoot.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/flatfoot/hit",
+  "file": "art-runs/yard-noir/matte/B/char.flatfoot.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/precinct_dick/idle",
+  "file": "art-runs/yard-noir/matte/B/char.precinct_dick.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/precinct_dick/attack",
+  "file": "art-runs/yard-noir/matte/B/char.precinct_dick.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/precinct_dick/hit",
+  "file": "art-runs/yard-noir/matte/B/char.precinct_dick.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bouncer/idle",
+  "file": "art-runs/yard-noir/matte/B/char.bouncer.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bouncer/attack",
+  "file": "art-runs/yard-noir/matte/B/char.bouncer.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bouncer/hit",
+  "file": "art-runs/yard-noir/matte/B/char.bouncer.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bookkeeper/idle",
+  "file": "art-runs/yard-noir/matte/B/char.bookkeeper.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bookkeeper/attack",
+  "file": "art-runs/yard-noir/matte/B/char.bookkeeper.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/bookkeeper/hit",
+  "file": "art-runs/yard-noir/matte/B/char.bookkeeper.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/coyle/idle",
+  "file": "art-runs/yard-noir/matte/B/char.coyle.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/coyle/attack",
+  "file": "art-runs/yard-noir/matte/B/char.coyle.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/coyle/hit",
+  "file": "art-runs/yard-noir/matte/B/char.coyle.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/gus/idle",
+  "file": "art-runs/yard-noir/matte/B/char.gus.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/gus/attack",
+  "file": "art-runs/yard-noir/matte/B/char.gus.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/gus/hit",
+  "file": "art-runs/yard-noir/matte/B/char.gus.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/benny/idle",
+  "file": "art-runs/yard-noir/matte/B/char.benny.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/benny/attack",
+  "file": "art-runs/yard-noir/matte/B/char.benny.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/benny/hit",
+  "file": "art-runs/yard-noir/matte/B/char.benny.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/dunne/idle",
+  "file": "art-runs/yard-noir/matte/B/char.dunne.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/dunne/attack1",
+  "file": "art-runs/yard-noir/matte/B/char.dunne.attack1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/dunne/attack2",
+  "file": "art-runs/yard-noir/matte/B/char.dunne.attack2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/dunne/hit",
+  "file": "art-runs/yard-noir/matte/B/char.dunne.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/dunne/defeat",
+  "file": "art-runs/yard-noir/matte/B/char.dunne.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/lamplighter/idle",
+  "file": "art-runs/yard-noir/matte/B/char.lamplighter.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/lamplighter/attack",
+  "file": "art-runs/yard-noir/matte/B/char.lamplighter.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/lamplighter/hit",
+  "file": "art-runs/yard-noir/matte/B/char.lamplighter.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/masked_guest/idle",
+  "file": "art-runs/yard-noir/matte/B/char.masked_guest.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/masked_guest/attack",
+  "file": "art-runs/yard-noir/matte/B/char.masked_guest.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/masked_guest/hit",
+  "file": "art-runs/yard-noir/matte/B/char.masked_guest.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/usher/idle",
+  "file": "art-runs/yard-noir/matte/B/char.usher.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/usher/attack",
+  "file": "art-runs/yard-noir/matte/B/char.usher.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/usher/hit",
+  "file": "art-runs/yard-noir/matte/B/char.usher.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hollow_man/idle",
+  "file": "art-runs/yard-noir/matte/B/char.hollow_man.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hollow_man/attack",
+  "file": "art-runs/yard-noir/matte/B/char.hollow_man.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hollow_man/hit",
+  "file": "art-runs/yard-noir/matte/B/char.hollow_man.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/guest_from_below/idle",
+  "file": "art-runs/yard-noir/matte/B/char.guest_from_below.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/guest_from_below/attack",
+  "file": "art-runs/yard-noir/matte/B/char.guest_from_below.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/guest_from_below/hit",
+  "file": "art-runs/yard-noir/matte/B/char.guest_from_below.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/pale_crawler/idle",
+  "file": "art-runs/yard-noir/matte/B/char.pale_crawler.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/pale_crawler/attack",
+  "file": "art-runs/yard-noir/matte/B/char.pale_crawler.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/pale_crawler/hit",
+  "file": "art-runs/yard-noir/matte/B/char.pale_crawler.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/ashworth/idle",
+  "file": "art-runs/yard-noir/matte/B/char.ashworth.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/ashworth/attack",
+  "file": "art-runs/yard-noir/matte/B/char.ashworth.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/ashworth/hit",
+  "file": "art-runs/yard-noir/matte/B/char.ashworth.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/vail/idle",
+  "file": "art-runs/yard-noir/matte/B/char.vail.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/vail/attack",
+  "file": "art-runs/yard-noir/matte/B/char.vail.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/vail/hit",
+  "file": "art-runs/yard-noir/matte/B/char.vail.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/penhallow/idle",
+  "file": "art-runs/yard-noir/matte/B/char.penhallow.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/penhallow/attack",
+  "file": "art-runs/yard-noir/matte/B/char.penhallow.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/penhallow/hit",
+  "file": "art-runs/yard-noir/matte/B/char.penhallow.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hale/idle",
+  "file": "art-runs/yard-noir/matte/B/char.hale.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hale/attack1",
+  "file": "art-runs/yard-noir/matte/B/char.hale.attack1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hale/attack2",
+  "file": "art-runs/yard-noir/matte/B/char.hale.attack2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hale/hit",
+  "file": "art-runs/yard-noir/matte/B/char.hale.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "char/hale/defeat",
+  "file": "art-runs/yard-noir/matte/B/char.hale.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/last_call_at_the_gilded_bell",
+  "file": "art-runs/yard-noir/raw/B/bg.case.last_call_at_the_gilded_bell.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/rosa_hears_things",
+  "file": "art-runs/yard-noir/raw/B/bg.case.rosa_hears_things.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/union_hall_thursday_night",
+  "file": "art-runs/yard-noir/raw/B/bg.case.union_hall_thursday_night.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: three walrus-moustached men in the portraits, none the mayor, and a scarlet band under a long red banner; a2 painted from bust.hale (scenes.ts likeness): the same face three times in three collars, a wine band. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/sluice_gate_nine",
+  "file": "art-runs/yard-noir/raw/B/bg.case.sluice_gate_nine.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/the_hill_account",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_hill_account.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/the_deacons_furnace",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_deacons_furnace.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/pour_night",
+  "file": "art-runs/yard-noir/raw/B/bg.case.pour_night.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/glass_plates",
+  "file": "art-runs/yard-noir/raw/B/bg.case.glass_plates.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/section_four",
+  "file": "art-runs/yard-noir/raw/B/bg.case.section_four.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: the clay came gold-ochre, red+orange 31% against the set plates' 13; a2 lemon clay, 7%. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/the_civic_improvement_ball",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_civic_improvement_ball.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/the_reading_room",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_reading_room.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/stop_press",
+  "file": "art-runs/yard-noir/raw/B/bg.case.stop_press.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/the_athenaeum_choir",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_athenaeum_choir.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/every_death_in_harrow",
+  "file": "art-runs/yard-noir/raw/B/bg.case.every_death_in_harrow.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "bg/case/under_crown_hill",
+  "file": "art-runs/yard-noir/raw/B/bg.case.under_crown_hill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "panel/ledger",
+  "file": "art-runs/yard-noir/raw/B/panel.ledger.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "panel/doorstep_home",
+  "file": "art-runs/yard-noir/raw/B/panel.doorstep_home.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: a brick-red door and wall behind the tan coat, red+orange 62%; a2 a peacock-blue door on grey stone, 36%. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "panel/doorstep_shut",
+  "file": "art-runs/yard-noir/raw/B/panel.doorstep_shut.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "a1 rejected: a brick-red door and wall behind the tan coat, red+orange 84%; a2 a peacock-blue door on grey stone, 37%. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "panel/last_image",
+  "file": "art-runs/yard-noir/raw/B/panel.last_image.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "panel/last_image_alone",
+  "file": "art-runs/yard-noir/raw/B/panel.last_image_alone.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "fx/mirror_door",
+  "file": "art-runs/yard-noir/matte/B/fx.mirror_door.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ },
+ {
+  "key": "scene/landlord",
+  "file": "art-runs/yard-noir/matte/B/scene.landlord.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size beside the detective and its case's figures (art-runs/yard-noir/looks/acts, sheets/acts-art-B).",
+  "amend": "",
+  "judged_by": "art-acts"
+ }
+]

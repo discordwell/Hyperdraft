@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.needle_beer.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close and side-on: a brown glass beer bottle lies on its side as a bartender's hand pushes a long steel needle down through its cork.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "210614e844034142525d26127bc46536af77f34fc3906a49a4cbb5d069f0adf7",
+ "generation_id": "36d1d37f-2efc-421c-8e2e-728b87416117",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-57-19-01a23c68-eeed-7970-9572-94e9836fe961.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c68-eeed-7970-9572-94e9836fe961/exec-2a1ca692-4874-4f90-8e74-02894e13f8e7.png",
+ "wall_seconds": 39.0,
+ "tool_seconds": 18.3
+}

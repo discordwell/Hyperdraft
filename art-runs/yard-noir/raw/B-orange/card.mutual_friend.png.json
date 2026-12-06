@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.mutual_friend.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: a grinning man in a loud checked suit hauls two scowling strangers together by the shoulders, one under each arm, and the two refuse to look at each other.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "65d32bc70c6ca9961bb4ad086dc859d0e0cc5c27fc54b56beb35cf9c326f5f25",
+ "generation_id": "19fe6e93-1006-44da-bb8e-b15f72dfe394",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-09-55-01a23c74-7946-7172-a446-4f0ca8727782.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c74-7946-7172-a446-4f0ca8727782/exec-a6f21cfe-3ab6-4e7d-96bb-0f3021f79268.png",
+ "wall_seconds": 31.5,
+ "tool_seconds": 15.7
+}

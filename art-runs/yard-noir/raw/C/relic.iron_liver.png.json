@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.iron_liver.png",
+ "prompt": "A single object on its own for a game icon, centred, filling about 70% of a square canvas: A doctor's anatomical model of a liver cast in dark iron, riveted along its seams like a boiler plate, with one rivet head polished bright.\nStyle: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "2effe30d91b413b378208455009ef95c9aebf7d593e9674c106decdbdca00042",
+ "generation_id": "73ed3c14-4b38-4996-b85c-0c4246d896ea",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-18-34-01a23c0e-86d1-7c60-9c26-50fc0757c257.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0e-86d1-7c60-9c26-50fc0757c257/exec-b6988fa4-0472-4f70-8e55-8c6d1e4d6b93.png",
+ "wall_seconds": 38.4,
+ "tool_seconds": 20.7
+}

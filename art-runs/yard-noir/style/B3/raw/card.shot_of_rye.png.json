@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B3/raw/card.shot_of_rye.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a heavy shot glass on a scarred bar top as rye runs into it from the neck of a tilted bottle, three fingers laid flat against the glass to measure the pour. The ground behind it is a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Only a few things in a picture are strongly coloured, such as a face, one garment and the ground; everything else is quiet greys, creams, off-whites and dark neutrals. Cool colours stay greyed: slate blue, grey-green, blue-grey and mint, never electric blue or violet. Shadows are deep brown-black and charcoal with little colour in them, and the darkest darks are a soft true black, not violet or blue. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "fbf3b16ab08f633dc0c975d6c0cbd3e7f2c44641cc158c1f13f6665bdc8108e7",
+ "generation_id": "54334891-3814-4237-b099-ac2522b72aba",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T10-13-42-01a23cae-dc0b-7ba2-bb5c-ca75c700c612.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23cae-dc0b-7ba2-bb5c-ca75c700c612/exec-d90b827b-a571-43d4-b6bb-e2ccf561a4d0.png",
+ "wall_seconds": 38.3,
+ "tool_seconds": 15.8
+}

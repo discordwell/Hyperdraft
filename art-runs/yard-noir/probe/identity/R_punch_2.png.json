@@ -1,0 +1,22 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/R_punch_2.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: throwing a hard straight punch with her gloved right fist toward screen-right, body twisted into the blow, back foot pushing off.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/sheet.png",
+   "sha256": "5ade7e651d5100fa158f4a67c1a112b95439e6f7b834cc9b0bca72a75be1fd15"
+  }
+ ],
+ "prompt_verbatim": true,
+ "revised_prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: throwing a hard straight punch with her gloved right fist toward screen-right, body twisted into the blow, back foot pushing off.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "823374a1f702b60fe59d129079c870dd805382777d54f1a250f30aaa20cb119c",
+ "generation_id": "e5c94026-3668-428a-a5b1-321043826dfa",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-10-19-01a23973-ca13-7cc2-b65c-0ab1a379b49a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23973-ca13-7cc2-b65c-0ab1a379b49a/exec-22a2c496-6c5b-49a5-8ac5-559b1041dd03.png",
+ "wall_seconds": 36.9,
+ "tool_seconds": 18.0
+}

@@ -1,0 +1,146 @@
+{
+ "card/index_cards": {
+  "file": "card.index_cards.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.288
+ },
+ "card/every_angle": {
+  "file": "card.every_angle.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.515
+ },
+ "card/smoking_gun": {
+  "file": "card.smoking_gun.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.697
+ },
+ "card/second_opinion": {
+  "file": "card.second_opinion.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.404
+ },
+ "card/stack_the_deck": {
+  "file": "card.stack_the_deck.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.394
+ },
+ "card/marked_bill": {
+  "file": "card.marked_bill.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.367
+ },
+ "relic/hair_of_the_dog": {
+  "file": "relic.hair_of_the_dog.png",
+  "kind": "relic",
+  "size": [
+   1254,
+   1254
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6662,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.998,
+    0.381,
+    0.302
+   ]
+  },
+  "margins": [
+   277,
+   17,
+   183,
+   19
+  ],
+  "body_median_lum": 63
+ },
+ "char/ragman/defeat": {
+  "file": "char.ragman.defeat.png",
+  "kind": "char",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5278,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.998,
+    0.636,
+    0.286
+   ]
+  },
+  "margins": [
+   112,
+   31,
+   128,
+   29
+  ],
+  "body_median_lum": 65
+ },
+ "char/augie/lens": {
+  "file": "char.augie.lens.png",
+  "kind": "char",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7327,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.976,
+    0.418,
+    0.19
+   ]
+  },
+  "margins": [
+   337,
+   97,
+   445,
+   56
+  ],
+  "body_median_lum": 68
+ }
+}

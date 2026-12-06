@@ -76,6 +76,12 @@ export type Scene = {
    * scene's other fields describe the place as it is now.
    */
   readonly repaint?: { readonly from: string; readonly change: string };
+  /**
+   * A painted face the plate must give a known person's likeness (art-acts, 2026-12-05: the union hall's three
+   * portraits are the mayor's, the plant "Hale is one man"): `file`, the portrait bust passed by path; `sentence`, what
+   * in the plate shows that face.
+   */
+  readonly likeness?: { readonly file: string; readonly sentence: string };
 };
 
 /** The band sentence, in the probe's words (round 5). */
@@ -630,6 +636,215 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     band: plum,
     floor: "The street is dark cobbles in the band's plum with the two trolley rails running straight across, one plain, flat plane.",
   },
+  // ------------------------------------------------------------------------------------------------------------
+  // Acts 2 and 3 (art-acts, 2026-12-05): the staged designs' painter's sentences (yard-acts act2-staged §10.1,
+  // act3-staged §8) laid out for the stage. Where a sentence put a lamp, a fire or a glow inside the band, or a
+  // light anywhere but B's key, the light moved to the key and the thing stays, painted flat or dark (packet B: one
+  // light, the band in shadow). People the designs paint into a plate (the union hall's seats, the ballroom's band,
+  // the choir's risers, the trapped sandhog) are asked for small and far off or in part, against the stage line's
+  // "no people"; what came back is in the notes.
+  "bg/case/last_call_at_the_gilded_bell": {
+    place: "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
+    light: "A brass chandelier of bulbs hangs high under the ceiling at the upper left, the one light source, throwing a clear warm-white light across the ceiling and the upper walls; a second, smaller chandelier hangs unlit further right.",
+    focal: `At the right, above the band, a great bronze bell hangs from the ceiling over a small bandstand, the bell lit on its left; it is the focal point. ${darkBelow("The bandstand under it, its front and its rail,", plum)}`,
+    others: [
+      "At the left, a coat-check hatch: a half-door with a shelf on top, low and dark in the band, and behind it a row of empty hat pegs on the wall above the band.",
+      "At the very left edge, a kitchen swing door with a small round porthole window, the porthole dark, its top above the band.",
+      "A few small empty tables and chairs pushed back low against the far wall, dark in the band, and at the far right edge the club's front door, shut, its top above the band.",
+    ],
+    ground: "The ground colour is a strong jade green: the ceiling and the upper walls are a clear, saturated jade.",
+    band: plum,
+    floor: "The dance floor runs straight across the bottom in the band's plum, polished boards as one plain dark plane.",
+  },
+  "bg/case/rosa_hears_things": {
+    place: "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
+    light: "A lamp with a green glass shade hangs low on a long cord at the upper left of the middle, its shade just above the band, the one light source, throwing a clear cream light down onto the round top of a card table below it.",
+    focal: `The lamp's green glass shade, lit from within, and the cone of cream light under it, both above the band; it is the focal point. ${darkBelow("The round card table under the lamp, low in the band, and its chairs", teal, true)}`,
+    others: [
+      "At the left, a short mahogany bar with three bottles and a big round-topped cathedral radio on a shelf above it, the shelf above the band and the bar's front low and dark in the band.",
+      "At the right, a squat black safe stands low and dark in the band against the wall.",
+      "At the right edge, a plain door with a small square peephole, shut and dark, its top above the band.",
+    ],
+    ground: "The ground colour is a strong oxblood red: the walls above the band are a clear, deep oxblood, a red leaning to brown, never orange.",
+    band: teal,
+    floor: boards(teal),
+  },
+  "bg/case/union_hall_thursday_night": {
+    // Art-acts look (2026-12-05, try 1): the three portraits came back three walrus-moustached men, none the mayor; the
+    // plant is "Three Hales up there. Family resemblance" (act2-staged §5), so they are painted from bust.hale. The band
+    // came back a hot scarlet under the red banner, a picture led by red.
+    likeness: { file: "bust.hale.png", sentence: "Each of the three gilt-framed portraits on the wall shows this same man's face: silver-haired, clean-shaven, with perfect white teeth, the same face three times" },
+    place: "the hall of a tunnel diggers' union local in 1931, at night, on the night of a vote",
+    light: "A row of bare bulbs on a wire runs high across the top of the hall from the upper left, the nearest at the upper left the one light source, throwing a clear warm-white light across the upper walls.",
+    focal: `At the right, above the band, three gilt-framed portraits hang in a row over a plank dais: three portraits of the same silver-haired man with the same face, in the stiff high collar of 1889, the wing collar of 1910 and the soft collar of 1931; they are the focal point. ${darkBelow("The dais below them, with its plain wooden lectern,", wine)}`,
+    others: [
+      "Above the dais, a short cloth banner of deep wine red hangs on the wall above the band, plain, with nothing on it.",
+      "At the left, a tall floor microphone on a thin steel stand, its round head just above the band, its stand dark in the band.",
+      "Rows of wooden folding chairs fill the hall low in the band, and in them the backs of the seated men's heads and shoulders, painted as one plain dark mass in the band's wine red, with no faces, below the characters' waists.",
+    ],
+    ground: "The ground colour is a strong cold cerulean blue: the hall's upper walls are a clear, saturated cerulean.",
+    band: wine,
+    floor: `${boards(wine)} Inside the band the chairs, the seated shapes and the floor are all one deep wine red leaning to purple, never scarlet or crimson.`,
+  },
+  "bg/case/sluice_gate_nine": {
+    place: "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",
+    light: "Work lamps in tin shades hang on a wire at the upper left, the nearest the one light source, throwing a clear cream-white light across the upper brick and the ironwork.",
+    focal: `At the left, an iron sluice door set in the brick wall, with a great iron valve wheel as tall as a man on its face; the top of the wheel and the top of the door are above the band and lit on their left; they are the focal point. ${darkBelow("The door and the wheel inside the band", indigo, true)} Beside the door, four short pale chalk lines are drawn one above another on the brick, with no numbers.`,
+    others: [
+      "At the left of the middle, a small paymaster's desk with a closed ledger on it sits on a stone ledge, low and dark in the band.",
+      "At the right, high above the band, an iron catwalk runs along the wall with a second, smaller iron valve wheel on it, and an iron ladder goes down from it into the band, dark.",
+      "The brick vault's arched roof curves across the top of the picture.",
+    ],
+    ground: "The ground colour is a strong viridian green: the brick of the vault above the band is a clear, saturated viridian, a green leaning to blue.",
+    band: indigo,
+    floor: "The stone floor runs straight across the bottom in the band's indigo, dry, one plain dark plane.",
+  },
+  "bg/case/the_hill_account": {
+    place: "a small savings bank on Lantern Row in 1931, after hours, at night",
+    light: "A ceiling lamp with a white glass globe hangs at the upper left, the one light source, throwing a clear warm-white light across the marble walls.",
+    focal: `Between 42% and 58% of the width, between where the characters stand, a great round steel vault door stands open on the back wall, its round top above the band lit on its left, silver bars stacked inside the vault beyond it catching the light above the band; it is the focal point. ${darkBelow("The vault door's lower half and the vault inside the band", bottle)}`,
+    others: [
+      "At the left, a brass teller's cage of thin bars rises from a marble counter, the top of the cage above the band, lit; the counter is low and dark in the band, with a small green-shaded banker's lamp on it, unlit.",
+      "Tall marble pilasters stand along the back wall, their capitals above the band.",
+      "At the right edge, a plain side door, shut, its top above the band.",
+    ],
+    ground: paperCream("the marble walls above the band are a pale cream like fresh paper, cool in the shade"),
+    band: bottle,
+    floor: "A polished stone floor runs straight across the bottom in the band's bottle green, one plain dark plane.",
+  },
+  "bg/case/the_deacons_furnace": {
+    place: "a bottling plant at night in 1931",
+    light: "A caged work lamp hangs from a girder high at the upper left, the one light source, throwing a clear cream-white light across the girders and the upper walls.",
+    focal: `At the right, a great brick furnace rises above the band, its iron fire door standing open high up, above the band: inside it, flames of white and pale lemon yellow painted as flat shapes, with charred black paper at its lip and no glow on the wall around it; it is the focal point. ${darkBelow("The furnace below its door", oxblood)}`,
+    others: [
+      "At the left, a corrugated steel roller door stands half up over a loading dock, its upper half above the band, the gap under it dark in the band.",
+      "Across the middle, low in the band, a bottling line: a long belt of empty brown bottles in a row, dark.",
+      "Steel girders run across the top of the picture.",
+    ],
+    ground: "The ground colour is a strong cobalt blue: the girders and the upper walls are a clear, saturated cobalt.",
+    band: oxblood,
+    floor: "A concrete floor runs straight across the bottom in the band's oxblood red, one plain dark plane.",
+  },
+  "bg/case/pour_night": {
+    place: "a subway dig at night in 1931, where concrete is poured into a footing",
+    light: "Two big floodlamps on one tall pole at the upper left, the one light source, throw a clear cold-white light down across the dig.",
+    focal: "The long steel chute of a concrete mixer truck runs level across the top of the picture above the band, from the truck's big round drum at the upper right to its open end above the footing at the left, lit along its top; it is the focal point.",
+    others: [
+      "At the left, rough timber footing forms stand low and dark in the band, rusty steel rods of rebar standing up out of them, their tops above the band.",
+      "At the left edge, a board site fence, its top above the band.",
+      "The tall iron crane of the dig stands dark against the sky at the upper right, above the band.",
+    ],
+    ground: "The ground colour is a strong blue-violet: the night sky is a clear, saturated blue-violet.",
+    band: seaGreen,
+    floor: "Packed earth runs straight across the bottom in the band's sea green, one plain dark plane.",
+  },
+  "bg/case/glass_plates": {
+    place: "a photographer's darkroom over a camera shop on Lantern Row in 1931, at night",
+    // The design (act2-staged §10.1): "a single red safelight", "the only red-lit plate in the act". Restraint: the red is the light, and nothing else in the picture is red.
+    light: "A safelight lamp with a deep red glass hangs at the upper left, the one light source, throwing a clear, dim ruby-red light across the bench and the wall; nothing else in the picture is red.",
+    focal: "Across the right, above the band, a clothesline strung with square glass plates hangs from wall to wall, a few of the plates showing faint pale grey negatives of a street and a ribbon across a road; they are the focal point.",
+    others: [
+      "At the left, under the safelight, a bench with three flat developing trays, low and dark in the band.",
+      "At the right edge, the stair door hangs open off its broken lock, its top above the band.",
+      "Shelves of brown bottles run along the wall above the bench, above the band.",
+    ],
+    ground: "The ground colour is a strong deep Prussian blue: the walls above the band are a clear, deep Prussian blue, the red light on them going to a rich violet.",
+    band: plum,
+    floor: boards(plum),
+  },
+  "bg/case/section_four": {
+    place: "the heading of a subway tunnel under a city in 1931, after a cave-in",
+    light: "A caged work lamp hangs from a timber at the upper left, the one light source, throwing a clear white light across the clay and the timbers.",
+    focal: `At the right, a fall of earth and broken timber fills the tunnel to its roof, its top above the band lit on its left; high in the fall, above the band, a miner's carbide lamp still burns half-buried, its small flame a flat white shape, and beside it a man's arm in a mud-grey sleeve reaches out of the earth next to a dented miner's helmet; it is the focal point. ${darkBelow("The fall inside the band", prussian)}`,
+    others: [
+      "At the left, square timber sets of posts and crossbeams recede into the dark of the tunnel, their crossbeams above the band.",
+      `In the middle, between 36% and 50% of the width, one timber set is cracked and sagging, its broken crossbeam above the band. ${darkBelow("Its posts", prussian, true)}`,
+      "The tunnel's arched clay roof curves across the top of the picture.",
+    ],
+    // Art-acts look (2026-12-05, try 1): "clay yellow on the lemon side ... a clear yellow ochre" came back gold-ochre, red+orange 31%
+    // (the set's plates 13); the clay is now a cool lemon yellow and ochre is not named.
+    ground: "The ground colour is a strong pale lemon yellow, cool and a little greenish, never gold, amber or orange: the clay walls and roof of the tunnel above the band are a clear lemon-yellow clay.",
+    band: prussian,
+    floor: "The tunnel floor of trodden clay runs straight across the bottom in the band's Prussian blue, one plain dark plane.",
+  },
+  "bg/case/the_civic_improvement_ball": {
+    place: "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the walls, the chandeliers and the mirror above the band.",
+    focal: `On the right wall, at the right, a gilt mirror as tall as a door in a carved frame of bile chartreuse gilt, its top half above the band catching the light, its glass a flat pale lilac with no room reflected in it; it is the focal point. ${darkBelow("The mirror's lower half", plum)}`,
+    others: [
+      "Three crystal chandeliers hang high across the top of the picture, unlit, catching the light from below.",
+      "At the back left, above the band, a small bandstand where five musicians in white tie play, far off and small, painted in a few strokes with no faces.",
+      "At the far left edge, tall French doors, their upper panes above the band, dark; at the far right edge, a plain service door, shut, its top above the band.",
+    ],
+    ground: "The ground colour is a strong pallid lilac: the ballroom's walls and coved ceiling are a clear lilac, with gilt mouldings of bile chartreuse.",
+    band: plum,
+    floor: "A parquet floor runs straight across the bottom in the band's plum, one plain dark plane.",
+  },
+  "bg/case/the_reading_room": {
+    place: "the library of the Athenaeum, a gentlemen's club on Crown Hill in 1931, after hours at night",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the shelves and the gallery above the band.",
+    focal: "Tall shelves of old leather-bound books rise to a gallery rail that runs high across the back of the room, above the band, the rail and the book spines catching the light; they are the focal point.",
+    others: [
+      "Across the left half, low and dark in the band, a long reading table with five green-shaded gas reading lamps down its length, all unlit.",
+      "At the far right, two tall dark windows, their tops above the band, the night outside a flat deep plum.",
+      "A rolling library ladder leans on the shelves in the middle, its top above the band.",
+    ],
+    ground: "The ground colour is a strong mauve: the shelves' wood and the walls above the band are a clear, saturated mauve.",
+    band: indigo,
+    floor: "A carpet runs straight across the bottom in the band's indigo, one plain dark plane.",
+  },
+  "bg/case/stop_press": {
+    place: "the composing room of a city newspaper in 1931, at midnight",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the machines above the band.",
+    focal: `At the right, the dark bulk of a great iron printing press rises above the band, its top rollers and cylinders catching the light; it is the focal point. ${darkBelow("The press below its rollers", plum)}`,
+    others: [
+      `Along the left wall, a row of tall Linotype machines, their fan-shaped brass magazines above the band. ${darkBelow("Their bodies", plum, true)}`,
+      "In the middle, between where the characters stand, a heavy stone-topped table with a page of type locked in an iron frame on it, low and dark in the band, and over it one hanging lamp in a green tin shade, unlit, its shade above the band.",
+      "Pipes and a belt-drive shaft run across the top of the picture.",
+    ],
+    ground: "The ground colour is a strong absinthe seafoam: the composing room's upper walls are a clear, saturated seafoam green.",
+    band: plum,
+    floor: boards(plum),
+  },
+  "bg/case/the_athenaeum_choir": {
+    place: "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the marble and the dome above the band.",
+    focal: "A coffered dome curves across the top of the picture, its coffers catching the light; at its middle, above the band, a conductor's stand holds up a tall hymn board of dark wood with blank slots and no numbers; they are the focal point.",
+    others: [
+      "At the left, tall bronze doors, shut, their tops above the band.",
+      "At the right, high above the band, curved choir risers where a row of white surplices of singers stands in the plum shadow, far off and small, painted in a few strokes, their faces small pale ovals, mouths open.",
+      "Marble columns ring the room, their capitals above the band.",
+    ],
+    ground: "The ground colour is a strong corpse pink: the marble of the rotunda's walls and dome is a clear, pallid rose.",
+    band: seaGreen,
+    floor: "A round marble floor runs straight across the bottom in the band's sea green, one plain dark plane.",
+  },
+  "bg/case/every_death_in_harrow": {
+    place: "the office of the city's recorder of deaths in City Hall, 1931, after hours at night",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the ledger shelves and the clock above the band.",
+    focal: `Between 42% and 56% of the width, between where the characters stand, a tall case clock of dark wood stands against the back wall, its round face and hood above the band catching the light; it is the focal point. ${darkBelow("Its case below the face", bottle)}`,
+    others: [
+      "Along the left wall, shelves of ledgers rise to the ceiling with a rolling ladder against them, the upper shelves above the band.",
+      "In front of the clock, a long oak counter low and dark in the band, with a small brass wicket of thin bars on it, the wicket's top above the band.",
+      "Unlit gas lamps on iron brackets run down the right wall, above the band.",
+    ],
+    ground: "The ground colour is a pale bone: the plaster walls above the band are a clear bone white, never peach or apricot.",
+    band: bottle,
+    floor: boards(bottle),
+  },
+  "bg/case/under_crown_hill": {
+    place: "a brick vault older than the city, deep under Crown Hill, at night, its floor worn to a shallow dish",
+    light: "The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the brick, the stair and the mirror above the band.",
+    focal: `On the right wall, at the right, a tall silver mirror as tall as a door in a heavy frame of sick ochre gold, its top half above the band, its glass a flat pale silver; it is the focal point. ${darkBelow("The mirror's lower half", bruisedPlum)}`,
+    others: [
+      "At the far left, a worn stone stair comes down the wall from the upper left to an iron chancel rail with a small gate, the rail low and dark in the band; under the stair, the rusted iron gate of a tunnel stands open on the dark.",
+      "In the middle, a low round stone dais, low and dark in the band, faint pale chalk marks in a ring round its edge, and on it a tall black iron lamp on a stand whose top rises above the band, its flame burning black: a flat black flame shape edged with a thin bone-white line, giving no light.",
+      "The vault's brick arches curve across the top of the picture.",
+    ],
+    ground: "The ground colour is a strong bile chartreuse: the old brick of the vault above the band is a clear, sickly chartreuse.",
+    band: bruisedPlum,
+    floor: "The worn stone floor runs straight across the bottom in the band's bruised plum, one plain dark plane.",
+  },
 };
 
 /** Story panels for a packet that clears its pictures: the act whose core paints each, and its one close subject with its light and ground. */
@@ -650,4 +865,52 @@ export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; reado
     scene:
       "Scene: the library of a gentlemen's club in 1931, at night. A thick manila case file with a blank tab, seen close, is slid onto a high shelf between old leather-bound books; it is the focal point. A brass reading lamp at the upper left is the one light source, its light a clear cream on the file and the book spines. The ground is the shelves' strong bottle green, going to a rich, deeper green in the shade.",
   },
+  // Act 3's ending (art-acts, 2026-12-05; act3-staged §3.10, §8 Panels). Painted in the pulp core of Acts 1 and 2: the
+  // Long Night is over, and the morning in the Flats looks as Act 1 did (the maintainer's choice, not the design's).
+  ledger: {
+    act: 1,
+    scene:
+      "Scene: morning at a corner newsstand in the Flats, a 1931 port city's tenement district, seen close. A stack of folded newspapers on the newsstand's wooden counter is the focal point: the top paper's front page faces us, with a plain pale band across its top where the masthead goes and a broad plain band below it where the headline goes, both empty, and below them columns suggested as soft grey bars, with no letters, words or numbers anywhere. A wooden crutch leans against the stand at the right. The one light is the clear morning light from the upper left, a pale cream. The ground is the newsstand's strong sea-green paint, going to a deeper green in the shade.",
+  },
+  // Art-acts look (2026-12-05, try 1): both doorsteps on a "strong brick red" door and wall came back led by red and
+  // orange (hue.py red+orange 62 and 84%, the brick and the detective's tan coat together), against the owner's "less
+  // orange"; the door is now peacock blue on grey stone.
+  doorstep_home: {
+    act: 1,
+    scene:
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a pallid lilac livery coat with ochre braid much too big for her, its sleeves rolled back, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+  },
+  doorstep_shut: {
+    act: 1,
+    scene:
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. The front door is swinging shut on the back of a small young woman with hacked short red hair in a too-big pallid lilac coat as she goes in without looking back. On the step below, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora on his head, stands alone looking down at a small knotted white handkerchief in his open hand; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+  },
+  last_image: {
+    act: 1,
+    scene:
+      "Scene: under an iron railway viaduct on a grey morning in 1931, seen close. At a dented oil drum with small flat flames of white and pale lemon yellow at its top, an old hobo of seventy with wild white hair, a black eyepatch and a long olive-drab army greatcoat, a stub of yellow chalk behind his ear, holds out a small harmonica to a thin man in a washed-out grey coat who is sitting down on a second oil drum beside him, an ordinary tired man's face; the two of them and the harmonica are the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the morning sky through the viaduct's arch, a strong pale rose, the ironwork a deep peacock blue in the shade.",
+  },
+  last_image_alone: {
+    act: 1,
+    scene:
+      "Scene: under an iron railway viaduct on a grey morning in 1931, seen close. At a dented oil drum with small flat flames of white and pale lemon yellow at its top, an old hobo of seventy with wild white hair, a black eyepatch and a long olive-drab army greatcoat, a stub of yellow chalk behind his ear, stands alone turning a small harmonica over in his hands; beside him a second oil drum stands empty. He is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the morning sky through the viaduct's arch, a strong pale rose, the ironwork a deep peacock blue in the shade.",
+  },
+};
+
+/**
+ * The story's people a panel shows, passed by path in order (art-acts): the detective's model sheet and the portraits,
+ * so the ending's people are the run's. `who` names each in the reference sentence.
+ */
+export const PANEL_CAST: Readonly<Record<string, readonly { readonly file: string; readonly who: string }[]>> = {
+  doorstep_home: [
+    { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" },
+    { file: "bust.dot.png", who: "the young woman with the red hair, whose coat in this picture is the lilac one the scene names" },
+    { file: "bust.ida.png", who: "her mother" },
+  ],
+  doorstep_shut: [
+    { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" },
+    { file: "bust.dot.png", who: "the young woman with the red hair, whose coat in this picture is the lilac one the scene names" },
+  ],
+  last_image: [{ file: "bust.tuesday.png", who: "the old hobo with the eyepatch" }],
+  last_image_alone: [{ file: "bust.tuesday.png", who: "the old hobo with the eyepatch" }],
 };

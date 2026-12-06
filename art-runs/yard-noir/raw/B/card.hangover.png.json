@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.hangover.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: a bleary man in a rumpled shirt, tie undone, holds a red rubber ice bag on top of his head, his eyes squeezed shut against the morning light. The ground behind it is a strong chrome yellow, on the lemon side.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "8e361d974fc33dc0331e8ed1d4baaae31efa0eeaaddceec41c2fd7c0b5e79ee8",
+ "generation_id": "ff7a81ab-8838-4c55-8503-7ea309cb6da1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T12-39-08-01a23d34-01eb-7783-acba-9340f7c9d193.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23d34-01eb-7783-acba-9340f7c9d193/exec-36963ad8-628a-4ee2-96e7-b6b2cdecdbe0.png",
+ "wall_seconds": 32.0,
+ "tool_seconds": 13.6
+}

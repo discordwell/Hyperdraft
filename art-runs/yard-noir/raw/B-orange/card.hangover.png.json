@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.hangover.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: a bleary man in a rumpled shirt, tie undone, holds a rubber ice bag on top of his head, his eyes squeezed shut against a hard blade of morning sun.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "92d7d6a031022f4fc6e41521deb08853f86acf5fcfbd3b1037f3c587f3e33b72",
+ "generation_id": "29c98e46-fd47-40e9-9759-b038a013263c",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-57-53-01a23c69-72d7-75f3-b294-263bd0401a41.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c69-72d7-75f3-b294-263bd0401a41/exec-93ccec43-a074-4cd1-9a26-6d58348a6edb.png",
+ "wall_seconds": 40.3,
+ "tool_seconds": 20.1
+}

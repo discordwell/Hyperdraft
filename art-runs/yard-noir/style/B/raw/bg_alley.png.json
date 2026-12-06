@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/bg_alley.png",
+ "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout: a low eye level; the bottom third of the picture is an open, flat floor running straight across the whole width, empty and uncluttered, where characters will stand; the middle band is kept clear of objects so figures can stand in front of it; detail sits at the left and right edges and in the upper half. No people, no figures, no silhouettes, no animals. Scene: a rain-wet back alley in a 1930s port city at night. Tall brick walls fall into ultramarine and violet shadow, with iron fire escapes, a back door under a bare bulb, stacked crates and battered trash cans along the walls. A single hot sodium-yellow street lamp at the upper left throws a pool of light, and the red-orange glow of an unseen neon sign spills across the wet bricks on the right. Rain streaks, puddles on the cobblestone floor reflecting the lamp, steam rising from a grate.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "8f52004f111f7ba586343dd181231166bbfab369a4e1900d965b7b6d8ef09ec2",
+ "generation_id": "e8f00ac8-bc6b-4906-9cd9-e0e1b0072475",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-06-01a2398c-4f46-7990-8fb9-35ba1c3a899d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398c-4f46-7990-8fb9-35ba1c3a899d/exec-dc759042-f8d7-4531-828d-6786f4dbe976.png",
+ "wall_seconds": 38.3,
+ "tool_seconds": 22.3
+}

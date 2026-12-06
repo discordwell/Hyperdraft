@@ -1,0 +1,210 @@
+[
+ {
+  "key": "sheet/augie",
+  "kind": "sheet",
+  "file": "sheet.augie.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-right and in profile facing screen-right. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.augie.png"
+ },
+ {
+  "key": "sheet/big_sal",
+  "kind": "sheet",
+  "file": "sheet.big_sal.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Sal, a loan shark, a huge man. Loan shark: huge, camel coat over his shoulders. A huge, heavy man in his fifties, jowled and clean-shaven. A pale camel-hair overcoat in light warm cream-tan, draped over his shoulders like a cape with its sleeves hanging empty. Under it a chocolate burnt-umber three-piece suit, a pulp-cream shirt, a cadmium-red tie and a gold watch chain. A pale cream fedora with an umber band. Gold rings on his thick fingers.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.big_sal.png"
+ },
+ {
+  "key": "sheet/butler",
+  "kind": "sheet",
+  "file": "sheet.butler.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Butler, a rich man's butler. Tall, white-gloved, a tray of papers held toward a hearth. A tall, thin old man with white hair. A tailcoat of burnt umber whose lit shoulders catch the hot light, a pulp-cream shirt front, waistcoat and bow tie, dark umber trousers, polished umber shoes, pulp-cream gloves. A silver tray of loose pulp-cream papers held out in both hands.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.butler.png"
+ },
+ {
+  "key": "sheet/chorister",
+  "kind": "sheet",
+  "file": "sheet.chorister.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister, a choir singer of a secret society of rich men. White surplice, open mouth, hymnal high: a pale column. An adult man, a choir singer of a secret society. A long bone-white surplice over a floor-length cassock of bruised plum. Corpse-pink skin, his mouth open in song. A hymnal bound in mauve leather with sick-ochre edges, held high in both hands.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the sick light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.chorister.png"
+ },
+ {
+  "key": "sheet/goon",
+  "kind": "sheet",
+  "file": "sheet.goon.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a goon, a hired tough, a man. Flat cap, upright wide stance, fists on hips: a triangle. A big, thick-necked man in his thirties. An ultramarine-blue flat cap. A collarless pulp-cream undershirt with its sleeves rolled to the elbow, cadmium-red braces, raw-umber trousers, heavy burnt-umber boots. Bare forearms, and both big fists planted on his hips.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.goon.png"
+ },
+ {
+  "key": "sheet/jungle_buzzard",
+  "kind": "sheet",
+  "file": "sheet.jungle_buzzard.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a jungle buzzard, a hobo from the camp under the railway viaduct, a man. Bearded heap of rags, broken bottle, crouched. An old hobo, a grown man, with a long bushy beard and wild hair, both pale cream streaked with umber. Layer on layer of rags in trench tan, raw umber, cadmium orange and faded harbour teal, a torn oxblood blanket round his shoulders. A brown glass bottle broken off at the neck in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.jungle_buzzard.png"
+ },
+ {
+  "key": "sheet/mack",
+  "kind": "sheet",
+  "file": "sheet.mack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mack, a flashy street hustler, a man. Pinstripes, pomade, razor held low, one shoulder forward. A lean man in his thirties. Dark hair slicked back with pomade, with one flat cream shine shape. A double-breasted oxblood suit with thin pulp-cream pinstripes, a pulp-cream shirt, a narrow chrome-yellow tie, two-tone cream-and-brown shoes. One shoulder pushed forward, and a folding straight razor held low in his left hand, its steel blade open.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.mack.png"
+ },
+ {
+  "key": "sheet/mugger",
+  "kind": "sheet",
+  "file": "sheet.mugger.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.mugger.png"
+ },
+ {
+  "key": "sheet/nightbird",
+  "kind": "sheet",
+  "file": "sheet.nightbird.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird, a woman who works the night streets. Fox stole, cloche, cigarette held high. An adult woman in her thirties, tall and poised, dressed against a cold night, her coat closed to the throat. A long pale face, dark red lipstick and a short dark-auburn bob under a small close-fitting plum cloche hat. A russet fox stole across her shoulders. A long cadmium-red wool coat to mid-calf, belted at the waist. Dark stockings and dark brown heeled shoes. Her left hand holds a cigarette high at shoulder height, with no smoke; her right hand holds a small cream clutch bag low at her side.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.nightbird.png"
+ },
+ {
+  "key": "sheet/peacoat",
+  "kind": "sheet",
+  "file": "sheet.peacoat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Peacoat, a giant sailor, half again as tall as a tall man. A laughing sailor half again Augie's height. A giant, broad sailor, laughing with his mouth wide open. An ultramarine pea coat worn open, its lit planes catching the hot light, with big round buttons. A pulp-cream cable-knit roll-neck sweater. A cadmium-red knit watch cap. Pulp-cream canvas bell-bottom trousers, burnt-umber boots. Big bare fists.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.peacoat.png"
+ },
+ {
+  "key": "sheet/pickpocket",
+  "kind": "sheet",
+  "file": "sheet.pickpocket.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pickpocket, a young man who picks pockets. Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal. A thin, quick man in his early twenties. A raw-umber brown tweed newsboy cap. A cadmium-orange overcoat that is too long for him, hanging past his knees, its sleeves over his wrists. A pulp-cream shirt, a harbour-teal scarf, raw-umber trousers, worn brown shoes. One arm reaches out ahead of him toward screen-left, its hand holding a lifted brass pocket watch on its chain; his other hand is in his coat pocket.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.pickpocket.png"
+ },
+ {
+  "key": "sheet/professor",
+  "kind": "sheet",
+  "file": "sheet.professor.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Professor, an old man who teaches young men to steal. Frail, in a mortarboard and moth-eaten gown, pointer raised. A frail old man, thin and bent, with white hair, white side-whiskers and round wire spectacles. A deep plum mortarboard with a chrome-yellow tassel. A long faded scarlet academic gown, moth-eaten with small ragged holes. An umber suit and a pulp-cream wing collar under the gown. A long thin wooden pointer raised in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.professor.png"
+ },
+ {
+  "key": "sheet/ragman",
+  "kind": "sheet",
+  "file": "sheet.ragman.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman, the crime boss of the slums, who owns the poor through their debts. A coat of fifty coats, wider than tall, a ledger chained to his wrist. A broad, squat old man in a coat made of fifty coats sewn together: patches, sleeves and collars of trench tan, raw umber, cadmium orange, oxblood, mustard and harbour teal piled over one another, the whole heap wider than tall. A narrow, sly, pale face with stubble under a dirty umber wool cap. A thick ledger bound in oxblood leather chained to his left wrist by a steel chain. A long wooden pole with a steel hook on its end in his right hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.ragman.png"
+ },
+ {
+  "key": "sheet/ragpicker",
+  "kind": "sheet",
+  "file": "sheet.ragpicker.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a ragpicker, an old man who gathers rags for a living. Stooped under a bulging sack, hooked pole: a hump and a hook. A stooped old man bent under a huge bulging sack of patched pulp-cream canvas slung over his back, rising above his head. A patched cadmium-orange coat, a raw-umber cap, raw-umber trousers, boots wrapped in rags. A long wooden pole with a steel hook on its end in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.ragpicker.png"
+ },
+ {
+  "key": "sheet/sewer_rat",
+  "kind": "sheet",
+  "file": "sheet.sewer_rat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat, an animal, not a person. Fat wet rat, low and wide. An animal on all fours, with no clothes. Fur in raw umber and burnt umber, wet and laid in a few broad clumps, with cool ultramarine in its shadows and a pale cream shine along its back where the light falls. A flesh-pink belly, a long bare pink tail, small pink feet and small dark beady eyes.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.sewer_rat.png"
+ },
+ {
+  "key": "sheet/yard_bull",
+  "kind": "sheet",
+  "file": "sheet.yard_bull.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": false,
+  "status": "generated",
+  "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull, a railroad policeman who guards the freight yards. Long slicker, lantern in one hand, club in the other. A heavy-set railroad policeman. A long mustard-yellow oilskin rain slicker to the shins, buttoned. An ultramarine-blue peaked railroad cap. Burnt-umber boots. A brass railroad lantern with flat amber glass and no glow in his left hand, a short raw-umber wooden club in his right.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+  "out": "../../raw/B/sheet.yard_bull.png"
+ }
+]

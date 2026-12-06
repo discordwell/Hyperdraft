@@ -1,0 +1,758 @@
+{
+ "char/augie/idle": {
+  "file": "char.augie.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6668,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 3,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.998,
+    0.694,
+    0.538
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   207,
+   83,
+   251,
+   67
+  ],
+  "body_median_lum": 91
+ },
+ "char/augie/boot": {
+  "file": "char.augie.boot.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6096,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.634,
+    0.425
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   43,
+   92,
+   17,
+   79
+  ],
+  "body_median_lum": 96
+ },
+ "char/mugger/idle": {
+  "file": "char.mugger.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6435,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 3,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.999,
+    0.811,
+    0.514
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   112,
+   36,
+   171,
+   26
+  ],
+  "body_median_lum": 64
+ },
+ "char/mugger/attack": {
+  "file": "char.mugger.attack.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7064,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.997,
+    0.669,
+    0.422
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   97,
+   20,
+   75,
+   16
+  ],
+  "body_median_lum": 67
+ },
+ "char/nightbird/idle": {
+  "file": "char.nightbird.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7277,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 1,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.995,
+    0.646,
+    0.522
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   262,
+   50,
+   273,
+   30
+  ],
+  "body_median_lum": 68
+ },
+ "char/nightbird/hit": {
+  "file": "char.nightbird.hit.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6887,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.995,
+    0.646,
+    0.423
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   66,
+   142,
+   81,
+   42
+  ],
+  "body_median_lum": 70
+ },
+ "char/ragman/defeat": {
+  "file": "char.ragman.defeat.png",
+  "kind": "char",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.446,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.998,
+    0.792,
+    0.496
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   36,
+   67,
+   42,
+   35
+  ],
+  "body_median_lum": 79
+ },
+ "bust/augie": {
+  "file": "bust.augie.png",
+  "kind": "bust",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.636,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    1.0,
+    0.943,
+    0.768
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   192,
+   63,
+   346,
+   56
+  ],
+  "body_median_lum": 114
+ },
+ "bust/dot": {
+  "file": "bust.dot.png",
+  "kind": "bust",
+  "size": [
+   1312,
+   1199
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5096,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 2,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    1.0,
+    0.933,
+    0.752
+   ]
+  },
+  "edge_px": 2,
+  "margins": [
+   15,
+   95,
+   38,
+   45
+  ],
+  "body_median_lum": 76
+ },
+ "bg/case/the_paddy_wagon_act1": {
+  "file": "bg.case.the_paddy_wagon_act1.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.547,
+  "band_lum": 27.9,
+  "behind_heads_p95": 38
+ },
+ "bg/case/the_ledger_cage": {
+  "file": "bg.case.the_ledger_cage.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.455,
+  "band_lum": 32.0,
+  "behind_heads_p95": 94
+ },
+ "bg/case/smoke_over_tar_street": {
+  "file": "bg.case.smoke_over_tar_street.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.195,
+  "band_lum": 35.0,
+  "behind_heads_p95": 48
+ },
+ "bg/district/crown_hill": {
+  "file": "bg.district.crown_hill.png",
+  "kind": "bgDistrict",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.0,
+  "band_lum": 61.6,
+  "behind_heads_p95": 108
+ },
+ "panel/ball": {
+  "file": "panel.ball.png",
+  "kind": "panel",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.0
+ },
+ "card/jab": {
+  "file": "card.jab.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.001
+ },
+ "card/needle_beer": {
+  "file": "card.needle_beer.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.028
+ },
+ "card/case_board": {
+  "file": "card.case_board.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.009
+ },
+ "card/peephole": {
+  "file": "card.peephole.png",
+  "kind": "card",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.607
+ },
+ "card/hangover": {
+  "file": "card.hangover.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.0
+ },
+ "relic/press_card": {
+  "file": "relic.press_card.png",
+  "kind": "relic",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.4422,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.999,
+    0.756,
+    0.525
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   43,
+   49,
+   45,
+   47
+  ],
+  "body_median_lum": 65
+ },
+ "relic/loaded_dice": {
+  "file": "relic.loaded_dice.png",
+  "kind": "relic",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6368,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.997,
+    0.668,
+    0.446
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   268,
+   75,
+   268,
+   72
+  ],
+  "body_median_lum": 126
+ },
+ "relic/lead_pipe": {
+  "file": "relic.lead_pipe.png",
+  "kind": "relic",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.745,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.994,
+    0.572,
+    0.455
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   51,
+   127,
+   51,
+   107
+  ],
+  "body_median_lum": 89
+ },
+ "relic/typewriter": {
+  "file": "relic.typewriter.png",
+  "kind": "relic",
+  "size": [
+   1312,
+   1199
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.3145,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    1.0,
+    0.789,
+    0.567
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   19,
+   18,
+   14,
+   7
+  ],
+  "body_median_lum": 61
+ },
+ "char/mugger/hit": {
+  "file": "char.mugger.hit.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.681,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.995,
+    0.643,
+    0.409
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   42,
+   44,
+   50,
+   94
+  ],
+  "body_median_lum": 64
+ },
+ "char/sewer_rat/hit": {
+  "file": "char.sewer_rat.hit.png",
+  "kind": "char",
+  "size": [
+   1536,
+   1024
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.624,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 16,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    0.999,
+    0.825,
+    0.648
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   176,
+   62,
+   159,
+   38
+  ],
+  "body_median_lum": 76
+ },
+ "bg/case/sorkins_vault": {
+  "file": "bg.case.sorkins_vault.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.509,
+  "band_lum": 31.8,
+  "behind_heads_p95": 123
+ },
+ "bg/case/rats_in_the_coal_cellar_act1": {
+  "file": "bg.case.rats_in_the_coal_cellar_act1.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.483,
+  "band_lum": 25.5,
+  "behind_heads_p95": 41
+ },
+ "bg/case/night_court": {
+  "file": "bg.case.night_court.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.575,
+  "band_lum": 23.5,
+  "behind_heads_p95": 97
+ },
+ "bg/case/sorkin_writes_everything_down": {
+  "file": "bg.case.sorkin_writes_everything_down.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.533,
+  "band_lum": 26.0,
+  "behind_heads_p95": 57
+ },
+ "card/every_angle": {
+  "file": "card.every_angle.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.035
+ },
+ "card/theory": {
+  "file": "card.theory.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.027
+ },
+ "card/process_of_elimination": {
+  "file": "card.process_of_elimination.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.001
+ },
+ "card/mutual_friend": {
+  "file": "card.mutual_friend.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.0
+ },
+ "card/sacramental_wine": {
+  "file": "card.sacramental_wine.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.074
+ },
+ "card/crowd_control": {
+  "file": "card.crowd_control.png",
+  "kind": "card",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.065
+ },
+ "panel/room9": {
+  "file": "panel.room9.png",
+  "kind": "panel",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.23
+ },
+ "bg/case/big_sals_back_office": {
+  "file": "bg.case.big_sals_back_office.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.518,
+  "band_lum": 28.0,
+  "behind_heads_p95": 43
+ },
+ "bg/case/the_gray_homburg": {
+  "file": "bg.case.the_gray_homburg.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.547,
+  "band_lum": 26.6,
+  "behind_heads_p95": 50
+ },
+ "bg/case/wine_cellar": {
+  "file": "bg.case.wine_cellar.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.504,
+  "band_lum": 24.4,
+  "behind_heads_p95": 63
+ },
+ "bg/case/ashworth_study": {
+  "file": "bg.case.ashworth_study.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.525,
+  "band_lum": 31.1,
+  "behind_heads_p95": 57
+ },
+ "bg/case/dips_on_the_trolley_act1": {
+  "file": "bg.case.dips_on_the_trolley_act1.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.607,
+  "band_lum": 26.5,
+  "behind_heads_p95": 44
+ },
+ "char/chorister/idle": {
+  "file": "char.chorister.idle.png",
+  "kind": "char",
+  "size": [
+   1024,
+   1536
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6546,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 3,
+   "edge_ring_shares": [
+    1.0,
+    0.827,
+    0.622
+   ]
+  },
+  "edge_px": 1,
+  "margins": [
+   234,
+   69,
+   278,
+   15
+  ],
+  "body_median_lum": 173
+ }
+}

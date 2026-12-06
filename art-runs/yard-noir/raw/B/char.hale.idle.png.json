@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.hale.idle.png",
+ "prompt": "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing at his ease, smiling, the heavy gavel held in his left hand at his side, his right hand open, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the mayor of the city, a silver-haired gentleman. Mayor Ambrose Hale, apparently 71, the man of his portrait: silver hair with soft grey shadows, a handsome, smiling face and perfect white teeth. Full evening dress: a black evening tailcoat, a white tie, a white waistcoat and a stiff white shirt front, a broad red sash across his chest from shoulder to hip, a white carnation in his lapel, black trousers and black patent shoes. A heavy wooden gavel in his left hand.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.hale.png",
+   "sha256": "20d6becf68521d729efafc971f7b384c39e9107104505022294a173c107e9fb4"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "3d1cd5534e16652747df6ba666991d87fa1f1a4fd3fcb6defcc931b26c3e68fe",
+ "generation_id": "75fc0b0d-7b57-4a35-8482-dc3f3f4a4245",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T19-50-57-01a2490c-0bdc-7290-b725-9d3d36df7426.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2490c-0bdc-7290-b725-9d3d36df7426/exec-36546437-dadd-4c79-bff3-72d537d54ff5.png",
+ "wall_seconds": 52.8,
+ "tool_seconds": 26.4
+}

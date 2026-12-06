@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.ragman.defeat.png",
+ "prompt": "The reference image is a character model sheet showing one crime boss from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman, the crime boss of the slums, who owns the poor through their debts. A coat of fifty coats, wider than tall, a ledger chained to his wrist. A broad, squat old man in a coat made of fifty coats sewn together: patches, sleeves and collars of dusty tan, navy, rust, oxblood, grey and brown piled over one another. A narrow, sly, pale face with grey stubble under a dirty grey wool cap. A thick ledger bound in oxblood leather chained to his left wrist by a steel chain. A long wooden pole with a steel hook on its end in his right hand.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.ragman.png",
+   "sha256": "2fab852a5a3fd5972c055c83fb1222c65be8063634e63216b4a9666f32853fbb"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "0ee529e9447ca4fa1cb2974c65253b36f8265a2544d65f0123c6bfc2a143791d",
+ "generation_id": "df07542e-adbb-4f28-b4cb-5760b14181a2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-29-40-01a23c18-b0aa-7e32-9a5b-38e02b5e8c95.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c18-b0aa-7e32-9a5b-38e02b5e8c95/exec-0fe6a675-90b3-4d16-be3c-91f3d6573df4.png",
+ "wall_seconds": 65.1,
+ "tool_seconds": 38.9
+}

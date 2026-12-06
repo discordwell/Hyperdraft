@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B3/raw/card.process_of_elimination.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: three men stand in a police line-up against a plain cream wall under hard light; two have turned away and one still faces front, sweating.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Only a few things in a picture are strongly coloured, such as a face, one garment and the ground; everything else is quiet greys, creams, off-whites and dark neutrals. Cool colours stay greyed: slate blue, grey-green, blue-grey and mint, never electric blue or violet. Shadows are deep brown-black and charcoal with little colour in them, and the darkest darks are a soft true black, not violet or blue. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "deb14e14c8295743b02f4550ef3735e66055734c3fecf1154565bf3d77a17c1f",
+ "generation_id": "e8df342c-e867-4c20-938a-8ef104ba9510",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T10-14-20-01a23caf-70c1-73b2-acc2-ea43f2ddcfb3.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23caf-70c1-73b2-acc2-ea43f2ddcfb3/exec-1c646d08-9b4b-41d2-b78a-d555e978b5d3.png",
+ "wall_seconds": 33.8,
+ "tool_seconds": 14.8
+}

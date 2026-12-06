@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+ "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nDot Pruitt, 19. Small, self-hacked red hair, a boy's tweed coat. Prop: a cigarette tin of lockpicks. The red hair is cadmium orange-red, hacked short. The boy's tweed coat is raw umber, too big at the shoulders.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "f373f46e805b2bc8b7fbbbbb85bc96d86459dbc91c73b25439fa67d4f242c949",
+ "generation_id": "caf40eb7-0bf6-486a-9370-ab86427a9744",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-54-59-01a23c66-ca4d-7401-ae01-e59d0d70b418.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c66-ca4d-7401-ae01-e59d0d70b418/exec-08fa94a9-63e4-47ab-87c8-77b881c19bf0.png",
+ "wall_seconds": 40.4,
+ "tool_seconds": 20.9
+}

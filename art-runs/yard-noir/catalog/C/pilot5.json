@@ -1,0 +1,15 @@
+[
+ {
+  "key": "relic/four_dollars",
+  "kind": "relic",
+  "file": "relic.four_dollars.png",
+  "status": "drawn",
+  "out": "../../raw/C/relic.four_dollars.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "A single object on its own for a game icon, centred, filling about 70% of a square canvas: Four worn, folded paper banknotes, the pale grey-green of old dollar bills, their printing faded to nothing, fanned out of the knotted corner of a faded blue cotton handkerchief.\nStyle: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow."
+ }
+]

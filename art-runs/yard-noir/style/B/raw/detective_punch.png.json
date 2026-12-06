@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/detective_punch.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, three-quarter and side. Draw that same character, matching his face, stubble, hair, hat, coat, belt, shirt, tie, watch, plaster, trousers, shoes, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: throwing a hard straight punch with his right fist toward screen-right, three-quarter view facing screen-right, his right arm fully extended at shoulder height with the fist clenched, his left fist guarding his chin, front knee bent and weight thrown forward, coat tails swinging out behind him.\nThe detective: a lean, rangy man in his mid-forties with a long hollow-cheeked face, a once-broken nose, heavy-lidded tired eyes with dark bags under them, and two days of dark stubble on his jaw; short dark-brown hair greying at the temples. A battered charcoal-brown fedora with a black band, tilted low. A long tan trench coat with wide lapels and shoulder epaulettes, its belt tied in a loose knot at the front, not buckled. A rumpled off-white shirt with the collar open and a loosened oxblood-red tie pulled askew. Dark navy trousers and scuffed brown oxford shoes. A steel wristwatch on his right wrist; nothing on his left wrist. A small white sticking plaster on his right cheekbone; his left cheek is bare.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/detective_sheet.png",
+   "sha256": "2367601aa8c878620eb17505e9e2f538ab403e1770bca80a60c0db83beb133d5"
+  }
+ ],
+ "width": 1153,
+ "height": 1364,
+ "mode": "RGBA",
+ "sha256": "474f34a6ad7780829c5db3e3c8f4b696ad6f7aa90833bb0bf48eeb936e9b2a95",
+ "generation_id": "c14402ff-b307-4112-ac06-a306a5bfdb07",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-31-24-01a23987-163f-7331-a780-7285b6113c04.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23987-163f-7331-a780-7285b6113c04/exec-9e8df6db-b82b-418a-b82b-6250f9b017c9.png",
+ "wall_seconds": 54.6,
+ "tool_seconds": 31.4
+}

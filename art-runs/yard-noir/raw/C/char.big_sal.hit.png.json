@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.big_sal.hit.png",
+ "prompt": "The reference image is a character model sheet showing one loan shark from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Sal, a loan shark, a huge man. Loan shark: huge, camel coat over his shoulders. A huge, heavy man in his fifties, jowled and clean-shaven. A light camel-hair overcoat, a pale warm tan, draped over his shoulders like a cape with its sleeves hanging empty. Under it a navy three-piece suit with steel-grey pinstripes, a white shirt, an oxblood tie and a gold watch chain. A pale grey fedora with a black band. Rings on his thick fingers.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.big_sal.png",
+   "sha256": "228d966b0aa25707d71ba1c5da2768b4cffb387c586494e4a89a7d06a58d5f7f"
+  }
+ ],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "7846c06a8093fa561dee0f24666df15a7daf5cd28d4ffcb0db4b55e984ff66dd",
+ "generation_id": "dc50186b-ad10-4ccf-bc60-19ff28f7f54e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-36-19-01a23c1e-c457-75d2-a997-a0e3f74c0d0f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c1e-c457-75d2-a997-a0e3f74c0d0f/exec-b165ce20-b2b8-4b16-a06e-47bf10ff44cd.png",
+ "wall_seconds": 61.6,
+ "tool_seconds": 39.1
+}

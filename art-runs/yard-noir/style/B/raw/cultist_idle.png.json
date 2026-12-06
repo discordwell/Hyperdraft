@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/cultist_idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, hood to hem, centred, filling about 70% of the canvas height, with clear margins. Pose: standing tall and unnaturally still in a three-quarter view facing screen-left, both hands raised at chest height holding open a thick book bound in pale leather, his masked head tilted slightly to one side.\nThe cultist: a tall, gaunt gentleman of the city's elite in a floor-length pale lilac silk ceremonial robe with a deep pointed hood, worn open over a deep plum tailcoat, white tie and a starched white shirt front. Under the hood, a smooth porcelain-white mask with a fixed, serene smile and empty eye-holes. Long, pale greenish fingers, a heavy gold signet ring on his left hand, and a gold chain of office across his chest with a pendant shaped like an open eye. Polished evening shoes show under the robe's hem.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in dense stippled dots. No pure black anywhere. Visible brushstrokes inside every form, bold simplified planes and an unhealthy light from below. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "baf4b143f3f203bd11f975a5d22e67442207ef2bafdad110d47c427f34fe5e7f",
+ "generation_id": "df508c80-0f8c-43ac-919e-1817255505aa",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-35-20-01a2398a-b1c8-78f3-a85d-87c97d37117c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398a-b1c8-78f3-a85d-87c97d37117c/exec-a77a01bb-e613-4180-a9d2-48ebe9b74860.png",
+ "wall_seconds": 46.4,
+ "tool_seconds": 29.3
+}

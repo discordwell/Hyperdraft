@@ -1,0 +1,17 @@
+{
+ "detective_idle_px": [
+  77,
+  340
+ ],
+ "detective_punch_px": [
+  237,
+  291
+ ],
+ "crown_jump_px": [
+  110,
+  49
+ ],
+ "punch_height_vs_idle": 0.856,
+ "frames": 54,
+ "ms": 1782
+}

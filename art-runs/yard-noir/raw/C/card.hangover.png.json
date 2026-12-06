@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.hangover.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: A man sprawls on a rumpled iron bed still in his clothes and shoes, one arm hanging to the floor beside a tipped empty bottle, a blade of harsh late-morning sun cutting through a torn window shade across his face.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "13e8423d2101ebe7490519608692894b133edd2070d0b49d1ea6291a8e789d10",
+ "generation_id": "c01e4c3e-9d68-4f6d-8418-0ba6a7451b4d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-18-22-01a23c0e-5697-7061-bd67-ba2ceea5b75f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0e-5697-7061-bd67-ba2ceea5b75f/exec-74e792c9-84b6-483c-b21a-9c629e5cf722.png",
+ "wall_seconds": 37.5,
+ "tool_seconds": 21.9
+}

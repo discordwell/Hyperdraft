@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.typewriter.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A dark green office typewriter with round glass-topped keys and no letters on them, a blank sheet rolled in and one typebar stuck halfway up.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "632e440111644172e856c83ae2ce09bb5c6fb107cfcbe100691465844d43d96a",
+ "generation_id": "20228a39-9901-4b97-914c-f0446743a0e0",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-58-44-01a23c6a-395b-76a2-83c1-41fab2d3506b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c6a-395b-76a2-83c1-41fab2d3506b/exec-237238b0-e163-4ea2-bc6f-4e3b66f00f42.png",
+ "wall_seconds": 63.6,
+ "tool_seconds": 45.9
+}

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/hoodlum_attack.png",
+ "prompt": "The reference image is a character model sheet showing one dockside thug from the front, three-quarter and side. Draw that same character, matching his face, ear, cap, jersey, jacket, braces, trousers, boots, pipe, bandage, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, cap to boots, centred, filling about 70% of the canvas height, with clear margins. Pose: swinging the lead pipe in a vicious downward blow toward screen-left, three-quarter view facing screen-left, lunging forward onto his bent front leg, his left arm sweeping the pipe down and forward in front of his body, his bandaged right fist pulled back, mouth open in a snarl.\nThe hoodlum: a burly, thick-necked dockside thug in his thirties with a flattened nose, a heavy stubbled jaw, a swollen cauliflower left ear and small mean eyes under a dark slate-blue flat cap. A navy-and-cream horizontally striped sailor's jersey under an open, worn mustard-yellow oilskin dock jacket. Brown canvas work trousers held up by red braces, and heavy dark-brown work boots. A dull grey lead pipe, as long as his forearm, gripped in his left hand. His right hand is bare, with a dirty white bandage wrapped around the knuckles.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/hoodlum_sheet.png",
+   "sha256": "23b79767981d8f30cba1cfd7d9034d23dd8e1047aa96f4ede098ea404d10d1c5"
+  }
+ ],
+ "width": 1086,
+ "height": 1448,
+ "mode": "RGBA",
+ "sha256": "83d21bb5e695b69bae9dea1872770376b40d7ca62fd4c7815b39a78525a44ffd",
+ "generation_id": "f92051c7-cdf5-4b23-a097-7d84e3584627",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-34-03-01a23989-8628-72f3-b4b9-f8f0839917c5.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23989-8628-72f3-b4b9-f8f0839917c5/exec-6af44e12-afc3-485f-b2c7-859af8a84eb2.png",
+ "wall_seconds": 58.9,
+ "tool_seconds": 35.4
+}

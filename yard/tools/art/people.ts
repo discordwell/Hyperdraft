@@ -41,7 +41,22 @@ export type Bystander = {
    * the bust is painted from the figure.
    */
   readonly bust?: "first" | "fromFigure";
+  /**
+   * Acts 2 and 3 (art-acts, 2026-12-05): a figure painted from another person's bust for the face alone, the clothes
+   * as `look` gives them (Dot in each act's dress, from her Act 1 portrait; the inspector from `bust.ostrow`).
+   */
+  readonly face?: string;
+  /** The act whose core paints the figure (Act 3's weird pastels); Act 1's when absent. */
+  readonly act?: 2 | 3;
+  /**
+   * A full-length figure of the same person the bystander is painted from, in place of a bust (art-acts: Hale at the
+   * ball from his boss idle, which faces screen-left, after two figures from his bust faced right as the bust does).
+   */
+  readonly figure?: string;
 };
+
+/** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
+export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3 };
 
 /** The sentence every bystander's prompt carries, so nothing in the figure reads as a fighter. */
 export const BYSTANDER =
@@ -195,5 +210,121 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
     look: "A tall, thin, upright woman in her sixties with a long, pale, severe face, thin lips and iron-grey hair drawn back in a tight bun. A plain long-sleeved black dress to her ankles with a high white collar and white cuffs, a ring of steel keys on a chain at her waist, black lace-up shoes.",
     pose: "standing very straight with her hands folded in front of her waist over the ring of keys, her chin raised, looking down her nose at screen-right, cold and disapproving, three-quarter view facing screen-right",
     bust: "first",
+  },
+  // Acts 2 and 3 (art-acts, 2026-12-05): act2-staged §10.3, act3-staged §8, run-whole §7.1 (eight people).
+  dot: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["last_call_at_the_gilded_bell", "the_reading_room"],
+    facing: "right",
+    share: 0.85,
+    why: "story §7: small; a slight young woman a head shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the young woman of her portrait, now a coat-check girl at a speakeasy: the same face, with a black bobbed wig pulled on over her hacked red hair, strands of strong clear red showing at her temples and the nape of her neck. A short-sleeved black satin coat-check girl's dress to the knee with a small white collar, dark stockings and black shoes with a strap. A little black book held to her chest in both hands.",
+    pose: "standing very still with the little black book held tight to her chest in both hands, her shoulders drawn in, her chin down and her eyes watchful, sidelong, three-quarter view facing screen-right",
+    face: "dot",
+    act: 2,
+  },
+  rosa: {
+    name: "Rosa Quill",
+    cases: ["rosa_hears_things", "the_raid_wagon_act2"],
+    facing: "right",
+    share: 0.95,
+    why: "a woman in her thirties standing, a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the woman of her portrait: dark auburn Marcel waves, red lipstick, an emerald-green beaded dress to mid-calf with the beads shown as a few flat highlights, a long white barman's apron tied over it, a white bar towel over one shoulder, sheer stockings and black shoes.",
+    pose: "standing easy with one hip out, wiping a glass with a corner of the bar towel, her eyes on screen-right, knowing, three-quarter view facing screen-right",
+    act: 2,
+  },
+  chairman: {
+    name: "The chairman",
+    who: "the old chairman of a tunnel diggers' union local, a man in his sixties, an adult",
+    cases: ["union_hall_thursday_night"],
+    facing: "left",
+    share: 0.95,
+    why: "an old man standing upright, a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "An old man in his sixties, bald on top, with bushy white side-whiskers and a weathered, stubborn face. A collarless white shirt with its sleeves rolled to the elbow, black braces, dark grey trousers, black boots. A wooden gavel in his right hand.",
+    pose: "standing upright at a meeting, holding the gavel raised a little in his right hand, his other hand open toward screen-left, stern, three-quarter view facing screen-left",
+    bust: "first",
+    act: 2,
+  },
+  inspector: {
+    name: "Emil Ostrow",
+    who: "Emil Ostrow, the city's tunnel inspector, a thin man in his fifties, an adult",
+    cases: ["glass_plates"],
+    facing: "right",
+    share: 0.97,
+    why: "a thin man standing, a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "He is the man of his portrait: thin and bald, with a narrow, frightened face and wire spectacles. A white shirt with black sleeve garters on his upper arms, a grey waistcoat, dark grey trousers, black shoes. His hands are stained brown-black at the fingertips with developer.",
+    pose: "standing pressed back in fear, both stained hands raised open at shoulder height, palms out, his eyes on screen-right, three-quarter view facing screen-right",
+    face: "ostrow",
+    act: 2,
+  },
+  men_in_the_forms: {
+    name: "The men in the forms",
+    who: "three working men standing together, adults",
+    cases: ["pour_night"],
+    facing: "right",
+    share: 0.95,
+    why: "three men standing in a timber form, its top at their shins: the box is a standing man's height",
+    canvas: "square",
+    look: "Three working men side by side in their shirtsleeves and caps, one in a faded blue shirt, one in a white undershirt and braces, one in a grey work shirt, all in dark trousers, their wrists bound in front of them with rope, their faces frightened. They stand shin-deep in wet grey concrete inside a low open box of rough timber planks, the box's front plank level along the bottom of the picture, the concrete hiding their feet.",
+    pose: "the three standing close together inside the timber form, shin-deep in the concrete, their bound hands held in front of them, the middle one looking toward screen-right, all three still, three-quarter view facing screen-right",
+    act: 2,
+  },
+  hale: {
+    name: "Mayor Ambrose Hale",
+    cases: ["the_civic_improvement_ball"],
+    facing: "left",
+    share: 1,
+    why: "story §7: an ordinary adult's height",
+    canvas: "portrait",
+    look: "He is the man of his portrait, receiving at a ball: silver hair with soft grey shadows, perfect white teeth, a black evening tailcoat, a white tie and a white waistcoat, a broad red sash from shoulder to hip, a white carnation in his lapel, black trousers and black patent shoes. A champagne glass of clear glass in his right hand. No gavel.",
+    pose: "standing at his ease, receiving his guests, the champagne glass held up a little in his right hand, smiling broadly at screen-left, three-quarter view facing screen-left",
+    act: 3,
+    figure: "char.hale.idle",
+  },
+  dot_league: {
+    name: "Dot Pruitt in the League's coat",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["under_crown_hill"],
+    facing: "left",
+    share: 0.85,
+    why: "story §7: small; a slight young woman a head shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the young woman of her portrait: the same face and her hacked short red hair, a strong clear red. A livery coat of pallid lilac with sick-ochre braid on its cuffs and collar, much too big for her, hanging to her shins, its sleeves rolled back over her wrists, dark stockings and black shoes. A flat green cigarette tin of lockpicks in her left hand. She is not bound.",
+    pose: "standing on her own, chin up and defiant, her shoulders squared inside the too-big coat, the cigarette tin of lockpicks held in her left hand at her side, her eyes on screen-left, three-quarter view facing screen-left",
+    face: "dot",
+    act: 3,
+  },
+  foreman: {
+    name: "The night foreman",
+    who: "the night foreman of a newspaper's composing room, a man in his fifties, an adult",
+    cases: ["stop_press"],
+    facing: "right",
+    share: 0.95,
+    why: "a man standing behind his wicket: the box runs from his eyeshade to the wicket's foot, his height",
+    canvas: "square",
+    look: "A stocky, grey-haired man in his fifties with a tired, ink-smudged face. A green celluloid eyeshade on a band round his head, a white shirt with its sleeves rolled to the elbow, a long apron of dark ink blue-black. A composing stick of grey steel in his left hand.",
+    pose: "standing behind a waist-high brass-caged wicket, one hand on its ledge and the composing stick held up in the other, looking at screen-right, wary, three-quarter view facing screen-right. The wicket is part of the figure: a waist-high counter of dark walnut brown with a cage of thin brass bars rising from its top to the height of his chest, about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the waist",
+    act: 3,
+  },
+};
+
+/** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
+export const VOICES: Readonly<Record<string, Voice>> = {
+  ostrow: {
+    name: "Emil Ostrow",
+    who: "Emil Ostrow, the city's tunnel inspector, a thin man in his fifties, an adult",
+    look: "Thin and bald, a narrow, frightened, intelligent face, wire spectacles, a white shirt with black sleeve garters on his upper arms and a grey waistcoat; one hand raised to his chest, its fingertips stained brown-black with developer.",
+    act: 2,
+  },
+  shift_boss: {
+    name: "The shift boss",
+    who: "the shift boss of a tunnel dig, a foreman in his forties, an adult",
+    look: "A hard, weathered foreman in his forties with a square, stubbled face and narrowed eyes. A battered white hard hat streaked with ochre clay, a canvas work jacket of faded dark blue, a grey shirt. He holds a small tin lantern up under his chin in one hand, its flame a flat white shape with no glow, lighting his face from below.",
+    act: 2,
   },
 };

@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { matchAPI } from '../services/api';
 import { getMode } from '../components/brand';
 import { SectionHead } from '../components/lab';
+import { DRAFT } from '../routes';
 
 interface ReplayEntry {
   match_id: string;
@@ -113,7 +114,7 @@ export function Replays() {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: 11,

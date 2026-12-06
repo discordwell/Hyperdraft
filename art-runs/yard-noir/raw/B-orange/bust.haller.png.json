@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.haller.png",
+ "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nFritz Haller, a dockside tough who drinks at the Anchor on Pier Nine, an adult. On the stage Fritz Haller is a goon: Flat cap, upright wide stance, fists on hips: a triangle. A big, thick-necked man in his thirties. An ultramarine-blue flat cap. A collarless pulp-cream undershirt with its sleeves rolled to the elbow, cadmium-red braces, raw-umber trousers, heavy burnt-umber boots. Bare forearms, and both big fists planted on his hips.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "f9fdf178bc2b439edfa9a09e10c2f826e6e56f70e31b6f3a49b293f6b1790f52",
+ "generation_id": "402b897c-19dd-4bf8-afe1-6036d01b2445",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-39-05-01a23c8f-29c1-7ad3-bafa-ef39341c7b10.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c8f-29c1-7ad3-bafa-ef39341c7b10/exec-7f0307a0-6858-48b1-941a-f7041ec254f0.png",
+ "wall_seconds": 44.8,
+ "tool_seconds": 23.9
+}

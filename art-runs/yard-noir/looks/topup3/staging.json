@@ -1,0 +1,1830 @@
+[
+ {
+  "case": "somebodys_been_in_her_room",
+  "name": "Somebody's Been in Her Room",
+  "enemies": [
+   "ragpicker"
+  ],
+  "waves": [
+   [
+    "ragpicker"
+   ],
+   [
+    "ragpicker",
+    "mugger"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "ragpicker"
+    ],
+    "x": 0.9,
+    "lift": 0.3,
+    "via": "window"
+   }
+  ],
+  "vias": [
+   {
+    "enemies": [
+     "ragpicker"
+    ],
+    "via": "window",
+    "waits": {
+     "x": 0.9,
+     "lift": 0.3
+    }
+   },
+   {
+    "enemies": [
+     "ragpicker",
+     "mugger"
+    ],
+    "via": "window",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/somebodys_been_in_her_room|false",
+  "pictures": [
+   {
+    "key": "bg/case/somebodys_been_in_her_room|false",
+    "plate": "bg/case/somebodys_been_in_her_room",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "window",
+      "x": 0.9,
+      "lift": 0.45
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [
+     {
+      "who": "landlady",
+      "x": 0.04,
+      "lift": 0,
+      "beat": 1
+     }
+    ],
+    "steps": [
+     {
+      "key": "who_sent_you",
+      "pose": "lips",
+      "x": 0.38,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_loose_floorboard",
+      "pose": "lens",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "down_the_stairs",
+      "pose": "boot",
+      "x": 0.12,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "night_court",
+  "name": "Night Court",
+  "enemies": [
+   "nightbird",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "mugger",
+    "pickpocket"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/night_court|false",
+  "pictures": [
+   {
+    "key": "bg/case/night_court|false",
+    "plate": "bg/case/night_court",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [
+     {
+      "who": "june",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 1
+     }
+    ],
+    "steps": [
+     {
+      "key": "junes_story",
+      "pose": "lips",
+      "x": 0.26,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "out_before_the_lawyer",
+      "pose": "boot",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "fulton_street_at_dawn",
+  "name": "Fulton Street at Dawn",
+  "enemies": [
+   "pickpocket",
+   "mugger"
+  ],
+  "waves": [
+   [
+    "mugger",
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/fulton_street_at_dawn|false",
+  "pictures": [
+   {
+    "key": "bg/case/fulton_street_at_dawn|false",
+    "plate": "bg/case/fulton_street_at_dawn",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2,
+     3
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "which_one_has_it",
+      "pose": "lens",
+      "x": 0.22,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "corner_him",
+      "pose": "boot",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "what_dot_took",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_jungle_under_the_viaduct",
+  "name": "The Jungle Under the Viaduct",
+  "enemies": [
+   "jungle_buzzard",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "yard_bull"
+   ],
+   [
+    "goon"
+   ],
+   [
+    "yard_bull"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "yard_bull"
+    ],
+    "via": "arch",
+    "waits": null
+   },
+   {
+    "enemies": [
+     "yard_bull"
+    ],
+    "via": "arch",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/the_jungle_under_the_viaduct|false",
+  "pictures": [
+   {
+    "key": "bg/case/the_jungle_under_the_viaduct|false",
+    "plate": "bg/case/the_jungle_under_the_viaduct",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "arch",
+      "x": 0.8,
+      "lift": 0.35
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [
+     {
+      "who": "tuesday",
+      "x": 0.06,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "who": "tuesday",
+      "x": 0.06,
+      "lift": 0,
+      "beat": 2
+     }
+    ],
+    "steps": [
+     {
+      "key": "not_a_bull",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "dots_bedroll",
+      "pose": "lens",
+      "x": 0.18,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "out_past_the_bulls",
+      "pose": "lips",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "sorkins_vault",
+  "name": "Sorkin's Vault",
+  "enemies": [
+   "debtor",
+   "debtor",
+   "debtor",
+   "sewer_rat"
+  ],
+  "waves": [
+   [
+    "ragman"
+   ],
+   [
+    "ragpicker",
+    "ragpicker"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/sorkins_vault|false",
+  "pictures": [
+   {
+    "key": "bg/case/sorkins_vault|false",
+    "plate": "bg/case/sorkins_vault",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_vault_door",
+      "pose": "key",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_tickets",
+      "pose": "book",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "read_the_debts",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 3
+     },
+     {
+      "key": "defeat_the_ragman",
+      "pose": "boot",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 3
+     },
+     {
+      "key": "the_loft_stairs",
+      "pose": "boot",
+      "x": 0.14,
+      "lift": 0,
+      "beat": 4
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_roofs",
+  "name": "The Roofs",
+  "enemies": [
+   "debtor",
+   "ragman"
+  ],
+  "waves": [
+   [
+    "ragpicker",
+    "ragpicker"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/the_roofs|false",
+  "pictures": [
+   {
+    "key": "bg/case/the_roofs|false",
+    "plate": "bg/case/the_roofs",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "across_the_pigeon_lofts",
+      "pose": "force",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/the_roofs|true",
+    "plate": "bg/case/the_roofs",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2,
+     3
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "read_the_debts",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "defeat_the_ragman",
+      "pose": "boot",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "the_ledgers_last_page",
+      "pose": "book",
+      "x": 0.2,
+      "lift": 0,
+      "beat": 3
+     },
+     {
+      "key": "down_the_fire_escape",
+      "pose": "force",
+      "x": 0.08,
+      "lift": 0,
+      "beat": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_ledger_cage",
+  "name": "The Ledger Cage",
+  "enemies": [
+   "debtor",
+   "ragman"
+  ],
+  "waves": [
+   [
+    "ragpicker",
+    "ragpicker"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/the_ledger_cage|false",
+  "pictures": [
+   {
+    "key": "bg/case/the_ledger_cage|false",
+    "plate": "bg/case/the_ledger_cage",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "read_the_debts",
+      "pose": "lips",
+      "x": 0.22,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/the_ledger_cage|true",
+    "plate": "bg/case/the_ledger_cage",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2,
+     3,
+     4
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_wire_cage",
+      "pose": "key",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "dots_page",
+      "pose": "book",
+      "x": 0.12,
+      "lift": 0,
+      "beat": 3
+     },
+     {
+      "key": "defeat_the_ragman",
+      "pose": "boot",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 3
+     },
+     {
+      "key": "out_the_rag_chute",
+      "pose": "force",
+      "x": 0.16,
+      "lift": 0,
+      "beat": 4
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "wine_cellar",
+  "name": "Down in the Wine Cellar",
+  "enemies": [
+   "sewer_rat",
+   "sewer_rat",
+   "sewer_rat"
+  ],
+  "waves": [
+   [
+    "sewer_rat",
+    "sewer_rat",
+    "sewer_rat"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "sewer_rat",
+     "sewer_rat",
+     "sewer_rat"
+    ],
+    "via": "drain",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/wine_cellar|false",
+  "pictures": [
+   {
+    "key": "bg/case/wine_cellar|false",
+    "plate": "bg/case/wine_cellar",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "drain",
+      "x": 0.9,
+      "lift": 0
+     }
+    ],
+    "beats": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "people": [
+     {
+      "who": "bridget",
+      "x": 0.07,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "who": "bridget",
+      "x": 0.07,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "who": "bridget",
+      "x": 0.42,
+      "lift": 0.04,
+      "beat": 3
+     },
+     {
+      "who": "bridget",
+      "x": 0.48,
+      "lift": 0.22,
+      "beat": 4
+     }
+    ],
+    "steps": [
+     {
+      "key": "calm_her",
+      "pose": "lips",
+      "x": 0.15,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "find_the_bottle",
+      "pose": "lens",
+      "x": 0.28,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "the_locked_door",
+      "pose": "key",
+      "x": 0.53,
+      "lift": 0.34,
+      "beat": 3
+     },
+     {
+      "key": "get_her_out",
+      "pose": "lips",
+      "x": 0.53,
+      "lift": 0.34,
+      "beat": 4
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "closing_time_at_the_anchor",
+  "name": "Closing Time at the Anchor",
+  "enemies": [
+   "goon"
+  ],
+  "waves": [
+   [
+    "mugger",
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/closing_time_at_the_anchor|false",
+  "pictures": [
+   {
+    "key": "bg/case/closing_time_at_the_anchor|false",
+    "plate": "bg/case/closing_time_at_the_anchor",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "corner_haller",
+      "pose": "boot",
+      "x": 0.46,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "who_wants_the_letter",
+      "pose": "lips",
+      "x": 0.4,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "ashworth_study",
+  "name": "The Ashworth Study",
+  "enemies": [
+   "butler",
+   "goon"
+  ],
+  "waves": [
+   [
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/ashworth_study|false",
+  "pictures": [
+   {
+    "key": "bg/case/ashworth_study|false",
+    "plate": "bg/case/ashworth_study",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "search_the_study",
+      "pose": "lens",
+      "x": 0.26,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/ashworth_study|true",
+    "plate": "bg/case/ashworth_study",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_locked_cabinet",
+      "pose": "key",
+      "x": 0.14,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "chalk_on_the_water_tower",
+  "name": "Chalk on the Water Tower",
+  "enemies": [
+   "yard_bull",
+   "ragpicker"
+  ],
+  "waves": [
+   [
+    "yard_bull",
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "yard_bull",
+     "mugger"
+    ],
+    "via": "yard_office",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/chalk_on_the_water_tower|false",
+  "pictures": [
+   {
+    "key": "bg/case/chalk_on_the_water_tower|false",
+    "plate": "bg/case/chalk_on_the_water_tower",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "yard_office",
+      "x": 0.8,
+      "lift": 0.4
+     }
+    ],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_mark_by_matchlight",
+      "pose": "lens",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/chalk_on_the_water_tower|true",
+    "plate": "bg/case/chalk_on_the_water_tower",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "over_the_fence",
+      "pose": "force",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_gray_homburg",
+  "name": "The Gray Homburg",
+  "enemies": [
+   "sewer_rat",
+   "sewer_rat"
+  ],
+  "waves": [
+   [
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "mugger"
+    ],
+    "via": "warehouse_door",
+    "waits": null
+   }
+  ],
+  "first": "bg/district/narrows|true",
+  "pictures": [
+   {
+    "key": "bg/district/narrows|true",
+    "plate": "bg/district/narrows",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_new_padlock",
+      "pose": "key",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/the_gray_homburg|true",
+    "plate": "bg/case/the_gray_homburg",
+    "mirror": true,
+    "ways": [
+     {
+      "id": "warehouse_door",
+      "x": 0.87,
+      "lift": 0
+     }
+    ],
+    "beats": [
+     2,
+     3
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_crates",
+      "pose": "lens",
+      "x": 0.16,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "the_bill_of_lading",
+      "pose": "book",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "a_clean_pair_of_hands",
+  "name": "A Clean Pair of Hands",
+  "enemies": [
+   "ragpicker"
+  ],
+  "waves": [
+   [
+    "ragpicker"
+   ],
+   [
+    "ragpicker",
+    "ragpicker"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "ragpicker"
+    ],
+    "via": "coal_hatch",
+    "waits": null
+   },
+   {
+    "enemies": [
+     "ragpicker",
+     "ragpicker"
+    ],
+    "via": "coal_hatch",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/a_clean_pair_of_hands|true",
+  "pictures": [
+   {
+    "key": "bg/case/a_clean_pair_of_hands|true",
+    "plate": "bg/case/a_clean_pair_of_hands",
+    "mirror": true,
+    "ways": [
+     {
+      "id": "coal_hatch",
+      "x": 0.93,
+      "lift": 0.05
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_coat_lining",
+      "pose": "lens",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "who_he_was",
+      "pose": "book",
+      "x": 0.2,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "ninth_street_shakedown",
+  "name": "Ninth Street Shakedown",
+  "enemies": [
+   "mugger",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "mack",
+    "mugger"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "mack",
+     "mugger"
+    ],
+    "x": 0.9,
+    "lift": 0.08,
+    "via": null
+   }
+  ],
+  "vias": [],
+  "first": "bg/case/ninth_street_shakedown|false",
+  "pictures": [
+   {
+    "key": "bg/case/ninth_street_shakedown|false",
+    "plate": "bg/case/ninth_street_shakedown",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "what_they_took",
+      "pose": "lens",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "run_them_off",
+      "pose": "boot",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "smoke_over_tar_street",
+  "name": "Smoke Over Tar Street",
+  "enemies": [],
+  "waves": [],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/smoke_over_tar_street|false",
+  "pictures": [
+   {
+    "key": "bg/case/smoke_over_tar_street|false",
+    "plate": "bg/case/smoke_over_tar_street",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2,
+     3
+    ],
+    "people": [
+     {
+      "who": "lottie",
+      "x": 0.86,
+      "lift": 0,
+      "beat": 3
+     }
+    ],
+    "steps": [
+     {
+      "key": "find_her",
+      "pose": "lens",
+      "x": 0.12,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_jammed_door",
+      "pose": "force",
+      "x": 0.8,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "out_the_window",
+      "pose": "lips",
+      "x": 0.62,
+      "lift": 0,
+      "beat": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "sorkin_writes_everything_down",
+  "name": "Sorkin Writes Everything Down",
+  "enemies": [
+   "ragpicker",
+   "runner"
+  ],
+  "waves": [
+   [
+    "pickpocket"
+   ],
+   [
+    "ragpicker",
+    "ragpicker"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/sorkin_writes_everything_down|true",
+  "pictures": [
+   {
+    "key": "bg/case/sorkin_writes_everything_down|true",
+    "plate": "bg/case/sorkin_writes_everything_down",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [
+     {
+      "who": "sorkin",
+      "x": 0.47,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "who": "sorkin",
+      "x": 0.47,
+      "lift": 0,
+      "beat": 2
+     }
+    ],
+    "steps": [
+     {
+      "key": "twenty_eight_years_of_tickets",
+      "pose": "book",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_silver_buyer",
+      "pose": "lens",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "big_sals_back_office",
+  "name": "Big Sal's Back Office",
+  "enemies": [
+   "goon",
+   "goon"
+  ],
+  "waves": [
+   [
+    "big_sal"
+   ],
+   [
+    "goon",
+    "mugger"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "big_sal"
+    ],
+    "x": 0.5,
+    "lift": 0.1,
+    "via": null
+   }
+  ],
+  "vias": [],
+  "first": "bg/case/big_sals_back_office|false",
+  "pictures": [
+   {
+    "key": "bg/case/big_sals_back_office|false",
+    "plate": "bg/case/big_sals_back_office",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "talk_terms",
+      "pose": "lips",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/big_sals_back_office|true",
+    "plate": "bg/case/big_sals_back_office",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "the_ledger",
+      "pose": "book",
+      "x": 0.33,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "defeat_big_sal",
+      "pose": "boot",
+      "x": 0.38,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "twelve_dollars_and_a_watch",
+  "name": "Twelve Dollars and a Watch",
+  "enemies": [
+   "pickpocket",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "peacoat"
+   ],
+   [
+    "goon",
+    "goon"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "peacoat"
+    ],
+    "x": 0.9,
+    "lift": 0.15,
+    "via": null
+   }
+  ],
+  "vias": [],
+  "first": "bg/case/twelve_dollars_and_a_watch|false",
+  "pictures": [
+   {
+    "key": "bg/case/twelve_dollars_and_a_watch|false",
+    "plate": "bg/case/twelve_dollars_and_a_watch",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "through_the_payday_crowd",
+      "pose": "lens",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "who_paid_him",
+      "pose": "boot",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "defeat_the_peacoat",
+      "pose": "boot",
+      "x": 0.38,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_school_on_cable_street",
+  "name": "The School on Cable Street",
+  "enemies": [
+   "pickpocket",
+   "pickpocket",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "professor"
+   ],
+   [
+    "pickpocket",
+    "pickpocket"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "professor"
+    ],
+    "via": "cellar_door",
+    "waits": null
+   }
+  ],
+  "first": "bg/district/flats|true",
+  "pictures": [
+   {
+    "key": "bg/district/flats|true",
+    "plate": "bg/district/flats",
+    "mirror": true,
+    "ways": [
+     {
+      "id": "cellar_door",
+      "x": 0.9,
+      "lift": 0
+     }
+    ],
+    "beats": [
+     1
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "past_the_lookouts",
+      "pose": "lips",
+      "x": 0.2,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/the_school_on_cable_street|false",
+    "plate": "bg/case/the_school_on_cable_street",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "talk_stanley_out",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "defeat_the_professor",
+      "pose": "boot",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "shell_game_act1",
+  "name": "The Shell Game",
+  "enemies": [
+   "pickpocket",
+   "mugger"
+  ],
+  "waves": [
+   [
+    "yard_bull"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "yard_bull"
+    ],
+    "x": 0.93,
+    "lift": 0,
+    "via": null
+   }
+  ],
+  "vias": [],
+  "first": "bg/case/shell_game_act1|true",
+  "pictures": [
+   {
+    "key": "bg/case/shell_game_act1|true",
+    "plate": "bg/case/shell_game_act1",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "watch_the_shells",
+      "pose": "lens",
+      "x": 0.36,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_crowds_money",
+      "pose": "lips",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "rats_in_the_coal_cellar_act1",
+  "name": "Rats in the Coal Cellar",
+  "enemies": [
+   "sewer_rat",
+   "sewer_rat",
+   "sewer_rat"
+  ],
+  "waves": [
+   [
+    "sewer_rat",
+    "sewer_rat",
+    "sewer_rat"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "sewer_rat",
+     "sewer_rat",
+     "sewer_rat"
+    ],
+    "via": "coal",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/rats_in_the_coal_cellar_act1|true",
+  "pictures": [
+   {
+    "key": "bg/case/rats_in_the_coal_cellar_act1|true",
+    "plate": "bg/case/rats_in_the_coal_cellar_act1",
+    "mirror": true,
+    "ways": [
+     {
+      "id": "chute",
+      "x": 0.04,
+      "lift": 0.12
+     },
+     {
+      "id": "coal",
+      "x": 0.62,
+      "lift": 0
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "block_the_chute",
+      "pose": "force",
+      "x": 0.15,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_furnace",
+      "pose": "force",
+      "x": 0.26,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "a_truck_off_pier_nine_act1",
+  "name": "A Truck Off Pier Nine",
+  "enemies": [],
+  "waves": [],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/a_truck_off_pier_nine_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/a_truck_off_pier_nine_act1|false",
+    "plate": "bg/case/a_truck_off_pier_nine_act1",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2,
+     3
+    ],
+    "people": [
+     {
+      "who": "driver",
+      "x": 0.62,
+      "lift": 0.04,
+      "beat": 2
+     },
+     {
+      "who": "driver",
+      "x": 0.27,
+      "lift": 0,
+      "beat": 3
+     }
+    ],
+    "steps": [
+     {
+      "key": "the_cab_door",
+      "pose": "force",
+      "x": 0.48,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_drivers_belt",
+      "pose": "lens",
+      "x": 0.52,
+      "lift": 0,
+      "beat": 2
+     },
+     {
+      "key": "up_the_ladder",
+      "pose": "lips",
+      "x": 0.1,
+      "lift": 0,
+      "beat": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "two_drunks_swinging_act1",
+  "name": "Two Drunks Swinging",
+  "enemies": [
+   "mugger",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "goon"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/two_drunks_swinging_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/two_drunks_swinging_act1|false",
+    "plate": "bg/case/two_drunks_swinging_act1",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "get_between_them",
+      "pose": "lips",
+      "x": 0.44,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "break_it_up",
+      "pose": "boot",
+      "x": 0.4,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_paddy_wagon_act1",
+  "name": "The Paddy Wagon",
+  "enemies": [
+   "yard_bull",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "yard_bull",
+    "mugger"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "yard_bull",
+     "mugger"
+    ],
+    "via": "wagon",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/the_paddy_wagon_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/the_paddy_wagon_act1|false",
+    "plate": "bg/case/the_paddy_wagon_act1",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "wagon",
+      "x": 0.76,
+      "lift": 0.1
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [
+     {
+      "who": "drifter",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "who": "drifter",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 2
+     }
+    ],
+    "steps": [
+     {
+      "key": "the_drifters_story",
+      "pose": "lips",
+      "x": 0.16,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "get_him_clear",
+      "pose": "key",
+      "x": 0.18,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "the_ragmans_cart_act1",
+  "name": "The Ragman's Cart",
+  "enemies": [
+   "ragpicker",
+   "debtor"
+  ],
+  "waves": [
+   [
+    "yard_bull"
+   ]
+  ],
+  "waiting": [
+   {
+    "enemies": [
+     "yard_bull"
+    ],
+    "x": 0.9,
+    "lift": 0,
+    "via": null
+   }
+  ],
+  "vias": [],
+  "first": "bg/case/the_ragmans_cart_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/the_ragmans_cart_act1|false",
+    "plate": "bg/case/the_ragmans_cart_act1",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "which_cart",
+      "pose": "lens",
+      "x": 0.28,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "the_good_coat",
+      "pose": "lips",
+      "x": 0.34,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "coffee_in_the_jungle_act1",
+  "name": "Coffee in the Jungle",
+  "enemies": [
+   "jungle_buzzard",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "sewer_rat"
+   ],
+   [
+    "jungle_buzzard"
+   ]
+  ],
+  "waiting": [],
+  "vias": [],
+  "first": "bg/case/coffee_in_the_jungle_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/coffee_in_the_jungle_act1|false",
+    "plate": "bg/case/coffee_in_the_jungle_act1",
+    "mirror": false,
+    "ways": [],
+    "beats": [
+     1
+    ],
+    "people": [
+     {
+      "who": "tuesday",
+      "x": 0.07,
+      "lift": 0,
+      "beat": 1
+     }
+    ],
+    "steps": [
+     {
+      "key": "ask_tuesday_about_him",
+      "pose": "lips",
+      "x": 0.16,
+      "lift": 0,
+      "beat": 1
+     }
+    ]
+   },
+   {
+    "key": "bg/case/coffee_in_the_jungle_act1|true",
+    "plate": "bg/case/coffee_in_the_jungle_act1",
+    "mirror": true,
+    "ways": [],
+    "beats": [
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "off_his_bindle",
+      "pose": "lens",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "case": "dips_on_the_trolley_act1",
+  "name": "Dips on the Trolley",
+  "enemies": [
+   "pickpocket",
+   "pickpocket"
+  ],
+  "waves": [
+   [
+    "goon"
+   ]
+  ],
+  "waiting": [],
+  "vias": [
+   {
+    "enemies": [
+     "goon"
+    ],
+    "via": "trolley_door",
+    "waits": null
+   }
+  ],
+  "first": "bg/case/dips_on_the_trolley_act1|false",
+  "pictures": [
+   {
+    "key": "bg/case/dips_on_the_trolley_act1|false",
+    "plate": "bg/case/dips_on_the_trolley_act1",
+    "mirror": false,
+    "ways": [
+     {
+      "id": "trolley_door",
+      "x": 0.86,
+      "lift": 0.12
+     }
+    ],
+    "beats": [
+     1,
+     2
+    ],
+    "people": [],
+    "steps": [
+     {
+      "key": "spot_the_dips",
+      "pose": "lens",
+      "x": 0.24,
+      "lift": 0,
+      "beat": 1
+     },
+     {
+      "key": "before_the_next_stop",
+      "pose": "key",
+      "x": 0.3,
+      "lift": 0,
+      "beat": 2
+     }
+    ]
+   }
+  ]
+ }
+]

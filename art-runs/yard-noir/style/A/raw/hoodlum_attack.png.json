@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/hoodlum_attack.png",
+ "prompt": "The reference image shows this same dockside hoodlum standing. Draw that same character, matching his face, cap, coat, striped sweater, neckerchief, glove, boots, pipe, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: attacking toward screen-left, three-quarter view facing screen-left: lunging forward in a long step and swinging the lead pipe in his right hand down from high over his head in a vicious overhead blow, his bare left arm thrown out for balance, teeth bared.\nThe hoodlum: a thickset, broad-shouldered dockside thug in his thirties with a flattened boxer's nose, a heavy unshaven jaw and small mean eyes under a heavy brow; a black flat cap; a black wool pea coat worn open over a fisherman's sweater with bold horizontal cream and black stripes; a sodium-amber neckerchief knotted at his throat; black trousers rolled at the ankle over heavy black work boots; a black leather glove on his right hand only; a lead pipe, cream with black shadow, gripped in his right hand.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his neckerchief.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/hoodlum_idle.png",
+   "sha256": "db096403cf1f22ca628ed208f6bea8cc79aa61bd3cbbffea781435ced931eb7b"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "577588a52a05823eafcccee2693fb6ca3655d825d2f5aacbf7fa8720cde4d08f",
+ "generation_id": "12ffd887-afdc-4e2b-a7dd-e6b02fffc58e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-33-12-01a23988-bea0-7e00-8772-45617b4a62f0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23988-bea0-7e00-8772-45617b4a62f0/exec-97420bae-dcf5-47f9-a43c-66ca1ba21378.png",
+ "wall_seconds": 47.9,
+ "tool_seconds": 27.3
+}

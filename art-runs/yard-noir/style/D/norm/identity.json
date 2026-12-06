@@ -1,0 +1,109 @@
+{
+ "det": {
+  "det_examine": {
+   "scale": 0.3172,
+   "marker_w": 55.5,
+   "marker_h": 14.0,
+   "black_area": 34814,
+   "black_median": [
+    12,
+    10,
+    8
+   ],
+   "cream_area": 1277,
+   "cream_median": [
+    239,
+    220,
+    191
+   ],
+   "spot_area": 401,
+   "spot_median": [
+    209,
+    145,
+    55
+   ]
+  },
+  "det_idle": {
+   "scale": 0.3172,
+   "marker_w": 47.9,
+   "marker_h": 10.5,
+   "black_area": 27139,
+   "black_median": [
+    11,
+    8,
+    7
+   ],
+   "cream_area": 505,
+   "cream_median": [
+    240,
+    223,
+    195
+   ],
+   "spot_area": 271,
+   "spot_median": [
+    204,
+    139,
+    52
+   ]
+  },
+  "det_punch": {
+   "scale": 0.3172,
+   "marker_w": 52.0,
+   "marker_h": 12.4,
+   "black_area": 33511,
+   "black_median": [
+    12,
+    8,
+    7
+   ],
+   "cream_area": 649,
+   "cream_median": [
+    241,
+    223,
+    195
+   ],
+   "spot_area": 526,
+   "spot_median": [
+    209,
+    145,
+    60
+   ]
+  },
+  "spread_marker_w": 0.159,
+  "spread_spot_area": 0.941,
+  "spread_cream_area": 1.529
+ },
+ "hood": {
+  "hood_attack": {
+   "scale": 0.2904,
+   "black_area": 31498,
+   "black_median": [
+    14,
+    11,
+    10
+   ],
+   "cream_area": 1059,
+   "cream_median": [
+    230,
+    214,
+    184
+   ]
+  },
+  "hood_idle": {
+   "scale": 0.2904,
+   "black_area": 32826,
+   "black_median": [
+    13,
+    10,
+    8
+   ],
+   "cream_area": 904,
+   "cream_median": [
+    238,
+    223,
+    198
+   ]
+  },
+  "spread_cream_area": 0.171
+ }
+}

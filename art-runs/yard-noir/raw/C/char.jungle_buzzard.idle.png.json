@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.jungle_buzzard.idle.png",
+ "prompt": "The reference image is a character model sheet showing one hobo from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a jungle buzzard, a hobo from the camp under the railway viaduct, a man. Bearded heap of rags, broken bottle, crouched. An old hobo, a grown man, with a long grey beard and wild grey hair. Layer on layer of rags in dusty tan, faded navy, rust and grey, a torn blanket round his shoulders. A brown glass bottle broken off at the neck in his right hand.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.jungle_buzzard.png",
+   "sha256": "f974ba8919db2a27d20380684ff23a9170a26b5db1a47c5965a1ffeb93a161bd"
+  }
+ ],
+ "width": 1145,
+ "height": 1374,
+ "mode": "RGBA",
+ "sha256": "9bce5db0eda75eb14fcf770c29eadb65c8eef77fd01bbf7f493bcd0fa7d4b283",
+ "generation_id": "7eca8ded-9aef-4be1-bb55-13e31183e6e7",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-38-59-01a23c21-36dc-7861-a6e6-8ab1aa46a87b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c21-36dc-7861-a6e6-8ab1aa46a87b/exec-0cd9a901-ba45-4fa5-b629-96479d7d35ac.png",
+ "wall_seconds": 53.5,
+ "tool_seconds": 31.3
+}

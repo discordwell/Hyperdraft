@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "green"], "opaque_px": 1573352, "off_palette_share": 0.0002, "mean_residual": 7.7, "flat_midtone_share": 0.0009, "edge_share": 0.1208, "ink_shares": {"ink": 0.4948, "paper": 0.1841, "green": 0.3211}, "spot_share": 0.3211, "src": "raw/bg_lodge.png", "dst": "locked/bg_lodge.png"}

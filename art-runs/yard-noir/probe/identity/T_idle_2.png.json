@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/T_idle_2.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "282ae86844757036e7224f22b19c0c73e59c2b3f1fc271cb59114429c830762a",
+ "generation_id": "f54a0eaf-6e96-407e-98e3-fba83cc91c4e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-10-56-01a23974-5c79-70e3-ad63-b62053b0e737.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23974-5c79-70e3-ad63-b62053b0e737/exec-16dc284e-28d8-4628-9104-c0b79c6a9392.png",
+ "wall_seconds": 32.7,
+ "tool_seconds": 17.2
+}

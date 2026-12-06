@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.pickpocket.attack.png",
+ "prompt": "The reference image is a character model sheet showing one pickpocket from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Jostle\": shouldering forward into someone, his reaching hand darting for a pocket, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pickpocket, a young man who picks pockets. Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal. A thin, quick man in his early twenties. A raw-umber brown tweed newsboy cap. A cadmium-orange overcoat that is too long for him, hanging past his knees, its sleeves over his wrists. A pulp-cream shirt, a harbour-teal scarf, raw-umber trousers, worn brown shoes. One arm reaches out ahead of him toward screen-left, its hand holding a lifted brass pocket watch on its chain; his other hand is in his coat pocket.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.pickpocket.png",
+   "sha256": "deca503d496d291c08e93b7abf99ba1b197136168efb7634631d7566f8bb509c"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "0995007387540993abe4308f365e94bd1fcf9d9427e2c4b72a5cffa24d88b1b2",
+ "generation_id": "8c9b7c94-bec0-4183-aa51-4062c63a9c12",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-30-22-01a23c87-3102-7ed0-823b-ec8a7b454257.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c87-3102-7ed0-823b-ec8a7b454257/exec-c163138d-70f6-48fc-9cb3-88f172a9ea5e.png",
+ "wall_seconds": 58.9,
+ "tool_seconds": 31.0
+}

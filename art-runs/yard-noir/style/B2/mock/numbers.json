@@ -1,0 +1,400 @@
+{
+ "method": "(all on 8-bit sRGB, at the size the player sees):\n  edge share       share of pixels whose Sobel gradient magnitude on luma (Y = .299R + .587G + .114B, 0..255,\n                   unnormalised 3x3 Sobel kernels, so a clean step of d levels gives 4d) is above 80, i.e. a\n                   step of about 20 levels\n  local contrast   standard deviation of luma in a 15 x 15 px window, averaged over the region\n  saturation       HSV saturation (max - min) / max, averaged over the frame (0 where max is 0)\n  chroma           CIELAB C* (D65), averaged over the frame\n  figure-ground    for each placed sprite: the silhouette's 2-to-8 px inside band and 2-to-8 px outside band in the\n                   composed screen, compared tile by tile (24 px tiles along the edge) as the CIE76 colour\n                   difference and the L* difference of the two bands' mean colours. Reported as the median over\n                   tiles and as the share of tiles with a colour difference under 15 (\"lost edge\").\n  band light       for a background alone: mean L* above the band (rows 0 to 38%) and in it, and the share of\n                   pixels in rows 40% to 55% (heads and shoulders) with L* above 50, as light as a lit coat\nRegions: the whole frame, and the band where the figures stand (y 430 to 880 of 1080, full width; the tallest\nfigure's top is at y 435 and the feet are on y 880).\nScreens are 1920 x 1080. A background alone is measured after the same cover-crop to 1920 x 1080 as the mocks.\nA sprite is measured inside its silhouette (eroded 4 px) at 400 px tall; a card picture at 300 px wide.",
+ "screens": {
+  "B_shown": {
+   "label": "B as shown",
+   "edge_share": 0.2177,
+   "edge_share_band": 0.2376,
+   "local_contrast": 19.42,
+   "local_contrast_band": 19.3,
+   "saturation": 0.597,
+   "chroma": 40.5
+  },
+  "B_calm": {
+   "label": "B, calm interface",
+   "edge_share": 0.1918,
+   "edge_share_band": 0.2154,
+   "local_contrast": 20.1,
+   "local_contrast_band": 19.57,
+   "saturation": 0.598,
+   "chroma": 40.7
+  },
+  "B_calm_rain": {
+   "label": "B, calm interface, code rain kept",
+   "edge_share": 0.1957,
+   "edge_share_band": 0.2204,
+   "local_contrast": 20.19,
+   "local_contrast_band": 19.7,
+   "saturation": 0.596,
+   "chroma": 40.5
+  },
+  "quiet": {
+   "label": "quiet",
+   "edge_share": 0.0932,
+   "edge_share_band": 0.1022,
+   "local_contrast": 13.95,
+   "local_contrast_band": 13.48,
+   "saturation": 0.809,
+   "chroma": 56.7
+  },
+  "poster": {
+   "label": "poster",
+   "edge_share": 0.0933,
+   "edge_share_band": 0.1008,
+   "local_contrast": 14.26,
+   "local_contrast_band": 14.49,
+   "saturation": 0.809,
+   "chroma": 57.6
+  },
+  "cleared": {
+   "label": "cleared",
+   "edge_share": 0.123,
+   "edge_share_band": 0.1051,
+   "local_contrast": 16.45,
+   "local_contrast_band": 13.52,
+   "saturation": 0.673,
+   "chroma": 41.8
+  },
+  "cleared_office": {
+   "label": "cleared, office, nightbird",
+   "edge_share": 0.1197,
+   "edge_share_band": 0.0981,
+   "local_contrast": 16.7,
+   "local_contrast_band": 13.08,
+   "saturation": 0.65,
+   "chroma": 41.0
+  },
+  "cleared_rooftop": {
+   "label": "cleared, rooftop, nightbird",
+   "edge_share": 0.1072,
+   "edge_share_band": 0.0987,
+   "local_contrast": 15.45,
+   "local_contrast_band": 12.91,
+   "saturation": 0.652,
+   "chroma": 41.3
+  }
+ },
+ "figure_ground": {
+  "B_shown": {
+   "detective_idle": {
+    "edge_tiles": 43,
+    "median_dE": 36.2,
+    "median_dL": 15.4,
+    "lost_edge_share": 0.163
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 52,
+    "median_dE": 25.9,
+    "median_dL": 11.6,
+    "lost_edge_share": 0.154
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 67,
+    "median_dE": 31.1,
+    "median_dL": 11.1,
+    "lost_edge_share": 0.194
+   }
+  },
+  "B_calm": {
+   "detective_idle": {
+    "edge_tiles": 43,
+    "median_dE": 36.2,
+    "median_dL": 16.1,
+    "lost_edge_share": 0.163
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 52,
+    "median_dE": 25.4,
+    "median_dL": 11.0,
+    "lost_edge_share": 0.135
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 67,
+    "median_dE": 30.5,
+    "median_dL": 11.4,
+    "lost_edge_share": 0.164
+   }
+  },
+  "B_calm_rain": {
+   "detective_idle": {
+    "edge_tiles": 43,
+    "median_dE": 36.2,
+    "median_dL": 15.4,
+    "lost_edge_share": 0.163
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 52,
+    "median_dE": 25.2,
+    "median_dL": 11.0,
+    "lost_edge_share": 0.135
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 67,
+    "median_dE": 30.5,
+    "median_dL": 11.1,
+    "lost_edge_share": 0.194
+   }
+  },
+  "quiet": {
+   "detective_idle": {
+    "edge_tiles": 51,
+    "median_dE": 45.0,
+    "median_dL": 18.4,
+    "lost_edge_share": 0.098
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 62,
+    "median_dE": 49.9,
+    "median_dL": 15.3,
+    "lost_edge_share": 0.048
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 62,
+    "median_dE": 76.5,
+    "median_dL": 23.8,
+    "lost_edge_share": 0.0
+   }
+  },
+  "poster": {
+   "detective_idle": {
+    "edge_tiles": 51,
+    "median_dE": 55.8,
+    "median_dL": 23.8,
+    "lost_edge_share": 0.0
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 62,
+    "median_dE": 63.0,
+    "median_dL": 16.6,
+    "lost_edge_share": 0.032
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 60,
+    "median_dE": 78.3,
+    "median_dL": 21.4,
+    "lost_edge_share": 0.0
+   }
+  },
+  "cleared": {
+   "detective_idle": {
+    "edge_tiles": 47,
+    "median_dE": 46.3,
+    "median_dL": 24.7,
+    "lost_edge_share": 0.106
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 66,
+    "median_dE": 45.1,
+    "median_dL": 19.0,
+    "lost_edge_share": 0.061
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 63,
+    "median_dE": 54.4,
+    "median_dL": 19.5,
+    "lost_edge_share": 0.0
+   }
+  },
+  "cleared_office": {
+   "detective_idle": {
+    "edge_tiles": 47,
+    "median_dE": 47.1,
+    "median_dL": 24.7,
+    "lost_edge_share": 0.085
+   },
+   "nightbird_idle": {
+    "edge_tiles": 43,
+    "median_dE": 55.9,
+    "median_dL": 20.1,
+    "lost_edge_share": 0.047
+   },
+   "hoodlum_attack": {
+    "edge_tiles": 63,
+    "median_dE": 51.5,
+    "median_dL": 23.4,
+    "lost_edge_share": 0.0
+   }
+  },
+  "cleared_rooftop": {
+   "detective_idle": {
+    "edge_tiles": 47,
+    "median_dE": 44.6,
+    "median_dL": 25.6,
+    "lost_edge_share": 0.149
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 66,
+    "median_dE": 43.5,
+    "median_dL": 21.4,
+    "lost_edge_share": 0.045
+   },
+   "nightbird_idle": {
+    "edge_tiles": 38,
+    "median_dE": 60.3,
+    "median_dL": 22.1,
+    "lost_edge_share": 0.0
+   }
+  }
+ },
+ "backgrounds": {
+  "B alley": {
+   "edge_share": 0.1513,
+   "edge_share_band": 0.158,
+   "local_contrast": 12.91,
+   "local_contrast_band": 12.58,
+   "saturation": 0.601,
+   "chroma": 42.3,
+   "L_top": 31.4,
+   "L_band": 34.8,
+   "head_zone_bright_share": 0.099
+  },
+  "B's paint, quiet scene (test)": {
+   "edge_share": 0.0415,
+   "edge_share_band": 0.0215,
+   "local_contrast": 5.85,
+   "local_contrast_band": 3.68,
+   "saturation": 0.812,
+   "chroma": 49.1,
+   "L_top": 28.9,
+   "L_band": 15.0,
+   "head_zone_bright_share": 0.002
+  },
+  "quiet alley": {
+   "edge_share": 0.0094,
+   "edge_share_band": 0.0083,
+   "local_contrast": 2.5,
+   "local_contrast_band": 2.08,
+   "saturation": 0.901,
+   "chroma": 64.6,
+   "L_top": 31.7,
+   "L_band": 18.2,
+   "head_zone_bright_share": 0.033
+  },
+  "poster alley": {
+   "edge_share": 0.0132,
+   "edge_share_band": 0.0109,
+   "local_contrast": 2.45,
+   "local_contrast_band": 2.06,
+   "saturation": 0.902,
+   "chroma": 65.4,
+   "L_top": 33.7,
+   "L_band": 18.6,
+   "head_zone_bright_share": 0.124
+  },
+  "quiet office": {
+   "edge_share": 0.0163,
+   "edge_share_band": 0.0027,
+   "local_contrast": 3.48,
+   "local_contrast_band": 1.47,
+   "saturation": 0.836,
+   "chroma": 52.7,
+   "L_top": 35.3,
+   "L_band": 14.4,
+   "head_zone_bright_share": 0.0
+  },
+  "poster office": {
+   "edge_share": 0.0333,
+   "edge_share_band": 0.0165,
+   "local_contrast": 4.82,
+   "local_contrast_band": 2.55,
+   "saturation": 0.889,
+   "chroma": 63.2,
+   "L_top": 33.0,
+   "L_band": 20.3,
+   "head_zone_bright_share": 0.038
+  },
+  "cleared alley": {
+   "edge_share": 0.0431,
+   "edge_share_band": 0.0021,
+   "local_contrast": 5.86,
+   "local_contrast_band": 1.94,
+   "saturation": 0.713,
+   "chroma": 42.6,
+   "L_top": 31.8,
+   "L_band": 12.7,
+   "head_zone_bright_share": 0.0
+  },
+  "cleared office": {
+   "edge_share": 0.035,
+   "edge_share_band": 0.0038,
+   "local_contrast": 5.65,
+   "local_contrast_band": 1.95,
+   "saturation": 0.676,
+   "chroma": 40.0,
+   "L_top": 46.8,
+   "L_band": 12.1,
+   "head_zone_bright_share": 0.0
+  },
+  "cleared rooftop": {
+   "edge_share": 0.0224,
+   "edge_share_band": 0.0075,
+   "local_contrast": 4.32,
+   "local_contrast_band": 2.3,
+   "saturation": 0.679,
+   "chroma": 40.1,
+   "L_top": 32.9,
+   "L_band": 11.5,
+   "head_zone_bright_share": 0.023
+  }
+ },
+ "sprite_interior_edge_share_400px": {
+  "B": {
+   "detective_idle": 0.3547,
+   "hoodlum_idle": 0.4026,
+   "hoodlum_attack": 0.3806
+  },
+  "quiet": {
+   "detective_idle": 0.3,
+   "hoodlum_idle": 0.2646,
+   "hoodlum_attack": 0.2239
+  },
+  "poster": {
+   "detective_idle": 0.2782,
+   "hoodlum_idle": 0.2471,
+   "hoodlum_attack": 0.2122
+  },
+  "cleared": {
+   "detective_idle": 0.3279,
+   "hoodlum_idle": 0.2692,
+   "hoodlum_attack": 0.2754,
+   "nightbird_idle": 0.2296
+  }
+ },
+ "card_edge_share_300px": {
+  "B": {
+   "haymaker": 0.4462,
+   "rye": 0.2729
+  },
+  "quiet": {
+   "haymaker": 0.299,
+   "rye": 0.1941
+  },
+  "poster": {
+   "haymaker": 0.2956,
+   "rye": 0.1858
+  },
+  "cleared": {
+   "haymaker": 0.3468,
+   "rye": 0.2462
+  }
+ },
+ "noise_floor_sheet_edge_share": {
+  "B": [
+   0.0834,
+   0.0751,
+   0.0889
+  ],
+  "quiet": [
+   0.0626,
+   0.0647,
+   0.06
+  ]
+ },
+ "controls": {
+  "added texture at least doubles edge share": true,
+  "added texture raises local contrast": true,
+  "grey copy has zero saturation and chroma": true,
+  "figure the colour of its ground loses every edge tile": true,
+  "yellow figure on ultramarine loses none": true
+ }
+}

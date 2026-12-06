@@ -1,0 +1,450 @@
+{
+ "style": "B",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "augie": {
+   "height": 0.42,
+   "canvas": [
+    737,
+    815
+   ],
+   "baseline": 811,
+   "anchor": 360,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "boot",
+    "lens",
+    "lips",
+    "key",
+    "book",
+    "drink",
+    "hurt",
+    "force"
+   ]
+  },
+  "big_sal": {
+   "height": 0.504,
+   "canvas": [
+    884,
+    957
+   ],
+   "baseline": 953,
+   "anchor": 408,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "butler": {
+   "height": 0.441,
+   "canvas": [
+    732,
+    838
+   ],
+   "baseline": 834,
+   "anchor": 319,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "chorister": {
+   "height": 0.42,
+   "canvas": [
+    499,
+    833
+   ],
+   "baseline": 829,
+   "anchor": 180,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "debtor": {
+   "height": 0.42,
+   "canvas": [
+    621,
+    807
+   ],
+   "baseline": 803,
+   "anchor": 265,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ],
+   "shows": "mugger"
+  },
+  "goon": {
+   "height": 0.42,
+   "canvas": [
+    710,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 300,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "jungle_buzzard": {
+   "height": 0.315,
+   "canvas": [
+    798,
+    602
+   ],
+   "baseline": 598,
+   "anchor": 382,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "mack": {
+   "height": 0.42,
+   "canvas": [
+    612,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 151,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "mugger": {
+   "height": 0.42,
+   "canvas": [
+    621,
+    807
+   ],
+   "baseline": 803,
+   "anchor": 265,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "nightbird": {
+   "height": 0.42,
+   "canvas": [
+    496,
+    823
+   ],
+   "baseline": 819,
+   "anchor": 151,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "peacoat": {
+   "height": 0.63,
+   "canvas": [
+    835,
+    1194
+   ],
+   "baseline": 1190,
+   "anchor": 278,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "pickpocket": {
+   "height": 0.42,
+   "canvas": [
+    601,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 260,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "professor": {
+   "height": 0.42,
+   "canvas": [
+    577,
+    802
+   ],
+   "baseline": 798,
+   "anchor": 345,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "ragman": {
+   "height": 0.42,
+   "canvas": [
+    943,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 467,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack1",
+    "attack2",
+    "hit",
+    "defeat"
+   ]
+  },
+  "ragpicker": {
+   "height": 0.42,
+   "canvas": [
+    864,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 492,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "sewer_rat": {
+   "height": 0.168,
+   "canvas": [
+    734,
+    411
+   ],
+   "baseline": 407,
+   "anchor": 369,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "yard_bull": {
+   "height": 0.42,
+   "canvas": [
+    663,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 363,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  }
+ },
+ "people": {
+  "bridget": {
+   "height": 0.399,
+   "canvas": [
+    248,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 129,
+   "facing": "right"
+  },
+  "june": {
+   "height": 0.3192,
+   "canvas": [
+    356,
+    609
+   ],
+   "baseline": 605,
+   "anchor": 166,
+   "facing": "left"
+  },
+  "landlady": {
+   "height": 0.3906,
+   "canvas": [
+    296,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 138,
+   "facing": "right"
+  },
+  "lottie": {
+   "height": 0.399,
+   "canvas": [
+    337,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 179,
+   "facing": "left"
+  },
+  "sorkin": {
+   "height": 0.378,
+   "canvas": [
+    400,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 199,
+   "facing": "left"
+  },
+  "tuesday": {
+   "height": 0.3906,
+   "canvas": [
+    407,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 228,
+   "facing": "right"
+  }
+ },
+ "backgrounds": {
+  "bg/district/flats": {
+   "raining": false
+  },
+  "bg/district/narrows": {
+   "raining": false
+  },
+  "bg/district/lantern_row": {
+   "raining": false
+  },
+  "bg/district/cut": {
+   "raining": false
+  },
+  "bg/district/crown_hill": {
+   "raining": false
+  },
+  "bg/case/a_clean_pair_of_hands": {
+   "raining": false
+  },
+  "bg/case/a_truck_off_pier_nine_act1": {
+   "raining": true
+  },
+  "bg/case/ashworth_study": {
+   "raining": false
+  },
+  "bg/case/big_sals_back_office": {
+   "raining": false
+  },
+  "bg/case/chalk_on_the_water_tower": {
+   "raining": false
+  },
+  "bg/case/closing_time_at_the_anchor": {
+   "raining": false
+  },
+  "bg/case/coffee_in_the_jungle_act1": {
+   "raining": false
+  },
+  "bg/case/dips_on_the_trolley_act1": {
+   "raining": false
+  },
+  "bg/case/fulton_street_at_dawn": {
+   "raining": false
+  },
+  "bg/case/night_court": {
+   "raining": false
+  },
+  "bg/case/ninth_street_shakedown": {
+   "raining": false
+  },
+  "bg/case/rats_in_the_coal_cellar_act1": {
+   "raining": false
+  },
+  "bg/case/shell_game_act1": {
+   "raining": false
+  },
+  "bg/case/smoke_over_tar_street": {
+   "raining": false
+  },
+  "bg/case/somebodys_been_in_her_room": {
+   "raining": false
+  },
+  "bg/case/sorkin_writes_everything_down": {
+   "raining": false
+  },
+  "bg/case/sorkins_vault": {
+   "raining": false
+  },
+  "bg/case/the_gray_homburg": {
+   "raining": false
+  },
+  "bg/case/the_jungle_under_the_viaduct": {
+   "raining": false
+  },
+  "bg/case/the_ledger_cage": {
+   "raining": false
+  },
+  "bg/case/the_paddy_wagon_act1": {
+   "raining": true
+  },
+  "bg/case/the_ragmans_cart_act1": {
+   "raining": false
+  },
+  "bg/case/the_roofs": {
+   "raining": true
+  },
+  "bg/case/the_school_on_cable_street": {
+   "raining": false
+  },
+  "bg/case/twelve_dollars_and_a_watch": {
+   "raining": false
+  },
+  "bg/case/two_drunks_swinging_act1": {
+   "raining": true
+  },
+  "bg/case/wine_cellar": {
+   "raining": false
+  },
+  "bg/act/1": {
+   "raining": false
+  },
+  "bg/act/2": {
+   "raining": false
+  },
+  "bg/act/3": {
+   "raining": false
+  }
+ }
+}

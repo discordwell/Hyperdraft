@@ -1,0 +1,136 @@
+{
+ "method": "A code-only test, no images spent: would a lighter band pass the gates and free the figures?\n\nThree rounds of wording moved the band's median L* from 11 (r1) to 17-18 (r2, r3) and no further, while the kept\nlayout sentences still say \"in shadow\", \"low and dark\" and \"dark where the characters stand\". This lifts the band in\ncode, as a client colour grade could, and re-runs the same measures. It changes the mock only.\n\nThe lift: inside rows 38% to 82% of the plate (feathered over 3% at each edge), L*' = L* + 20 (1 - L*/100)^2 in\nCIELAB, a and b unchanged, so a band at L* 17 goes to about 31 and a lit face at L* 70 moves by 2.\n\nusage: python3 -I lift_probe.py     writes ../mock/lift/battle_<key>.png and ../mock/lift/numbers.json\n",
+ "screens": {
+  "alley_rain": {
+   "hue_failed": [
+    "chroma",
+    "black_C",
+    "cool_cast",
+    "saturated",
+    "bands_over_8"
+   ],
+   "hue": {
+    "chroma": 12.4,
+    "black": 0.1462,
+    "dark_share": 0.3841,
+    "L_mean": 38.3,
+    "light_share": 0.1179,
+    "black_C": 6.2,
+    "cool_cast": 0.3263,
+    "saturated": 0.1365,
+    "bands_over_8": 0,
+    "warm_hue": 31.0
+   },
+   "edge": {
+    "edge_share": 0.1281,
+    "edge_share_band": 0.1093,
+    "local_contrast": 15.97,
+    "local_contrast_band": 12.95,
+    "saturation": 0.283,
+    "chroma": 12.7
+   },
+   "figures": {
+    "augie_idle": 0.244,
+    "hoodlum_idle": 0.184,
+    "pickpocket_idle": 0.111
+   },
+   "band_L": 30.5
+  },
+  "alley_dry": {
+   "hue_failed": [
+    "chroma",
+    "black_C",
+    "cool_cast"
+   ],
+   "hue": {
+    "chroma": 13.8,
+    "black": 0.1697,
+    "dark_share": 0.3223,
+    "L_mean": 37.5,
+    "light_share": 0.1082,
+    "black_C": 6.9,
+    "cool_cast": 0.3322,
+    "saturated": 0.2436,
+    "bands_over_8": 1,
+    "warm_hue": 32.2
+   },
+   "edge": {
+    "edge_share": 0.1178,
+    "edge_share_band": 0.0969,
+    "local_contrast": 15.32,
+    "local_contrast_band": 11.92,
+    "saturation": 0.293,
+    "chroma": 14.1
+   },
+   "figures": {
+    "augie_idle": 0.244,
+    "hoodlum_idle": 0.204,
+    "pickpocket_idle": 0.089
+   },
+   "band_L": 31.1
+  },
+  "court": {
+   "hue_failed": [
+    "warm_hue"
+   ],
+   "hue": {
+    "chroma": 16.5,
+    "black": 0.145,
+    "dark_share": 0.385,
+    "L_mean": 41.4,
+    "light_share": 0.1332,
+    "black_C": 8.2,
+    "cool_cast": 0.0429,
+    "saturated": 0.3026,
+    "bands_over_8": 1,
+    "warm_hue": 47.4
+   },
+   "edge": {
+    "edge_share": 0.114,
+    "edge_share_band": 0.0911,
+    "local_contrast": 15.81,
+    "local_contrast_band": 11.59,
+    "saturation": 0.293,
+    "chroma": 16.8
+   },
+   "figures": {
+    "augie_idle": 0.39,
+    "nightbird_idle": 0.132,
+    "pickpocket_idle": 0.267
+   },
+   "band_L": 30.1
+  },
+  "dawn": {
+   "hue_failed": [
+    "black_C",
+    "warm_hue"
+   ],
+   "hue": {
+    "chroma": 28.2,
+    "black": 0.1177,
+    "dark_share": 0.2535,
+    "L_mean": 51.4,
+    "light_share": 0.3437,
+    "black_C": 7.3,
+    "cool_cast": 0.0536,
+    "saturated": 0.4153,
+    "bands_over_8": 2,
+    "warm_hue": 44.0
+   },
+   "edge": {
+    "edge_share": 0.1237,
+    "edge_share_band": 0.1072,
+    "local_contrast": 18.26,
+    "local_contrast_band": 14.29,
+    "saturation": 0.398,
+    "chroma": 28.4
+   },
+   "figures": {
+    "augie_idle": 0.22,
+    "hoodlum_idle": 0.143,
+    "nightbird_idle": 0.158
+   },
+   "band_L": 31.4
+  }
+ }
+}

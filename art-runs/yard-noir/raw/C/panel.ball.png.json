@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/panel.ball.png",
+ "prompt": "A full-frame story illustration, wide 16:9 landscape: the Civic Improvement Ball at the moment the chandeliers go out, a ballroom of masked guests falling into darkness.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "885c9ca5a48c9179f126512e4219a6ef4ee9145da913b91c1aaff793c7d00cb0",
+ "generation_id": "1f51e974-9f92-4723-9426-294f3a9cfe0c",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-17-06-01a23c0d-2d58-7270-9b22-00239bb490cd.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0d-2d58-7270-9b22-00239bb490cd/exec-7c19febf-7290-4b0c-b872-df563b21b94e.png",
+ "wall_seconds": 50.7,
+ "tool_seconds": 33.8
+}

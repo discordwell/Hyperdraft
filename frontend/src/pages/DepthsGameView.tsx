@@ -14,6 +14,7 @@ import { DepthsGameBoard } from '../games/depths';
 import { matchAPI } from '../services/api';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 export function DepthsGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('depths'), []);
@@ -57,7 +58,7 @@ export function DepthsGameView() {
   useEffect(() => {
     if (!matchId) return;
     if (!storeMatchId || storeMatchId !== matchId) {
-      navigate('/');
+      navigate(DRAFT);
       return;
     }
     if (!gameState && storePlayerId) {
@@ -72,7 +73,7 @@ export function DepthsGameView() {
     if (!confirm('Concede?')) return;
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }
@@ -107,7 +108,7 @@ export function DepthsGameView() {
             {didWin ? 'ENEMY FLAGSHIP SUNK' : 'FLAGSHIP LOST'}
           </p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             className="font-mono uppercase px-6 py-2 border border-cyan-400 text-cyan-400 hover:bg-cyan-900/20 transition-colors"
           >
             SURFACE

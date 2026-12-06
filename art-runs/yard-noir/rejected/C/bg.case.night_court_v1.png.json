@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bg.case.night_court.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: the night court at the precinct: the judge's high bench and the rail, in The Flats of Harrow, 1931, indoors, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "eb25383cf0c1f4e9902add9e4bd94b37b9331a55eb566ce886877dae4dedd171",
+ "generation_id": "a941c353-8daa-4b56-8299-70d62d049fbe",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-16-29-01a23c0c-9c1b-7f12-b2bc-f0f679052065.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0c-9c1b-7f12-b2bc-f0f679052065/exec-06e4096d-ff1e-48a7-b15a-8342ac4b5e21.png",
+ "wall_seconds": 37.1,
+ "tool_seconds": 21.0
+}

@@ -1,0 +1,226 @@
+{
+ "set_plates (27)": {
+  "hue": {
+   "red": 5.9,
+   "orange": 9.1,
+   "yellow": 3.5,
+   "lime": 0.4,
+   "green": 0.8,
+   "emerald": 4.7,
+   "cyan": 3.1,
+   "azure": 3.0,
+   "blue": 0.2,
+   "violet": 0.0,
+   "magenta": 1.4,
+   "rose": 2.9,
+   "red+orange": 15.0
+  },
+  "anyL": {
+   "red": 12.3,
+   "orange": 9.2,
+   "yellow": 3.5,
+   "lime": 0.4,
+   "green": 0.9,
+   "emerald": 11.9,
+   "cyan": 3.1,
+   "azure": 14.4,
+   "blue": 6.6,
+   "violet": 0.3,
+   "magenta": 1.7,
+   "rose": 9.3,
+   "red+orange": 21.5
+  }
+ },
+ "new_plates (8)": {
+  "hue": {
+   "red": 1.0,
+   "orange": 5.1,
+   "yellow": 0.6,
+   "lime": 2.2,
+   "green": 0.1,
+   "emerald": 5.0,
+   "cyan": 5.1,
+   "azure": 3.0,
+   "blue": 0.1,
+   "violet": 4.9,
+   "magenta": 2.7,
+   "rose": 3.9,
+   "red+orange": 6.1
+  },
+  "anyL": {
+   "red": 1.0,
+   "orange": 5.1,
+   "yellow": 0.6,
+   "lime": 2.2,
+   "green": 0.1,
+   "emerald": 5.2,
+   "cyan": 5.2,
+   "azure": 3.1,
+   "blue": 0.1,
+   "violet": 4.9,
+   "magenta": 8.6,
+   "rose": 18.0,
+   "red+orange": 6.1
+  }
+ },
+ "set_chars (55)": {
+  "hue": {
+   "red": 12.0,
+   "orange": 20.4,
+   "yellow": 0.2,
+   "lime": 0.0,
+   "green": 0.0,
+   "emerald": 0.5,
+   "cyan": 0.0,
+   "azure": 4.9,
+   "blue": 0.4,
+   "violet": 0.0,
+   "magenta": 0.2,
+   "rose": 2.9,
+   "red+orange": 32.4
+  },
+  "anyL": {
+   "red": 14.4,
+   "orange": 20.5,
+   "yellow": 0.2,
+   "lime": 0.0,
+   "green": 0.0,
+   "emerald": 0.5,
+   "cyan": 0.0,
+   "azure": 5.3,
+   "blue": 0.7,
+   "violet": 0.0,
+   "magenta": 0.4,
+   "rose": 3.0,
+   "red+orange": 34.9
+  }
+ },
+ "new_sprites (7)": {
+  "hue": {
+   "red": 6.7,
+   "orange": 26.9,
+   "yellow": 6.6,
+   "lime": 0.1,
+   "green": 0.1,
+   "emerald": 0.1,
+   "cyan": 0.0,
+   "azure": 1.8,
+   "blue": 0.3,
+   "violet": 0.0,
+   "magenta": 0.0,
+   "rose": 0.2,
+   "red+orange": 33.6
+  },
+  "anyL": {
+   "red": 9.1,
+   "orange": 27.8,
+   "yellow": 6.6,
+   "lime": 0.1,
+   "green": 0.1,
+   "emerald": 0.1,
+   "cyan": 0.0,
+   "azure": 5.7,
+   "blue": 2.3,
+   "violet": 0.0,
+   "magenta": 0.0,
+   "rose": 0.2,
+   "red+orange": 36.9
+  }
+ },
+ "set_all (268)": {
+  "hue": {
+   "red": 11.5,
+   "orange": 23.9,
+   "yellow": 3.9,
+   "lime": 0.5,
+   "green": 0.6,
+   "emerald": 3.7,
+   "cyan": 4.5,
+   "azure": 3.6,
+   "blue": 0.2,
+   "violet": 0.0,
+   "magenta": 0.3,
+   "rose": 1.7,
+   "red+orange": 35.4
+  },
+  "anyL": {
+   "red": 14.3,
+   "orange": 24.2,
+   "yellow": 3.9,
+   "lime": 0.5,
+   "green": 0.7,
+   "emerald": 4.7,
+   "cyan": 4.5,
+   "azure": 7.3,
+   "blue": 1.0,
+   "violet": 0.0,
+   "magenta": 0.4,
+   "rose": 4.5,
+   "red+orange": 38.5
+  }
+ },
+ "new_all (15)": {
+  "hue": {
+   "red": 3.7,
+   "orange": 15.3,
+   "yellow": 3.4,
+   "lime": 1.2,
+   "green": 0.1,
+   "emerald": 2.7,
+   "cyan": 2.7,
+   "azure": 2.4,
+   "blue": 0.1,
+   "violet": 2.6,
+   "magenta": 1.4,
+   "rose": 2.2,
+   "red+orange": 19.0
+  },
+  "anyL": {
+   "red": 4.8,
+   "orange": 15.7,
+   "yellow": 3.4,
+   "lime": 1.2,
+   "green": 0.1,
+   "emerald": 2.8,
+   "cyan": 2.8,
+   "azure": 4.3,
+   "blue": 1.1,
+   "violet": 2.6,
+   "magenta": 4.6,
+   "rose": 9.7,
+   "red+orange": 20.5
+  }
+ },
+ "after_all (283)": {
+  "hue": {
+   "red": 11.1,
+   "orange": 23.4,
+   "yellow": 3.9,
+   "lime": 0.5,
+   "green": 0.6,
+   "emerald": 3.6,
+   "cyan": 4.4,
+   "azure": 3.6,
+   "blue": 0.2,
+   "violet": 0.1,
+   "magenta": 0.4,
+   "rose": 1.7,
+   "red+orange": 34.5
+  },
+  "anyL": {
+   "red": 13.8,
+   "orange": 23.7,
+   "yellow": 3.9,
+   "lime": 0.5,
+   "green": 0.7,
+   "emerald": 4.6,
+   "cyan": 4.4,
+   "azure": 7.1,
+   "blue": 1.0,
+   "violet": 0.2,
+   "magenta": 0.6,
+   "rose": 4.8,
+   "red+orange": 37.5
+  }
+ }
+}

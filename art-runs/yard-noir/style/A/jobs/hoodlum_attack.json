@@ -1,0 +1,10 @@
+[
+ {
+  "prompt": "The reference image shows this same dockside hoodlum standing. Draw that same character, matching his face, cap, coat, striped sweater, neckerchief, glove, boots, pipe, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: attacking toward screen-left, three-quarter view facing screen-left: lunging forward in a long step and swinging the lead pipe in his right hand down from high over his head in a vicious overhead blow, his bare left arm thrown out for balance, teeth bared.\nThe hoodlum: a thickset, broad-shouldered dockside thug in his thirties with a flattened boxer's nose, a heavy unshaven jaw and small mean eyes under a heavy brow; a black flat cap; a black wool pea coat worn open over a fisherman's sweater with bold horizontal cream and black stripes; a sodium-amber neckerchief knotted at his throat; black trousers rolled at the ankle over heavy black work boots; a black leather glove on his right hand only; a lead pipe, cream with black shadow, gripped in his right hand.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his neckerchief.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "out": "../raw/hoodlum_attack.png",
+  "refs": [
+   "../raw/hoodlum_idle.png"
+  ],
+  "transparent": true
+ }
+]

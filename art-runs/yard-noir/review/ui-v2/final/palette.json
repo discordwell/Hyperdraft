@@ -1,0 +1,684 @@
+{
+ "1-same-moment": {
+  "all": {
+   "pixels": 413244,
+   "nearBlack": 0.036,
+   "saturated": 0.76,
+   "saturatedByHue": {
+    "blue-slate": 0.882,
+    "red": 0.083,
+    "yellow": 0.031,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.973,
+   "nearestToken": {
+    "SLATE_DARK": 0.627,
+    "CREAM": 0.174,
+    "SLATE": 0.068,
+    "RED": 0.059,
+    "INK": 0.029,
+    "YELLOW": 0.025,
+    "CHARCOAL": 0.007,
+    "DEEP_RED": 0.005,
+    "PAPER": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 57740,
+   "nearBlack": 0.054,
+   "saturated": 0.566,
+   "saturatedByHue": {
+    "blue-slate": 0.7,
+    "red": 0.231,
+    "yellow": 0.068,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.922,
+   "nearestToken": {
+    "SLATE_DARK": 0.27,
+    "CREAM": 0.236,
+    "SLATE": 0.235,
+    "RED": 0.129,
+    "YELLOW": 0.039,
+    "INK": 0.036,
+    "PAPER": 0.034,
+    "CHARCOAL": 0.019,
+    "DEEP_RED": 0.001
+   }
+  }
+ },
+ "2-cellar-turn-1": {
+  "all": {
+   "pixels": 429756,
+   "nearBlack": 0.039,
+   "saturated": 0.752,
+   "saturatedByHue": {
+    "blue-slate": 0.875,
+    "red": 0.096,
+    "yellow": 0.026,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.972,
+   "nearestToken": {
+    "SLATE_DARK": 0.6,
+    "CREAM": 0.16,
+    "SLATE": 0.083,
+    "RED": 0.068,
+    "INK": 0.03,
+    "PAPER": 0.023,
+    "YELLOW": 0.021,
+    "CHARCOAL": 0.01,
+    "DEEP_RED": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 74240,
+   "nearBlack": 0.067,
+   "saturated": 0.572,
+   "saturatedByHue": {
+    "blue-slate": 0.68,
+    "red": 0.298,
+    "yellow": 0.022,
+    "orange": 0.0
+   },
+   "withinTokenDistance40": 0.932,
+   "nearestToken": {
+    "SLATE": 0.284,
+    "SLATE_DARK": 0.195,
+    "RED": 0.167,
+    "CREAM": 0.138,
+    "PAPER": 0.132,
+    "INK": 0.036,
+    "CHARCOAL": 0.032,
+    "YELLOW": 0.013,
+    "DEEP_RED": 0.003
+   }
+  }
+ },
+ "3a-they-are-coming": {
+  "all": {
+   "pixels": 412708,
+   "nearBlack": 0.039,
+   "saturated": 0.77,
+   "saturatedByHue": {
+    "blue-slate": 0.874,
+    "red": 0.073,
+    "yellow": 0.05,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.977,
+   "nearestToken": {
+    "SLATE_DARK": 0.631,
+    "CREAM": 0.162,
+    "SLATE": 0.064,
+    "RED": 0.052,
+    "YELLOW": 0.039,
+    "INK": 0.028,
+    "CHARCOAL": 0.012,
+    "PAPER": 0.006,
+    "DEEP_RED": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 57244,
+   "nearBlack": 0.078,
+   "saturated": 0.639,
+   "saturatedByHue": {
+    "blue-slate": 0.547,
+    "yellow": 0.227,
+    "red": 0.226,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.95,
+   "nearestToken": {
+    "SLATE_DARK": 0.293,
+    "CREAM": 0.152,
+    "YELLOW": 0.146,
+    "SLATE": 0.145,
+    "RED": 0.142,
+    "CHARCOAL": 0.051,
+    "PAPER": 0.041,
+    "INK": 0.029,
+    "DEEP_RED": 0.001
+   }
+  }
+ },
+ "3b-they-are-in": {
+  "all": {
+   "pixels": 414584,
+   "nearBlack": 0.034,
+   "saturated": 0.772,
+   "saturatedByHue": {
+    "blue-slate": 0.855,
+    "red": 0.092,
+    "yellow": 0.05,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.976,
+   "nearestToken": {
+    "SLATE_DARK": 0.629,
+    "CREAM": 0.172,
+    "RED": 0.067,
+    "SLATE": 0.052,
+    "YELLOW": 0.039,
+    "INK": 0.026,
+    "CHARCOAL": 0.009,
+    "DEEP_RED": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 59080,
+   "nearBlack": 0.039,
+   "saturated": 0.652,
+   "saturatedByHue": {
+    "blue-slate": 0.503,
+    "red": 0.28,
+    "yellow": 0.217,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.946,
+   "nearestToken": {
+    "SLATE_DARK": 0.289,
+    "CREAM": 0.228,
+    "RED": 0.181,
+    "YELLOW": 0.142,
+    "SLATE": 0.118,
+    "CHARCOAL": 0.029,
+    "INK": 0.011,
+    "DEEP_RED": 0.001
+   }
+  }
+ },
+ "4-elite-mid-fight": {
+  "all": {
+   "pixels": 416640,
+   "nearBlack": 0.043,
+   "saturated": 0.749,
+   "saturatedByHue": {
+    "blue-slate": 0.849,
+    "red": 0.104,
+    "yellow": 0.044,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.973,
+   "nearestToken": {
+    "SLATE_DARK": 0.609,
+    "CREAM": 0.175,
+    "RED": 0.073,
+    "SLATE": 0.049,
+    "YELLOW": 0.034,
+    "INK": 0.027,
+    "CHARCOAL": 0.017,
+    "PAPER": 0.01,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 61136,
+   "nearBlack": 0.102,
+   "saturated": 0.531,
+   "saturatedByHue": {
+    "red": 0.448,
+    "blue-slate": 0.37,
+    "yellow": 0.181,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.931,
+   "nearestToken": {
+    "RED": 0.228,
+    "CREAM": 0.217,
+    "SLATE_DARK": 0.183,
+    "YELLOW": 0.1,
+    "SLATE": 0.093,
+    "CHARCOAL": 0.084,
+    "PAPER": 0.068,
+    "INK": 0.021,
+    "DEEP_RED": 0.006
+   }
+  }
+ },
+ "5a-tooltip-intent": {
+  "all": {
+   "pixels": 449900,
+   "nearBlack": 0.05,
+   "saturated": 0.687,
+   "saturatedByHue": {
+    "blue-slate": 0.857,
+    "red": 0.094,
+    "yellow": 0.046,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.969,
+   "nearestToken": {
+    "SLATE_DARK": 0.564,
+    "CREAM": 0.164,
+    "PAPER": 0.073,
+    "RED": 0.06,
+    "SLATE": 0.049,
+    "YELLOW": 0.033,
+    "INK": 0.032,
+    "CHARCOAL": 0.019,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 94396,
+   "nearBlack": 0.115,
+   "saturated": 0.313,
+   "saturatedByHue": {
+    "blue-slate": 0.407,
+    "red": 0.371,
+    "yellow": 0.221,
+    "orange": 0.002
+   },
+   "withinTokenDistance40": 0.928,
+   "nearestToken": {
+    "PAPER": 0.347,
+    "CREAM": 0.149,
+    "SLATE_DARK": 0.12,
+    "RED": 0.111,
+    "SLATE": 0.081,
+    "YELLOW": 0.071,
+    "CHARCOAL": 0.07,
+    "INK": 0.047,
+    "DEEP_RED": 0.004
+   }
+  }
+ },
+ "5b-tooltip-status": {
+  "all": {
+   "pixels": 423068,
+   "nearBlack": 0.051,
+   "saturated": 0.692,
+   "saturatedByHue": {
+    "blue-slate": 0.837,
+    "red": 0.112,
+    "yellow": 0.048,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.971,
+   "nearestToken": {
+    "SLATE_DARK": 0.559,
+    "CREAM": 0.173,
+    "RED": 0.072,
+    "PAPER": 0.06,
+    "SLATE": 0.043,
+    "YELLOW": 0.035,
+    "INK": 0.031,
+    "CHARCOAL": 0.021,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 64164,
+   "nearBlack": 0.112,
+   "saturated": 0.511,
+   "saturatedByHue": {
+    "red": 0.443,
+    "blue-slate": 0.366,
+    "yellow": 0.189,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.934,
+   "nearestToken": {
+    "RED": 0.217,
+    "CREAM": 0.207,
+    "SLATE_DARK": 0.174,
+    "YELLOW": 0.1,
+    "PAPER": 0.092,
+    "SLATE": 0.089,
+    "CHARCOAL": 0.081,
+    "INK": 0.034,
+    "DEEP_RED": 0.006
+   }
+  }
+ },
+ "6-five-drinks": {
+  "all": {
+   "pixels": 453776,
+   "nearBlack": 0.046,
+   "saturated": 0.682,
+   "saturatedByHue": {
+    "blue-slate": 0.881,
+    "red": 0.087,
+    "yellow": 0.03,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.967,
+   "nearestToken": {
+    "SLATE_DARK": 0.558,
+    "CREAM": 0.155,
+    "PAPER": 0.088,
+    "SLATE": 0.07,
+    "RED": 0.054,
+    "INK": 0.033,
+    "YELLOW": 0.021,
+    "CHARCOAL": 0.014,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 97116,
+   "nearBlack": 0.096,
+   "saturated": 0.304,
+   "saturatedByHue": {
+    "blue-slate": 0.568,
+    "red": 0.377,
+    "yellow": 0.053,
+    "orange": 0.001,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.918,
+   "nearestToken": {
+    "PAPER": 0.397,
+    "SLATE": 0.142,
+    "CREAM": 0.117,
+    "SLATE_DARK": 0.113,
+    "RED": 0.107,
+    "INK": 0.053,
+    "CHARCOAL": 0.046,
+    "YELLOW": 0.019,
+    "DEEP_RED": 0.007
+   }
+  }
+ },
+ "7a-padlock-beat-1": {
+  "all": {
+   "pixels": 412268,
+   "nearBlack": 0.028,
+   "saturated": 0.795,
+   "saturatedByHue": {
+    "blue-slate": 0.893,
+    "red": 0.075,
+    "yellow": 0.029,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.977,
+   "nearestToken": {
+    "SLATE_DARK": 0.656,
+    "CREAM": 0.152,
+    "SLATE": 0.074,
+    "RED": 0.055,
+    "YELLOW": 0.025,
+    "INK": 0.021,
+    "CHARCOAL": 0.008,
+    "DEEP_RED": 0.005,
+    "PAPER": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 53456,
+   "nearBlack": 0.051,
+   "saturated": 0.622,
+   "saturatedByHue": {
+    "blue-slate": 0.677,
+    "red": 0.286,
+    "yellow": 0.037,
+    "orange": 0.0
+   },
+   "withinTokenDistance40": 0.929,
+   "nearestToken": {
+    "SLATE": 0.303,
+    "SLATE_DARK": 0.212,
+    "CREAM": 0.195,
+    "RED": 0.174,
+    "PAPER": 0.037,
+    "CHARCOAL": 0.028,
+    "INK": 0.024,
+    "YELLOW": 0.024,
+    "DEEP_RED": 0.003
+   }
+  }
+ },
+ "7b-warehouse-beat-2": {
+  "all": {
+   "pixels": 414000,
+   "nearBlack": 0.031,
+   "saturated": 0.797,
+   "saturatedByHue": {
+    "blue-slate": 0.876,
+    "red": 0.081,
+    "yellow": 0.04,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.979,
+   "nearestToken": {
+    "SLATE_DARK": 0.655,
+    "CREAM": 0.146,
+    "SLATE": 0.063,
+    "RED": 0.06,
+    "YELLOW": 0.033,
+    "INK": 0.021,
+    "CHARCOAL": 0.011,
+    "DEEP_RED": 0.005,
+    "PAPER": 0.005
+   }
+  },
+  "stage": {
+   "pixels": 55192,
+   "nearBlack": 0.073,
+   "saturated": 0.641,
+   "saturatedByHue": {
+    "blue-slate": 0.531,
+    "red": 0.336,
+    "yellow": 0.132,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.946,
+   "nearestToken": {
+    "SLATE_DARK": 0.211,
+    "SLATE": 0.211,
+    "RED": 0.21,
+    "CREAM": 0.167,
+    "YELLOW": 0.086,
+    "CHARCOAL": 0.049,
+    "PAPER": 0.035,
+    "INK": 0.026,
+    "DEEP_RED": 0.004
+   }
+  }
+ },
+ "r-big-sal": {
+  "all": {
+   "pixels": 410796,
+   "nearBlack": 0.04,
+   "saturated": 0.751,
+   "saturatedByHue": {
+    "blue-slate": 0.853,
+    "red": 0.102,
+    "yellow": 0.042,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.969,
+   "nearestToken": {
+    "SLATE_DARK": 0.619,
+    "CREAM": 0.171,
+    "RED": 0.072,
+    "SLATE": 0.052,
+    "YELLOW": 0.033,
+    "INK": 0.028,
+    "CHARCOAL": 0.013,
+    "PAPER": 0.007,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 55268,
+   "nearBlack": 0.075,
+   "saturated": 0.526,
+   "saturatedByHue": {
+    "red": 0.453,
+    "blue-slate": 0.362,
+    "yellow": 0.183,
+    "orange": 0.002
+   },
+   "withinTokenDistance40": 0.92,
+   "nearestToken": {
+    "RED": 0.231,
+    "CREAM": 0.214,
+    "SLATE_DARK": 0.201,
+    "SLATE": 0.122,
+    "YELLOW": 0.1,
+    "CHARCOAL": 0.059,
+    "PAPER": 0.049,
+    "INK": 0.019,
+    "DEEP_RED": 0.005
+   }
+  }
+ },
+ "r-boss": {
+  "all": {
+   "pixels": 422196,
+   "nearBlack": 0.039,
+   "saturated": 0.754,
+   "saturatedByHue": {
+    "blue-slate": 0.891,
+    "red": 0.078,
+    "yellow": 0.027,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.962,
+   "nearestToken": {
+    "SLATE_DARK": 0.617,
+    "CREAM": 0.165,
+    "SLATE": 0.089,
+    "RED": 0.054,
+    "INK": 0.029,
+    "YELLOW": 0.021,
+    "CHARCOAL": 0.011,
+    "PAPER": 0.007,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 66692,
+   "nearBlack": 0.062,
+   "saturated": 0.63,
+   "saturatedByHue": {
+    "blue-slate": 0.801,
+    "red": 0.174,
+    "yellow": 0.024,
+    "orange": 0.0,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.897,
+   "nearestToken": {
+    "SLATE": 0.331,
+    "SLATE_DARK": 0.294,
+    "CREAM": 0.14,
+    "RED": 0.101,
+    "PAPER": 0.045,
+    "CHARCOAL": 0.036,
+    "INK": 0.028,
+    "YELLOW": 0.016,
+    "DEEP_RED": 0.008
+   }
+  }
+ },
+ "r-crowded": {
+  "all": {
+   "pixels": 430632,
+   "nearBlack": 0.034,
+   "saturated": 0.766,
+   "saturatedByHue": {
+    "blue-slate": 0.868,
+    "red": 0.103,
+    "yellow": 0.026,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.969,
+   "nearestToken": {
+    "SLATE_DARK": 0.6,
+    "CREAM": 0.167,
+    "SLATE": 0.097,
+    "RED": 0.074,
+    "INK": 0.024,
+    "YELLOW": 0.021,
+    "CHARCOAL": 0.011,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 75164,
+   "nearBlack": 0.039,
+   "saturated": 0.651,
+   "saturatedByHue": {
+    "blue-slate": 0.59,
+    "red": 0.391,
+    "yellow": 0.019,
+    "orange": 0.0
+   },
+   "withinTokenDistance40": 0.915,
+   "nearestToken": {
+    "SLATE": 0.316,
+    "RED": 0.247,
+    "SLATE_DARK": 0.193,
+    "CREAM": 0.184,
+    "CHARCOAL": 0.037,
+    "YELLOW": 0.015,
+    "DEEP_RED": 0.005,
+    "INK": 0.004
+   }
+  }
+ },
+ "r-rain": {
+  "all": {
+   "pixels": 400940,
+   "nearBlack": 0.032,
+   "saturated": 0.774,
+   "saturatedByHue": {
+    "blue-slate": 0.892,
+    "red": 0.076,
+    "yellow": 0.029,
+    "orange": 0.003,
+    "purple": 0.0
+   },
+   "withinTokenDistance40": 0.975,
+   "nearestToken": {
+    "SLATE_DARK": 0.645,
+    "CREAM": 0.163,
+    "SLATE": 0.076,
+    "RED": 0.055,
+    "INK": 0.026,
+    "YELLOW": 0.023,
+    "CHARCOAL": 0.006,
+    "DEEP_RED": 0.006
+   }
+  },
+  "stage": {
+   "pixels": 45420,
+   "nearBlack": 0.024,
+   "saturated": 0.631,
+   "saturatedByHue": {
+    "blue-slate": 0.779,
+    "red": 0.177,
+    "yellow": 0.044,
+    "orange": 0.001
+   },
+   "withinTokenDistance40": 0.925,
+   "nearestToken": {
+    "SLATE": 0.344,
+    "SLATE_DARK": 0.328,
+    "CREAM": 0.162,
+    "RED": 0.11,
+    "YELLOW": 0.029,
+    "CHARCOAL": 0.015,
+    "INK": 0.01,
+    "DEEP_RED": 0.001
+   }
+  }
+ }
+}

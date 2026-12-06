@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.four_dollars.png",
+ "prompt": "A single object on its own for a game icon, centred, filling about 70% of a square canvas: Four worn, folded dollar bills, their printing faded to nothing, knotted into the corner of a faded blue cotton handkerchief.\nStyle: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "242b31fd85c92c063b15983e1e2dfb121efd7fc84c91696a8c45a27217aa16bb",
+ "generation_id": "15152dde-3540-428e-8601-da0c6af5c6c0",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-18-59-01a23c0e-e953-70a2-a3f5-42c6cddea4ca.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0e-e953-70a2-a3f5-42c6cddea4ca/exec-6b0fd0e2-1091-4385-9760-0a4bf3914f60.png",
+ "wall_seconds": 48.9,
+ "tool_seconds": 34.0
+}

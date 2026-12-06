@@ -16,6 +16,7 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 export function FinanceGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('finance'), []);
@@ -75,7 +76,7 @@ export function FinanceGameView() {
       // has no player_id and the store is empty.
       const queryPlayerId = new URLSearchParams(location.search).get('player_id');
       if (!queryPlayerId) {
-        navigate('/');
+        navigate(DRAFT);
         return;
       }
       setConnection(matchId, queryPlayerId, false);
@@ -93,7 +94,7 @@ export function FinanceGameView() {
     if (!confirm('Concede?')) return;
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }
@@ -120,7 +121,7 @@ export function FinanceGameView() {
             {didWin ? 'MARKET DOMINANCE' : 'BANKRUPTCY'}
           </p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             className="font-mono uppercase px-6 py-2 border"
             style={{ borderColor: '#00FF88', color: '#00FF88' }}
           >

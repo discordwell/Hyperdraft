@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "amber"], "opaque_px": 742958, "off_palette_share": 0.0, "mean_residual": 4.1, "flat_midtone_share": 0.0003, "edge_share": 0.1213, "ink_shares": {"ink": 0.8123, "paper": 0.1761, "amber": 0.0116}, "spot_share": 0.0116, "src": "sprites/hoodlum_idle.png", "dst": "locked/hoodlum_idle.png"}

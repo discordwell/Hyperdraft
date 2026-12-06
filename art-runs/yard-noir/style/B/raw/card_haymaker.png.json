@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/card_haymaker.png",
+ "prompt": "The reference image is a character model sheet of the detective. Draw that same man, matching his face, stubble, hat, coat, shirt, tie, watch and plaster. This is a new image, not an edit of the reference.\nA landscape card illustration for a card game, wider than tall, with the subject filling the frame edge to edge. Scene: an explosive close-up seen from a low angle. The detective throws a huge looping haymaker with his right fist that smashes into the jaw of a burly thug in a flat cap; the thug's head snaps sideways and spit flies. The detective's face is grim and exhausted.\nThe detective: a lean, rangy man in his mid-forties with a long hollow-cheeked face, a once-broken nose, heavy-lidded tired eyes with dark bags under them, and two days of dark stubble on his jaw; short dark-brown hair greying at the temples. A battered charcoal-brown fedora with a black band, tilted low. A long tan trench coat with wide lapels and shoulder epaulettes, its belt tied in a loose knot at the front, not buckled. A rumpled off-white shirt with the collar open and a loosened oxblood-red tie pulled askew. Dark navy trousers and scuffed brown oxford shoes. A steel wristwatch on his right wrist; nothing on his left wrist. A small white sticking plaster on his right cheekbone; his left cheek is bare.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/detective_sheet.png",
+   "sha256": "2367601aa8c878620eb17505e9e2f538ab403e1770bca80a60c0db83beb133d5"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "877347b39ccf7520edf3e111032e5b3441fdd95b0d988069b77137a8b00409c7",
+ "generation_id": "f8818659-5911-4b5c-9834-f697247a909b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-36-15-01a2398b-89f1-7792-9cbd-865b66138e5d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398b-89f1-7792-9cbd-865b66138e5d/exec-c8a00c73-f7ee-46b9-818a-eedd788f26da.png",
+ "wall_seconds": 42.0,
+ "tool_seconds": 21.9
+}

@@ -1,0 +1,584 @@
+[
+ {
+  "key": "char/augie/idle",
+  "kind": "char",
+  "file": "char.augie.idle.png",
+  "status": "generated",
+  "out": "../../raw/B/char.augie.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: cupping a match: standing stooped, cupping a lit match to a cigarette at his mouth in both hands, the flame a small flat shape with no glow, three-quarter view facing screen-right.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "char/augie/boot",
+  "kind": "char",
+  "file": "char.augie.boot.png",
+  "status": "generated",
+  "out": "../../raw/B/char.augie.boot.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: a short ugly right: throwing a short, ugly right-hand punch toward screen-right, his right fist driving forward at chin height, his taped left fist held up by his jaw, three-quarter view facing screen-right.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "char/mugger/idle",
+  "kind": "char",
+  "file": "char.mugger.idle.png",
+  "status": "generated",
+  "out": "../../raw/B/char.mugger.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.mugger.png"
+  ]
+ },
+ {
+  "key": "char/mugger/attack",
+  "kind": "char",
+  "file": "char.mugger.attack.png",
+  "status": "generated",
+  "out": "../../raw/B/char.mugger.attack.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Swing\": swinging the lead pipe down overhand with both hands, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.mugger.png"
+  ]
+ },
+ {
+  "key": "char/nightbird/idle",
+  "kind": "char",
+  "file": "char.nightbird.idle.png",
+  "status": "generated",
+  "out": "../../raw/B/char.nightbird.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one woman from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird, a woman who works the night streets. Fox stole, cloche, cigarette held high. An adult woman in her thirties, tall and poised, dressed against a cold night, her coat closed to the throat. A long pale face, dark red lipstick and a short dark-auburn bob under a small close-fitting plum cloche hat. A russet fox stole across her shoulders. A long cadmium-red wool coat to mid-calf, belted at the waist. Dark stockings and dark brown heeled shoes. Her left hand holds a cigarette high at shoulder height, with no smoke; her right hand holds a small cream clutch bag low at her side.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.nightbird.png"
+  ]
+ },
+ {
+  "key": "char/nightbird/hit",
+  "kind": "char",
+  "file": "char.nightbird.hit.png",
+  "status": "generated",
+  "out": "../../raw/B/char.nightbird.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one woman from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: a nightbird, a woman who works the night streets. Fox stole, cloche, cigarette held high. An adult woman in her thirties, tall and poised, dressed against a cold night, her coat closed to the throat. A long pale face, dark red lipstick and a short dark-auburn bob under a small close-fitting plum cloche hat. A russet fox stole across her shoulders. A long cadmium-red wool coat to mid-calf, belted at the waist. Dark stockings and dark brown heeled shoes. Her left hand holds a cigarette high at shoulder height, with no smoke; her right hand holds a small cream clutch bag low at her side.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.nightbird.png"
+  ]
+ },
+ {
+  "key": "char/ragman/defeat",
+  "kind": "char",
+  "file": "char.ragman.defeat.png",
+  "status": "generated",
+  "out": "../../raw/B/char.ragman.defeat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one crime boss from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Ragman, the crime boss of the slums, who owns the poor through their debts. A coat of fifty coats, wider than tall, a ledger chained to his wrist. A broad, squat old man in a coat made of fifty coats sewn together: patches, sleeves and collars of trench tan, raw umber, cadmium orange, oxblood, mustard and harbour teal piled over one another, the whole heap wider than tall. A narrow, sly, pale face with stubble under a dirty umber wool cap. A thick ledger bound in oxblood leather chained to his left wrist by a steel chain. A long wooden pole with a steel hook on its end in his right hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.ragman.png"
+  ]
+ },
+ {
+  "key": "bust/augie",
+  "kind": "bust",
+  "file": "bust.augie.png",
+  "status": "generated",
+  "out": "../../raw/B/bust.augie.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nThe detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "bust/dot",
+  "kind": "bust",
+  "file": "bust.dot.png",
+  "status": "generated",
+  "out": "../../raw/B/bust.dot.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nDot Pruitt, 19. Small, self-hacked red hair, a boy's tweed coat. Prop: a cigarette tin of lockpicks. The red hair is cadmium orange-red, hacked short. The boy's tweed coat is raw umber, too big at the shoulders.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow."
+ },
+ {
+  "key": "bg/case/the_paddy_wagon_act1",
+  "kind": "bgCase",
+  "file": "bg.case.the_paddy_wagon_act1.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.the_paddy_wagon_act1.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a Flats street at night beside a police paddy wagon. A street lamp on a tall iron post at the upper left, its lamp above the band, is the one light source, throwing hot chrome-yellow and orange light across the upper tenement fronts. A square police paddy wagon stands at the back on the right. Only its roof and its round police lamp, unlit, rise above the band, and they catch the light on their left; it is the focal point. The wagon's body below the roof stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. Tenement fronts with low stoops line the back of the band in shadow. A fire escape zigzags high on the left wall, above the band. One laundry line crosses high above the street with three sheets on it as large flat shapes. The street is dark cobbles laid as one plain, flat plane, with no puddles.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/the_ledger_cage",
+  "kind": "bgCase",
+  "file": "bg.case.the_ledger_cage.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.the_ledger_cage.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept. A bare bulb in a tin shade hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the rafters and the upper back wall. On the right, a tall cage of heavy wire mesh stands against the back wall, its top above the band, fat ledgers stacked on a high shelf inside it and lit on the left; it is the focal point. The mesh is suggested by a few broad strokes. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them. The square mouth of a rag chute opens high in the left wall, dark. A dark heap of rag bales lies low against the back wall in the middle of the band, in shadow. Bare floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/smoke_over_tar_street",
+  "kind": "bgCase",
+  "file": "bg.case.smoke_over_tar_street.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.smoke_over_tar_street.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: inside a burning Flats tenement at night, on an upper landing. Flames break through the ceiling at the upper left, the one light source, throwing hot chrome-yellow and orange light across the upper walls. High on the back wall to the right, a window with cracked glass shows the dark night and the top of a fire escape outside, lit by the flames; it is the focal point. Scorched wallpaper darkens the upper walls in a few broad patches. A stairwell banister runs down low and dark at the far left. A shut door stands low and dark in the band at the right. Bare floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/district/crown_hill",
+  "kind": "bgDistrict",
+  "file": "bg.district.crown_hill.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.district.crown_hill.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: bruised plum and deep violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source is low at the left side of the frame and outside the band: just out of frame at the lower left, below the characters' feet, so the source itself is not seen and its sick light rakes upward from the lower left across the things above the band. The other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: Crown Hill, where the rich live, in a 1931 port city, at dusk. The one light source is a gas lamp just out of frame at the lower left, below the characters' feet: its sick bile-chartreuse light rakes upward from the lower left across the clock tower and the stone faces above the band. City Hall's clock tower rises above the band in the top middle, its round clock face blank, with no numerals or hands, catching the sick light; it is the focal point. The stone front of a gentlemen's club runs high on the right, a row of carved open-mouthed grotesque faces along its cornice above the band. The dark roofs and chimneys of mansions stand against a pallid lilac sky on the left, above the band. The tops of two unlit gas lamps on tall posts stand above the band on the right. The street is dark cobbles laid as one plain, flat plane, with no puddles.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the sick light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "panel/ball",
+  "kind": "panel",
+  "file": "panel.ball.png",
+  "status": "generated",
+  "out": "../../raw/B/panel.ball.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the Civic Improvement Ball in a gilded ballroom in 1931, at the moment the chandeliers go out. A great crystal chandelier going dark, seen close from below, is the focal point; under it, at the bottom edge, the upturned faces of a few adult guests in white tie and plain white half-masks, cut off at the shoulders. The one light is low at the left: the sick bile-chartreuse light of a tall gilt mirror just out of frame at the lower left rakes upward across the masks and the dying crystal.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the sick light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/jab",
+  "kind": "card",
+  "file": "card.jab.png",
+  "status": "generated",
+  "out": "../../raw/B/card.jab.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Head and shoulders, side-on: the detective's taped left fist, closed tight, lands a short straight punch square on the chin of a big railroad bull in a long slicker and peaked cap, knocking his head back mid-shout. The detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "refs": [
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "card/needle_beer",
+  "kind": "card",
+  "file": "card.needle_beer.png",
+  "status": "generated",
+  "out": "../../raw/B/card.needle_beer.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close and side-on: a brown glass beer bottle lies on its side as a bartender's hand pushes a long steel needle down through its cork.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/case_board",
+  "kind": "card",
+  "file": "card.case_board.png",
+  "status": "generated",
+  "out": "../../raw/B/card.case_board.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a cork board where four blank index cards are pinned in a rough square and joined pin to pin by taut red string, one string running off the edge.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/peephole",
+  "kind": "card",
+  "file": "card.peephole.png",
+  "status": "generated",
+  "out": "../../raw/B/card.peephole.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: The view through a door's peephole: one round fisheye circle on a plain deep violet ground, and inside it a man in a homburg standing close outside the door, his face bulging toward the lens.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/hangover",
+  "kind": "card",
+  "file": "card.hangover.png",
+  "status": "generated",
+  "out": "../../raw/B/card.hangover.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: a bleary man in a rumpled shirt, tie undone, holds a rubber ice bag on top of his head, his eyes squeezed shut against a hard blade of morning sun.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "relic/press_card",
+  "kind": "relic",
+  "file": "relic.press_card.png",
+  "status": "generated",
+  "out": "../../raw/B/relic.press_card.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A battered brown fedora seen side-on, a small stiff reporter's press card with a blank photo square tucked into its hatband.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow."
+ },
+ {
+  "key": "relic/loaded_dice",
+  "kind": "relic",
+  "file": "relic.loaded_dice.png",
+  "status": "generated",
+  "out": "../../raw/B/relic.loaded_dice.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A pair of ivory dice with deep red pips, one die showing a fine hairline round one pip where it was drilled and weighted.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow."
+ },
+ {
+  "key": "relic/lead_pipe",
+  "kind": "relic",
+  "file": "relic.lead_pipe.png",
+  "status": "generated",
+  "out": "../../raw/B/relic.lead_pipe.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A short, straight length of lead pipe, painted cool blue-violet with a cream highlight, one end crimped flat and the other wrapped in dark cloth tape for a grip.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow."
+ },
+ {
+  "key": "relic/typewriter",
+  "kind": "relic",
+  "file": "relic.typewriter.png",
+  "status": "generated",
+  "out": "../../raw/B/relic.typewriter.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A dark green office typewriter with round glass-topped keys and no letters on them, a blank sheet rolled in and one typebar stuck halfway up.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow."
+ },
+ {
+  "key": "char/mugger/hit",
+  "kind": "char",
+  "file": "char.mugger.hit.png",
+  "status": "generated",
+  "out": "../../raw/B/char.mugger.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one mugger from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mugger, a man who robs people in the street. Knit cap, hunched, lead pipe raised high. A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short harbour-teal wool jacket, buttoned, the collar up, its lit planes catching the hot light, a pulp-cream undershirt at the collar. Raw-umber trousers rolled at the ankle, heavy burnt-umber work boots. A lead pipe raised high in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.mugger.png"
+  ]
+ },
+ {
+  "key": "char/sewer_rat/hit",
+  "kind": "char",
+  "file": "char.sewer_rat.hit.png",
+  "status": "generated",
+  "out": "../../raw/B/char.sewer_rat.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one rat from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sewer rat, an animal, not a person. Fat wet rat, low and wide. An animal on all fours, with no clothes. Fur in raw umber and burnt umber, wet and laid in a few broad clumps, with cool ultramarine in its shadows and a pale cream shine along its back where the light falls. A flesh-pink belly, a long bare pink tail, small pink feet and small dark beady eyes.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.sewer_rat.png"
+  ]
+ },
+ {
+  "key": "bg/case/sorkins_vault",
+  "kind": "bgCase",
+  "file": "bg.case.sorkins_vault.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.sorkins_vault.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a rag dealer's loft in the Flats at night, by an old bank vault door. A bare bulb in a tin shade hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the rafters and the upper back wall. In the middle of the back wall, between where the characters stand, the round steel door of an old bank vault stands shut, its top half above the band and lit on its left by the bulb; it is the focal point. Its lower half stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them. The loft's heavy roof beams cross the top of the picture. A dark heap of rag bales lies low against the back wall on the right, below the characters' shoulders, in shadow. Bare floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/rats_in_the_coal_cellar_act1",
+  "kind": "bgCase",
+  "file": "bg.case.rats_in_the_coal_cellar_act1.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.rats_in_the_coal_cellar_act1.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a tenement coal cellar in the Flats at night. A small square hatch open high in the upper left wall lets in the hot chrome-yellow and orange light of a street lamp outside, the one light source, in one slanted shape across the brick vault. A big riveted iron boiler stands against the back wall on the right, its domed top above the band and lit on its left; it is the focal point. Its body below the dome stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. A heap of coal lies low and dark in the middle of the band, between where the characters stand, unlit. The low brick vault arches across the top of the picture. A wooden coal bin stands low and dark at the far right edge. The floor is dark packed earth, one plain, flat plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/night_court",
+  "kind": "bgCase",
+  "file": "bg.case.night_court.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.night_court.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: the night court at a city precinct in 1931, late at night, empty. A brass ceiling lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper panelling. The judge's high bench stands at the back in the middle, its top edge and the empty judge's chair rising above the band and lit on their left; it is the focal point. The front of the bench below them stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. Tall dark wood panelling runs along the back wall, its top above the band. A wooden rail runs low across the back of the band in front of the bench, dark, its top well below the characters' heads. High windows with drawn blinds line the right wall above the band, dark. Worn floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/sorkin_writes_everything_down",
+  "kind": "bgCase",
+  "file": "bg.case.sorkin_writes_everything_down.png",
+  "status": "generated",
+  "out": "../../raw/B/bg.case.sorkin_writes_everything_down.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: the back room of an old pawnshop in the Flats at night. A brass lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper back wall. High on the back wall, a tall wooden cabinet of broad drawers rises above the band, each drawer with a small blank card in its brass holder, its upper drawers lit on their left; it is the focal point. Its lower drawers stay unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around them. A brass trumpet and a mantel clock with a blank face, no numerals or hands, sit on a high shelf on the left, above the band. A tall ledger desk stands low and dark in the middle of the band. An old fur coat hangs empty on a hanger from a hook high on the right. Bare floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/every_angle",
+  "kind": "card",
+  "file": "card.every_angle.png",
+  "status": "generated",
+  "out": "../../raw/B/card.every_angle.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close and side-on: a man in a barber's cape takes a fist on the jaw in front of a hinged three-panel mirror, which shows the same punch landing three times from three sides.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/theory",
+  "kind": "card",
+  "file": "card.theory.png",
+  "status": "generated",
+  "out": "../../raw/B/card.theory.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Side-on: a gangster in a white fedora is struck at once by a flying ashtray, a jet of seltzer and a thrown telephone, each coming from a different side, his hat knocked off.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/process_of_elimination",
+  "kind": "card",
+  "file": "card.process_of_elimination.png",
+  "status": "generated",
+  "out": "../../raw/B/card.process_of_elimination.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: three men stand in a police line-up against a plain cream wall under hard light; two have turned away and one still faces front, sweating.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/mutual_friend",
+  "kind": "card",
+  "file": "card.mutual_friend.png",
+  "status": "generated",
+  "out": "../../raw/B/card.mutual_friend.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Chest-up: a grinning man in a loud checked suit hauls two scowling strangers together by the shoulders, one under each arm, and the two refuse to look at each other.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/sacramental_wine",
+  "kind": "card",
+  "file": "card.sacramental_wine.png",
+  "status": "generated",
+  "out": "../../raw/B/card.sacramental_wine.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: A pair of small glass altar cruets on a white linen cloth, seen close: one of water, and one of dark red wine with its stopper out, nearly empty.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "card/crowd_control",
+  "kind": "card",
+  "file": "card.crowd_control.png",
+  "status": "generated",
+  "out": "../../raw/B/card.crowd_control.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a chair leg jammed through the two brass handles of a pair of solid wooden double doors, the handles straining and the doors bowing as they are shoved from the far side.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "panel/room9",
+  "kind": "panel",
+  "file": "panel.room9.png",
+  "status": "generated",
+  "out": "../../raw/B/panel.room9.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: Room 9 of a city precinct in 1931, an interrogation room with harbour-teal green walls and no clock, at night. A single bare bulb hanging on its cord over a bare wooden table, seen close, is the one light source and the focal point, hot chrome-yellow, its light falling on the empty table top while the green walls fall into deep ultramarine and violet shadow.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/big_sals_back_office",
+  "kind": "bgCase",
+  "file": "bg.case.big_sals_back_office.png",
+  "status": "drawn",
+  "out": "../../raw/B/bg.case.big_sals_back_office.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a loan shark's back office on Tar Street in the Flats at night. A tall window high in the left wall, at the upper left, its blind half drawn, is the one light source: hot chrome-yellow and orange light from a street lamp outside falls through it in one slanted shape across the upper back wall. Above the band on the back wall, a big stuffed shark mounted on a board, its jaws open, is lit on its left; it is the focal point. High on the back wall to the right, above the band, a heavy steel wall safe is set into the wall, shut. A heavy desk stands low and dark in the middle of the band, one closed ledger on it. A hat stand at the far left edge holds a pale fedora, in shadow. Bare floorboards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/the_gray_homburg",
+  "kind": "bgCase",
+  "file": "bg.case.the_gray_homburg.png",
+  "status": "drawn",
+  "out": "../../raw/B/bg.case.the_gray_homburg.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a warehouse on Pier Nine at night, a new padlock on its old door. A bare bulb in a tin shade hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the roof trusses and the upper back wall. At the top of a tall stack of big wooden crates on the right, above the band, one crate stands open with the round silver back of a hand mirror showing over its edge, lit by the bulb; it is the focal point. The crates below it stay unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around them. The tall old warehouse doors in the left wall are shut with a new padlock, low and dark in the band. Heavy roof trusses cross the top of the picture. Three big crates stand against the back wall in the middle, their tops below the characters' shoulders, in shadow. Rough boards run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/wine_cellar",
+  "kind": "bgCase",
+  "file": "bg.case.wine_cellar.png",
+  "status": "drawn",
+  "out": "../../raw/B/bg.case.wine_cellar.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: the wine cellar of a rich man's house in 1931, damp from the river, at night. An oil lantern hung from a hook high on the left wall, at the upper left, is the one light source, throwing hot chrome-yellow and orange light across the brick vault above it. At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point. The stair below it stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. Wine racks line the back wall low and dark inside the band, the bottles suggested by a few broad strokes. A damp dark stain spreads across the upper brick on the right where the river seeps in. Two big oak casks lie on their sides low at the far left edge, in shadow. Worn flagstones run straight across the floor, one plain dark plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/ashworth_study",
+  "kind": "bgCase",
+  "file": "bg.case.ashworth_study.png",
+  "status": "drawn",
+  "out": "../../raw/B/bg.case.ashworth_study.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: an alderman's study in a mansion on Crown Hill in 1931, at night. A tall window high in the left wall, at the upper left, its curtains half drawn, is the one light source: the hot chrome-yellow light of a street lamp outside falls through it in one slanted shape across the upper back wall. Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point. Below the mirror, a marble fireplace stands low and dark in the band, a fire laid in the grate and not lit. Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. Their lower shelves stay unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around them. A heavy leather armchair sits low and dark at the far left edge. A plain dark carpet covers the floor, one flat plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "bg/case/dips_on_the_trolley_act1",
+  "kind": "bgCase",
+  "file": "bg.case.dips_on_the_trolley_act1.png",
+  "status": "drawn",
+  "out": "../../raw/B/bg.case.dips_on_the_trolley_act1.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, cooler and darker than the warm-lit figures: deep ultramarine and violet, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.\nScene: a trolley stop on a Flats street at night. A street lamp on a tall iron post at the upper left, its lamp above the band, is the one light source, throwing hot chrome-yellow and orange light across the roof of the trolley car. A trolley car stands at the stop along the back of the picture, its rounded roof and its trolley pole reaching up to the wire above the band, lit warm along the roof; it is the focal point. The car's body below the roof stays unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around it. Its windows are dark and empty. The overhead trolley wire runs across the top of the picture. The brick fronts of shops rise behind the trolley car, dark, above the band. A small roofed shelter stands at the far left edge, its roof above the band, its posts dark. The street is dark cobbles with the two trolley rails running straight across, one plain, flat plane.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+ },
+ {
+  "key": "char/chorister/idle",
+  "kind": "char",
+  "file": "char.chorister.idle.png",
+  "status": "drawn",
+  "out": "../../raw/B/char.chorister.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "prompt": "The reference image is a character model sheet showing one choir singer from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in the stance the description gives, ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a chorister, a choir singer of a secret society of rich men. White surplice, open mouth, hymnal high: a pale column. An adult man, a choir singer of a secret society. A long bone-white surplice over a floor-length cassock of bruised plum. Corpse-pink skin, his mouth open in song. A hymnal bound in mauve leather with sick-ochre edges, held high in both hands.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the sick light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+  "refs": [
+   "../../raw/B/sheet.chorister.png"
+  ]
+ }
+]

@@ -1,0 +1,458 @@
+{
+ "char/augie/idle": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.augie.idle.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.augie.idle.png",
+  "raw_sha256": "6a0f4c97e63de5f6a800d041627613bde14a9c591d8de98edd2dc8cd0c5626b9",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6603,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 3,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.641,
+    0.423
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/augie/boot": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.augie.boot.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.augie.boot.png",
+  "raw_sha256": "0de2b0c72ed016ca13468d4a3d27a2712d4a26ddef16978537532d78e3842fad",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6295,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.997,
+    0.419,
+    0.191
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/augie/lens": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.augie.lens.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.augie.lens.png",
+  "raw_sha256": "d41b47f441bf5741fe46dea5d2429e282ca63ab5acc26a48db8895639b6b3377",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7327,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.976,
+    0.418,
+    0.19
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/mugger/idle": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.mugger.idle.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.mugger.idle.png",
+  "raw_sha256": "ec1bd3c46b402befbca19066cd5478389e026b8967784a46b83ffa635d27d828",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6896,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.615,
+    0.31
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/mugger/attack": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.mugger.attack.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.mugger.attack.png",
+  "raw_sha256": "dce5f8c55ce4ef9ec347236101b1f68271a0c721b66d68a30b55cd7fc1ddc629",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7144,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.558,
+    0.208
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/mugger/hit": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.mugger.hit.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.mugger.hit.png",
+  "raw_sha256": "f50b5bc18b82d5b4e2ec34dae4bf65658ec085a8ec73a288e78cd4114cd241df",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7496,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.998,
+    0.401,
+    0.13
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/nightbird/idle": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.nightbird.idle.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.nightbird.idle.png",
+  "raw_sha256": "d045041a6e9c773f7f2f8dffeda364812971545638d3b7277690194ffde5a38e",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7478,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 2,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.977,
+    0.287,
+    0.126
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/ragman/attack1": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.ragman.attack1.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.ragman.attack1.png",
+  "raw_sha256": "0b65f3979f9412b4f7370949a1f2a2caad90da13802bed9a17ddd6c3106653d8",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5222,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.995,
+    0.512,
+    0.233
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/ragman/defeat": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.ragman.defeat.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.ragman.defeat.png",
+  "raw_sha256": "0ee529e9447ca4fa1cb2974c65253b36f8265a2544d65f0123c6bfc2a143791d",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5173,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.553,
+    0.207
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/sewer_rat/idle": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.sewer_rat.idle.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.sewer_rat.idle.png",
+  "raw_sha256": "da6ce093acf9fed77df74ca4fbee133604c7a80ad70bb4cabaa21afbcea1b285",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6745,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.6,
+    0.482
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "char/sewer_rat/hit": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/char.sewer_rat.hit.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/char.sewer_rat.hit.png",
+  "raw_sha256": "b6027c7be159188b4f17035e1a006b17361993a66e3f64e028659ecd241cfded",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6668,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 3,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.608,
+    0.44
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "bust/augie": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bust.augie.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/bust.augie.png",
+  "raw_sha256": "4222ff0ba7efc65e1f57d0a6045aeec0ae986499d9d2175db866874612dc78f5",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5923,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.997,
+    0.626,
+    0.267
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "bust/rosa": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bust.rosa.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/bust.rosa.png",
+  "raw_sha256": "9d8c73d7ff94082b0eb4b952921f90ade06c992e8d09ac7798101e1aee19f397",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6334,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.998,
+    0.575,
+    0.22
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "bust/june": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bust.june.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/bust.june.png",
+  "raw_sha256": "60decc7a4c302d57de20a3089e9af9dfaf2c379dd88a00504f14e1da68e8bbb8",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5679,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.668,
+    0.451
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/four_dollars": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.four_dollars.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/relic.four_dollars.png",
+  "raw_sha256": "c502cf6cd07c73841e0c92c69e3fcc88acddb4451aa7cae11ae89047afe1855d",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5556,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.512,
+    0.41
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/gin_mill": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.gin_mill.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/relic.gin_mill.png",
+  "raw_sha256": "e9f1416eec47552bcc8fa5f2a379e4c31a4c593a2db18cfa3626a94271a66212",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.7271,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 1,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.999,
+    0.448,
+    0.329
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/hair_of_the_dog": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.hair_of_the_dog.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/relic.hair_of_the_dog.png",
+  "raw_sha256": "95cb5e8d3a50ec84810ac22c4a8d5347f16791739a02687218e61f8d1f1e42d5",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6662,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 1,
+   "edge_ring_shares": [
+    0.998,
+    0.381,
+    0.302
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/hip_flask": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.hip_flask.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/relic.hip_flask.png",
+  "raw_sha256": "7634e3e31a8296073120d1e9e3e0d514e3c53985a1ef060603a82bda77fdcbae",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.6039,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.534,
+    0.435
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ },
+ "relic/iron_liver": {
+  "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.iron_liver.png",
+  "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/C/relic.iron_liver.png",
+  "raw_sha256": "2effe30d91b413b378208455009ef95c9aebf7d593e9674c106decdbdca00042",
+  "mode": "RGBA",
+  "report": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5899,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    1.0,
+    0.545,
+    0.274
+   ]
+  },
+  "gate": {
+   "pass": true,
+   "why": []
+  }
+ }
+}

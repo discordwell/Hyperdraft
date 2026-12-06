@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/relic.hair_of_the_dog.png",
+ "prompt": "A single object on its own for a game icon, centred, filling about 70% of a square canvas: A tall tumbler of red morning-after tonic with a whole raw egg yolk floating unbroken in it and a celery stalk leaning against the rim.\nStyle: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "95cb5e8d3a50ec84810ac22c4a8d5347f16791739a02687218e61f8d1f1e42d5",
+ "generation_id": "c09f06e2-95bc-4562-8cd6-cc1f3dc6d362",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-27-41-01a23c16-dfa2-7ca3-b757-750113b016c9.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c16-dfa2-7ca3-b757-750113b016c9/exec-740ae14f-0021-480f-8f8a-31849f1a6da0.png",
+ "wall_seconds": 34.5,
+ "tool_seconds": 20.1
+}

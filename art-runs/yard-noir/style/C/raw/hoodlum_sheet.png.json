@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/hoodlum_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same film-noir dockside thug drawn three times side by side at the same scale and height, left to right: front view, left-facing profile view, back view. Full body in every view, cap to boots, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe hoodlum: a burly dockside thug in his thirties with a thick neck, a flattened broken nose, a heavy brow, small mean eyes and a dark unshaven jaw; a dark oxblood-red knit watch cap pulled down to his eyebrows; a short navy-blue wool pea coat, buttoned up, with the collar turned up; dark charcoal trousers rolled at the ankle over heavy black work boots; a short rusty lead pipe, steel grey, gripped in his right hand. Both hands are bare, with big knuckles.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: broad angular shoulders, long torso, tapered legs, small feet, square jaw. Large solid black shadow shapes, such as the hat brim's shadow falling across the upper face. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "054ccfdbb8714ed56bf155ce20e65e988cd0ad7bb53d5fd1f363d1276258b6f2",
+ "generation_id": "3690e709-608f-41d5-a24d-485f96cf3552",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-28-31-01a23984-73b8-70f0-ae56-d84d8bd8d231.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23984-73b8-70f0-ae56-d84d8bd8d231/exec-d040e32d-7361-49a2-9095-8783d86fccc4.png",
+ "wall_seconds": 45.5,
+ "tool_seconds": 30.1
+}

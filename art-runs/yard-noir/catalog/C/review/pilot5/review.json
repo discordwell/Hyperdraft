@@ -1,0 +1,32 @@
+{
+ "relic/four_dollars": {
+  "file": "relic.four_dollars.png",
+  "kind": "relic",
+  "size": [
+   1254,
+   1254
+  ],
+  "mode": "RGBA",
+  "matte": {
+   "alpha": "real",
+   "alpha_floor": 16,
+   "background_share": 0.5556,
+   "components": 1,
+   "largest_share": 1.0,
+   "specks_dropped_px": 0,
+   "fringe_px": 2,
+   "edge_ring_shares": [
+    0.999,
+    0.512,
+    0.41
+   ]
+  },
+  "margins": [
+   83,
+   92,
+   84,
+   60
+  ],
+  "body_median_lum": 102
+ }
+}

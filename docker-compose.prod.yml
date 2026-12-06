@@ -1,6 +1,11 @@
 services:
   hyperdraft:
-    build: .
+    build:
+      context: .
+      args:
+        # "optional" ships Four Dollars without a music bed the build could not
+        # download (Dockerfile, yard-builder stage); deploy.sh passes it through.
+        YARD_MUSIC: "${YARD_MUSIC:-required}"
     init: true
     ports:
       # Bind to localhost; Caddy on the host reverse-proxies the public domain.
@@ -61,6 +66,13 @@ services:
       # Hydrate via ``make seed-art`` (one-time, idempotent).
       - ${HYPERDRAFT_CARD_ART_PATH:-/opt/hyperdraft/assets/card_art}:/app/assets/card_art:ro
       - ${HYPERDRAFT_SCP_ART_PATH:-/opt/hyperdraft/frontend/public/scp-art}:/app/frontend/dist/scp-art:ro
+
+      # Four Dollars' art: the frozen finals folder the game ships with, pulled
+      # from Git LFS onto the host by ``make seed-yard-art`` and mounted where
+      # the page looks for it (art/B/). src/server/roguelike.py writes the
+      # page's art status from what is mounted; with nothing here every
+      # picture is drawn in code. Changing the folder: see the Makefile.
+      - ${HYPERDRAFT_YARD_ART_PATH:-/opt/hyperdraft/art-runs/yard-noir/final/B-frozen-acts}:/app/roguelike/four-dollars/art/B:ro
 
     restart: unless-stopped
 

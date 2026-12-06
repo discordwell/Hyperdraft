@@ -1,0 +1,62 @@
+{
+ "Augie new four": {
+  "n": 4,
+  "red+orange": 62.8,
+  "red+orange anyL": 63.9,
+  "black": 7.4
+ },
+ "Augie, his twelve": {
+  "n": 12,
+  "red+orange": 63.2,
+  "red+orange anyL": 64.4,
+  "black": 6.5
+ },
+ "Debtor figures": {
+  "n": 21,
+  "red+orange": 31.5,
+  "red+orange anyL": 32.2,
+  "black": 28.9
+ },
+ "the Mugger (the Debtor till now)": {
+  "n": 3,
+  "red+orange": 40.4,
+  "red+orange anyL": 47.8,
+  "black": 22.4
+ },
+ "set enemies": {
+  "n": 47,
+  "red+orange": 27.1,
+  "red+orange anyL": 29.8,
+  "black": 20.8
+ },
+ "Study tile": {
+  "n": 1,
+  "red+orange": 12.4,
+  "red+orange anyL": 12.7,
+  "black": 48.3
+ },
+ "Study a1 (rejected)": {
+  "n": 1,
+  "red+orange": 46.6,
+  "red+orange anyL": 57.9,
+  "black": 21.6
+ },
+ "set busts": {
+  "n": 23,
+  "red+orange": 39.2,
+  "red+orange anyL": 40.4,
+  "black": 22.0
+ },
+ "whole set before": {
+  "n": 301,
+  "red+orange": 34.3,
+  "red+orange anyL": 37.3,
+  "black": 22.9
+ },
+ "whole set after": {
+  "n": 327,
+  "red+orange": 34.4,
+  "red+orange anyL": 37.2,
+  "black": 23.2
+ }
+}
