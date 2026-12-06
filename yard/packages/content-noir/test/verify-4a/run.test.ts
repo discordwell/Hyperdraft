@@ -35,13 +35,13 @@ describe("Fence-only run relics", () => {
     const def = G.content.leads[arrived.lead]!;
     expect(arrived.lastDay).toBe(6 + def.lifespan + 1 - 1);
   });
-  // "Study upgrades 3 cards, not 2."
-  it("Forged Library Card: Study opens with 3 upgrades", () => {
+  // "Study upgrades 2 cards, not 1."
+  it("Forged Library Card: Study opens with 2 upgrades", () => {
     const s = board(5, []);
     s.run.relics.push(relicId("forged_library_card"));
     const r = step(G, s, { t: "offDuty", what: "study" });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.state.screen).toEqual({ screen: "study", left: 3 });
+    if (r.ok) expect(r.state.screen).toEqual({ screen: "study", left: 2 });
   });
 });
 

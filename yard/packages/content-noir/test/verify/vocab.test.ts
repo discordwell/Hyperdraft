@@ -436,7 +436,7 @@ describe("statics V29-V34", () => {
     const sim = { game: G, state, log: createLog(false) };
     for (const r of ["x_poster", "x_study", "x_late"]) giveRelic(sim, relicId(r));
     expect(state.run.leads.map((l) => l.lastDay)).toEqual([6, 6, 11]);
-    expect([economyValueOf(state, "studyUpgrades"), economyValueOf(state, "offDutyPerAct")]).toEqual([3, 3]);
+    expect([economyValueOf(state, "studyUpgrades"), economyValueOf(state, "offDutyPerAct")]).toEqual([2, 3]);
   });
 
   it("V33: a conditional spend limit is read live: 1 or fewer cards played gives a third spend", () => {

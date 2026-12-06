@@ -66,7 +66,7 @@ const starterJab1Up = [
 ];
 
 /**
- * Study upgrades 2 cards; a card is upgraded only once; and no day off comes the day after another (rule 109, the
+ * Study upgrades 1 card; a card is upgraded only once; and no day off comes the day after another (rule 109, the
  * maintainer's ruling 22, 2026-12-04: "Days off are earned").
  */
 export const study: RunExample = {
@@ -77,11 +77,10 @@ export const study: RunExample = {
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, deck: starterJab1Up, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     act({ do: "study" }),
-    expect({ check: "screen", is: "study" }, { check: "study", left: 2 }, { check: "offDuty", is: 1 }),
+    expect({ check: "screen", is: "study" }, { check: "study", left: 1 }, { check: "offDuty", is: 1 }),
     expect({ check: "can", do: { do: "upgrade", card: "Jab1" }, is: false }, { check: "can", do: { do: "upgrade", card: "Jab2" }, is: true }),
     act({ do: "upgrade", card: "Jab2" }),
-    act({ do: "upgrade", card: "Duck1" }),
-    expect({ check: "day", is: 7 }, { check: "card", card: "Jab2", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: true }),
+    expect({ check: "day", is: 7 }, { check: "card", card: "Jab2", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: false }),
     expect({ check: "can", do: { do: "study" }, is: false }, { check: "can", do: { do: "rest" }, is: false }),
   ],
 };

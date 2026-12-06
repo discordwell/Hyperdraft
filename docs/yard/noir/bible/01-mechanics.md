@@ -195,7 +195,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
-110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).
+110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 1 card) and **the Fence** (visit the shop).
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
@@ -266,12 +266,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Drunk | free to 2, refused at 10, −1 a turn; read as the next turn starts: each Attack of that draw misses and each card's symbols are dead on 20/0 at 3, 20/20 at 4, 40/20 at 5, 40/40 at 6, up to 80/80 at 10 | owner (2026-12-04, BRIEF 5.3); the tables in core `tuning` |
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
-| Heal after a case | 5 (Hard 3) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
+| Heal after a case | 2 (Hard 1) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
 | Rest | 30% of max HP (21) | R: spire-economy rec 8 |
 | Heal after a boss | 75% of missing (Hard 50%) | R: spire-economy rec 8 |
 | Gold | start 99; per case 15, elite 30, boss 100; about 235 an act | R: spire-economy recs 3, 7; D |
 | Prices | cards 50/75/150; relics 150/250/300; removal 75, +25 each | R: spire-economy rec 7 |
-| Study | upgrade 2 cards | J: a day costs a whole case |
+| Study | upgrade 1 card | owner (BRIEF 1.4: "Upgrade a card"); tune-economy measured 2 against 1 |
 | Offer odds | 60/37/3 normal, 50/40/10 elite, rare after boss | R: gap-spire-run-data F5, measured |
 | Rare pity, upgraded offers | −5, +1 per common; 0/25/50% by act | R: spire-economy §6 |
 | Card rewards per winning run | 23, so each common is offered about 1.2 times, each rare 0.4 | D: 24 cases less the final boss; Spire's measured split (gap F5) |
@@ -873,4 +873,4 @@ A consistency pass against `02-story.md` and BRIEF.md on 2026-12-02. The section
 
 **For the owner.**
 - BRIEF §5 asks for "25 enemy types, 3 bosses". This file now reads the 25 as regular types, with 9 elites beside them. With elites included, the count is 34. Please confirm the reading.
-- BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgrades 2 cards (§3.1). Left as written for the owner to rule on.
+- BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgraded 2 cards until tune-economy (2026-12-06) measured that two outvalued Rest and an elite's relic for the strongest player; it now upgrades 1, as the owner wrote.

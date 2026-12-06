@@ -21,28 +21,32 @@ spend Duck #3 + Rough Up #5
 take Sleeve Card
 study
 upgrade Rough Up #5
-upgrade Gumshoe #10
 follow The Fire Bell
 play Fire Escape #11
-spend Gumshoe+ #10
-play Duck #4
+spend Gumshoe #10
+play Shot of Rye #8
+play Sleeve Card #13
+play Case File #9
+spend Jab #2 + Snoop #6
 play Case File #9
 play Shot of Rye #8
+play Sleeve Card #13
 play Snoop #6
+scry: window 0
+scry: discard
+scry: window 0
 play Fire Escape #11
-spend Jab #2 + Sweet Talk #7
-play Duck #4
-play Case File #9
-spend Jab #1 + Duck #3
+spend Jab #1 + Jab #2
 play Snoop #6
-play Fire Escape #11
-play Duck #4
-spend Jab #2 + Rough Up+ #5
+scry: discard
+scry: discard
+scry: window 0
+play Duck #3
+spend Rough Up+ #5 + Gumshoe #10
 spend Jab #1
 take Sacramental Wine
 study
-upgrade Fire Escape #11
-upgrade Sacramental Wine #14
+upgrade Gumshoe #10
 follow The Gray Homburg
 play Jab #2 -> Sewer Rat 2
 play Snoop #6
@@ -51,9 +55,9 @@ scry: discard
 scry: discard
 play Gumshoe+ #10 -> Sewer Rat 1
 spend Duck #3 + Duck #4
-play Sacramental Wine+ #14
-play Fire Escape+ #11
+play Sacramental Wine #14
 play Rough Up+ #5 -> Sewer Rat 4
+play Fire Escape #11
 spend Sleeve Card #13
 play Rough Up+ #5 -> Goon 3
 play Sweet Talk #7 -> Goon 3
@@ -65,110 +69,110 @@ remove Snoop #6 for 75
 buy Flurry for 50
 leave the fence
 follow Twelve Dollars and a Watch
-play Fire Escape+ #11
 play Rumor Mill #15
+play Fire Escape #11
 spend Duck #4 + Sleeve Card #13
-play Flurry #16 -> Pickpocket 2
+play Duck #3
+play Flurry #16 -> Pickpocket 1
 play Case File #9
-play Gumshoe+ #10 -> Pickpocket 2
 play Shot of Rye #8
-play Sweet Talk #7 -> Pickpocket 1
-spend Duck #3 + Rough Up+ #5
-play Sacramental Wine+ #14
-play Fire Escape+ #11
-play Sweet Talk #7 -> Pickpocket 1
+play Gumshoe+ #10 -> Pickpocket 1
+spend Rough Up+ #5 + Sweet Talk #7
+play Sacramental Wine #14
+play Fire Escape #11
 play Jab #2 -> The Peacoat 3
-spend Jab #1
-play Rough Up+ #5 -> Pickpocket 1
-play Case File #9
+spend Jab #1 + Sweet Talk #7
+play Rough Up+ #5 -> Pickpocket 2
+play Gumshoe+ #10 -> Pickpocket 2
 end turn
-play Jab #2 -> Pickpocket 1
-play Jab #1 -> Pickpocket 1
+play Rumor Mill #15
 play Flurry #16 -> The Peacoat 3
-end turn
-play Case File #9
-play Fire Escape+ #11
-play Gumshoe+ #10 -> Goon 5
-end turn
-play Jab #2 -> Goon 5
-play Jab #1 -> Goon 5
-play Case File #9
+play Shot of Rye #8
+play Jab #2 -> The Peacoat 3
 end turn
 play Rough Up+ #5 -> Goon 4
-play Gumshoe+ #10 -> Goon 4
-play Shot of Rye #8
-play Fire Escape+ #11
+play Jab #1 -> Goon 4
+end turn
+play Rumor Mill #15
+play Gumshoe+ #10 -> The Peacoat 3
+end turn
+play Flurry #16 -> Goon 5
+play Jab #1 -> Goon 5
+play Sleeve Card #13
 end turn
 play Rough Up+ #5 -> The Peacoat 3
 play Gumshoe+ #10 -> The Peacoat 3
-end turn
-play Jab #1 -> The Peacoat 3
-play Case File #9
-play Flurry #16 -> The Peacoat 3
-play Shot of Rye #8
-play Jab #2 -> The Peacoat 3
-take Brass Knuckles
+take Skeleton Key
 take Inside Job
 rest
 follow The Cigar Box
-play Rumor Mill #15
-play Jab #1 -> Mugger 1
-spend Duck #3 + Duck #4
-play Rough Up+ #5 -> Goon 3
-play Sacramental Wine+ #14
-play Shot of Rye #8
-play Case File #9
-play Gumshoe+ #10 -> Pickpocket 2
 play Sleeve Card #13
-play Jab #2 -> Pickpocket 2
-spend Fire Escape+ #11
-play Inside Job #17
-play Sweet Talk #7 -> Mugger 1
-spend Jab #1 + Jab #2
+play Duck #4
+spend Jab #1 + Duck #3 + Rumor Mill #15
+play Case File #9
+play Sacramental Wine #14
+spend Jab #2 + Rough Up+ #5
 take Mark
 follow The Jungle Under the Viaduct
-play Jab #1 -> Pickpocket 3
 play Inside Job #17
 play Mark #18 -> Jungle Buzzard 1
+play Duck #4
 end turn
-play Fire Escape+ #11
+play Fire Escape #11
+play Duck #3
 spend Sleeve Card #13 + Rumor Mill #15
-play Sacramental Wine+ #14
+play Sacramental Wine #14
 spend Sweet Talk #7 + Gumshoe+ #10
 take Walk It Off
-play Case File #9
 play Mark #18 -> The Ragman 2
-spend Gumshoe+ #10 + Rumor Mill #15
+spend Duck #3 + Case File #9 + Rumor Mill #15 + Walk It Off #20
 play Rough Up+ #5 -> June Lacey 3
-play Sweet Talk #7 -> The Ragman 2
-play Sacramental Wine+ #14
-play Jab #1 -> The Ragman 2
-play Jab #2 -> The Ragman 2
-end turn
-play Fire Escape+ #11
-play Flurry #16 -> The Ragman 2
-spend Sleeve Card #13 + Inside Job #17
-play Fire Escape+ #11
-play Case File #9
 play Gumshoe+ #10 -> The Ragman 2
-spend Sleeve Card #13 + Walk It Off #20
-play Rumor Mill #15
+play Sacramental Wine #14
+play Jab #1 -> The Ragman 2
+end turn
+play Sleeve Card #13
 play Flurry #16 -> The Ragman 2
-play Shot of Rye #8
+play Sweet Talk #7 -> The Ragman 2
+spend Jab #2 + Duck #4
+play Fire Escape #11
+play Sweet Talk #7 -> The Ragman 2
+play Sleeve Card #13
+spend Case File #9 + Inside Job #17
+play Gumshoe+ #10 -> The Ragman 2
 play Jab #1 -> The Ragman 2
 spend Duck #3
-play Gumshoe+ #10 -> The Ragman 2
 play Rough Up+ #5 -> The Ragman 2
-spend Jab #2
-play Fire Escape+ #11
-play Sleeve Card #13
+play Flurry #16 -> The Ragman 2
+play Shot of Rye #8
+play Mark #18 -> The Ragman 2
+end turn
+play Gumshoe+ #10 -> The Ragman 2
+play Fire Escape #11
+play Jab #2 -> The Ragman 2
+end turn
+play Walk It Off #20
+play Mark #18 -> The Ragman 2
 play Jab #1 -> The Ragman 2
 end turn
+play Inside Job #17
+play Sleeve Card #13
 play Flurry #16 -> The Ragman 2
-play Walk It Off #20
+play Shot of Rye #8
 play Sweet Talk #7 -> The Ragman 2
 end turn
-play Rough Up+ #5 -> The Ragman 2
+play Walk It Off #20
 play Flurry #16 -> The Ragman 2
+play Sweet Talk #7 -> The Ragman 2
+end turn
+play Jab #2 -> The Ragman 2
+play Case File #9
+play Fire Escape #11
+play Shot of Rye #8
+play Duck #3
+end turn
+play Gumshoe+ #10 -> The Ragman 2
+play Mark #18 -> The Ragman 2
+end turn
 take Late Hours
 take Back Alley Rules

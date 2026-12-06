@@ -36,7 +36,12 @@ export const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  studyUpgrades: 2,
+  // tune-economy (2026-12-06): the owner's own words for the off-duty action (BRIEF 1.4, 2026-12-02): "Upgrade a card,
+  // regain health, or shop." Study had upgraded 2, which no ruling asked for: measured at heal 2, two upgrades a day off
+  // beat Rest at every health the expert held and beat an elite's relic, so the expert never needed Rest and the risky
+  // route left no better build. At 1 the expert Rests on a quarter of its days off, and every elite leaves a better build
+  // (+5.0 [1.7, 8.4] a bench fight) for 4.3 points of survival. Provisional: final with Acts 2 and 3.
+  studyUpgrades: 1,
   hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 

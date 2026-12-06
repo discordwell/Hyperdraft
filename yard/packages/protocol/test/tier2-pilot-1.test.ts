@@ -205,9 +205,9 @@ describe("missing information 10: Study says it ends after the last upgrade", ()
     s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 3, actLog: { followed: 1, lastOffDuty: 0 } } };
     const r = step(noir, s, { t: "offDuty", what: "study" });
     if (!r.ok) throw new Error("study refused");
-    expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
+    expect(lines(r.state)).toContain(`Study: 1 upgrade left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
     let st = r.state;
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 1; i++) {
       const up = (observe(noir, st).screen as StudyView).upgrades[0]!;
       const next = step(noir, st, { t: "upgrade", card: up.uid });
       if (!next.ok) throw new Error("upgrade refused");

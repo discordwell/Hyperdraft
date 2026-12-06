@@ -505,10 +505,10 @@ describe("relics with part 4 vocabulary", () => {
     expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(3);
   });
 
-  // "Study upgrades 3 cards, not 2." / "Leads stay open 1 day longer."
-  it("Forged Library Card and Wanted Poster read as 3 upgrades and +1 lead day", () => {
+  // "Study upgrades 2 cards, not 1." / "Leads stay open 1 day longer."
+  it("Forged Library Card and Wanted Poster read as 2 upgrades and +1 lead day", () => {
     const s = begin("v4_post", [], { relics: ["forged_library_card", "wanted_poster"] });
-    expect(economyValue(G, s.run, "studyUpgrades")).toBe(3);
+    expect(economyValue(G, s.run, "studyUpgrades")).toBe(2);
   });
 
   // "When you close a case, heal 3."

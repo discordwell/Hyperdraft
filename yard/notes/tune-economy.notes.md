@@ -58,3 +58,101 @@ Scratch: `yard/packages/sim/out/te/` (git-ignored).
 - 08:13 refit started on a snapshot of this content (`out/te/snaps/fit1`, `out/te/fit1`): `sim:fit --runs 30,15
   --rounds 2 --policy elite-bench --build-value build-value-paired.json --bench-acts 1 --hold ""` (rest and restLow
   fitted, not held: at heal 2 the labels hold hurt board days). Round 1 is 570 label jobs; about 2.5 h at load 100-170.
+- 08:56-09:17 partial labels (fit1 round 1, 170 board labels, days 2-7; `out/te/valve.ts`: each option's value is the
+  rollouts' act result plus one act of the STAND-IN bench read off each rollout's build by the build model, as the fit
+  sees it): where a day off is allowed, a lead is best on about half, Study 30%, the Fence 3%, Rest 0%; among the
+  three days off Study 61%, the Fence 30%, Rest 9% (20% at 45-59 HP). 60 of 70 such decisions come at 60-70 HP.
+  An Act 1 death costs a label 100 plus the bench of no build (8 x -170), so a death risk of 1% is worth about 15
+  points, more than a Study's two upgrades (about 26 over the bench act) only above 2%: Rest is chosen only where the
+  risk is, and on days 2-7 at heal 2 it is not (inferred from the values).
+- Fence visits by elite-bench at heal 2 (dev[0..300), measured): 247 visits, day 7 (157, 170 gold) or 9 (90, 197 gold);
+  1 or 2 buys a visit, a removal in 193, a relic in 54. The trunk table's single visit is on day 7 at 159 gold (99 and
+  four cases' 15), a card and a removal; its runs end Act 1 with about 229 gold unspent (builds.ts, inferred from the
+  rewards and the Fence's prices).
+
+## The refit at heal 2 (measured; fit1, 540 labels from 30 runs, round 1 only)
+
+- `sim:fit --runs 30,15 --rounds 2 --policy elite-bench --build-value ... --bench-acts 1 --hold ""` on the snapshot,
+  4,772 s for round 1 at load 150-350 (other sessions). Stopped after round 1 (below). Round 1's table played on dev
+  [0..300) (`r1-own.json`): won 165 (55%), act damage 78.0, Study 1.87 a run, no Rest, no Fence, no elite; 113 boss
+  deaths. Weights moved: urgency -1.2 -> -29, follow 6.8 -> 17, eliteDay 8 -> -16, fence -1 -> -14: it follows leads on
+  days it should go off duty, and the act at heal 2 kills it at the boss. Not usable.
+- Why (measured from the labels): with the bench in the labels, an Act 1 death costs 100 and the bench of no build
+  (8 fights x -170), about 1,460 points, against build differences of 10 to 30. At heal 2 the rollouts die more often
+  than at 5, so a board option's value carries +-30 to +-250 at 3 samples (the fit's board-day table), held-out r2 0.05,
+  the labels' split-half agreement 33% on board decisions. A linear fit on that moves the board weights far on noise, and
+  a one-decision label cannot see what following every lead does to the run. Refit again from the same labels with rest
+  held (`fit1b`): the same weights (urgency -27.5). With act-only values (`fit1c`, --bench-acts 0, no build model): the
+  board options' values carry +-2 to +-6, every lambda within one SE, weights near the start's (restBase -5.8 -> 0.06).
+- The labels as they stand (fit1c's board days, option less the best other lead, act HP): Rest at HP under 60% on
+  days 9-12 -3.2 +- 3.1 (best 17% of 6), days 5-8 -5.6 +- 9.0 (best 1 of 2); at 60-89% -6.8 to -10.9 (never best); at
+  90%+ -12 to -35. Study -0.4 to -4 at most days and HPs, best 29-41%. The valve read off all 105 bench-valued board
+  decisions with a day off allowed (`valve.ts`): best action Study 27%, lead 53%, elite 17%, the Fence 2%, Rest 1%; best
+  day off Study 66%, the Fence 26%, Rest 9% (50% of the 4 at 30-44 HP, 11% at 45-59, 5% at 60-70); 73 of 105 come at
+  60-70 HP.
+- elite-bench never Rests at any HP (its restBase -5.8 against a held rest weight; it rested 0 times in 300 runs and
+  starts the boss at 41.5 HP): with `--run restLow=30` (Rest below half HP) it Rests 0.17 a run at a median 26 HP,
+  survival +2.0 [0.4, 3.6] points, act damage +1.5 [0.8, 2.2] (dev[0..300), paired). Its leaving builds against the
+  trunk table's at heal 2, paired on dev[300..348): -0.5 [-3.3, 2.3] a bench fight (6.1 upgrades and 2.9 relics against
+  4.9 and 1.5), survival -3.7 [-5.8, -1.5] points: the risky route still leaves no better build (tune-fights' finding:
+  a relic is worth less than a Study), so it is not the expert's table.
+
+## The valve played: the shipped table's own days off against fixed habits (measured; heal 2, dev[0..300) for the act, dev[300..348) for the bench, the expert; `out/te/arms.sh`)
+
+The shipped table is the trunk's (no usable refit at heal 2, above). Habits by `--run` weights: never Rest (restBase
+-1000), always Study (never Rest, never the Fence), always the Fence (never Rest, never Study), safe (no elite), every
+elite. B - A paired against the table's own play.
+
+| arm | won | act damage | boss starts / ends | Study / Rest / Fence a run | survival B - A | act damage B - A | bench (build) | bench B - A |
+|---|---|---|---|---|---|---|---|---|
+| own | 300 | 48.3 | 58.7 / 42.0 | 2.46 / 0.54 / 1.00 (Rest 13.6% of days off, median 57 HP) | | | -18.7 [-21.2, -16.1] (16.9 cards, 4.9 up, 1.5 relics) | |
+| never Rest | 295 | 44.7 | 52.9 / 38.2 | 3.00 / 0 / 1.00 | -1.7 [-3.1, -0.2] | -3.6 [-4.5, -2.7] | -17.2 (6.0 up) | +1.5 [0.6, 2.4] |
+| always Study | 300 | 43.1 | 51.7 / 39.3 | 4.00 / 0 / 0 | +0.0 | -5.2 [-6.8, -3.7] | -17.6 (8.0 up, 1.0 relic) | +1.1 [-0.7, 2.9] |
+| always the Fence | 213 | 71.4 | 36.0 / 15.2 | 0 / 0 / 2.17 | -29.0 [-34.1, -23.9] | +23.0 | -30.2 (32 builds, 19.2 cards, 0 up) | -12.2 [-15.3, -9.1] |
+| safe | 300 | 48.2 | 58.7 / 42.1 | as own | +0.0 | -0.1 | -18.5 | +0.2 [-0.2, 0.5] |
+| every elite | 287 | 70.9 | 59.2 / 42.0 | 1.12 / 1.52 / 1.00 (Rest 41.8%, median 48 HP) | -4.3 [-6.6, -2.0] | +22.6 | -20.5 (2.1 up, 3.5 relics) | -1.5 [-5.1, 2.1] |
+
+- Reading (inferred from the table): Study is still the answer on every free day. Four Studies keep every run alive,
+  take 5.2 HP less in the act and leave a build no worse on the bench than the table's own mix of Study, Rest and the
+  Fence. The table's Rests come at a median 57 HP, where the HP was not needed; its one Fence day buys a card and a
+  removal worth less than two upgrades (bots-check's D4, again). Rest has a job only on the risky route (1.52 a run,
+  42% of its days off, at a median 48 HP), and that route still leaves no better build (-1.5 [-5.1, 2.1]) for 4.3
+  points of survival: an elite's relic is worth less than the Study its HP costs.
+- So the cause of "the expert never needs Rest" is now Study's size, not the heal: two upgrades a day off outvalue 21
+  HP at any health the expert holds and outvalue an elite's relic. The rulings' lever for that (item 9: "Change Study
+  itself (one upgrade a visit, or a cost) only by a whole-run measurement") is probed next: Study at one upgrade.
+
+## Study at one upgrade (probe; measured, the shipped table not refit, heal 2, dev as above; `arm-s1-*`)
+
+| arm (Study 1) | won | act damage | boss starts / ends, boss HP over turns | Study / Rest / Fence a run | survival B - A | bench (build) | bench B - A |
+|---|---|---|---|---|---|---|---|
+| own | 295 (98.3%) | 60.5 | 57.4 / 34.4, 23.0 over 9 | 2.00 / 1.00 / 1.00 (Rest 25% of days off, median 59 HP) | | -27.8 [-30.9, -24.6] (2.0 up, 1.5 relics) | |
+| never Rest | 286 | 56.4 | 47.1 / 26.7 | 2.98 / 0 / 1.00 | -3.0 [-5.1, -0.9] | -23.9 | +4.0 [2.1, 5.8] |
+| always Study | 279 | 56.3 | 46.1 / 26.4 | 3.98 / 0 / 0 | -5.3 [-8.6, -2.1] | -24.4 | +3.8 [1.3, 6.4] |
+| every elite | 282 (94.0%) | 76.1 | 59.7 / 40.4 | 0.73 / 1.87 / 0.99 (Rest 52%, median 50 HP) | -4.3 [-7.4, -1.2] | -22.8 (0.7 up, 3.5 relics) | +5.0 [1.7, 8.4] |
+
+- Against Study 2 (the table's own play, paired): survival -1.7 [-3.1, -0.2], act damage +12.1, bench -9.2 [-11.4,
+  -7.0] a fight (2.0 upgrades leave Act 1, not 4.9).
+- Reading (inferred): at one upgrade a day off, the three are a real choice. Rest is taken on a quarter of days off; a
+  player who never Rests or always Studies gives up 3 to 5 points of survival for 4 bench points; and the every-elite
+  route now leaves a clearly better build (+5.0 [1.7, 8.4]) for 4.3 points of survival, resting on half its days off
+  at about 50 HP before or after an elite: the owner's "risky Act 1 intentionally". The table was fitted at two upgrades,
+  so its own mix (Rest at a median 59 HP) is not yet the expert's; a refit is needed for the run-level numbers.
+- 10:40 the cost of never going to the Fence at Study 1, and Fence relics priced 100 / 150 / 200 (common, uncommon,
+  rare; the Fence-only relics at the common price), started.
+- Never the Fence at Study 1 (`arm-s1-nofence`): survival -0.3 [-2.5, 1.8], act damage +1.5 [-0.2, 3.2], bench -0.3
+  [-2.6, 2.0]: the Fence day is worth what a Study or Rest day is; the table already buys a relic at 118 of its 300
+  visits (common 150 at about 160 gold on day 7) and a removal at 182.
+- Fence relics at 100 / 150 / 200 (`arm-s1f-own`, disproved): the table goes to the Fence on day 3 in every run (129
+  gold: a removal and a card), buys fewer relics (82 of 310 visits), survival -0.3 [-2.3, 1.6], act damage -1.5 [-3.4,
+  0.5], bench -0.3 [-2.3, 1.7]. Cheaper relics move the visit and change nothing measured, so the prices stay: the
+  common relic is in reach from day 7 (gold 159-174), the uncommon and rare are Act 2's purchases (a run ends Act 1 with
+  about 230 gold, the boss's 100 included).
+- Kept: Study upgrades 1 card (the owner's "Upgrade a card", BRIEF 1.4; rule 110, the bible's 3.1 table and its note for
+  the owner, Forged Library Card's generated text "Study upgrades 2 cards, not 1."); Rest heals 30% (21 HP, taken on a
+  quarter of days off at Study 1 before any refit); the Fence as it is. Tests that read 2 upgrades read 1; the hand run
+  re-recorded on seed 19 (its recorder checked "Two Swings 7x2", stale since tune-fights made it 5x2; now 5x2 as the test
+  reads); trace re-recorded.
+- 10:54 refit on this content (`out/te/snaps/fit2`, `out/te/fit2`): `sim:fit --runs 30,15 --rounds 2`, act-only labels
+  (the default; game2-players measured bench weight 0 best on the act and no worse on the bench, and the bench-valued
+  labels at heal 2 were noise, above), from the shipped table.
