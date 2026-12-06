@@ -88,8 +88,9 @@ export type FitParams = {
 
 /**
  * The label a refit makes by default (tune-fit, 2026-12-05): two races of 3 to 8 samples an option (rivals 1 paired SE
- * behind the leader, the SD floored at 12, stopped) with one chance sample a rollout. Against today's 4 samples by the
- * expert's T2, on the decisions that matter it agrees with itself 69% against 49% at two thirds of the compute.
+ * behind the leader, the SD floored at 12, stopped) with one chance sample a rollout (an elite's fight at the expert's
+ * T2). Against the label before it (4 samples by the expert's T2), on the decisions that matter (a held-out 16 samples
+ * of the expert's T2 as the judge) its two races agree 73% against 49%, at 0.83x of the compute.
  */
 export const FIT_DEFAULTS: FitParams = { samples: 3, race: { cap: 8, z: 1, floor: 12 }, death: 100, rollout: { chanceSamples: 1 }, fullTiers: ["elite"], fenceBuys: 4, explore: 0.15, bench: false };
 
