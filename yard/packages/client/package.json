@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-art.ts && node tools/audio/render-sfx.ts && node tools/audio/music.ts --ensure && vite",
-    "build": "node scripts/sync-art.ts && node tools/audio/render-sfx.ts && node tools/audio/music.ts --ensure && vite build",
+    "build": "node scripts/sync-art.ts && node tools/audio/render-sfx.ts && node tools/audio/music.ts --ensure && vite build && node scripts/wiki-art.ts",
     "preview": "vite preview",
     "e2e": "playwright test",
     "art": "node scripts/sync-art.ts",

@@ -21,7 +21,7 @@ export const CANONICAL = {
   temporary: { name: "Temporary card", line: "a card added for one fight only" },
   power: { name: "Power", line: "a card that stays in play for the rest of the fight" },
   curse: { name: "Curse", line: "an unplayable card that clogs your deck" },
-  damageOverTime: { name: "Poison", line: "damage over time: lose HP each turn, then it drops by 1" },
+  damageOverTime: { name: "Poison", line: "lose HP each turn, then it drops by 1" },
   attackBonus: { name: "Strength", line: "a lasting bonus to every hit of your attacks" },
   takeMore: { name: "Vulnerable", line: "takes more attack damage" },
   dealLess: { name: "Weak", line: "deals less attack damage" },

@@ -191,7 +191,8 @@ function cardItem(model: Model, from: string, c: CardFacts): string {
     .map(([k, v]) => ` ${k}="${esc(v)}"`)
     .join("");
   const up = c.upgraded === null ? "" : cardFace(model, from, c, true, true);
-  return `<li class="g-item"${at}><div class="faces${up === "" ? "" : " has-up"}">${cardFace(model, from, c, false, true)}${up}</div></li>`;
+  const tab = up === "" ? "" : '<button type="button" class="up-tab" aria-pressed="false" title="Upgraded">+</button>';
+  return `<li class="g-item"${at}><div class="faces${up === "" ? "" : " has-up"}">${cardFace(model, from, c, false, true)}${up}${tab}</div></li>`;
 }
 
 function select(name: string, label: string, options: readonly (readonly [string, string])[]): string {
@@ -212,6 +213,7 @@ function cardsIndex(model: Model): string {
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
   const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("deck", "Deck", decks.map((d) => [d, DECK_NAMES[d] ?? cap(d)]))}
 ${select("type", "Type", [["attack", "Attack"], ["skill", "Skill"], ["habit", "Habit"], ["junk", "Junk"]])}
@@ -224,8 +226,8 @@ ${sortSelect([["rank", "Rarity"], ["name", "Name"], ["cost", "Cost"], ["type", "
 <output class="count" data-count></output>
 </form>`;
   const body = `${controls}<ul class="gallery cards-grid" id="cards">${sorted.map((c) => cardItem(model, from, c)).join("\n")}</ul>
-<p class="muted small">Hover a card, or tick Upgraded, to see its upgrade. Cards are the same on Regular and Hard.</p>`;
-  return page({ path: from, title: "Cards", crumbs: [["index.html", "Wiki"]], body, wide: true, lede: `All ${model.cards.length} cards. Filter, sort, and hover any keyword.` });
+<p class="muted small">Point at a card's + tab, tap it, or tick Upgraded to see its upgrade. Cards are the same on Regular and Hard.</p>`;
+  return page({ path: from, title: "Cards", crumbs: [["index.html", "Wiki"]], body, wide: true, lede: `All ${model.cards.length} cards. Filter and sort them; point at or long-press any underlined word for its meaning.` });
 }
 
 function cardPage(model: Model, c: CardFacts): string {
@@ -266,6 +268,7 @@ function relicsIndex(model: Model): string {
   const rarities = RARITY_ORDER.filter((r) => sorted.some((x) => x.def.rarity === r));
   const kws = model.terms.filter((t) => model.relics.some((r) => r.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
   const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(r)]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -282,7 +285,7 @@ function relicPage(model: Model, r: RelicFacts): string {
   const from = relicPath(r);
   const kin = model.relics.filter((x) => x.def.rarity === r.def.rarity && x !== r);
   const termDefs = r.terms.map((t) => `<dt>${termChip(model, from, t)}</dt><dd>${rich(t.short, ro(model, from, t.id))}</dd>`).join("");
-  const body = `<div class="hero">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, ro(model, from))}</p>
+  const body = `<div class="hero hero-figure">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, ro(model, from))}</p>
 <dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(r.def.rarity)))}</dd></dl>
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>
 ${kin.length === 0 ? "" : `<h2>More ${esc(r.def.rarity)} relics</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}`;
@@ -306,7 +309,9 @@ function sentencesHtml(model: Model, from: string, sentences: readonly Sentence[
 }
 
 function intentRows(model: Model, from: string, e: EnemyFacts): string {
-  return `<ul class="intents">${e.intents.map((i) => `<li>${chipsHtml(model, i.chips)}<span class="in-name">${esc(i.name)}</span><span class="in-text">${rich(i.text, ro(model, from))}</span></li>`).join("")}</ul>`;
+  // The text repeats the name ("Hooked Pole 10", "Open the Ledger: 1 Debtor arrives"); the row shows the name once.
+  const rest = (i: { name: string; text: string }) => (i.text.startsWith(i.name) ? i.text.slice(i.name.length).replace(/^:\s*/, "").trim() : i.text);
+  return `<ul class="intents">${e.intents.map((i) => `<li>${chipsHtml(model, i.chips)}<span class="in-name">${esc(i.name)}</span>${rest(i) === "" || /^\d+$/.test(rest(i)) ? "" : `<span class="in-text">${rich(rest(i), ro(model, from))}</span>`}</li>`).join("")}</ul>`;
 }
 
 /** The cases an enemy is in, by act, behind spoiler folds: case pages hold what the lead board hides. */
@@ -322,7 +327,7 @@ function metIn(model: Model, from: string, e: EnemyFacts): string {
 function enemyPage(model: Model, e: EnemyFacts): string {
   const from = enemyPath(e);
   const d = e.def;
-  const inner = `<div class="hero">${picture(e.art, d.name, "pic-figure pic-big")}<div class="hero-side">
+  const inner = `<div class="hero hero-figure">${picture(e.art, d.name, "pic-figure pic-big")}<div class="hero-side">
 <dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, `enemies/index.html?act=${n}`, `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(cap(d.role))}</dd>
@@ -350,6 +355,7 @@ function enemiesIndex(model: Model): string {
   const roles = [...new Set(list.map((e) => e.def.role))].sort();
   const acts = [...new Set(list.flatMap((e) => e.def.acts))].sort();
   const controls = `<form class="filters" data-gallery-for="enemies" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or intent"></label>
 ${select("act", "Act", acts.map((n) => [String(n), `Act ${n}`]))}
 ${select("role", "Role", roles.map((r) => [r, cap(r)]))}
@@ -385,6 +391,13 @@ function flagLinks(model: Model, from: string, text: string): string {
   return out;
 }
 
+/** A case's sentence with its terms, names and rules linked, and its flags linked to the flags page. */
+function richFlags(model: Model, from: string, text: string): string {
+  let out = rich(text.replace(/\*/g, ""), ro(model, from));
+  for (const f of model.flags) out = out.replace(new RegExp(`(?<![\\w/#-])${f.id}(?![\\w-])`, "g"), a(from, flagsPath(f), `<em>${esc(f.id)}</em>`));
+  return out;
+}
+
 /** Everyone a case shows: its people, the speakers of its lines, and the names cast over its enemies. */
 function casePeople(model: Model, c: CaseFacts): PersonFacts[] {
   return model.people.filter((p) => p.cases.includes(c.def.id));
@@ -413,19 +426,18 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
 <dt>Pays</dt><dd>${esc(c.reward)}${d.tier === "boss" ? `, and after an Act 1 or Act 2 boss more besides (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")})` : ""}; you also heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})</dd>
 <dt>Starts with</dt><dd>${starts}</dd>
 </dl>`;
-  const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${flagLinks(model, from, w)}</li>`).join("")}</ul>`;
-  return `<div class="place">${picture(`bg/case/${d.id}`, d.name, "pic-place")}</div>
-${facts}
+  const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${richFlags(model, from, w)}</li>`).join("")}</ul>`;
+  return `<div class="hero hero-place"><div class="place">${picture(`bg/case/${d.id}`, d.name, "pic-place")}</div><div class="hero-side">${facts}</div></div>
 ${enemies.length === 0 ? "" : `<h2>Enemies</h2><ul class="gallery enemies-grid small-grid">${enemies.map((e) => `<li>${enemyTile(model, from, e)}</li>`).join("")}</ul>`}
 ${people.length === 0 ? "" : `<h2>People</h2><ul class="strip people-strip">${people.map((p) => `<li>${personTile(from, p, true)}</li>`).join("")}</ul>`}
 <h2>Steps</h2>
 <ol class="steps">${steps}</ol>
 ${waves}
-${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${rich(c.optional.text, ro(model, from))}. When it fills: ${flagLinks(model, from, c.optional.reward)}.</p>`}
-${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${flagLinks(model, from, c.rival.result)}.</p>`}
+${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${rich(c.optional.text, ro(model, from))}. When it fills: ${richFlags(model, from, c.optional.reward)}.</p>`}
+${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${richFlags(model, from, c.rival.result)}.</p>`}
 <h2>The Scene: ${esc(c.scene.name)}</h2>
 ${sceneHtml}
-${c.onClose === null ? "" : `<h2>When it closes</h2><p>${flagLinks(model, from, c.onClose)}.</p>`}
+${c.onClose === null ? "" : `<h2>When it closes</h2><p>${richFlags(model, from, c.onClose)}.</p>`}
 ${c.followUps.length === 0 ? "" : `<p>Closing it brings the follow-up ${c.followUps.length === 1 ? "lead" : "leads"} ${c.followUps.map((t) => `“${esc(t)}”`).join(", ")}.</p>`}
 <h2>How you reach it</h2>
 <ul>${c.reachedBy.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`;
@@ -612,9 +624,9 @@ function home(model: Model): string {
     ["enemies/index.html", "Enemies", `${model.enemies.length} enemies and their intents`, pics(pick(act1, 4).map((e) => e.art), "pic-thumb pic-figure")],
     ["relics/index.html", "Relics", `${model.relics.length} relics`, pics(pick(model.relics, 4).map((r) => r.art), "pic-thumb pic-relic")],
     ["glossary.html", "Keywords and statuses", `${model.terms.length} words in a line each`, `<span class="tile-glyphs">${model.terms.filter((t) => t.glyph !== undefined).slice(0, 8).map((t) => glyph(t.glyph!)).join("")}</span>`],
-    ["rules/index.html", "Rules", `${rulesInForce(model).length} numbered rules`, ""],
+    ["rules/index.html", "Rules", `${rulesInForce(model).length} numbered rules`, `<span class="tile-glyphs">${["chevron", "or", "ko", "folder", "arrive", "spend", "eye", "link"].filter((g) => model.art.glyphs[g] !== undefined).map((g) => glyph(g)).join("")}</span>`],
     ["people.html", "People", `${model.people.length} people of the story`, pics(pick(model.people.filter((p) => p.act === 1 && p.art !== null), 4).map((p) => p.art!), "pic-thumb pic-bust")],
-    ["cases/index.html", "Cases", `${model.cases.length} cases, folded away by act`, ""],
+    ["cases/index.html", "Cases", `${model.cases.length} cases, folded away by act`, pics(pick(model.cases.filter((c) => c.def.act === 1 && !c.def.street), 4).map((c) => `bg/case/${c.def.id}`), "pic-thumb")],
     ["manual.html", "The manual", "Everything in one long read", ""],
     ["examples/index.html", "Examples", `${model.examples.length} fights played move by move`, ""],
   ];

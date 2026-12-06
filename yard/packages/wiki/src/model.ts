@@ -216,7 +216,10 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     ...enemies.map((e) => ({ key: `e:${e.slug}`, name: e.def.name, path: `enemies/${e.slug}.html`, matchers: entityMatchers(e.def.name, true) })),
     // A person named by what they are ("The landlady") is not linked: "the landlady" in a sentence may be anyone's.
     ...people.filter((p) => !/^The [a-z]/.test(p.name)).map((p) => ({ key: `p:${p.slug}`, name: p.name, path: `people.html#${p.slug}`, matchers: entityMatchers(p.name, false) })),
-  ].sort((x, y) => y.name.length - x.name.length);
+  ]
+    // The game's own title ("Four Dollars" is also a card's name) is the game wherever a sentence says it.
+    .filter((e) => e.name !== wiki.title)
+    .sort((x, y) => y.name.length - x.name.length);
   return {
     game,
     wiki,
