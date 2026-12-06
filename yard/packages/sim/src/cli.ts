@@ -10,6 +10,7 @@
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
+//   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
@@ -118,6 +119,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const cards: string[] = [];
   const omit: string[] = [];
   const prefer: string[] = [];
+  const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
@@ -185,6 +187,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--prefer":
         prefer.push(next());
+        break;
+      case "--upgrade-first":
+        upgradeFirst.push(next());
         break;
       case "--fallible":
         fallible = { epsilon: Number(next()), salt: 17 };
@@ -280,6 +285,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(archetype === undefined ? {} : { archetype }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
+    ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
@@ -314,6 +320,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null }):
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
+  if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;

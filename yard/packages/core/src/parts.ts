@@ -18,7 +18,7 @@ import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { waveSlots } from "./engine/waves.ts";
-import { computeHit, isAttack } from "./engine/damage.ts";
+import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { caseSlots } from "./query.ts";
@@ -144,7 +144,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack);
+      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning));
       return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack) };
     }
     case "gainBlock":

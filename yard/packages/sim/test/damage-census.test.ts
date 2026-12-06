@@ -1,0 +1,138 @@
+// The damage census (tune-damage-census, 2026-12-06): what it books per fight, its fight-only game, the forced builds'
+// Study order, and core's probe knobs for rules 74-76 that its override arms set.
+
+import { describe, expect, it } from "vitest";
+import { RULE_FACTORS, computeHit, newRun, noStatuses, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState, Observation } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import {
+  BOT_DEFAULTS, SearchBot, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
+} from "../src/index.ts";
+
+const STARTER = { deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [] };
+const spec = { bot: "t2" as const };
+
+describe("the damage census", () => {
+  it("names each case's largest enemy", () => {
+    expect(mainEnemy(noir, "big_sals_back_office")).toBe("big_sal");
+    expect(mainEnemy(noir, "the_ledger_cage")).toBe("ragman");
+  });
+
+  it("fight only: no symbol step can be filled, so an ordinary case is won only by passing it (rule 181)", () => {
+    const g = fightOnly(noir);
+    for (const c of Object.values(g.content.cases)) {
+      for (const b of c.beats) for (const s of b.steps) for (const x of s.goals) if (x.goal === "symbols") expect(x.count).toBe(99);
+    }
+    const fs = fightBuilds(noir, { spec, difficulty: "regular", builds: [{ id: 1, build: STARTER }], cases: ["wine_cellar"], samples: 2, hp: 70, day: 3, flags: [], only: true, turnCap: 30 });
+    expect(fs.length).toBe(2);
+    for (const f of fs) {
+      expect(["won", "lost", "capped"]).toContain(f.result);
+      if (f.result === "won") expect(f.way).toBe("passed");
+    }
+  });
+
+  it("an elite fought, not cracked, stops as its largest enemy falls, on the turn booked", () => {
+    const fs = fightBuilds(noir, { spec, difficulty: "regular", builds: [{ id: 1, build: STARTER }], cases: ["big_sals_back_office"], samples: 2, hp: 70, day: 5, flags: [], only: true, turnCap: 40 });
+    for (const f of fs) {
+      expect(f.main).toBe("big_sal");
+      if (f.result === "killed") expect(f.mainKill).toBe(f.turns);
+      else expect(f.result).toBe("lost");
+    }
+    // Every turn's hits are booked: the fight's damage is at least the enemy HP it took on your turns.
+    for (const f of fs) expect(turnDamage(f).reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(f.hp.reduce((a, b) => a + b, 0));
+  });
+
+  it("whole runs: a fight row for every fight the fight log books, and the build the run ended with", () => {
+    const [r] = playCensusRuns(noir, spec, seedsOf("dev", 1, 7), "regular");
+    expect(r!.fights.length).toBe(r!.fightRun.fights.length);
+    expect(r!.fights.map((f) => f.case)).toEqual(r!.fightRun.fights.map((f) => f.case));
+    expect(r!.build.deck.length).toBeGreaterThanOrEqual(10);
+    const line = fightLine(r!.fights);
+    expect(line.fights).toBe(r!.fights.length);
+    expect(line.bestMax).toBeGreaterThan(0);
+  });
+});
+
+/** The first study screen greedy play reaches from a dev seed. */
+function studyObs(): Observation {
+  const bot = new SearchBot(noir, BOT_DEFAULTS, true);
+  for (const s of seedsOf("dev", 20, 4000)) {
+    let state: GameState = newRun(noir, { seed: seed(s), difficulty: "regular" });
+    for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
+      const obs = observe(noir, state);
+      const study = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
+      if (study !== undefined) {
+        const r = step(noir, state, study.action, { events: false });
+        if (r.ok) return observe(noir, r.state);
+      }
+      const d = bot.decide(obs, publicModel(noir, state));
+      const r = step(noir, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+      if (!r.ok) throw new Error("rejected");
+      state = r.state;
+    }
+  }
+  throw new Error("no study screen");
+}
+
+describe("forced builds: --upgrade-first", () => {
+  it("Study upgrades an Attack card first when told to, whatever the weights would take", () => {
+    const obs = studyObs();
+    const typeOf = (a: Action): string | undefined => (a.t === "upgrade" ? obs.run.deck.find((c) => c.uid === a.card)?.type : undefined);
+    const forced = runChoice(noir, obs, botOptions({ bot: "t2" }).run, botOptions({ bot: "t2", upgradeFirst: ["attack"] }).variant)[0]!;
+    expect(typeOf(forced.legal.action)).toBe("attack");
+    const byId = runChoice(noir, obs, botOptions({ bot: "t2" }).run, botOptions({ bot: "t2", upgradeFirst: ["sweet_talk"] }).variant)[0]!;
+    expect(byId.legal.action.t === "upgrade" && obs.run.deck.find((c) => c.uid === (byId.legal.action as Extract<Action, { t: "upgrade" }>).card)?.card).toBe("sweet_talk");
+  });
+});
+
+/** A cold-open turn with `card` in hand and an enemy it will not kill, on some dev seed. */
+function handWith(game: Game, card: string, also: string | null = null): { state: GameState; uid: number; target: number } {
+  for (const s of seedsOf("dev", 1000, 9000)) {
+    const state = newRun(game, { seed: seed(s), difficulty: "regular" });
+    if (state.screen.screen !== "encounter") continue;
+    const enc = state.screen.enc;
+    const inHand = enc.piles.hand.find((h) => state.run.deck[h.uid]?.card === card);
+    const big = [...enc.enemies].sort((a, b) => b.hp - a.hp)[0];
+    const other = also === null || enc.piles.hand.some((h) => state.run.deck[h.uid]?.card === also);
+    if (inHand !== undefined && other && big !== undefined && big.hp > 9) return { state, uid: inHand.uid, target: big.uid };
+  }
+  throw new Error(`no hand with ${card}`);
+}
+
+function statusAfter(game: Game, card: string, status: "exposed" | "shaken"): number {
+  const { state, uid, target } = handWith(game, card);
+  const r = step(game, state, { t: "play", card: uid, target } as Action, { events: false });
+  if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("play rejected");
+  return r.state.screen.enc.enemies.find((e) => e.uid === target)!.statuses[status];
+}
+
+describe("core's probe knobs for rules 74-76 (absent: the rules as written)", () => {
+  it("hits use the factors given, and the rules' by default", () => {
+    const st = { ...noStatuses(), exposed: 1 };
+    expect(computeHit(10, null, st, true)).toBe(15);
+    expect(computeHit(10, null, st, true, RULE_FACTORS)).toBe(15);
+    expect(computeHit(10, null, st, true, { exposed: 17500, shaken: 7500 })).toBe(17);
+    expect(computeHit(10, { ...noStatuses(), shaken: 1 }, noStatuses(), true, { exposed: 15000, shaken: 6000 })).toBe(6);
+  });
+
+  it("exposedExtra and shakenExtra add stacks to what a card applies to an enemy; overrides set them", () => {
+    expect(statusAfter(noir, "rough_up", "exposed")).toBe(1);
+    expect(statusAfter(applyOverrides(noir, { tuning: [{ path: ["exposedExtra"], value: 1 }], content: [] }), "rough_up", "exposed")).toBe(2);
+    expect(statusAfter(noir, "sweet_talk", "shaken")).toBe(2);
+    expect(statusAfter(applyOverrides(noir, { tuning: [{ path: ["shakenExtra"], value: 1 }], content: [] }), "sweet_talk", "shaken")).toBe(3);
+    expect(() => applyOverrides(noir, { tuning: [{ path: ["exposedExtra"], value: 0.5 }], content: [] })).toThrow();
+  });
+
+  it("exposedBps reaches the engine's hits", () => {
+    const g = applyOverrides(noir, { tuning: [{ path: ["exposedBps"], value: 20000 }], content: [] });
+    const { state, uid, target } = handWith(g, "rough_up", "jab");
+    const r = step(g, state, { t: "play", card: uid, target } as Action, { events: false });
+    if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("play rejected");
+    // The Jab after Rough Up lands 6 x 2.0 = 12 on the Exposed target at 20000 (9 by the rules), Block and overkill included.
+    const jab = r.state.screen.enc.piles.hand.find((h) => r.state.run.deck[h.uid]?.card === "jab")!;
+    const r2 = step(g, r.state, { t: "play", card: jab.uid, target } as Action, { events: true });
+    if (!r2.ok) throw new Error("jab rejected");
+    const hit = flat(r2.events).find((e) => e.e === "hit" && e.target.unit === "enemy");
+    expect(hit !== undefined && hit.e === "hit" ? hit.amount : null).toBe(12);
+  });
+});

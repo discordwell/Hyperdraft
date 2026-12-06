@@ -29,6 +29,8 @@ export type BotSpec = {
   readonly archetype?: Sym;
   readonly omit?: readonly string[];
   readonly prefer?: readonly string[];
+  /** Study upgrades these first: card ids, or a card type ("attack"); the run policy's order among them and after them (tune-damage-census's forced builds). */
+  readonly upgradeFirst?: readonly string[];
   readonly fallible?: Fallible;
   readonly spread?: RunSpread;
   /** T2's search numbers (not its weights). */
@@ -85,7 +87,7 @@ export function botOptions(spec: BotSpec): BotOptions {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
     run: { weights: withNumbers(table.weights, spec.run), rates: table.rates },
-    variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []) },
+    variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,
   };

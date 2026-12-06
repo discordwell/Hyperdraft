@@ -13,6 +13,8 @@ import { censusJob, fitDecisionJob, fitLabelJob } from "./fit.ts";
 import type { BenchJob, BenchRow } from "./bench.ts";
 import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./case-bench.ts";
 import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
+import type { BuildFight, CensusRun, CensusRunsJob, FightBuildsJob } from "./damage-census.ts";
+import { censusRunsJob, fightBuildsJob } from "./damage-census.ts";
 import { benchJob } from "./bench.ts";
 import type { Frame, FrameScanJob, FrameTakeJob, Tagged } from "./frames.ts";
 import { frameScanJob, frameTakeJob } from "./frames.ts";
@@ -36,6 +38,8 @@ export type JobMap = {
   spread: [SpreadJob, SpreadRow[]];
   caseHarvest: [CaseHarvestJob, CaseBoard[]];
   caseReplay: [CaseReplayJob, CaseReplay[]];
+  censusRuns: [CensusRunsJob, CensusRun[]];
+  fightBuilds: [FightBuildsJob, BuildFight[]];
   trace: [TraceJob, string[]];
   frameScan: [FrameScanJob, Tagged[]];
   frameTake: [FrameTakeJob, Frame[]];
@@ -73,6 +77,10 @@ export function runJob(job: Job): Promise<unknown> {
       return caseHarvestJob(job.input);
     case "caseReplay":
       return caseReplayJob(job.input);
+    case "censusRuns":
+      return censusRunsJob(job.input);
+    case "fightBuilds":
+      return fightBuildsJob(job.input);
     case "trace":
       return traceJob(job.input);
     case "frameScan":

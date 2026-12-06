@@ -50,11 +50,23 @@ export function setPath(obj: unknown, path: readonly string[], value: unknown, w
   return { ...record, [head]: setPath(record[head], rest, value, whole) };
 }
 
+/**
+ * Core's probe knobs (core content.ts Tuning, tune-damage-census 2026-12-06): optional tuning fields that play the rules
+ * as written when absent, so noir states none of them; an override may set one though its path is not in the content.
+ */
+export const PROBE_TUNING: ReadonlySet<string> = new Set(["exposedBps", "shakenBps", "exposedExtra", "shakenExtra"]);
+
 /** The game with the overrides applied. Content stays immutable: only the copied path changes. */
 export function applyOverrides(game: Game, o: Overrides): Game {
   if (o.tuning.length === 0 && o.content.length === 0) return game;
   let content: unknown = game.content;
-  for (const t of o.tuning) content = setPath(content, ["tuning", ...t.path], t.value);
+  for (const t of o.tuning) {
+    const c = content as Game["content"];
+    if (t.path.length === 1 && PROBE_TUNING.has(t.path[0]!) && !(t.path[0]! in c.tuning)) {
+      if (typeof t.value !== "number" || !Number.isInteger(t.value) || t.value < 0) throw new Error(`tuning ${t.path[0]} needs a whole number of 0 or more, got ${JSON.stringify(t.value)}`);
+      content = { ...c, tuning: { ...c.tuning, [t.path[0]!]: t.value } };
+    } else content = setPath(content, ["tuning", ...t.path], t.value);
+  }
   for (const c of o.content) content = setPath(content, c.path, c.value);
   return { ...game, content: content as Game["content"] };
 }

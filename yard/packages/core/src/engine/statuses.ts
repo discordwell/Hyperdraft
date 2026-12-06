@@ -39,9 +39,18 @@ export function changeStacks(es: EncSim, unit: UnitRef, status: StatusId, delta:
 export function applyStatus(es: EncSim, unit: UnitRef, status: StatusId, stacks: number, ctx: EffectCtx): void {
   // Rule 70: nothing happens to an enemy that is gone; applying nothing is not an application.
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
-  changeStacks(es, unit, status, stacks);
+  changeStacks(es, unit, status, stacks + probeExtra(es, unit, status));
   const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
   fireHook(es, { on: "statusApplied", subject, status, by: ctx.source });
+}
+
+/** The duration probes (Tuning.exposedExtra, shakenExtra): stacks added to Exposed or Shaken applied to an enemy; 0 as the rules stand. */
+function probeExtra(es: EncSim, unit: UnitRef, status: StatusId): number {
+  if (unit.unit !== "enemy") return 0;
+  const t = es.game.content.tuning;
+  if (status === "exposed") return t.exposedExtra ?? 0;
+  if (status === "shaken") return t.shakenExtra ?? 0;
+  return 0;
 }
 
 /** Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy (not under The Long Con, V34b). */
