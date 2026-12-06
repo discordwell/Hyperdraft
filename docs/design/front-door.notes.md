@@ -255,3 +255,115 @@ Found and fixed on the way:
    (`"source": "art/B"` and a non-empty `real`), and
    `ssh ovh2 'docker exec hyperdraft-hyperdraft-1 ls /app/roguelike/four-dollars/audio/music | wc -l'`
    (22; 0 means the music downloads failed during the build).
+
+## 6. After the look (2026-12-06)
+
+The look (`front-door-look.md`) listed ten defects. Each is fixed at its
+cause, except the two parts of 4 and 6 named under "Left".
+
+1. **A promised run the game refuses.** The client's build now writes
+   `dist/save-format.json` (`scripts/save-format.ts` after `vite build`;
+   `src/shared/session/save-format.ts`): the save slot and the `v`, `schema`
+   and `contentHash` its `readSave` checks. The shelf and the door fetch it
+   (`roguelike/visit.ts`, `useRunsInProgress`) and say "run in progress" only
+   for a save that matches it and is not over. The registry lost `saveKey` and
+   `runInProgress`; the key comes from the build. A failed fetch answers
+   "Play", which is never wrong. In the browser the page's hash is the one
+   Node computes (`8b1b53b9e7b215a3` both).
+2. **Stale index.html.** `src/server/cache_headers.py`: pages and JSON are
+   `no-cache` (revalidated, a 304 with the ETag), hashed `assets/` are
+   `public, max-age=31536000, immutable`, for the SPA and every roguelike.
+3. **deploy.sh said success with the game broken.** After `/api/health` it
+   now checks every game the shelf links to (`href` in `shelf.ts`) from
+   inside the container: the page is the game's (it names `./assets/*.js`),
+   each script answers, `save-format.json` parses; it prints the music beds
+   and pictures served and fails the deploy when a game is not served. Music
+   is caught earlier: the yard-builder stage fails when a bed is missing
+   (`scripts/roguelike/yard-beds-built.mjs`), so the old container keeps
+   running; `YARD_MUSIC=optional ./deploy.sh` ships without the missing
+   beds. Unseeded art stays a warning (it is the designed fallback and the
+   seed runs after the first deploy).
+4. **Build cache growth.** A `yard-manifests` stage picks out the
+   package.json files, so `pnpm install` is keyed on them and the lockfile,
+   not on every YARD source edit. Proven: with one line of
+   `packages/core/src/rng.ts` changed, the toolchain, `pnpm fetch` and
+   `pnpm install` layers were CACHED and the rebuild took 103 s (music from
+   the download cache). `docker builder prune -f --filter
+   'type!=exec.cachemount'` reclaims disk and keeps the music downloads (the
+   filter is accepted by `docker builder du` here).
+5. **Draft at 390.** `home.css`: the stacked grids use `minmax(0, 1fr)` (a
+   `1fr` track never shrinks below its widest row's min-content) and the rack
+   rows' columns narrow. 390 and 360 wide: no element past the edge.
+6. **Seeding without `git fetch` on the host.** `make seed-yard-art` makes
+   the folder's pointer files here (`GIT_LFS_SKIP_SMUDGE=1 git archive`) and
+   streams them to the host, where `seed-yard-art.sh` smudges each one, eight
+   at a time. Proven on a scratch clone whose origin was `/nonexistent`: 431
+   files byte-identical to the frozen folder in 60 s (6:43 one at a time); a
+   rerun 13 s; a folder not in the ref fails.
+7. **The deploy stage's 3.3 GB.** `git archive <ref> -- . ':(exclude)art-runs'`:
+   the stage is 4.1 GB again (card art is still smudged into it, as before).
+8. **pnpm/action-setup@v6** (runs on node24).
+9. **http:// redirects.** `RoguelikeFiles` rewrites Starlette's absolute
+   folder redirect to a path: `/roguelike/four-dollars/wiki` → `Location:
+   /roguelike/four-dollars/wiki/`.
+10. Copy and polish. (a) The door says "no one in the room has played any of
+    it" and the shelf "New deckbuilders, played alone". (b) The site's build
+    sets `VITE_YARD_HOME_LABEL`, so the game's way back reads
+    "← HYPERDRAFT / ROGUELIKE", the shelf's own crumb; other builds unchanged.
+    (c) The state reads "Early access: Act 1, still being tuned". (d) The door
+    body fills the plate and its footer takes `margin-top: auto`: 786 / 786 px
+    at 1440. (e) `caddy.conf` compresses with zstd and gzip except
+    `/socket.io/*`: the game's main script goes 1,427,392 → 444,146 bytes
+    (gzip), images and Socket.IO pass through unencoded (checked behind
+    caddy:2.10.2).
+
+### Proof
+
+Image built from a `git archive` of this branch with the deploy's exclude.
+The first try failed at the new music gate: the building's network dropped
+and four beds failed to download ("music beds built: 7 of 11"). This is the
+case defect 3 describes, now stopping the build. The retry built
+11 of 11 (22 files). Run with the frozen art mounted on 127.0.0.1:8039:
+
+- Cache-Control as above on `/`, `/draft`, `/roguelike`, the game's page,
+  `save-format.json` and both apps' hashed scripts.
+- deploy.sh's shelf check, run in the container: `OK four-dollars: page and
+  scripts served; 11 music beds; 430 pictures`; for a game the image lacks,
+  `FAIL three-dollars: ... is not the game's page`.
+- Browser walk at 1440: shelf "Play →"; the title's way back "←
+  HYPERDRAFT / ROGUELIKE" → `/roguelike/`; NEW RUN → Regular saves a run
+  whose hash matches `save-format.json`; the shelf then reads "Continue the
+  run →" and the door "Four Dollars: run in progress"; with the saved hash
+  changed, the shelf reads "Play →" and the door shows no mark. No page
+  errors, no failed requests.
+- Frontend: `tsc` clean, vitest 257 passed (the stale-save tests fail with
+  the hash check removed), `npm run build` ok. `tests/test_server_roguelike.py`
+  7 passed. YARD: `pnpm game` green (62 s; a first run beside the Docker
+  build timed out two property tests); `pnpm gfx` green with
+  `YARD_ART_OUT` at real finals (this worktree's art is LFS pointers, which
+  fail every frame with "the stage drew no picture" before and after this
+  change).
+
+### Left
+
+- A `docker builder prune` without the filter still empties the music
+  download cache; the next build then needs OpenGameArt and Freesound, and
+  fails (not ships silent) when they do not answer.
+- Whether ovh2's checkout can run `git lfs smudge` against
+  `hyperdraft-lfs.fly.dev` is unverified (no ssh); it is the same endpoint
+  `make seed-art` already uses there.
+- A deploy still writes the card art into its local stage (about 4 GB), as
+  it always did.
+
+### The next deploy (replaces section 5)
+
+1. Merge `hd-front`.
+2. `./deploy.sh`. The first build takes several minutes (music downloads).
+   If it stops at "music beds missing", rerun when the music hosts answer,
+   or `YARD_MUSIC=optional ./deploy.sh` to ship without those beds. It ends
+   with the shelf check (`OK four-dollars: ...`).
+3. `make seed-yard-art` (after the deploy, which brings the script and
+   `.lfsconfig`). No restart needed. Idempotent.
+4. `curl -s https://hyperdraft.discordwell.com/roguelike/four-dollars/art/B/status.json | head -c 120`
+   shows `"source": "art/B"`; `curl -sI -H 'Accept-Encoding: gzip' https://hyperdraft.discordwell.com/ | grep -i content-encoding`
+   shows gzip once Caddy reloads.
