@@ -1,0 +1,102 @@
+# @yard/discover
+
+A player that learns a game nobody explained to it, and reports what a strong
+player would learn.
+
+It is handed a `Game` (content plus rules) and the shipped strongest preset. It
+knows the engine's schema: a deck, a card face, an operation, a fight, a legal
+action. It knows no content. No card, relic, enemy, status, case, lead, flag or
+person id or name appears in `src/` or `bin/`, comments included, and
+`test/no-ids.test.ts` fails if one does.
+
+## Run it
+
+```
+pnpm discover --game @yard/content-noir#noir --hard --budget full
+pnpm discover --game ./path/to/game.ts#game --fights caseA,caseB --hp 40
+pnpm discover:plant --seeds 1,2,3
+```
+
+| Flag | Meaning |
+|---|---|
+| `--game module#export` | The game: a package this one resolves, or a file path. |
+| `--hard`, `--act N` | Difficulty and the act the runs stop after. |
+| `--budget small\|full`, `--set key=value` | The budget, and one number of it (`src/discover.ts`, `Budget`). |
+| `--fights a,b --hp N` | Play these cases and no whole run (a game with no run layer). |
+| `--stress K` | Every enemy's HP times K in the lab. |
+| `--workers N` | Worker threads. Default 4. |
+| `--out DIR` | Where `report.md` and `report.json` go. |
+
+## What it does
+
+| Stage | Method | Output |
+|---|---|---|
+| Reference runs | The preset plays whole runs, recorded. | The gauntlet (per tier, the cases that cost it most, at the HP it entered them), what a run can hold, its picks and card uses. |
+| The shell | The start deck, or the reference's median build when the start deck loses half the gauntlet. | The deck each thing is first read in. |
+| Card values | Each card in (2 copies in the shell), each card of the best build out, each other card into the best build. | A value in a weak deck and in a strong one. |
+| Uses | Each card with one use switched off by a change to the content: never playable, no text on being spent, no marks when spent. | What each use is worth; the best use; cards the pilot loses by playing. |
+| Upgrades | Each card's upgrade in the shell; one upgrade at a time on the best build; all of them. | Which upgrades matter. |
+| Pairs | Every pair among a candidate set on a few fights, the most promising on all. Read by HP left and by damage a turn. | Pairs worth more than their two cards. |
+| Relics | Each relic into the shell and into the best build. | Relic values. |
+| Build search | An evolutionary search inside what a run can hold, then one confirmed step from the best build's card-by-card reading. | The strongest builds and what they are made of, by tags read from card data. |
+| The pilot | Every number of the pilot's leaf doubled and halved on the best builds; a ladder of pilots. | A refit pilot when it wins on held-out fights; uses read again by it. |
+| Whole runs | Each kind of action between fights forced on or never, on the reference's seeds. The tool's line (its values, its pilot, its forced kinds) on fresh seeds. | What an upgrade, a heal, a shop visit and a harder fight are worth; the gap. |
+| Regret | Turn-start positions: the pilot's plan against a search with 4 times the beam and 16 times the nodes, each plan played to the end of the fight on re-drawn worlds. | HP a turn the pilot leaves, and what the better plans do differently. |
+
+## How it knows
+
+- **Unit.** HP left as a gauntlet fight ends. A lost fight counts minus 40% of
+  max HP.
+- **Paired.** Every build plays the same fights on the same shuffles. A
+  difference is a mean of per-fight differences with its 95% interval.
+- **Confirmed.** A flagged claim is measured again on shuffles the search never
+  saw. It "holds" when that second interval is on the claim's side.
+- **Outliers.** "Far more than its peers" is more than 3 robust standard
+  deviations (from the median absolute deviation) from the other things of its
+  kind, with its own interval clear of zero.
+- **Saturation.** The outcome saturates: two cards that each save a fight
+  cannot save it twice. Pairs are therefore also read by damage a turn.
+- **As piloted.** Every lab number is "as this pilot plays it". The report
+  names the pilot, measures its regret, and reads uses again when the pilot is
+  refit.
+
+## Proof on planted content
+
+`@yard/content-plant` generates a game of 13 reward cards with three plants
+(a pair that multiplies, a card whose spending beats its play, an upgrade worth
+far more than the others) and three decoys (big printed numbers with a cost, a
+weak text on being spent, an upgrade that changes nothing). Which card holds
+which role, and the numbers, come from the seed.
+
+`pnpm discover:plant` runs the tool on planted games and prints a verdict.
+`test/plant.soak.test.ts` holds one seed. On seeds 1 to 6 the tool found all
+three plants and called no decoy good (`yard/notes/discover.notes.md`).
+
+## Layout
+
+| File | Holds |
+|---|---|
+| `src/lab.ts`, `arms.ts` | A fight from a build; cached, paired arms; build edits. |
+| `src/shape.ts` | Masks and stress as changes to the content. |
+| `src/tags.ts` | What a card does, named by the engine's operation kinds. |
+| `src/stages.ts` | Values, uses, upgrades, pairs, relics. |
+| `src/search.ts` | The build search and its bounds. |
+| `src/pilot.ts` | The leaf refit and the pilot ladder. |
+| `src/harvest.ts`, `runs.ts` | Recorded and forced whole runs; the gauntlet, the bounds, the gap. |
+| `src/regret.ts` | The regret judge. |
+| `src/discover.ts`, `report.ts` | The loop and its report. |
+| `src/plant.ts` | A report read against a planted game's answers. |
+
+## Limits
+
+- Values are for the gauntlet's fights (elites and bosses of one act), not for
+  ordinary fights or later acts. `--stress` and the whole-run "later value" are
+  stand-ins for later acts.
+- The search is bounded by what the reference player's runs held (the 90th
+  percentile of cards added, removed, upgraded and relics held).
+- Pairs are tried among a candidate set (the best single cards and the best
+  card of each tag), not all pairs, when the pool is large.
+- The pilot is the engine's turn search. The refit moves its leaf's numbers; it
+  does not change the leaf's form.
+- A card kept in hand over turns is not a separate use: only play, spent text
+  and marks are switched off.
