@@ -143,3 +143,71 @@ final/B-frozen-1205c and review/, this file. Image calls: codex_image.py batch -
     splinters, the notebook, papers, the Bible, bricks, Benny's cap, the coupe, ledgers, the carnation): expected.
 - acts3 (from 02:20:34Z, 7 jobs): the union hall again, Dot's League figure and Hale's (facing), the chairman and
   Ostrow's figures (from their busts), the Flatfoot's attack and hit (from the new idle).
+- acts3 (02:20:34Z-02:23:13Z): 7 ok. PASS the union hall a2 (the same smiling silver-haired face three times, in an
+  1889 stock collar, a wing collar with a white bow, a 1931 soft collar; a short wine banner; the band wine, the
+  seated shapes dark), Dot's League figure a2 (head to screen-left), the chairman (from his bust), the Flatfoot's
+  nightstick and his envelope flying. REJECT Hale a2: from his bust again, head and smile to screen-right though the
+  pose said "unlike his portrait". REJECT the inspector a1: head and eyes to screen-left, toward the wall.
+- people.ts `figure` (a bystander painted from a full-length figure): Hale at the ball from his boss idle, which faces
+  left. acts4 (02:25:18Z-02:26:13Z): 2 ok, PASS Hale a3 (smiling to screen-left, the glass raised) and the inspector
+  a2 (facing the room at screen-right, stained hands up).
+- Finals and drawn scale (finals.py drawn on the finals, checked by eye on sheets/acts-art-B act*_chars.png): two
+  poses past the 15% bar, now in DRAWN_SCALE: Dunne's defeat (1.28, 42 matches) and Gus's hit (0.85, 66 matches).
+  Not entered, the fits being thin and the eye not agreeing: the Torpedo's hit (1.19 on 14, range 1.01 to 1.27), the
+  Dick's hit (0.86 on 12), Penhallow's hit (0.72 on 14), Ashworth's hit (0.84 on 4, his face changed), the Crawler's
+  attack and hit (0.84 on 10, 0.81 on 5; by eye they read a little larger than the idle, a lunge forward).
+- Hue (catalog/B/hue_acts.py, looks/acts/hue_acts.json; red+orange % of saturated pixels / any lightness; near-black
+  %): Act 2 figures 19.5 (set enemies before 28.4), Act 3 figures 5.0; Act 2 plates 10.8 and Act 3 plates 3.5 (set
+  plates 13.0); panels 45.2 at first. REJECT both doorstep panels (brick-red door and wall behind the tan coat: 62 and
+  84%) and Section Four (gold-ochre clay: 31%). acts5 (02:41:05Z-02:42:05Z): 3 ok, PASS the doorsteps on a peacock-blue
+  door and grey stone (36, 37%; Dot's red hair and lilac coat, Ida, the handkerchief kept) and Section Four in lemon
+  clay (7%). After: panels 30.5, Act 2 plates 8.1; whole set 34.4 -> 29.5, near-black 23.2 -> 23.6 (the Act 2 plates'
+  coloured darks: Rosa's teal and oxblood room 80, the sluice's indigo, the furnace's oxblood; plainly coloured,
+  ruling 4). The most orange new figure is the Bootlegger (69, his chestnut coveralls; kept, see above).
+- Recurring characters across the acts (sheets/acts-art-B/recurring.png): Dot (her Act 1 portrait, the Act 2
+  coat-check figure, the League figure, the doorstep), Hale (portrait, the union hall's three, the ball, the boss,
+  his defeat), Benny (portrait, elite), Rosa (portrait, figure), Tuesday (portrait, both last images), Augie (idle,
+  both doorsteps): each the same face, build and prop.
+- `pnpm art:catalog B`, `pnpm art:finals B` -> final/B: 430 finals. Against final_B_before.sha exactly the 103 new
+  files were added and manifest.json changed; nothing else. Matte report rebuilt over the whole jobs.json
+  (matte_gate.py had written each batch's report alone): 260 transparent, 249 pass the edge gate, 11 fail on
+  components: the Butler's attack (from before) and the ten new hits and defeat that throw something off the body.
+  qa/B/acts.json: 103 verdicts, pass, with each redo's history; generated.json rebuilt (build_generated.py reads the
+  acts batches): 430 ok, 430 pass, 112 acts calls, 112 ok, none failed.
+- Sheets (sheets/acts-art-B, scripts acts_sheets.py and acts_staging.ts): act2_cases, act3_cases (every case of the
+  act staged as its design stands it), act2_chars, act3_chars (each figure's poses on a baseline with an onion
+  cell), act2_people, act3_people, act3_panels (the ending panels and the overlays laid on their mirrors), and
+  recurring.png.
+- Tests: art 86/86 (82 at the base, 10 of them failing on the merged content; fixed in passing), client 283/283,
+  `pnpm typecheck` exit 0. The client's parseManifest reads the new manifest (47 characters, 21 people).
+- Frozen: final/B copied whole (`cp -R`) to final/B-frozen-acts, 431 files, its sha256 list equal to final/B's
+  (looks/acts/final_B_frozen_acts.sha). final/B-frozen-1205, B-frozen-1205c and review/ untouched.
+
+## Result
+- 103 pictures in final/B, all passed alone and in place; 112 image calls in 5 batches (acts1 to acts5), none failed.
+  Redone (9): the Flatfoot's idle (blue too deep for the Prussian band), the union hall (portraits not the mayor; a
+  scarlet band), Dot's League figure (facing), Hale at the ball twice (facing; painted at last from his boss idle),
+  the inspector (facing), both doorsteps (led by red and orange), Section Four (gold-ochre clay).
+- For the screen, keys and files (manifest.json in final/B and final/B-frozen-acts):
+  - `char/<id>/<idle|attack|hit>` (files char.<id>.<pose>.webp), facing left, `characters[<id>]` with height, canvas,
+    baseline, anchor and poses: bootlegger, torpedo, sandhog, picket_captain, flatfoot, precinct_dick, bouncer,
+    bookkeeper (Act 2 regulars); coyle, gus, benny (Act 2 elites); lamplighter, masked_guest, usher, hollow_man,
+    guest_from_below, pale_crawler (Act 3 regulars; the crawler anchored at its body like the rat); ashworth, vail,
+    penhallow (Act 3 elites). Bosses `char/dunne/` and `char/hale/` with idle, attack1, attack2, hit, defeat.
+  - `person/<id>` (person.<id>.webp), `people[<id>]`: dot (Act 2 dress, faces right; also the Reading Room), rosa
+    (right), chairman (left), inspector (right), men_in_the_forms (right), hale (the ball, left), dot_league (the dais,
+    left), foreman (right, his wicket in the figure). Benny at the Bell's door is `char/benny/idle` at bystander scale.
+  - `bust/ostrow`, `bust/chairman`, `bust/shift_boss`.
+  - `bg/case/<id>` (bg.case.<id>.webp): last_call_at_the_gilded_bell, rosa_hears_things, union_hall_thursday_night,
+    sluice_gate_nine, the_hill_account, the_deacons_furnace, pour_night, glass_plates, section_four (Act 2);
+    the_civic_improvement_ball, the_reading_room, stop_press, the_athenaeum_choir, every_death_in_harrow,
+    under_crown_hill (Act 3). `backgrounds[key].raining` false for all; cuts: the Bell's occluders coat_check_shelf,
+    coat_check_door and ways kitchen_door, front_door; the ballroom's ways mirror, service_door; Under Crown Hill's
+    way mirror; the Act 1 study's way mirror (for Ashworth's Mirrors).
+  - `panel/<id>` (panel.<id>.webp, 1536 wide, no text: the Ledger's masthead and headline bands are blank for code):
+    ledger, doorstep_home, doorstep_shut, last_image, last_image_alone.
+  - `fx/mirror_door` (fx.mirror_door.webp, an arched cut-out to lay inside a `mirror` way's polygon) and
+    `scene/landlord` (scene.landlord.webp, a cut-out to stand behind the mirror and grow).
+- Not painted, by design (run-whole R12): Hale's Shadow (his three poses filled plum-black), the 16 tie masks and the
+  act hue swap, the flood and concrete planes, the lit-window brightening: code. The other new plates' ways wait for
+  content to name them.
