@@ -236,4 +236,50 @@ const choice = (id: string, title: string, label: string, cardIdOf: string): Exa
 const topdeckChoice = choice("client-topdeck", "Tip-Off played: put two cards on top of the draw pile", "TipOff", "tip_off");
 const exhaustChoice = choice("client-exhaust", "Process of Elimination played: Exhaust up to two cards", "Process", "process_of_elimination");
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice];
+/**
+ * The scry panel's two hardest rows (2026-12-06, BRIEF 5.12: a scry shows every card at once, and stacks): a second
+ * Canvass after a first kept all four, so the panel holds the four placed and four new, eight at once; and a Canvass
+ * that runs out of unseen cards after two, shuffles the discard pile in (rule 90) and turns up two more from it.
+ */
+const ninth = (deck: readonly (readonly [string, string])[], shuffles: readonly (readonly string[])[]): Example["setup"] => ({
+  difficulty: "regular",
+  hp: 70,
+  gold: 99,
+  relics: [],
+  flags: [],
+  case: caseId("ninth_street_shakedown"),
+  deck: deck.map(([label, id]) => card(label, id)),
+  shuffles: shuffles.map((s) => [...s]),
+  picks: [],
+  enemies: { Mugger: 1, Pickpocket: 2 },
+});
+const EIGHT: readonly (readonly [string, string])[] = [
+  ["CanvassA", "canvass"], ["CanvassB", "canvass"], ["Jab", "jab"], ["Duck", "duck"], ["Gumshoe", "gumshoe"],
+  ["Snoop", "snoop"], ["SweetTalk", "sweet_talk"], ["CaseFile", "case_file"], ["RoughUp", "rough_up"],
+  ["Shot", "shot_of_rye"], ["JabB", "jab"], ["DuckB", "duck"], ["Peephole", "peephole"], ["SnoopB", "snoop"],
+];
+const scryEight: Example = {
+  id: "client-scry-eight",
+  title: "A second Canvass: four cards placed and four new, eight at once",
+  teaches: [],
+  setup: ninth(EIGHT, [EIGHT.map(([l]) => l)]),
+  script: [
+    { act: { do: "play", card: "CanvassA", target: null } },
+    { act: { do: "scry", keep: ["Snoop", "SweetTalk", "CaseFile", "RoughUp"] } },
+    { act: { do: "play", card: "CanvassB", target: null } },
+  ],
+};
+const SHUFFLE: readonly (readonly [string, string])[] = [["Canvass", "canvass"], ["Jab", "jab"], ["Duck", "duck"], ["Gumshoe", "gumshoe"], ["CaseFile", "case_file"], ["Snoop", "snoop"], ["SweetTalk", "sweet_talk"]];
+const scryShuffle: Example = {
+  id: "client-scry-shuffle",
+  title: "Canvass runs out of draw pile after two cards, and the discard pile is shuffled in",
+  teaches: [],
+  setup: ninth(SHUFFLE, [SHUFFLE.map(([l]) => l), ["Duck", "Jab"]]),
+  script: [
+    { act: { do: "play", card: "Jab", target: "Mugger" } },
+    { act: { do: "play", card: "Duck", target: null } },
+    { act: { do: "play", card: "Canvass", target: null } },
+  ],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle];

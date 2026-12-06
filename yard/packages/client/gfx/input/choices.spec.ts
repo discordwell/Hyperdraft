@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import { waitIdle } from "../../e2e/drive.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
-type Pending = { choice: string; remaining: number } | null;
+type Pending = { choice: string; remaining?: number } | null;
 type Obs = { screen: { view: string; pending: Pending; window: { name: string }[]; hand: { uid: number; name: string }[] } };
 
 const observation = (page: Page): Promise<Obs> => hooks(page, (y) => y.observation() as unknown as Obs);
@@ -33,10 +33,10 @@ async function endTurnTip(page: Page): Promise<string> {
   return (await tip.textContent()) ?? "";
 }
 
-test("a scry keeps the hand drawn and unplayable, says what it is, and is answered by DISCARD and DRAW 1ST", async ({ page }) => {
+test("a scry keeps the hand drawn and unplayable, says what it is, and is answered by DONE", async ({ page }) => {
   const errors = await open(page, { example: "scry-and-the-window", at: 1 });
   const before = await observation(page);
-  expect(before.screen.pending).toEqual(expect.objectContaining({ choice: "scryPlace", remaining: 2 }));
+  expect(before.screen.pending).toEqual(expect.objectContaining({ choice: "scryPlace" }));
 
   // The hand is drawn, card by card, and a press or a drag on a card does nothing while the choice is open.
   const cards = page.locator("[data-hand-uid]");
@@ -54,22 +54,17 @@ test("a scry keeps the hand drawn and unplayable, says what it is, and is answer
 
   // It says what it is, and END TURN says why it waits.
   await expect(page.locator("[data-choice-prompt=scryPlace]")).toContainText("SCRY");
-  await expect(page.locator("[data-choice-prompt=scryPlace]")).toContainText("Keep it on top of your draw pile, or discard it.");
+  await expect(page.locator("[data-choice-prompt=scryPlace] [data-choice-line]")).toHaveText("Drag to order: 1 is drawn next.");
   expect(await endTurnTip(page)).toContain("Finish the choice first.");
 
-  // DISCARD discards the first card; DRAW 1ST keeps the second on top of the draw pile.
-  await page.getByRole("button", { name: /discard/i }).filter({ hasText: "DISCARD" }).click();
+  // All three revealed cards at once; DONE keeps them as shown, in the order revealed, and Snoop then draws the first.
+  await expect(page.locator("[data-scry-card]")).toHaveCount(3);
+  await page.locator("[data-region=scry-panel] button").filter({ hasText: "DONE" }).click();
   await waitIdle(page);
-  let o = await observation(page);
-  expect(o.screen.pending).toEqual(expect.objectContaining({ choice: "scryPlace", remaining: 1 }));
-  expect(o.screen.window).toEqual([]);
-  await page.locator("[data-scry-at='0'] button").filter({ hasText: "1ST" }).click();
-  await waitIdle(page);
-  o = await observation(page);
-  expect(o.screen.window).toHaveLength(1);
-  // With a card on top, the line says the place is picked, and the places read 1ST and 2ND round it.
-  await expect(page.locator("[data-choice-prompt=scryPlace]")).toContainText("in the place you pick");
-  await expect(page.locator("[data-scry-at] button")).toHaveText([/DRAW\s*1ST/, /DRAW\s*2ND/, /DISCARD/]);
+  const o = await observation(page);
+  expect(o.screen.pending).toBeNull();
+  expect(o.screen.window.map((c) => c.name)).toEqual(["Gumshoe", "Sweet Talk"]);
+  expect(o.screen.hand.map((c) => c.name)).toContain("Case File");
   expect(errors).toEqual([]);
 });
 

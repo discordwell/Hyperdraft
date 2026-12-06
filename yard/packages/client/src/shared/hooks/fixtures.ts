@@ -78,6 +78,14 @@ export function examplePlay(game: Game, id: string): ExamplePlay {
   const actions: Action[] = [];
   for (const t of report.trace) {
     const want = plain(t.after);
+    // A scry's answer is any order of any of its cards, and the observation lists only a menu of them (rules 86-87,
+    // BRIEF 5.12): the answer is the window the step left.
+    const b = t.before.screen;
+    const a = t.after.screen;
+    if (b.screen === "encounter" && b.enc.pending?.choice.choice === "scryPlace" && a.screen === "encounter") {
+      actions.push({ t: "scryPlace", window: [...a.enc.piles.window] });
+      continue;
+    }
     const legal = observe(game, t.before).legal.find((l) => {
       // A forced shuffle throws when another action leaves a different pile to shuffle.
       try {

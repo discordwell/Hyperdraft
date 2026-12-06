@@ -1,0 +1,102 @@
+// The scry panel's arrangement and geometry (ScryPanel.tsx, scry.ts; 2026-12-06, BRIEF 5.12): one answer for the
+// window and the new cards, any card moved or discarded, a discarded one back until DONE; every shown card in the row
+// at once, at a size that reads, inside the stage and clear of the hand.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid, CardView } from "@yard/core";
+import { encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { frameFor } from "../../src/shared/layout/screens.ts";
+import type { ScryPending } from "../../src/encounter/scry.ts";
+import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, unchanged } from "../../src/encounter/scry.ts";
+
+const view = (uid: number): CardView => ({ uid: uid as CardUid, name: `C${uid}` }) as unknown as CardView;
+const pending = (win: readonly number[], rev: readonly number[]): ScryPending => ({ choice: "scryPlace", window: win.map(view), revealed: rev.map(view), shuffledAt: null });
+
+describe("the scry arrangement", () => {
+  // The owner's case: scry 3 kept two in a new order and discarded one; scry 3 again shows those two and three new.
+  const p = pending([7, 6], [9, 10, 11]);
+
+  it("starts as shown, the window then the new cards, and answers unchanged as the cards lie", () => {
+    const a = fresh(p);
+    expect(a.kept).toEqual([7, 6, 9, 10, 11]);
+    expect(unchanged(a, p)).toBe(true);
+    expect(answerKey(a)).toBe("scryPlace:7,6,9,10,11");
+  });
+
+  it("moves a new card between the placed ones, and a placed one after the new", () => {
+    let a = moveTo(fresh(p), 10 as CardUid, 1);
+    expect(a.kept).toEqual([7, 10, 6, 9, 11]);
+    a = moveTo(a, 7 as CardUid, 5);
+    expect(a.kept).toEqual([10, 6, 9, 11, 7]);
+    // A card dropped onto either gap beside it stays put.
+    expect(moveTo(a, 9 as CardUid, 2).kept).toEqual(a.kept);
+    expect(moveTo(a, 9 as CardUid, 3).kept).toEqual(a.kept);
+    expect(unchanged(a, p)).toBe(false);
+  });
+
+  it("discards any card, a placed one too, and brings it back to its shown place until DONE", () => {
+    let a = discard(fresh(p), 6 as CardUid);
+    a = discard(a, 10 as CardUid);
+    expect(a.kept).toEqual([7, 9, 11]);
+    expect(a.out).toEqual([6, 10]);
+    expect(answerKey(a)).toBe("scryPlace:7,9,11");
+    a = restore(a, p, 6 as CardUid);
+    expect(a.kept).toEqual([7, 6, 9, 11]);
+    expect(a.out).toEqual([10]);
+  });
+
+  it("shifts the picked card one place, and a tray card back to the row's end", () => {
+    let a = shift(fresh(p), 9 as CardUid, -1);
+    expect(a.kept).toEqual([7, 9, 6, 10, 11]);
+    expect(a.picked).toBe(9);
+    a = shift(discard(a, 7 as CardUid), 7 as CardUid, 1);
+    expect(a.kept).toEqual([9, 6, 10, 11, 7]);
+  });
+});
+
+describe("the scry panel's geometry", () => {
+  const layoutAt = (w: number, h: number) => {
+    const f = frameFor({ w, h });
+    if (!f.ok) throw new Error("frame");
+    return encounterLayout(f.frame, { heights: [1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 });
+  };
+
+  for (const [w, h] of [
+    [1024, 768],
+    [1280, 720],
+    [1440, 900],
+  ] as const)
+    for (const n of [1, 3, 5, 8, 12, 16]) {
+      it(`${n} cards at ${w}x${h}: all in the panel, at least 80 px wide, over the stage and clear of the hand`, () => {
+        const l = layoutAt(w, h);
+        const g = scryGeometry(l, n);
+        expect(g.card.w).toBeGreaterThanOrEqual(80);
+        expect(g.card.w).toBeLessThanOrEqual(l.card.w);
+        expect(g.panel.y).toBeGreaterThanOrEqual(l.stage.y);
+        expect(g.panel.y + g.panel.h).toBeLessThanOrEqual(l.bottom.y);
+        expect(g.panel.x).toBeGreaterThanOrEqual(0);
+        expect(g.panel.x + g.panel.w).toBeLessThanOrEqual(l.backdrop.w);
+        const tray = trayRect(g);
+        for (let i = 0; i < n; i++) {
+          const r = slotRect(g, i);
+          expect(r.x).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.w).toBeLessThanOrEqual(tray.x);
+          expect(r.y + r.h).toBeLessThanOrEqual(g.panel.h);
+        }
+      });
+    }
+
+  it("eight cards stand in one row at 1024 by 768", () => {
+    expect(scryGeometry(layoutAt(1024, 768), 8).rows).toBe(1);
+  });
+
+  it("names the gap a point is over: before the card whose middle is right of it, else after the row", () => {
+    const g = scryGeometry(layoutAt(1440, 900), 5);
+    const r1 = slotRect(g, 1);
+    expect(gapAt(g, 5, r1.x + 4, r1.y + 10)).toBe(1);
+    expect(gapAt(g, 5, r1.x + r1.w - 4, r1.y + 10)).toBe(2);
+    const last = slotRect(g, 4);
+    expect(gapAt(g, 5, last.x + last.w + 30, last.y + 10)).toBe(5);
+    expect(gapAt(g, 5, r1.x, 2)).toBeNull();
+  });
+});

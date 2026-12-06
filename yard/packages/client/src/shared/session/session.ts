@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
 import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
-import { actionNames, narrate } from "@yard/protocol";
+import { actionNames, nameActions, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
@@ -181,7 +181,11 @@ export class Session {
   /** The action's name as the text game prints it (§6.13). */
   nameOf(key: string): string {
     if (this.names === null) this.names = new Map(actionNames(this.observation).map((n) => [n.legal.key, n.name]));
-    return this.names.get(key) ?? key;
+    const listed = this.names.get(key);
+    if (listed !== undefined) return listed;
+    // A scry's answers are many and the observation lists a few (core legalAction): any legal one is named as the text game names it.
+    const legal = legalAction(this.game, this.state, key);
+    return legal === null ? key : (nameActions(this.game, this.state, [legal])[0]?.name ?? key);
   }
 
   isLegal(key: string): boolean {

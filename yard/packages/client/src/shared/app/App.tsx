@@ -8,6 +8,7 @@ import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
+import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
@@ -79,7 +80,6 @@ export function App() {
   const snap = useSnap();
   const fit = useViewport();
   const swallowClick = useRef(false);
-  const scry = useRef({ caret: 0 });
 
   useEffect(() => {
     document.body.dataset["screen"] = snap.screen;
@@ -116,6 +116,9 @@ export function App() {
         return;
       }
       if (e.key === "Escape") {
+        // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
+        const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
+        if (pending?.choice === "scryPlace" && arrangerOf(store).unpick(pending)) return;
         store.cancel();
         return;
       }
@@ -127,7 +130,7 @@ export function App() {
       }
       if (s.drawer !== null) return;
       const drawer = DRAWER_KEYS[e.key.toLowerCase()];
-      if (s.screen === "encounter" && encounterKey(e, store, s, scry.current)) {
+      if (s.screen === "encounter" && encounterKey(e, store, s)) {
         e.preventDefault();
         return;
       }

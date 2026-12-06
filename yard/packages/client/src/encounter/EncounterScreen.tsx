@@ -32,7 +32,7 @@ import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
-import { ScryTray } from "./ScryTray.tsx";
+import { ScryPanel } from "./ScryPanel.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -113,7 +113,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
       <Hand m={m} />
       <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
-      <ScryTray m={m} />
+      <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />

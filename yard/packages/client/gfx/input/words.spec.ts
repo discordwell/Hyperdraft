@@ -93,7 +93,9 @@ type Played = { readonly encounter: string; readonly screens: number; readonly a
  * nothing (F2) marks the page keyboard-driven; every reference state, then the look's own game of the cellar by its keys
  * (Snoop's scry among its screens), is counted with the keycaps the keyboard brings.
  */
-const LOOK_CELLAR = ["play:1:e1", "play:6", "scryPlace:0", "scryPlace:0", "scryPlace:discard", "play:3", "endTurn:8,9", "play:3", "play:8", "play:7:e2", "endTurn:4,10"];
+// The scry is one answer (rules 86-87, BRIEF 5.12): "scry:2,1" keeps the second card revealed, then the first, and
+// discards the rest, as the look's three placements did.
+const LOOK_CELLAR = ["play:1:e1", "play:6", "scry:2,1", "play:3", "endTurn:8,9", "play:3", "play:8", "play:7:e2", "endTurn:4,10"];
 
 test(`with the keyboard last used: at most ${MAX_AT_REST} words at rest on every reference state and every screen of a played cellar`, async ({ page }) => {
   const over: string[] = [];
@@ -112,7 +114,10 @@ test(`with the keyboard last used: at most ${MAX_AT_REST} words at rest on every
   await page.keyboard.press("F2");
   for (const key of ["", ...LOOK_CELLAR]) {
     if (key !== "") {
-      const done = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), key);
+      const o = await hooks(page, (y) => y.observation());
+      const p = o.screen.view === "encounter" ? o.screen.pending : null;
+      const k = key.startsWith("scry:") && p?.choice === "scryPlace" ? `scryPlace:${key.slice(5).split(",").map((n) => p.revealed[Number(n) - 1]!.uid).join(",")}` : key;
+      const done = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), k);
       expect(done.ok, key).toBe(true);
       await hooks(page, (y) => y.settle());
     }

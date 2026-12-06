@@ -125,3 +125,20 @@ The observation's `screen.pending` while a scry waits:
   test reads, and seed 16 still meets every situation (recorded again: 152 actions).
 - The client compiles and its unit tests pass (controls test: a scry's answers are checked by `isLegal`, not the menu);
   the graphics loop was not run (no client work in this step).
+
+# Client step (the panel, staged spends, the move-on button)
+
+## Progress (client)
+- [start] reading the client: ScryTray (bridge), keys.ts, plan.ts (staging), the session, gfx/input.
+- [panel] Reproduced (2): staging is the client's; while a choice waits no end of turn is legal, so the store's
+  reconcile (`s.endTurnKey(spend) === null` loop) returned every staged card the moment a card opened a choice, each
+  "returned: spend limit N". test/shared/staging-choices.test.ts failed on it (`expected [] to equal [4, 5]`).
+  Fixed in reconcileStaging: while a choice is pending only a card the step took from the hand is dropped; after,
+  a card no end of turn spends goes back with why ("Jab is no longer staged: it went on top of your draw pile.").
+  The hand-choice banner moved off the spend slots (it hid the staged cards) to over the stage above the hand.
+- [panel] fixtures.ts examplePlay found a run example's scry answer among `obs.legal` (now a menu): it takes the
+  window the step left instead (scry-stacks failed to load at step 6).
+- [panel] ScryPanel.tsx + scry.ts (arrangement, its store, geometry) replace ScryTray/caret. session.nameOf names an
+  unlisted scry answer as the text game does. checks.ts holds every shown card in the panel (inside, >= 80 px,
+  uncovered, numbered 1..n) and DONE. Fixtures client-scry-eight (8 cards) and client-scry-shuffle (shuffledAt 2).
+  gfx/input/scry.spec.ts: 6 tests green; choices/verify-fixes/words ported.

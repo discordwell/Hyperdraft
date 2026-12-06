@@ -614,8 +614,9 @@ function choice(e: EncounterView, obs: Observation): string[] {
   if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
   else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
   const buttons = [...document.querySelectorAll<HTMLElement>("button[data-action-key]")];
+  if (e.pending.choice === "scryPlace") out.push(...scryPanel(e.pending, buttons));
   for (const l of obs.legal) {
-    if (l.action.t !== "scryPlace" && l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
+    if (l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
     const b = buttons.find((x) => x.dataset["actionKey"] === l.key);
     if (b === undefined || !b.checkVisibility({ visibilityProperty: true })) {
       out.push(`no button shown for ${l.key}`);
@@ -630,6 +631,36 @@ function choice(e: EncounterView, obs: Observation): string[] {
     if (end.querySelector("[data-pennant=off]") !== null) out.push("END TURN is drawn as the off cloth during a choice");
     if (end.querySelector("[data-tip]") === null) out.push("END TURN has no tooltip saying why it waits during a choice");
   }
+  return out;
+}
+
+/**
+ * A scry shows every card at once (2026-12-06, BRIEF 5.12, the owner: "When I scry it should pop out and then I see all
+ * the cards at once."): each card the scry shows (the window's and the new ones) is drawn in the panel, wholly inside
+ * it and the viewport, its middle not covered, at least 80 px wide, numbered in the order it is drawn; and DONE, a
+ * legal answer, stands inside the viewport.
+ */
+function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>, buttons: readonly HTMLElement[]): string[] {
+  const out: string[] = [];
+  const panel = document.querySelector<HTMLElement>("[data-region=scry-panel]");
+  if (panel === null || !panel.checkVisibility({ visibilityProperty: true })) return ["the scry shows no panel"];
+  const box = panel.getBoundingClientRect();
+  const inside = (r: DOMRect, o: { left: number; top: number; right: number; bottom: number }) => r.left >= o.left - 0.5 && r.top >= o.top - 0.5 && r.right <= o.right + 0.5 && r.bottom <= o.bottom + 0.5;
+  const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  [...p.window, ...p.revealed].forEach((c) => {
+    const el = panel.querySelector<HTMLElement>(`[data-scry-card="${c.uid}"] [data-card], [data-scry-out="${c.uid}"] [data-card]`);
+    if (el === null) return void out.push(`the scry panel does not draw ${c.name}`);
+    const r = el.getBoundingClientRect();
+    if (!inside(r, box) || !inside(r, view)) out.push(`${c.name} stands outside the scry panel or the window`);
+    if (r.width < 80) out.push(`${c.name} is ${Math.round(r.width)} px wide in the scry panel, too small to read`);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (hit === null || !el.contains(hit)) out.push(`${c.name} is covered in the scry panel`);
+  });
+  const shownPos = [...panel.querySelectorAll<HTMLElement>("[data-scry-pos]")].map((x) => Number(x.dataset["scryPos"]));
+  if (shownPos.some((n, i) => n !== i + 1)) out.push(`the scry panel numbers its cards ${shownPos.join(", ")}`);
+  const done = buttons.find((b) => (b.dataset["actionKey"] ?? "").startsWith("scryPlace:") && panel.contains(b));
+  if (done === undefined || !done.checkVisibility({ visibilityProperty: true })) out.push("the scry panel shows no DONE that answers it");
+  else if (!inside(done.getBoundingClientRect(), view)) out.push("the scry panel's DONE stands outside the window");
   return out;
 }
 

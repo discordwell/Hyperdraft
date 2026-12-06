@@ -1,0 +1,210 @@
+// The scry panel and staged spends through a choice (2026-12-06, BRIEF 5.12). The owner: "When I scry it should pop
+// out and then I see all the cards at once. I don't have to click through them one by one. And remember that it's
+// stacking. ... if I, say, scry 3, take 2 of them, rearrange them, and put 1 into the discard, and then I scry 3 again,
+// then I should actually see 5 cards (with the default positioning of the 2 that I've already placed). Then I see the
+// next 3 and I can move them in between the first few." and "When I do card scry it shouldn't move cards that I've
+// placed in the (I guess) symbol box back into the main deck." The old tray showed one revealed card at a time, so
+// each test here fails on it: no panel held every card, and staging emptied when a card opened a choice.
+
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { waitIdle } from "../../e2e/drive.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
+
+type Card = { uid: number; name: string; card: string };
+type Pending = { choice: string; window?: Card[]; revealed?: Card[]; shuffledAt?: number | null } | null;
+type Obs = { screen: { view: string; pending: Pending; window: Card[]; discard: Card[]; hand: Card[] } };
+
+const SHOTS = new URL("../../shots/scry/", import.meta.url).pathname;
+const observation = (page: Page): Promise<Obs> => hooks(page, (y) => y.observation() as unknown as Obs);
+const names = (cs: readonly Card[]) => cs.map((c) => c.name);
+
+async function open(page: Page, spec: unknown): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate((s) => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load(s), spec);
+  await waitIdle(page);
+  return errors;
+}
+
+/** The kept row's names, front first, as the panel draws them (by its numbers). */
+async function row(page: Page): Promise<string[]> {
+  const obs = await observation(page);
+  const p = obs.screen.pending!;
+  const byUid = new Map([...(p.window ?? []), ...(p.revealed ?? [])].map((c) => [c.uid, c.name]));
+  const cards = await page.locator("[data-scry-card]").evaluateAll((els) => els.map((e) => ({ uid: Number((e as HTMLElement).dataset["scryCard"]), pos: Number((e as HTMLElement).dataset["scryPos"]) })));
+  return cards.sort((a, b) => a.pos - b.pos).map((c) => byUid.get(c.uid)!);
+}
+
+const card = (page: Page, name: string): Locator => page.locator("[data-scry-card]", { has: page.locator(`[data-card]`, { hasText: name }) }).locator("[data-card]").first();
+const centre = async (el: Locator): Promise<{ x: number; y: number }> => {
+  const b = (await el.boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+async function dragTo(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
+  const a = await centre(from);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 15, a.y, { steps: 3 });
+  await expect(page.locator("[data-scry-held]")).toHaveCount(1);
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** A point just left of a card's middle: dropped there, a card goes before it. */
+async function before(el: Locator): Promise<{ x: number; y: number }> {
+  const b = (await el.boundingBox())!;
+  return { x: b.x + b.width * 0.2, y: b.y + b.height / 2 };
+}
+
+test("a second scry shows the cards the first placed and its new ones at once; any can move or be discarded, and DONE answers once", async ({ page }) => {
+  // Two Peepholes (scry 2): the first kept Sweet Talk then Snoop; the second shows those two and Case File, Gumshoe.
+  const errors = await open(page, { example: "scry-stacks", at: 3 });
+  const p = (await observation(page)).screen.pending!;
+  expect(names(p.window!)).toEqual(["Sweet Talk", "Snoop"]);
+  expect(names(p.revealed!)).toEqual(["Case File", "Gumshoe"]);
+  // All four at once, in draw order, the two placed before marked apart from the two new.
+  await expect(page.locator("[data-region=scry-panel]")).toBeVisible();
+  expect(await row(page)).toEqual(["Sweet Talk", "Snoop", "Case File", "Gumshoe"]);
+  await expect(page.locator("[data-scry-card][data-new=true]")).toHaveCount(2);
+  await expect(page.locator("[data-scry-badge]")).toHaveText([/^1/, /^2/, /^3/, /^4/]);
+  await expect(page.locator("[data-scry-count=placed]")).toHaveText("2");
+  await expect(page.locator("[data-scry-count=new]")).toHaveText("+2");
+  await page.screenshot({ path: `${SHOTS}second-scry-1440x900.png` });
+
+  // Gumshoe dragged in front of everything; Sweet Talk, placed by the first scry, dragged into the discard tray.
+  await dragTo(page, card(page, "Gumshoe"), await before(card(page, "Sweet Talk")));
+  expect(await row(page)).toEqual(["Gumshoe", "Sweet Talk", "Snoop", "Case File"]);
+  await dragTo(page, card(page, "Sweet Talk"), await centre(page.locator("[data-scry-tray]")));
+  expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  await expect(page.locator("[data-scry-tray]")).toHaveAttribute("data-scry-tray", "1");
+  // Nothing moved in the game yet.
+  expect((await observation(page)).screen.pending?.choice).toBe("scryPlace");
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  const o = await observation(page);
+  expect(o.screen.pending).toBeNull();
+  expect(names(o.screen.window)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  expect(names(o.screen.discard)).toContain("Sweet Talk");
+  expect(errors).toEqual([]);
+});
+
+test("by keys: a number picks a card, Left and Right move it, Backspace discards it and brings it back, Enter is DONE", async ({ page }) => {
+  const errors = await open(page, { example: "scry-stacks", at: 3 });
+  await page.keyboard.press("4");
+  await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(1);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  expect(await row(page)).toEqual(["Sweet Talk", "Gumshoe", "Snoop", "Case File"]);
+  await page.keyboard.press("1");
+  await page.keyboard.press("Backspace");
+  expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  // Back from the tray: picked by its number after the row's, then Backspace again; then out once more.
+  await page.keyboard.press("4");
+  await page.keyboard.press("Backspace");
+  expect(await row(page)).toEqual(["Sweet Talk", "Gumshoe", "Snoop", "Case File"]);
+  await page.keyboard.press("Backspace");
+  expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  await page.keyboard.press("Enter");
+  await waitIdle(page);
+  expect(names((await observation(page)).screen.window)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  expect(errors).toEqual([]);
+});
+
+test("by touch: tap a card then where it goes, tap the tray to discard; a long-press peeks and picks nothing", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = await open(page, { example: "scry-stacks", at: 3 });
+  const tap = async (p: { x: number; y: number }) => page.touchscreen.tap(p.x, p.y);
+  await tap(await centre(card(page, "Case File")));
+  await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(1);
+  await tap(await before(card(page, "Sweet Talk")));
+  expect(await row(page)).toEqual(["Case File", "Sweet Talk", "Snoop", "Gumshoe"]);
+  await tap(await centre(card(page, "Snoop")));
+  await tap(await centre(page.locator("[data-scry-tray]")));
+  expect(await row(page)).toEqual(["Case File", "Sweet Talk", "Gumshoe"]);
+  // A long-press on a card opens its upgrade's peek and picks nothing.
+  const el = card(page, "Gumshoe");
+  const c = await centre(el);
+  const ev = { pointerType: "touch", isPrimary: true, clientX: c.x, clientY: c.y, button: 0 };
+  await el.dispatchEvent("pointerdown", ev);
+  await page.waitForTimeout(600);
+  await el.dispatchEvent("pointerup", ev);
+  await el.dispatchEvent("click", { clientX: c.x, clientY: c.y });
+  await expect(page.locator("[data-region=peek]")).toHaveAttribute("data-peek-card", "gumshoe");
+  await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).tap();
+  await waitIdle(page);
+  expect(names((await observation(page)).screen.window)).toEqual(["Case File", "Sweet Talk", "Gumshoe"]);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+test("eight cards at 1024 by 768: every one whole, readable and in the window, numbered 1 to 8, and DONE inside it", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const errors = await open(page, { example: "client-scry-eight", at: "end" });
+  const p = (await observation(page)).screen.pending!;
+  expect(p.window!.length + p.revealed!.length).toBe(8);
+  const report = await page.evaluate(() => (window as unknown as { __yard: { check(): Promise<{ results: { check: string; problems: string[] }[] }> } }).__yard.check());
+  expect(report.results.filter((r) => r.check === "choice")).toEqual([]);
+  await expect(page.locator("[data-scry-badge]")).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => new RegExp(`^${n}`)));
+  for (const el of await page.locator("[data-scry-card] [data-card]").all()) expect((await el.boundingBox())!.width).toBeGreaterThanOrEqual(80);
+  await page.screenshot({ path: `${SHOTS}eight-1024x768.png` });
+  expect(errors).toEqual([]);
+});
+
+test("a scry that runs out of draw pile shows where the discard pile was shuffled in", async ({ page }) => {
+  const errors = await open(page, { example: "client-scry-shuffle", at: "end" });
+  const p = (await observation(page)).screen.pending!;
+  expect(p.shuffledAt).toBe(2);
+  await expect(page.locator("[data-scry-shuffled]")).toBeVisible();
+  // The two turned up after the shuffle carry its mark on their numbers; the two before do not.
+  await expect(page.locator("[data-scry-badge] [data-sym=discard]")).toHaveCount(2);
+  await expect(page.locator("[data-scry-card]").nth(2).locator("[data-scry-badge] [data-sym=discard]")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("staged spends stay where they were through a scry and after it, and through a hand choice", async ({ page }) => {
+  const errors = await open(page, { example: "scry-stacks", at: 0 });
+  let o = await observation(page);
+  const uid = (n: string) => o.screen.hand.find((h) => h.name === n)!.uid;
+  const jab = uid("Jab");
+  const duck = uid("Duck");
+  // Staged by their SPEND bands, as the owner does.
+  for (const u of [jab, duck]) await page.locator(`[data-spend="${u}"]`).first().click();
+  const staged = async () => (await hooks(page, (y) => (y as unknown as { staged(): { spend: number[] } }).staged())).spend;
+  const slots = page.locator("[data-region=end-turn-clip] [data-staged=true], [data-staged=true][data-slot]");
+  expect(await staged()).toEqual([jab, duck]);
+  await expect(slots).toHaveCount(2);
+  // Peephole (scry 2) by its PLAY: the panel opens, and the two stay staged in their slots.
+  const peep = uid("Peephole");
+  await page.locator(`[data-select="${peep}"]`).click({ position: { x: 12, y: 60 } });
+  await page.locator(`[data-action-key="play:${peep}"]`).click();
+  await waitIdle(page);
+  await expect(page.locator("[data-region=scry-panel]")).toBeVisible();
+  expect(await staged()).toEqual([jab, duck]);
+  await expect(slots).toHaveCount(2);
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  expect(await staged()).toEqual([jab, duck]);
+  await expect(slots).toHaveCount(2);
+  // Stack the Deck: a scry, then a card from the hand on top; through both the staging holds.
+  o = await observation(page);
+  const stack = uid("Stack the Deck");
+  await page.locator(`[data-select="${stack}"]`).click({ position: { x: 12, y: 60 } });
+  await page.locator(`[data-action-key="play:${stack}"]`).click();
+  await waitIdle(page);
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  expect((await observation(page)).screen.pending?.choice).toBe("topdeck");
+  expect(await staged()).toEqual([jab, duck]);
+  await expect(slots).toHaveCount(2);
+  await page.screenshot({ path: `${SHOTS}staged-through-topdeck-1440x900.png` });
+  expect(errors).toEqual([]);
+});

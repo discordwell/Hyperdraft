@@ -164,6 +164,30 @@ export type DayOffAsk = "rest" | "study" | "fence";
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
 
+/** A card's name wherever the encounter shows it now. */
+function nameIn(enc: EncounterView, uid: number): string {
+  return [...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted].find((c) => c.uid === uid)?.name ?? "A card";
+}
+
+/** Why a staged card cannot stay staged because the step took it from the hand (and the window), or null. */
+function leftHandWhy(enc: EncounterView, uid: number): string | null {
+  if (enc.hand.some((h) => h.uid === uid)) return null;
+  const w = enc.window.findIndex((c) => c.uid === uid);
+  if (w === 0) return null;
+  const where = w > 0 ? "it went into your draw pile" : enc.discard.some((c) => c.uid === uid) ? "it was discarded" : enc.exhausted.some((c) => c.uid === uid) ? "it was Exhausted" : "it left your hand";
+  return `${nameIn(enc, uid)} is no longer staged: ${where}.`;
+}
+
+/** Why a staged card goes back after a step, with no choice open: the step took it, or no end of turn spends it now. */
+function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<number>): string | null {
+  if (spendable.has(uid)) return null;
+  if (enc.window[0]?.uid === uid && !enc.hand.some((h) => h.uid === uid)) {
+    // A hand card put on top, or (Ahead of the Story) the window's front card no longer spendable from there.
+    return `${nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.`;
+  }
+  return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} is no longer staged: it cannot be spent now.`;
+}
+
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
 
@@ -855,7 +879,14 @@ export class Store {
     this.emit();
   }
 
-  /** §6.3.5: after every step, drop staged cards that left the hand, then return the newest while no legal end of turn spends the set. */
+  /**
+   * §6.3.5: after every step, keep what is staged while it can still be spent. While a card's choice waits (a scry, a
+   * card to put on top, a card to Exhaust) no end of turn is legal, so the set is held as it stands until the choice is
+   * answered (the owner, 2026-12-06, BRIEF 5.12: "When I do card scry it shouldn't move cards that I've placed in the
+   * (I guess) symbol box back into the main deck"; every staged card went back the moment a card opened a choice, each
+   * "returned: spend limit"). Then a staged card the step took away, or one no legal end of turn spends now, goes back
+   * with a line saying why, and while the set is still too many the newest goes back.
+   */
   private reconcileStaging(): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") {
@@ -868,17 +899,25 @@ export class Store {
       this.stagedTurn = enc.turn;
       return;
     }
-    const here = new Set<number>([...enc.hand.map((h) => h.uid), ...enc.window.map((w) => w.uid)]);
-    let spend = this.staging.spend.filter((u) => here.has(u));
-    let optionalFirst = this.staging.optionalFirst;
+    if (this.staging.spend.length === 0) return;
     const s = this.session!;
-    if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
-    while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
-      const back = spend[spend.length - 1]!;
-      spend = spend.slice(0, -1);
-      const name = enc.hand.find((h) => h.uid === back)?.name ?? "A card";
-      this.status = `${name} returned: spend limit ${enc.spendLimit}.`;
+    const spendable = this.spendable();
+    const why: string[] = [];
+    let spend = this.staging.spend.filter((u) => {
+      const gone = enc.pending === null ? unstagedWhy(enc, u, spendable) : leftHandWhy(enc, u);
+      if (gone !== null) why.push(gone);
+      return gone === null;
+    });
+    let optionalFirst = this.staging.optionalFirst;
+    if (enc.pending === null) {
+      if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
+      while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
+        const back = spend[spend.length - 1]!;
+        spend = spend.slice(0, -1);
+        why.push(`${nameIn(enc, back)} returned: spend limit ${enc.spendLimit}.`);
+      }
     }
+    if (why.length > 0) this.status = why.join(" ");
     this.staging = { spend, optionalFirst };
   }
 
