@@ -76,12 +76,16 @@ describe("controls", () => {
           }
           return keys;
         };
+        // A scry's answer is any order of any cards it shows (rules 86-87, 2026-12-06): `legal` lists a menu of them, and
+        // the panel's confirm carries the answer the player built, checked by core's legalAction, not by the menu.
+        const scryAnswer = (key: string) => key.startsWith("scryPlace:");
         for (const [key, n] of [...controls("rest", () => {}), ...controls("map", () => store.goHub({ at: "map" })), ...controls("file", () => store.goHub({ at: "file" }))]) {
-          if (!legal.has(key)) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
+          if (!legal.has(key) && !(scryAnswer(key) && store.currentSession()!.isLegal(key))) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
           if (n > 1) problems.push(`seed ${seed} step ${i}: ${n} controls carry ${key}`);
         }
         for (const l of obs.legal) {
           const a = l.action;
+          if (scryAnswer(l.key)) continue;
           let keys: Map<string, number>;
           if (a.t === "play") {
             keys = controls(`select ${a.card}`, () => store.select(a.card));
