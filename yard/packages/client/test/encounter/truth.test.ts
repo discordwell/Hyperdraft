@@ -19,9 +19,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { actionId, enemyId, newRun, seed, step } from "@yard/core";
+import { actionId, enemyId, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
@@ -32,6 +31,7 @@ import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
 import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { frameSessions } from "../shared/frames.ts";
 import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
@@ -325,7 +325,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
   });
 
-  it("holds at every legal spend of every end of turn of played runs and encounters, with a player that fills steps", () => {
+  it("holds at every legal spend of every end of turn of the recorded fight states and of encounters a player that fills steps plays", () => {
     let ends = 0;
     let arrivals = 0;
     let closing = 0;
@@ -334,23 +334,9 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
       arrivals += c.arrivals;
       closing += c.closing;
     };
-    // Whole runs: the search player on the board, the filler in each encounter.
-    for (const runSeed of [3, 11, 17, 29]) {
-      const session = Session.newRun(noir, { seed: runSeed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-      let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
-      const bot = new SearchBot(noir, BOT_DEFAULTS, true);
-      for (let i = 0; i < 700; i++) {
-        const obs = session.obs();
-        if (obs.screen.view === "over") break;
-        if (obs.screen.view === "encounter" && obs.screen.pending === null) add(checkEveryEnd(noir, mirror, session, `seed ${runSeed} turn ${obs.screen.turn} (${obs.screen.case.name})`));
-        const key = obs.screen.view === "encounter" ? filler(session) : bot.decide(obs, publicModel(noir, mirror)).key;
-        const c = session.act(key);
-        if (!c.ok) throw new Error(`seed ${runSeed}: ${key} refused`);
-        const m = step(noir, mirror, c.action, { events: false });
-        if (!m.ok) throw new Error("mirror refused");
-        mirror = m.state;
-      }
-    }
+    // Every fight state real play recorded (loops/frames.jsonl: each Act 1 case's beats, tells, waves in, rows of one to
+    // nine, Drunk 0 to 10), each with every legal spend.
+    for (const { frame, session, obs } of frameSessions((o) => o.screen.view === "encounter" && o.screen.pending === null)) add(checkEveryEnd(noir, frame.save, session, `${frame.id} (${obs.screen.view === "encounter" ? obs.screen.case.name : ""})`));
     // The cases a run seldom reaches, from their first turn to their end: Big Sal's office (Talk terms calls him in),
     // the Ledger Cage (Read the debts sends the Debtors out) and the wine cellar (the drain).
     for (const id of ["v2-sal", "v2-boss", "v2-cellar-open"] as const) add(playEncounter(id));
