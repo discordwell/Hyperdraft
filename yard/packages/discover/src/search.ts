@@ -1,6 +1,8 @@
 // Build search (audit-players method G): the strongest builds a run could reach, by an evolutionary search in the lab.
-// A candidate is the start deck changed within bounds read from the reference player's own runs (how many cards a run
-// adds, removes and upgrades, how many relics it holds), so the search returns no deck a run could not draft.
+// A candidate is the start deck changed within bounds read from whole runs (how many cards a run adds, removes and
+// upgrades, how many relics it holds), so the search returns no deck a run could not draft. There are several sets of
+// bounds, one for each way of spending a run that was played (the reference's own, and each kind of action between
+// fights forced on or off): a build is reachable when it fits inside any one of them.
 
 import type { Lab } from "./arms.ts";
 import { buildKey, copies, upgrades } from "./arms.ts";
@@ -21,7 +23,7 @@ export type Bounds = {
 
 export type SearchConfig = {
   readonly start: Build;
-  readonly bounds: Bounds;
+  readonly bounds: readonly Bounds[];
   /** Cards and relics the search may add, each with a prior value (its measured value alone; higher is tried more). */
   readonly cards: Readonly<Record<string, number>>;
   readonly relics: Readonly<Record<string, number>>;
@@ -59,7 +61,19 @@ export function distance(start: Build, b: Build): { adds: number; removals: numb
   return { adds, removals };
 }
 
-export function within(start: Build, b: Build, bounds: Bounds): boolean {
+/** The most each count reaches in any of the bounds: no build is outside it, and not every build inside it is reachable. */
+export function envelope(all: readonly Bounds[]): Bounds {
+  const most = (f: (b: Bounds) => number): number => Math.max(0, ...all.map(f));
+  return { adds: most((b) => b.adds), removals: most((b) => b.removals), upgrades: most((b) => b.upgrades), relics: most((b) => b.relics), copies: most((b) => b.copies) };
+}
+
+/** Whether a run could reach `b`: it fits inside one of the bounds. */
+export function within(start: Build, b: Build, bounds: Bounds | readonly Bounds[]): boolean {
+  if (Array.isArray(bounds)) return (bounds as readonly Bounds[]).some((x) => within(start, b, x));
+  return withinOne(start, b, bounds as Bounds);
+}
+
+function withinOne(start: Build, b: Build, bounds: Bounds): boolean {
   const d = distance(start, b);
   if (d.adds > bounds.adds || d.removals > bounds.removals) return false;
   if (upgrades(b) > bounds.upgrades || b.relics.length > bounds.relics) return false;
@@ -80,6 +94,7 @@ function pickByValue(table: Readonly<Record<string, number>>, r: () => number): 
 
 function mutate(cfg: SearchConfig, b: Build, r: () => number): Build {
   const base = startCounts(cfg.start);
+  const most = envelope(cfg.bounds);
   for (let tries = 0; tries < 20; tries++) {
     const roll = r();
     const deck: Slot[] = [...b.deck];
@@ -98,7 +113,7 @@ function mutate(cfg: SearchConfig, b: Build, r: () => number): Build {
       const ups = deck.filter(([, u]) => u).length;
       const s = deck[i]!;
       if (s[1]) deck[i] = [s[0], false];
-      else if (ups < cfg.bounds.upgrades) deck[i] = [s[0], true];
+      else if (ups < most.upgrades) deck[i] = [s[0], true];
       else {
         const k = deck.findIndex(([, u]) => u);
         if (k >= 0) deck[k] = [deck[k]![0], false];
@@ -110,7 +125,7 @@ function mutate(cfg: SearchConfig, b: Build, r: () => number): Build {
     } else {
       const c = pickByValue(cfg.relics, r);
       if (c !== null && !relics.includes(c)) {
-        if (relics.length >= cfg.bounds.relics && relics.length > 0) relics.splice(Math.floor(r() * relics.length), 1);
+        if (relics.length >= most.relics && relics.length > 0) relics.splice(Math.floor(r() * relics.length), 1);
         relics.push(c);
       } else if (relics.length > 0) relics = relics.filter((_, i) => i !== Math.floor(r() * relics.length));
     }

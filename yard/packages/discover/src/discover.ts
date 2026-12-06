@@ -10,7 +10,7 @@ import type { RunRecord } from "./harvest.ts";
 import { startOf } from "./harvest.ts";
 import { Pool } from "./pool.ts";
 import type { Bounds, Scored } from "./search.ts";
-import { distance, searchBuilds, within } from "./search.ts";
+import { distance, envelope, searchBuilds, within } from "./search.ts";
 import type { ModeRow, PairRow, RelicRow, Summary, UpgradeRow, Value } from "./stages.ts";
 import { COPIES, allPairs, damageCurve, hpValue, modes, pairs, relicsIn, rewardPool, summary, upgradesIn, upgradesOne, valuesIn, valuesOut } from "./stages.ts";
 import type { Est } from "./stats.ts";
@@ -18,7 +18,8 @@ import { estimate, fmt, median, paired, quantile, sign } from "./stats.ts";
 import { cardTags, hasSpentText, relicTags, tagCounts } from "./tags.ts";
 import type { Build, Fight, Gauntlet, Mask, Pilot } from "./types.ts";
 import type { RunsReport } from "./runs.ts";
-import { gauntletFrom, boundsFrom, runsStage, harvest } from "./runs.ts";
+import type { Arms } from "./runs.ts";
+import { actionArms, gauntletFrom, runsStage, harvest } from "./runs.ts";
 import type { RegretReport } from "./regret.ts";
 import { regretStage } from "./regret.ts";
 import type { PilotReport } from "./pilot.ts";
@@ -98,7 +99,15 @@ export type CardRow = {
   readonly mode: ModeRow | null;
 };
 
-export type BuildRow = { readonly build: Build; readonly text: string; readonly search: Est; readonly confirm: Summary; readonly tags: Readonly<Record<string, number>> };
+export type BuildRow = {
+  readonly build: Build;
+  readonly text: string;
+  readonly search: Est;
+  readonly confirm: Summary;
+  readonly tags: Readonly<Record<string, number>>;
+  /** The ways of spending a run whose bounds hold it. */
+  readonly reachedBy: readonly string[];
+};
 
 export type Report = {
   readonly game: string;
@@ -109,7 +118,8 @@ export type Report = {
   readonly gauntlet: Gauntlet;
   readonly confirmGauntlet: Gauntlet;
   readonly stress: number;
-  readonly bounds: Bounds;
+  /** What a run can hold: one set of bounds for each way of spending a run that was played. A build is reachable inside any one. */
+  readonly bounds: readonly { readonly label: string; readonly bounds: Bounds }[];
   readonly start: { readonly build: Build; readonly working: Summary; readonly confirm: Summary };
   /** The deck every card, upgrade, pair and relic is first read in. */
   readonly shell: { readonly build: Build; readonly working: Summary };
@@ -178,16 +188,27 @@ export async function discover(cfg: Config): Promise<Report> {
     }
     const fights = cfg.fights ?? gauntletFrom(records, cfg.difficulty, B.fightsPerTier);
     if (fights.length === 0) throw new Error("no fights to play: the reference player met none");
-    const bounds = cfg.bounds ?? boundsFrom(game, cfg.difficulty, records);
     const gauntlet: Gauntlet = { fights, shuffles: B.shuffles, seedBase: 71_000_000 + cfg.seed * 1_000_000, death };
     const confirmG: Gauntlet = { fights, shuffles: B.confirm, seedBase: 83_000_000 + cfg.seed * 1_000_000, death };
     const lab = new Lab(pool, cfg.game, gauntlet, pilot, stress);
     const shape = { masks: [] as Mask[], stress };
 
+    // Each kind of action between fights, forced on or off in whole runs: what it is worth, and what a run spent that
+    // way can hold. The search below stays inside those bounds.
+    let arms: Arms | null = null;
+    if (cfg.fights === undefined) {
+      arms = await actionArms(pool, cfg, game, lab, records, log);
+      stage("forced whole runs");
+    }
+    const boxes = cfg.bounds !== undefined ? [{ label: "given", bounds: cfg.bounds }] : (arms?.boxes ?? [{ label: "default", bounds: { adds: 8, removals: 0, upgrades: 2, relics: 0, copies: COPIES } }]);
+    const allBounds = boxes.map((b) => b.bounds);
+    const bounds = envelope(allBounds);
+    const reachedBy = (b: Build): string[] => boxes.filter((x) => within(start.build, b, x.bounds)).map((x) => x.label);
+
     const cap = <T>(xs: T[]): T[] => (B.poolCap > 0 ? xs.slice(0, B.poolCap) : xs);
     const cards = cap(rewardPool(game));
     const startCards = distinct(start.build).filter((c) => (game.content.cards as Record<string, CardDef>)[c]?.type !== "junk");
-    log(`game ${game.content.name}: ${cards.length} reward cards, ${Object.keys(game.content.relics).length} relics; gauntlet ${fights.map((f) => `${f.case}@${f.hp}`).join(", ")} x ${B.shuffles} shuffles; bounds ${JSON.stringify(bounds)}`);
+    log(`game ${game.content.name}: ${cards.length} reward cards, ${Object.keys(game.content.relics).length} relics; gauntlet ${fights.map((f) => `${f.case}@${f.hp}`).join(", ")} x ${B.shuffles} shuffles; bounds ${boxes.map((b) => `${b.label}: ${JSON.stringify(b.bounds)}`).join("; ")}`);
 
     // The shell every card is first read in: the start deck, unless it loses half of these fights or more (little shows
     // in a deck that dies); then the reference player's median build.
@@ -256,7 +277,7 @@ export async function discover(cfg: Config): Promise<Report> {
     seeds.push(...refBuilds.slice(0, 6));
     const searched: Scored[] = await searchBuilds(lab, {
       start: start.build,
-      bounds,
+      bounds: allBounds,
       cards: prior,
       relics: relicPrior,
       seeds,
@@ -273,7 +294,7 @@ export async function discover(cfg: Config): Promise<Report> {
     // 7. The best builds again, on fights the search never saw.
     const topBuilds = searched.slice(0, 5);
     const buildRows: BuildRow[] = await Promise.all(
-      topBuilds.map(async (s) => ({ build: s.build, text: describe(s.build), search: s.est, confirm: await summary(lab, s.build, confirmG), tags: Object.fromEntries(tagCounts(game, s.build.deck)) })),
+      topBuilds.map(async (s) => ({ build: s.build, text: describe(s.build), search: s.est, confirm: await summary(lab, s.build, confirmG), tags: Object.fromEntries(tagCounts(game, s.build.deck)), reachedBy: reachedBy(s.build) })),
     );
     const startConfirm = await summary(lab, start.build, confirmG);
     const first = [...buildRows].sort((a, b) => b.confirm.value.mean - a.confirm.value.mean)[0]!.build;
@@ -305,7 +326,7 @@ export async function discover(cfg: Config): Promise<Report> {
       steps.push({ ...first, relics: [...first.relics, r] });
       if (relicOut !== undefined) steps.push({ ...first, relics: [...first.relics.filter((x) => x !== relicOut), r] });
     }
-    const reachable = [...new Map(steps.filter((b) => within(start.build, b, bounds)).map((b) => [buildKey(b), b])).values()];
+    const reachable = [...new Map(steps.filter((b) => within(start.build, b, allBounds)).map((b) => [buildKey(b), b])).values()];
     const stepped = (await Promise.all(reachable.map(async (b) => ({ b, est: estimate(await lab.values(b)) })))).sort((x, y) => y.est.mean - x.est.mean).slice(0, 3);
     let best = first;
     const firstConfirm = await lab.values(first, { gauntlet: confirmG });
@@ -318,7 +339,7 @@ export async function discover(cfg: Config): Promise<Report> {
       }
     }
     if (best !== first) {
-      buildRows.unshift({ build: best, text: describe(best), search: estimate(await lab.values(best)), confirm: await summary(lab, best, confirmG), tags: Object.fromEntries(tagCounts(game, best.deck)) });
+      buildRows.unshift({ build: best, text: describe(best), search: estimate(await lab.values(best)), confirm: await summary(lab, best, confirmG), tags: Object.fromEntries(tagCounts(game, best.deck)), reachedBy: reachedBy(best) });
       log(`one step further holds on the held-out fights: ${fmt(lead!)}: ${describe(best)}`);
     } else log(`one step further: none of ${reachable.length} steps held on the held-out fights`);
     stage("one step further");
@@ -417,9 +438,9 @@ export async function discover(cfg: Config): Promise<Report> {
 
     // 11. Whole runs: what each action between fights is worth, the guided line against the reference, the gap.
     let runs: RunsReport | null = null;
-    if (cfg.fights === undefined) {
+    if (arms !== null) {
       const rules: Mask[] = findings.filter((f) => f.kind === "never-play" && f.holds).map((f) => ({ card: f.subject[0]!, mode: "noPlay" as const }));
-      runs = await runsStage({ pool, cfg, game, lab, records, best, weak, strongIn, strongOut: firstOut, upgradeEach: up.rows, upWeak, relicWeak, relicStrong, modeRows: [...modeWeak, ...bestModes], findings, pilot: { ...finalPilot, rules }, log });
+      runs = await runsStage({ pool, cfg, game, lab, records, arms, best, weak, strongIn, strongOut: firstOut, upgradeEach: up.rows, upWeak, relicWeak, relicStrong, modeRows: [...modeWeak, ...bestModes], findings, pilot: { ...finalPilot, rules }, log });
       findings.push(...runs.findings);
       stage("whole runs");
     }
@@ -466,7 +487,7 @@ export async function discover(cfg: Config): Promise<Report> {
       gauntlet,
       confirmGauntlet: confirmG,
       stress,
-      bounds,
+      bounds: boxes,
       start: { build: start.build, working: startWorking, confirm: startConfirm },
       cards: cardRows,
       startUpgrades: upStart,

@@ -26,7 +26,9 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(`Unit: HP left as a gauntlet fight ends; a lost fight counts ${-g.death}. Every difference is paired on the same fights and shuffles, with its 95% interval. Working gauntlet: ${g.fights.map((f) => `${f.case} (entered at ${f.hp} HP)`).join(", ")}, ${g.shuffles} shuffles each (${n} fights an arm). Claims are confirmed on ${r.confirmGauntlet.shuffles} other shuffles of the same fights (${g.fights.length * r.confirmGauntlet.shuffles} fights)${r.stress === 1 ? "" : `. Every enemy's HP is times ${r.stress}`}. Pilot: ${JSON.stringify(r.pilot.bot)}.`);
   out.push("");
-  out.push(`A build a run can reach (from the reference player's runs): at most ${r.bounds.adds} cards added, ${r.bounds.removals} start cards removed, ${r.bounds.upgrades} upgrades, ${r.bounds.relics} relics, ${r.bounds.copies} copies of a card.`);
+  out.push("What a run can hold, by how its days are spent (the 90th percentile over the runs played that way). A build is reachable when it fits inside one row:");
+  out.push("");
+  out.push(table(["runs", "cards added", "start cards removed", "upgrades", "relics", "copies of a card"], r.bounds.map((b) => [b.label, String(b.bounds.adds), String(b.bounds.removals), String(b.bounds.upgrades), String(b.bounds.relics), String(b.bounds.copies)])));
   out.push("");
 
   out.push("## Findings");
@@ -43,7 +45,7 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(`Start deck: ${describe(r.start.build)}. On the confirm fights it is worth ${f1(r.start.confirm.value.mean)} and wins ${pct(r.start.confirm.wins)}. The search looked at ${r.searched} builds in full.`);
   out.push("");
-  out.push(table(["build", "search value", "confirm value", "wins", "turns"], r.builds.map((b) => [b.text, f1(b.search.mean), `${f1(b.confirm.value.mean)} [${f1(b.confirm.value.lo)}, ${f1(b.confirm.value.hi)}]`, pct(b.confirm.wins), f1(b.confirm.turns)])));
+  out.push(table(["build", "search value", "confirm value", "wins", "turns", "reachable by"], r.builds.map((b) => [b.text, f1(b.search.mean), `${f1(b.confirm.value.mean)} [${f1(b.confirm.value.lo)}, ${f1(b.confirm.value.hi)}]`, pct(b.confirm.wins), f1(b.confirm.turns), b.reachedBy.join("; ")])));
   out.push("");
   const bestRow = r.builds.find((b) => b.build === r.best.build) ?? r.builds[0]!;
   out.push(`What the best build is made of (cards carrying each tag): ${Object.entries(bestRow.tags).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${t} ${k}`).join("; ")}.`);

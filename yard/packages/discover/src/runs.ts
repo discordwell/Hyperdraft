@@ -99,12 +99,23 @@ export type RunsReport = {
   readonly findings: readonly Finding[];
 };
 
+/** The forced arms, played before the lab's stages: what each kind of action is worth, and what a run spent each way can hold. */
+export type Arms = {
+  readonly ref: readonly RunRecord[];
+  readonly later: Gauntlet;
+  readonly refLater: readonly number[];
+  readonly actions: readonly ActionRow[];
+  /** One set of bounds for each way of spending a run that was played, none inside another. */
+  readonly boxes: readonly { readonly label: string; readonly bounds: Bounds }[];
+};
+
 export type RunsInput = {
   readonly pool: Pool;
   readonly cfg: Config;
   readonly game: Game;
   readonly lab: Lab;
   readonly records: readonly RunRecord[];
+  readonly arms: Arms;
   readonly best: Build;
   readonly weak: readonly Value[];
   readonly strongIn: readonly Value[];
@@ -158,10 +169,8 @@ function shrunk(lists: readonly (readonly { readonly id: string; readonly est: E
 const better = (a: ArmEst | null): boolean => a !== null && sign(a.later) > 0 && sign(a.survive) >= 0;
 const worse = (a: ArmEst | null): boolean => a !== null && (sign(a.later) < 0 || sign(a.survive) < 0);
 
-export async function runsStage(x: RunsInput): Promise<RunsReport> {
-  const { pool, cfg, game, lab, records, log } = x;
-  const B = cfg.budget;
-  const n = Math.min(B.armRuns, records.length);
+export async function actionArms(pool: Pool, cfg: Config, game: Game, lab: Lab, records: readonly RunRecord[], log: (line: string) => void): Promise<Arms> {
+  const n = Math.min(cfg.budget.armRuns, records.length);
   const ref = records.slice(0, n);
   const seeds = ref.map((r) => r.seed);
 
@@ -171,11 +180,6 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
   const costly = [...lab.gauntlet.fights].sort((a, b) => mean(cost.get(b.case) ?? []) - mean(cost.get(a.case) ?? [])).slice(0, LATER_FIGHTS);
   const later: Gauntlet = { ...lab.gauntlet, fights: costly, shuffles: 1, seedBase: lab.gauntlet.seedBase + 500_000 };
   const refLater = await laterValues(lab, later, ref);
-
-  // The reference player's builds in the lab: the median deck against the best the search found.
-  const refBuilds = records.filter((r) => r.survived && r.fights.length > 0).slice(0, 16).map((r) => r.fights[r.fights.length - 1]!.build);
-  const refValues = await Promise.all(refBuilds.map(async (b) => estimate(await lab.values(b)).mean));
-  const bestValue = estimate(await lab.values(x.best)).mean;
 
   // Each kind of action between fights: how often it is on offer beside another kind, and what it is offered with.
   const offered = new Map<string, { offered: number; taken: number; with: Map<string, number> }>();
@@ -193,8 +197,10 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
   }
   const type = (k: string): string => k.split(":")[0]!;
   const kinds = [...offered].filter(([, o]) => o.offered >= records.length / 4).sort((a, b) => b[1].offered - a[1].offered);
+  const boxes: { label: string; bounds: Bounds }[] = [{ label: "the reference's own runs", bounds: boundsFrom(game, cfg.difficulty, records) }];
   const run = async (force: Force): Promise<ArmEst> => {
     const runs = await harvest(pool, cfg, seeds, [force], null, false);
+    boxes.push({ label: `${force.mode} ${force.kind}`, bounds: boundsFrom(game, cfg.difficulty, runs) });
     return armEst(runs, ref, await laterValues(lab, later, runs), refLater);
   };
   const actions: ActionRow[] = await Promise.all(
@@ -209,13 +215,29 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
     }),
   );
   log(`whole runs: ${actions.length} kinds of action forced on ${n} seeds`);
+  // A set of bounds inside another adds no build.
+  const inside = (a: Bounds, b: Bounds): boolean => a.adds <= b.adds && a.removals <= b.removals && a.upgrades <= b.upgrades && a.relics <= b.relics && a.copies <= b.copies;
+  const kept = boxes.filter((x, i) => !boxes.some((y, k) => k !== i && inside(x.bounds, y.bounds) && (!inside(y.bounds, x.bounds) || k < i)));
+  return { ref, later, refLater, actions, boxes: kept };
+}
+
+export async function runsStage(x: RunsInput): Promise<RunsReport> {
+  const { pool, cfg, game, lab, records, log } = x;
+  const { ref, later, refLater, actions } = x.arms;
+  const n = ref.length;
+  void refLater;
+
+  // The reference player's builds in the lab: the median deck against the best the search found.
+  const refBuilds = records.filter((r) => r.survived && r.fights.length > 0).slice(0, 16).map((r) => r.fights[r.fights.length - 1]!.build);
+  const refValues = await Promise.all(refBuilds.map(async (b) => estimate(await lab.values(b)).mean));
+  const bestValue = estimate(await lab.values(x.best)).mean;
 
   // The line the tool found, as a whole-run player: its values in place of the reference's draft, the lab's pilot in
   // its fights, and every kind of action whose forced arm left a better run.
   const cardValue = shrunk([x.weak.map((v) => ({ id: v.card, est: v.est, per: COPIES })), [...x.strongIn, ...x.strongOut].map((v) => ({ id: v.card, est: v.est, per: 1 }))]);
   const relicValue = shrunk([x.relicWeak.map((r) => ({ id: r.relic, est: r.est, per: 1 })), x.relicStrong.map((r) => ({ id: r.relic, est: r.est, per: 1 }))]);
   const upValue = shrunk([x.upWeak.map((u) => ({ id: u.card, est: u.est, per: u.copies })), x.upgradeEach.map((u) => ({ id: u.card, est: u.est, per: u.copies }))]);
-  const guide: Guide = { cards: Object.fromEntries(cardValue), relics: Object.fromEntries(relicValue), upgrades: Object.fromEntries(upValue), skipBelow: 0, maxCopies: boundsFrom(game, cfg.difficulty, records).copies };
+  const guide: Guide = { cards: Object.fromEntries(cardValue), relics: Object.fromEntries(relicValue), upgrades: Object.fromEntries(upValue), skipBelow: 0, maxCopies: Math.max(...x.arms.boxes.map((b) => b.bounds.copies)) };
   const force: Force[] = actions.flatMap((a): Force[] => (a.on !== null && better(a.on.est) ? [{ kind: a.kind, mode: a.on.mode }] : better(a.never) ? [{ kind: a.kind, mode: "never" }] : []));
   const fresh = Array.from({ length: n }, (_, i) => cfg.seed * 100_000 + 50_000 + i);
   const [refFresh, guidedRuns] = await Promise.all([harvest(pool, cfg, fresh, [], null, false), harvest(pool, cfg, fresh, force, guide, false, x.pilot)]);
@@ -331,7 +353,7 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
     upgradePicks: row(upgradePicks),
     usage,
     gap,
-    later: { stress: LATER_STRESS, fights: costly.map((f) => f.case) },
+    later: { stress: LATER_STRESS, fights: later.fights.map((f) => f.case) },
     findings,
   };
 }

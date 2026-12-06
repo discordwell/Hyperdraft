@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef } from "@yard/core";
 import { PLANT_FIGHTS, plantGame } from "@yard/content-plant";
-import { Lab, Pool, add, allPairs, cardTags, distance, estimate, flipOne, interaction, kindOf, labJob, paired, removeOne, searchBuilds, setUpgraded, shaped, sign, startOf, within } from "../src/index.ts";
+import { Lab, Pool, add, allPairs, cardTags, distance, envelope, estimate, flipOne, interaction, kindOf, labJob, paired, removeOne, searchBuilds, setUpgraded, shaped, sign, startOf, within } from "../src/index.ts";
 import type { Gauntlet, LabJob, Pilot } from "../src/index.ts";
 import { newRun, observe, seed } from "@yard/core";
 
@@ -100,6 +100,21 @@ describe("tags and kinds are read from data", () => {
   });
 });
 
+describe("what a run can reach", () => {
+  it("is anything inside one of the bounds, not inside their envelope", () => {
+    const many = { adds: 4, removals: 0, upgrades: 0, relics: 0, copies: 2 };
+    const sharp = { adds: 1, removals: 0, upgrades: 2, relics: 0, copies: 2 };
+    const wide = add(add(start, answers.upgrade, 2), answers.spend, 2);
+    const keen = setUpgraded(add(start, answers.upgrade, 1), answers.upgrade, true);
+    const both = setUpgraded(wide, answers.upgrade, true);
+    expect(within(start, wide, [many, sharp])).toBe(true);
+    expect(within(start, keen, [many, sharp])).toBe(true);
+    expect(within(start, both, [many, sharp])).toBe(false);
+    expect(within(start, both, envelope([many, sharp]))).toBe(true);
+    expect(envelope([many, sharp])).toEqual({ adds: 4, removals: 0, upgrades: 2, relics: 0, copies: 2 });
+  });
+});
+
 describe("builds and the search", () => {
   it("edits builds", () => {
     const b = add(start, answers.upgrade, 2);
@@ -115,7 +130,7 @@ describe("builds and the search", () => {
     const lab = new Lab(pool, REF, G, PILOT);
     const bounds = { adds: 3, removals: 1, upgrades: 1, relics: 0, copies: 2 };
     const cards = Object.fromEntries(Object.values(game.content.cards as Record<string, CardDef>).filter((c) => c.type !== "junk" && c.rarity !== "starter").map((c, i) => [c.id, i]));
-    const found = await searchBuilds(lab, { start, bounds, cards, relics: {}, seeds: [], population: 3, generations: 2, children: 4, seed: 7, quick: { ...G, shuffles: 1 }, full: G });
+    const found = await searchBuilds(lab, { start, bounds: [bounds], cards, relics: {}, seeds: [], population: 3, generations: 2, children: 4, seed: 7, quick: { ...G, shuffles: 1 }, full: G });
     expect(found.length).toBeGreaterThan(1);
     for (const s of found) expect(within(start, s.build, bounds)).toBe(true);
     expect(found.some((s) => distance(start, s.build).adds === 0)).toBe(true);
