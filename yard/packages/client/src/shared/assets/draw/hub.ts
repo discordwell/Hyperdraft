@@ -99,7 +99,7 @@ const box = (p: Poly, W: number, H: number) => {
   return { x, y, w: Math.max(...xs) * W - x, h: Math.max(...ys) * H - y };
 };
 
-/** Augie's office from behind his chair (office/base): every thing at its hotspot, the window's glass left empty. */
+/** Augie's office from behind his chair (office/base): every thing at its hotspot, the window's glass left clear. */
 function officeSvg(): string {
   const W = 1440;
   const H = 900;
@@ -110,17 +110,19 @@ function officeSvg(): string {
     return `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${fill}" stroke="${P.ink}" stroke-width="3" ${extra}/>`;
   };
   const door = b("door");
+  const win = b("window");
   const out = [
-    `<rect width="${W}" height="${H}" fill="${P.wallpaper}"/>`,
+    `<path d="M0 0 H${W} V${H} H0 Z M${win.x} ${win.y} v${win.h} h${win.w} v${-win.h} Z" fill="${P.wallpaper}" fill-rule="evenodd"/>`,
     `<rect y="${0.58 * H}" width="${W}" height="${0.42 * H}" fill="${P.floor}"/>`,
     // The desk across the foreground.
     `<rect x="${0.15 * W}" y="${0.62 * H}" width="${0.6 * W}" height="${0.38 * H}" fill="${P.desk}" stroke="${P.ink}" stroke-width="3"/>`,
     R("door", P.door),
     `<rect x="${door.x + door.w * 0.12}" y="${door.y + door.h * 0.06}" width="${door.w * 0.76}" height="${door.h * 0.42}" fill="${P.frost}" opacity="0.9"/>`,
-    `<text x="${door.x + door.w / 2}" y="${door.y + door.h * 0.2}" font-family="serif" font-size="15" text-anchor="middle" fill="${P.ink}" transform="scale(-1 1) translate(${-2 * (door.x + door.w / 2)} 0)">A. SLOANE · INQUIRIES</text>`,
+    // The lettering is drawn over the glass in code (Office.tsx DoorGlass), on the painting as on this.
     R("wall_map", P.mapPaper),
     R("calendar", P.cream),
-    R("window", P.glass),
+    // The window's panes left clear, as the painting's are: the act's view is drawn behind the office.
+    R("window", "none"),
     R("cot", P.cot),
     R("lamp_books", P.books),
     `<path d="M${b("lamp_books").x + 10} ${b("lamp_books").y + 40} h${b("lamp_books").w - 20} l-18 -30 h${-(b("lamp_books").w - 56)} z" fill="${P.lampGreen}"/>`,
@@ -157,6 +159,7 @@ function propSvg(id: string): string {
   if (id === "note") out.push(`<path d="M10 30 L90 20 L95 70 L15 80z" fill="${P.cream}" stroke="${P.ink}" stroke-width="3"/>`);
   else if (id === "tag") out.push(`<path d="M20 20 h60 l15 20 v40 h-75z" fill="${P.manila}" stroke="${P.ink}" stroke-width="3"/><circle cx="82" cy="40" r="5" fill="${P.ink}"/>`);
   else if (id === "paper") out.push(`<rect x="10" y="25" width="80" height="55" fill="${P.page}" stroke="${P.ink}" stroke-width="3"/><rect x="18" y="32" width="64" height="8" fill="${P.ink}"/>`);
+  else if (id === "dollars") out.push(`<rect x="12" y="34" width="70" height="34" fill="${P.bills}" stroke="${P.ink}" stroke-width="3" transform="rotate(-6 47 51)"/><rect x="20" y="40" width="70" height="34" fill="${P.bills}" stroke="${P.ink}" stroke-width="3"/>`);
   else if (id === "chalk") out.push(`<circle cx="50" cy="50" r="30" fill="none" stroke="${P.lemon}" stroke-width="6"/><path d="M28 50 h44 M50 28 v44" stroke="${P.lemon}" stroke-width="6"/>`);
   else out.push(`<ellipse cx="50" cy="32" rx="16" ry="18" fill="${P.silhouette}" opacity="0.6"/><path d="M22 100 Q22 54 50 52 Q78 54 78 100z" fill="${P.silhouette}" opacity="0.6"/>`);
   return svg(100, 100, out.join(""));
@@ -236,6 +239,7 @@ export const HUB_ART: readonly string[] = [
   "office/prop/tag",
   "office/prop/paper",
   "office/prop/chalk",
+  "office/prop/dollars",
   "office/glass/ida",
   "office/glass/tuesday",
   "office/glass/cobbler",

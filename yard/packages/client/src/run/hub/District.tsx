@@ -5,8 +5,9 @@
 // stations too. A district closed this act shows its plate dimmed and its teaser.
 
 import type { ActNo } from "@yard/core";
-import type { CityDistrict } from "@yard/content-noir";
+import type { BuildingId, CityDistrict } from "@yard/content-noir";
 import { leadHooks, noirCity, noirStory } from "@yard/content-noir";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
@@ -18,8 +19,9 @@ import { CasePicture } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { LeadPop } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
-import { Face } from "./parts.tsx";
+import { Face, figureOf } from "./parts.tsx";
 import type { Pin } from "./places.ts";
+import { harrow } from "./city.ts";
 import { buildingsOf, pinsOf } from "./places.ts";
 
 /** The stations' x on the floor (§3.4): the city's six slots, or for fewer stations an even spread across them. */
@@ -30,14 +32,47 @@ export function stationXs(n: number): number[] {
   return Array.from({ length: n }, (_, i) => lo + i * 0.16);
 }
 
-function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: number; readonly w: number; readonly act: number; readonly day: number; readonly arrived: boolean; readonly onOpen: (x: number, y: number) => void }) {
+/** A contact's figure's height over its doorway's (sketch 05-district: the figure stands a head over the door). */
+const FIGURE_OVER_DOOR = 1.15;
+/** A lead's arched doorway's height over its width. */
+const DOOR_ASPECT = 1.25;
+/** How far a station with a figure moves off its slot, as a share of its doorway's width, to centre the pair. */
+const FIGURE_SHIFT = 0.3;
+/** A station's doorway and figure together, as a share of the doorway's width (the figure overlaps the frame by 0.12). */
+const STATION_SPAN = 1.6;
+
+/**
+ * A doorway with a person standing beside it on the side they face it from (§3.4), moved over so the pair is centred on
+ * the station's slot while its tag stays under the slot; with no one, the doorway alone.
+ */
+function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly w: number; readonly h: number; readonly act: number; readonly children: ReactNode }) {
+  const f = props.figure;
+  // Everyone stands at one height: a head over a lead's arched doorway, whatever the frame beside them.
+  const fh = props.w * DOOR_ASPECT * FIGURE_OVER_DOOR;
+  return (
+    <span className="door-wrap" style={{ position: "relative", width: props.w, height: props.h, transform: f === null ? undefined : `translateX(${(f.facing === "left" ? -1 : 1) * props.w * FIGURE_SHIFT}px)` }}>
+      {props.children}
+      {f !== null && (
+        <span className="figure" data-figure={f.key} style={{ height: fh, width: fh * 0.5, [f.facing === "left" ? "left" : "right"]: `calc(100% - ${props.w * 0.12}px)` }}>
+          <Art assetKey={f.key} act={props.act} fit="contain" style={{ objectPosition: f.facing === "left" ? "0% 100%" : "100% 100%" }} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Who keeps a day-off building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
+const KEEPER: Readonly<Partial<Record<BuildingId, string>>> = { morgue: "bust/doc", pawnshop: "bust/sorkin", gilded_bell: "bust/rosa" };
+
+function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: number; readonly w: number; readonly tagW: number; readonly act: number; readonly day: number; readonly arrived: boolean; readonly onOpen: (x: number, y: number) => void }) {
   const l = props.pin.lead;
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
   const tip = useTip({ title: l.title, line: hook });
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
-  const doorH = props.w * 1.25;
+  const doorH = props.w * DOOR_ASPECT;
+  const figure = figureOf(props.pin.contact);
   return (
     <button
       type="button"
@@ -48,19 +83,21 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
       data-elite={l.redPencil ? "true" : undefined}
       data-arrived={props.arrived ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
-      style={{ left: props.x, top: props.feet }}
+      style={{ left: props.x, top: props.feet - doorH }}
       onClick={() => props.onOpen(props.x, props.feet - doorH / 2)}
     >
-      <span className="door" style={{ width: props.w, height: doorH }}>
-        <CasePicture content={store.game.content} caseId={props.pin.caseId} act={props.act} />
-        {props.pin.contact !== null && <Face art={props.pin.contact} act={props.act} className="contact" />}
-        {l.redPencil && (
-          <svg className="pencil-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-pencil="true">
-            <path d="M12 6 C 50 -4, 96 6, 94 40 C 92 92, 20 98, 6 60 C 0 34, 10 14, 40 4" fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-        )}
-      </span>
-      <span className="tag" style={{ width: Math.max(props.w + 30, 160) }}>
+      <Doorway figure={figure} w={props.w} h={doorH} act={props.act}>
+        <span className="door" style={{ width: props.w, height: doorH }}>
+          <CasePicture content={store.game.content} caseId={props.pin.caseId} act={props.act} />
+          {props.pin.contact !== null && figure === null && <Face art={props.pin.contact} act={props.act} className="contact" />}
+          {l.redPencil && (
+            <svg className="pencil-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-pencil="true">
+              <path d="M12 6 C 50 -4, 96 6, 94 40 C 92 92, 20 98, 6 60 C 0 34, 10 14, 40 4" fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
+        </span>
+      </Doorway>
+      <span className="tag" style={{ width: props.tagW }}>
         <span data-hook="true">{hook}</span>
         <span className="facts">
           {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={16} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
@@ -83,10 +120,12 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
 function BuildingStation(props: { readonly id: keyof typeof noirCity.buildings; readonly offs: readonly ("rest" | "study" | "fence")[]; readonly x: number; readonly feet: number; readonly w: number; readonly act: number }) {
   const b = noirCity.buildings[props.id];
   return (
-    <div className="station" data-building-station={props.id} style={{ left: props.x, top: props.feet, cursor: "default" }}>
-      <span className="door" data-square="true" style={{ width: props.w, height: props.w }}>
-        <Art assetKey={b.scene} act={props.act} fit="cover" />
-      </span>
+    <div className="station" data-building-station={props.id} style={{ left: props.x, top: props.feet - props.w, cursor: "default" }}>
+      <Doorway figure={figureOf(KEEPER[props.id] ?? null)} w={props.w} h={props.w} act={props.act}>
+        <span className="door" data-square="true" style={{ width: props.w, height: props.w }}>
+          <Art assetKey={b.scene} act={props.act} fit="cover" />
+        </span>
+      </Doorway>
       <span className="building" style={{ position: "static", transform: "none" }}>
         {props.offs.map((o) => (
           <DayOffSign key={o} off={o} label={b.name} />
@@ -108,12 +147,15 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const H = props.frame.size.h;
   const hazed = !noirCity.acts[act].open.includes(props.district);
   const partial = noirCity.acts[act].partial.some((p) => p.district === props.district);
-  const pins = hazed && !partial ? [] : pinsOf(obs.screen, store.game.content).filter((p) => p.district === props.district);
+  const pins = hazed && !partial ? [] : pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
   const buildings = hazed ? [] : buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
   const n = pins.length + buildings.length;
   const xs = stationXs(n);
-  const feet = H * noirCity.stations.feet - 70;
-  const w = Math.min(150, (W / Math.max(1, n)) * 0.55, H * 0.2);
+  // The doorways stand on one line a little above the plate's floor line, their tags hung under them.
+  const feet = H * noirCity.stations.feet - 40;
+  // Each station's doorway and figure fit their slot's spacing with a gap.
+  const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
+  const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
   const teaser = hazed && pins.length === 0 ? (noirStory.acts.find((a) => a.act === act)?.hazed[props.district] ?? null) : null;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
@@ -134,7 +176,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
         </div>
       )}
       {pins.map((p, i) => (
-        <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
+        <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160), spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
       ))}
       {buildings.map((b, i) => (
         <BuildingStation key={b.id} id={b.id} offs={b.offs} x={xs[pins.length + i]! * W} feet={feet} w={w} act={act} />

@@ -5,7 +5,7 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson, Polygon } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
 import { parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
@@ -14,8 +14,7 @@ import { dutySvg, panelSvg } from "./draw/plate.ts";
 import { hubSvg } from "./draw/hub.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
-import type { FIGURES } from "../../assets/cast.ts";
-import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
+import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -69,6 +68,19 @@ async function fetchJson(file: string): Promise<unknown> {
 export function artManifest(): ArtManifest | null {
   return manifest;
 }
+
+/** Whether a key's own painting (or its parent's) is on disk, not a stand-in or a drawing. */
+export function isReal(key: string): boolean {
+  const row = rows.get(key);
+  if (row === undefined) return false;
+  return status.real[row.file] !== undefined || (row.parent !== null && status.real[rows.get(row.parent)?.file ?? ""] !== undefined);
+}
+
+/** The pictures between cases as the art measured them; empty before they were painted. */
+export function hubManifest(): HubManifest {
+  return manifest?.hub ?? NO_HUB;
+}
+const NO_HUB: HubManifest = { map: null, office: null, shops: {} };
 
 /** A bystander's figure in the manifest (rule 184), placed and sized by its own entry. */
 export function personEntry(who: string): ManifestPerson | undefined {
@@ -162,7 +174,9 @@ function drawing(row: CatalogRow, act: number): string | null {
       break;
     case "person": {
       const enemy = DRAWN_AS_ENEMY[row.contentId];
-      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
+      const drawable = (FIGURES as readonly string[]).includes(row.contentId) || (ALT_FIGURES as readonly string[]).includes(row.contentId);
+      // The stations' figures (catalog HUB_FIGURES) have no drawing: the bust stands in for them (hub/city.ts figureOf).
+      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : drawable ? personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act) : null;
       break;
     }
     case "bust":

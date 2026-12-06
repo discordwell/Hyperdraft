@@ -78,6 +78,11 @@ export const artIdOf = (id: string): string => ART_OF[id] ?? id;
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
 /** Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on Ninth). */
 export const HUB_BUSTS = ["vendor"] as const;
+/**
+ * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
+ * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
+ */
+export const HUB_FIGURES: Readonly<Record<"doc" | "ida" | "vendor", Facing>> = { doc: "left", ida: "left", vendor: "left" };
 
 /** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
 export const DUTIES = ["study"] as const;
@@ -175,6 +180,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
   for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
   // A person drawn as an enemy's idle at bystander scale (Benny at the Bell's door): that idle's art, no file of its own.
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `char.${artIdOf(enemy)}.idle`, parent: `char/${enemy}/idle`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
@@ -280,6 +286,53 @@ export type ArtManifest = {
    * takes them (resolve.ts `castFigure`).
    */
   readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** The pictures between cases as the art measured them (tools/art/hubspots.ts); empty before they were painted. */
+  readonly hub: HubManifest;
+};
+
+/** A box as shares of a picture: left, top, width, height. */
+export type ShareBox = readonly [x: number, y: number, w: number, h: number];
+
+/** The painted map's measurements (`hub["map/harrow"]`): every polygon a share of the map picture. */
+export type HubMap = {
+  readonly districts: Readonly<Record<string, Polygon>>;
+  /** A closed district's open corner by name (`act1_crown_hill_gate`). */
+  readonly partial: Readonly<Record<string, Polygon>>;
+  /** The days off's buildings, each its painted sign or front. */
+  readonly buildings: Readonly<Record<string, Polygon>>;
+  /** Cases' pins the art moved onto their painted landmarks. */
+  readonly where: Readonly<Record<string, { readonly district: string; readonly spot: readonly [number, number] }>>;
+};
+
+/** The painted office's measurements (`hub["office/base"]`): shares of the office picture. */
+export type HubOffice = {
+  readonly hotspots: Readonly<Record<string, Polygon>>;
+  /** The box the act's window view is drawn in, behind the painting (its panes are clear). */
+  readonly window: ShareBox;
+  /** The door's frosted pane, where visitors' silhouettes stand and the lettering is drawn. */
+  readonly doorGlass: ShareBox;
+  /** The wall map's paper, where the day's pins are drawn in miniature. */
+  readonly wallMap: Polygon;
+  /** Where each arrival prop lands (its middle) and how tall it is drawn. */
+  readonly props: Readonly<Record<string, { readonly at: readonly [number, number]; readonly height: number }>>;
+};
+
+/** A shop's measurements (`hub["shop/pawnshop"]`, `hub["shop/gilded_bell"]`): shares of the shop's picture. */
+export type HubShop = {
+  /** The counter's front, drawn again over the host. */
+  readonly counter: Polygon;
+  /** Where the wares lie. */
+  readonly top: Polygon;
+  /** The removal's place: Sorkin's ticket spike, Rosa's slate. */
+  readonly removal: Polygon;
+  /** The host's figure: the middle of the feet at x, the baseline at `feet`, `height` the figure's height. */
+  readonly host: { readonly person: string; readonly x: number; readonly feet: number; readonly height: number };
+};
+
+export type HubManifest = {
+  readonly map: HubMap | null;
+  readonly office: HubOffice | null;
+  readonly shops: Readonly<Record<string, HubShop>>;
 };
 
 /** A polygon on a plate: [x, y] shares of the unmirrored picture. */
@@ -335,7 +388,55 @@ export function parseManifest(data: unknown): ArtManifest | null {
       if (names !== null && typeof names === "object")
         for (const [name, figs] of Object.entries(names as Record<string, unknown>))
           if (Array.isArray(figs) && figs.every((f) => typeof f === "string" && f in characters)) (casts[enemy] ??= {})[name] = figs as string[];
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts };
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts, hub: hubOf(d["hub"]) };
+}
+
+const polys = (v: unknown): Record<string, Polygon> => {
+  const out: Record<string, Polygon> = {};
+  if (v !== null && typeof v === "object") for (const [k, p] of Object.entries(v as Record<string, unknown>)) { const q = polygonOf(p); if (q !== null) out[k] = q; }
+  return out;
+};
+const pt = (v: unknown): readonly [number, number] | null => (Array.isArray(v) && num(v[0]) && num(v[1]) ? [v[0], v[1]] : null);
+const shareBox = (v: unknown): ShareBox | null => {
+  if (!Array.isArray(v) || v.length !== 4) return null;
+  const [x, y, w, h] = v as unknown[];
+  return num(x) && num(y) && num(w) && num(h) ? [x, y, w, h] : null;
+};
+const obj = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+
+/** The manifest's `hub`, each picture's part read only when it is whole (a part with a field missing is left out). */
+function hubOf(v: unknown): HubManifest {
+  const h = obj(v) ?? {};
+  const m = obj(h["map/harrow"]);
+  const where: Record<string, { district: string; spot: readonly [number, number] }> = {};
+  for (const [c, w] of Object.entries(obj(m?.["where"]) ?? {})) {
+    const e = obj(w);
+    const spot = pt(e?.["spot"]);
+    if (e !== null && typeof e["district"] === "string" && spot !== null) where[c] = { district: e["district"], spot };
+  }
+  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), partial: polys(m["partial"]), buildings: polys(m["buildings"]), where };
+  const o = obj(h["office/base"]);
+  const win = shareBox(o?.["window"]);
+  const glass = shareBox(o?.["doorGlass"]);
+  const wall = polygonOf(o?.["wallMap"]);
+  const props: Record<string, { at: readonly [number, number]; height: number }> = {};
+  for (const [k, p] of Object.entries(obj(o?.["props"]) ?? {})) {
+    const e = obj(p);
+    const at = pt(e?.["at"]);
+    if (at !== null && num(e?.["height"])) props[k] = { at, height: e["height"] };
+  }
+  const office: HubOffice | null = o === null || win === null || glass === null || wall === null ? null : { hotspots: polys(o["hotspots"]), window: win, doorGlass: glass, wallMap: wall, props };
+  const shops: Record<string, HubShop> = {};
+  for (const k of ["shop/pawnshop", "shop/gilded_bell"]) {
+    const s = obj(h[k]);
+    const host = obj(s?.["host"]);
+    const counter = polygonOf(s?.["counter"]);
+    const top = polygonOf(s?.["top"]);
+    const removal = polygonOf(s?.["removal"]);
+    if (s === null || host === null || counter === null || top === null || removal === null || typeof host["person"] !== "string" || !num(host["x"]) || !num(host["feet"]) || !num(host["height"])) continue;
+    shops[k] = { counter, top, removal, host: { person: host["person"], x: host["x"], feet: host["feet"], height: host["height"] } };
+  }
+  return { map, office, shops };
 }
 
 /** A polygon of three or more [x, y] points, or null. */

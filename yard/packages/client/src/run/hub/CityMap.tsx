@@ -4,7 +4,7 @@
 // strip and the day line. A district that holds a lead lights; a closed one is hazed and answers with its teaser.
 
 import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
-import type { CityDistrict, Poly } from "@yard/content-noir";
+import type { City, CityDistrict, Poly } from "@yard/content-noir";
 import { DISTRICT_IDS, centroid, inside, leadHooks, noirCity } from "@yard/content-noir";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
@@ -16,12 +16,16 @@ import { dayLine, morning } from "../account.ts";
 import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
-import { Face } from "./parts.tsx";
+import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
+import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
 
-const MAP_W = 1600;
-const MAP_H = 1000;
+const MAP_W = 3200;
+const MAP_H = 2000;
+
+/** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
+const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46 };
 
 /** The map's picture in the design box: the whole painting, fitted, from the top. */
 export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
@@ -132,27 +136,30 @@ export function CityMap(props: { readonly frame: Frame }) {
   const act = obs.run.act as ActNo;
   const content = store.game.content;
   const pic = mapRect(props.frame);
-  const pins = pinsOf(board, content);
+  const town = harrow();
+  const pins = pinsOf(board, content, town);
   const busy = busyDistricts(pins);
   const { arrived } = morning(snap.lastEvents);
   const must = board.mustFollow?.lead ?? null;
   // The buildings' signs and the districts' names stay put; the pins and their tags part round them (§3.3).
   const fixed = [
-    ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(noirCity.buildings[b.id].poly))),
-    onPicture(pic, centroid(noirCity.buildings.office.poly)),
+    ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
+    onPicture(pic, centroid(town.buildings.office.poly)),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
-  const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
+  const names = DISTRICT_IDS.map((d) => onPicture(pic, labelSpot(town, d))).map((m) => ({ x: m.x - 60, y: m.y - 13, w: 120, h: 26 }));
   const at = separate(
     pins.map((p) => onPicture(pic, p.spot)),
     [...fixed, ...names],
     136,
     76,
     26,
+    60,
+    { x: pic.x + 4, y: Math.max(pic.y, 40), w: pic.w - 8, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
   );
   const city = noirCity.acts[act];
   const news = dayLine(snap.lastEvents, content);
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
-  const office = noirCity.buildings.office;
+  const office = town.buildings.office;
   // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
   const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
   pins.forEach((p, i) => {
@@ -167,9 +174,10 @@ export function CityMap(props: { readonly frame: Frame }) {
   const cardH = 410;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
+      {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
-        <Art assetKey={noirCity.map} act={act} fit="fill" />
-        <span style={{ position: "absolute", inset: 0, mixBlendMode: "screen" }}>
+        <Art assetKey={noirCity.map} act={act} fit="fill" style={{ filter: `brightness(${MAP_DARK[act]})` }} />
+        <span style={{ position: "absolute", inset: 0 }}>
           <Art assetKey={city.lights} act={act} fit="fill" />
         </span>
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
@@ -185,25 +193,25 @@ export function CityMap(props: { readonly frame: Frame }) {
             const st = districtState(act, d);
             return (
               <g key={d} className="map-district" data-district={d} data-state={st} data-busy={busy.has(d) ? "true" : undefined} onClick={() => store.goHub({ at: "district", district: d })}>
-                {st === "hazed" && <polygon className="d-haze" points={poly(noirCity.districts[d].poly)} mask="url(#haze-mask)" />}
-                {busy.has(d) && <polygon className="d-busy" points={poly(noirCity.districts[d].poly)} />}
-                <polygon className="d-edge" points={poly(noirCity.districts[d].poly)} />
+                {st === "hazed" && <polygon className="d-haze" points={poly(town.districts[d].poly)} mask="url(#haze-mask)" />}
+                {busy.has(d) && <polygon className="d-busy" points={poly(town.districts[d].poly)} />}
+                <polygon className="d-edge" points={poly(town.districts[d].poly)} />
               </g>
             );
           })}
         </svg>
         {[...rainOn].map((d) => (
-          <span key={d} className="rain-field" data-rain={d} style={{ clipPath: `polygon(${noirCity.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
+          <span key={d} className="rain-field" data-rain={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
         ))}
         {city.fog.map((d) => (
-          <span key={d} className="fog-field" data-fog={d} style={{ clipPath: `polygon(${noirCity.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
+          <span key={d} className="fog-field" data-fog={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
         ))}
       </div>
       {DISTRICT_IDS.map((d) => {
-        const c = noirCity.districts[d];
+        const c = town.districts[d];
         const st = districtState(act, d);
         // A name sits at its district's middle, nudged off a pin under it.
-        const mid = onPicture(pic, labelSpot(d));
+        const mid = onPicture(pic, labelSpot(town, d));
         return (
           <button key={d} type="button" className="d-name" data-district-name={d} data-hazed={st === "hazed" ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
             {c.name}
@@ -218,7 +226,7 @@ export function CityMap(props: { readonly frame: Frame }) {
       {buildingsOf(act)
         .filter((b) => b.id !== "office" || b.offs.length > 0)
         .map((b) => {
-          const bd = noirCity.buildings[b.id];
+          const bd = town.buildings[b.id];
           const mid = onPicture(pic, centroid(bd.poly));
           return (
             <div key={b.id} className="building" data-building={b.id} style={{ left: mid.x, top: mid.y }}>
@@ -267,10 +275,10 @@ export function CityMap(props: { readonly frame: Frame }) {
 }
 
 /** Where a district's name sits on the map: its middle, or for the Flats and the Hill a clear spot off their pins. */
-function labelSpot(d: CityDistrict): readonly [number, number] {
+function labelSpot(town: City, d: CityDistrict): readonly [number, number] {
   const spots: Readonly<Record<CityDistrict, readonly [number, number]>> = { flats: [0.27, 0.17], narrows: [0.13, 0.82], lantern_row: [0.5, 0.2], cut: [0.63, 0.47], crown_hill: [0.7, 0.1] };
   const s = spots[d];
-  return inside(s, noirCity.districts[d].poly) ? s : centroid(noirCity.districts[d].poly);
+  return inside(s, town.districts[d].poly) ? s : centroid(town.districts[d].poly);
 }
 
 /** A lead's card turned up beside its pin (§3.3), kept on screen. */

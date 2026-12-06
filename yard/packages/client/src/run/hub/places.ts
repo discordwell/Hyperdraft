@@ -54,8 +54,15 @@ type Box = { readonly x: number; readonly y: number; readonly w: number; readonl
  * them least, until none meet or `rounds` have passed (§3.3: every pin's facts stay readable). Coincident pins part
  * across, in board order.
  */
-export function separate(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], w: number, h: number, top: number, rounds = 60): { x: number; y: number }[] {
+export function separate(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], w: number, h: number, top: number, rounds = 60, bounds: Box | null = null): { x: number; y: number }[] {
+  // A pin's box kept inside the bounds (the picture on screen), so no tag is cut by the screen's edge.
+  const keep = (p: { x: number; y: number }) => {
+    if (bounds === null) return;
+    p.x = Math.min(Math.max(p.x, bounds.x + w / 2), bounds.x + bounds.w - w / 2);
+    p.y = Math.min(Math.max(p.y, bounds.y + top), bounds.y + bounds.h - (h - top));
+  };
   const out = points.map((p) => ({ x: p.x, y: p.y }));
+  out.forEach(keep);
   const boxOf = (p: { x: number; y: number }): Box => ({ x: p.x - w / 2, y: p.y - top, w, h });
   const overlap = (a: Box, b: Box) => ({ dx: Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), dy: Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) });
   const push = (p: { x: number; y: number }, a: Box, b: Box, share: number, tie: number) => {
@@ -65,6 +72,7 @@ export function separate(points: readonly { readonly x: number; readonly y: numb
     const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
     if (o.dx <= o.dy) p.x += (ca.x === cb.x ? tie : Math.sign(ca.x - cb.x)) * (o.dx + 2) * share;
     else p.y += (ca.y === cb.y ? tie : Math.sign(ca.y - cb.y)) * (o.dy + 2) * share;
+    keep(p);
     return true;
   };
   for (let r = 0; r < rounds; r++) {
@@ -85,12 +93,19 @@ export function separate(points: readonly { readonly x: number; readonly y: numb
   return out;
 }
 
-/** A picture of aspect `w` by `h` fitted whole inside a box, centred across and at the top (`contain`). */
+/** The run bar's height over a place's picture. */
+const BAR = 36;
+
+/**
+ * A picture of aspect `w` by `h` fitted whole inside a box (`contain`), centred across; down the box, under the run bar
+ * where there is room for it and centred in what is left (a 4:3 screen's spare height split above and below).
+ */
 export function containIn(box: { readonly w: number; readonly h: number }, w: number, h: number): Rect {
   const k = Math.min(box.w / w, box.h / h);
   const pw = w * k;
   const ph = h * k;
-  return { x: (box.w - pw) / 2, y: 0, w: pw, h: ph };
+  const spare = box.h - ph;
+  return { x: (box.w - pw) / 2, y: Math.min(spare, BAR + Math.max(0, spare - BAR) / 2), w: pw, h: ph };
 }
 
 /** A point of the picture in the box's pixels. */

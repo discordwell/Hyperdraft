@@ -7,19 +7,23 @@ export const HUB_CSS = `
 .hub > [data-region="run-bar"] { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
 .hub-pic { position: absolute; overflow: hidden; }
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
 .hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: var(--ink); color: var(--paper); padding: 2px 8px; white-space: nowrap; pointer-events: none; opacity: 0; }
-.hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label { opacity: 1; }
-.hot[data-lit="true"] { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
+.hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { opacity: 1; }
+.hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
 .closed-card { position: absolute; right: 4px; top: 4px; background: var(--paper); color: var(--on-paper); font-family: var(--font-display); font-size: var(--fs-2xs); letter-spacing: 0.12em; padding: 1px 6px; border: 2px solid var(--ink); transform: rotate(-6deg); }
+.office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
+/* The door's lettering, gilt on the frosted pane and read from inside, reversed. */
+.door-letters text { font-family: var(--font-display); fill: color-mix(in srgb, var(--ink) 55%, var(--spot)); opacity: 0.72; }
 
 /* The notebook's page: the day's passages, one at a time (§2, §11.4). */
 .page, .station, .page *, .station * { text-transform: none; letter-spacing: normal; }
-.page { position: absolute; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); padding: 18px 22px 14px; cursor: pointer; text-align: left; font: inherit; }
+.page { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); padding: 18px 22px 14px; cursor: pointer; text-align: left; font: inherit; }
 .page .who { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .page .who .face { width: 46px; height: 46px; border: 2px solid var(--ink); flex: none; background: var(--paper); }
 .page .joint { font-family: var(--font-type); font-size: var(--fs-sm); opacity: 0.85; }
@@ -65,19 +69,21 @@ export const HUB_CSS = `
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .lead-pop { position: absolute; z-index: 6; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
-.rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 35%, transparent) 9px 10px); }
-.fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 40%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
+.rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 16%, transparent) 9px 10px); }
+.fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 26%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }
 .district-head h1 { font-size: var(--fs-title); line-height: 0.95; margin: 0; }
 .district-head .owner { font-family: var(--font-display); letter-spacing: 0.14em; font-size: var(--fs-sm); opacity: 0.9; }
 .district-head .tag { font-family: var(--font-type); font-size: var(--fs-sm); }
-.station { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; }
-.station .door { position: relative; border: 4px solid var(--ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0; overflow: hidden; background: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 50%, transparent); }
+.station { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 6px; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.station .door { display: block; position: relative; box-sizing: border-box; border: 4px solid var(--ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0; overflow: hidden; background: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 50%, transparent); }
 .station .door[data-square="true"] { border-radius: 0; border-color: var(--spot); }
 .station:hover .door, .station:focus-visible .door { border-color: var(--spot); }
 .station:focus-visible { outline: none; }
+.station .door-wrap { display: block; }
+.station .figure { position: absolute; bottom: 0; pointer-events: none; filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--ink) 55%, transparent)); }
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .station .tag .facts { display: flex; gap: 4px; align-items: center; }
@@ -89,7 +95,7 @@ export const HUB_CSS = `
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
 .close-card { position: absolute; display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
-.close-card .words { background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
+.close-card .words { min-height: 168px; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
 .close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
 .close-card .under { display: flex; gap: 12px; align-items: flex-start; }

@@ -13,6 +13,8 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { keyOf } from "../../shared/app/legal.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
+import type { ShareBox } from "../../shared/assets/catalog.ts";
+import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
@@ -21,20 +23,44 @@ import { Calendar } from "../Calendar.tsx";
 import { LeadCard } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { useDayOff } from "./dayoff.tsx";
-import { CHANNEL_THING, Face, Picture, StoryLines, speakerArt } from "./parts.tsx";
+import { Backdrop, CHANNEL_THING, Face, Picture, StoryLines, speakerArt } from "./parts.tsx";
+import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
-/** A thing's box in the picture's pixels. */
+/** A box of shares in the picture's pixels. */
+const inPic = (pic: Rect, b: ShareBox): Rect => ({ x: b[0] * pic.w, y: b[1] * pic.h, w: b[2] * pic.w, h: b[3] * pic.h });
+
+/** A thing's box in the picture's pixels, as the office picture on screen measures it. */
 export function thingRect(pic: Rect, thing: CityThing): Rect {
-  const p = noirCity.office.things[thing];
-  const xs = p.map((q) => q[0]);
-  const ys = p.map((q) => q[1]);
-  const x0 = Math.min(...xs);
-  const y0 = Math.min(...ys);
-  return { x: x0 * pic.w, y: y0 * pic.h, w: (Math.max(...xs) - x0) * pic.w, h: (Math.max(...ys) - y0) * pic.h };
+  return inPic(pic, boxOf(officeNow().things[thing]));
 }
+
+/**
+ * The office by night (Acts 2 and 3: the window's dark, the room lit by the green lamp alone): the painting, its props
+ * and the door's glass a little darker; the window view keeps its own.
+ */
+const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)" };
+
+/** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
+function Prop(props: { readonly id: string; readonly art: string; readonly pic: Rect; readonly act: number }) {
+  const at = officeNow().props[props.id];
+  if (at === undefined) return null;
+  const h = at.height * props.pic.h;
+  const w = h * (PROP_ASPECT[props.id] ?? 1);
+  return (
+    <span className="hub-pic office-prop" data-prop={props.id} style={{ left: at.at[0] * props.pic.w - w / 2, top: at.at[1] * props.pic.h - h / 2, width: w, height: h, pointerEvents: "none" }}>
+      <Art assetKey={props.art} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
+/** Each arrival prop's width over its height, as painted (office/prop/*: 512 px tall). */
+const PROP_ASPECT: Readonly<Record<string, number>> = { note: 600 / 512, tag: 744 / 512, paper: 793 / 512, chalk: 529 / 512, dollars: 785 / 512 };
+
+/** The prop a channel's arrival lays down (office-and-city.md §11.5), by channel: the note under the door, Doc's toe tag, the paper, Tuesday's chalk on the frame. */
+const PROP_OF: Readonly<Record<string, string>> = { door: "note", tag: "tag", paper: "paper", chalk: "chalk" };
 
 /** The office picture's box in the design box: the whole painting, from the top. */
 export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 900);
@@ -69,11 +95,15 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
   );
 }
 
-/** The wall map in miniature: today's pins on it, so a glance from the office says where the leads are (§2). */
-function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act: number }) {
+/** The wall map in miniature: today's pins on its paper, so a glance from the office says where the leads are (§2). */
+function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act: number; readonly pic: Rect }) {
+  const hot = thingRect(props.pic, "wall_map");
+  const paper = inPic(props.pic, officeNow().wallMap);
+  // The painted office has its own map on the wall; the drawn one shows the city's.
+  const painted = isReal(noirCity.office.picture);
   return (
-    <span style={{ position: "absolute", inset: 6, overflow: "hidden" }}>
-      <Art assetKey={noirCity.map} act={props.act} fit="fill" />
+    <span style={{ position: "absolute", left: paper.x - hot.x, top: paper.y - hot.y, width: paper.w, height: paper.h, overflow: "hidden" }}>
+      {!painted && <Art assetKey={noirCity.map} act={props.act} fit="fill" />}
       {props.pins.map((p, i) => (
         <span key={i} className="mini-pin" data-elite={p.lead.redPencil ? "true" : undefined} style={{ left: `${p.spot[0] * 100}%`, top: `${p.spot[1] * 100}%` }} />
       ))}
@@ -85,7 +115,7 @@ function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act
 function Page(props: { readonly passage: Passage; readonly at: number; readonly of: number; readonly act: number; readonly rect: Rect; readonly onNext: () => void }) {
   const p = props.passage;
   return (
-    <button type="button" className="page" data-region="passage" data-passage={props.at} data-speaker={p.speaker} style={pos(props.rect)} onClick={props.onNext} aria-label="Next page">
+    <button type="button" className="page" data-region="passage" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
       <span className="who">
         <Face art={speakerArt(p.speaker)} act={props.act} />
       </span>
@@ -150,35 +180,49 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const board = obs.screen;
   const act = obs.run.act as ActNo;
   const pic = officeRect(props.frame);
-  const pins = pinsOf(board, store.game.content);
+  const pins = pinsOf(board, store.game.content, harrow());
   const told = snap.told;
   const passages = told?.office ?? [];
   const reading = snap.page < passages.length ? passages[snap.page]! : null;
   const thingNow = reading === null ? null : (CHANNEL_THING[reading.speaker] ?? null);
   const glass = reading === null ? undefined : noirStory.channels.find((c) => c.id === reading.speaker)?.glass;
+  const layout = officeNow();
   const city = noirCity.acts[act];
   const walk = keyOf(obs, "walkBeat");
   const onlyWalk = walk !== null && obs.legal.length === 1;
   const caption = obs.run.day === 2 ? (noirStory.acts.find((a) => a.act === act)?.caption ?? null) : null;
   const pageW = Math.min(620, pic.w * 0.5);
-  const pageRect: Rect = { x: pic.x + (pic.w - pageW) / 2, y: pic.y + pic.h * 0.36, w: pageW, h: Math.min(250, pic.h * 0.36) };
+  // The page opens mid-room, moved left of the telephone or the window when the passage comes by one, so it rings in sight.
+  const rightOf = thingNow === "telephone" || thingNow === "window" ? thingRect(pic, thingNow).x - 12 : Number.POSITIVE_INFINITY;
+  const pageRect: Rect = { x: pic.x + Math.max(12, Math.min((pic.w - pageW) / 2, rightOf - pageW)), y: pic.y + pic.h * 0.36, w: pageW, h: Math.min(250, pic.h * 0.36) };
   return (
     <div data-region="office" data-hub="office" data-act={act} className="hub">
+      {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
       <RunBar style={{ height: 36 }} />
-      <Picture assetKey={noirCity.office.picture} act={act} rect={pic} region="office-picture">
-        <span className="hub-pic" style={pos(thingRect(pic, "window"))} data-window={act}>
-          <Art assetKey={city.office.window} act={act} fit="cover" />
-        </span>
-        {glass !== undefined && (
-          <span className="hub-pic" style={pos(thingRect(pic, "door"))} data-glass={glass}>
-            <Art assetKey={glass} act={act} fit="contain" />
+      <Picture
+        assetKey={noirCity.office.picture}
+        act={act}
+        rect={pic}
+        region="office-picture"
+        grade={OFFICE_GRADE[act]}
+        behind={
+          <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act}>
+            <Art assetKey={city.office.window} act={act} fit="cover" />
           </span>
-        )}
+        }
+      >
+        <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} act={act} />
+          {act === 1 && <Prop id="dollars" art="office/prop/dollars" pic={pic} act={act} />}
+          {reading !== null && PROP_OF[reading.speaker] !== undefined && <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} />}
+        </span>
+        {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
+        {act > 1 && <span className="office-night" aria-hidden="true" />}
         <Hot thing="wall_map" pic={pic} label="THE MAP" onClick={() => store.goHub({ at: "map" })}>
-          <WallMap pins={pins} act={act} />
+          <WallMap pins={pins} act={act} pic={pic} />
         </Hot>
         {onlyWalk ? (
-          <ActionButton actionKey={walk} className="hot" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+          <ActionButton actionKey={walk} className="hot hot-lit" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
             <span data-thing="door" data-walk-door="true" />
             <span className="hot-label" style={{ opacity: 1 }}>
               WALK THE BEAT
@@ -195,11 +239,6 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="case_file" pic={pic} label="CASE FILE" onClick={() => store.goHub({ at: "file" })} />
         {act === 1 && <FourDollars pic={pic} />}
         {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
-        {thingNow === "letter_slot" && reading !== null && (
-          <span className="hub-pic" data-prop={reading.speaker} style={pos(thingRect(pic, "letter_slot"))}>
-            <Art assetKey={speakerArt(reading.speaker)} act={act} fit="contain" />
-          </span>
-        )}
       </Picture>
       {caption !== null && reading === null && (
         <div className="caption" data-region="caption" style={{ left: pic.x + 24, top: 48 }}>
@@ -214,6 +253,29 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
       )}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} onClose={() => store.goHub({ at: "office" })} />}
     </div>
+  );
+}
+
+/**
+ * The door's frosted pane: the lettering read from inside, reversed (the painting leaves the glass blank, as an image
+ * model letters badly), and a visitor's silhouette behind it while their passage is read.
+ */
+function DoorGlass(props: { readonly rect: Rect; readonly glass: string | undefined; readonly act: number }) {
+  const r = props.rect;
+  return (
+    <span className="hub-pic door-glass" data-door-glass="true" style={{ ...pos(r), pointerEvents: "none" }}>
+      {props.glass !== undefined && (
+        <span className="hub-pic" data-glass={props.glass} style={{ inset: 0 }}>
+          <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+        </span>
+      )}
+      <svg className="door-letters" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <g transform="translate(100 0) scale(-1 1)">
+          <text x="50" y="22" textAnchor="middle" fontSize="15" textLength="74" lengthAdjust="spacingAndGlyphs">A. SLOANE</text>
+          <text x="50" y="33" textAnchor="middle" fontSize="8.5" textLength="62" lengthAdjust="spacingAndGlyphs">INQUIRIES</text>
+        </g>
+      </svg>
+    </span>
   );
 }
 

@@ -12,7 +12,8 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { useAnim } from "../parts.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { mapRect } from "./CityMap.tsx";
-import { Face, StoryLines, speakerArt, useHold } from "./parts.tsx";
+import { Backdrop, Face, StoryLines, speakerArt, useHold } from "./parts.tsx";
+import { harrow } from "./city.ts";
 import { contactOf, onPicture, plainStory } from "./places.ts";
 
 /** Characters a second the how types at (§1.4). */
@@ -36,7 +37,7 @@ export function Close(props: { readonly frame: Frame }) {
   const done = typed >= all;
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  const cardW = Math.min(980, W - 64);
+  const cardW = Math.min(840, W - 64);
   const handed = scene.under !== undefined ? scene.leads.at(-1) : undefined;
   const handedCase = handed === undefined ? null : store.game.content.leads[handed];
   const dropCase = handedCase === null || handedCase === undefined ? null : handedCase.target.kind === "case" ? handedCase.target.case : handedCase.target.routes[0]!.case;
@@ -85,10 +86,12 @@ export function Walk(props: { readonly frame: Frame }) {
   const pic = mapRect(props.frame);
   const last = snap.journal.findLast((e) => e.caseName !== null)?.caseName ?? null;
   const caseId = last === null ? null : (Object.values(store.game.content.cases).find((c) => c.name === last)?.id ?? null);
-  const from = onPicture(pic, (caseId !== null ? noirCity.where[caseId]?.spot : undefined) ?? centroid(noirCity.districts.flats.poly));
-  const to = onPicture(pic, centroid(noirCity.buildings.office.poly));
+  const town = harrow();
+  const from = onPicture(pic, (caseId !== null ? town.where[caseId]?.spot : undefined) ?? centroid(town.districts.flats.poly));
+  const to = onPicture(pic, centroid(town.buildings.office.poly));
   return (
     <div data-region="walk" data-hub="walk" className="hub" role="button" tabIndex={0} aria-label="Home" onClick={() => store.goHub({ at: "office" })}>
+      {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <Art assetKey={noirCity.map} act={act} fit="fill" />
       </div>

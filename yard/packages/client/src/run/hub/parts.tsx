@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { Passage } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
+import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { italicRuns } from "./places.ts";
 
@@ -65,6 +66,14 @@ export const CHANNEL_THING: Readonly<Record<string, "letter_slot" | "telephone" 
   rosa: "telephone",
 };
 
+/** A contact's full figure (`person/<id>` for `bust/<id>`) where it is painted, with the way it faces; else null and the bust stands in. */
+export function figureOf(bust: string | null): { readonly key: string; readonly facing: "left" | "right" } | null {
+  if (bust === null || !bust.startsWith("bust/")) return null;
+  const key = `person/${bust.slice("bust/".length)}`;
+  const row = catalogRow(key);
+  return row !== null && isReal(key) ? { key, facing: row.facing } : null;
+}
+
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
   return (
     <span className={props.className ?? "face"} aria-hidden="true">
@@ -98,12 +107,24 @@ export function useHold(ms: number, done: () => void, key: unknown = null): void
   }, [store, ms, key]);
 }
 
-/** A picture placed in its box: the hotspots inside it are shares of its width and height. */
-export function Picture(props: { readonly assetKey: string; readonly act: number; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly children?: ReactNode; readonly region?: string }) {
+/** A picture's own colours blurred and darkened across the whole screen, so the bands a fitted picture leaves are its own. */
+export function Backdrop(props: { readonly assetKey: string; readonly act: number }) {
+  return (
+    <div className="hub-backdrop" aria-hidden="true">
+      <Art assetKey={props.assetKey} act={props.act} fit="cover" />
+    </div>
+  );
+}
+
+/** A picture placed in its box: what shows through its clear parts behind it, the hotspots inside it, as shares of its width and height. */
+export function Picture(props: { readonly assetKey: string; readonly act: number; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly behind?: ReactNode; readonly children?: ReactNode; readonly region?: string; readonly grade?: string | undefined }) {
   const r = props.rect;
   return (
     <div className="hub-pic" data-region={props.region} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
-      <Art assetKey={props.assetKey} act={props.act} fit="fill" />
+      {props.behind}
+      <span style={{ position: "absolute", inset: 0, filter: props.grade }}>
+        <Art assetKey={props.assetKey} act={props.act} fit="fill" />
+      </span>
       {props.children}
     </div>
   );
