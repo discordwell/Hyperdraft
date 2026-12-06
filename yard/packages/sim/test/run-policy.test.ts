@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actionKey, newRun, observe, seed, step } from "@yard/core";
+import { actionKey, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
@@ -28,7 +28,7 @@ function statesWhere(s: number, want: (obs: Observation) => boolean, game: Game 
     const obs = observe(game, state);
     if (want(obs)) out.push(state);
     const d = bot.decide(obs, publicModel(game, state));
-    const r = step(game, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+    const r = step(game, state, legalAction(game, state, d.key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     state = r.state;
   }
@@ -301,7 +301,7 @@ describe("sim:fit", () => {
     const bot = makeBot(game, spec);
     const first = observe(game, start);
     const firstKey = bot.decide(first, publicModel(game, start)).key;
-    const r = rollout(game, start, first.legal.find((l) => l.key === firstKey)!.action, makeBot(game, spec));
+    const r = rollout(game, start, legalAction(game, start, firstKey)!.action, makeBot(game, spec));
     const log = new FightLog(game);
     log.begin();
     const row = log.finish(playMeasuredRun(game, s, makeBot(game, spec), newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep }));

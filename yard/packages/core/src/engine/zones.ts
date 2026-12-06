@@ -83,17 +83,19 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
   return drawn;
 }
 
-/** Rule 19: the discard pile becomes the unseen draw pile in rolled order; the window is empty then. */
+/**
+ * Rules 19 and 90: the discard pile becomes the unseen draw pile in rolled
+ * order, below the window. A draw (rule 19) shuffles only an empty draw pile; a
+ * scry (rule 90) shuffles once it has revealed every unseen card, so the window
+ * and the cards it revealed stay on top.
+ */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
   const piles = es.enc.piles;
-  if (piles.window.length > 0 || piles.unseen.length > 0) {
-    throw new Error("shuffleDiscardIntoDraw: the draw pile is not empty (rule 19 shuffles only an empty one)");
-  }
+  if (piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
   const n = es.enc.shuffles + 1;
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), piles.discard);
   es.enc.shuffles = n;
   piles.discard = [];
-  piles.window = [];
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
 }
@@ -188,7 +190,7 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   if (piles.habits.includes(uid)) return "habits";
   if (piles.resolving === uid) return "resolving";
   const choice = enc.pending?.choice;
-  if (choice?.choice === "scryPlace" && choice.card === uid) return "revealed";
+  if (choice?.choice === "scryPlace" && choice.revealed.includes(uid)) return "revealed";
   return "deck";
 }
 
@@ -232,7 +234,7 @@ function take(enc: EncounterState, uid: CardUid): Zone {
       piles.resolving = null;
       break;
     case "revealed":
-      throw new Error(`card ${uid} is being placed by a scry; only placeScried moves it`);
+      throw new Error(`card ${uid} is shown by a pending scry; only placeScried moves it`);
     case "deck":
     case "gone":
       break;

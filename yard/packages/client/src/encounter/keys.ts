@@ -11,6 +11,7 @@ import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { caretOf } from "./caret.ts";
 import { pressEndTurn } from "./endturn.ts";
+import { scryBridgeKey } from "./ScryTray.tsx";
 import { playControl } from "./targeting.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
@@ -34,11 +35,9 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
     if (k === "ArrowLeft") caret.set(Math.max(0, now - 1));
     else if (k === "ArrowRight") caret.set(Math.min(gaps - 1, now + 1));
     else if (k === "Enter") {
-      const key = keyOf(obs, "scryPlace", (a) => a.at === now);
-      if (key !== null) store.press(key);
+      store.press(scryBridgeKey(enc.pending, now));
     } else if (k === "Backspace") {
-      const key = keyOf(obs, "scryPlace", (a) => a.at === "discard");
-      if (key !== null) store.press(key);
+      store.press(scryBridgeKey(enc.pending, "discard"));
     } else return false;
     return true;
   }

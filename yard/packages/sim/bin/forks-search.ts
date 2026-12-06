@@ -3,8 +3,8 @@
 //   node packages/sim/bin/forks-search.ts [--runs 100] [--seeds dev] [--workers N] [--spend-every 3] [--out PATH]
 //
 // Fork 9 passes at a 100% match of best values between scoring one spend per
-// signature and scoring every spend. Fork 10 passes when greedy scry insertion
-// loses under 2% of the value an exact search over placements finds.
+// signature and scoring every spend. Fork 10 passes when T2's scry answer
+// (scryChoice) loses under 2% of the window value the best of every answer finds.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -40,23 +40,16 @@ for (const tag of tags) {
 const worse = spends.filter((s) => s.grouped < s.full - 1e-9);
 if (worse.length > 0) console.log(`  grouped below full on ${worse.length} turns, worst by ${Math.max(...worse.map((s) => s.full - s.grouped)).toFixed(3)}`);
 
-console.log(`Fork 10, scry placement: ${scries.length} scries`);
-const ev = scries.filter((s) => s.greedyExpected !== null && s.exactExpected !== null);
-const lossE = ev.map((s) => (s.exactExpected! - s.greedyExpected!) / Math.max(1e-9, Math.abs(s.exactExpected!)));
-console.log(
-  `  expected window objective, expectimax over the unseen pile (${ev.length} of ${scries.length} scries within the search limit): greedy loses ${(100 * lossE.reduce((a, b) => a + b, 0) / Math.max(1, lossE.length)).toFixed(2)}% on average; ` +
-    `any loss on ${pc(lossE.filter((x) => x > 1e-9).length, lossE.length)}; worst ${(100 * Math.max(0, ...lossE)).toFixed(1)}%  [threshold: under 2%]`,
-);
-console.log("  hindsight bounds (the exact search knows the sample's whole reveal order):");
+console.log(`Fork 10, the scry's answer: ${scries.length} scries of at most 7 cards shown (rules 86-87: every card shown at once, so nothing is hidden when it is answered)`);
 const lossW = scries.map((s) => (s.exactWindow - s.greedyWindow) / Math.max(1e-9, Math.abs(s.exactWindow)));
 const meanW = lossW.reduce((a, b) => a + b, 0) / Math.max(1, lossW.length);
-console.log(`  window objective: greedy loses ${(100 * meanW).toFixed(2)}% on average; any loss on ${pc(lossW.filter((x) => x > 1e-9).length, lossW.length)}; worst ${(100 * Math.max(0, ...lossW)).toFixed(1)}%`);
+console.log(`  window objective: T2's answer loses ${(100 * meanW).toFixed(2)}% to the best of every answer on average; any loss on ${pc(lossW.filter((x) => x > 1e-9).length, lossW.length)}; worst ${(100 * Math.max(0, ...lossW)).toFixed(1)}%  [threshold: under 2%]`);
 const turns = scries.filter((s) => s.greedyTurn !== null && s.exactTurn !== null);
 const lossT = turns.map((s) => s.exactTurn! - s.greedyTurn!);
 const meanT = lossT.reduce((a, b) => a + b, 0) / Math.max(1, lossT.length);
 const scale = turns.map((s) => Math.abs(s.exactTurn!)).reduce((a, b) => a + b, 0) / Math.max(1, turns.length);
 console.log(
-  `  turn value (${turns.length} scries searched): greedy loses ${meanT.toFixed(3)} HP-equivalents on average (${(100 * meanT / Math.max(1e-9, scale)).toFixed(2)}% of the mean |value| ${scale.toFixed(1)}); any loss on ${pc(lossT.filter((x) => x > 1e-9).length, lossT.length)}; worst ${Math.max(0, ...lossT).toFixed(2)}`,
+  `  turn value (${turns.length} scries searched): T2's answer loses ${meanT.toFixed(3)} HP-equivalents on average (${(100 * meanT / Math.max(1e-9, scale)).toFixed(2)}% of the mean |value| ${scale.toFixed(1)}); any loss on ${pc(lossT.filter((x) => x > 1e-9).length, lossT.length)}; worst ${Math.max(0, ...lossT).toFixed(2)}`,
 );
 const byN = new Map<number, number[]>();
 scries.forEach((s, i) => byN.set(s.n, [...(byN.get(s.n) ?? []), lossW[i]!]));

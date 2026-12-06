@@ -8,7 +8,7 @@
 // except in the guided cellar and fixtures, which never touch the slot.
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
-import { actionKey, endTurnPlan, enemyPattern, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -185,7 +185,7 @@ export class Session {
   }
 
   isLegal(key: string): boolean {
-    return this.observation.legal.some((l) => l.key === key);
+    return legalAction(this.game, this.state, key) !== null;
   }
 
   /** Guided: how many of the script's actions the player has taken, "off" once they left it, or null with no script. */
@@ -203,8 +203,9 @@ export class Session {
   /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
   act(key: string, given: readonly BeatKind[] = []): Committed | Refused {
     let beats = given;
-    const legal = this.observation.legal.find((l) => l.key === key);
-    if (legal === undefined) return { ok: false, reason: NO_LONGER_POSSIBLE };
+    // Any answer to a scry is legal though the observation lists a few (core legalAction).
+    const legal = legalAction(this.game, this.state, key);
+    if (legal === null) return { ok: false, reason: NO_LONGER_POSSIBLE };
     let from = this.state;
     let leftScript = false;
     if (this.guide !== null && !this.offScript) {

@@ -9,7 +9,7 @@
 // shuffles are kept together for the draw's spread.
 
 import type { Action, CaseId, Difficulty, Game, GameState } from "@yard/core";
-import { caseDef, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { FightLog } from "./fight-log.ts";
 import type { FightRow } from "./fight-log.ts";
@@ -50,8 +50,8 @@ const FIGHT_CAP = 5000;
 function decide(game: Game, state: GameState, bot: Bot): Action {
   const obs = observe(game, state);
   const d = bot.decide(obs, publicModel(game, state));
-  const legal = obs.legal.find((l) => l.key === d.key);
-  if (legal === undefined) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
+  const legal = legalAction(game, state, d.key);
+  if (legal === null) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
   return legal.action;
 }
 

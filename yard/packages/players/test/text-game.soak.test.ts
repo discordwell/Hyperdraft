@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { GameState, Observation } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { actionNames } from "@yard/protocol";
 import { SKILLS, makeBot, parseFlags, publicModel, seedsOf, splitFlags } from "@yard/sim";
 import { freshDir } from "./helpers.ts";
@@ -29,7 +29,7 @@ function expertRun(): { readonly states: GameState[]; readonly keys: string[]; r
   while (state.screen.screen !== "over") {
     const obs = observe(noir, state);
     const key = bot.decide(obs, publicModel(noir, state)).key;
-    const r = step(noir, state, obs.legal.find((l) => l.key === key)!.action);
+    const r = step(noir, state, legalAction(noir, state, key)!.action);
     if (!r.ok) throw new Error("rejected");
     states.push(state);
     keys.push(key);

@@ -10,7 +10,8 @@
 // situation, seed 18 was the first that did; the maintainer's rulings 16 to 29
 // (2026-12-04: days off earned, an elite's relic chosen of two) moved them
 // again, and seed 1 was the first that did; the retuning's regulars and rule
-// 185 (2026-12-05) moved them again, and seed 16 is the first that does.
+// 185 (2026-12-05) moved them again, and seed 16 is the first that does; a scry answered once with the whole window
+// (rules 86-90, 2026-12-06) changed its scries, and seed 16 still meets every situation, so it was recorded again.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -27,7 +28,7 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
     const before = observe(noir, state);
-    const parsed = parseCommand(cmd, actionNames(before));
+    const parsed = parseCommand(cmd, actionNames(before), before);
     if (!parsed.ok) throw new Error(`${cmd}: ${parsed.error}`);
     const r = step(noir, state, parsed.legal.action);
     if (!r.ok) throw new Error(`${cmd}: ${r.rejected.reason}`);

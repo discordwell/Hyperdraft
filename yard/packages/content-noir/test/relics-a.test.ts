@@ -8,7 +8,7 @@ import type { Effect, Game, GameState, RelicDef } from "@yard/core";
 import { cardUid, indexById, OPS_ALLOWED_IN, observe, relicText, triggerFeedsItself } from "@yard/core";
 import { archetypeRelics } from "../src/relics/archetype.ts";
 import { drinkingRelics } from "../src/relics/drinking.ts";
-import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryAt, setHand, start } from "./verify/helpers.ts";
+import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryKeepAll, setHand, start } from "./verify/helpers.ts";
 import { vocabGame } from "./verify/vocab-content.ts";
 
 /** This file's relics; part 1's samples are checked in content-plan.test.ts. */
@@ -161,14 +161,16 @@ describe("Legwork", () => {
   it("Field Glasses: a scry deals 2 damage to every enemy, once per scry, the Loupe's bonus included", () => {
     let s = play(G, begin("x_three", ["x_scry2"], ["field_glasses", "pocket_loupe"]), 1);
     expect(hp(s)).toEqual([5, 5, 200]);
-    for (let i = 0; i < 3; i++) s = scryAt(G, s, 0);
+    const p = enc(s).pending?.choice;
+    expect(p?.choice === "scryPlace" ? p.revealed : []).toHaveLength(3);
+    s = scryKeepAll(G, s);
     expect(hp(s)).toEqual([3, 3, 198]);
   });
 
   it("Field Glasses: not an attack, so Exposed does not raise it (rule 64)", () => {
     let s = play(G, begin("x_post", ["x_exposed", "x_scry2"], ["field_glasses"]), 1, 1);
     expect(enc(s).enemies[0]!.statuses.exposed).toBe(1);
-    s = scryAt(G, scryAt(G, play(G, s, 2), 0), 0);
+    s = scryKeepAll(G, play(G, s, 2));
     expect(hp(s)).toEqual([198]);
   });
 

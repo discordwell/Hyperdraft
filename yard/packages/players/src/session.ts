@@ -4,7 +4,7 @@
 // so a replay from the seed can check each line. Pure: no files here
 // (store.ts holds them).
 
-import { legalActions, newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind } from "@yard/core";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
@@ -101,7 +101,7 @@ function interruption(before: GameState, after: GameState): string | null {
   if (a.screen === "encounter" && b.screen === "encounter") {
     if (a.enc.key !== b.enc.key) return "a new encounter began";
     if (a.enc.turn !== b.enc.turn) return "your turn ended";
-    if (b.enc.pending?.choice.choice === "scryPlace") return "a scry revealed a card you have not seen";
+    if (b.enc.pending?.choice.choice === "scryPlace") return "a scry revealed cards you have not seen";
   }
   return null;
 }
@@ -175,8 +175,8 @@ export function replay(game: Game, meta: SessionMeta, lines: readonly LogLine[],
     if (l.line !== n) throw new ReplayError(`log line ${n} is numbered ${l.line}`);
     const hash = stateHash(state);
     if (hash !== l.before) throw new ReplayError(`line ${n}: the state before it hashes to ${hash}, but the log recorded ${l.before}`);
-    const legal = legalActions(game, state).find((a) => a.key === l.key);
-    if (legal === undefined) throw new ReplayError(`line ${n}: "${l.action}" (${l.key}) is not a legal action in the replayed state`);
+    const legal = legalAction(game, state, l.key);
+    if (legal === null) throw new ReplayError(`line ${n}: "${l.action}" (${l.key}) is not a legal action in the replayed state`);
     const result = step(game, state, legal.action);
     if (!result.ok) throw new ReplayError(`line ${n}: the game rejected ${l.key}: ${result.rejected.reason}`);
     const after = stateHash(result.state);
@@ -215,9 +215,9 @@ export function replayKeys(game: Game, meta: SessionMeta, lines: readonly LogLin
   for (const l of lines) {
     const now = where(state);
     if (drift === null && !sameWhere(now, l.at)) drift = { line: l.line, logged: l.at, now };
-    const legal = legalActions(game, state).find((a) => a.key === l.key);
+    const legal = legalAction(game, state, l.key);
     const stop = (why: string): KeyReplay => ({ replayed: l.line - 1, stop: `line ${l.line}: "${l.action}" (${l.key}) ${why}`, drift, state });
-    if (legal === undefined) return stop("is not a legal action in the rebuilt state");
+    if (legal === null) return stop("is not a legal action in the rebuilt state");
     const result = step(game, state, legal.action);
     if (!result.ok) return stop(`was rejected: ${result.rejected.reason}`);
     state = result.state;

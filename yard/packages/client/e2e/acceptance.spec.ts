@@ -354,7 +354,7 @@ for (const size of [NARROW, WIDE]) {
         // from the spec"; the owner's first game, 2026-12-06: a tray over the hand read as the turn ending).
         check(s5, "The scry tray stands over the stage from the left column's edge, above the hand, which stays drawn", tray !== null && lc !== null && hand !== null && Math.abs(tray.x - lc.x) <= 1 && tray.y + tray.height <= hand.y + 1 && (await page.locator("[data-hand-veil]").count()) === 1, JSON.stringify(tray));
         const remaining = await page.locator("[data-remaining]").getAttribute("data-remaining");
-        check(s5, "Its count equals the observation's pending.remaining", o5.pending?.choice === "scryPlace" && remaining === String(o5.pending.remaining), `${remaining}`);
+        check(s5, "Its count equals the revealed cards after the first", o5.pending?.choice === "scryPlace" && remaining === String(o5.pending.revealed.length - 1), `${remaining}`);
         check(s5, "Gaps before, between and after the window's cards, with the discard pile's glyph at the end", (await page.locator("[data-region=scry-tray] [data-scry-at=discard] button [data-sym=discard], [data-region=scry-tray] [data-scry-at=discard] button svg").count()) > 0 && (await page.locator("[data-region=scry-tray] [data-scry-at]").count()) === enc(await obs(page)).window.length + 2);
         const endTurn = page.locator("[data-region=end-turn] button").first();
         check(s5, 'END TURN is disabled and its title says "Finish the choice first."', (await endTurn.isDisabled()) && (await endTurn.getAttribute("title")) === "Finish the choice first.");

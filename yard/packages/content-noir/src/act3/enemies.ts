@@ -115,11 +115,6 @@ export const act3Elites: readonly EnemyDef[] = [
   },
 ];
 
-/** A pattern with an action only a case's own swap brings in (the boss case's Talk Dot down, a swapAction). */
-function withActions(p: PatternDef, ...extra: ActionDef[]): PatternDef {
-  return { ...p, actions: [...p.actions, ...extra] };
-}
-
 const opensTheBook = action("opens_the_book", "Opens the Book", [advance(1), apply("grit", 1, self)]);
 const recite = action("recite", "Recite", [advance(1), gainBlock(15)]);
 const recitesAStruckName = action("recites_a_struck_name", "Recites a Struck Name", [gainBlock(15)]);
@@ -140,14 +135,17 @@ export const act3Boss: readonly EnemyDef[] = [
     // First pass (acts-build, 2026-12-06): 250 and Gavel 18 (section 2.4 said 280 and 20; run-whole.md R6 kept 280): both
     // forms killed 14 of 20 expert runs that reached them.
     id: HALE_BOSS, name: "Mayor Hale", acts: [3], role: "boss", hp: 250,
-    pattern: withActions(cycle([opensTheBook], [action("gavel", "Gavel", [attack(18)], "club"), recite, HARROW_ENDURES], [
+    pattern: cycle([opensTheBook], [action("gavel", "Gavel", [attack(18)], "club"), recite, HARROW_ENDURES], [
       { when: { swap: "flag", flag: HYMN_BROKEN }, from: opensTheBook, to: action("hesitate", "Hesitate", []) },
       { when: { swap: "flag", flag: OCTOBER_STRUCK }, from: recite, to: recitesAStruckName },
       { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: recite, to: sashOfOffice },
       { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: HARROW_ENDURES, to: harrowRemembers },
+      // Its case form too (Talk Dot down's swapAction): a lamp smashed after Dot was talked down left Harrow Endures,
+      // Alone on show (the wiki's simulated fights, 2026-12-06, the first to reach that order).
+      { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: HARROW_ENDURES_ALONE, to: harrowRemembers },
       // A swap changes a shown intent at once (rule 139), from the action shown: so the lamp's covers the flag and case forms.
       { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: recitesAStruckName, to: sashOfOffice },
-    ]), HARROW_ENDURES_ALONE),
+    ]),
     triggers: [],
   },
 ];

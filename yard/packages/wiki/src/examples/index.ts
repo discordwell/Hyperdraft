@@ -229,7 +229,7 @@ const drinking: Example = {
   ],
 };
 
-/** Scry reveals the unseen cards one at a time; you draw from the front of your window first. */
+/** Scry shows the next unseen cards all at once and is answered once; you draw from the front of your window first. */
 const scryWindow: Example = {
   id: "scry-and-the-window",
   title: "Scry and the window",
@@ -251,9 +251,9 @@ const scryWindow: Example = {
   script: [
     { expect: [{ check: "hand", is: ["Snoop", "JabA", "DuckA", "DuckB", "Shot"] }, { check: "paired", are: ["DuckA", "DuckB"] }] },
     play("Snoop"),
-    { act: { do: "scry", at: 0 } },
-    { act: { do: "scry", at: "discard" } },
-    { act: { do: "scry", at: 0 } },
+    { expect: [{ check: "scry", window: [], revealed: ["CaseFile", "Gumshoe", "SweetTalk"], shuffledAt: null }] },
+    // One answer: Sweet Talk in front, then Case File; Gumshoe, left out, goes to the discard pile.
+    { act: { do: "scry", keep: ["SweetTalk", "CaseFile"] } },
     { expect: [{ check: "hand", is: ["JabA", "DuckA", "DuckB", "Shot", "SweetTalk"] }, { check: "paired", are: ["DuckA", "DuckB", "Shot", "SweetTalk"] }] },
     endTurn(),
     { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["CaseFile", "RoughUp", "JabB", "Shot", "Gumshoe"] }] },

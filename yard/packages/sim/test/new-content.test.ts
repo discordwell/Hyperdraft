@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, Observation, RelicId } from "@yard/core";
-import { actionKey, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { actionKey, legalAction, newRun, observe, progressSteps, seed, step } from "@yard/core";
 import { BOT_DEFAULTS, SearchBot, botOptions, makeBot, parseFlags, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 import type { RunPolicy } from "../src/index.ts";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
@@ -21,7 +21,7 @@ function turnOf(game: Game, s: GameState, flags: string): { readonly actions: st
   for (let guard = 0; guard < 60 && state.screen.screen === "encounter" && enc(state).turn === turn; guard++) {
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
-    const action: Action = obs.legal.find((l) => l.key === key)!.action;
+    const action: Action = legalAction(game, state, key)!.action;
     actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
     const r = step(game, state, action);
     if (!r.ok) throw new Error(`rejected ${key}`);
@@ -109,7 +109,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
     for (let i = 0; i < 20_000; i++) {
       const obs = observe(game, state);
       if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
-      const r = step(game, state, obs.legal.find((l) => l.key === bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
+      const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
       if (!r.ok) throw new Error("rejected");
       state = r.state;
     }

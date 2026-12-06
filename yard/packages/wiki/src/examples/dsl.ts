@@ -12,7 +12,8 @@ export const card = (label: string, id: string, upgraded = false): DeckEntry => 
 export const play = (c: string, target: string | null = null): RunExampleStep => ({ act: { do: "play", card: c, target } });
 export const endTurn = (...spend: string[]): RunExampleStep => ({ act: { do: "endTurn", spend, optionalFirst: false } });
 export const endTurnOptionalFirst = (...spend: string[]): RunExampleStep => ({ act: { do: "endTurn", spend, optionalFirst: true } });
-export const scry = (at: number | "discard"): RunExampleStep => ({ act: { do: "scry", at } });
+/** The one answer to a scry: the window to keep, front first; each other card it shows is discarded. */
+export const scry = (...keep: string[]): RunExampleStep => ({ act: { do: "scry", keep } });
 export const act = (a: RunAction | ExampleAction): RunExampleStep => ({ act: a });
 export const expect = (...checks: (Check | RunCheck)[]): RunExampleStep => ({ expect: checks });
 export const after = (...checks: Check[]): RunExampleStep => ({ afterEnemyTurn: checks });

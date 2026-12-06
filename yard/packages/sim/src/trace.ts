@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto";
 import type { Difficulty, Game, GameState } from "@yard/core";
-import { observe, step } from "@yard/core";
+import { legalAction, observe, step } from "@yard/core";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
 import { benchBuild, benchGame, buildOf } from "./bench.ts";
 import type { Stats } from "./metrics.ts";
@@ -97,8 +97,8 @@ function traceEncounter(game: Game, skill: SkillName, seed: number): string {
   for (; actions < 3000 && state.screen.screen === "encounter"; actions++) {
     const obs = observe(game, state);
     const decision = bot.decide(obs, publicModel(game, state));
-    const legal = obs.legal.find((l) => l.key === decision.key);
-    if (legal === undefined) throw new Error(`trace: ${skill} chose ${decision.key}, which is not legal`);
+    const legal = legalAction(game, state, decision.key);
+    if (legal === null) throw new Error(`trace: ${skill} chose ${decision.key}, which is not legal`);
     const r = step(game, state, legal.action, { events: true });
     if (!r.ok) throw new Error("trace: a legal action was rejected");
     const s = decision.search;

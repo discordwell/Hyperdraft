@@ -49,12 +49,12 @@ describe("legalActions", () => {
     ]);
   });
 
-  it("offers only the scry placements while a scry is pending", () => {
+  it("offers only scry answers while a scry is pending: the cards as shown, each discarded alone, each moved to the front", () => {
     const s = fight();
     if (s.screen.screen !== "encounter") throw new Error();
     s.screen.enc.piles.window = [uid(4)];
-    s.screen.enc.pending = { choice: { choice: "scryPlace", card: uid(5), remaining: 0 }, stack: [] };
-    expect(legalActions(game, s).map((l) => l.key)).toEqual(["scryPlace:0", "scryPlace:1", "scryPlace:discard"]);
+    s.screen.enc.pending = { choice: { choice: "scryPlace", revealed: [uid(5)], shuffledAt: null }, stack: [] };
+    expect(legalActions(game, s).map((l) => l.key)).toEqual(["scryPlace:4,5", "scryPlace:5", "scryPlace:4", "scryPlace:5,4"]);
   });
 
   it("is empty only when the run is over", () => {

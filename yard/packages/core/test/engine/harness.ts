@@ -292,7 +292,7 @@ const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es:
   },
   scry: {
     execute(_op, _ctx, es) {
-      es.enc.pending = { choice: { choice: "scryPlace", card: cardUid(1), remaining: 0 }, stack: es.stack.splice(0) };
+      es.enc.pending = { choice: { choice: "scryPlace", revealed: [cardUid(1)], shuffledAt: null }, stack: es.stack.splice(0) };
     },
   },
 };
@@ -434,7 +434,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 9, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 10, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

@@ -69,11 +69,14 @@ export type BotOptions = {
 
 export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null };
 
-function legalFor(obs: Observation, action: Action): LegalAction {
+/** The legal action a bot's choice is, or a throw: one the observation lists, or any answer to its pending scry. */
+export function legalFor(obs: Observation, action: Action): LegalAction {
   const key = actionKey(action);
   const found = obs.legal.find((l) => l.key === key);
-  if (found === undefined) throw new Error(`bot chose ${key}, which is not legal`);
-  return found;
+  if (found !== undefined) return found;
+  // Any answer to a scry is legal, though the observation lists only a few (core scryMenu); `step` checks it.
+  if (action.t === "scryPlace" && obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace") return { key, action };
+  throw new Error(`bot chose ${key}, which is not legal`);
 }
 
 export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {

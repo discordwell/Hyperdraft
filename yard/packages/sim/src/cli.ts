@@ -14,7 +14,7 @@
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
-//   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
+//   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial

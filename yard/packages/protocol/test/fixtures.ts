@@ -93,7 +93,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 9,
+    schema: 10,
     contentHash: "test",
     run: {
       seed: seed(0),

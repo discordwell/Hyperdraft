@@ -31,12 +31,12 @@ export function statusNoteKey(id: StatusId): string {
   return `status: ${id}`;
 }
 
-/** The card texts and status notes an encounter screen shows: hand, window, Habits, a card a scry is placing, and each status on the board. */
+/** The card texts and status notes an encounter screen shows: hand, window, Habits, the cards a scry revealed, and each status on the board. */
 export function shownCardTexts(obs: Observation): string[] {
   const s = obs.screen;
   if (s.view !== "encounter") return [];
   const cards: CardFaceView[] = [...s.hand, ...s.window, ...s.habits];
-  if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(s.pending.card);
+  if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(...s.pending.revealed);
   return [...cards.map(cardTextKey), ...statusesOnBoard(s).map(statusNoteKey)];
 }
 
@@ -233,10 +233,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const p = v.pending;
   if (p !== null) {
     if (p.choice === "scryPlace") {
-      lines.push(`Scry: place ${card(p.card)} (${p.remaining} more to reveal)`);
-      // A model player had to guess where "scry: window 1" puts the card (playtest smoke-2026-12-03, line 11).
-      const after = v.window.map((c, i) => `window ${i + 1} puts it after ${c.name}${c.upgraded ? "+" : ""} #${c.uid}`);
-      lines.push(`  window 0 puts it on top of the draw pile, drawn next; ${[...after, "discard puts it in the discard pile"].join("; ")}.`);
+      // Rules 86-90 (2026-12-06, BRIEF 5.12): the whole scry at once, the window's cards and the new ones, one answer.
+      lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
+      // The window's texts are listed above; the new cards' are here.
+      p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${c.name}${c.upgraded ? "+" : ""} #${c.uid}`));
+      p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new${p.shuffledAt !== null && i >= p.shuffledAt ? ", after your discard pile was shuffled in" : ""}: ${card(c)}`));
+      lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
     }
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
     else lines.push(`Choose up to ${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to Exhaust.`);

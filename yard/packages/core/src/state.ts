@@ -19,9 +19,10 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
  * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
- * the enemies a told wave brings (rule 179, ruling 24).
+ * the enemies a told wave brings (rule 179, ruling 24); 10 made a pending scry hold every card it revealed, and where
+ * it shuffled, in place of one card at a time (rules 86-90, BRIEF 5.12).
  */
-export const SCHEMA = 9;
+export const SCHEMA = 10;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -140,8 +141,8 @@ export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; de
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
  * window (rule 85) is always a prefix of the draw pile by construction. Every
- * deck card is in exactly one zone, or is a pending scry's `card` while the
- * scry places it.
+ * deck card is in exactly one zone, or is among a pending scry's `revealed`
+ * cards until the scry is answered.
  */
 export type Piles = {
   /** Rule 85: cards on top of the draw pile you have seen, in order. Drawn from the front (rule 88). */
@@ -368,13 +369,16 @@ export type Frame = {
 };
 
 /**
- * A choice that pauses an effect. Rule 86: a revealed card waiting to be put
- * in the window or the discard pile. V12: `remaining` cards of the hand still
- * to put on top of the draw pile. V13: up to `remaining` more cards of the
- * hand to Exhaust.
+ * A choice that pauses an effect. Rules 86-90: a scry shows the window (still
+ * in `piles.window`) with the cards it `revealed`, in the order revealed, and
+ * waits for one answer that arranges them all; `shuffledAt` is the index in
+ * `revealed` of the first card revealed after the scry shuffled the discard
+ * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
+ * on top of the draw pile. V13: up to `remaining` more cards of the hand to
+ * Exhaust.
  */
 export type Choice =
-  | { readonly choice: "scryPlace"; readonly card: CardUid; readonly remaining: number }
+  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null }
   | { readonly choice: "topdeck"; readonly remaining: number }
   | { readonly choice: "exhaustFromHand"; readonly remaining: number };
 

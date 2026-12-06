@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";
-import { cloneState, enemyDef, indexById, newRun, observe, seed, step } from "@yard/core";
+import { cloneState, enemyDef, indexById, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { flags as act1Flags, noir } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, encounterState, makeBot, parseFlags, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
 import type { Bot } from "../src/index.ts";
@@ -118,7 +118,7 @@ function playChecking(start: GameState, label: string, t: Tally): void {
     }
     bot.reset();
     const d = bot.decide(obs, model);
-    const legal = obs.legal.find((l) => l.key === d.key)!;
+    const legal = legalAction(noir, state, d.key)!;
     const r = step(noir, state, legal.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     state = r.state;

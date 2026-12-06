@@ -8,7 +8,7 @@ import type { CardDef, Effect, GameState, HabitFace, Op, PlayableCardDef } from 
 import { cardText, cardUid, observe, OPS_ALLOWED_IN, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -55,12 +55,13 @@ const withWindow = (s: GameState, uids: number[]) =>
     p.unseen = p.unseen.filter((u) => !uids.includes(u));
     p.window = uids.map(cardUid);
   });
-/** Answers every pending scry by putting the card at the back of the window, or discarding the ones listed by reveal order. */
+/** Answers every pending scry keeping each card where it lies, but discarding the revealed cards listed by reveal order (counted across scries). */
 function scryAll(s: GameState, discard: number[] = []): GameState {
   let i = 0;
-  while (enc(s).pending?.choice.choice === "scryPlace") {
-    s = scryAt(G, s, discard.includes(i) ? "discard" : enc(s).piles.window.length);
-    i++;
+  for (let p = enc(s).pending?.choice; p?.choice === "scryPlace"; p = enc(s).pending?.choice) {
+    const out = new Set(p.revealed.filter((_, k) => discard.includes(i + k)));
+    i += p.revealed.length;
+    s = scryKeep(G, s, scryShows(s).filter((u) => !out.has(cardUid(u))));
   }
   return s;
 }

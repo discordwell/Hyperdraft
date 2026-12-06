@@ -14,7 +14,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, Decision, PublicModel } from "../src/index.ts";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
@@ -189,7 +189,7 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       t.forkStep = i;
       t.forkedAt = bot.forkedAt;
     }
-    const legal = obs.legal.find((l) => l.key === d.key)!;
+    const legal = legalAction(noir, state, d.key)!;
     const before = state;
     cap.log = [];
     cap.on = true;

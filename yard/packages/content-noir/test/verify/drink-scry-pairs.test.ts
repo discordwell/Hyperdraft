@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalActions, observe, progressSteps, step, scriedCard } from "@yard/core";
-import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { cardUid, legalAction, legalActions, observe, progressSteps, step } from "@yard/core";
+import { accepted, act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -75,38 +75,60 @@ describe("rules 80-84: Drink", () => {
 });
 
 describe("rules 85-90: scry and the window", () => {
+  const shows = (s: GameState) => {
+    const o = observe(g, s);
+    if (o.screen.view !== "encounter" || o.screen.pending?.choice !== "scryPlace") return null;
+    return { window: o.screen.pending.window.map((c) => c.uid as number), revealed: o.screen.pending.revealed.map((c) => c.uid as number), shuffledAt: o.screen.pending.shuffledAt };
+  };
   it("rule 85: the window is shown in what the player sees", () => {
     let s = play(g, start(g, { case: "d_post", deck: deck("v_scry1") }), 1);
-    s = scryAt(g, s, 0);
+    s = scryKeep(g, s, [6]);
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("no encounter");
     expect(o.screen.window.map((c) => c.uid)).toEqual([6]);
   });
-  it("rule 86: scry reveals one card at a time; each goes anywhere in the window or to the discard pile", () => {
+  it("rule 86: scry reveals its cards at once; one answer puts each anywhere in the window or into the discard pile", () => {
     let s = play(g, start(g, { case: "d_post", deck: deck("v_scry3") }), 1);
-    expect(scriedCard(enc(s))).toBe(6);
-    s = scryAt(g, s, 0);
-    expect(scriedCard(enc(s))).toBe(7);
-    s = scryAt(g, s, 0);
-    expect(scriedCard(enc(s))).toBe(8);
-    s = scryAt(g, s, "discard");
+    expect(shows(s)).toEqual({ window: [], revealed: [6, 7, 8], shuffledAt: null });
+    s = scryKeep(g, s, [7, 6]);
     expect(enc(s).piles.window).toEqual([7, 6]);
     expect(enc(s).piles.discard).toEqual([8, 1]);
   });
-  it("rule 87: scry 3 then scry 1 places the fourth card anywhere among the three", () => {
+  // 2026-12-06, BRIEF 5.12: the owner's example. Before, the second scry showed only card 9 and its answers were
+  // "scryPlace:0" to ":2" and ":discard" for that card alone: the cards the first scry kept could not move.
+  it("rule 87, the owner's example: scry 3, keep 2 rearranged, discard 1, then scry 3 shows 5 cards, the first 2 in their places", () => {
+    let s = start(g, { case: "d_post", deck: [...deck("v_scry3", "v_scry3"), "v_none", "v_none"] });
+    s = play(g, s, 1);
+    s = scryKeep(g, s, [7, 6]);
+    expect(enc(s).piles.discard).toEqual([8, 1]);
+    s = play(g, s, 2);
+    expect(shows(s)).toEqual({ window: [7, 6], revealed: [9, 10, 11], shuffledAt: null });
+    // The discarded card is gone: no answer may name it.
+    expect(accepted(g, s, { t: "scryPlace", window: [cardUid(8)] })).toBe(false);
+    // The new cards go in between the first ones, and a card the first scry kept may be discarded now.
+    s = scryKeep(g, s, [9, 7, 11]);
+    expect(enc(s).piles.window).toEqual([9, 7, 11]);
+    expect(enc(s).piles.discard).toEqual([8, 1, 6, 10, 2]);
+  });
+  it("rule 87: scry 3 then scry 1 shows the three kept cards with the fourth, and any order of them is an answer", () => {
     let s = start(g, { case: "d_post", deck: deck("v_scry3", "v_scry1") });
     s = play(g, s, 1);
-    for (let i = 0; i < 3; i++) s = scryAt(g, s, enc(s).piles.window.length);
+    s = scryKeep(g, s, [6, 7, 8]);
     s = play(g, s, 2);
-    expect(scriedCard(enc(s))).toBe(9);
-    expect(legalActions(g, s).map((a) => (a.action.t === "scryPlace" ? a.action.at : null))).toEqual([0, 1, 2, 3, "discard"]);
-    s = scryAt(g, s, 1);
+    expect(shows(s)).toEqual({ window: [6, 7, 8], revealed: [9], shuffledAt: null });
+    // The screen lists the cards as shown, each discarded alone, and each moved to the front; any other order is legal too.
+    expect(legalActions(g, s).map((a) => a.key)).toEqual([
+      "scryPlace:6,7,8,9", "scryPlace:7,8,9", "scryPlace:6,8,9", "scryPlace:6,7,9", "scryPlace:6,7,8", "scryPlace:7,6,8,9", "scryPlace:8,6,7,9", "scryPlace:9,6,7,8",
+    ]);
+    expect(legalAction(g, s, "scryPlace:8,9,6")?.action).toEqual({ t: "scryPlace", window: [8, 9, 6] });
+    expect(legalAction(g, s, "scryPlace:8,8")).toBeNull();
+    s = scryKeep(g, s, [6, 9, 7, 8]);
     expect(enc(s).piles.window).toEqual([6, 9, 7, 8]);
   });
   it("rule 88: you draw from the front of the window first", () => {
     let s = start(g, { case: "d_post", deck: deck("v_scry1", "v_draw1") });
     s = play(g, s, 1);
-    s = scryAt(g, s, 0);
+    s = scryKeep(g, s, [6]);
     s = edit(s, (c) => { const p = enc(c).piles; p.window = [p.unseen.pop()!, ...p.window] as never; });
     // Window is now [10, 6]: the draw takes 10.
     s = play(g, s, 2);
@@ -114,24 +136,30 @@ describe("rules 85-90: scry and the window", () => {
   });
   it("rule 89: a card put on top of the draw pile joins the front of the window", () => {
     let s = play(g, start(g, { case: "d_junk", deck: deck("v_scry1") }), 1);
-    s = scryAt(g, s, 0);
+    s = scryKeep(g, s, [6]);
     s = end(g, s, []);
     // The Bruise went on top, in front of the seen card 6, and both were drawn first on turn 2.
     const hand = enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card as string);
     expect(hand[0]).toBe("bruise");
     expect(enc(s).piles.hand[1]?.uid).toBe(6);
   });
-  it("rule 90: with fewer unseen cards than asked, the scry reveals what is there and does not shuffle", () => {
-    let s = start(g, { case: "d_post", deck: deck("v_scry3") });
-    s = edit(s, (c) => { const p = enc(c).piles; p.discard.push(...(p.unseen.splice(1) as never[])); });
-    s = play(g, s, 1);
-    expect(scriedCard(enc(s))).toBe(6);
-    s = scryAt(g, s, 0);
-    expect(enc(s).pending).toBeNull();
-    expect(enc(s).piles.discard.length).toBe(5);
-    expect(enc(s).shuffles).toBe(1);
+  // 2026-12-06, BRIEF 5.12 (the owner): "when my draw pile is too small, scrying should force a shuffle."
+  it("rule 90: a scry larger than the unseen cards left shuffles the discard pile in below and reveals on, the window kept on top", () => {
+    // Shuffle 2's order, top first, as deck indices: cards 9, 7, 10.
+    let s = start(g, { case: "d_post", deck: deck("v_scry3"), shuffles: [[8, 6, 9]] });
+    s = edit(s, (c) => { const p = enc(c).piles; p.window = [6] as never; p.unseen = [8] as never; p.discard = [9, 7, 10] as never; });
+    const r = act(g, s, { t: "play", card: cardUid(1), target: null });
+    s = r.state;
+    expect(enc(s).shuffles).toBe(2);
+    expect(shows(s)).toEqual({ window: [6], revealed: [8, 9, 7], shuffledAt: 1 });
+    expect(enc(s).piles.unseen).toEqual([10]);
+    expect(enc(s).piles.discard).toEqual([]);
+    expect(flatEvents(r.events).filter((e) => e.e === "shuffled").map((e) => e["from"])).toEqual(["discard"]);
+    // What this scry discards goes to the discard pile after the shuffle, so it is not among the shuffled.
+    s = scryKeep(g, s, [7, 6]);
+    expect([enc(s).piles.window, enc(s).piles.unseen, enc(s).piles.discard]).toEqual([[7, 6], [10], [8, 9, 1]]);
   });
-  it("a scry with nothing unseen reveals nothing, even with a window and a discard pile", () => {
+  it("rule 90: with nothing unseen and an empty discard pile, a scry reveals nothing, though the window holds cards", () => {
     let s = start(g, { case: "d_post", deck: deck("v_scry1", "v_scry1") });
     s = edit(s, (c) => { const p = enc(c).piles; p.window = p.unseen.splice(0) as never; });
     s = play(g, s, 1);

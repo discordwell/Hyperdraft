@@ -7,9 +7,9 @@ import { buildExampleState, cardUid, enemyUid, observe, runExample, step } from 
 import { noir } from "../src/index.ts";
 import { wineCellarExample } from "../src/examples/wine-cellar.ts";
 
-/** The card a pending scry shows, if one is pending. */
-function scried(v: { readonly pending: EncounterView["pending"] }): number | undefined {
-  return v.pending?.choice === "scryPlace" ? v.pending.card.uid : undefined;
+/** The cards a pending scry revealed, if one is pending. */
+function scried(v: { readonly pending: EncounterView["pending"] }): number[] | undefined {
+  return v.pending?.choice === "scryPlace" ? v.pending.revealed.map((c) => c.uid) : undefined;
 }
 
 describe("executable examples", () => {
@@ -57,7 +57,7 @@ function toAction(a: ExampleAction): Action {
     case "endTurn":
       return { t: "endTurn", spend: a.spend.map(uidOf).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
     case "scry":
-      return { t: "scryPlace", at: a.at };
+      return { t: "scryPlace", window: a.keep.map(uidOf) };
   }
 }
 
@@ -121,16 +121,12 @@ describe("observing the wine cellar", () => {
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {
     let state = act(after(0), { do: "play", card: "Snoop", target: null });
     let v = encounter(observe(noir, state));
-    expect(scried(v)).toBe(uidOf("DuckB"));
-    expect(v.pending?.remaining).toBe(2);
+    // Rule 86 (2026-12-06): the three cards show at once, with the window (empty here).
+    expect(scried(v)).toEqual(["DuckB", "CaseFile", "JabB"].map(uidOf));
+    expect(v.pending?.choice === "scryPlace" && v.pending.window).toEqual([]);
     expect(v.window).toEqual([]);
 
-    state = act(state, { do: "scry", at: 0 });
-    v = encounter(observe(noir, state));
-    expect(v.window.map((c) => labelOf(c.uid))).toEqual(["DuckB"]);
-    expect(scried(v)).toBe(uidOf("CaseFile"));
-
-    state = act(act(state, { do: "scry", at: 1 }), { do: "scry", at: "discard" });
+    state = act(state, { do: "scry", keep: ["DuckB", "CaseFile"] });
     v = encounter(observe(noir, state));
     // Draw 1 took Duck B from the window's front (rule 88); Case File is still seen.
     expect(v.window.map((c) => labelOf(c.uid))).toEqual(["CaseFile"]);

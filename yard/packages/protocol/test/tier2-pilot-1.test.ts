@@ -84,7 +84,7 @@ describe("wording 5: a card that cannot be played, and a refused command, say wh
     expect(screen(noir, empty).hand.find((h) => h.name === "Jab")!.why).toBe("it targets an enemy and none is on the board (rule 71)");
     const scrying = act(noir, s, { t: "play", card: cardUid(3), target: null }).state;
     expect(enc(scrying).pending?.choice.choice).toBe("scryPlace");
-    expect(screen(noir, scrying).hand.every((h) => h.why === "place the scried card first")).toBe(true);
+    expect(screen(noir, scrying).hand.every((h) => h.why === "finish the scry first")).toBe(true);
   });
 
   it("every card the screen marks can be played is played, and every card it refuses is refused", () => {

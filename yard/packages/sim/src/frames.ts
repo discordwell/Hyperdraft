@@ -4,7 +4,7 @@
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
 import type { Difficulty, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { caseDef, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
 import { publicModel } from "./model.ts";
@@ -123,8 +123,8 @@ function playRun(game: Game, w: Where, visit: (at: number, state: GameState, obs
     const obs = observe(game, state);
     if (visit(at, state, obs, moment) === true || state.screen.screen === "over") return;
     const key = bot.decide(obs, publicModel(game, state)).key;
-    const legal = obs.legal.find((l) => l.key === key);
-    if (legal === undefined) throw new Error(`frames: ${w.skill} chose ${key}, which is not legal`);
+    const legal = legalAction(game, state, key);
+    if (legal === null) throw new Error(`frames: ${w.skill} chose ${key}, which is not legal`);
     const r = step(game, state, legal.action, { events: true });
     if (!r.ok) throw new Error("frames: a legal action was rejected");
     moment = momentOf(r.state, r.events, legal.action.t === "offDuty" && legal.action.what === "rest");

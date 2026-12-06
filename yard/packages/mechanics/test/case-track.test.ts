@@ -394,7 +394,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 9, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 10, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

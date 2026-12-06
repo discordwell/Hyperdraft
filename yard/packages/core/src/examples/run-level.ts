@@ -207,7 +207,7 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
     case "endTurn":
       return { t: "endTurn", spend: a.spend.map((l) => cardOfLabel(labels, l)).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
     case "scry":
-      return { t: "scryPlace", at: a.at };
+      return { t: "scryPlace", window: a.keep.map((l) => cardOfLabel(labels, l)) };
     case "follow":
       return { t: "follow", lead: a.lead, route: a.route ?? null };
     case "rest":

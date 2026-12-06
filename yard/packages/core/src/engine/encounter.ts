@@ -198,7 +198,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
   if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
-  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "place the scried card first" : "finish the choice on the screen first";
+  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn (rule 160)`;

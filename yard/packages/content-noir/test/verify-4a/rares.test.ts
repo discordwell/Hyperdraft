@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardUid } from "@yard/core";
-import { begin, choose, scry, drunk, enc, end, energy, hand, hp, my, ok, paired, placed, play, scryAllBack, spendLimit, st, up, windowOf } from "./fixture.ts";
+import { begin, choose, drunk, enc, end, energy, hand, hp, my, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, up, windowOf } from "./fixture.ts";
 
 describe("rare cards", () => {
   // "Gain Grit equal to your Drunk. Exhaust."
@@ -106,7 +106,7 @@ describe("rare cards", () => {
   it("Case Board: a window of 3 leaves the spend limit at 2", () => {
     let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
     s = play(play(s, 1), 2);
-    s = scryAllBack(scry(s, "discard"));
+    s = scryDrop(s, 1);
     expect(windowOf(s).length).toBe(3);
     expect(spendLimit(s)).toBe(2);
   });

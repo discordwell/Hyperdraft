@@ -75,7 +75,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
       return `${what}${a.optionalFirst ? ", optional step first" : ""}.`;
     }
     case "scry":
-      return a.at === "discard" ? "Put the scried card into the discard pile." : `Put the scried card at place ${a.at + 1} of the window.`;
+      return a.keep.length === 0 ? "Answer the scry by discarding every card it shows." : `Answer the scry: the window becomes ${a.keep.map(names).join(", ")}, front first, and the other cards it shows go to the discard pile.`;
     case "follow": {
       const lead = game.content.leads[a.lead];
       const route = lead !== undefined && lead.target.kind === "split" && a.route !== undefined ? ` by its route “${lead.target.routes[a.route].name}”` : "";
@@ -135,7 +135,7 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction): 
     case "endTurn":
       return a.spend.length === 0 ? "end the turn" : `spend ${a.spend.map(names).join(" and ")}`;
     case "scry":
-      return "place the scried card there";
+      return "answer the scry that way";
     case "follow":
       return `follow “${leadTitle(game, a.lead)}”`;
     case "rest":
@@ -220,6 +220,11 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "pile": {
       const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: "Your exhausted cards", habits: "Your Habits in play" }[check.pile];
       return check.is.length === 0 ? `${pileName.split(",")[0]} ${check.pile === "exhausted" || check.pile === "habits" ? "are none" : "is empty"}.` : `${pileName}: ${check.is.map(names).join(", ")}.`;
+    }
+    case "scry": {
+      const window = check.window.length === 0 ? "an empty window" : `your window, ${check.window.map(names).join(", ")}`;
+      const shuffle = check.shuffledAt === undefined || check.shuffledAt === null ? "" : `, the discard pile shuffled in before its ${ordinal(check.shuffledAt)} card`;
+      return `The scry shows ${window}, then the cards it revealed: ${check.revealed.map(names).join(", ")}${shuffle}.`;
     }
     case "canPlay":
       return `${names(check.card)} ${check.is ? "can" : "cannot"} be played.`;
@@ -321,7 +326,7 @@ function toAction(ex: Example, a: ExampleAction): Action {
     case "endTurn":
       return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
     case "scry":
-      return { t: "scryPlace", at: a.at };
+      return { t: "scryPlace", window: a.keep.map(card) };
   }
 }
 

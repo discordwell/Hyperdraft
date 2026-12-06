@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
 import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe } from "@yard/core";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const arena = caseOf("v_arena", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
@@ -54,10 +54,8 @@ describe("section 6.1 starter cards", () => {
   });
   it.each([[false, 3], [true, 4]])("Snoop (upgraded %s) scries %i, then draws 1 from the window", (up, n) => {
     let s = play(g, withCard("snoop", up), 1);
-    for (let i = 0; i < n; i++) {
-      expect(enc(s).pending).not.toBeNull();
-      s = scryAt(g, s, enc(s).piles.window.length);
-    }
+    expect(scryShows(s)).toHaveLength(n);
+    s = scryKeepAll(g, s);
     expect(enc(s).pending).toBeNull();
     // Cards 6.. were revealed in order and kept in order; the first one is drawn.
     expect(hand(s)).toEqual([2, 3, 4, 5, 6]);
@@ -132,7 +130,8 @@ describe("section 6.2 reward cards", () => {
   });
   it.each([[false, 4], [true, 6]])("Canvass (upgraded %s) scries %i and draws nothing", (up, n) => {
     let s = play(g, withCard("canvass", up), 1);
-    for (let i = 0; i < n; i++) s = scryAt(g, s, 0);
+    expect(scryShows(s)).toHaveLength(n);
+    s = scryKeep(g, s, [...scryShows(s)].reverse());
     expect(enc(s).pending).toBeNull();
     expect(enc(s).piles.window.length).toBe(n);
     expect(hand(s)).toEqual([2, 3, 4, 5]);
@@ -308,9 +307,9 @@ describe("section 6.3 relics", () => {
   });
   it("Pocket Loupe: Snoop scries 4", () => {
     let s = play(g, at(["pocket_loupe"]), 3);
-    let n = 0;
-    while (enc(s).pending !== null) { s = scryAt(g, s, 0); n++; }
-    expect(n).toBe(4);
+    expect(scryShows(s)).toHaveLength(4);
+    s = scryKeepAll(g, s);
+    expect(enc(s).pending).toBeNull();
   });
   it("Rap Sheet: 1 energy at turn start only when Exposed, Shaken and Bleeding are each on some enemy", () => {
     const set = (s: GameState, statuses: [number, number, number]) => edit(s, (c) => {

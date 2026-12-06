@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Game, GameEvent, LogEntry, Observation } from "@yard/core";
-import { observe } from "@yard/core";
+import { legalAction, observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, Decision, Policy, PublicModel, RunRow, StepSeen } from "../src/index.ts";
 import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, playRun, rand, runDecision, summarise } from "../src/index.ts";
@@ -99,10 +99,7 @@ describe("the harness books each fight", () => {
     const { steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
     const keys = steps.map((s) => s.decision.key);
     let i = 0;
-    const replay: Policy = (_r, legal) => {
-      const key = keys[i++];
-      return legal.find((l) => l.key === key)!;
-    };
+    const replay: Policy = (_r, _legal, state, game) => legalAction(game, state, keys[i++]!)!;
     const run = playRun(NO_ELITE_RELIC, 1_000_009, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
     expect(run.result).not.toBe("capped");
     const started = 1 + steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "encounterStarted").length;

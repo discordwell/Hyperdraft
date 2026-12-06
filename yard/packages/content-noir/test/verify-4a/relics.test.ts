@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
-import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scry, scryAllBack, spendLimit, st, windowOf } from "./fixture.ts";
+import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
@@ -293,7 +293,7 @@ describe("relics with part 4 vocabulary", () => {
   });
   it("Flashlight: a window of 2 gives nothing", () => {
     let s = play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1);
-    s = scryAllBack(scry(scry(s, "discard"), "discard"));
+    s = scryDrop(s, 2);
     expect(windowOf(s).length).toBe(2);
     s = end(s);
     expect(energy(s)).toBe(3);

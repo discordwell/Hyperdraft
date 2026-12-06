@@ -333,9 +333,15 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
-  /** A paused effect's choice: a scried card to place (rule 86), or cards of the hand still to put on top (V12) or Exhaust (V13). */
+  /**
+   * A paused effect's choice: a scry to answer (rules 86-90), or cards of the hand still to put on top (V12) or Exhaust
+   * (V13). A scry shows `window` (the window as it stands, as `window` above) and the cards it `revealed`, in the order
+   * revealed; their default places are the window's cards first, in order, then the revealed ones, which is where they
+   * lie now. `shuffledAt` is the index in `revealed` of the first card revealed after the scry shuffled the discard
+   * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
+   */
   readonly pending:
-    | { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number }
+    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null }
     | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
@@ -878,7 +884,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       pending === null
         ? null
         : pending.choice.choice === "scryPlace"
-          ? { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining }
+          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
     // V11: they happen next turn, so a count in them prints as its rule.

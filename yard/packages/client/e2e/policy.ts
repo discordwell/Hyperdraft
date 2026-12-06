@@ -6,7 +6,7 @@
 // browser mirror make the same choices.
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
-import { lookOffDuty } from "@yard/core";
+import { legalAction, lookOffDuty } from "@yard/core";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 
 export type OffDuty = "rest" | "study" | "fence";
@@ -53,8 +53,8 @@ export class Player {
       return legal((a) => a.t === "leaveFence")!;
     }
     const d = this.bot.decide(obs, publicModel(this.game, state));
-    const chosen = obs.legal.find((l) => l.key === d.key);
-    if (chosen === undefined) throw new Error(`bot chose ${d.key}, not legal`);
+    const chosen = legalAction(this.game, state, d.key);
+    if (chosen === null) throw new Error(`bot chose ${d.key}, not legal`);
     let pick = chosen;
     if (chosen.action.t === "offDuty" && this.offDutyUsed < this.plan.offDuty.length) {
       const want = this.plan.offDuty[this.offDutyUsed]!;

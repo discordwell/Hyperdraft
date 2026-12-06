@@ -24,7 +24,7 @@
 //    Fence's features depend on the card weights, so it alternates.
 
 import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { SYMBOLS, actionKey, caseDef, defOf, evalCount, faceOf, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -143,7 +143,7 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
     if (action === null) {
       const obs = observe(game, s);
       const key = bot.decide(obs, publicModel(game, s)).key;
-      action = obs.legal.find((l) => l.key === key)?.action ?? null;
+      action = legalAction(game, s, key)?.action ?? null;
       if (action === null) throw new Error(`rollout chose ${key}, which is not legal`);
     }
     const r = step(game, s, action, { events: false });
@@ -184,8 +184,8 @@ function walkRun(game: Game, job: FitRunJob, player: Bot, o: BotOptions, sd: num
     const fence = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "fence");
     const explore = fence !== undefined && obs.run.gold >= Math.min(...Object.values(game.content.economy.cardPrice)) && unit(mix(sd, state.run.day, 7)) < (job.params.explore ?? FIT_DEFAULTS.explore);
     const d = explore ? { key: fence!.key } : player.decide(obs, model);
-    const legal = obs.legal.find((l) => l.key === d.key);
-    if (legal === undefined) throw new Error(`labels: ${d.key} is not legal`);
+    const legal = legalAction(game, state, d.key);
+    if (legal === null) throw new Error(`labels: ${d.key} is not legal`);
     const r = step(game, state, legal.action, { events: false });
     if (!r.ok) throw new Error("labels: a legal action was rejected");
     state = r.state;
@@ -345,7 +345,7 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
     for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
       const obs = observe(game, state);
       const d = bot.decide(obs, publicModel(game, state));
-      const action = obs.legal.find((l) => l.key === d.key)!.action;
+      const action = legalAction(game, state, d.key)!.action;
       if (action.t === "play" && state.screen.screen === "encounter") {
         sums.plays++;
         playCounts(game, state, action.card, action.target, sums);

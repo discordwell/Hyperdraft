@@ -257,8 +257,11 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
           const flagged = all.filter((w) => w.when.swap === "flag" && live(w));
           // Two orders: the engine's as an intent is picked (step swaps, then flag swaps), and a step filling on a shown
           // intent, which swaps the flag's form at once (rule 139).
-          const chains = [[...steps, ...flagged], [...flagged, ...steps]].map((order) => {
-            let action = s.base!;
+          // A case's own swap (a swapAction) may have replaced the pattern's action first, so a chain may start from its
+          // form (Hale's lamp from Harrow Endures, Alone, which Talk Dot down makes of Harrow Endures).
+          const starts = [s.base, ...(caseSwaps.get(s.base) ?? [])];
+          const chains = starts.flatMap((start) => [[...steps, ...flagged], [...flagged, ...steps]].map((order) => ({ start, order }))).map(({ start, order }) => {
+            let action = start;
             let passes = action === from;
             let holds = false;
             for (let pass = 0; pass <= order.length; pass++) {

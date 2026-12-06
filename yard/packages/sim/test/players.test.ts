@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PlayerRecord } from "../src/index.ts";
@@ -104,7 +104,7 @@ describe("the run spread (--run-temp)", () => {
     let state: GameState = newRun(noir, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" });
     while (state.screen.screen !== "reward") {
       const obs = observe(noir, state);
-      const r = step(noir, state, obs.legal.find((l) => l.key === bot.decide(obs, publicModel(noir, state)).key)!.action, { events: false });
+      const r = step(noir, state, legalAction(noir, state, bot.decide(obs, publicModel(noir, state)).key)!.action, { events: false });
       if (!r.ok) throw new Error("rejected");
       state = r.state;
     }

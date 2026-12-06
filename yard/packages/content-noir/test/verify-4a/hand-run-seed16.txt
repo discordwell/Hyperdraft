@@ -5,10 +5,8 @@ play Shot of Rye #8
 play Gumshoe #10 -> Mugger 2
 play Case File #9
 play Snoop #6
-scry: discard
-scry: discard
-scry: window 0
-play Duck #4
+scry: keep Jab #1, Rough Up #5, Sweet Talk #7
+play Jab #1 -> Mugger 2
 spend Duck #3 + Gumshoe #10
 spend Sweet Talk #7 + Shot of Rye #8
 take Double Cross
@@ -38,14 +36,13 @@ play Jab #1 -> the footman 2
 play Bourbon #13
 play Sweet Talk #7 -> Pickpocket 3
 spend Mark+ #12
-play Shot of Rye #8
+play Duck #4
+play Jab #2 -> The Butler 1
 play Snoop #6
-scry: window 0
-scry: window 0
-scry: window 1
+scry: keep Case File+ #9, Duck #3, Double Cross #11
+play Shot of Rye #8
 play Case File+ #9
 play Double Cross #11 -> The Butler 1
-play Jab #2 -> The Butler 1
 spend Duck #3 + Gumshoe+ #10
 spend Duck #4 + Double Cross #11
 skip the card

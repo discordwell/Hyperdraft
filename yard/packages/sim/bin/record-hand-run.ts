@@ -1,6 +1,6 @@
 // Records the run protocol/test/hand-run.test.ts replays: a whole Regular run
-// on a seed, as the action names a player types (protocol's actionNames), one
-// a line. A T2 plays it, steered so the run meets every situation the test
+// on a seed up to Act 2's cold open, as the action names a player types
+// (protocol's actionNames), one a line. A T2 plays it, steered so the run meets every situation the test
 // reads: the Regular elite it can win when open (its relic chosen of two, rule
 // 100 as the maintainer's ruling 23 made it; the Peacoat's Two Swings), studies
 // once from day 5 when the board allows it (rule 109), plays one Both card
@@ -15,7 +15,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { CardUid, GameState, LegalAction, Observation } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { actionNames, narrate, renderObservation } from "@yard/protocol";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
 
@@ -66,15 +66,17 @@ function record(runSeed: number): { lines: string[]; narration: string[]; screen
   const lines: string[] = [];
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
-  for (let i = 0; i < 5000 && state.screen.screen !== "over"; i++) {
+  // The test reads Act 1 and the step into Act 2's cold open (run-whole.md R8), so the run stops there.
+  const inActTwo = (x: GameState) => x.run.act === 2 && x.screen.screen === "encounter";
+  for (let i = 0; i < 5000 && state.screen.screen !== "over" && !inActTwo(state); i++) {
     const obs = observe(noir, state);
     const pick =
       steer(obs, state, s) ??
       (() => {
         const key = bot.decide(obs, publicModel(noir, state)).key;
-        return obs.legal.find((l) => l.key === key)!;
+        return legalAction(noir, state, key)!;
       })();
-    lines.push(actionNames(obs).find((n) => n.legal.key === pick.key)!.name);
+    lines.push((actionNames(obs).find((n) => n.legal.key === pick.key) ?? actionNames({ ...obs, legal: [pick] })[0]!).name);
     const r = step(noir, state, pick.action);
     if (!r.ok) throw new Error(`${lines.at(-1)}: ${r.rejected.reason}`);
     state = r.state;
@@ -89,7 +91,7 @@ for (let n = Number(fromS); n < Number(fromS) + Number(countS); n++) {
   const { lines, narration, screens, state } = record(n);
   const all = screens.join("\n");
   const found = {
-    won: state.screen.screen === "over" && state.screen.result === "won",
+    actTwo: state.run.act === 2 && state.screen.screen === "encounter",
     lateHours: state.run.relics.includes("late_hours" as never),
     relicChoice: screens.some((x) => x.includes("Choose a relic:")),
     // Ruling 23 (2026-12-04): the elite's relic is chosen of two, so the run takes two relics by choice (the elite's and the boss's).

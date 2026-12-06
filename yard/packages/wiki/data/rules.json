@@ -1024,7 +1024,7 @@
     {
       "n": 85,
       "section": "2.8",
-      "text": "Your **window** is the cards on top of your draw pile that you have seen, in order, and you can look at it at any time.",
+      "text": "Your **window** is the seen cards on top of your draw pile, in order, open to look at any time; a card counts it after its own scry.",
       "order": false,
       "terms": [
         "window"
@@ -1034,7 +1034,7 @@
     {
       "n": 86,
       "section": "2.8",
-      "text": "**Scry N:** reveal the next N unseen cards of your draw pile one at a time, and put each one anywhere in your window or into your discard pile.",
+      "text": "**Scry N:** reveal the next N unseen cards of your draw pile at once, then order them and your window's cards as your window, discarding any for good.",
       "order": false,
       "terms": [
         "Scry N"
@@ -1044,7 +1044,7 @@
     {
       "n": 87,
       "section": "2.8",
-      "text": "Scry stacks: scry 3 then scry 1 lets you order three cards and then place the fourth anywhere among them.",
+      "text": "Scry stacks: a scry can move or discard cards an earlier scry kept, and its new cards start after your window.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1068,7 +1068,7 @@
     {
       "n": 90,
       "section": "2.8",
-      "text": "If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.",
+      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; one revealing nothing does nothing.",
       "order": false,
       "terms": [],
       "cites": []

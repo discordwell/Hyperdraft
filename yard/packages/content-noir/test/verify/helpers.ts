@@ -20,7 +20,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, step, stepKey } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, step, stepKey } from "@yard/core";
 import { noir } from "../../src/index.ts";
 
 export { noir };
@@ -194,7 +194,18 @@ export const play = (game: Game, s: GameState, card: number, target: number | nu
 export const end = (game: Game, s: GameState, spend: number[] = [], optionalFirst = false): GameState =>
   act(game, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }).state;
 
-export const scryAt = (game: Game, s: GameState, at: number | "discard"): GameState => act(game, s, { t: "scryPlace", at }).state;
+/** Answers the pending scry (rules 86-87): the window becomes `keep` (uids, front first); every other card it shows is discarded. */
+export const scryKeep = (game: Game, s: GameState, keep: readonly number[]): GameState => act(game, s, { t: "scryPlace", window: keep.map(cardUid) }).state;
+
+/** The pending scry's cards as uids in their default places (the window, then the cards revealed), or [] with none pending. */
+export const scryShows = (s: GameState): number[] => scryShown(enc(s));
+
+/** Answers the pending scry keeping every card where it lies, as many times as scries are pending. */
+export function scryKeepAll(game: Game, s: GameState): GameState {
+  let out = s;
+  while (enc(out).pending?.choice.choice === "scryPlace") out = scryKeep(game, out, scryShows(out));
+  return out;
+}
 
 /** Whether an action is accepted. */
 export function accepted(game: Game, s: GameState, action: Action): boolean {

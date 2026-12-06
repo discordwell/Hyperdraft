@@ -84,7 +84,10 @@ export const fullHand: RunExample = {
   ],
 };
 
-/** A played card reaches the discard pile only when its text is done, so a draw it makes can find both piles empty; a scry of an empty pile shuffles nothing. */
+/**
+ * A played card reaches the discard pile only when its text is done, so a draw it makes can find both piles empty; a
+ * scry that runs out of unseen cards shuffles the discard pile in and reveals on, though not the card being played.
+ */
 export const emptyPiles: RunExample = {
   kind: "run",
   id: "empty-piles",
@@ -92,15 +95,18 @@ export const emptyPiles: RunExample = {
   teaches: [16, 20, 90],
   setup: inCase(NINTH, {
     deck: [card("CaseFile", "case_file"), card("Canvass", "canvass"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("Gumshoe", "gumshoe")],
-    shuffles: [["CaseFile", "Canvass", "Jab", "Duck", "Snoop", "Gumshoe"]],
+    shuffles: [["CaseFile", "Canvass", "Jab", "Duck", "Snoop", "Gumshoe"], ["CaseFile"]],
     enemies: ninthFoes,
   }),
   script: [
     expect({ check: "pile", pile: "draw", is: ["Gumshoe"] }),
     play("CaseFile"),
     expect({ check: "hand", is: ["Canvass", "Jab", "Duck", "Snoop", "Gumshoe"] }, { check: "pile", pile: "draw", is: [] }, { check: "pile", pile: "discard", is: ["CaseFile"] }),
+    // Scry 4 finds no unseen card: the discard pile is shuffled in, and the scry reveals the one card it holds.
     play("Canvass"),
-    expect({ check: "pile", pile: "draw", is: [] }, { check: "pile", pile: "discard", is: ["CaseFile", "Canvass"] }),
+    expect({ check: "scry", window: [], revealed: ["CaseFile"], shuffledAt: 0 }, { check: "pile", pile: "discard", is: [] }),
+    scry("CaseFile"),
+    expect({ check: "pile", pile: "draw", is: ["CaseFile"] }, { check: "pile", pile: "window", is: ["CaseFile"] }, { check: "pile", pile: "discard", is: ["Canvass"] }),
   ],
 };
 
@@ -185,7 +191,10 @@ export const pairedText: RunExample = {
   ],
 };
 
-/** Scries stack, and a card put on top of the draw pile joins the front of the window. */
+/**
+ * Scries stack: a second scry shows the window the first one kept with its own new cards, and may reorder or discard
+ * any of them (2026-12-06, BRIEF 5.12); a card put on top of the draw pile joins the front of the window.
+ */
 export const stackTheDeck: RunExample = {
   kind: "run",
   id: "scry-stacks",
@@ -195,23 +204,27 @@ export const stackTheDeck: RunExample = {
     deck: [
       card("PeepholeA", "peephole"), card("PeepholeB", "peephole"), card("Stack", "stack_the_deck"), card("Jab", "jab"), card("Duck", "duck"),
       card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"),
+      card("Shot", "shot_of_rye"), card("JabB", "jab"),
     ],
-    shuffles: [["PeepholeA", "PeepholeB", "Stack", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "RoughUp"]],
+    shuffles: [["PeepholeA", "PeepholeB", "Stack", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "RoughUp", "Shot", "JabB"]],
     enemies: ninthFoes,
   }),
   script: [
     play("PeepholeA"),
-    scry(0),
-    scry(1),
-    expect({ check: "pile", pile: "window", is: ["Snoop", "SweetTalk"] }),
+    expect({ check: "scry", window: [], revealed: ["Snoop", "SweetTalk"] }),
+    scry("SweetTalk", "Snoop"),
+    expect({ check: "pile", pile: "window", is: ["SweetTalk", "Snoop"] }),
+    // The second scry shows the two kept cards in their places and its two new ones after them, all four at once.
     play("PeepholeB"),
-    scry(1),
-    scry(0),
-    expect({ check: "pile", pile: "window", is: ["Gumshoe", "Snoop", "CaseFile", "SweetTalk"] }),
+    expect({ check: "scry", window: ["SweetTalk", "Snoop"], revealed: ["CaseFile", "Gumshoe"] }),
+    // Gumshoe goes in front, and Sweet Talk, kept by the first scry, is discarded now.
+    scry("Gumshoe", "Snoop", "CaseFile"),
+    expect({ check: "pile", pile: "window", is: ["Gumshoe", "Snoop", "CaseFile"] }, { check: "pile", pile: "discard", is: ["PeepholeA", "SweetTalk", "PeepholeB"] }),
     play("Stack"),
-    scry(4),
+    expect({ check: "scry", window: ["Gumshoe", "Snoop", "CaseFile"], revealed: ["RoughUp", "Shot", "JabB"] }),
+    scry("Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"),
     act({ do: "choose", card: "Jab" }),
-    expect({ check: "pile", pile: "window", is: ["Jab", "Gumshoe", "Snoop", "CaseFile", "SweetTalk", "RoughUp"] }, { check: "hand", is: ["Duck"] }),
+    expect({ check: "pile", pile: "window", is: ["Jab", "Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"] }, { check: "hand", is: ["Duck"] }),
   ],
 };
 

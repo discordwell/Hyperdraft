@@ -15,8 +15,12 @@ export type Action =
    * whether it takes symbols first (rule 42).
    */
   | { readonly t: "endTurn"; readonly spend: readonly CardUid[]; readonly optionalFirst: boolean }
-  /** Rule 86: put the revealed card at this index of the window (0 = front), or discard it. */
-  | { readonly t: "scryPlace"; readonly at: number | "discard" }
+  /**
+   * Rules 86-87, the one answer to a scry: the window as it is to be, front first, made of the cards the scry shows
+   * (the window and the cards it revealed); each of those left out goes to the discard pile. Any order of any of
+   * them is legal; legalActions lists a few (scry.ts scryMenu) and `step` takes the rest too.
+   */
+  | { readonly t: "scryPlace"; readonly window: readonly CardUid[] }
   /** V12, V13: the card of your hand a pending topdeck or exhaustFromHand takes next. */
   | { readonly t: "chooseCard"; readonly card: CardUid }
   /** V13: Exhaust no more cards ("up to N"). */
@@ -44,8 +48,9 @@ export type ActionType = Action["t"];
 
 /**
  * A canonical string for an action, equal for equal actions, such as
- * `play:12:e3` or `endTurn:4,9:opt`. `step` accepts an action exactly when its
- * key is among the legal actions' keys.
+ * `play:12:e3`, `endTurn:4,9:opt` or `scryPlace:7,6,9`. `step` accepts an
+ * action exactly when its key is among the legal actions' keys, or it answers a
+ * pending scry with cards the scry shows (step.ts legalAction).
  */
 export type ActionKey = Brand<string, "ActionKey">;
 

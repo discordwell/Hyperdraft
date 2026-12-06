@@ -113,7 +113,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           }),
           spendLimit: s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
-          remaining: s.pending?.choice === "scryPlace" ? s.pending.remaining : null,
+          remaining: s.pending?.choice === "scryPlace" ? s.pending.revealed.length - 1 : null,
         },
       };
     case "board":

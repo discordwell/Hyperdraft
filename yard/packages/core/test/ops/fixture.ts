@@ -249,7 +249,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 9,
+    schema: 10,
     contentHash: "test",
     run: {
       seed: seed(1),

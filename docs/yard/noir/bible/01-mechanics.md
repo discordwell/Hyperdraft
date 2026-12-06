@@ -158,12 +158,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 ### 2.8 Scry and the window
 
-85. Your **window** is the cards on top of your draw pile that you have seen, in order, and you can look at it at any time.
-86. **Scry N:** reveal the next N unseen cards of your draw pile one at a time, and put each one anywhere in your window or into your discard pile.
-87. Scry stacks: scry 3 then scry 1 lets you order three cards and then place the fourth anywhere among them.
+85. Your **window** is the seen cards on top of your draw pile, in order, open to look at any time; a card counts it after its own scry.
+86. **Scry N:** reveal the next N unseen cards of your draw pile at once, then order them and your window's cards as your window, discarding any for good.
+87. Scry stacks: a scry can move or discard cards an earlier scry kept, and its new cards start after your window.
 88. You draw from the front of your window first.
 89. A card put on top of your draw pile joins the front of your window.
-90. If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.
+90. A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; one revealing nothing does nothing.
 
 ### 2.9 Pairs
 
@@ -617,7 +617,7 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 | 7 | Elite and boss length | Section 3.3 | Smaller cases or HP | Median turns with real decks | Elites 5–6, bosses 8–10 |
 | 8 | Pairs | On | Off | Play rate of "Paired:" cards when Paired | Under 50% means dead: cut first (section 10) |
 | 9 | Spending at the leaf | Score spend sets at each leaf | Full enumeration | Tier 0 plan match with Grease Palm, Both, Pocket, optional steps | 100% match on sampled turns |
-| 10 | Scry placement | Greedy insertion | Exact search | Value lost on sampled turns | Under 2% |
+| 10 | Scry's answer | Insertion, then single moves | Every answer | Window value lost on sampled scries | Under 2% |
 | 11 | Calendar | 12 days | 11 days | Tier 2 minutes per winning run | 60–90; above 90, take 11 |
 | 12 | Hard | Rules 131–137 | Drop any one change | Frozen expert win rate; expert-minus-greedy gap on Hard against Regular | Expert about 25%; a change that narrows the gap is dropped |
 | 13 | Status variety | Every Angle, Rap Sheet | A buff-variety reward | Pick rate and win delta per archetype | Owner decides (section 11.4) |

@@ -185,7 +185,8 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     return at;
   };
   for (const s of pattern.swaps) {
-    swapsBack.set(s.to, root(s.from));
+    // Two swaps into one action (Hale's lamp, from Harrow Endures and from its case form) map it back to the first's.
+    if (!swapsBack.has(s.to)) swapsBack.set(s.to, root(s.from));
     claims.push({ kind: "swap", swap: s, all: pattern.swaps });
     const from = actionOf(pattern, s.from).name;
     if (s.when.swap === "stepFilled") {

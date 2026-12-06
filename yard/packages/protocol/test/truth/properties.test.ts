@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryOptions, step } from "@yard/core";
+import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Started, Tagged } from "./instrument.ts";
@@ -149,7 +149,7 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   playCard(es, uid, target);
   for (let k = 0; k < 30 && es.enc.pending !== null && es.enc.outcome === null; k++) {
     if (es.enc.pending.choice.choice === "scryPlace") {
-      const options = scryOptions(es.enc);
+      const options = scryMenu(es.enc);
       placeScried(es, options[r.below(options.length)]!);
     } else {
       const options = handChoiceOptions(es.enc);
@@ -220,9 +220,9 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       }
       case "scry": {
         const revealed = of("cardMoved").filter((t) => t.e.to === "revealed").length;
-        // Rule 90: a scry reveals no more cards than the unseen pile holds as it starts.
-        const unseen = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at.unseen ?? total;
-        if (revealed !== Math.min(total, unseen)) say(`revealed ${revealed}, shown scry ${total}`);
+        // Rule 90: a scry reveals the unseen cards and then, shuffled in, the discard pile's, as many as it holds as it starts.
+        const reach = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at?.revealable ?? total;
+        if (revealed !== Math.min(total, reach)) say(`revealed ${revealed}, shown scry ${total}`);
         break;
       }
       case "fill": {

@@ -12,8 +12,9 @@
 
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
 import { useState, useSyncExternalStore } from "react";
+import type { EncounterView } from "@yard/core";
+import { actionKey } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -37,6 +38,18 @@ export function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
+/**
+ * A bridge until the one scry panel is drawn (2026-12-06, BRIEF 5.12; rules 86-90: a scry shows every card at once
+ * and takes one answer): the tray places the first revealed card at place `at` of the window, or discards it, and
+ * keeps the other revealed cards after the window in the order revealed, all in one answer.
+ */
+export function scryBridgeKey(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>, at: number | "discard"): string {
+  const win = p.window.map((c) => c.uid);
+  const [first, ...rest] = p.revealed.map((c) => c.uid);
+  const window = at === "discard" || first === undefined ? [...win, ...rest] : [...win.slice(0, at), first, ...win.slice(at), ...rest];
+  return actionKey({ t: "scryPlace", window });
+}
+
 /** The choice's one line: what each option does, in the player's words (no "window"). */
 export function scryLine(windowCards: number): string {
   return windowCards === 0 ? "Keep it on top of your draw pile, or discard it." : "Keep it on top of your draw pile, in the place you pick, or discard it.";
@@ -54,6 +67,7 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
   const { enc, layout, obs } = props.m;
   const p = enc.pending;
   if (p === null || p.choice !== "scryPlace" || !props.m.live) return null;
+  const card = p.revealed[0]!;
   const u = layout.u;
   const big = { w: Math.round(layout.card.w * 0.92), h: Math.round(layout.card.h * 0.92) };
   const small = { w: Math.round(layout.card.w * 0.66), h: Math.round(layout.card.h * 0.66) };
@@ -95,8 +109,7 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
       setHeld(null);
       if (!moved) return;
       const at = dropAt(ev.clientX, ev.clientY);
-      const key = at === null ? null : keyOf(obs, "scryPlace", (a) => a.at === at);
-      if (key !== null) store.press(key);
+      if (at !== null) store.press(scryBridgeKey(p, at));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -104,16 +117,16 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
   const glyph = Math.max(16, 26 * u);
   const place = (i: number) => (
     <span key={`gap${i}`} data-scry-at={i} style={{ display: "contents" }}>
-      <Place actionKey={keyOf(obs, "scryPlace", (a) => a.at === i)} name={gapName(names, i)} at={i} glyph={glyph} wide={held !== null} h={small.h} caret={caretAt === i} />
+      <Place actionKey={scryBridgeKey(p, i)} name={gapName(names, i)} at={i} glyph={glyph} wide={held !== null} h={small.h} caret={caretAt === i} />
     </span>
   );
   return (
     <>
       {/* The stage behind the panel goes back a step, so what the panel stands over reads as behind it, not cut. */}
       <div data-scry-scrim="true" aria-hidden="true" style={at(layout.stage, { zIndex: "var(--z-dialog)", background: "var(--ink)", opacity: 0.45, pointerEvents: "none" })} />
-      <div data-region="scry-tray" className="ink" role="dialog" aria-label={`Scry: place ${p.card.name}`} style={at(tray, { width: "fit-content", maxWidth: tray.w, zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", padding: pad, display: "flex", gap: 14, alignItems: "stretch" })}>
-        <Revealed name={p.card.name} onPointerDown={grab} hidden={held !== null} uid={p.card.uid}>
-          <Card face={p.card} act={props.m.act} w={big.w} h={big.h} tips />
+      <div data-region="scry-tray" className="ink" role="dialog" aria-label={`Scry: place ${card.name}`} style={at(tray, { width: "fit-content", maxWidth: tray.w, zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", padding: pad, display: "flex", gap: 14, alignItems: "stretch" })}>
+        <Revealed name={card.name} onPointerDown={grab} hidden={held !== null} uid={card.uid}>
+          <Card face={card} act={props.m.act} w={big.w} h={big.h} tips />
         </Revealed>
         <div className="col" style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <div data-choice-prompt="scryPlace" data-words="prompt" className="col" style={{ gap: 2 }}>
@@ -121,7 +134,7 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
               <span className="display spot" data-choice-title="true" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
                 SCRY
               </span>
-              <Remaining n={p.remaining} glyph={glyph * 0.8} />
+              <Remaining n={p.revealed.length - 1} glyph={glyph * 0.8} />
               {["←", "→", "⏎", "⌫"].map((k) => (
                 <span key={k} className="keycap" aria-hidden="true" style={{ position: "static" }}>
                   {k}
@@ -143,13 +156,13 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
               </span>
             ))}
             <span data-scry-at="discard" style={{ display: "contents" }}>
-              <Bin actionKey={keyOf(obs, "scryPlace", (a) => a.at === "discard")} name={p.card.name} glyph={glyph} h={small.h} />
+              <Bin actionKey={scryBridgeKey(p, "discard")} name={card.name} glyph={glyph} h={small.h} />
             </span>
           </div>
         </div>
         {held !== null && (
           <div data-scry-held="true" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${held.x - held.dx - tray.x - skin.stroke.heavy}px, ${held.y - held.dy - tray.y - skin.stroke.heavy}px) rotate(-3deg)`, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-            <Card face={p.card} act={props.m.act} w={small.w} h={small.h} />
+            <Card face={card} act={props.m.act} w={small.w} h={small.h} />
           </div>
         )}
       </div>

@@ -88,14 +88,14 @@ describe("the frame stack", () => {
 
   it("a pause moves the stack into the pending choice, and drive resumes where it stopped", () => {
     const { trace, game } = tracer((n, es) => {
-      if (n === 2) pause(es, { choice: "scryPlace", card: cardUid(4), remaining: 0 });
+      if (n === 2) pause(es, { choice: "scryPlace", revealed: [cardUid(4)], shuffledAt: null });
     });
     const es = makeEs({ game });
     runEffect(es, steps(1, 2, 3), cardCtx(null), { done: "cardPlayed", card: cardUid(1) });
     expect(trace).toEqual([1, 2]);
     expect(es.stack).toEqual([]);
     const pending = es.enc.pending!;
-    expect(pending.choice).toEqual({ choice: "scryPlace", card: cardUid(4), remaining: 0 });
+    expect(pending.choice).toEqual({ choice: "scryPlace", revealed: [cardUid(4)], shuffledAt: null });
     expect(pending.stack.map((f) => f.next)).toEqual([2]);
     // The paused state is plain data.
     expect(JSON.parse(JSON.stringify(pending))).toEqual(pending);

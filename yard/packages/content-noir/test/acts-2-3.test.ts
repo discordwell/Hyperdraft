@@ -2,10 +2,10 @@
 // plan budgets, and the mechanisms the acts brought to the engine, each held to the case that uses it.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, FlagId, RunState } from "@yard/core";
-import { caseSteps, endingPanels, initialRun, seed } from "@yard/core";
+import type { ActionId, CaseDef, EnemyId, FlagId, RunState } from "@yard/core";
+import { caseSteps, createLog, encSim, endingPanels, initialRun, progressSteps, refreshSwappedIntents, seed } from "@yard/core";
 import { content, noir } from "../src/index.ts";
-import { enc, end, start } from "./verify/helpers.ts";
+import { edit, enc, end, start } from "./verify/helpers.ts";
 
 const casesOf = (act: number) => Object.values(content.cases).filter((c) => c.act === act);
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
@@ -85,6 +85,22 @@ describe("rule 140: an enemy reacts to a step that filled while it stood", () =>
     const s = end(noir, s0, [1, 2]);
     expect(enc(s).progress.beats[0]!.steps[0]!.filled).toBe(true);
     expect(enc(s).enemies.map((e) => e.enemy)).toContain("guest_from_below");
+  });
+});
+
+describe("Mayor Hale: the lamp's swaps cover each action's case form (act3-staged.md section 2.4)", () => {
+  // Found by the wiki's simulated fights (2026-12-06, the first random play to reach that order): with Dot talked down
+  // (her swapAction, Harrow Endures -> Harrow Endures, Alone), smashing the black lamp left "Harrow Endures, Alone" on
+  // show, 1 Grit, where the lamp makes Harrow Endures "Harrow Remembers", 12 twice.
+  it("Harrow Endures, Alone on show becomes Harrow Remembers once the lamp is smashed", () => {
+    const s = edit(start(noir, { case: "the_long_stair", deck: DUCKS }), (c) => {
+      const e = enc(c);
+      e.swaps.push({ actor: { actor: "enemy", enemy: "hale" as EnemyId }, from: "harrow_endures" as ActionId, to: "harrow_endures_alone" as ActionId });
+      e.enemies.find((x) => x.enemy === "hale")!.intent = { action: "harrow_endures_alone" as ActionId, hesitate: false };
+      progressSteps(e.progress).find((x) => x.key === "smash_the_black_lamp")!.filled = true;
+    });
+    refreshSwappedIntents(encSim({ game: noir, state: s, log: createLog(false) }));
+    expect(enc(s).enemies.find((x) => x.enemy === "hale")?.intent?.action).toBe("harrow_remembers");
   });
 });
 

@@ -8,7 +8,7 @@ import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
 import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
-import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryAt, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
+import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryKeep, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // Content
@@ -76,12 +76,12 @@ const next = (s: GameState) => {
 const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
 const setEnergy = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.energy = n));
-/** Places every scried card on the discard pile: how many were shown, and the state after. */
+/** Answers every pending scry by discarding the cards it revealed: how many were revealed, and the state after. */
 const scryAll = (s: GameState): { n: number; s: GameState } => {
   let n = 0;
-  while (e(s).pending?.choice.choice === "scryPlace") {
-    s = scryAt(game, s, "discard");
-    n++;
+  for (let p = e(s).pending?.choice; p?.choice === "scryPlace"; p = e(s).pending?.choice) {
+    n += p.revealed.length;
+    s = scryKeep(game, s, e(s).piles.window);
   }
   return { n, s };
 };

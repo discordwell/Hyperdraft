@@ -60,7 +60,8 @@ export function publicKey(state: GameState): number {
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
-    if (enc.pending !== null) parts.push(-4, enc.pending.choice.remaining, enc.pending.choice.choice === "scryPlace" ? enc.pending.choice.card : 0);
+    const choice = enc.pending?.choice;
+    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining]));
   } else {
     parts.push(mixString(s.screen));
   }
@@ -114,7 +115,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       playCard(es, a.card, a.target);
       return;
     case "scryPlace":
-      placeScried(es, a.at);
+      placeScried(es, a.window);
       return;
     case "chooseCard":
       chooseCard(es, a.card);

@@ -8,7 +8,7 @@ import type { CardDef, Effect, GameState } from "@yard/core";
 import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
-import { act, caseOf, notSample, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./verify/helpers.ts";
+import { act, caseOf, notSample, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const arena = caseOf("lf_arena", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
@@ -41,12 +41,8 @@ const withWindow = (s: GameState, k: number) =>
     piles.window = [...piles.window, ...piles.unseen.slice(0, k)];
     piles.unseen = piles.unseen.slice(k);
   });
-/** Answers every pending scry by putting the card at the back of the window. */
-const scryAllBack = (s: GameState) => {
-  let out = s;
-  while (enc(out).pending?.choice.choice === "scryPlace") out = scryAt(g, out, enc(out).piles.window.length);
-  return out;
-};
+/** Answers every pending scry keeping each card where it lies. */
+const scryAllBack = (s: GameState) => scryKeepAll(g, s);
 const widestSpend = (s: GameState) => Math.max(...legalActions(g, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
 const blockGained = (events: ReturnType<typeof act>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
@@ -188,9 +184,9 @@ describe("Legwork", () => {
     s = play(g, s, 1);
     expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
     s = play(g, s, 2);
-    s = scryAt(g, s, 0);
-    expect(hand(s)).toEqual([3, 4, 5]);
-    s = scryAt(g, s, 0);
+    // Nothing is drawn until the scry is answered.
+    expect([hand(s), scryShows(s)]).toEqual([[3, 4, 5], [6, 7]]);
+    s = scryKeep(g, s, [7, 6]);
     // The second card revealed (uid 7) was put in front, so it is the card drawn.
     expect(hand(s)).toEqual([3, 4, 5, 7]);
     expect(windowOf(s)).toEqual([6]);
@@ -216,10 +212,16 @@ describe("Legwork", () => {
 
   it("Eyes Open reads the window after its scry: a card scried to the discard pile can miss the bar", () => {
     let s = play(g, withWindow(withCard("eyes_open"), 1), 1);
-    s = scryAt(g, s, 1);
-    s = scryAt(g, s, "discard");
-    s = scryAt(g, s, 1);
+    const [w, a, b, c] = scryShows(s);
+    void b;
+    s = scryKeep(g, s, [w!, c!, a!]);
     expect([windowOf(s).length, p(s).energy]).toEqual([3, 2]);
+  });
+
+  it("Eyes Open (rule 87, 2026-12-06): discarding the card an earlier scry kept also counts against the bar", () => {
+    const s = play(g, withWindow(withCard("eyes_open"), 1), 1);
+    const [w, ...revealed] = scryShows(s);
+    expect([scryKeep(g, s, revealed), scryKeep(g, s, [...revealed, w!])].map((x) => [windowOf(x).length, p(x).energy])).toEqual([[3, 2], [4, 3]]);
   });
 
   it.each([[false, 2], [true, 1]])("Ahead of the Story (upgraded %s, costs %i): the window's front card may be a spend, and goes to the discard pile", (up, c) => {

@@ -52,13 +52,14 @@ export type ExampleSetup = {
 export type ExampleAction =
   | { readonly do: "play"; readonly card: CardLabel; readonly target: EnemyLabel | null }
   | { readonly do: "endTurn"; readonly spend: readonly CardLabel[]; readonly optionalFirst: boolean }
-  | { readonly do: "scry"; readonly at: number | "discard" };
+  /** The one answer to a scry (rules 86-87): the window as it is to be, front first; each card the scry shows and this leaves out is discarded. */
+  | { readonly do: "scry"; readonly keep: readonly CardLabel[] };
 
 /** A step's expected progress: "done", "open" (not filled, for a step with no symbol count), or [placed, size] as the bible writes "1/2". */
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "misses", "dead", "debuff", "nextDrunk", "tell", "line", "people"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "misses", "dead", "debuff", "nextDrunk", "tell", "line", "people", "scry"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -102,6 +103,11 @@ export type Check =
    * order (rules 85-90). The discard and exhausted piles list the oldest first.
    */
   | { readonly check: "pile"; readonly pile: "draw" | "window" | "discard" | "exhausted" | "habits"; readonly is: readonly CardLabel[] }
+  /**
+   * A pending scry (rules 86-90): the window it shows, front first, and the cards it revealed, in the order revealed,
+   * and if given the place in `revealed` where it shuffled the discard pile in (null: it did not). `expect` only.
+   */
+  | { readonly check: "scry"; readonly window: readonly CardLabel[]; readonly revealed: readonly CardLabel[]; readonly shuffledAt?: number | null }
   /** Whether a card in hand can be played now (rules 9, 15, 71, 81). `expect` only. */
   | { readonly check: "canPlay"; readonly card: CardLabel; readonly is: boolean }
   /** Whether a card in hand can be among the cards spent this turn (rules 9, 22). `expect` only. */

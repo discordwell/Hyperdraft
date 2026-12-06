@@ -1,4 +1,5 @@
-// Scry and the window (rules 85-90). Unit: drink, scry and pairs (U4).
+// Scry and the window (rules 85-90). Unit: drink, scry and pairs (U4). A scry shows every card at once and takes
+// one answer (2026-12-06, BRIEF 5.12).
 //
 // Collaborators other units fill are faked as in zones.test.ts. The fake
 // interpreter runs `scry` and `draw` operations through the real beginScry and
@@ -14,7 +15,7 @@ import { noStatuses } from "../src/statuses.ts";
 import { createCard } from "../src/engine/lookup.ts";
 import { drawCards } from "../src/engine/zones.ts";
 import { makePaired } from "../src/engine/pairs.ts";
-import { beginScry, placeScried, scryOptions } from "../src/engine/scry.ts";
+import { beginScry, placeScried, scryAnswerProblem, scryMenu, scryShown } from "../src/engine/scry.ts";
 
 const fake = vi.hoisted(() => {
   const real: {
@@ -158,7 +159,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 9,
+    schema: 10,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -224,34 +225,32 @@ function runEffect(b: Built, effect: Effect, by = "Snoop"): void {
   fake.drive(b.es);
 }
 
+/** The pending scry as labels: what it shows of the window, what it revealed, and where it shuffled. */
 const choice = (b: Built) => {
   const p = b.es.enc.pending;
-  return p === null || p.choice.choice !== "scryPlace" ? null : { card: b.label(p.choice.card), remaining: p.choice.remaining };
+  return p === null || p.choice.choice !== "scryPlace" ? null : { window: names(b, b.es.enc.piles.window), revealed: names(b, p.choice.revealed), shuffledAt: p.choice.shuffledAt };
 };
+const answer = (b: Built, keep: string[]) => placeScried(b.es, keep.map(b.u));
 
 describe("scry (rules 85-90)", () => {
-  it("rule 86: scry reveals the next unseen cards one at a time, each placed anywhere in the window before the next is shown", () => {
+  it("rule 86: scry reveals the next N unseen cards at once and waits for one answer that arranges them", () => {
     const b = build(CELLAR_DECK);
     put(b, "unseen", ["JabA", "DuckA", "RoughUp", "Snoop"]);
     runEffect(b, [{ op: "scry", n: 3 }], "Shot");
-    expect(choice(b)).toEqual({ card: "JabA", remaining: 2 });
-    expect(names(b, b.es.enc.piles.unseen)).toEqual(["DuckA", "RoughUp", "Snoop"]);
-    placeScried(b.es, 0);
-    expect(choice(b)).toEqual({ card: "DuckA", remaining: 1 });
-    placeScried(b.es, 0);
-    expect(names(b, b.es.enc.piles.window)).toEqual(["DuckA", "JabA"]);
-    expect(choice(b)).toEqual({ card: "RoughUp", remaining: 0 });
-    placeScried(b.es, 1);
+    expect(choice(b)).toEqual({ window: [], revealed: ["JabA", "DuckA", "RoughUp"], shuffledAt: null });
+    expect(names(b, scryShown(b.es.enc))).toEqual(["JabA", "DuckA", "RoughUp"]);
+    expect(names(b, b.es.enc.piles.unseen)).toEqual(["Snoop"]);
+    answer(b, ["DuckA", "RoughUp", "JabA"]);
     expect(choice(b)).toBeNull();
     expect(names(b, b.es.enc.piles.window)).toEqual(["DuckA", "RoughUp", "JabA"]);
     expect(names(b, b.es.enc.piles.unseen)).toEqual(["Snoop"]);
     expect(b.events.filter((e) => e.e === "cardMoved")).toEqual([
       { e: "cardMoved", card: b.u("JabA"), from: "unseen", to: "revealed", index: 0 },
-      { e: "cardMoved", card: b.u("JabA"), from: "revealed", to: "window", index: 0 },
-      { e: "cardMoved", card: b.u("DuckA"), from: "unseen", to: "revealed", index: 0 },
+      { e: "cardMoved", card: b.u("DuckA"), from: "unseen", to: "revealed", index: 1 },
+      { e: "cardMoved", card: b.u("RoughUp"), from: "unseen", to: "revealed", index: 2 },
       { e: "cardMoved", card: b.u("DuckA"), from: "revealed", to: "window", index: 0 },
-      { e: "cardMoved", card: b.u("RoughUp"), from: "unseen", to: "revealed", index: 0 },
       { e: "cardMoved", card: b.u("RoughUp"), from: "revealed", to: "window", index: 1 },
+      { e: "cardMoved", card: b.u("JabA"), from: "revealed", to: "window", index: 2 },
     ]);
   });
 
@@ -261,14 +260,11 @@ describe("scry (rules 85-90)", () => {
     b.es.enc.piles.resolving = b.u("Snoop");
     put(b, "unseen", ["DuckB", "CaseFile", "JabB", "Gumshoe", "SweetTalk"]);
     runEffect(b, [{ op: "scry", n: 3 }, { op: "draw", n: 1 }]);
-    expect(choice(b)).toEqual({ card: "DuckB", remaining: 2 });
+    expect(choice(b)).toEqual({ window: [], revealed: ["DuckB", "CaseFile", "JabB"], shuffledAt: null });
     expect(b.es.stack).toEqual([]);
-    placeScried(b.es, "discard");
-    placeScried(b.es, 0);
-    expect(choice(b)).toEqual({ card: "JabB", remaining: 0 });
-    // The draw has not happened yet: the effect waits for the last placement.
+    // The draw has not happened yet: the effect waits for the answer.
     expect(hand(b)).toEqual(["JabA", "DuckA", "RoughUp", "Shot"]);
-    placeScried(b.es, "discard");
+    answer(b, ["CaseFile"]);
     expect(choice(b)).toBeNull();
     expect(hand(b)).toEqual(["JabA", "DuckA", "RoughUp", "Shot", "CaseFile"]);
     expect(names(b, b.es.enc.piles.discard)).toEqual(["DuckB", "JabB"]);
@@ -277,83 +273,145 @@ describe("scry (rules 85-90)", () => {
     expect(b.es.stack).toEqual([]);
   });
 
-  it("rule 87: scry 3 then scry 1 orders three cards and then places the fourth anywhere among them", () => {
+  // 2026-12-06, BRIEF 5.12 (the owner): "if I, say, scry 3, take 2 of them, rearrange them, and put 1 into the
+  // discard, and then I scry 3 again, then I should actually see 5 cards (with the default positioning of the 2 that
+  // I've already placed). Then I see the next 3 and I can move them in between the first few."
+  it("rule 87, the owner's example: scry 3, keep 2 rearranged, discard 1, scry 3 again shows 5 cards, the first 2 in their places", () => {
     const b = build(CELLAR_DECK);
-    put(b, "unseen", ["JabA", "DuckA", "RoughUp", "Snoop", "Shot"]);
-    runEffect(b, [{ op: "scry", n: 3 }, { op: "scry", n: 1 }], "Gumshoe");
-    placeScried(b.es, 0);
-    placeScried(b.es, 1);
-    placeScried(b.es, 2);
-    expect(names(b, b.es.enc.piles.window)).toEqual(["JabA", "DuckA", "RoughUp"]);
-    // The second scry reveals the next unseen card, never a card already in the window.
-    expect(choice(b)).toEqual({ card: "Snoop", remaining: 0 });
-    expect(scryOptions(b.es.enc)).toEqual([0, 1, 2, 3, "discard"]);
-    placeScried(b.es, 1);
-    expect(names(b, b.es.enc.piles.window)).toEqual(["JabA", "Snoop", "DuckA", "RoughUp"]);
-    expect(names(b, b.es.enc.piles.unseen)).toEqual(["Shot"]);
+    put(b, "unseen", ["JabA", "DuckA", "RoughUp", "Snoop", "Shot", "CaseFile", "Gumshoe"]);
+    runEffect(b, [{ op: "scry", n: 3 }, { op: "scry", n: 3 }], "SweetTalk");
+    answer(b, ["DuckA", "JabA"]);
+    expect(names(b, b.es.enc.piles.discard)).toEqual(["RoughUp"]);
+    // The second scry: the two kept cards in their places, then its three new ones; the discarded one is gone.
+    expect(choice(b)).toEqual({ window: ["DuckA", "JabA"], revealed: ["Snoop", "Shot", "CaseFile"], shuffledAt: null });
+    expect(names(b, scryShown(b.es.enc))).toEqual(["DuckA", "JabA", "Snoop", "Shot", "CaseFile"]);
+    expect(scryAnswerProblem(b.es.enc, [b.u("RoughUp")])).toMatch(/not among the cards the scry shows/);
+    // New cards go in between the first ones.
+    answer(b, ["Snoop", "DuckA", "CaseFile", "JabA", "Shot"]);
+    expect(names(b, b.es.enc.piles.window)).toEqual(["Snoop", "DuckA", "CaseFile", "JabA", "Shot"]);
+    expect(names(b, b.es.enc.piles.unseen)).toEqual(["Gumshoe"]);
   });
 
-  it("rule 90: with fewer unseen cards than asked, the scry reveals what is there and does not shuffle", () => {
+  it("rule 87: a later scry may reorder and discard cards an earlier scry kept", () => {
     const b = build(CELLAR_DECK);
-    put(b, "window", ["JabA"]);
-    put(b, "unseen", ["DuckA", "RoughUp"]);
-    put(b, "discard", ["Snoop", "Shot"]);
-    runEffect(b, [{ op: "scry", n: 3 }], "Gumshoe");
-    expect(choice(b)).toEqual({ card: "DuckA", remaining: 1 });
-    placeScried(b.es, 1);
-    expect(choice(b)).toEqual({ card: "RoughUp", remaining: 0 });
-    placeScried(b.es, 2);
-    expect(choice(b)).toBeNull();
-    expect(names(b, b.es.enc.piles.window)).toEqual(["JabA", "DuckA", "RoughUp"]);
-    expect(names(b, b.es.enc.piles.discard)).toEqual(["Snoop", "Shot"]);
-    expect(fake.shuffleKeys).toEqual([]);
-    expect(b.events.some((e) => e.e === "shuffled")).toBe(false);
+    put(b, "window", ["JabA", "DuckA"]);
+    put(b, "unseen", ["RoughUp", "Snoop"]);
+    runEffect(b, [{ op: "scry", n: 1 }], "Gumshoe");
+    expect(choice(b)).toEqual({ window: ["JabA", "DuckA"], revealed: ["RoughUp"], shuffledAt: null });
+    answer(b, ["RoughUp", "JabA"]);
+    expect(names(b, b.es.enc.piles.window)).toEqual(["RoughUp", "JabA"]);
+    expect(names(b, b.es.enc.piles.discard)).toEqual(["DuckA"]);
+    const moved = b.events.filter((e) => e.e === "cardMoved" && e.from !== "unseen");
+    expect(moved).toEqual([
+      { e: "cardMoved", card: b.u("DuckA"), from: "window", to: "discard", index: 0 },
+      { e: "cardMoved", card: b.u("RoughUp"), from: "revealed", to: "window", index: 0 },
+    ]);
   });
 
-  it("rule 90: with no unseen card the scry does nothing and the effect goes on (the draw takes the window's front)", () => {
+  it("rule 86: a discarded card is gone for good: the next scry does not show it", () => {
     const b = build(CELLAR_DECK);
-    put(b, "window", ["JabA"]);
+    put(b, "unseen", ["JabA", "DuckA", "RoughUp"]);
     put(b, "discard", ["Shot"]);
+    runEffect(b, [{ op: "scry", n: 1 }, { op: "scry", n: 1 }], "Gumshoe");
+    answer(b, []);
+    expect(names(b, b.es.enc.piles.discard)).toEqual(["Shot", "JabA"]);
+    expect(choice(b)).toEqual({ window: [], revealed: ["DuckA"], shuffledAt: null });
+    expect(scryAnswerProblem(b.es.enc, [b.u("JabA")])).toMatch(/not among/);
+    expect(() => answer(b, ["JabA"])).toThrow(/not among/);
+  });
+
+  it("rule 90: a scry larger than the unseen cards left shuffles the discard pile in below and reveals on, the window kept on top", () => {
+    const b = build(CELLAR_DECK);
+    put(b, "window", ["JabA"]);
+    put(b, "unseen", ["DuckA"]);
+    put(b, "discard", ["Snoop", "Shot", "CaseFile"]);
+    force(b, 1, ["Shot", "CaseFile", "Snoop"]);
+    runEffect(b, [{ op: "scry", n: 3 }], "Gumshoe");
+    expect(fake.shuffleKeys).toEqual([`shuffle/${b.es.enc.key}/1`]);
+    expect(b.es.enc.shuffles).toBe(1);
+    expect(choice(b)).toEqual({ window: ["JabA"], revealed: ["DuckA", "Shot", "CaseFile"], shuffledAt: 1 });
+    expect(names(b, b.es.enc.piles.unseen)).toEqual(["Snoop"]);
+    expect(b.es.enc.piles.discard).toEqual([]);
+    // What this scry discards goes to the discard pile after the shuffle, so it is not among the shuffled.
+    answer(b, ["CaseFile", "JabA"]);
+    expect(names(b, b.es.enc.piles.window)).toEqual(["CaseFile", "JabA"]);
+    expect(names(b, b.es.enc.piles.unseen)).toEqual(["Snoop"]);
+    expect(names(b, b.es.enc.piles.discard)).toEqual(["DuckA", "Shot"]);
+    const order = b.events.filter((e) => e.e === "cardMoved" || e.e === "shuffled").map((e) => (e.e === "shuffled" ? "shuffled" : `${b.label(e.card)}:${e.from}>${e.to}`));
+    expect(order.slice(0, 4)).toEqual(["DuckA:unseen>revealed", "shuffled", "Shot:unseen>revealed", "CaseFile:unseen>revealed"]);
+  });
+
+  it("rule 90: the card being played is not shuffled in, and with nothing left anywhere the scry reveals what there is", () => {
+    const b = build(CELLAR_DECK);
+    b.es.enc.piles.resolving = b.u("Snoop");
+    put(b, "unseen", ["DuckA"]);
+    put(b, "discard", ["Shot"]);
+    runEffect(b, [{ op: "scry", n: 4 }]);
+    expect(choice(b)).toEqual({ window: [], revealed: ["DuckA", "Shot"], shuffledAt: 1 });
+    expect(b.es.enc.piles.resolving).toBe(b.u("Snoop"));
+    expect(fake.shuffleKeys).toHaveLength(1);
+  });
+
+  it("rule 90: a scry that finds no card anywhere does nothing, though the window holds cards, and the effect goes on", () => {
+    const b = build(CELLAR_DECK);
+    put(b, "window", ["JabA"]);
     runEffect(b, [{ op: "scry", n: 3 }, { op: "draw", n: 1 }]);
     expect(b.es.enc.pending).toBeNull();
     expect(hand(b)).toEqual(["JabA"]);
-    expect(names(b, b.es.enc.piles.discard)).toEqual(["Shot"]);
     expect(fake.shuffleKeys).toEqual([]);
+    expect(fake.hooks.filter((h) => h.startsWith("scried"))).toEqual([]);
+  });
+
+  it("rule 90: a scry of 0 or less does nothing", () => {
+    const b = build(CELLAR_DECK);
+    put(b, "unseen", ["JabA"]);
+    runEffect(b, [{ op: "scry", n: 0 }], "Gumshoe");
+    expect(b.es.enc.pending).toBeNull();
   });
 
   it("Pocket Loupe: Whenever you scry, scry 1 more", () => {
     const b = build(CELLAR_DECK, ["pocket_loupe"]);
     put(b, "unseen", ["JabA", "DuckA", "RoughUp", "Snoop", "Shot"]);
     runEffect(b, [{ op: "scry", n: 3 }], "Gumshoe");
-    expect(choice(b)).toEqual({ card: "JabA", remaining: 3 });
-    for (let i = 0; i < 4; i++) placeScried(b.es, "discard");
+    expect(choice(b)?.revealed).toEqual(["JabA", "DuckA", "RoughUp", "Snoop"]);
+    answer(b, []);
     expect(choice(b)).toBeNull();
     expect(names(b, b.es.enc.piles.unseen)).toEqual(["Shot"]);
   });
 
-  it("the paused effect resumes once, with the frames that were below the scry", () => {
+  it("the paused effect resumes once, with the frames that were below the scry, after `scried`", () => {
     const b = build(CELLAR_DECK);
     put(b, "unseen", ["JabA", "DuckA"]);
     b.es.stack.push({ effect: [{ op: "draw", n: 1 }], next: 0, ctx: { source: { src: "card", card: b.u("Shot"), attack: false }, target: null, subject: null, paired: false }, done: null });
     runEffect(b, [{ op: "scry", n: 1 }], "Gumshoe");
     expect(b.es.enc.pending?.stack).toHaveLength(2);
     fake.drives.length = 0;
-    placeScried(b.es, 0);
+    answer(b, ["JabA"]);
     expect(fake.drives).toEqual([2]);
-    // The outer frame's draw ran after the scry: it took the card just placed on the window's front.
+    expect(fake.hooks).toContain("scried:");
+    // The outer frame's draw ran after the scry: it took the card just put in the window.
     expect(hand(b)).toEqual(["JabA"]);
     expect(b.es.stack).toEqual([]);
   });
 
-  it("scry answers: 0 to the window's length, then discard; nothing when no scry is pending; a bad answer throws", () => {
+  it("scry answers: any order of any shown cards; the menu lists the cards as shown, each discarded alone, each moved to the front", () => {
     const b = build(CELLAR_DECK);
-    expect(scryOptions(b.es.enc)).toEqual([]);
-    expect(() => placeScried(b.es, 0)).toThrow(/no scry/);
+    expect(scryMenu(b.es.enc)).toEqual([]);
+    expect(() => answer(b, [])).toThrow(/no scry/);
     put(b, "window", ["JabA", "DuckA"]);
     put(b, "unseen", ["RoughUp"]);
     runEffect(b, [{ op: "scry", n: 1 }], "Gumshoe");
-    expect(scryOptions(b.es.enc)).toEqual([0, 1, 2, "discard"]);
-    expect(() => placeScried(b.es, 3)).toThrow(/outside the window/);
-    expect(() => placeScried(b.es, -1)).toThrow(/outside the window/);
+    expect(scryMenu(b.es.enc).map((w) => names(b, w).join(","))).toEqual([
+      "JabA,DuckA,RoughUp",
+      "DuckA,RoughUp",
+      "JabA,RoughUp",
+      "JabA,DuckA",
+      "DuckA,JabA,RoughUp",
+      "RoughUp,JabA,DuckA",
+    ]);
+    expect(scryAnswerProblem(b.es.enc, [b.u("RoughUp"), b.u("DuckA")])).toBeNull();
+    expect(scryAnswerProblem(b.es.enc, [b.u("RoughUp"), b.u("RoughUp")])).toMatch(/named twice/);
+    expect(scryAnswerProblem(b.es.enc, [b.u("Shot")])).toMatch(/not among/);
+    expect(() => answer(b, ["Shot"])).toThrow(/not among/);
   });
 });

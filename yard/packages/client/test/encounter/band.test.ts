@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EventBlock, GameEvent, GameState, LogEntry, StepKey } from "@yard/core";
-import { flagId, newRun, seed, step } from "@yard/core";
+import { flagId, legalAction, newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -108,7 +108,7 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
         const obs = session.obs();
         if (obs.screen.view === "over") break;
         const choice = bot.decide(obs, publicModel(noir, mirror));
-        const legal = obs.legal.find((l) => l.key === choice.key)!;
+        const legal = legalAction(noir, mirror, choice.key)!;
         if (legal.action.t === "endTurn" && obs.screen.view === "encounter" && legal.action.spend.length > 0) {
           const e: EncounterView = obs.screen;
           const preview = session.plan(legal.action.spend, legal.action.optionalFirst)?.landing ?? null;

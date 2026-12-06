@@ -212,7 +212,7 @@ function census(state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
-    ...(pending?.choice.choice === "scryPlace" ? [pending.choice.card] : []),
+    ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];
   const a = [...deck].sort((x, y) => x - y).join(",");
   const b = [...placed].sort((x, y) => x - y).join(",");
