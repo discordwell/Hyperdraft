@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hyperdraft production deploy: rsync source to ovh2 and (re)build/start
+# Hyperdraft production deploy: rsync source to the host (hetzner-gpu since
+# 2026-12-06; ovh2 before, whose disk was full) and (re)build/start
 # the docker-compose service. Replaces the previous systemd-based deploy;
 # the one-shot ``scripts/deploy/migrate_off_systemd.sh`` handles the cutover.
 #
@@ -11,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SSH_HOST="${DEPLOY_SSH_HOST:-ovh2}"
+SSH_HOST="${DEPLOY_SSH_HOST:-hetzner-gpu}"
 REMOTE_DIR="${DEPLOY_REMOTE_PATH:-/opt/hyperdraft}"
 SITE_NAME="hyperdraft.discordwell.com"
 REBOOT_SCRIPT="${HOME}/Projects/shared/reboot-vps.sh"
@@ -34,6 +35,10 @@ trap cleanup EXIT
 ensure_ssh() {
   if "${SSH[@]}" -o ConnectTimeout=10 -o BatchMode=yes "$SSH_HOST" "true" 2>/dev/null; then
     return 0
+  fi
+  if [[ "$SSH_HOST" != "ovh2" ]]; then
+    echo "ERROR: ${SSH_HOST} is unreachable over ssh" >&2
+    exit 1
   fi
   echo ">> SSH unreachable — kicking server via OVH API..."
   if [[ -x "$REBOOT_SCRIPT" ]]; then
@@ -73,7 +78,7 @@ fi
 
 # --- Step 2: ensure host directory + ownership ---
 echo ">> [2/6] Ensuring ${SSH_HOST}:${REMOTE_DIR} exists..."
-"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown ubuntu:ubuntu $REMOTE_DIR"
+"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown \$(id -un):\$(id -gn) $REMOTE_DIR"
 
 # --- Step 3: rsync source (excludes art; bind-mounted into container) ---
 #
@@ -186,7 +191,7 @@ fi
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
 "${SCP[@]}" -q "${SCRIPT_DIR}/caddy.conf" "${SSH_HOST}:/tmp/${SITE_NAME}"
-"${SSH[@]}" "$SSH_HOST" "sudo mv /tmp/${SITE_NAME} /etc/caddy/sites/${SITE_NAME} && sudo systemctl reload caddy"
+"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p /etc/caddy/sites && sudo mv /tmp/${SITE_NAME} /etc/caddy/sites/${SITE_NAME} && sudo systemctl reload caddy"
 
 echo ">> Waiting for service to start..."
 sleep 5
