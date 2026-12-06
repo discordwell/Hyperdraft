@@ -23,6 +23,7 @@ import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
+import { tieFilter } from "./tie.ts";
 import type { Sample } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
@@ -199,7 +200,7 @@ export class ActorView {
   private readonly arts = new Map<string, PoseArt>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
-  private filter: "none" | "flash" | "ink" | "shade" = "none";
+  private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
   private poolColor = -1;
   id = "";
   act = 1;
@@ -226,6 +227,9 @@ export class ActorView {
     this.loading = want;
     this.id = id;
     this.act = act;
+    // The filter is the act's (Augie's tie): chosen again on the next draw.
+    this.filter = "none";
+    this.body.filters = [];
     this.arts.clear();
     this.idle = null;
     return posesOf(id, role).map((pose) =>
@@ -296,10 +300,11 @@ export class ActorView {
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
     this.drawRim(art, ks * s.sx, ks * s.sy, s.rim, r.kind === "waiting");
-    const want = s.flash ? "flash" : s.ink ? "ink" : SHADE[this.id] !== undefined ? "shade" : "none";
+    const tie = this.id === "augie" ? tieFilter(this.act) : null;
+    const want = s.flash ? "flash" : s.ink ? "ink" : SHADE[this.id] !== undefined ? "shade" : tie !== null ? "tie" : "none";
     if (want !== this.filter) {
       this.filter = want;
-      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : shadeFilter(this.id)) as never];
+      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
     }
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);

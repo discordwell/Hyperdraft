@@ -43,9 +43,17 @@ const saysIt = (m: EncounterModel, line: Line, uid: number): boolean => line.who
 const extraSays = (line: Line, e: EncounterModel["extras"][number]): boolean =>
   line.who.by === "person" ? e.kind === "person" && e.id === line.who.person : line.who.by === "enemy" && e.kind === "waiting" && e.id === line.who.enemy && (line.who.cast === undefined || e.cast === line.who.cast);
 
+/** How tall each of Augie's poses stands against his idle (style B's finals, alpha box on the shared canvas). */
+const POSE_TOP: Readonly<Record<string, number>> = { lens: 0.6, force: 0.82, hurt: 0.93 };
+
 export function speakerHead(m: EncounterModel, line: Line): { readonly x: number; readonly top: number; readonly h: number } | null {
   const l = m.layout;
-  if (line.who.by === "augie") return { x: l.augie.feet.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height };
+  if (line.who.by === "augie") {
+    // His head where his pose puts it: the crouch is lower than his idle (Act 2's The Hill Account, beat 3: the tail
+    // stopped a head over his crouch, at his idle's face).
+    const h = l.augie.height * (POSE_TOP[m.augie.pose] ?? 1);
+    return { x: l.augie.feet.x, top: l.augie.feet.y - h, h };
+  }
   const i = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
   if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
   const x = m.extras.find((e) => extraSays(line, e));
