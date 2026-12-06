@@ -1,0 +1,420 @@
+/*
+ * The front door (/) and the roguelike shelf (/roguelike): lab frame, lab
+ * tokens (styles/lab.css). Two columns from 760px, one below; a 16px side
+ * gutter on a phone.
+ */
+
+.door-page {
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.door-main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 56px 64px;
+}
+
+.door-mast {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 14px 0 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.door-mast a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.door-mast a:hover,
+.door-mast a:focus-visible {
+  color: var(--sodium);
+}
+
+.door-mast .crumb {
+  color: var(--ink-3);
+}
+
+.door-hero {
+  padding: 36px 0 32px;
+}
+
+.door-hero h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(44px, 6.4vw, 88px);
+  font-weight: 400;
+  line-height: .95;
+  letter-spacing: -.025em;
+}
+
+.door-hero h1 em {
+  color: var(--sodium);
+  font-style: italic;
+}
+
+.door-hero p {
+  margin: 14px 0 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 52ch;
+}
+
+.door-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+.door-plate {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-plate);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.door-plate:hover,
+.door-plate:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .55) inset, 0 14px 34px -16px rgba(20, 24, 40, .35);
+  outline: none;
+}
+
+.door-plate:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 3px;
+}
+
+.door-picture {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ink);
+  background: var(--hatch);
+}
+
+.door-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+.door-body {
+  /* Fills the plate, so both doors' footer rows sit on the same line. */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px 22px;
+}
+
+.door-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.door-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--sodium);
+  padding: 3px 6px 2px;
+  line-height: 1;
+}
+
+.door-pill.quiet {
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+}
+
+.door-body h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 4.4vw, 56px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.02em;
+}
+
+.door-line {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+
+.door-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.door-cta {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.door-plate:hover .door-cta,
+.door-plate:focus-visible .door-cta {
+  color: var(--sodium);
+}
+
+.door-colophon {
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--ink);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ─── The Draft door's picture: a fanned hand of card backs ─── */
+
+.door-fan {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.door-card {
+  position: absolute;
+  bottom: -14%;
+  width: 21%;
+  aspect-ratio: 5 / 7;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 10px 22px -14px rgba(20, 24, 40, .45);
+  transform-origin: 50% 120%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.door-card::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 1px solid var(--rule);
+}
+
+.door-card span {
+  position: relative;
+  /* A share of the card's width (its containing block), so the code sits near
+     the top of the card, in the part the picture shows. */
+  margin-top: 28%;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.1vw, 14px);
+  font-weight: 500;
+  letter-spacing: .16em;
+  color: var(--ink-2);
+}
+
+.door-card.lead span {
+  color: var(--sodium);
+}
+
+/* ─── The shelf ─── */
+
+.shelf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.shelf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  border: 1px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: var(--shadow-plate);
+}
+
+.shelf-cover {
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-right: 1px solid var(--ink);
+}
+
+.shelf-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 28px;
+}
+
+.shelf-body h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 4.8vw, 64px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.02em;
+}
+
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.shelf-play {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 14px 20px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.shelf-play:hover,
+.shelf-play:focus-visible {
+  background: var(--sodium);
+  color: var(--paper);
+}
+
+.shelf-link {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.shelf-link:hover,
+.shelf-link:focus-visible {
+  color: var(--sodium);
+}
+
+.shelf-next {
+  padding: 18px 22px;
+  border: 1px dashed var(--rule);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
+  .door-main {
+    padding: 20px 16px 40px;
+  }
+
+  .door-hero {
+    padding: 24px 0 22px;
+  }
+
+  .door-hero p {
+    font-size: 17px;
+  }
+
+  .door-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .door-body {
+    padding: 16px 16px 18px;
+  }
+
+  .door-line {
+    font-size: 16.5px;
+  }
+
+  .door-card {
+    width: 24%;
+  }
+
+  .shelf-row {
+    grid-template-columns: 1fr;
+  }
+
+  .shelf-cover {
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .shelf-body {
+    padding: 18px 16px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-plate {
+    transition: none;
+  }
+
+  .door-plate:hover,
+  .door-plate:focus-visible {
+    transform: none;
+  }
+}

@@ -33,6 +33,8 @@ import { BYSTANDER, PEOPLE, VOICES } from "./people.ts";
 import { ACT_PANELS, EXTRA_CARDS, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
+import { COMPOSED, HUB, HUB_PARTS, MAP_CLOSING, ROOM_CLOSING, TILES, hubFile } from "./hub.ts";
+import { HUB_SPOTS, hubSpec, readDesign } from "./hubspots.ts";
 
 const content = noir.content;
 const rows = buildCatalog(content);
@@ -120,6 +122,8 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
   it("put the act's core and the layer's closing, joined by one space, in every prompt", () => {
     const closing = { figure: block("Figure closing"), card: block("Card closing"), icon: block("Object closing") };
     const layerOf = (j: Job): string => {
+      const hub = HUB[j.key] ?? HUB_PARTS[j.key];
+      if (hub !== undefined) return "own" in hub.closing ? hub.closing.own : closing[hub.closing.layer === "icon" ? "icon" : hub.closing.layer];
       if (j.kind === "sheet" || j.kind === "char" || j.kind === "person" || j.kind === "bust" || j.kind === "fx" || j.kind === "scene") return closing.figure;
       if (j.kind === "relic" || j.kind === "duty") return closing.icon;
       if (j.kind === "card" || j.kind === "panel") return closing.card;
@@ -139,7 +143,9 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
     for (const j of cat.sheets) expect(j.prompt.split("\n").at(-1), j.key).toBe(block("Background line for model sheets"));
     for (const j of cat.jobs) {
       const last = j.prompt.split("\n").at(-1);
-      if (j.kind === "char" || j.kind === "person" || j.kind === "bust" || j.kind === "fx" || j.kind === "scene") expect(last, j.key).toBe(block("Background line for sprites"));
+      const hub = HUB[j.key] ?? HUB_PARTS[j.key];
+      if (hub !== undefined) expect(last, j.key).toBe(block(hub.last === "sprite" ? "Background line for sprites" : hub.last === "object" ? "Background line for objects" : "No-text line for pictures"));
+      else if (j.kind === "char" || j.kind === "person" || j.kind === "bust" || j.kind === "fx" || j.kind === "scene") expect(last, j.key).toBe(block("Background line for sprites"));
       else if (j.kind === "relic") expect(last, j.key).toBe(block("Background line for objects"));
       else if (j.kind === "duty") expect(last, j.key).toBe(DUTY_BACKGROUND);
       else expect(last, j.key).toBe(block("No-text line for pictures"));
@@ -148,7 +154,7 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
 
   it("never ask for an orange or amber light, a violet shadow or outlines", () => {
     // The packet's own negations, the one orange thing a scene names (Smoke over Tar Street's fire), a brief's chalk outline of a body, and Study's desk (top-up 3).
-    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline", "never red or orange"];
+    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline", "never red or orange", "the outline of the hair, hat and shoulders"];
     for (const j of all) {
       const rest = negations.reduce((p, a) => p.split(a).join(""), j.prompt);
       for (const sentence of rest.split(/(?<=[.;:])\s/)) {
@@ -163,7 +169,8 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
     // The owner, 2026-12-03: "we just don't want rain all the time! Occasionally is good!"
     const asksForRain = (p: string): boolean => /It is raining|, in the rain\b|streaks of rain/.test(p);
     expect(plates.filter((j) => raining(j.key)).map((j) => j.key).sort()).toEqual(RAINING);
-    for (const j of all) expect(asksForRain(j.prompt), j.key).toBe(raining(j.key));
+    // The hub's pictures are no stage; which of them shows rain is the hub's own test below (Act 2's window and the Bell's street).
+    for (const j of all) if (HUB[j.key] === undefined && HUB_PARTS[j.key] === undefined) expect(asksForRain(j.prompt), j.key).toBe(raining(j.key));
     for (const j of plates) {
       expect(plateLines(j)[0], j.key).toBe(block(j.prompt.includes(core(3)) ? "Stage line, Act 3 (backgrounds)" : raining(j.key) ? "Stage line, Acts 1 and 2 (backgrounds), raining" : "Stage line, Acts 1 and 2 (backgrounds), dry"));
       expect(j.prompt.includes("No painted rain"), j.key).toBe(!raining(j.key));
@@ -531,7 +538,7 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
     // Top-up 2 (2026-12-04): the screen draws a speaker's face from `bust.<id>` (PersonFace); the voices and the landlady and the drifter speak.
     const ahead = Object.entries(PEOPLE).filter(([, p]) => p.bust !== undefined);
-    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "super"]);
+    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "super", "vendor"]);
     // The voices with a bust and no figure (art-acts): each painted from its words alone.
     for (const [id, v] of Object.entries(VOICES)) {
       const b = job(`bust/${id}`);
@@ -672,6 +679,8 @@ function standings(): readonly (readonly [string, string, string])[] {
     if (c.street) for (const def of enemies.filter((d) => regular(d, c.act))) out.push([plate, def.id, `street case ${c.id}`]);
   }
   for (const [id, p] of Object.entries(PEOPLE)) for (const c of p.cases) out.push([plateOf(c), `person:${id}`, `bystander in ${c}`]);
+  // A station's contact stands on its district's view (art-hub: the hub design §3.4).
+  for (const [id, p] of Object.entries(PEOPLE)) for (const d of p.stations ?? []) out.push([`bg/district/${d}`, `person:${id}`, `station in ${d}`]);
   // An act's plate is the fallback for any case of its act (resolve.ts plateKeyOf), so every enemy of the act can stand on it.
   for (const act of [1, 2, 3])
     for (const def of enemies.filter((d) => (d.acts as readonly number[]).includes(act))) for (const who of def.id === "debtor" ? DEBTOR_SPRITES : [shownAs(def.id)]) out.push([`bg/act/${act}`, who, `Act ${act}'s plate`]);
@@ -1073,5 +1082,113 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
       for (const x of c.people) expect(x.enemy === true ? ACT_FIGURES[x.id] : PEOPLE[x.id], `${id}: ${x.id}`).toBeDefined();
     }
     for (const [id, act] of Object.entries(ACT_PLATES)) expect(Object.values(ACT_CASES).some((c) => c.plate === `bg/case/${id}` && c.act === act), id).toBe(true);
+  });
+});
+
+describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)", () => {
+  const hubJobs = cat.jobs.filter((j) => HUB[j.key] !== undefined);
+  it("paints every picture the design lists, each under its key with dots for slashes", () => {
+    // §10.1's list: the map and three lights, the office and its three windows, four props, four visitors, four panels, two shops, the library.
+    const want = [
+      "map/harrow", "map/lights.1", "map/lights.2", "map/lights.3",
+      "office/base", "office/window.1", "office/window.2", "office/window.3",
+      "office/prop/note", "office/prop/tag", "office/prop/paper", "office/prop/chalk",
+      "office/glass/ida", "office/glass/tuesday", "office/glass/cobbler", "office/glass/kowalczyk",
+      "panel/intro/city", "panel/intro/four_dollars", "panel/intro/dot", "panel/intro/stairs",
+      "shop/pawnshop", "shop/gilded_bell", "dayoff/library",
+    ];
+    // And Act 1's four dollars on the blotter (§2), which the office painting leaves bare for Act 2.
+    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/dollars"].sort());
+    for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
+    for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);
+    expect(job("bust/vendor").prompt).toMatch(/Great War ribbon/);
+  });
+
+  it("asks for no lettering on the map, a pictorial map at dusk laid out by its guide, each district in its own colour family", () => {
+    const m = job("map/harrow");
+    expect(m.refs).toEqual([expect.stringMatching(/raw\/parts\/map\.harrow\.guide\.png$/)]);
+    expect(m.prompt.split("\n")[0]).toMatch(/^The reference image is a flat colour layout plan, not a painting/);
+    for (const words of ["dried-blood red", "coal-blue", "bottle green and fog grey", "crimson and brass", "ochre", "indigo", "lilac", "pale green"]) expect(m.prompt, words).toContain(words);
+    expect(m.prompt).toContain(MAP_CLOSING);
+    expect(m.prompt).toMatch(/no lamp or window is lit/);
+    expect(m.prompt).not.toMatch(/\b(rain|raining)\b/);
+    // Each act's lights from the same map at night, nothing else lit.
+    for (const act of [1, 2, 3]) {
+      const l = job(`map/lights.${act}`);
+      expect(l.refs, `${act}`).toEqual([expect.stringMatching(/parts\/map\.harrow\.whole\.png$/)]);
+      expect(l.prompt, `${act}`).toMatch(/Every other window and lamp in the city stays dark/);
+    }
+  });
+
+  it("paints the map and the office again in four overlapping 3:2 tiles from their own enlarged parts", () => {
+    for (const [x, y, w, h] of TILES) {
+      expect(x + w).toBeLessThanOrEqual(1);
+      expect(y + h).toBeLessThanOrEqual(1);
+      expect((w * 16) / (h * 10)).toBeCloseTo(1.5, 2);
+    }
+    // Every point of the picture is in some tile.
+    for (let i = 0; i <= 20; i++) for (let k = 0; k <= 20; k++) expect(TILES.some(([x, y, w, h]) => i / 20 >= x && i / 20 <= x + w && k / 20 >= y && k / 20 <= y + h)).toBe(true);
+    const parts = cat.jobs.filter((j) => j.kind === "part");
+    expect(parts.map((j) => j.key).sort()).toEqual(Object.keys(HUB_PARTS).sort());
+    for (const p of parts) {
+      expect(p.refs, p.key).toEqual([expect.stringMatching(/raw\/parts\/(map\.harrow|office\.base)\.tileref\.[1-4]\.png$/)]);
+      expect(p.prompt.split("\n")[0], p.key).toMatch(/^The reference image is one part of a painted .*, enlarged from the whole picture\./);
+    }
+    expect(job("office/base#tile.1").prompt).toContain(ROOM_CLOSING);
+    expect(job("map/harrow#tile.1").prompt).toContain(MAP_CLOSING);
+  });
+
+  it("leaves the office's window panes a flat magenta to key, and passes the painted map for its wall map", () => {
+    const o = job("office/base");
+    expect(o.refs).toEqual([expect.stringMatching(/parts\/office\.base\.guide\.png$/), expect.stringMatching(/parts\/map\.harrow\.whole\.png$/)]);
+    expect(o.prompt).toMatch(/glass panes are a perfectly flat solid magenta \(#FF00FF\)/);
+    expect(o.prompt).toMatch(/frosted glass .*plain, pale and blank/);
+    expect(o.prompt).toMatch(/green felt blotter, bare/);
+    // Rain only where it rains (§3.2, §10): Act 2's window and the Bell's street, and nothing else of the hub.
+    for (const j of hubJobs) expect(/streaks of rain|in the rain\b/.test(j.prompt), j.key).toBe(j.key === "office/window.2" || j.key === "shop/gilded_bell");
+  });
+
+  it("builds every composite from parts the catalog paints, and writes hub.json for hub.py", () => {
+    const spec = hubSpec() as { composites: Record<string, { kind: string; whole?: string; night?: string; part?: string; tiles?: string[] }> };
+    expect(Object.keys(spec.composites).sort()).toEqual([...COMPOSED].sort());
+    const outs = new Set([...cat.jobs.map((j) => j.out.split("raw/").at(-1)!)]);
+    for (const [k, c] of Object.entries(spec.composites)) for (const p of [c.whole, c.night, c.part, ...(c.tiles ?? [])].filter((x) => x !== undefined)) expect(outs.has(p!), `${k}: ${p}`).toBe(true);
+    // The design's pins stand inside their districts (gen.py asserts it); the measured ones are checked where they are measured.
+    const design = readDesign();
+    expect(Object.keys(design["where/act1"]).length).toBe(27);
+    expect(HUB_SPOTS["B"]).toBeDefined();
+  });
+
+  it("measures every Act 1 pin, building and landmark inside its own painted district and no other, and Act 1's gate inside the Hill", () => {
+    // Ray casting, as the screens' hit tests would: a point in a polygon of [x, y] shares.
+    const inside = ([x, y]: readonly [number, number], p: readonly (readonly [number, number])[]): boolean => {
+      let c = false;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const [xi, yi] = p[i]!;
+        const [xj, yj] = p[j]!;
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const map = HUB_SPOTS["B"]!["map/harrow"]!;
+    const districtsOf = (pt: readonly [number, number]): string[] => Object.entries(map.districts).filter(([, p]) => inside(pt, p)).map(([d]) => d);
+    const design = readDesign();
+    expect(Object.keys(map.where).sort()).toEqual(Object.keys(design["where/act1"]).sort());
+    for (const [c, w] of Object.entries(map.where)) {
+      expect(districtsOf(w.spot), c).toEqual([w.district]);
+      expect(w.district, c).toBe(design["where/act1"][c]!.district);
+      if (w.district === "crown_hill") expect(inside(w.spot, map.partial["act1_crown_hill_gate"]!), c).toBe(true);
+    }
+    for (const pt of map.partial["act1_crown_hill_gate"]!) expect(districtsOf(pt)).toEqual(["crown_hill"]);
+    const centre = (p: readonly (readonly [number, number])[]): readonly [number, number] => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+    const home: Readonly<Record<string, string>> = { office: "flats", pawnshop: "flats", morgue: "narrows", gilded_bell: "lantern_row", library: "lantern_row", athenaeum: "crown_hill" };
+    for (const [b, p] of Object.entries(map.buildings)) expect(districtsOf(centre(p)), b).toEqual([home[b]]);
+    expect(Object.keys(map.buildings).sort()).toEqual(Object.keys(home).sort());
+    // The run bar's band and the day strip's (the design's `safe`) hold no pin.
+    for (const [c, w] of Object.entries(map.where)) expect(w.spot[1] > 0.054 && !(w.spot[0] > 0.7 && w.spot[1] > 0.9), c).toBe(true);
+    // The office's twelve things, each inside the picture; the window views fill the keyed panes' box.
+    const office = HUB_SPOTS["B"]!["office/base"]!;
+    expect(Object.keys(office.hotspots).sort()).toEqual(Object.keys(design["office/base"].hotspots).sort());
+    for (const p of Object.values(office.hotspots)) for (const [x, y] of p) expect(x >= 0 && x <= 1 && y >= 0 && y <= 1).toBe(true);
   });
 });

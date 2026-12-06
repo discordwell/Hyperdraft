@@ -33,6 +33,7 @@ import {
   LabCardGrid,
   LabCardDetailModal,
 } from '../components/gatherer';
+import { DRAFT } from '../routes';
 
 export function Gatherer() {
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ export function Gatherer() {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: 11,

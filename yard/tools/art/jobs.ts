@@ -28,6 +28,8 @@ import { BYSTANDER, PEOPLE, VOICES } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
 import { EXTRA_CARDS, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
+import type { HubCall, HubLayout } from "./hub.ts";
+import { HUB, HUB_PARTS } from "./hub.ts";
 import type { Story } from "./story.ts";
 
 /** Where a row's image stands, read from disk: finished art, a raw generation waiting for its matte, the skin's stand-in, or the code drawing. */
@@ -35,7 +37,8 @@ export type Status = "real" | "generated" | "standin" | "drawn";
 
 export type Job = {
   readonly key: string;
-  readonly kind: ArtKind | "sheet";
+  /** "part": a picture one of the hub's composites is made from (hub.ts HUB_PARTS: a tile), not a finished row. */
+  readonly kind: ArtKind | "sheet" | "part";
   /** The finished file's name, as sync-art.ts looks for it in the art folder. */
   readonly file: string;
   /** The finished image's size in pixels. The generation's canvas is the nearest the tool makes; the prompt asks for the layout. */
@@ -654,6 +657,20 @@ export function buildArtCatalog(o: {
     };
   };
 
+  /**
+   * A hub picture or part (hub.ts): its lines, then the act's core joined to its closing, then the packet line it ends
+   * on; its refs and its out are relative to the raw folder. Painted in a packet that clears its pictures (B) only.
+   */
+  const hubPrompt = (h: HubCall): string => {
+    const cleared = recipe.cleared!;
+    const closing = "layer" in h.closing ? recipe.style(h.closing.layer, h.act, { detective: false, accent: "" })[0]! : `${cleared.core(h.act)} ${h.closing.own}`;
+    const last = h.last === "noText" ? recipe.framing : h.last === "sprite" ? recipe.spriteBackground : recipe.objectBackground;
+    return prompt([...h.lines, closing, last]);
+  };
+  const hubSize = (h: HubCall, final: HubLayout | null): readonly [number, number] =>
+    final !== null && final.kind !== "crop" && final.size[0] > 0 ? final.size : SIZE[h.canvas];
+  const hubRaw = (file: string): string => relative(paths.jobsDir, join(paths.rawDir, file));
+
   for (const row of rows) {
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
@@ -662,6 +679,23 @@ export function buildArtCatalog(o: {
     const plate = (p: string | null): void => (p === null ? skip(NO_SCENE) : job({ size: SIZE.plate, transparent: false, prompt: p, ...repaintRefs(row.key) }));
     if (row.parent !== null) {
       skip(`shows ${row.parent}'s art (story §10, §13)`);
+      continue;
+    }
+    const hub = HUB[row.key];
+    if (hub !== undefined) {
+      if (recipe.cleared === null) skip("the screens between cases are painted in style B only (hub.ts)");
+      else
+        jobs.push({
+          key: row.key,
+          kind: row.kind,
+          file: `${row.file}.png`,
+          status,
+          out: hubRaw(hub.out ?? `${row.file}.png`),
+          size: hubSize(hub, hub.final),
+          transparent: hub.transparent,
+          prompt: amended(row.key, hubPrompt(hub)),
+          ...(hub.refs === undefined ? {} : { refs: hub.refs.map(hubRaw) }),
+        });
       continue;
     }
     switch (row.kind) {
@@ -827,6 +861,12 @@ export function buildArtCatalog(o: {
     }
   }
 
+  // The hub's composites' parts (hub.ts HUB_PARTS), after every row, since each is painted from its whole.
+  if (recipe.cleared !== null)
+    for (const [key, p] of Object.entries(HUB_PARTS)) {
+      const file = p.out!.slice(p.out!.lastIndexOf("/") + 1);
+      jobs.push({ key, kind: "part", file, status: existsSync(join(paths.rawDir, p.out!)) ? "generated" : "drawn", out: hubRaw(p.out!), size: SIZE[p.canvas], transparent: false, prompt: hubPrompt(p), refs: (p.refs ?? []).map(hubRaw) });
+    }
   const made = new Map(jobs.map((j) => [j.key, j.kind]));
   for (const [key, a] of Object.entries(amends)) {
     const kind = made.get(key);

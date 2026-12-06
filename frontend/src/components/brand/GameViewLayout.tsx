@@ -17,6 +17,7 @@
 import { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMode, type GameModeId } from './modes';
+import { DOOR, DRAFT } from '../../routes';
 
 export interface GameViewLayoutProps {
   mode: GameModeId;
@@ -60,7 +61,7 @@ export function GameViewLayout({
   const meta = getMode(mode);
   const handleExit = () => {
     if (onExit) onExit();
-    navigate('/');
+    navigate(DRAFT);
   };
   const modeCode = meta?.code ?? mode.toUpperCase();
   const shortMatchId = matchId ? matchId.slice(0, 8).toUpperCase() : null;
@@ -80,10 +81,10 @@ export function GameViewLayout({
       <header style={headerStyle}>
         <div style={contained ? containedInner : edgeInner}>
           <div style={stripRow}>
-            {/* HYPERDRAFT mark — mono micro-caps, click → Home. */}
+            {/* HYPERDRAFT mark — mono micro-caps, click → the front door. */}
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DOOR)}
               style={wordmarkBtn}
               aria-label="HYPERDRAFT home"
             >

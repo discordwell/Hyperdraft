@@ -16,7 +16,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { matchAPI, botGameAPI } from '../services/api';
 import type { AIDifficulty, DeckSummary, YgoDeckSummary } from '../types';
@@ -26,6 +26,8 @@ import { getMode, type GameModeId } from '../components/brand';
 import { EngineRack } from '../components/lab/EngineRack';
 import { SectionHead, Timeline } from '../components/lab';
 import { getLabEngine } from '../components/lab/engineMeta';
+import { DOOR, ROGUELIKE } from '../routes';
+import './home.css';
 
 type DeckInfo = DeckSummary;
 
@@ -310,6 +312,7 @@ export function Home() {
     <div style={{ background: 'var(--paper)', color: 'var(--ink)', minHeight: '100vh' }}>
       {/* ─── Caption rail (fixed crumb at the top, like a printed-book header) */}
       <div
+        className="home-rail"
         style={{
           position: 'fixed',
           top: 14,
@@ -331,6 +334,7 @@ export function Home() {
       </div>
 
       <main
+        className="home-main"
         style={{
           maxWidth: 1240,
           margin: '0 auto',
@@ -340,6 +344,7 @@ export function Home() {
       >
         {/* ─── Masthead ───────────────────────────────────────────────── */}
         <header
+          className="home-mast"
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr auto',
@@ -360,7 +365,17 @@ export function Home() {
               color: 'var(--ink-2)',
             }}
           >
-            HYPERDRAFT
+            {/* The front door (/) asks Draft or Roguelike; this page is Draft. */}
+            <Link to={DOOR} data-testid="home-front-door" style={{ color: 'inherit', textDecoration: 'none' }}>
+              HYPERDRAFT
+            </Link>
+            <span style={{ color: 'var(--ink-3)' }}> / Draft</span>
+            <Link
+              to={ROGUELIKE}
+              style={{ color: 'var(--ink-3)', marginLeft: 18, textDecoration: 'none' }}
+            >
+              Roguelike →
+            </Link>
           </span>
           <span
             style={{
@@ -378,6 +393,7 @@ export function Home() {
 
         {/* ─── Hero ──────────────────────────────────────────────────── */}
         <section
+          className="home-hero"
           style={{
             display: 'grid',
             gridTemplateColumns: '1.05fr .95fr',
@@ -654,7 +670,7 @@ export function Home() {
                 style={{ overflow: 'hidden' }}
               >
           <div className="lab-plate" style={{ marginTop: 24 }} data-testid="match-builder-form">
-            <div style={{ display: 'grid', gap: 28, gridTemplateColumns: '1fr 2fr' }}>
+            <div className="home-builder-grid" style={{ display: 'grid', gap: 28, gridTemplateColumns: '1fr 2fr' }}>
               {/* Left: identity */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                 <FieldBlock label="Your name">
@@ -945,7 +961,7 @@ export function Home() {
                   exit={{ opacity: 0, height: 0 }}
                   style={{ overflow: 'hidden' }}
                 >
-                  <div style={{ display: 'grid', gap: 20, gridTemplateColumns: '1fr 1fr', marginTop: 24 }}>
+                  <div className="home-duels" style={{ display: 'grid', gap: 20, gridTemplateColumns: '1fr 1fr', marginTop: 24 }}>
                     {showAdvancedDuels && (
                       <div
                         style={{
@@ -1064,6 +1080,7 @@ export function Home() {
         <section style={{ marginTop: 56 }}>
           <SectionHead num="04" title="Library" meta="decks · gatherers · archetype viewer · the inside of the machine" />
           <div
+            className="home-library"
             style={{
               marginTop: 24,
               display: 'grid',

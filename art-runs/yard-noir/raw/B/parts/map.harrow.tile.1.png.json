@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/map.harrow.tile.1.png",
+ "prompt": "The reference image is one part of a painted pictorial city map, enlarged from the whole picture. Paint this same part again at full size, as a section cut from a larger painting: keep every shape, edge and thing exactly where it is and the same size, in the same colours and the same light, and paint each thing with more detail, as the painter would up close, in broad, confident strokes. Things run off every edge of the picture as they do in the reference. This is a new painting, not an edit of the reference.\nPaint it as the same pictorial city map: a bird's-eye view of a 1931 port city in pulp-cover oil paint, each district its own colour family. No lamp or window is lit.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. A map first and a painting second: each district one large, flat, simple mass of its own colour family, its streets and roofs laid in with broad strokes, so the eye tells the districts apart at a glance and small round markers laid over any part of it read clearly. No figure larger than a thumbnail, no border, frame, cartouche, compass rose, legend, labels or lettering of any kind.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/map.harrow.tileref.1.png",
+   "sha256": "e247f9ba15bf3634f61117e28579d07d11dc84cf8fc4e551df2bda69eaf71930"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "ba8e1cb8dab4e84406e540e1e277cf0ec87632241e0041d6249029feee0231cc",
+ "generation_id": "0b4a8f33-03ae-4d8c-a1b6-65fdcf6b59dc",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/06/rollout-2026-12-06T03-34-58-01a24ab4-e4dc-7ca3-8843-6ba44badc5be.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24ab4-e4dc-7ca3-8843-6ba44badc5be/exec-99e80629-01f4-45f5-8cb0-6f0ac5a5abec.png",
+ "wall_seconds": 68.0,
+ "tool_seconds": 40.9
+}

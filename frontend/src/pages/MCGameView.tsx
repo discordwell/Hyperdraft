@@ -10,6 +10,7 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 export function MCGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('minecraft'), []);
@@ -59,7 +60,7 @@ export function MCGameView() {
     if (!storeMatchId || storeMatchId !== matchId) {
       const queryPlayerId = new URLSearchParams(location.search).get('player_id');
       if (!queryPlayerId) {
-        navigate('/');
+        navigate(DRAFT);
         return;
       }
       setConnection(matchId, queryPlayerId, false);
@@ -143,7 +144,7 @@ export function MCGameView() {
             <span className={`h-2 w-2 ${isConnected ? 'bg-emerald-400' : 'bg-red-400'}`} />
             {isConnected ? 'Connected' : 'Disconnected'}
           </div>
-          <button onClick={() => navigate('/')} className="text-xs text-slate-400 hover:text-white">Menu</button>
+          <button onClick={() => navigate(DRAFT)} className="text-xs text-slate-400 hover:text-white">Menu</button>
         </div>
         <div className="grid grid-cols-2 border-b border-slate-800">
           <button onClick={() => setSidebar('state')} className={`py-2 text-xs font-bold ${sidebar === 'state' ? 'bg-slate-800 text-white' : 'text-slate-500'}`}>State</button>

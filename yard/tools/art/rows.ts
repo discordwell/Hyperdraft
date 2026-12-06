@@ -23,14 +23,18 @@
 // - Acts 2 and 3 (art-acts, 2026-12-05; acts.ts): `char/<id>/<pose>` for each enemy, elite and boss of the two acts,
 //   `bg/case/<id>` for their 15 new plates (with the act), `panel/<id>` for Act 3's five ending panels, the two
 //   overlays `fx/mirror_door` and `scene/landlord`, and `bust/<id>` for the voices (people.ts VOICES).
+// - The screens between cases (art-hub, 2026-12-06; hub.ts): `map/<id>`, `office/<id>`, `shop/<id>`, `dayoff/<id>`
+//   and `panel/intro/<id>`, each filed under its key with dots for slashes.
 
 import type { AssetKind, CatalogRow, Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 import { ACT_FIGURES, ACT_PLATES, OVERLAYS, posesOf } from "./acts.ts";
 import { DEBTOR_FIGURES, DEBTOR_POSES } from "./debtors.ts";
 import { PEOPLE, VOICES } from "./people.ts";
+import type { HubKind } from "./hub.ts";
+import { HUB, hubFile } from "./hub.ts";
 
 /** What an art row draws: a client asset kind, a bystander's figure, or an off-duty tile's picture on the board of leads. */
-export type ArtKind = AssetKind | "person" | "duty" | "fx";
+export type ArtKind = AssetKind | "person" | "duty" | "fx" | HubKind;
 export type ArtRow = Omit<CatalogRow, "kind"> & { readonly kind: ArtKind };
 
 /**
@@ -123,5 +127,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   for (const [id, act] of Object.entries(ACT_PLATES)) push(ahead(`bg/case/${id}`, "bgCase", id, `bg.case.${id}`, "right", null, act));
   for (const id of ACT_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, 3));
   for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
+  // The screens between cases (art-hub, 2026-12-06; hub.ts): the map, the office, the shops, the library, the intro panels.
+  for (const [key, h] of Object.entries(HUB)) push(ahead(key, h.kind, key, hubFile(key), "right", null, h.act));
   return out;
 }

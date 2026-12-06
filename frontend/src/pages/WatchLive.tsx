@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import { botGameAPI, matchAPI } from '../services/api';
 import { getMode, type GameModeId } from '../components/brand';
 import { shortCode } from './PublicMatch';
+import { DRAFT } from '../routes';
 
 interface SpectateStatus {
   enabled: boolean;
@@ -362,7 +363,7 @@ export function WatchLive() {
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               style={lobbyPillButtonStyle}
               aria-label="Back to lab home"
             >
@@ -853,7 +854,7 @@ export function WatchLive() {
           <span>HD-WATCH-001 / 2026 · poll every 10s</span>
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             style={{
               background: 'transparent',
               border: 'none',

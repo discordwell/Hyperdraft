@@ -19,7 +19,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
-import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
+import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, hubManifest, layoutCharacter, layoutFit, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
+import { HUB_SPOTS } from "./hubspots.ts";
 import { STAGE_CUTS } from "./cuts.ts";
 import { ACT_FIGURES } from "./acts.ts";
 import { DEBTOR_FIGURES } from "./debtors.ts";
@@ -513,5 +514,34 @@ describe("pnpm art:finals on a pose the generator drew at another scale", () => 
     for (const key of ["char/augie/idle", "char/debtor/attack", "bust/dot"]) {
       expect(() => makeFinals({ style: "T", from: raw, out: join(root, "refused"), j: 1, drawnScale: { [key]: { ratio: 0.5, raw: sha, why: "no" } } })).toThrow(/DRAWN_SCALE names/);
     }
+  });
+});
+
+describe("the hub's finals (art-hub, 2026-12-06)", () => {
+  it("cuts a window view from its middle to the pane's shape, and keeps the whole of it when the shapes agree", () => {
+    const f = layoutFit([1024, 1536], [550, 834]);
+    expect(f.size).toEqual([550, 834]);
+    const [x0, y0, x1, y1] = f.box!;
+    expect((x1 - x0) / (y1 - y0)).toBeCloseTo(550 / 834, 2);
+    expect(Math.abs(x0 + x1 - 1024)).toBeLessThanOrEqual(1);
+    expect(layoutFit([1000, 500], [400, 200]).box).toEqual([0, 0, 1000, 500]);
+  });
+
+  it("writes a picture's hotspots only while its raw image is the one they were measured on, and says why it dropped them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-hub-"));
+    const spots = HUB_SPOTS["B"]!;
+    const map = spots["map/harrow"]!;
+    writeFileSync(join(dir, "map.harrow.png"), "not the painted map");
+    const warnings: string[] = [];
+    expect(hubManifest(dir, { "map/harrow": map }, warnings)).toEqual({});
+    expect(warnings).toEqual([expect.stringMatching(/^map\/harrow: its hotspots were measured on raw /)]);
+    const raw = "the painted map";
+    const sha = createHash("sha256").update(raw).digest("hex");
+    writeFileSync(join(dir, "map.harrow.png"), raw);
+    const out = hubManifest(dir, { "map/harrow": { ...map, raw: sha.slice(0, 12) } }, []) as Record<string, Record<string, unknown>>;
+    expect(Object.keys(out)).toEqual(["map/harrow"]);
+    expect(out["map/harrow"]!["raw"]).toBeUndefined();
+    expect(out["map/harrow"]!["lights"]).toEqual({ "1": "map/lights.1", "2": "map/lights.2", "3": "map/lights.3" });
+    expect(Object.keys(out["map/harrow"]!["districts"] as object).sort()).toEqual(["crown_hill", "cut", "flats", "lantern_row", "narrows"]);
   });
 });

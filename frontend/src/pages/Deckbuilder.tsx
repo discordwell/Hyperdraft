@@ -35,6 +35,7 @@ import { LoadDeckModal } from '../components/deckbuilder/LoadDeckModal';
 import { ImportModal } from '../components/deckbuilder/ImportModal';
 import { GAMES, GAME_LABELS } from '../types/deckbuilder';
 import type { Game } from '../types/deckbuilder';
+import { DRAFT } from '../routes';
 
 function isGame(value: string | undefined): value is Game {
   return !!value && (GAMES as readonly string[]).includes(value);
@@ -153,7 +154,7 @@ export function Deckbuilder() {
         data-testid="deckbuilder-masthead"
       >
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate(DRAFT)}
           style={labMonoLinkStyle}
           aria-label="Back to lobby"
         >

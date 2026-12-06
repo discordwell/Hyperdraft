@@ -129,3 +129,4 @@ art-runs/*
 storage/
 # A served copy of a client build, made again from the code at any time.
 art-runs/yard-noir/review/play-build-*/
+/roguelike/

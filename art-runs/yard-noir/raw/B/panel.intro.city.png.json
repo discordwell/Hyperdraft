@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.intro.city.png",
+ "prompt": "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face on the billboard is his face, painted large, smiling. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: Harrow, a grey port city on a lake, seen from out on the water at dusk in 1931. The long black iron Kessler Viaduct crosses the picture against a clear pale green dusk sky; a train of boxcars stands on it, men sitting in their open doors with their legs hanging out. Over the rail yards below stands a huge painted billboard of the mayor's face, smiling, silver-haired, in a black evening coat with a red sash, the board blank where its words would be; it is the focal point. The one light is the low dusk light from the upper left, pale and cool. The ground is the pale green sky, the viaduct and the rail yards a deep Prussian blue in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.hale.png",
+   "sha256": "20d6becf68521d729efafc971f7b384c39e9107104505022294a173c107e9fb4"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "d707a045ae3a1cf81bb7022df93c8e8177c08e92293968edc9bafa7301ec853d",
+ "generation_id": "d0260048-4bbc-40bf-ab2c-a2a42ff8bf6a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/06/rollout-2026-12-06T03-27-47-01a24aae-4de9-7040-87dd-c175ed6b718b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24aae-4de9-7040-87dd-c175ed6b718b/exec-a82bf6df-fa81-409e-84bd-d95bf7a44886.png",
+ "wall_seconds": 67.8,
+ "tool_seconds": 38.5
+}

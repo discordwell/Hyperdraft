@@ -3,12 +3,14 @@
 # Hyperdraft production image.
 #
 # Stage 1 builds the React frontend (vite -> /build/frontend/dist).
-# Stage 2 is the python runtime that serves both the API and the built SPA,
-# plus the `claude` CLI used by the in-container ultra-agent / auto-repair /
-# training features (Phase 2-4 of the Hosted Claude Code rollout).
+# Stage 2 is the python runtime that serves the API, the built SPA and the
+# roguelikes (built on the deploying machine by scripts/roguelike/build-yard.sh
+# into roguelike/<game>/ and copied in with the rest of the context: the shared
+# host's disk had no room for a Node 25 + ffmpeg build stage, 2026-12-06), plus the `claude` CLI used by the in-container ultra-agent /
+# auto-repair / training features (Phase 2-4 of the Hosted Claude Code rollout).
 #
-# Card art and SCP art are intentionally NOT baked into the image; they are
-# bind-mounted at runtime from the host (see docker-compose.prod.yml).
+# Card art, SCP art and YARD's art are intentionally NOT baked into the image;
+# they are bind-mounted at runtime from the host (see docker-compose.prod.yml).
 
 # === Stage 1: build the React frontend ===
 FROM node:20-slim AS frontend-builder
@@ -62,6 +64,12 @@ COPY . .
 
 # Replace any host-built frontend/dist with the stage-1 fresh build.
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
+
+# The roguelikes, one folder per game (src/server/roguelike.py serves each
+# at /roguelike/<folder>/), came in with `COPY . .` above: deploy.sh builds them
+# into the context first. Each game's art/B/ is where the host's frozen finals
+# folder is bind-mounted.
+RUN test -f roguelike/four-dollars/index.html
 
 # Storage subdirs used by the in-container claude features (Phase 2-4).
 RUN mkdir -p storage/ultra-agent storage/repair storage/training storage/logs
