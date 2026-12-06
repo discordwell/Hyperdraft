@@ -76,6 +76,12 @@ export type Scene = {
    * scene's other fields describe the place as it is now.
    */
   readonly repaint?: { readonly from: string; readonly change: string };
+  /**
+   * A painted face the plate must give a known person's likeness (art-acts, 2026-12-05: the union hall's three
+   * portraits are the mayor's, the plant "Hale is one man"): `file`, the portrait bust passed by path; `sentence`, what
+   * in the plate shows that face.
+   */
+  readonly likeness?: { readonly file: string; readonly sentence: string };
 };
 
 /** The band sentence, in the probe's words (round 5). */
@@ -664,17 +670,21 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     floor: boards(teal),
   },
   "bg/case/union_hall_thursday_night": {
+    // Art-acts look (2026-12-05, try 1): the three portraits came back three walrus-moustached men, none the mayor; the
+    // plant is "Three Hales up there. Family resemblance" (act2-staged §5), so they are painted from bust.hale. The band
+    // came back a hot scarlet under the red banner, a picture led by red.
+    likeness: { file: "bust.hale.png", sentence: "Each of the three gilt-framed portraits on the wall shows this same man's face: silver-haired, clean-shaven, with perfect white teeth, the same face three times" },
     place: "the hall of a tunnel diggers' union local in 1931, at night, on the night of a vote",
     light: "A row of bare bulbs on a wire runs high across the top of the hall from the upper left, the nearest at the upper left the one light source, throwing a clear warm-white light across the upper walls.",
     focal: `At the right, above the band, three gilt-framed portraits hang in a row over a plank dais: three portraits of the same silver-haired man with the same face, in the stiff high collar of 1889, the wing collar of 1910 and the soft collar of 1931; they are the focal point. ${darkBelow("The dais below them, with its plain wooden lectern,", wine)}`,
     others: [
-      "Above the dais, a long cloth banner of plain red hangs across the wall above the band, plain, with nothing on it.",
+      "Above the dais, a short cloth banner of deep wine red hangs on the wall above the band, plain, with nothing on it.",
       "At the left, a tall floor microphone on a thin steel stand, its round head just above the band, its stand dark in the band.",
       "Rows of wooden folding chairs fill the hall low in the band, and in them the backs of the seated men's heads and shoulders, painted as one plain dark mass in the band's wine red, with no faces, below the characters' waists.",
     ],
     ground: "The ground colour is a strong cold cerulean blue: the hall's upper walls are a clear, saturated cerulean.",
     band: wine,
-    floor: boards(wine),
+    floor: `${boards(wine)} Inside the band the chairs, the seated shapes and the floor are all one deep wine red leaning to purple, never scarlet or crimson.`,
   },
   "bg/case/sluice_gate_nine": {
     place: "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",

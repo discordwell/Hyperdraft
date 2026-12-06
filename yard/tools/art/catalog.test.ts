@@ -92,7 +92,7 @@ const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistr
 const art = artRows(rows, (r) => PLATE_SCENES[r.key] !== undefined);
 const raining = (key: string): boolean => PLATE_SCENES[key]?.raining === true;
 /** A plate's prompt lines from its stage line on: a plate painted again opens with the reference sentence for its earlier picture (scenes.ts `repaint`). */
-const plateLines = (j: Job): readonly string[] => j.prompt.split("\n").slice(PLATE_SCENES[j.key]?.repaint === undefined ? 0 : 1);
+const plateLines = (j: Job): readonly string[] => j.prompt.split("\n").slice(PLATE_SCENES[j.key]?.repaint === undefined && PLATE_SCENES[j.key]?.likeness === undefined ? 0 : 1);
 const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1"];
 
 describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic pulp cover)", () => {
@@ -449,8 +449,10 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
       expect(first, key).toMatch(/^The reference image is an earlier painting of this same place\. .*change only this: .* This is a new painting, not an edit of the reference\.$/);
       expect(first, key).toContain(s.repaint!.change);
     }
-    // Every other plate passes nothing.
-    for (const j of plates.filter((x) => PLATE_SCENES[x.key]?.repaint === undefined)) expect(j.refs, j.key).toBeUndefined();
+    // A plate whose portraits are a known man's passes his bust (art-acts: the union hall's three Hales); every other plate passes nothing.
+    expect(job("bg/case/union_hall_thursday_night").refs).toEqual([expect.stringMatching(/\/bust\.hale\.png$/)]);
+    expect(job("bg/case/union_hall_thursday_night").prompt.split("\n")[0]).toMatch(/^The reference image is a head-and-shoulders portrait of a man; it is not part of the scene\. Each of the three gilt-framed portraits/);
+    for (const j of plates.filter((x) => PLATE_SCENES[x.key]?.repaint === undefined && PLATE_SCENES[x.key]?.likeness === undefined)) expect(j.refs, j.key).toBeUndefined();
   });
 
   it("skips a plate scenes.ts has not described, and says so", () => {

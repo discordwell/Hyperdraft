@@ -478,6 +478,10 @@ const FIGURE_REFERENCE =
 const REPAINT_REFERENCE = (change: string): string =>
   `The reference image is an earlier painting of this same place. Paint the same place again from the same viewpoint, keeping its walls, colours, light, layout and every thing in it where it is, and change only this: ${sentence(change)} This is a new painting, not an edit of the reference.`;
 
+/** A plate whose painted portrait is a known person's (scenes.ts `likeness`), passed by path. */
+const LIKENESS_REFERENCE = (what: string): string =>
+  `The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. ${sentence(what)} Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference.`;
+
 /** The reference sentence for the sheets a picture passes, in order: the packet's own for one, the same words in the plural for several. */
 function references(recipe: Recipe, whos: readonly string[]): string {
   if (whos.length <= 1) return whos.length === 0 ? "" : recipe.reference(whos[0]!);
@@ -599,13 +603,15 @@ export function buildArtCatalog(o: {
     const scene = PLATE_SCENES[key];
     if (scene === undefined) return null;
     const raining = scene.raining === true;
-    return prompt([scene.repaint === undefined ? "" : REPAINT_REFERENCE(scene.repaint.change), recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
+    return prompt([scene.repaint === undefined ? "" : REPAINT_REFERENCE(scene.repaint.change), scene.likeness === undefined ? "" : LIKENESS_REFERENCE(scene.likeness.sentence), recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
   };
   /** The earlier picture a plate painted again passes by path. */
   const repaintRefs = (key: string): { readonly refs?: readonly string[] } => {
     const r = recipe.cleared === null ? undefined : PLATE_SCENES[key]?.repaint;
+    const l = recipe.cleared === null ? undefined : PLATE_SCENES[key]?.likeness;
     const rejected = paths.rejectedDir ?? join(dirname(dirname(paths.rawDir)), "rejected", basename(paths.rawDir));
-    return r === undefined ? {} : { refs: [relative(paths.jobsDir, join(rejected, r.from))] };
+    if (r !== undefined && l !== undefined) throw new Error(`scenes.ts ${key}: a plate painted again cannot also take a likeness`);
+    return r !== undefined ? { refs: [relative(paths.jobsDir, join(rejected, r.from))] } : l !== undefined ? { refs: [out(l.file)] } : {};
   };
 
   /**

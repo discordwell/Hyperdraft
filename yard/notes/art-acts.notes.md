@@ -49,3 +49,37 @@ final/B-frozen-1205c and review/, this file. Image calls: codex_image.py batch -
   said Act 3's block for every piece).
 - Benny at the Bell's door and the old sandhog are their enemy idles at bystander scale (run-whole R12): no new art.
 - Not painted, derived in code (run-whole R12): Hale's Shadow's three poses (Hale's filled plum-black), the 16 tie masks.
+
+## Progress (images)
+- Art tests 86/86 after the tool change (committed 88171bd8). `pnpm art:catalog B`: jobs.json differs from
+  jobs.before-acts.json by exactly 103 new keys (the merged list's 103), plus 26 earlier keys whose status went from
+  generated to real (top-up 3's finals); no earlier prompt changed. sheets.json identical.
+- acts1 (01:50:54Z-01:58:15Z, 7:21): 28 ok, 0 failed: the 22 idles and 6 spine plates.
+  - PASS alone (looks/acts/alone/act2_idles.png, act3_idles.png): every idle the design's silhouette, each its own
+    colour family: bootlegger (brown coveralls, crate of bottles), torpedo (pale grey chalk-stripe, Thompson with its
+    drum), sandhog (red flannel, grey mud to the chest, pick, carbide lamp), picket captain (moss shirt, white armband,
+    blank sign high), precinct dick (violet raincoat, derby, notebook), bouncer (bald, tux, arms folded), bookkeeper
+    (eyeshade, teal waistcoat, red ledger), Coyle (frock coat, flat hat, Bible, long revolver), Gus (overalls, hod of
+    bricks, trowel), Benny (his bust's face, chevrons, envelope, revolver), Dunne (bottle-green three-piece, waders,
+    valve key); lamplighter (lilac livery, brass pole with its flame), masked guest (white half-mask, coupe held out),
+    usher (plum mourning coat, bowler, black plate), hollow man (blank face, chalked yellow palms, bare feet), guest
+    from below (plum-black man-shape, a lit window for a head), pale crawler (bone-white salamander, mauve gills),
+    Ashworth (grey homburg, dove overcoat, glass sliver), Vail (silver gown, baton up), Penhallow (bent under his
+    standing desk, quill), Hale (his bust's face, sash, carnation, gavel).
+  - REJECT flatfoot idle a1: his uniform came back a deep police blue (trousers near #2E4A86), ΔE 13 from the paddy
+    wagon's Prussian band where Act 2's Raid Wagon stands him (the legs test caught it once the street plates were
+    added); words now a clear mid police blue lighter than any night shadow (#5470B0, ΔE 22).
+  - Shares measured on the idles: the lamplighter's pole came back a tenth above his cap, not twice his height (1.55 ->
+    1.1); the crawler 4.85 times as long as tall (0.3 -> 0.22, its length about the detective's height); the picket
+    captain's sign a fifth above his cap (1.3 -> 1.25).
+  - Plates (looks/acts/alone/plates1.png, plates2.png; in place looks/acts/in_place/spines_idles.png): PASS the Bell
+    (jade ceiling, chandelier, bronze bell over the bandstand, coat-check hatch, porthole door; weakest: the bell is a
+    big gold-ochre shape), the sluice (viridian vault, the wheel on the door, four chalk lines, the desk, the catwalk
+    with its wheel and ladder), the ballroom (lilac, three chandeliers, the band small in white tie, the gilt mirror,
+    French doors, the service door), the reading room (mauve shelves and gallery, five green lamps on the table, the
+    ladder, dark windows), Under Crown Hill (chartreuse brick, stair, spur gate, chancel rail, the dais with the black
+    flame, the silver mirror in sick gold). REJECT the union hall a1: the three portraits came back three
+    walrus-moustached men, none the mayor (the plant "Three Hales up there"), and the band a hot scarlet under a long
+    red banner. scenes.ts `likeness` now passes bust.hale for the portraits' face (a new prompt line and ref), the
+    banner short and wine, the band "wine leaning to purple, never scarlet".
+  - In place every idle reads on its plate beside the detective at its height.
