@@ -24,6 +24,7 @@ import {
   LabPaginationFooter,
   PokemonCardDetailModal,
 } from '../components/pokemon-gatherer';
+import { DRAFT } from '../routes';
 
 export function PokemonGatherer() {
   const navigate = useNavigate();
@@ -85,7 +86,7 @@ export function PokemonGatherer() {
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: 11,
@@ -268,7 +269,7 @@ export function PokemonGatherer() {
           <button type="button" onClick={() => navigate('/gatherer')} style={footerLinkStyle}>
             MTG Gatherer →
           </button>
-          <button type="button" onClick={() => navigate('/')} style={footerLinkStyle}>
+          <button type="button" onClick={() => navigate(DRAFT)} style={footerLinkStyle}>
             ← Lab
           </button>
         </footer>

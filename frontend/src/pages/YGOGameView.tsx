@@ -19,6 +19,7 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 const PHASE_LABELS: Record<string, string> = {
   DRAW: 'Draw Phase',
@@ -102,7 +103,7 @@ export function YGOGameView() {
     if (!matchId) return;
 
     if (!storeMatchId || storeMatchId !== matchId) {
-      navigate('/');
+      navigate(DRAFT);
       return;
     }
 
@@ -127,7 +128,7 @@ export function YGOGameView() {
 
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }

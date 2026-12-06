@@ -29,6 +29,7 @@ import { useNavigate } from 'react-router-dom';
 import { GAME_MODES, type GameModeId } from '../components/brand';
 import { getLabEngine } from '../components/lab/engineMeta';
 import { Ledger, type LedgerRow } from '../components/lab/Ledger';
+import { DRAFT } from '../routes';
 
 // === Public type — exported so other tooling could feed live data later. ==
 
@@ -603,7 +604,7 @@ export function RulesDiff() {
             HYPERDRAFT
           </span>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             style={{
               fontFamily: 'var(--font-mono)',
               fontSize: 11,

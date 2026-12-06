@@ -19,6 +19,7 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 export function PKMGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('pokemon'), []);
@@ -83,7 +84,7 @@ export function PKMGameView() {
     if (!matchId) return;
 
     if (!storeMatchId || storeMatchId !== matchId) {
-      navigate('/');
+      navigate(DRAFT);
       return;
     }
 
@@ -108,7 +109,7 @@ export function PKMGameView() {
 
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }

@@ -18,6 +18,7 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { useDiscoveryStore } from '../stores/discoveryStore';
+import { DRAFT } from '../routes';
 
 export function HSGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('hearthstone'), []);
@@ -72,7 +73,7 @@ export function HSGameView() {
     if (!matchId) return;
 
     if (!storeMatchId || storeMatchId !== matchId) {
-      navigate('/');
+      navigate(DRAFT);
       return;
     }
 
@@ -97,7 +98,7 @@ export function HSGameView() {
 
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }

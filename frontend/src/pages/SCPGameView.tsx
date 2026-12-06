@@ -19,6 +19,7 @@ import {
   type SCPCell,
   type SCPSeat,
 } from '../hooks/useSCPGame';
+import { DRAFT } from '../routes';
 
 const ACCENT = { foundation: '#a78bfa', insurgency: '#f87171' } as const;
 
@@ -209,7 +210,7 @@ export function SCPGameView() {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center relative">
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate(DRAFT)}
           className="absolute left-4 top-4 text-[11px] uppercase tracking-widest text-slate-500 hover:text-slate-200 transition-colors"
           aria-label="Back to HYPERDRAFT main"
         >
@@ -243,7 +244,7 @@ export function SCPGameView() {
       <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
         <div>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             className="mb-1 text-[11px] uppercase tracking-widest text-slate-500 hover:text-slate-200 transition-colors"
             aria-label="Back to HYPERDRAFT main"
           >

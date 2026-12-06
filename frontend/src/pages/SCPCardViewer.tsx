@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deckbuilderAPI } from '../services/deckbuilderApi';
 import type { CardDefinitionData } from '../types/deckbuilder';
+import { DRAFT } from '../routes';
 
 const KINDS = [
   'SCP_ANOMALY', 'SCP_LAYER', 'SCP_ASSET', 'SCP_OPERATION',
@@ -135,7 +136,7 @@ export function SCPCardViewer() {
             {cards.length} cards · {foundationCount} Foundation · {insurgencyCount} Chaos Insurgency
           </p>
         </div>
-        <button onClick={() => navigate('/')} className="rounded bg-slate-800 px-3 py-1.5 text-sm hover:bg-slate-700">
+        <button onClick={() => navigate(DRAFT)} className="rounded bg-slate-800 px-3 py-1.5 text-sm hover:bg-slate-700">
           ← Home
         </button>
       </div>

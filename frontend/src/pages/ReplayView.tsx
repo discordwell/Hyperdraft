@@ -19,6 +19,7 @@ import { SCPBoard } from '../components/game/SCPBoard';
 import { CatsBoard } from '../components/game/CatsBoard';
 import { Timeline } from '../components/lab';
 import type { ReplayFrame, ReplayResponse, GameState, CardData } from '../types';
+import { DRAFT } from '../routes';
 
 // ---------------------------------------------------------------------------
 // Replay board dispatch — pick the per-engine board for the current frame.
@@ -659,7 +660,7 @@ export function ReplayView() {
         <div className="text-center">
           <p className="text-brand-ember mb-4">{error || 'Replay not found'}</p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             className="px-4 py-2 bg-gradient-to-b from-brand-foil-bright via-brand-foil to-brand-foil-deep text-brand-ink shadow-brand-foil"
           >
             Back to lobby

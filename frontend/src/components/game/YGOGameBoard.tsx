@@ -50,6 +50,7 @@ import { LegendaryEntranceOverlay } from './shared/LegendaryEntranceOverlay';
 import { BattlefieldEventLayer } from './shared/DamageFloater';
 import { useBattlefieldEvents } from '../../hooks/useBattlefieldEvents';
 import type { CardData, PlayerData, GameState } from '../../types';
+import { DRAFT } from '../../routes';
 
 const PHASE_LABELS: Record<string, string> = {
   DRAW: 'Draw',
@@ -1380,7 +1381,7 @@ export function YGOGameBoard({
                   : 'You lost the duel.'}
               </p>
               <button
-                onClick={() => window.location.href = '/'}
+                onClick={() => window.location.href = DRAFT}
                 className="px-8 py-2.5 bg-ygo-gold hover:bg-ygo-gold-bright text-ygo-dark font-bold rounded-lg transition-colors"
               >
                 Return to Menu

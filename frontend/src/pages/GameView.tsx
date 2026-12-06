@@ -41,6 +41,7 @@ import { YGOGameView } from './YGOGameView';
 import { SCPGameView } from './SCPGameView';
 import { matchAPI } from '../services/api';
 import type { CardData, LegalActionData, GameLogEntry, PlayerData } from '../types';
+import { DRAFT } from '../routes';
 
 /**
  * Heuristic: map a server-supplied event_type to one of the four
@@ -198,14 +199,14 @@ export function GameView() {
           const playerIds = Object.keys(initial.players || {});
           const spectatorPlayerId = playerIds[0];
           if (!spectatorPlayerId) {
-            navigate('/');
+            navigate(DRAFT);
             return;
           }
           setConnection(matchId, spectatorPlayerId, false);
           const full = await matchAPI.getState(matchId, spectatorPlayerId);
           setGameState(full);
         } catch {
-          navigate('/');
+          navigate(DRAFT);
         }
       };
       joinAsSpectator();
@@ -416,7 +417,7 @@ export function GameView() {
 
     try {
       await matchAPI.concede(matchId, playerId);
-      navigate('/');
+      navigate(DRAFT);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to concede');
     }

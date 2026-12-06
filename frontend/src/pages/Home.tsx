@@ -16,7 +16,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { matchAPI, botGameAPI } from '../services/api';
 import type { AIDifficulty, DeckSummary, YgoDeckSummary } from '../types';
@@ -26,6 +26,7 @@ import { getMode, type GameModeId } from '../components/brand';
 import { EngineRack } from '../components/lab/EngineRack';
 import { SectionHead, Timeline } from '../components/lab';
 import { getLabEngine } from '../components/lab/engineMeta';
+import { DOOR, ROGUELIKE } from '../routes';
 
 type DeckInfo = DeckSummary;
 
@@ -360,7 +361,17 @@ export function Home() {
               color: 'var(--ink-2)',
             }}
           >
-            HYPERDRAFT
+            {/* The front door (/) asks Draft or Roguelike; this page is Draft. */}
+            <Link to={DOOR} data-testid="home-front-door" style={{ color: 'inherit', textDecoration: 'none' }}>
+              HYPERDRAFT
+            </Link>
+            <span style={{ color: 'var(--ink-3)' }}> / Draft</span>
+            <Link
+              to={ROGUELIKE}
+              style={{ color: 'var(--ink-3)', marginLeft: 18, textDecoration: 'none' }}
+            >
+              Roguelike →
+            </Link>
           </span>
           <span
             style={{

@@ -19,6 +19,7 @@ import { botGameAPI } from '../services/api';
 import { SpectatorGameBody } from '../components/spectator/SpectatorGameBody';
 import { shortCode } from './PublicMatch';
 import type { GameState, BotGameStatus, ReplayFrame } from '../types';
+import { DRAFT } from '../routes';
 
 export function SpectatorView() {
   const { gameId } = useParams<{ gameId: string }>();
@@ -175,7 +176,7 @@ export function SpectatorView() {
           <p className="brand-eyebrow text-brand-ember mb-2">Spectating · failed</p>
           <p className="text-brand-cream mb-6">{error}</p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(DRAFT)}
             className="px-4 py-2 border border-brand-hairline hover:border-brand-foil/70 bg-brand-obsidian hover:bg-brand-shelf transition-colors brand-mono text-xs tracking-tight text-brand-cream"
           >
             Back to lobby
@@ -195,7 +196,7 @@ export function SpectatorView() {
           {/* HYPERDRAFT wordmark + match short-code */}
           <div className="flex items-baseline gap-3">
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               className="brand-eyebrow text-brand-dust hover:text-brand-foil transition-colors"
               aria-label="Back to lobby"
             >
@@ -294,7 +295,7 @@ export function SpectatorView() {
 
             <button
               type="button"
-              onClick={() => navigate('/')}
+              onClick={() => navigate(DRAFT)}
               className="px-3 py-1.5 border border-brand-hairline hover:border-brand-foil/70 bg-brand-obsidian hover:bg-brand-shelf transition-colors brand-mono text-xs tracking-tight text-brand-cream"
               aria-label="Back to lobby"
             >
@@ -359,7 +360,7 @@ export function SpectatorView() {
               </p>
               <div className="flex gap-3 justify-center">
                 <button
-                  onClick={() => navigate('/')}
+                  onClick={() => navigate(DRAFT)}
                   className="px-5 py-2.5 border border-brand-hairline hover:border-brand-foil/70 bg-brand-obsidian hover:bg-brand-shelf transition-colors brand-mono text-xs tracking-tight text-brand-cream"
                 >
                   Back to lobby
