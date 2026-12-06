@@ -17,7 +17,8 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
+import { TIP_PRESS_MS, useTip } from "../shared/ui/Tip.tsx";
+import { peekByMouse, peekByTouch } from "../shared/ui/Peek.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
@@ -189,7 +190,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
           if (choosing) return;
-          longPress.current = setTimeout(() => store.inspect({ kind: "card", uid: uid as CardUid }), 400);
+          longPress.current = setTimeout(() => peekByTouch(raw), TIP_PRESS_MS);
           const clear = () => {
             if (longPress.current !== null) clearTimeout(longPress.current);
             window.removeEventListener("pointerup", clear);
@@ -219,10 +220,11 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         }}
         onContextMenu={(e) => {
           e.preventDefault();
-          store.inspect({ kind: "card", uid: uid as CardUid });
+          // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+          peekByMouse(raw);
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} peek={false} />
         <span className="enc-slot-no keycap" aria-hidden="true">
           {slotKey(index)}
         </span>

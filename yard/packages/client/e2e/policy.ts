@@ -6,6 +6,7 @@
 // browser mirror make the same choices.
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
+import { lookOffDuty } from "@yard/core";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 
 export type OffDuty = "rest" | "study" | "fence";
@@ -54,12 +55,20 @@ export class Player {
     const d = this.bot.decide(obs, publicModel(this.game, state));
     const chosen = obs.legal.find((l) => l.key === d.key);
     if (chosen === undefined) throw new Error(`bot chose ${d.key}, not legal`);
+    let pick = chosen;
     if (chosen.action.t === "offDuty" && this.offDutyUsed < this.plan.offDuty.length) {
       const want = this.plan.offDuty[this.offDutyUsed]!;
       this.offDutyUsed++;
-      const steered = legal((a) => a.t === "offDuty" && a.what === want);
-      if (steered !== null) return steered;
+      pick = legal((a) => a.t === "offDuty" && a.what === want) ?? chosen;
     }
-    return chosen;
+    // The client takes a day off at Study or the Fence by the first thing done there (the owner, 2026-12-06), so one
+    // where nothing can be done is Rest instead.
+    const a = pick.action;
+    if (a.t === "offDuty" && a.what !== "rest") {
+      const look = lookOffDuty(this.game, state, a.what);
+      const doable = look !== null && look.legal.some((l) => l.action.t !== "leaveFence" && l.action.t !== "finishStudy");
+      if (!doable) return legal((x) => x.t === "offDuty" && x.what === "rest") ?? pick;
+    }
+    return pick;
   }
 }

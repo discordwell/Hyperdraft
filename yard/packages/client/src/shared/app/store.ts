@@ -40,8 +40,8 @@ export type EndGuard = "kills" | "ask";
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
 
+/** A card's reference is its peek (shared/ui/Peek.tsx), which every card face opens. */
 export type InspectTarget =
-  | { readonly kind: "card"; readonly uid: CardUid }
   | { readonly kind: "enemy"; readonly uid: number }
   | { readonly kind: "step"; readonly key: string };
 
@@ -524,10 +524,31 @@ export class Store {
     this.emit();
   }
 
-  /** Asks about a day off before it is taken (its place pressed), or puts the question away. */
+  /**
+   * Opens a day off's look (its place pressed): Study, the Fence or Rest as they would be, the day not yet taken; null
+   * goes back (the owner, 2026-12-06: "I should be able to back out if I want to check the study to see what I can
+   * upgrade before forcing a spend").
+   */
   askDayOff(off: DayOffAsk | null): void {
     this.ask = off;
+    this.removal = null;
     this.emit();
+  }
+
+  /**
+   * The first thing done in a day off's look takes the day: its offDuty action, then `then`, a key legal in the look
+   * (session.lookDayOff), which the day off's screen then shows as done. Returns the refusal reason, or null.
+   */
+  takeDayOff(then: string): string | null {
+    const off = this.ask;
+    const key = off === null ? undefined : this.session?.obs().legal.find((l) => l.action.t === "offDuty" && l.action.what === off)?.key;
+    if (key === undefined) return NO_LONGER_POSSIBLE;
+    const r = this.press(key);
+    if (r !== null) return r;
+    // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
+    if (this.timeline.busy()) this.timeline.finish();
+    this.inertUntil = 0;
+    return this.press(then);
   }
 
   /** The office's next passage (§2): a click or Space folds the page back into the notebook; `all` folds every one. */

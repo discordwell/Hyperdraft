@@ -5,10 +5,10 @@
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
-import { observe } from "@yard/core";
+import { lookOffDuty } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { frameWhere, loadFrame } from "./frames.ts";
-import { perform, waitIdle } from "../../e2e/drive.ts";
+import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 
 /** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
@@ -115,23 +115,26 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  // A board with Study offered, and STUDY pressed: the stamp marks what this visit upgraded (the journal's), so the
-  // visit starts in the page.
+  // A board with Study offered, and Study looked at (the owner, 2026-12-06): its first card pressed takes the day off
+  // and upgrades it; the stamp marks what this visit upgraded (the journal's), so the visit starts in the page.
   const board = await loadFrame(page, [frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "study").id]);
-  const study = observe(noir, board).legal.find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
-  await perform(page, study.key, study.action);
+  const look = lookOffDuty(noir, board, "study")!;
+  await performLook(page, "study", look.legal.find((l) => l.action.t === "upgrade")!.key, look.legal.find((l) => l.action.t === "upgrade")!.action);
   await waitIdle(page);
   const obs = await hooks(page, (y) => y.observation());
-  if (obs.screen.view !== "study") throw new Error("not in Study");
+  if (obs.screen.view !== "study" || look.screen.view !== "study") throw new Error("not in Study");
+  const first = look.screen.upgrades[0]!;
+  await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${first.uid}"] .plus-stamp`)).toBeVisible();
+  await expect(page.locator("[data-region=study] [data-day-mark=taken]")).toBeVisible();
   const up = obs.screen.upgrades[0]!;
   const slot = page.locator(`[data-region=study] .study-slot[data-card-uid="${up.uid}"]`);
   expect(await slot.locator("[data-up=new]").count()).toBeGreaterThan(0);
   expect(await slot.locator("[data-up]").count()).toBeGreaterThan(await slot.locator("[data-up=new]").count());
-  const key = obs.legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid)!;
-  await perform(page, key.key, key.action);
-  await waitIdle(page);
-  await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${up.uid}"] .plus-stamp`)).toBeVisible();
-  await expect(page.locator("[data-region=study] [data-left]")).toHaveAttribute("data-left", String(obs.screen.left - 1));
+  const key = obs.legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid);
+  if (key !== undefined) {
+    await perform(page, key.key, key.action);
+    await waitIdle(page);
+  }
   await shot(page, "run-study");
   expect(errors).toEqual([]);
 });

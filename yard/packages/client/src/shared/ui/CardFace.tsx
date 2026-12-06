@@ -11,10 +11,13 @@ import { useStore } from "../app/context.tsx";
 import { skin } from "../theme/skin.ts";
 import { Symbols } from "./Glyph.tsx";
 import { BAR, RulesText } from "./card/Card.tsx";
+import { usePeek } from "./Peek.tsx";
 
 export function CardFace(props: { readonly face: CardFaceView; readonly act: number }) {
   const f = props.face;
   const content = useStore().game.content;
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  const peek = usePeek(f);
   const rarity = content.cards[f.card]?.rarity ?? "special";
   const junk = f.type === "junk";
   // Skin B's frame (B3's card) says the type with a coloured name bar; skin A's with the outline's shape.
@@ -22,6 +25,7 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
   const cut = !bar && f.type === "attack" ? "polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%)" : undefined;
   return (
     <div
+      {...peek}
       className="face"
       data-card={f.card}
       data-card-type={f.type}

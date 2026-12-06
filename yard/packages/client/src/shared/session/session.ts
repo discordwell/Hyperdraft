@@ -8,7 +8,7 @@
 // except in the guided cellar and fixtures, which never touch the slot.
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
-import { actionKey, endTurnPlan, enemyPattern, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -353,6 +353,15 @@ export class Session {
       const p = previewAction(this.game, this.state, legal.action);
       return p === null ? null : restHeal(p);
     });
+  }
+
+  /**
+   * Study or the Fence as entering would show it, without entering (core's lookOffDuty; the owner, 2026-12-06: "I
+   * should be able to back out if I want to check the study to see what I can upgrade before forcing a spend"). Null
+   * when that day off cannot be taken now.
+   */
+  lookDayOff(what: "study" | "fence"): Observation | null {
+    return this.cached(`look|${what}`, () => lookOffDuty(this.game, this.state, what));
   }
 
   // -------------------------------------------------------------------------

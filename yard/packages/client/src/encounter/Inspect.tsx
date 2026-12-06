@@ -1,15 +1,15 @@
 // The encounter's reference panels (SPEC §6.11), opened by right-click or a
-// 400 ms press: an enemy, a card, a step. Nothing in them is needed for this
-// turn. A card shows at reading size with every word its text defines, in the
-// wiki's words; an enemy shows its statuses' rules and its intent's numbers.
+// 400 ms press: an enemy, a step. Nothing in them is needed for this turn. An
+// enemy shows its statuses' rules and its intent's numbers. A card's is its
+// peek (shared/ui/Peek.tsx, the owner's 2026-12-06 ask): its upgraded face at
+// reading size with every word its text defines.
 
-import type { CardFaceView, EncounterView, PatternMove } from "@yard/core";
+import type { EncounterView, PatternMove } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
 import { skin } from "../shared/theme/skin.ts";
-import { Card } from "../shared/ui/card/Card.tsx";
 import type { Keyword } from "../shared/ui/card/keywords.ts";
-import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";
+import { keyword, wikiSlug } from "../shared/ui/card/keywords.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
@@ -21,7 +21,6 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { IntentContext } from "./chips.ts";
 import { intentChips } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
-import { fxOf } from "./fx/fx.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -133,38 +132,11 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   );
 }
 
-/**
- * A card at reading size. A temporary card says so here, with the word's definition, and not on the hand's face (screen
- * look 3, defect 6, 2026-12-05: "SKILL · TEMPORARY" put a sixth card's screen over the owner's 30 words).
- */
-function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel; readonly temporary: boolean }) {
-  const f = props.face;
-  const c = props.m.layout.card;
-  const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${props.temporary ? "Temporary. " : ""}${f.text}`);
-  return (
-    <Inspect title={`${f.name}${f.upgraded ? "+" : ""}`.toUpperCase()} wiki={wiki(`cards/${wikiSlug(f.card)}.html`)} place={placeOf(props.m, "hand")}>
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <Card face={f} act={props.m.act} w={Math.round(c.w * 1.6)} h={Math.round(c.h * 1.6)} temporary={props.temporary} />
-      </div>
-      <div className="small" style={{ marginTop: 6 }}>
-        SPENDS {f.symbols.length === 0 ? "nothing" : f.symbols.join(", ")}
-      </div>
-      <Definitions list={words} />
-    </Inspect>
-  );
-}
-
 export function EncounterInspect(props: { readonly m: EncounterModel; readonly target: InspectTarget }) {
-  const store = useStore();
   const { m, target } = props;
   if (target.kind === "enemy") {
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
     return e === undefined ? null : <EnemyPanel m={m} e={e} />;
-  }
-  if (target.kind === "card") {
-    const f = m.faceOf(target.uid);
-    if (f === null) return null;
-    return <CardPanel face={f} m={m} temporary={fxOf(store).seen.temporary.has(target.uid)} />;
   }
   const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;

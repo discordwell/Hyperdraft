@@ -132,14 +132,14 @@ test("by touch the office marks every control at rest, and the cot asks before i
   }
   // The wall calendar's pad carries today's number.
   await expect(page.locator(`[data-pad-day="${before.run.day}"]`)).toHaveCount(1);
-  // A tap on the cot asks; nothing is spent until REST is pressed.
+  // A tap on the cot opens Rest's look (the owner, 2026-12-06); nothing is spent until REST is pressed.
   await page.locator("[data-thing=cot]").tap();
-  const ask = page.locator("[data-region=dayoff-ask][data-ask=rest]");
+  const ask = page.locator("[data-region=dayoff-look][data-look=rest]");
   await expect(ask).toBeVisible();
   expect((await hooks(page, (y) => y.observation())).run.day).toBe(before.run.day);
   await shot(page, "hub-ask-rest");
   // BACK puts it away, the day still unspent; Esc does too.
-  await ask.locator("[data-control=ask-back]").tap();
+  await ask.locator("[data-control=look-back]").tap();
   await expect(ask).toHaveCount(0);
   await page.locator("[data-thing=cot]").tap();
   await expect(ask).toBeVisible();

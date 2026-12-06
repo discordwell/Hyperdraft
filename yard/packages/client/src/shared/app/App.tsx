@@ -12,6 +12,7 @@ import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
+import { PeekLayer } from "../ui/Peek.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
@@ -180,6 +181,8 @@ export function App() {
       <Margin />
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer />
+      {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
+      <PeekLayer />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

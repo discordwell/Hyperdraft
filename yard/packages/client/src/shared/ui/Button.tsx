@@ -3,8 +3,18 @@
 // legal now. A press re-reads the key against the current legal actions.
 
 import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps } from "./Tip.tsx";
+
+/**
+ * Where a look's controls send (a day off looked at before it is taken; the owner, 2026-12-06): the keys legal in the
+ * look, their names, and the press that takes the day off and then does the thing. A control under one carries its
+ * key as `data-look-key`, never `data-action-key`, since nothing it names is legal until the day off is taken.
+ */
+export type LookRoute = { readonly isLegal: (key: string) => boolean; readonly nameOf: (key: string) => string; readonly press: (key: string) => void };
+
+export const LookRouteContext = createContext<LookRoute | null>(null);
 
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
@@ -23,16 +33,18 @@ export function ActionButton(props: {
 }) {
   const store = useStore();
   const snap = useSnap();
+  const look = useContext(LookRouteContext);
   const key = props.actionKey;
-  const legal = key !== null && store.isLegal(key);
-  const name = key !== null && legal ? store.nameOf(key) : undefined;
+  const legal = key !== null && (look === null ? store.isLegal(key) : look.isLegal(key));
+  const name = key !== null && legal ? (look === null ? store.nameOf(key) : look.nameOf(key)) : undefined;
   return (
     <button
       type="button"
       {...props.tip}
       className={props.className}
       style={props.style}
-      data-action-key={legal ? key : undefined}
+      data-action-key={legal && look === null ? key : undefined}
+      data-look-key={legal && look !== null ? key : undefined}
       data-action-name={name}
       data-danger={props.danger === true ? "true" : undefined}
       data-suggested={props.suggested === true || (legal && snap.suggested === key) ? "true" : undefined}
@@ -46,7 +58,8 @@ export function ActionButton(props: {
       onClick={() => {
         if (key === null) return;
         props.onPressed?.();
-        store.press(key);
+        if (look === null) store.press(key);
+        else look.press(key);
       }}
     >
       {props.children}

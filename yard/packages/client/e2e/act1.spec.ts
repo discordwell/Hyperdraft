@@ -19,7 +19,7 @@ import { CUE_ROWS } from "../src/shared/hooks/cue-rows.ts";
 import { exampleIds } from "../src/shared/hooks/fixtures.ts";
 import { PATCHES } from "../tools/audio/patches.ts";
 import { expected, shown } from "./displayed.ts";
-import { perform, waitIdle } from "./drive.ts";
+import { perform, performLook, waitIdle } from "./drive.ts";
 import { hooks, screenKind, shot, watchErrors } from "./helpers.ts";
 import { COLD_OPEN, Mirror, findSeed } from "./mirror.ts";
 import type { Plan } from "./policy.ts";
@@ -80,8 +80,16 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
     await capture(kind);
     if (mirror.obs().screen.view === "over" || mirror.done()) break;
     const { key, action } = mirror.next();
-    await perform(page, key, action);
-    mirror.apply(action);
+    if (action.t === "offDuty" && action.what !== "rest") {
+      // Study and the Fence are looked at first, and the first thing done there takes the day off (the owner, 2026-12-06).
+      mirror.apply(action);
+      const then = mirror.next();
+      await performLook(page, action.what, then.key, then.action);
+      mirror.apply(then.action);
+    } else {
+      await perform(page, key, action);
+      mirror.apply(action);
+    }
     await waitIdle(page);
     await check(page, mirror, errors, `${label} after ${key} (step ${steps})`, true);
   }

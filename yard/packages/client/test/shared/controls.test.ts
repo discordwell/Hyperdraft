@@ -26,13 +26,13 @@ function render(store: Store): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Screen, { frame })));
 }
 
-/** Enabled buttons' keys, with how many carry each. */
-function enabledKeys(markup: string): Map<string, number> {
+/** Enabled buttons' keys, with how many carry each: `data-action-key`, or under a day off's look `data-look-key`. */
+function enabledKeys(markup: string, attr: "data-action-key" | "data-look-key" = "data-action-key"): Map<string, number> {
   const out = new Map<string, number>();
   for (const m of markup.matchAll(/<button([^>]*)>/g)) {
     const attrs = m[1]!;
     if (/\sdisabled(=""|\s|$)/.test(attrs)) continue;
-    const k = /data-action-key="([^"]*)"/.exec(attrs);
+    const k = new RegExp(`${attr}="([^"]*)"`).exec(attrs);
     if (k === null) continue;
     const key = k[1]!.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
     out.set(key, (out.get(key) ?? 0) + 1);
@@ -95,8 +95,18 @@ describe("controls", () => {
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.
           else if (a.t === "follow") keys = controls("file", () => store.goHub({ at: "file" }));
-          // A day off's place asks before it spends the day (hub look, defect 2): the key rides the question's button.
-          else if (a.t === "offDuty") keys = controls(`ask ${a.what}`, () => store.askDayOff(a.what));
+          // A day off's place opens its look (the owner, 2026-12-06): Rest's key rides REST; Study and the Fence are taken
+          // by their first upgrade, purchase or removal, so each such key of the look rides one enabled control in it.
+          else if (a.t === "offDuty" && a.what !== "rest") {
+            const look = store.currentSession()!.lookDayOff(a.what)!;
+            resetUi(store);
+            store.askDayOff(a.what);
+            const inLook = enabledKeys(render(store), "data-look-key");
+            const want = look.legal.filter((x) => x.action.t === "upgrade" || x.action.t === "buyCard" || x.action.t === "buyRelic");
+            for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`seed ${seed} step ${i}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
+            for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`seed ${seed} step ${i}: the ${a.what} look carries ${k}, which is not legal in it`);
+            continue;
+          } else if (a.t === "offDuty") keys = controls(`ask ${a.what}`, () => store.askDayOff(a.what));
           else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
           const n = keys.get(l.key) ?? 0;

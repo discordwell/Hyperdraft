@@ -8,7 +8,7 @@
 // Study as a place (office-and-city.md §5.1): the act's room behind the panel, Act 1 the desk lamp at home, Act 2 the
 // Public Library's basement, Act 3 the Athenaeum's reading room.
 
-import type { CardView } from "@yard/core";
+import type { CardView, Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -18,6 +18,7 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import { Art } from "../shared/ui/Art.tsx";
+import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
 /** The room Study is taken in, by act (§5). */
 export const STUDY_ROOM: Readonly<Record<number, string>> = { 1: "duty/study", 2: "dayoff/library", 3: "bg/case/the_reading_room" };
@@ -50,15 +51,20 @@ function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonl
   );
 }
 
-export function Study() {
+/**
+ * `look`: Study as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for DONE, and the
+ * first card pressed takes the day off and upgrades it (run/hub/dayoff.tsx's DayOffLook routes the press).
+ */
+export function Study(props: { readonly look?: Observation } = {}) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.shown;
+  const look = props.look !== undefined;
+  const obs = props.look ?? snap.shown;
   if (obs === null || obs.screen.view !== "study") return null;
   const s = obs.screen;
   const act = obs.run.act;
   const deck = new Map<number, CardView>(obs.run.deck.map((c) => [c.uid, c]));
-  const done = upgradedThisVisit(snap.journal, obs.run.deck);
+  const done = look ? [] : upgradedThisVisit(snap.journal, obs.run.deck);
   const per = store.game.content.economy.studyUpgrades;
   return (
     <RunScreen region="study">
@@ -69,8 +75,9 @@ export function Study() {
         <header className="row study-head">
           <h1 style={{ fontSize: "calc(var(--fs-xl) * 1.5)" }}>STUDY</h1>
           <CountPips on={s.left} of={Math.max(per, s.left)} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
+          <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
-          <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />
+          {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <div className="study-grid">
           {s.upgrades.map((up) => {

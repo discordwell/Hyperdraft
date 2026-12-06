@@ -29,6 +29,7 @@ import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
+import { usePeek } from "../Peek.tsx";
 
 installCardCss();
 
@@ -55,6 +56,11 @@ export type CardProps = {
    * face itself, the old words and cost struck beside the new.
    */
   readonly was?: CardFaceView | undefined;
+  /**
+   * False leaves the right-click and the long-press to the card's holder (the hand's card, whose press also drags) or
+   * to nothing (the peek's own face); the card still answers U (shared/ui/Peek.tsx).
+   */
+  readonly peek?: boolean | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -251,6 +257,9 @@ export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const [tip, setTip] = useState<Keyword | null>(null);
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  // A face drawn as its upgrade (Study's) peeks as the card it is now.
+  const peek = usePeek(props.was ?? f, { pointer: props.peek !== false });
   const { w, h } = props;
   const narrow = w < 136;
   // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
@@ -311,6 +320,7 @@ export function Card(props: CardProps) {
   );
   return (
     <div
+      {...peek}
       className="enc-card"
       data-card={f.card}
       data-card-type={f.type}

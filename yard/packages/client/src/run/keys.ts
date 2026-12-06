@@ -28,8 +28,10 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     }
     return false;
   }
+  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog first, then goes back, nothing spent.
   if (e.key === "Escape" && snap.ask !== null) {
-    store.askDayOff(null);
+    if (snap.removal !== null) store.setRemoval(null);
+    else store.askDayOff(null);
     return true;
   }
   if (e.key === "Escape") {

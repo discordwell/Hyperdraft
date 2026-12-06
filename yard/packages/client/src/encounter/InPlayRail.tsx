@@ -4,9 +4,10 @@
 // 16-word sentence at rest and a hand of ten reached 53 words); 4 show, then
 // "+N MORE" opens the deck drawer. A Habit flashes here when it triggers.
 
-import type { CardFaceView, CardUid } from "@yard/core";
+import type { CardFaceView } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { peekByMouse } from "../shared/ui/Peek.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
@@ -20,7 +21,7 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
         IN PLAY
       </div>
       {pv.habits.slice(0, 4).map((uid) => (
-        <Habit key={uid} uid={uid} face={faceOf(uid)} onInspect={() => store.inspect({ kind: "card", uid: uid as CardUid })} />
+        <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > 4 && (
         <button type="button" onClick={() => store.openDrawer("deck")} style={{ minHeight: 28 }}>
@@ -31,8 +32,8 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   );
 }
 
-/** One Habit in play: its name, its words a tooltip; a right click inspects the card. */
-function Habit(props: { readonly uid: number; readonly face: CardFaceView | null; readonly onInspect: () => void }) {
+/** One Habit in play: its name, its words a tooltip; a right click peeks at the card (shared/ui/Peek.tsx). */
+function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
   const f = props.face;
   const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
   const tip = useTip({ title: name, line: f?.text ?? "" });
@@ -44,7 +45,7 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
       aria-label={`${name}. ${f?.text ?? ""}`}
       onContextMenu={(e) => {
         e.preventDefault();
-        props.onInspect();
+        if (f !== null) peekByMouse(f);
       }}
       style={{ padding: "3px 6px", borderTop: "var(--stroke) double var(--ink)", borderBottom: "var(--stroke-hair) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, boxShadow: "var(--shadow-hard)" }}
     >

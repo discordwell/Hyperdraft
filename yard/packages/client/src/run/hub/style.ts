@@ -31,11 +31,6 @@ export const HUB_CSS = `
 [data-region="calendar-big"] .cal-thumb { border-color: var(--ink); width: 64px; height: 40px; }
 [data-region="calendar-big"] .cal-day > .cal-thumb { width: 100%; height: auto; }
 /* A day off asked about before it spends the day (hub look, defect 2). */
-.dayoff-ask { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 14px 40px color-mix(in srgb, var(--ink) 60%, transparent); }
-.dayoff-ask .ask-head { display: flex; align-items: center; gap: 12px; }
-.dayoff-ask .ask-title { font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); text-transform: uppercase; }
-.dayoff-ask .ask-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.4; text-transform: none; letter-spacing: normal; }
-.dayoff-ask .ask-go { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
 .closed-card { position: absolute; right: 4px; top: 4px; background: var(--paper); color: var(--on-paper); font-family: var(--font-display); font-size: var(--fs-2xs); letter-spacing: 0.12em; padding: 1px 6px; border: 2px solid var(--ink); transform: rotate(-6deg); }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
@@ -91,6 +86,10 @@ export const HUB_CSS = `
 .day-strip span[data-boss="true"] { color: var(--mark); }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .lead-pop { position: absolute; z-index: 6; }
+/* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
+.dayoff-look { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); }
+.day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
+.day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
 .rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 16%, transparent) 9px 10px); }
 .fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 26%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
