@@ -38,23 +38,36 @@ export function glyph(name: string, cls = "g"): string {
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#g-${esc(name)}"></use></svg>`;
 }
 
-/** The page with a sprite of the glyphs it uses, so each glyph's drawing is written once per page. */
-export function withSprite(html: string, glyphs: Readonly<Record<string, string>>): string {
+/**
+ * The page with a sprite of the glyphs it uses, so each glyph's drawing is written once per page, and the filters of the
+ * shades its pictures use (`filters`: filter id to its markup), in a sheet of their own that is laid out, since a filter
+ * in a hidden sheet draws nothing.
+ */
+export function withSprite(html: string, glyphs: Readonly<Record<string, string>>, filters: Readonly<Record<string, string>> = {}): string {
   const used = new Set<string>();
   for (const m of html.matchAll(/href="#g-([\w-]+)"/g)) used.add(m[1]!);
-  if (used.size === 0) return html;
+  const shades = new Set<string>();
+  for (const m of html.matchAll(/filter:url\(#([\w-]+)\)/g)) if (filters[m[1]!] !== undefined) shades.add(m[1]!);
+  if (used.size === 0 && shades.size === 0) return html;
   const symbols = [...used].map((n) => `<symbol id="g-${n}" viewBox="0 0 24 24">${glyphs[n] ?? ""}</symbol>`).join("");
-  return html.replace("<body>", `<body>\n<svg class="sprite" aria-hidden="true">${symbols}</svg>`);
+  const sprite = used.size === 0 ? "" : `\n<svg class="sprite" aria-hidden="true">${symbols}</svg>`;
+  const defs = shades.size === 0 ? "" : `\n<svg class="defs" width="0" height="0" aria-hidden="true">${[...shades].map((id) => filters[id]).join("")}</svg>`;
+  return html.replace("<body>", `<body>${sprite}${defs}`);
 }
 
 /** A thing pages name and link: a card, relic, enemy, case or person. `tip` is its key in the tooltip table. */
 export type Entity = { readonly key: string; readonly name: string; readonly path: string; readonly matchers: readonly RegExp[] };
 
-/** The words that name an entity: its name, "the X" for "The X", and a plural for an enemy. */
-export function entityMatchers(name: string, plural: boolean): RegExp[] {
+/**
+ * The words that name an entity: its name, "the X" for "The X", and a plural for an enemy. `loose`: each word of a name of
+ * two words or more may start in either case, as a sentence names a place ("the Ashworth study").
+ */
+export function entityMatchers(name: string, plural: boolean, loose = false): RegExp[] {
   const e = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const forms = [e(name)];
-  if (name.startsWith("The ")) forms.push(`the ${e(name.slice(4))}`);
+  const bare = name.replace(/^The /, "");
+  const words = (s: string) => (loose && bare.split(" ").length >= 2 ? s.split(" ").map((w) => (/^[A-Za-z]/.test(w) ? `[${w[0]!.toUpperCase()}${w[0]!.toLowerCase()}]${e(w.slice(1))}` : e(w))).join(" ") : e(s));
+  const forms = [words(name)];
+  if (name.startsWith("The ")) forms.push(`the ${words(bare)}`);
   const tail = plural ? "s?" : "";
   return forms.map((f) => new RegExp(`(?<![\\w-])${f}${tail}(?![\\w-])`, "g"));
 }
@@ -144,6 +157,8 @@ export type PageSpec = {
   /** Breadcrumbs above the title: [path, label]. */
   readonly crumbs: readonly (readonly [string, string])[];
   readonly body: string;
+  /** The browser tab's title, when it says more than the page's heading (a spoiler page's name). */
+  readonly tab?: string;
   /** Text under the title. */
   readonly lede?: string | undefined;
   readonly kind?: string;
@@ -180,7 +195,7 @@ export function page(site: Site, p: PageSpec): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(p.title)} · ${esc(site.title)}</title>
+<title>${esc(p.tab ?? p.title)} · ${esc(site.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=League+Gothic&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&display=swap">
@@ -244,6 +259,17 @@ export function spoiler(label: string, inner: string): string {
  * else a stand-in, else the drawing it makes in code), so the page never names a file; without the client's art the
  * frame shows its drawn ground and the name.
  */
-export function picture(key: string, alt: string, cls: string): string {
-  return `<span class="pic ${cls}"><img data-art="${esc(key)}" alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
+export function picture(key: string, alt: string, cls: string, shade?: string, focus?: readonly [number, number]): string {
+  const rules = [...(shade === undefined ? [] : [`filter:url(#${esc(shade)})`]), ...(focus === undefined ? [] : [`object-position:${focus[0]}% ${focus[1]}%`, `transform-origin:${focus[0]}% ${focus[1]}%`])];
+  const style = rules.length === 0 ? "" : ` style="${rules.join(";")}"`;
+  return `<span class="pic ${cls}"><img data-art="${esc(key)}" alt="${esc(alt)}" loading="lazy" decoding="async"${style}></span>`;
+}
+
+/** A shade's filter: every pixel drawn `k` of the way toward `color`, its alpha kept (the stage's ColorMatrixFilter). */
+export function shadeFilter(id: string, color: string, k: number): string {
+  const n = Number.parseInt(color.replace("#", "").slice(0, 6), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => ((v / 255) * k).toFixed(4));
+  const keep = (1 - k).toFixed(4);
+  const values = `${keep} 0 0 0 ${ch[0]} 0 ${keep} 0 0 ${ch[1]} 0 0 ${keep} 0 ${ch[2]} 0 0 0 1 0`;
+  return `<filter id="${esc(id)}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${values}"/></filter>`;
 }

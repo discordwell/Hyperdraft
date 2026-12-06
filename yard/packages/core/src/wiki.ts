@@ -97,6 +97,12 @@ export type WikiTerm = {
 /** One item of the "how this game differs" page: a title, a few sentences, and the rules that give it in full. */
 export type WikiDiffer = { readonly title: string; readonly text: string; readonly rules: readonly number[] };
 
+/**
+ * A person of the story that no case lists, such as the one you play: an id the game's art knows, the name, other
+ * names a sentence may call them by ("Augie"), and one line on who they are.
+ */
+export type WikiPerson = { readonly id: string; readonly name: string; readonly also: readonly string[]; readonly line: string };
+
 export type WikiData = {
   /** The game's name as the wiki shows it. */
   readonly title: string;
@@ -107,6 +113,8 @@ export type WikiData = {
   readonly rules: Readonly<Record<number, string>>;
   /** Titles for the rule sections, by section id, where the player's differ from the design's. */
   readonly sectionTitles: Readonly<Record<string, string>>;
+  /** The story's people no case lists, first on the people page. */
+  readonly people: readonly WikiPerson[];
   /** "How this game differs": what is standard, in a line each, then what is different and how it changes play. */
   readonly differ: { readonly lede: string; readonly standard: readonly string[]; readonly different: readonly WikiDiffer[] };
 };

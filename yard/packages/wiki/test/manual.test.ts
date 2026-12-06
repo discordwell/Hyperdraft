@@ -41,7 +41,7 @@ describe("the manual", () => {
 
   // Regression: an ordered Markdown list renumbers its items, so rule 151 after rule 11 rendered as 12.
   it("writes each rule with its own number, not as an ordered list", () => {
-    expect(md).toContain("- **151.** A symbol an effect makes wild");
+    expect(md).toContain("- **151.** An effect may make a symbol wild");
     expect(md).not.toMatch(/^151\. /m);
   });
 

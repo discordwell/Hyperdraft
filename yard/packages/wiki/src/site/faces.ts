@@ -4,6 +4,7 @@
 // model; the art itself is filled in by the game's client (html.ts picture).
 
 import type { Term } from "../glossary.ts";
+import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
 import type { RichOpts } from "./html.ts";
@@ -50,24 +51,50 @@ ${picture(c.art, "", "cf-art")}
 </article>`;
 }
 
-/** One intent chip as the fight screen draws it: the glyph on its family's colour, the number beside it. */
-export function chipHtml(model: Model, c: Chip): string {
-  const g = model.art.partGlyph(c.part);
-  const n = c.n === "" ? "" : `<b>${esc(c.n)}</b>`;
-  return `<span class="chip chip-${c.family}" title="${esc(c.note)}">${glyph(g)}${n}</span>`;
+/** Where a chip's meaning is: a status's glossary entry, or the intent icons' key for any other glyph. */
+export function chipMeaning(model: Model, c: Chip): { readonly tip: string; readonly path: string; readonly name: string } {
+  const p = c.part;
+  const status = p.part === "status" ? model.terms.find((t) => t.kind === "status" && t.id === p.status) : undefined;
+  if (status !== undefined) return { tip: `t:${status.id}`, path: termPath(status), name: status.name };
+  const g = model.art.partGlyph(p);
+  const icon = model.intentIcons.find((i) => i.glyph === g);
+  return { tip: `i:${g}`, path: intentIconPath(g), name: icon?.name ?? g };
 }
 
-export function chipsHtml(model: Model, chips: readonly Chip[]): string {
-  return `<span class="chips">${chips.map((c) => chipHtml(model, c)).join("")}</span>`;
+/**
+ * One intent chip as the fight screen draws it: the glyph on its family's colour, the number beside it, its meaning on
+ * hover, and a link to it. `from` null: the chip sits inside another link (an enemy's tile), so it only shows the tooltip.
+ */
+export function chipHtml(model: Model, c: Chip, from: string | null): string {
+  const g = model.art.partGlyph(c.part);
+  const n = c.n === "" ? "" : `<b>${esc(c.n)}</b>`;
+  const m = chipMeaning(model, c);
+  const inner = `${glyph(g)}<span class="vh">${esc(m.name)}</span>${n}`;
+  const tip = ` data-tip="${esc(m.tip)}"`;
+  return from === null ? `<span class="chip chip-${c.family}"${tip}>${inner}</span>` : a(from, m.path, inner, `chip chip-${c.family}`, tip);
+}
+
+export function chipsHtml(model: Model, chips: readonly Chip[], from: string | null): string {
+  return `<span class="chips">${chips.map((c) => chipHtml(model, c, from)).join("")}</span>`;
+}
+
+/** An intent glyph's entry in the glossary's key of intent icons. */
+export function intentIconPath(glyphName: string): string {
+  return `glossary.html#i-${glyphName}`;
+}
+
+/** An enemy's picture as the fight draws it, its shade included. */
+export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
+  return picture(e.look.art, alt, cls, e.look.shade === null ? undefined : `shade-${e.slug}`);
 }
 
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
 export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
   return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
-${picture(e.art, e.def.name, "pic-figure")}
+${enemyPicture(e, e.def.name, "pic-figure")}
 <span class="te-name">${esc(e.def.name)}</span>
 <span class="te-meta">${esc(cap(e.def.role))} · ${e.hpRegular} HP</span>
-<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips)).join("")}</span>
+<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
 </a>`;
 }
 
@@ -77,7 +104,7 @@ export function relicMedal(model: Model, from: string, r: RelicFacts, link: bool
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {
-  const inner = `${p.art === null ? '<span class="pic pic-bust pic-none"></span>' : picture(p.art, p.name, "pic-bust")}<span class="tp-name">${esc(p.name)}</span>`;
+  const inner = `${p.art === null ? '<span class="pic pic-bust pic-none"></span>' : picture(p.art.art, p.name, `pic-bust pic-as-${p.art.kind}`, undefined, p.art.focus)}<span class="tp-name">${esc(p.name)}</span>`;
   return link ? `<a class="tile-person" href="${esc(rel(from, personPath(p)))}" data-tip="p:${esc(p.slug)}">${inner}</a>` : `<span class="tile-person">${inner}</span>`;
 }
 

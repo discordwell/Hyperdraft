@@ -1,6 +1,7 @@
 // Photographs the built wiki (dist/wiki/, with its pictures filled by wiki-art.ts) at 1440 by 900 and 390 by 844 into
 // shots/wiki/: the front page, the card gallery, a card, an enemy, a case, the keywords page, how it differs, a
-// tooltip open, and the enemy and relic galleries and the people. Serves dist/ itself on port 4831 and closes the browser when done.
+// tooltip open, the enemy and relic galleries, the people, the key to intent icons and an intent's tooltip, the Debtor,
+// Hale's Shadow and the Runner, the cases, a boss case and an example. Serves dist/ itself on port 4831 and closes the browser when done.
 //
 //   node packages/client/scripts/wiki-shots.ts
 
@@ -48,7 +49,15 @@ const SHOTS: readonly Shot[] = [
   { name: "statuses", path: "wiki/glossary.html#status" },
   { name: "enemies", path: "wiki/enemies/index.html" },
   { name: "relics", path: "wiki/relics/index.html" },
-  { name: "people", path: "wiki/people.html" },
+  { name: "people", path: "wiki/people.html", full: true, before: async (page) => loadAll(page) },
+  { name: "intents", path: "wiki/glossary.html#intents" },
+  { name: "intent-tip", path: "wiki/enemies/ragman.html", before: async (page) => page.locator('ul.intents a.chip[data-tip="i:hook"]').first().hover() },
+  { name: "debtor", path: "wiki/enemies/debtor.html", full: true, before: async (page) => loadAll(page) },
+  { name: "shadow", path: "wiki/enemies/hales-shadow.html", before: async (page) => loadAll(page) },
+  { name: "runner", path: "wiki/enemies/runner.html" },
+  { name: "cases", path: "wiki/cases/index.html" },
+  { name: "boss", path: "wiki/cases/the-ledger-cage.html", before: async (page) => loadAll(page) },
+  { name: "example", path: "wiki/examples/wine-cellar.html", full: true, before: async (page) => loadAll(page) },
   {
     name: "tooltip",
     path: "wiki/cards/index.html?deck=bruiser",
@@ -57,6 +66,19 @@ const SHOTS: readonly Shot[] = [
     },
   },
 ];
+
+/** Opens every fold and scrolls the page through, so its lazy pictures load. */
+async function loadAll(page: import("@playwright/test").Page): Promise<void> {
+  await page.evaluate(() => document.querySelectorAll("details").forEach((d) => d.setAttribute("open", "")));
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 400) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForLoadState("networkidle");
+}
 
 const browser = await chromium.launch();
 try {

@@ -23,6 +23,7 @@ import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
+import { SHADE } from "./figure-shade.ts";
 import { tieFilter } from "./tie.ts";
 import type { Sample } from "./rig.ts";
 
@@ -161,18 +162,13 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 const INK = pixiColor(skin.color.ink);
 const SHADOW = pixiColor(skin.stage.shadow);
-/**
- * A figure drawn as another's poses filled flat (run-whole R12: "The Shadow could be Hale's poses filled plum-black"):
- * its colour, and how far toward it every pixel goes.
- */
-const SHADE: Readonly<Record<string, readonly [string, number]>> = { hales_shadow: [skin.stage.later.shadow, 0.95] };
 const shades = new Map<string, ColorMatrixFilter>();
 function shadeFilter(id: string): ColorMatrixFilter {
   let f = shades.get(id);
   if (f === undefined) {
-    const [hex, k] = SHADE[id]!;
+    const { color, k } = SHADE[id]!;
     f = new ColorMatrixFilter();
-    f.matrix = towardMatrix(hex, k) as typeof f.matrix;
+    f.matrix = towardMatrix(color, k) as typeof f.matrix;
     shades.set(id, f);
   }
   return f;

@@ -116,7 +116,7 @@ function enemyStandin(def: EnemyDef, pose: string): string | null {
 }
 
 /** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger; encounter v2: the runner wears the Pickpocket's). */
-const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
+export const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
 
 const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readonly standinFacing?: Facing; readonly pose?: string; readonly parent?: string | null }): CatalogRow => ({
   ...r,

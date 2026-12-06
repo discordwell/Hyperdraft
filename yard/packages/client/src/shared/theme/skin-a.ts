@@ -2,6 +2,7 @@
 // value skin A draws with. The type and the binding are in skin.ts.
 
 import type { Skin } from "./skin.ts";
+import { LATER } from "./later.ts";
 
 const INK = "#0F0D0C";
 const PAPER = "#EFE4CB";
@@ -94,7 +95,7 @@ export const skinA: Skin = {
     // A's one spot colour stands where B's yellow does; the cut dips to A's ink.
     rim: AMBER,
     dip: INK,
-    later: { shadow: "#4a2652", water: "#2f8f8a", waterEdge: "#bfeee6", concrete: "#8d8a84", concreteEdge: "#c9c4b8", lamp: "#ffe7a3" },
+    later: LATER,
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,

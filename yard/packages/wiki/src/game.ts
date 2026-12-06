@@ -8,9 +8,13 @@
 
 import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
-import { BUST_OF, CAST, PEOPLE, SPEAKERS } from "../../client/src/assets/cast.ts";
+import type { EnemyId } from "@yard/core";
+import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS } from "../../client/src/assets/cast.ts";
+import { DERIVED_ENEMY } from "../../client/src/shared/assets/catalog.ts";
+import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
-import type { GameArt } from "./art.ts";
+import { SHADE } from "../../client/src/stage/figure-shade.ts";
+import type { EnemyLook, GameArt } from "./art.ts";
 import type { AnyExample } from "./examples.ts";
 import { wikiExamples } from "./examples/index.ts";
 
@@ -46,6 +50,52 @@ export type Source = {
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
+const PAINTED_AT: Readonly<Record<string, readonly [number, number]>> = { trapped_sandhog: [76, 26] };
+const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY)]);
+
+/**
+ * The enemy that wears the cast figures in a fight, one per person it is shown as (the client's catalog draws the
+ * Debtor so: cast.ts CAST_FIGURES), and the name each figure shows: a person's from the cast table, or "a yard man".
+ */
+const CAST_FIGURE_ENEMY = "debtor";
+function castFigureLabel(fig: string): string {
+  const person = fig.replace(/^debtor_/, "");
+  const name = Object.entries(CAST).find(([, who]) => who === person)?.[0];
+  return name ?? "A yard man";
+}
+
+function enemyLook(id: EnemyId): EnemyLook {
+  const shade = SHADE[id] ?? null;
+  if (id === CAST_FIGURE_ENEMY) {
+    const figures = [...CAST_FIGURES].sort((x, y) => Number(x.includes("yard_man")) - Number(y.includes("yard_man"))).map((f) => ({ art: `char/${f}/idle`, label: castFigureLabel(f) }));
+    return { art: `char/${CAST_FIGURES.find((f) => f.includes("yard_man"))}/idle`, figures, sharesWith: null, shade };
+  }
+  const from = DERIVED_ENEMY[id];
+  return { art: `char/${id}/idle`, figures: [], sharesWith: from === undefined ? null : (from as EnemyId), shade };
+}
+
+/**
+ * An intent glyph's words for the wiki's key: the screen's name for it, and its line with the fight's own numbers and
+ * names written as any (the screen fills them in from the fight).
+ */
+const ANY: Readonly<Record<string, string>> = { n: "N", card: "Junk card", pile: "discard pile, or on top of your draw pile" };
+const LINES: Partial<Record<SymbolName, string>> = {
+  arrive: "Enemies come in at the end of the enemy turn and act from the next.",
+  gift: "Puts a card into your hand.",
+  pour: "Adds N Drunk to you.",
+  advance: "Fills N boxes of the rival's meter; when it is full, its result happens.",
+  rewrite: "A step becomes another. Progress on it stays.",
+  swap: "One move of an enemy or the Scene becomes another.",
+  heal: "Heals N HP.",
+  clue: "Sets a flag: the story remembers this.",
+  coin: "Pays N gold.",
+};
+function glyphWords(glyph: string): { name: string; line: string } | null {
+  const d = (SYMBOLS as Readonly<Record<string, { name: string; line: string }>>)[glyph];
+  if (d === undefined) return null;
+  const line = LINES[glyph as SymbolName] ?? d.line.replace(/\{(\w+)\}/g, (_, k: string) => ANY[k] ?? k);
+  return { name: d.name, line };
+}
 
 /** Four Dollars' art keys, as the client's catalog names them (client/src/shared/assets/catalog.ts). */
 export const noirArt: GameArt = {
@@ -77,11 +127,14 @@ export const noirArt: GameArt = {
         return p.part;
     }
   },
+  glyphWords,
   card: (id) => `card/${id}`,
   relic: (id) => `relic/${id}`,
-  enemy: (id) => `char/${id}/idle`,
+  enemy: enemyLook,
   place: (caseId) => `bg/case/${caseId}`,
-  bust: (person) => (busted.has(person) ? `bust/${person}` : null),
+  person: (person) => (busted.has(person) ? { art: `bust/${person}`, kind: "portrait" } : figured.has(person) ? { art: `person/${person}`, kind: "figure" } : null),
+  // Where each is painted (the plate as art-acts painted it: the trapped sandhog's arm in Section Four's upper right).
+  paintedIn: Object.fromEntries(PAINTED_IN.map((p) => [p, PAINTED_AT[p] ?? [50, 50]])),
   castBust: (name) => {
     const who = CAST[name];
     return who === undefined || who === null ? null : `bust/${who}`;

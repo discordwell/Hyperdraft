@@ -157,7 +157,7 @@ function swappersOn(content: Content, def: CaseDef, step: StepKey): ("scene" | E
 /** The on-fill sentence a case page prints under the step, as plain text, or null for none. */
 function onFillOnPage(html: string, step: StepKey): string | null {
   const start = html.indexOf(`<li data-step="${step}">`);
-  const span = start < 0 ? undefined : html.slice(start, html.indexOf("</li>", start)).match(/<span class="on-fill">(.*?)<\/span>/s)?.[1];
+  const span = start < 0 ? undefined : html.slice(start, html.indexOf("</li>", start)).match(/<span class="on-fill">(.*?)<!--\/on-fill--><\/span>/s)?.[1];
   return span === undefined ? null : span.replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 

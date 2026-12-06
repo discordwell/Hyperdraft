@@ -3,7 +3,7 @@
 // left without a file or a drawing.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir, wiki } from "@yard/content-noir";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { noirArt } from "../../../wiki/src/game.ts";
 
@@ -15,18 +15,28 @@ describe("the wiki's pictures", () => {
     const asked = [
       ...Object.keys(c.cards).map((id) => noirArt.card(id as never)),
       ...Object.keys(c.relics).map((id) => noirArt.relic(id as never)),
-      ...Object.keys(c.enemies).map((id) => noirArt.enemy(id as never)),
+      ...Object.keys(c.enemies).flatMap((id) => {
+        const look = noirArt.enemy(id as never);
+        return [look.art, ...look.figures.map((f) => f.art)];
+      }),
       ...Object.keys(c.cases).map((id) => noirArt.place(id)),
     ];
     expect(asked.filter((k) => !keys.has(k))).toEqual([]);
   });
 
-  it("are catalog keys for every person with a portrait", () => {
-    const busts = Object.keys(c.people).flatMap((id) => {
-      const k = noirArt.bust(id);
-      return k === null ? [] : [k];
+  it("are catalog keys for every person with a portrait or a figure, and the people the story names outside the cases", () => {
+    const ids = [...Object.keys(c.people), ...wiki.people.map((p) => p.id)];
+    const pictures = ids.flatMap((id) => {
+      const p = noirArt.person(id);
+      return p === null ? [] : [p.art];
     });
-    expect(busts.length).toBeGreaterThan(10);
-    expect(busts.filter((k) => !keys.has(k))).toEqual([]);
+    expect(pictures.length).toBeGreaterThan(10);
+    expect(pictures.filter((k) => !keys.has(k))).toEqual([]);
+  });
+
+  // Every person but one painted into a place has a picture of their own (wiki-v2 look, defect 5).
+  it("leave no person without a picture", () => {
+    const none = Object.keys(c.people).filter((id) => noirArt.person(id) === null && !(id in noirArt.paintedIn));
+    expect(none).toEqual([]);
   });
 });

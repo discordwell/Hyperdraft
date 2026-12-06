@@ -36,7 +36,9 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 v
 a { color: var(--deep-red); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { color: var(--red); text-decoration-thickness: 2px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sprite, .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* A long press shows the tooltip; iOS's own link preview would cover it. */
+[data-tip] { -webkit-touch-callout: none; }
 svg.g { width: 1.05em; height: 1.05em; fill: currentColor; vertical-align: -0.16em; flex: none; }
 
 /* Masthead: the cover's slate band, the title in yellow on a charcoal copy, a red rule. */
@@ -97,6 +99,9 @@ a.kw-symbol svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertical-align: 0
 .pic-figure img { object-fit: contain; object-position: 50% 100%; }
 .pic-bust { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--slate-dark); background: radial-gradient(circle at 50% 35%, var(--slate) 0%, var(--slate-dark) 75%); }
 .pic-bust img { object-fit: cover; object-position: 50% 20%; }
+/* A person with no portrait shows the full figure, its head in the circle; one painted into a place shows the place. */
+.pic-as-figure img { object-fit: cover; object-position: 50% 4%; transform: scale(1.9); transform-origin: 50% 8%; }
+.pic-as-place img { object-fit: cover; transform: scale(2.4); }
 .pic-relic { aspect-ratio: 1; background: radial-gradient(circle, var(--cream) 0%, #e8dcc0 70%); border-radius: 50%; }
 .pic-relic img { object-fit: contain; padding: 6%; }
 .pic-place { aspect-ratio: 16 / 9; }
@@ -172,13 +177,15 @@ a.rm-name:hover { color: var(--red); }
 .chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 4px; border-radius: 999px; border: 2px solid; font: 18px/1.15 var(--display); box-shadow: 2px 2px 0 var(--charcoal); white-space: nowrap; }
 .chip svg.g { width: 20px; height: 20px; vertical-align: 0; }
 .chip b { font-weight: 400; }
-.chip-harm { background: var(--chip-red); color: var(--cream); border-color: var(--cream); --cut: var(--chip-red); }
-.chip-self { background: var(--slate); color: var(--cream); border-color: var(--cream); --cut: var(--slate); }
-.chip-board { background: var(--paper); color: var(--ink); border-color: var(--ink); --cut: var(--paper); }
-.chip-case { background: var(--yellow); color: var(--slate-dark); border-color: var(--slate-dark); --cut: var(--yellow); }
-.chip-hurt { background: var(--paper); color: var(--red); border-color: var(--red); --cut: var(--paper); }
-.chip-help { background: var(--slate); color: var(--cream); border-color: var(--yellow); --cut: var(--slate); }
+.chip-harm, a.chip-harm:hover, a.chip-harm:focus { background: var(--chip-red); color: var(--cream); border-color: var(--cream); --cut: var(--chip-red); }
+.chip-self, a.chip-self:hover, a.chip-self:focus { background: var(--slate); color: var(--cream); border-color: var(--cream); --cut: var(--slate); }
+.chip-board, a.chip-board:hover, a.chip-board:focus { background: var(--paper); color: var(--ink); border-color: var(--ink); --cut: var(--paper); }
+.chip-case, a.chip-case:hover, a.chip-case:focus { background: var(--yellow); color: var(--slate-dark); border-color: var(--slate-dark); --cut: var(--yellow); }
+.chip-hurt, a.chip-hurt:hover, a.chip-hurt:focus { background: var(--paper); color: var(--red); border-color: var(--red); --cut: var(--paper); }
+.chip-help, a.chip-help:hover, a.chip-help:focus { background: var(--slate); color: var(--cream); border-color: var(--yellow); --cut: var(--slate); }
 ul.intents { list-style: none; padding: 0; margin: 8px 0; }
+ul.intents a.chip:hover, ul.intents a.chip:focus { outline: 3px solid var(--yellow); outline-offset: 1px; }
+.chips .chip[data-tip] { cursor: help; }
 ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
 .in-name { font: 21px/1.1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .in-text { grid-column: 1 / -1; font-size: 15px; }
@@ -203,14 +210,16 @@ ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; p
 
 /* Strips of small pictures under a page: a card's deck, a relic's rarity, a case's people. */
 ul.strip { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
-a.thumb { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); font: 17px/1.05 var(--display); text-transform: uppercase; }
-a.thumb .pic { border: 2px solid var(--slate-dark); box-shadow: 3px 3px 0 var(--charcoal); }
+a.thumb, span.thumb { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); font: 17px/1.05 var(--display); text-transform: uppercase; }
+.thumb .pic { border: 2px solid var(--slate-dark); box-shadow: 3px 3px 0 var(--charcoal); }
 a.thumb:hover { color: var(--red); }
 
 /* A page's head: the picture, and its facts beside it. */
 .hero { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 18px 28px; align-items: start; margin: 8px 0; }
 .hero-side h2:first-of-type { margin-top: 10px; }
-.card-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 250px)); gap: 18px; }
+.card-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 22px; }
+.card-pair .cf-title { font-size: 27px; }
+.card-pair .cf-text { font-size: 17px; }
 .big-text { font-size: 21px; line-height: 1.45; margin-top: 0; }
 dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
 dl.facts dt { font: 13px/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -231,6 +240,7 @@ dl.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill,
 .gl-entry dt { display: flex; align-items: center; gap: 8px; }
 .gl-name { font: 26px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .gl-kind { font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin-left: auto; }
+.gl-chip { box-shadow: none; padding: 2px 4px; }
 svg.gl-g { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
 .gl-entry dd { margin: 6px 0 0; }
 .gl-entry dd p { margin: 0; }
@@ -322,10 +332,11 @@ ul.narration { margin: 0; color: var(--muted); font-size: 15px; }
 @media (max-width: 720px) {
   body { font-size: 16px; }
   .brand-name { font-size: 34px; }
-  .sitenav { font-size: 18px; gap: 2px 14px; }
+  .sitenav { font-size: 18px; gap: 2px 14px; flex-wrap: wrap; white-space: normal; overflow-x: visible; }
   h2 { font-size: 26px; }
   .hero, .hero.hero-place { grid-template-columns: 1fr; }
-  .hero-figure .pic-big { max-width: 200px; }
+  .hero-figure .pic-big { max-width: none; width: 100%; }
+  .hero-figure .pic-figure.pic-big { max-width: 320px; margin: 0 auto; }
   .filters .fold { display: block; flex-basis: 100%; text-align: left; background: none; border: 0; padding: 0; color: var(--yellow); font: 22px var(--display); text-transform: uppercase; cursor: pointer; }
   .filters .fold::after { content: " ▾"; }
   .filters.folded .fold::after { content: " ▸"; }
