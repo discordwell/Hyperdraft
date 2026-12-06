@@ -77,6 +77,19 @@ function probe(): StageProbe | null {
   return (globalThis as { __yardStage?: { probe(): StageProbe } }).__yardStage?.probe() ?? null;
 }
 
+/**
+ * The stage's canvas holds as many pixels as it covers on the screen: one drawn for another window size is stretched
+ * over its box (screen look 5, defect 3: 22 photographs drew the stage about 1.25 times too large and passed).
+ */
+function canvasSize(): string[] {
+  const c = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
+  if (c === null) return [];
+  const r = c.getBoundingClientRect();
+  const w = r.width * devicePixelRatio;
+  const h = r.height * devicePixelRatio;
+  return Math.abs(c.width - w) > 1.5 || Math.abs(c.height - h) > 1.5 ? [`the stage is drawn at ${c.width} by ${c.height} into ${Math.round(w)} by ${Math.round(h)} pixels`] : [];
+}
+
 /** Whether a point lies inside a polygon: even-odd. */
 const inside = (poly: readonly { readonly x: number; readonly y: number }[], p: { readonly x: number; readonly y: number }): boolean =>
   poly.reduce((acc, a, i) => {
@@ -651,6 +664,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {
+      run("canvas", canvasSize());
       run("picture", picture(p, e, real));
       run("figures", figures(p, e, (f) => real.has(f)));
       run("faces", faces(p));

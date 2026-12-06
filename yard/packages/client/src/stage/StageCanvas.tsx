@@ -75,6 +75,10 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   scene.current = props.scene;
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
   const resolution = (globalThis.devicePixelRatio || 1) * props.scale;
+  // The size now, read when the app lands: a resize while it is being made has no app to resize (screen look 5,
+  // defect 3: a window resized as a fight opened kept the stage at the size before, drawn about 1.25 to 1.4 times large).
+  const size = useRef({ w: props.rect.w, h: props.rect.h, resolution });
+  size.current = { w: props.rect.w, h: props.rect.h, resolution };
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
@@ -92,6 +96,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
+      const now = size.current;
+      if (now.w !== props.rect.w || now.h !== props.rect.h || now.resolution !== resolution) a.resize(now.w, now.h, now.resolution);
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       a.update(scene.current);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
