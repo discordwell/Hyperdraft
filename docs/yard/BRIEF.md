@@ -912,6 +912,10 @@ What follows (decision, the maintainer's reading):
 > you scry again, you're just reordering an order you already made. Much of the
 > time
 
+And a moment later:
+
+> Oh and when my draw pile is too small, scrying should force a shuffle.
+
 What follows (decision, the maintainer's reading):
 
 - **Scry shows everything at once and stacks.** A scry opens one panel with the
@@ -919,6 +923,8 @@ What follows (decision, the maintainer's reading):
   revealed card together. The player arranges all of them freely and discards
   what they choose; a discarded card does not come back. Rules 85 to 90 are
   reworded to say so, and scrying twice is better than scrying once.
+- **A scry that runs out of draw pile shuffles.** The discard pile is shuffled
+  in beneath what is there and the scry goes on (rule 90 said it did not).
 - **A scry never disturbs cards already staged to spend.**
 - **The button that moves on is never clipped**, at any window size.
 - The harness redesign runs on the stronger model, as the owner set it.
