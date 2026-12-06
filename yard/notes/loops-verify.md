@@ -99,10 +99,11 @@ out after (`git checkout --`).
   - **A sim runs inside `pnpm gfx`: the client's unit tests.** 11 of its test files import `@yard/sim` (`SearchBot`,
     `randomPolicy`, `publicModel`, `rand`) to play encounters and whole runs through the client's Session, about
     20,000 engine steps a run of the suite (gap 1). No other gfx process loaded a sim module.
-- **Both loops at once**: `pnpm game` and `pnpm gfx` started together: game 24.6 s (alone 18.3), gfx 103.9 s (alone 101.8; its unit tests 19.0 s
-  against 14). `pnpm game:soak` and `pnpm gfx` together: soak 81.5 s (alone 69.3), gfx 109.1 s (frames pass 85.9 s
-  against 79.6; unit tests 23.3 s). All four green; load 6.7 to 17.2. The gameplay side slows by a fifth to a third and gfx by 2 to 7%;
-  they share no file but the frame file, which gfx only reads, and port 4831 is gfx's alone.
+- **Both loops at once**: `pnpm game` and `pnpm gfx` started together: game 24.6 s (alone 18.3), gfx 103.9 s
+  (alone 101.8; its unit tests 19.0 s against 14). `pnpm game:soak` and `pnpm gfx` together: soak 81.5 s (alone
+  69.3), gfx 109.1 s (frames pass 85.9 s against 79.6; unit tests 23.3 s). All four green; load 6.7 to 17.2. The
+  gameplay side slows by a fifth to a third and gfx by 2 to 7%; they share no file but the frame file, which gfx only
+  reads, and port 4831 is gfx's alone.
 
 ## 4. Nothing about the game changed
 
@@ -166,8 +167,9 @@ in `packages/client/e2e/`) runs them once, before a review stop. It was not run 
 - SPEC §15's acceptance list as one document (`acceptance.spec.ts`), its lines reached by playing a seeded run.
 - Motion in real time as a player sees it: the idles, the rain and the cuts at the screen's rate (the loops hold the
   clock and step it), and the live page's cost in a player's browser.
-- What only a look can judge: a picture painted facing the wrong way, art that reads badly, the 25 drawing findings in
-  `gfx/known.ts` (the owner's or the maintainer's to rule on).
+- What only a look can judge: a picture painted facing the wrong way, art that reads badly, and the findings in
+  `gfx/known.ts` (the graphics builder's 10 and this step's on 15 real-play frames, the owner's or the maintainer's to
+  rule on).
 
 ## 7. loops/README.md
 
@@ -193,9 +195,9 @@ save "what a check needs the engine for"). It is rewritten with each of those, a
 2. **Rest's preview steps the engine in the page.** One step on each board frame with Rest legal. The fix is a
    contract change (the board's view says what Rest heals), the gameplay side's to make.
 3. **The expert run a thread misses its 0.8 s target**, and the number depends on the seeds: 0.82 s on dev[0..10),
-   1.13 s on dev[0..20), each 1.44x the trunk on the same seeds. A refit round misses its 35 minutes by about 4 (38.8 min at load 11 to 14): the
-   rollouts, at the 8-thread speed. Fewer samples a label would trade label quality, which needs the 300-paired-seed
-   check the gameplay builder named; not done.
+   1.13 s on dev[0..20), each 1.44x the trunk on the same seeds. A refit round misses its 35 minutes by about 4
+   (38.8 min at load 11 to 14): the rollouts, at the 8-thread speed. Fewer samples a label would trade label quality,
+   which needs the 300-paired-seed check the gameplay builder named; not done.
 4. **A picture painted facing the wrong way** is caught by no loop (no check reads which way a picture faces): `full`
    and the art review.
 5. **The drawing findings in `gfx/known.ts`**: the graphics builder's 10 and this step's, on 15 real-play frames. Each
@@ -218,6 +220,7 @@ On `yard-screen`, after the graphics builder's 94d7d6df:
 - 54ab6ed7 the held clock's rain; the sim tools' default task size, with `packages/sim/test/task-size.test.ts`.
 - this report.
 
-Green at 54ab6ed7 (code unchanged since): `pnpm game` (18.3 s, and 24.6 s beside gfx), `pnpm game:soak` (81.5 s
-beside gfx), `pnpm gfx` (103.9 and 109.1 s, 271 frames, none failing), `pnpm gfx:input` (three runs, 69 passed each),
-the trace gate identical.
+Green at 54ab6ed7 (code unchanged since): `pnpm game` (24.6 s beside gfx), `pnpm game:soak` with the trace gate
+(81.5 s beside gfx), `pnpm gfx` (103.9 and 109.1 s, 271 frames, none failing), `pnpm gfx:input` (three runs, 69 passed
+each). The three-run timings of game, soak, game:frames and gfx above were taken at 1c900f2d, which 54ab6ed7 changes
+only in the sim's task size and the stage's frame cap on a held clock (a frozen page returns before it).
