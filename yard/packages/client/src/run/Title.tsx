@@ -82,7 +82,8 @@ function TitleBlock() {
           {skin.title.brand}
         </div>
       ) : (
-        <a href={HOME} data-control="home" className="kicker" aria-label={`${skin.title.brand}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none" }}>
+        // Above the title's h1, whose tight line box reaches up over the kicker.
+        <a href={HOME} data-control="home" className="kicker" aria-label={`${skin.title.brand}: back to the shelf`} style={{ ...kicker, color: "inherit", textDecoration: "none", alignSelf: "flex-start", position: "relative", zIndex: 1 }}>
           ← {skin.title.brand}
         </a>
       )}
