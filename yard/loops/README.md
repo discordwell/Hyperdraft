@@ -66,6 +66,8 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `screen:board`, `screen:study`, `screen:fence`, `screen:reward`, `screen:relic`, `screen:won`, `screen:lost` | A screen between fights: the observation's view (`reward` is a card reward, `relic` an elite's or the boss's relic). |
   | `screen:rest` | The board just after a rest healed: the save is that board, and the client plays its rest beat over it (Rest has no view). |
   | `day:<n>` | The day of the act. On every frame. |
+  | `act:<n>` | The act (1 to 3). On every frame. |
+  | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |
   | `leads:<n>` | Leads open on the board (with `screen:board` or `screen:rest`). |
 
 Beside the frame file the graphics loop draws the client's own frames (`packages/client/gfx/client-frames.ts`, written
@@ -117,9 +119,10 @@ belong to its owner.
 - **`pnpm game:frames`** writes `loops/frames.jsonl` (and keeps it in `loops/.cache`, keyed by a hash of the engine,
   content and bots, so an unchanged game costs nothing; `--force` plays again). Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
-  vocabulary above (each Act 1 case, beat, tier, choice, Drunk 0, 3, 5 and 10, hands of 3 to 10, 1 to 6 enemies,
-  every screen, the board with 2 to 5 leads; rows of 7 to 9 where real play shows them); every Act 1 case's every
-  beat (its first turn and a later one, a tell, a wave in, where real play shows them); each screen between fights on
+  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3,
+  5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the board with 2 to 5
+  leads; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a
+  tell, a wave in, where real play shows them), and Acts 2 and 3's cases' beats and tells where real play shows them; each screen between fights on
   an early, a middle and a late day; and every state of one whole fight of the first case, the wine cellar and Big
   Sal's office (cards played, energy spent, a choice open: what no tag tells apart). The report
   (`loops/.cache/frames-<hash>.report.txt`) names the frame each item got; the command fails when a vocabulary value,

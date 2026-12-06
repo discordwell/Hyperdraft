@@ -5,7 +5,17 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { flags as act1Flags, noir as noirAll } from "@yard/content-noir";
+import { indexById } from "@yard/core";
+
+/**
+ * Act 1's cases and flags only, so the sampled encounters draw what they drew when the leaf was calibrated
+ * (notes/bots-leaf.notes.md); Acts 2 and 3 added cases and flags to the draw (2026-12-06).
+ */
+const noir: Game = {
+  ...noirAll,
+  content: { ...noirAll.content, cases: Object.fromEntries(Object.entries(noirAll.content.cases).filter(([, c]) => c.act === 1)) as Game["content"]["cases"], flags: indexById(act1Flags) },
+};
 import { enc } from "../../content-noir/test/verify/helpers.ts";
 import { T2_DEFAULTS, determinize, encounterState, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
 

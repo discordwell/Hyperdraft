@@ -13,9 +13,9 @@
 // and the run spread are checked too (bots-check.md ran expert and newcomer).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { cloneState, enemyDef, newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import type { Game, GameState } from "@yard/core";
+import { cloneState, enemyDef, indexById, newRun, observe, seed, step } from "@yard/core";
+import { flags as act1Flags, noir } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, encounterState, makeBot, parseFlags, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
 import type { Bot } from "../src/index.ts";
 import { seedsOf } from "../src/seeds.ts";
@@ -72,6 +72,14 @@ const N = Number(process.env["YARD_TWIN_SEEDS"] ?? 6);
 // By default the first 20 sampled encounters and three where the check's 300 (fixes-check.md) met a hidden pick.
 const M = Number(process.env["YARD_TWIN_ENCOUNTERS"] ?? 0);
 const ENCOUNTERS = M > 0 ? Array.from({ length: M }, (_, i) => 53_000_000 + i) : [...Array.from({ length: 20 }, (_, i) => 53_000_000 + i), 53_000_134, 53_000_150, 53_000_184];
+/**
+ * The draw over Act 1's cases and flags, so each seed's encounter is the one the check met (Acts 2 and 3 added cases and
+ * flags to the draw, 2026-12-06); it is played in the whole game.
+ */
+const ACT1_DRAW: Game = {
+  ...noir,
+  content: { ...noir.content, cases: Object.fromEntries(Object.entries(noir.content.cases).filter(([, c]) => c.act === 1)) as Game["content"]["cases"], flags: indexById(act1Flags) },
+};
 
 type Tally = { checked: Record<string, number>; skipped: Record<string, number>; diffs: string[] };
 
@@ -131,7 +139,7 @@ describe("a public sample cannot tell twins apart", () => {
   it(`${ENCOUNTERS.length} sampled encounters (any case, deck and relics): the same, hidden picks included`, { timeout: 600_000 }, () => {
     const t: Tally = { checked: {}, skipped: {}, diffs: [] };
     for (const s of ENCOUNTERS) {
-      playChecking(encounterState(noir, randomEncounterSetup(noir, rand(s)), s), `encounter ${s}`, t);
+      playChecking(encounterState(noir, randomEncounterSetup(ACT1_DRAW, rand(s)), s), `encounter ${s}`, t);
     }
     console.log(JSON.stringify({ encounters: ENCOUNTERS.length, checked: t.checked, skipped: t.skipped, diffs: t.diffs.length }));
     expect(t.checked["hidden pick"] ?? 0).toBeGreaterThan(0);

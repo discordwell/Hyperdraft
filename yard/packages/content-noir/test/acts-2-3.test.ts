@@ -1,0 +1,97 @@
+// Acts 2 and 3 (docs/yard/noir/bible/acts/act2-staged.md, act3-staged.md, run-whole.md, 2026-12-06): the counts the
+// plan budgets, and the mechanisms the acts brought to the engine, each held to the case that uses it.
+
+import { describe, expect, it } from "vitest";
+import type { CaseDef, FlagId, RunState } from "@yard/core";
+import { caseSteps, endingPanels, initialRun, seed } from "@yard/core";
+import { content, noir } from "../src/index.ts";
+import { enc, end, start } from "./verify/helpers.ts";
+
+const casesOf = (act: number) => Object.values(content.cases).filter((c) => c.act === act);
+const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
+const regulars = (act: number) => Object.values(content.enemies).filter((e) => e.acts.includes(act as 1 | 2 | 3) && e.role !== "elite" && e.role !== "boss");
+const stepOf = (c: CaseDef | undefined, key: string) => {
+  if (c === undefined) throw new Error("no case");
+  return caseSteps(c).find((s) => s.key === key)!;
+};
+const DUCKS = Array<string>(12).fill("duck");
+
+describe("the plan's counts (act2-staged.md section 13, act3-staged.md section 2)", () => {
+  it("Act 2: 8 regular types of its own and Act 1's Goon, 3 elites, 1 boss; 3 spine cases, 9 variant cases, 8 street cases; 1 chain and 1 consequence lead", () => {
+    expect(regulars(2).filter((e) => e.acts.length === 1)).toHaveLength(8);
+    expect(regulars(2).map((e) => e.id)).toContain("goon");
+    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "elite")).toHaveLength(3);
+    expect(Object.values(content.enemies).filter((e) => e.acts.includes(2) && e.role === "boss")).toHaveLength(1);
+    expect(casesOf(2).filter((c) => !c.street)).toHaveLength(12);
+    expect(casesOf(2).filter((c) => c.street)).toHaveLength(8);
+    expect(leadsOf(2).filter((l) => l.kind === "followUp")).toHaveLength(1);
+    expect(leadsOf(2).filter((l) => l.cold.cold === "consequence")).toHaveLength(1);
+  });
+
+  it("Act 3: 7 regular types of its own beside the shared Sewer Rat, 3 elites, Hale and his Shadow; 4 spine cases (two boss forms), 6 variant cases, 8 street cases; no chain, no consequence", () => {
+    expect(regulars(3).filter((e) => e.acts.length === 1 && e.id !== "hales_shadow")).toHaveLength(7);
+    expect(regulars(3).map((e) => e.id)).toContain("sewer_rat");
+    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "elite")).toHaveLength(3);
+    expect(casesOf(3).filter((c) => !c.street)).toHaveLength(10);
+    expect(casesOf(3).filter((c) => c.tier === "boss").map((c) => c.id).sort()).toEqual(["the_long_stair", "the_spur"]);
+    expect(casesOf(3).filter((c) => c.street)).toHaveLength(8);
+    expect(leadsOf(3).filter((l) => l.kind === "followUp" || l.cold.cold === "consequence")).toEqual([]);
+  });
+
+  it("each act's card carries the last act's twist in one line (run-whole.md R8)", () => {
+    expect(content.acts.map((a) => a.card?.line ?? null)).toEqual([null, "That book ain't worth what they paid. Somebody up the Hill wants it back bad.", "Dot has walked up the Hill to sell the book back."]);
+  });
+});
+
+describe("rules 44 and 142: a Rewrite that only asks more", () => {
+  it("the Bouncer bars the Bell's back way on turn 1: Out the back asks 5 of boot or key", () => {
+    const s = end(noir, start(noir, { case: "last_call_at_the_gilded_bell", deck: DUCKS }));
+    const back = enc(s).progress.beats[1]!.steps[0]!;
+    expect(back.def.goals).toEqual([{ goal: "symbols", accepts: ["boot", "key"], count: 5 }]);
+  });
+
+  it("the Bookkeeper cooks the payroll figure on turn 1: it fills when he is defeated, or with 4 of book", () => {
+    const s = end(noir, start(noir, { case: "rosa_hears_things", deck: DUCKS }));
+    const figure = enc(s).progress.beats[2]!.steps[0]!;
+    expect(figure.def.goals).toEqual([{ goal: "defeat", enemy: "bookkeeper" }, { goal: "symbols", accepts: ["book"], count: 4 }]);
+  });
+});
+
+describe("the flood reads its water (meterFilled, run-whole.md section 9: Build it)", () => {
+  it("Dunne opens the sluice on turn 1, so the water does 4 + 3 when the room acts", () => {
+    const s0 = start(noir, { case: "sluice_gate_nine", deck: DUCKS });
+    const before = s0.run.hp;
+    const s = end(noir, s0);
+    expect(enc(s).progress.meter?.filled).toBe(1);
+    // Dunne's Open the Sluice hits nothing; the Sandhog's Pick 9 and the flood's 7.
+    expect(before - s.run.hp).toBe(9 + 7);
+  });
+});
+
+describe("rule 145 (run-whole.md R7): one act-long Chalked Palm a case", () => {
+  it("Every Death in Harrow chalks twice on turn 2: the first stays the act, the second leaves with the encounter", () => {
+    let s = start(noir, { case: "every_death_in_harrow", deck: DUCKS });
+    s = end(noir, end(noir, s));
+    const palms = Object.values(s.run.deck).filter((c) => c.card === "chalked_palm").map((c) => c.lifetime).sort();
+    expect(palms).toEqual(["act", "encounter"]);
+  });
+});
+
+describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
+  const run = (flags: string[]): RunState => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
+
+  it("the Ledger, then Ida's doorstep by dot_willing, then the last image by joe_put_down", () => {
+    expect(endingPanels(noir, run([])).map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_shut", "panel.last_image"]);
+    const home = endingPanels(noir, run(["dot_willing", "joe_put_down"]));
+    expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_home", "panel.last_image_alone"]);
+    expect(home[1]!.line).toEqual({ name: "Dot Pruitt", says: "It's four dollars, Ma. It's what there is." });
+  });
+});
+
+describe("the Man in the Rain remembers how he went", () => {
+  it("Say his name fills by naming him (he walks) or by his defeat (joe_put_down)", () => {
+    const say = stepOf(content.cases["the_man_in_the_rain" as CaseDef["id"]], "say_his_name");
+    expect(say.goals[0]).toEqual({ goal: "defeat", enemy: { cast: "the man in the rain" } });
+    expect(JSON.stringify(say.onFill)).toContain("joe_put_down");
+  });
+});

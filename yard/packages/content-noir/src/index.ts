@@ -53,6 +53,12 @@ export const content: Content = {
 
 export const noir: Game = { content, rules };
 
+/**
+ * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1
+ * alone: the ladder's and the leaf's calibrations, and Act 1's retune, read against the act they were made on.
+ */
+export const noirAct1: Game = { content: { ...content, acts: [content.acts[0]] }, rules };
+
 /** Every executable example the noir content carries; the build and the wiki run them all (lint 10). */
 export const examples: readonly Example[] = [wineCellarExample];
 

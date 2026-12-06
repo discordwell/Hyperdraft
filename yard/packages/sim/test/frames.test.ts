@@ -10,8 +10,8 @@ import { everyFrames, frameTags, framesOf, scanRuns, seedsOf } from "../src/inde
 
 const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 30)[0]!, difficulty: "regular", at: 0 };
 /** Tags a state's own observation gives, without those only the step into it shows. */
-const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false });
-const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in").map((t) => (t === "screen:rest" ? "screen:board" : t));
+const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null });
+const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:board" : t));
 
 describe("frames", () => {
   it("tags a run's cold open as its case's first turn: beat 1, its tier, the hand, the enemies, Drunk 0, day 1", () => {

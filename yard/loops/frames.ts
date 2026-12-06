@@ -97,6 +97,7 @@ type Target = { readonly name: string; readonly need: boolean; readonly test: (t
 
 const content = noir.content;
 const act1 = Object.values(content.cases).filter((c) => c.act === 1);
+const later = Object.values(content.cases).filter((c) => c.act !== 1);
 const days = content.economy.daysPerAct;
 const third = (d: number): "early" | "middle" | "late" => (d <= Math.ceil(days / 3) ? "early" : d <= Math.ceil((2 * days) / 3) ? "middle" : "late");
 const has = (t: Tagged, ...tags: string[]) => tags.every((x) => t.tags.includes(x));
@@ -105,7 +106,10 @@ const dayOf = (t: Tagged): number => Number(t.tags.find((x) => x.startsWith("day
 const targets: Target[] = [];
 const tag = (x: string) => targets.push({ name: x, need: true, test: (t) => has(t, x) });
 // The vocabulary, every value the coverage list names.
-for (const c of act1) tag(`case:${c.id}`);
+for (const c of [...act1, ...later]) tag(`case:${c.id}`);
+// The acts (2026-12-06): every act on screen, each later act's card, and the ending (a won run's Over screen).
+for (const a of content.acts) tag(`act:${a.act}`);
+for (const a of content.acts.slice(1)) tag(`act-card:${a.act}`);
 for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
 for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "dying"]) tag(x);
 for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
@@ -128,6 +132,11 @@ for (const c of act1) {
   targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
   targets.push({ name: `${c.id} wave in`, need: false, test: (t) => has(t, `case:${c.id}`, "wave-in") });
 }
+// Every later act's case at every beat, where real play shows it (Acts 2 and 3 are reached by fewer runs).
+for (const c of later) {
+  for (let b = 1; b <= c.beats.length; b++) targets.push({ name: `${c.id} beat ${b}`, need: false, test: (t) => has(t, `case:${c.id}`, `beat:${b}`) });
+  if (c.waves.length > 0) targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
+}
 // Every screen between fights on an early, a middle and a late day.
 for (const x of ["board", "study", "fence", "reward", "rest", "relic", "lost"])
   for (const when of ["early", "middle", "late"] as const) targets.push({ name: `screen:${x} ${when}`, need: false, test: (t) => has(t, `screen:${x}`) && third(dayOf(t)) === when });
@@ -149,7 +158,8 @@ for (let r = 0; r < ROUNDS; r++) {
     const from = skill === "greedy" ? r * n : (r / 2) * n;
     for (const [i, s] of seedsOf("dev", n, 8000 + from).entries()) batch.push({ kind: "run", skill, seed: s, difficulty: (from + i) % 4 === 3 ? "hard" : "regular", at: 0 });
   }
-  for (let i = 0; i < 50; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 50 + i, difficulty: "regular", at: 0 });
+  // 120 a round (was 50): the sampled encounters draw any of the three acts' cases, about 70 of them.
+  for (let i = 0; i < 120; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 120 + i, difficulty: "regular", at: 0 });
   // Long jobs first, so the pool ends together; the results back in play order.
   const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
   const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);

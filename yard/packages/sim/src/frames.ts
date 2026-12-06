@@ -17,9 +17,10 @@ import { loadGame, makeBot } from "./task.ts";
 export type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: GameState };
 
 /** What only the step into a state shows: a turn starting, a wave coming in, a rest taken. */
-export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean };
+/** `actCard`: the act whose card the step into this state showed (run-whole.md R8: `actStarted`), or null. */
+export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null };
 
-const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false };
+const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null };
 
 /**
  * A state of real play: a whole run (skill, seed, difficulty) or a sampled encounter (any case, a random deck,
@@ -48,7 +49,8 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  * - between fights: `screen:board` and `leads:<n>`, `screen:rest` (the board as a rest has just healed: the client
  *   plays its rest beat over it), `screen:study`, `screen:fence`, `screen:reward` with `choice:card`,
  *   `screen:relic` with `choice:eliteRelic` or `choice:bossRelic`, `screen:won`, `screen:lost`;
- * - always `day:<n>`.
+ * - always `day:<n>` and `act:<n>`; `act-card:<n>` on the first state of a later act, the step into it having shown that
+ *   act's card (run-whole.md R8).
  */
 export function frameTags(game: Game, obs: Observation, moment: Moment): string[] {
   const s = obs.screen;
@@ -79,7 +81,8 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       tags.push(`screen:${s.view}`);
       break;
   }
-  tags.push(`day:${obs.run.day}`);
+  tags.push(`day:${obs.run.day}`, `act:${obs.run.act}`);
+  if (moment.actCard !== null) tags.push(`act-card:${moment.actCard}`);
   return tags;
 }
 
@@ -95,7 +98,8 @@ function events(entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[
 function momentOf(after: GameState, log: readonly LogEntry[], rested: boolean): Moment {
   const es = events(log);
   const inPlay = after.screen.screen === "encounter" && after.screen.enc.phase === "player" && after.screen.enc.turnState.played === 0;
-  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested };
+  const card = es.find((e): e is Extract<GameEvent, { e: "actStarted" }> => e.e === "actStarted");
+  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act };
 }
 
 const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(splitFlags(SKILLS[skill].flags)).spec);
