@@ -482,6 +482,12 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
       const bust = p.face ?? ((BUSTS as readonly string[]).includes(id) || p.bust === "first" ? id : undefined);
       expect(j.transparent, id).toBe(true);
       expect(j.file, id).toBe(`person.${id}.png`);
+      // Or from a full-length figure of the same person (people.ts `figure`: Hale at the ball from his boss idle).
+      if (p.figure !== undefined) {
+        expect(j.refs, id).toEqual([expect.stringMatching(new RegExp(`/${p.figure.replace(/\./g, "\\.")}\\.png$`))]);
+        expect(j.prompt.startsWith("The reference image is a full-length figure of this person."), id).toBe(true);
+        continue;
+      }
       expect(j.refs ?? [], id).toEqual(bust !== undefined ? [expect.stringMatching(new RegExp(`/bust\\.${bust}\\.png$`))] : []);
       expect(j.prompt.startsWith("The reference image is a head-and-shoulders portrait of this person."), id).toBe(bust !== undefined);
       if (p.face !== undefined) expect(j.prompt, id).toContain("dressed as described below, not as in the portrait");

@@ -48,6 +48,11 @@ export type Bystander = {
   readonly face?: string;
   /** The act whose core paints the figure (Act 3's weird pastels); Act 1's when absent. */
   readonly act?: 2 | 3;
+  /**
+   * A full-length figure of the same person the bystander is painted from, in place of a bust (art-acts: Hale at the
+   * ball from his boss idle, which faces screen-left, after two figures from his bust faced right as the bust does).
+   */
+  readonly figure?: string;
 };
 
 /** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
@@ -279,6 +284,7 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
     look: "He is the man of his portrait, receiving at a ball: silver hair with soft grey shadows, perfect white teeth, a black evening tailcoat, a white tie and a white waistcoat, a broad red sash from shoulder to hip, a white carnation in his lapel, black trousers and black patent shoes. A champagne glass of clear glass in his right hand. No gavel.",
     pose: "standing at his ease, receiving his guests, the champagne glass held up a little in his right hand, smiling broadly at screen-left, three-quarter view facing screen-left",
     act: 3,
+    figure: "char.hale.idle",
   },
   dot_league: {
     name: "Dot Pruitt in the League's coat",

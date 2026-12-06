@@ -123,8 +123,12 @@
    "pose": "standing on her own, chin up and defiant, her shoulders squared inside the too-big coat, the cigarette tin of lockpicks held in her left hand at her side; her head and her eyes are turned to screen-left, looking down at someone at screen-left, the side of her face toward screen-left, unlike her portrait, which faces the other way; three-quarter view facing screen-left"
   },
   "person/hale": {
-   "why": "Art-acts look (2026-12-05): his head and smile came turned to screen-right, as his portrait faces, though the pose asked screen-left (the detective comes at him from the left with the subpoena).",
+   "why": "Art-acts look (2026-12-05): a1 and a2, both painted from his bust, turned his head and smile to screen-right as the bust faces, the second though the pose said 'unlike his portrait'; the ball stands him facing screen-left toward the detective. a3 is painted from his boss idle (people.ts `figure`), which faces left.",
    "pose": "standing at his ease, receiving his guests, the champagne glass held up a little in his right hand; his head and his broad smile are turned to screen-left, toward a guest at screen-left, the side of his face toward screen-left, unlike his portrait, which faces the other way; three-quarter view facing screen-left"
+  },
+  "person/inspector": {
+   "why": "Art-acts look (2026-12-05): his head and eyes came turned to screen-left, toward the wall behind him; under the safelight at 0.04 he faces the room and the men smashing his plates at screen-right.",
+   "pose": "standing pressed back in fear, both stained hands raised open at shoulder height, palms out; his head and his frightened eyes are turned to screen-right, toward men at screen-right, the side of his face toward screen-right; three-quarter view facing screen-right"
   }
  }
 }

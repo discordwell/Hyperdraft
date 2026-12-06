@@ -702,13 +702,13 @@ export function buildArtCatalog(o: {
         const clientBust = (BUSTS as readonly string[]).includes(row.contentId);
         const bust = p.face === undefined && (clientBust || p.bust === "first");
         const who = p.who !== undefined ? sentence(cap(p.who)) : clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.name));
-        const reference = p.face !== undefined ? FACE_REFERENCE : bust ? BUST_REFERENCE : "";
-        const refBust = p.face ?? (bust ? row.contentId : undefined);
+        const reference = p.figure !== undefined ? IDLE_REFERENCE : p.face !== undefined ? FACE_REFERENCE : bust ? BUST_REFERENCE : "";
+        const refFile = p.figure !== undefined ? `${p.figure}.png` : (p.face ?? (bust ? row.contentId : undefined)) === undefined ? undefined : `bust.${p.face ?? row.contentId}.png`;
         job({
           size: p.canvas === "square" ? SIZE.square : SIZE.portrait,
           transparent: true,
           prompt: prompt([reference, SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? p.pose}.`, who, p.look, BYSTANDER, ...style("figure", p.act ?? 1, "one small detail of their clothes"), recipe.spriteBackground]),
-          ...(refBust !== undefined ? { refs: [out(`bust.${refBust}.png`)] } : {}),
+          ...(refFile !== undefined ? { refs: [out(refFile)] } : {}),
         });
         break;
       }
