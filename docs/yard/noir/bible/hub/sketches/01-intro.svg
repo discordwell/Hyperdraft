@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Menlo, monospace">
+<rect width="1440" height="900" fill="#1b1d24"/>
+<rect x="0" y="0" width="1440" height="900" fill="#000" stroke="none" stroke-width="2" rx="0"/>
+<rect x="0" y="0" width="715" height="445" fill="#2a2a2a" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="20" y="30" font-size="12" fill="#efe6d2" text-anchor="start" font-weight="normal">0. FREEZE (1.6 s): the cold open&#x27;s first frame, actors posed, gray</text>
+<text x="20" y="380" font-size="13" fill="#efe6d2" text-anchor="start" font-weight="normal" font-style="italic">opening line typed: &quot;Two of them went up an hour ago...&quot;</text>
+<rect x="725" y="0" width="715" height="445" fill="#111" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="745" y="30" font-size="12" fill="#efe6d2" text-anchor="start" font-weight="normal">BLACK (1.4 s)</text>
+<text x="1080" y="225" font-size="22" fill="#efe6d2" text-anchor="middle" font-weight="normal" font-style="italic">Start with the four dollars.</text>
+<rect x="0" y="455" width="715" height="445" fill="#3b3530" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="20" y="485" font-size="12" fill="#efe6d2" text-anchor="start" font-weight="normal">1-4. PANELS (3 s each; click: next; Esc: to the card)</text>
+<text x="20" y="510" font-size="12" fill="#8a8578" text-anchor="start" font-weight="normal">panel/intro/four_dollars, 16:9, letterboxed on ink</text>
+<rect x="0" y="830" width="715" height="65" fill="#000" stroke="#000" stroke-width="2" rx="0"/>
+<text x="360" y="870" font-size="16" fill="#efe6d2" text-anchor="middle" font-weight="normal" font-style="italic">Ida Pruitt paid me four dollars. It was what there was.</text>
+<rect x="725" y="455" width="715" height="445" fill="#1b1d24" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="745" y="485" font-size="12" fill="#efe6d2" text-anchor="start" font-weight="normal">5. THE CASE CARD (02-case-card), then the freeze thaws: turn 1</text>
+</svg>
