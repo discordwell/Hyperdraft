@@ -101,3 +101,39 @@ The boss (300 boss boards, each form forced; HP lost, turns median/mean, no case
   the bench, plus each relic's measured paired bench gain. Labels keep their rollouts' builds (`ends`), and
   `sim:fit --build-value PATH --bench-acts K` values them at fit time (withBuildValue): the bench in every label at no
   cost a rollout (a played T2 bench is about 14 worker-seconds a build, 40 a label). Tests: build-value.test.
+
+## Every relic an elite can pay, scored (measured, f200f817's content, the trunk table)
+
+- Bench: each of the 41 relics (common, uncommon, rare) added to the expert's 24 leaving builds (dev[300..324)), the
+  STAND-IN bench played by T2 on one sample, paired with the build as it is (`tg/relic-bench.ts`,
+  `tg/out/relic-bench-r1.*`, 944 s at load 25-60; a 48-build, 2-sample pass was stopped at 38 of 504 jobs for the load).
+  Act: each relic held from day 1, 150 dev runs paired by seed, HP saved in the act and from day 5 on
+  (`tg/relic-act.ts`, `tg/out/relic-act-r1.*`). A relic that does nothing reads 0.56 a bench fight and about 1 HP in the
+  act (Pawn Ticket, Ashtray and Ward Boss's Card read alike to the decimal on the bench: adding a relic moves the play).
+- Bench gain a fight (95%) / HP saved in Act 1: Matchbook 7.3 [5.3, 9.4] / 23.8, Marked Deck 7.1 / 13.2, Bar Tab 5.7 /
+  14.9, Forged Warrant 4.3 / 16.5, Rabbit's Foot 3.7 / 10.6, Umbrella 3.6 / 13.7, Sleeve Holdout 3.4 / 9.6, Union Card
+  3.2 / 6.6, Swizzle Stick 3.0 / 5.2, Thermos 2.8 / 5.4, Press Card 2.7 / 8.4, Index Box 2.6 / 7.5, Field Glasses 2.4 /
+  1.3, Brass Knuckles 2.3 / 3.7, Fountain Pen 2.2 / 3.6, Lead Pipe 2.2 / 2.3, Rubber Stamp 1.8 / 3.6, Mouthguard 1.8 /
+  1.8, Calling Card 1.6 / 5.7, Reading Glasses 1.5 / 3.5, Breath Mints 1.3 / 0.8, Little Black Book 1.0 / 1.2, Prize
+  Belt 1.0 / 3.7, Typewriter 0.8 / 3.8, Dime Novel 0.6 / 5.6, Getaway Car 0.6 / 8.9, Pawn Ticket 0.6 / -1.3, Ashtray 0.6
+  / 1.1, Ward Boss's Card 0.6 / 0.9, Rap Sheet 0.6 / 1.1, Hip Flask 0.5 / 0.4, Skeleton Key 0.5 / 2.7, Bootlegger's
+  Truck 0.4 / 1.8, Iron Liver 0.2 / 0.9, Switchblade 0.1 / 1.3, Rosa's Tab 0.1 / 1.3, Flashlight 0.0 / 1.1, Pocket
+  Loupe -0.3 / -0.9, Hair of the Dog -0.5 / 1.3, Telephone Slug -0.6 / 4.5, Bellboy's Tip -1.7 / -1.2.
+- Worth nothing on both (bench inside the do-nothing reading and under 2 HP in the act): Pawn Ticket, Ward Boss's Card,
+  Bellboy's Tip, Skeleton Key (0.5 / 2.7), and the build-arounds whose deck the expert never drafts: the drinking six
+  (Hip Flask, Breath Mints, Iron Liver, Hair of the Dog, Rosa's Tab, Bootlegger's Truck: the expert reads Drunk 3+ on
+  2% of ordinary turns), Pocket Loupe, Flashlight, Rap Sheet, Switchblade, Ashtray, Little Black Book. A build-around is
+  worth what its deck makes it; the choice of two lets a run pass it, so those stay, and are the next card rework's.
+- Reworked (words that do exactly what they say; tests; part 4's rows; the wiki regenerates from data; their pictures,
+  a pawn ticket, a ward boss's card, a bellboy's tip, a skeleton key, still fit, so no art line):
+  - Pawn Ticket (common): "At the start of your turn, if it is turn 1, gain 1 energy." (was 10 gold a case)
+  - Ward Boss's Card (uncommon): "At the start of each encounter, apply 2 Shaken to all enemies." (was 2 boxes off a
+    rival's meter on turn 3: two cases of the act have a rival)
+  - Bellboy's Tip (rare): "At the start of your turn, if it is turn 1, draw 2 cards." (was the rightmost card back on the
+    draw pile: it stopped the deck cycling)
+  - Skeleton Key (common): spend limit 2 higher on turn 1 (was 1).
+  - Measured after (same builds and seeds): Ward Boss's Card 3.0 [1.8, 4.2] / 9.4; Bellboy's Tip 2.7 [0.8, 4.7] / 11.4;
+    Pawn Ticket 1.7 [0.6, 2.8] / 5.1; Skeleton Key 1.0 [-1.0, 3.0] / 6.2.
+- The pool now: a relic's mean bench gain 1.39 a fight over the do-nothing reading, the best of a random two 2.39 (if
+  chosen by the bench). One act of the bench is 8 fights, so an elite's pair is worth about 19 bench points for Acts 2-3
+  per act, against an Act 1 elite fight that costs the expert about 15 HP and 1-2% of runs (each death 100 and the HP).

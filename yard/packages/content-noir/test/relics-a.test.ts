@@ -61,11 +61,11 @@ describe("text: each relic prints part 4's text", () => {
     prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 2 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy.",
-    bellboys_tip: "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.",
+    bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",
     calling_card: "At the start of each encounter, apply 1 Exposed to all enemies.",
     switchblade: "Whenever you apply Bleeding to an enemy, deal 2 damage to it.",
     forged_warrant: "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate.",
-    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 1 higher this turn.",
+    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn.",
     marked_deck: "Whenever you spend a Paired card, next turn, draw 1 card.",
     sleeve_holdout: "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand.",
     reading_glasses: "Whenever you get a Hunch, gain 4 Block.",
@@ -187,11 +187,14 @@ describe("Legwork", () => {
     expect(enc(s).player.energy).toBe(3);
   });
 
-  it("Bellboy's Tip: the rightmost non-Junk card left in the hand goes on top of the draw pile and is drawn first", () => {
-    const s = end(G, setHand(begin("x_post", ["x_lens", "x_lips", "bruise"], ["bellboys_tip"]), [1, 2, 3]));
-    expect(handUids(s)[0]).toBe(2);
-    expect(enc(s).piles.discard).toEqual(expect.arrayContaining([1, 3]));
-    expect(enc(s).piles.discard).not.toContain(2);
+  // tune-fights (2026-12-06): reworked, the rightmost card kept on the draw pile was worth -1.7 a bench fight.
+  it("Bellboy's Tip: turn 1 starts with 2 more cards in hand, and no later turn does", () => {
+    const deck = Array<string>(14).fill("x_boot");
+    let s = begin("x_post", deck, ["bellboys_tip"]);
+    expect(handUids(s)).toHaveLength(7);
+    s = end(G, s);
+    expect(handUids(s)).toHaveLength(5);
+    expect(handUids(begin("x_post", deck))).toHaveLength(5);
   });
 });
 
@@ -233,10 +236,12 @@ describe("Grifter", () => {
 });
 
 describe("Fixer", () => {
-  it("Skeleton Key: three spends on turn 1, two on turn 2", () => {
+  // tune-fights (2026-12-06): 2 more on turn 1 (was 1).
+  it("Skeleton Key: four spends on turn 1, two on turn 2", () => {
     let s = begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_book"], ["skeleton_key"]);
-    expect(spendLimit(s)).toBe(3);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(spendLimit(s)).toBe(4);
+    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(false);
     s = end(G, s);
     expect(spendLimit(s)).toBe(2);
     expect(accepted(G, s, { t: "endTurn", spend: handUids(s).slice(0, 3).map(cardUid), optionalFirst: false })).toBe(false);
