@@ -64,7 +64,7 @@ export function Shelf() {
           <h1>
             One run <em>at a time</em>.
           </h1>
-          <p>Deckbuilders made here, played alone. Each run starts with a handful of cards and ends when your luck does. Lose, learn, go again.</p>
+          <p>New deckbuilders, played alone. Each run starts with a handful of cards and ends when your luck does. Lose, learn, go again.</p>
         </section>
 
         <div className="shelf-list">

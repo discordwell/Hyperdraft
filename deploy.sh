@@ -93,7 +93,11 @@ if [ -n "${DEPLOY_REF}" ]; then
     echo "  ERROR: ref '${DEPLOY_REF}' not found — aborting"; exit 1
   fi
   STAGE="$(mktemp -d)"
-  git -C "${SCRIPT_DIR}" archive "${DEPLOY_REF}" | tar -x -C "${STAGE}"
+  # art-runs/ (YARD's pictures, 3+ GB in Git LFS) is never shipped: the rsync
+  # below excludes it and the host seeds its one frozen folder itself (make
+  # seed-yard-art). Left in, git-lfs's smudge filter would write all of it
+  # into the stage on every deploy.
+  git -C "${SCRIPT_DIR}" archive "${DEPLOY_REF}" -- . ':(exclude)art-runs' | tar -x -C "${STAGE}"
   # GUARD (fail-closed): the staged tree must carry the expected commit's content
   # before anything ships — proves we deploy ${DEPLOY_REF}, not stale/working state.
   if ! diff -q <(git -C "${SCRIPT_DIR}" show "${DEPLOY_REF}:src/cards/set_registry.py") \
@@ -172,7 +176,11 @@ BUILD_FLAGS=""
 if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
   BUILD_FLAGS="--pull"
 fi
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+# YARD_MUSIC=optional lets the build ship Four Dollars without a music bed it
+# could not download (Dockerfile, yard-builder stage); by default a missing
+# bed fails the build and the running container stays.
+YARD_MUSIC="${YARD_MUSIC:-required}"
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && YARD_MUSIC=${YARD_MUSIC} docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
@@ -182,12 +190,61 @@ echo ">> [6/6] Updating Caddy site and reloading..."
 echo ">> Waiting for service to start..."
 sleep 5
 STATUS="$("${SSH[@]}" "$SSH_HOST" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8030/api/health")"
-if [ "$STATUS" = "200" ]; then
-  echo "=== Deploy successful! ==="
-  echo "URL: https://${SITE_NAME}"
-else
+if [ "$STATUS" != "200" ]; then
   echo "WARNING: Health check returned $STATUS"
   echo "--- last 80 lines of container logs ---"
   "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft logs --tail=80 hyperdraft"
   exit 1
 fi
+
+# --- The roguelike shelf: every game it lists is served whole ---
+#
+# /api/health says nothing about the games under /roguelike/<id>/: a build
+# missing from the image falls through to the SPA (a blank page), and the
+# music and art can be missing while the page loads. The games are the ones
+# the shelf links to (frontend/src/roguelike/shelf.ts). A game that is not
+# served fails the deploy; missing music or art is reported.
+echo ">> Checking the roguelike shelf..."
+ROGUELIKES="$(grep -o "href: '/roguelike/[^']*/'" "${SYNC_SRC}frontend/src/roguelike/shelf.ts" | sed "s|href: '/roguelike/||; s|/'||")"
+SHELF_OK=1
+for game in ${ROGUELIKES}; do
+  REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - '${game}'" <<'PY'
+import json, re, sys, urllib.request
+game = sys.argv[1]
+base = f"http://127.0.0.1:8030/roguelike/{game}/"
+def get(path):
+    with urllib.request.urlopen(base + path, timeout=10) as r:
+        return r.read()
+try:
+    page = get("").decode()
+    scripts = re.findall(r'src="\./(assets/[^"]+\.js)"', page)
+    if not scripts:
+        print(f"FAIL {game}: /roguelike/{game}/ is not the game's page (the build is missing from the image?)")
+        sys.exit()
+    for s in scripts:
+        get(s)
+    json.loads(get("save-format.json"))
+    beds = json.loads(get("audio/index.json")).get("beds", {})
+except Exception as e:
+    print(f"FAIL {game}: {e}")
+    sys.exit()
+try:
+    # Four Dollars draws in style B; a game in another style has no status here.
+    art = json.loads(get("art/B/status.json")).get("real", {})
+except Exception:
+    art = None
+print(f"OK {game}: page and scripts served; {len(beds)} music beds; {'no style-B' if art is None else len(art)} pictures")
+if art == {}:
+    print(f"WARN {game}: no art mounted, every picture is drawn in code until 'make seed-yard-art'")
+PY
+)" || REPORT="FAIL ${game}: the check could not run in the container"
+  printf '%s\n' "${REPORT}" | sed 's/^/  /'
+  case $'\n'"${REPORT}" in *$'\n'FAIL*) SHELF_OK=0 ;; esac
+done
+if [ "${SHELF_OK}" != "1" ]; then
+  echo "ERROR: the API is up but a roguelike on the shelf is not served (above)."
+  exit 1
+fi
+
+echo "=== Deploy successful! ==="
+echo "URL: https://${SITE_NAME}"

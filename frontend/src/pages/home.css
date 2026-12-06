@@ -22,10 +22,17 @@
     text-align: left !important;
   }
 
+  /* minmax(0, 1fr), not 1fr: a 1fr track never shrinks below its widest
+     row's min-content, and the engine rack's rows held the page at 411px. */
   .home-hero,
   .home-builder-grid,
   .home-duels {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .home-hero [data-testid^='engine-rack-row-'] {
+    grid-template-columns: 28px minmax(0, 1fr) auto 56px !important;
+    gap: 8px !important;
   }
 
   .home-library {

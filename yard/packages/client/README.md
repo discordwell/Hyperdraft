@@ -50,10 +50,13 @@ leaves it out.
 HYPERDRAFT serves this build at `/roguelike/four-dollars/` (the repository's
 Dockerfile, stage `yard-builder`; `src/server/roguelike.py`). That build sets
 `VITE_YARD_HOME=/roguelike/`, which turns the title's HYPERDRAFT YARD kicker
-into a link back to the site's roguelike shelf (`run/Title.tsx`); every other
-build leaves the kicker as text. On the site the art is the frozen finals
-folder bind-mounted over `art/B/`, and the server writes `status.json` from
-what is mounted.
+into a link back to the site's roguelike shelf (`run/Title.tsx`), worded by
+`VITE_YARD_HOME_LABEL` ("HYPERDRAFT / ROGUELIKE"); every other build leaves the
+kicker as text. On the site the art is the frozen finals folder bind-mounted
+over `art/B/`, and the server writes `status.json` from what is mounted.
+`pnpm client:build` also writes `dist/save-format.json` (the save slot and the
+content hash this build loads), which the site's shelf reads so it offers to
+continue only a run the game will load.
 
 ## How the client reads the core
 

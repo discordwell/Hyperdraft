@@ -30,10 +30,21 @@ RUN npm run build
 # pnpm is the version in yard/package.json's packageManager. ffmpeg and unzip
 # are for the music beds (tools/audio/music.ts), which `--ensure` downloads,
 # checks against pinned hashes and encodes; their download cache is a BuildKit
-# cache mount, so a rebuild reads it instead of the network. A failed download
-# warns and leaves that bed silent rather than failing the build. Debian 13
+# cache mount, so a rebuild reads it instead of the network. Debian 13
 # (trixie) for ffmpeg 7: bookworm's 5.1 refuses music.ts's raw-PCM loudness
 # pass ("Error reinitializing filters!") and every bed comes out silent.
+#
+# Layers are ordered so a change to YARD's sources reuses everything up to its
+# own build: the toolchain, the package store (keyed on the lockfile) and the
+# installed node_modules (keyed on the package.json files, which the
+# yard-manifests stage picks out). Each such deploy then adds only the sources
+# and the built site to the host's build cache, not another ~250 MB install.
+FROM node:25.8.1-trixie-slim AS yard-manifests
+WORKDIR /src
+COPY yard/ ./
+RUN find . -type f ! -name package.json ! -name pnpm-lock.yaml ! -name pnpm-workspace.yaml -delete \
+    && find . -type d -empty -delete
+
 FROM node:25.8.1-trixie-slim AS yard-builder
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates ffmpeg unzip \
@@ -41,25 +52,37 @@ RUN apt-get update \
     && npm install -g pnpm@10.28.2
 WORKDIR /build/yard
 
-# The lockfile alone fetches every package, so source edits keep this layer.
+# The lockfile alone fetches every package.
 COPY yard/pnpm-lock.yaml yard/pnpm-workspace.yaml ./
 RUN pnpm fetch
 
-COPY yard/ ./
+COPY --from=yard-manifests /src/ ./
 RUN pnpm install --offline --frozen-lockfile
+
+COPY yard/ ./
 # The wiki reads its rules from the design bible beside the workspace.
 COPY docs/yard /build/docs/yard
+COPY scripts/roguelike/yard-beds-built.mjs /build/
 
 # VITE_YARD_HOME turns the title's "HYPERDRAFT YARD" kicker into the link back
-# to the shelf (yard/packages/client/src/run/Title.tsx). The client's own
-# builds leave it unset.
-ENV VITE_YARD_HOME=/roguelike/
+# to the shelf, and VITE_YARD_HOME_LABEL is what that link says
+# (yard/packages/client/src/run/Title.tsx). The client's own builds leave
+# both unset.
+ENV VITE_YARD_HOME=/roguelike/ \
+    VITE_YARD_HOME_LABEL="HYPERDRAFT / ROGUELIKE"
+# A bed music.ts could not download or encode is left silent by the tool, which
+# only warns. Here a missing bed fails the build, so the running container keeps
+# its music and deploy.sh stops; YARD_MUSIC=optional (a build arg; deploy.sh
+# passes it through) ships without the missing beds while OpenGameArt or
+# Freesound is down and the download cache is empty.
+ARG YARD_MUSIC=required
 RUN --mount=type=cache,target=/build/yard/packages/client/node_modules/.cache/yard-audio \
     pnpm wiki:build \
     && pnpm client:build \
     && test -f packages/client/dist/index.html \
     && test -f packages/client/dist/wiki/index.html \
-    && echo "music beds built: $(ls packages/client/dist/audio/music 2>/dev/null | wc -l) files"
+    && test -f packages/client/dist/save-format.json \
+    && node /build/yard-beds-built.mjs packages/client "${YARD_MUSIC}"
 
 
 # === Stage 3: python runtime ===

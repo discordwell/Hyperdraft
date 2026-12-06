@@ -17,7 +17,7 @@ export interface Roguelike {
    * `save-format.json`, which the shelf reads to tell a run the game will continue (roguelike/visit.ts).
    */
   href: string;
-  /** Where it stands, shown as written, for example "In development: Act 1 being tuned". */
+  /** Where it stands, shown as written, for example "Early access: Act 1, still being tuned". */
   state: string;
   /** What it needs of the screen, shown before the visitor taps Play (a phone may not do). */
   screen: string;
@@ -30,7 +30,7 @@ export const SHELF: readonly Roguelike[] = [
     line: 'Harrow, 1931. A laundress pays an ex-cop four dollars to find her missing daughter. A noir detective deckbuilder.',
     cover: '/covers/four-dollars.webp',
     href: '/roguelike/four-dollars/',
-    state: 'In development: Act 1 being tuned',
+    state: 'Early access: Act 1, still being tuned',
     // The client's MIN_SIZE (yard/packages/client/src/shared/layout/screens.ts): 1024 by 700.
     screen: 'Needs a window 1024 wide: a laptop, a desktop or a tablet held sideways',
   },

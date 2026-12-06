@@ -123,7 +123,7 @@ export function FrontDoor() {
           <h1>
             What are we playing <em>tonight</em>?
           </h1>
-          <p>Two shelves in the cabinet, and no one here has played any of it. No metas, no tutorial. Pull one off and figure it out.</p>
+          <p>Two shelves in the cabinet, and no one in the room has played any of it. No metas, no tutorial. Pull one off and figure it out.</p>
         </section>
 
         <nav className="door-grid" aria-label="Choose a shelf">
