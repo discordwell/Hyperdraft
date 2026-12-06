@@ -37,6 +37,9 @@ div.enc-band { cursor: default; }
 /* Study (screen R4): what an upgrade changes, on the card itself: the old words and cost struck in the hot red, the new
    marked in the spot. */
 .up-old { color: var(--mark); text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.85; }
+/* On a name bar the struck cost is the bar's own ink, struck in the red: red on the slate bar read at 1.6 to 1, so the one
+   change on Case File+ could not be seen (screen look 5, defect 9, 2026-12-05). */
+.enc-bar .up-old { color: inherit; opacity: 1; text-decoration-color: var(--mark); }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {

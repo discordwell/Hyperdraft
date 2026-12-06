@@ -192,7 +192,10 @@ export async function textContrast(png: string): Promise<string[]> {
       // Nothing in the box but the text's own colour: the text stands on paint of its colour.
       const bg = around.length < (w * h) / 4 ? lt : around.sort((a, b) => a - b)[Math.floor(around.length / 2)]!;
       const q = ratio(lt, bg);
-      if (q < 3) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against what is behind it`);
+      // A cost the player cannot pay is dimmed on purpose: the dimming is its meaning, and its digit is held to 2.5
+      // (screen look 5, known finding 2, 2026-12-05).
+      const floor = el.closest("[data-playable=false]") !== null ? 2.5 : 3;
+      if (q < floor) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against what is behind it`);
       break;
     }
   }
