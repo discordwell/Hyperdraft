@@ -94,7 +94,7 @@ export const skinA: Skin = {
     // A's one spot colour stands where B's yellow does; the cut dips to A's ink.
     rim: AMBER,
     dip: INK,
-    later: { shadow: "#241226", water: "#2f8f8a", waterEdge: "#bfeee6", concrete: "#8d8a84", concreteEdge: "#c9c4b8", lamp: "#ffe7a3" },
+    later: { shadow: "#4a2652", water: "#2f8f8a", waterEdge: "#bfeee6", concrete: "#8d8a84", concreteEdge: "#c9c4b8", lamp: "#ffe7a3" },
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,

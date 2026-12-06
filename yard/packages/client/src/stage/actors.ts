@@ -165,7 +165,7 @@ const SHADOW = pixiColor(skin.stage.shadow);
  * A figure drawn as another's poses filled flat (run-whole R12: "The Shadow could be Hale's poses filled plum-black"):
  * its colour, and how far toward it every pixel goes.
  */
-const SHADE: Readonly<Record<string, readonly [string, number]>> = { hales_shadow: [skin.stage.later.shadow, 0.93] };
+const SHADE: Readonly<Record<string, readonly [string, number]>> = { hales_shadow: [skin.stage.later.shadow, 0.95] };
 const shades = new Map<string, ColorMatrixFilter>();
 function shadeFilter(id: string): ColorMatrixFilter {
   let f = shades.get(id);

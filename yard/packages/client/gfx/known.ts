@@ -138,6 +138,78 @@ export const KNOWN: readonly Known[] = [
     owner: "screen",
     why: "A hand of ten with The Fix Is In in play (a sampled Twelve Dollars): IN PLAY prints the Habit's whole sentence at rest, 16 words, and the screen reaches 53.",
   },
+  // Acts 2 and 3 on the screen (yard-acts, 2026-12-06; notes/acts-screen.notes.md): the first pass's frames, each looked
+  // at; what is left is the content's staging or a class the screen already holds for Act 1.
+  {
+    check: "words",
+    match: /^3\d words at rest \(screen 1[13] \+ cards 2[13]\)/,
+    where: /^run\/greedy\/regular\/(1057277\/194|1057074\/716|1057074\/727)@/,
+    owner: "staging",
+    why: "Hands of nine or ten under a long step name (The Steward in the Footing's \"The men who won't say his name\", seven words; Under Crown Hill's \"Read the working backwards\"): the names and the cards' names and types alone pass 30 at rest. A shorter step name is content's.",
+  },
+  {
+    check: "faces",
+    match: /^the chips of 2 covers \d+% of bouncer's face$|^a pour chip covers \d+% of bouncer's face$|^3 covers \d+% of w:1:1's face$/,
+    where: /^run\/(expert|mid)\/regular\/1056003\/(193|262)@/,
+    owner: "staging",
+    why: "The Bag Man (Lantern Row): the Bouncer waits right behind the Bootlegger, whose chips and body cover his face; the wave's waiting spot is content's.",
+  },
+  {
+    check: "faces",
+    match: /^3 covers \d+% of w:1:1's face$/,
+    where: /^run\/expert\/regular\/1056003\/442@/,
+    owner: "staging",
+    why: "The Shell Game in Act 3: the second wave waits behind the third fighter, his body over their faces; the waiting spot is content's.",
+  },
+  {
+    check: "faces",
+    match: /^the chips of 4 covers \d+% of pale_crawler's face$|^a shield chip covers \d+% of pale_crawler's face$/,
+    where: /^run\/greedy\/regular\/1056423\/398@/,
+    owner: "screen",
+    why: "Rats in the Coal Cellar in Act 3: the Pale Crawler lies along the floor, its head low, under the Lamplighter's Block chip; the chip column takes a standing figure's head height (the wine cellar's rats, same class).",
+  },
+  {
+    check: "faces",
+    match: /^3 covers \d+% of p:chairman's face$/,
+    where: /^run\/expert\/regular\/1056003\/158@/,
+    owner: "staging",
+    why: "Union Hall, beat 1: the chairman on the dais at x 0.9 stands behind the third fighter (a picket captain), half his face hidden; his spot is content's.",
+  },
+  {
+    check: "faces",
+    match: /^3 covers \d+% of t:1:\d's face$/,
+    where: /^run\/expert\/regular\/1056045\/227@/,
+    owner: "staging",
+    why: "The Raid Wagon, beat 2: the told wave of three stands at the wagon's way, behind the third fighter (the flatfoot); the way's spot is content's.",
+  },
+  {
+    check: "contrast",
+    match: /^"1" at 2\.78 to 1 against what is behind it$/,
+    where: /^run\/newcomer\/regular\/1056045\/244@/,
+    owner: "screen",
+    why: "The Deacon's Furnace with the exhaust choice open: a 1 on the furnace's fire-lit wall reads 2.78 to 1, under 3.",
+  },
+  {
+    check: "room",
+    match: /^the room's chips reach over an enemy's chips at their height$/,
+    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    owner: "staging",
+    why: "Under Crown Hill's beat 4 is the reverse shot (the mirror at the left), but the Landlord still acts at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants'. A Scene's spot that follows the reverse shot is content's (or the engine's: a beat cannot move it).",
+  },
+  {
+    check: "off-line",
+    match: /^"The Landlord: /,
+    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    owner: "staging",
+    why: "The same: the Landlord's line at x 0.84 in the reverse shot, among the Tenants' chips.",
+  },
+  {
+    check: "staged",
+    match: /staged: "The Landlord: /,
+    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    owner: "staging",
+    why: "The same, with each spend staged.",
+  },
 ];
 
 export function knownOf(check: string, problem: string, where = ""): Known | null {
