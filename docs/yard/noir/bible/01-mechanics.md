@@ -195,7 +195,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
-110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).
+110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.

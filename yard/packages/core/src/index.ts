@@ -52,6 +52,7 @@ export * from "./run/difficulty.ts";
 export * from "./run/rewards.ts";
 export * from "./run/fence.ts";
 export * from "./run/off-duty.ts";
+export * from "./run/look.ts";
 export * from "./run/flags.ts";
 export * from "./run/economy.ts";
 

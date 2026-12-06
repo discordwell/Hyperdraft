@@ -56,7 +56,17 @@ export type CardFaceView = {
   readonly upgraded: boolean;
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
+  /**
+   * Rule 11: what upgrading the card changes, its cost and text as printed (no case's numbers) before and after, so a
+   * card anywhere can show its upgraded face (the owner, 2026-12-06: "when I right-click on a card, I should be able to
+   * see the upgraded version or what it would look like upgraded"); null when it is upgraded already or is Junk, which
+   * has no upgrade.
+   */
+  readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/** A card's cost and text as printed, with no case's numbers. */
+export type PrintedFace = { readonly cost: number | null; readonly text: string };
 
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
@@ -464,8 +474,24 @@ function faceCost(def: CardDef, upgraded: boolean): number | null {
   return (upgraded ? def.upgraded : def.base).cost;
 }
 
+/** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
+const printed = new WeakMap<Game, WeakMap<CardDef, { readonly from: PrintedFace; readonly to: PrintedFace }>>();
+
+function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
+  let byDef = printed.get(game);
+  if (byDef === undefined) printed.set(game, (byDef = new WeakMap()));
+  let u = byDef.get(def);
+  if (u === undefined) {
+    const tc: TextCtx = { game, combat: null };
+    u = { from: { cost: faceCost(def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(def, true), text: cardText(tc, def, true) } };
+    byDef.set(def, u);
+  }
+  return u;
+}
+
 function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
-  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text };
+  const upgrade = upgraded || def.type === "junk" ? null : upgradeOf(tc.game, def);
+  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text, upgrade };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {

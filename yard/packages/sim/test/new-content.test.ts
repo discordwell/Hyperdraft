@@ -117,7 +117,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
   })();
   const offer = (cards: readonly string[]): Observation => ({
     ...rewardObs,
-    screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "" })) } },
+    screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
     legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), { t: "skipCard" } as Action].map((action) => ({ key: actionKey(action), action })),
   });
   const pick = (o: Observation, p: RunPolicy) => runChoice(game, o, p)[0]!.legal.action;

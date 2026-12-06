@@ -1236,7 +1236,7 @@
     {
       "n": 110,
       "section": "2.11",
-      "text": "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).",
+      "text": "The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.",
       "order": false,
       "terms": [
         "Rest",
