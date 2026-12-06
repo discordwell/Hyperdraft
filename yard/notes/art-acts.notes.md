@@ -99,3 +99,47 @@ final/B-frozen-1205c and review/, this file. Image calls: codex_image.py batch -
   red+orange (idle), the most orange new figure; Big Sal's camel is 75, the Nightbird's red coat 64. Kept: one brown
   figure among 22, every colour family near it taken by a figure it shares cases with (green the captain, blue the
   Flatfoot, red the Sandhog, grey the Torpedo); a tuning candidate if the set's measure says so.
+  - PASS alone (looks/acts/alone/act2_poses_a.png, _b.png): the Torpedo firing from the hip (a small white flash, no
+    smoke) and thrown back with his hat askew; the Sandhog's pick coming down and his stagger; the Captain's sign swung
+    like an axe and splintering; the new Flatfoot idle (a clear mid police blue, the envelope at his pocket); the
+    Bootlegger's bottle swung from the crate and his bottles spilling; the Dick's rabbit punch and his notebook
+    flying; the Bouncer's two-handed shove and his hit barely moved, a grimace (the design's; nearly his idle); the
+    Bookkeeper's ledger swat and his papers flying; Coyle's revolver levelled and his Bible falling; Gus's trowel and
+    his bricks tumbling; Benny's pistol-whip.
+  - In place (looks/acts/in_place/_pair1.png): the Raid Wagon (Rosa against the wall at 0.12 behind the detective, the
+    Flatfoot, the Dick and the Torpedo, the Flatfoot's blue clear of the Prussian band) and the Bell's cold open (Dot
+    behind the hatch at 0.12 at bystander scale, the detective leaning to her in lips.left at 0.24, Benny at the front
+    door at 0.96 as his idle at bystander scale).
+- A trial `pnpm art:finals B --out <scratch>` (2:21) laid out every new figure and wrote the new plates' cuts into the
+  manifest: the pipeline takes the new rows.
+- acts2 ended 02:19:57Z (21:22): 72 ok, 0 failed.
+  - PASS alone (looks/acts/alone/poses_c.png): Benny's cap knocked off; Dunne's valve key swung (attack1), heaving on
+    the key's T-handle at a valve stem (attack2), staggering (hit), on his knees with the key gone (defeat); the
+    Lamplighter's pole swung down, its flame at the end; the Masked Guest's coupe raised ringing for the staff and
+    flying; the Usher's plate swung edge first; the Hollow Man reaching with his chalked palms; the Guest from Below's
+    too-long reach and recoil; the Crawler's lunge and its thrown-back twist; Ashworth's glass slash and his hit, the
+    face a flat silver mirror under the homburg; Vail's downbeat and her flung baton; Penhallow's quill stab and his
+    ledgers spilling; Hale's gavel down (attack1), gavel aloft reciting (attack2), his hit, and his defeat on one knee
+    with the carnation falling.
+  - PASS plates (looks/acts/alone/plates3.png): Rosa's back room (oxblood walls, the green lamp and its cone the light
+    and the focal, radio, bar, card table, safe, peephole door), the Hill Account (cream marble, teller's cage, the
+    open round vault on silver bars, the green banker's lamp, side door), the furnace (cobalt girders, roller door,
+    bottling line, the brick furnace's open fire door high above the band), Pour Night (blue-violet sky, the floodlamp
+    pole, the mixer's chute pouring into the forms at the left, rebar, the crane), Glass Plates (the red safelight, the
+    bench of trays, the line of glass negatives, the broken door), Section Four (timber sets, the cracked set, the fall
+    with the arm, helmet and buried lamp; weakest: the clay came gold-ochre more than lemon), Stop Press (seafoam
+    walls, Linotypes with brass magazines, the stone with its chase under the lamp, the press), the Choir (corpse-pink
+    dome, bronze doors, the hymn board, the risers faint), Every Death (bone walls, ledgers and ladder, the case clock
+    between the characters, the counter with its brass wicket, the gas lamps).
+  - PASS panels and overlays (looks/acts/alone/panels_overlays.png): the Ledger (blank masthead and headline bands, the
+    crutch), the doorstep home (Augie hat in hand, lamp-gold tie; Dot in the lilac League coat pressing the
+    handkerchief into Ida's red hands; Ida in her slate housedress and grey cardigan), the doorstep shut (the door
+    closing on Dot's back, Augie alone with the handkerchief), the last image (Tuesday handing the harmonica to a tired
+    man in a washed-out coat on the second drum) and alone (the second drum empty); fx.mirror_door (an arched plum-black
+    glass, one lit window with its blind half down); scene.landlord (a man-shaped dark, its face a lit window, rows of
+    small lit windows with a seated silhouette in each; weakest: a lighter plum than asked, modelled like a torso).
+  - Matte (matte_gate.py on acts1.json and acts2.json): 56 new sprites, every one real alpha; 46 pass the edge gate,
+    10 have more than one component, each a hit or defeat whose design throws something off the body (bottles,
+    splinters, the notebook, papers, the Bible, bricks, Benny's cap, the coupe, ledgers, the carnation): expected.
+- acts3 (from 02:20:34Z, 7 jobs): the union hall again, Dot's League figure and Hale's (facing), the chairman and
+  Ostrow's figures (from their busts), the Flatfoot's attack and hit (from the new idle).
