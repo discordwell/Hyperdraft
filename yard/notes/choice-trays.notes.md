@@ -44,3 +44,21 @@ panel (the point at its centre is the card or the veil), (b) a `[data-choice-pro
 tooltip. The old tray fails (a), (c) and (d).
 
 ## Log
+- Built as designed, with two changes found by looking at the frames:
+  - The scry panel is as wide as what it holds. A panel ending part way across the stage cut whatever stood under its
+    edge (Augie's plate's Block chip at 1280 by 720, the Pier Nine water chip at 1440): it read as a stray control. The
+    stage behind the panel is now a step darker (`data-scry-scrim`, ink at 45%), so what the panel stands over reads as
+    behind it. A full-width band was tried and was heavy: one dark strip over every plate with most of it empty.
+  - The veil covers each hand card's own rect too (a card's cost disc stands above the hand row).
+- `checks.ts choice()` on the old UI (src files checked out from HEAD for the run, then restored): every scry frame
+  failed with "hand card X is covered (by <div in scry-tray>)", "shows no prompt", "the button for scryPlace:0 shows no
+  word"; topdeck and Exhaust with "shows no prompt", "the button for chooseCard:N shows no word" and "END TURN is drawn as
+  the off cloth".
+- The contrast check read an SVG text's inherited `color`, not its fill: with the left column no longer under the tray,
+  the energy burst's lone "1" at 1280 by 720 measured 2.38 to 1 (the same failure the base shows on the Exhaust frame
+  `run/newcomer/regular/1056045/244@1280x720`). An outlined SVG numeral is now measured fill against outline (red on
+  paper).
+- The known skin A finding ("2 more to reveal" ink on ink) is gone with the tray's new count.
+- Client frames added: `ex/scry-and-the-window@2` (a card already on top), `ex/client-topdeck@end`,
+  `ex/client-exhaust@end`. `gfx/input/choices.spec.ts` answers each choice by its labelled controls.
+- Shots: scratchpad `choice-after/`.
