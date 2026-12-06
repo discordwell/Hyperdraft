@@ -929,6 +929,43 @@ What follows (decision, the maintainer's reading):
 - **The button that moves on is never clipped**, at any window size.
 - The harness redesign runs on the stronger model, as the owner set it.
 
+### 5.13 The owner on summons (a correction), resizing, and recording what players do (2026-12-06)
+
+After the summons step had made every summoned person lesser than their
+summoner and added a test to hold it:
+
+> Okay it doesn't have to be a test-enforced rule. The summons weaken their
+> summoner. Honestly being able to call in one guy is fine. It's okay if you have
+> somebody who's very easy to kill and he calls in a very hard person so then you
+> want to kill him quickly. It's more like there was one guy who was calling two
+> dudes and that's kind of crazy. It just feels like the numbers are getting out
+> of hand.
+>
+> Also it'd be nice to handle resizing much more gracefully because right now it
+> just kind of awkwardly pops in. Can you check? I finally beat a run. Can you
+> see what I did? Are you tracking analytics for the game, tracking to see what
+> players do? Because that would be good to do.
+
+> It can just be the game state: what's played, what happens on each turn, and
+> what cards they choose. Basically what are their options, what do they do, and
+> what's the status? Think about how to represent it in a smart way.
+
+What follows (decision, the maintainer's reading):
+
+- **Summons: counts, not stat lines.** 5.10's "a summoned person is lesser" is
+  withdrawn. One call brings one person; a weak caller who brings a hard person
+  is a good fight; what is held is that no single enemy calls two at once and no
+  room's head count runs away.
+- **Resizing is smooth.** Changing the window's size never pops, jumps or
+  redraws from blank.
+- **Every run is recorded.** The engine is deterministic, so a run is its
+  start (build, seed, difficulty, tuning) and the ordered actions taken; the
+  options, the status and what happened at every step are rebuilt by replaying
+  it. The record adds what a replay cannot know (time taken, undos, what the
+  player looked at) and a readable summary. Human, bot and model runs share
+  the format, so "what does a strong human do that the players do not" is a
+  query. The player is told and can turn it off; no personal data.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
