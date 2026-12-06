@@ -69,20 +69,6 @@ export const KNOWN: readonly Known[] = [
     why: "Sorkin Writes Everything Down with seven in the row: the first fighter's Junk chip covers a quarter of Sorkin's face.",
   },
   {
-    check: "off-line",
-    match: /^"1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book" reaches over a fighter's chips at their height$/,
-    where: /^run\/greedy\/hard\/1056136\/16@/,
-    owner: "screen",
-    why: "Dips on the Trolley with the car barn's tell: the tell's sentence (who comes in, then the Rewrite) runs over a fighter's chips at their height.",
-  },
-  {
-    check: "staged",
-    match: /^\[[\d,]*\] staged: "1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book" reaches over a fighter's chips at their height$/,
-    where: /^run\/greedy\/hard\/1056136\/16@/,
-    owner: "screen",
-    why: "Dips on the Trolley with the car barn's tell: the same sentence over a fighter's chips with every spend staged.",
-  },
-  {
     check: "room",
     match: /^the room's chips \(\d+ to \d+\) stand in an enemy's column \(\d+ to \d+\)$/,
     where: /^run\/greedy\/regular\/1056227\/89@/,
@@ -123,20 +109,6 @@ export const KNOWN: readonly Known[] = [
     where: /^run\/expert\/regular\/1056003\/55@1440x900-A$/,
     owner: "screen (skin A)",
     why: "Skin A's Fence draws two prices (250, 300) in the colour of what is behind them.",
-  },
-  {
-    check: "words",
-    match: /^3\d words at rest \(screen \d+ \+ cards \d+\)/,
-    where: /^run\/greedy\/regular\/1056850\/81@/,
-    owner: "screen",
-    why: "A hand of nine (the Jungle, Drunk 2): the cards' names and types alone pass the 30 words at rest.",
-  },
-  {
-    check: "words",
-    match: /^5\d words at rest \(screen \d+ \+ cards \d+\)|^a block of 16 words: At the end of your turn, Paired cards left in your hand stay in your hand\.$/,
-    where: /^encounter\/greedy\/7400013\/10@/,
-    owner: "screen",
-    why: "A hand of ten with The Fix Is In in play (a sampled Twelve Dollars): IN PLAY prints the Habit's whole sentence at rest, 16 words, and the screen reaches 53.",
   },
 ];
 

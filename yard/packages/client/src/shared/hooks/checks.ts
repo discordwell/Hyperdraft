@@ -181,7 +181,11 @@ export async function textContrast(png: string): Promise<string[]> {
     if (el === null || seen.has(el) || !/[\p{L}\d]/u.test(text) || el.closest("script, style") !== null || !shown(el)) continue;
     seen.add(el);
     const s = getComputedStyle(el);
-    const m = s.color.match(/[\d.]+/g)?.map(Number);
+    // An SVG numeral is painted in its fill, not its colour; one drawn with an outline (the energy burst's) carries its
+    // own edge against what is behind it. Measured by its colour, the burst's 1 read 2.78 to 1 (screen fix 5, 2026-12-05).
+    const svg = el instanceof SVGElement;
+    if (svg && s.stroke !== "none" && parseFloat(s.strokeWidth) > 0) continue;
+    const m = (svg ? s.fill : s.color).match(/[\d.]+/g)?.map(Number);
     if (m === undefined || (m[3] ?? 1) < 0.99) continue;
     const lt = luminance(m[0]!, m[1]!, m[2]!);
     const range = document.createRange();
