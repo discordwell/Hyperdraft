@@ -32,6 +32,10 @@
 // expert on dev[0..200) and its leaving builds on the T2-played bench, 0 did best on the act and no worse on the
 // bench (1: bench -3.6 [-6.7, -0.4] a fight; 0.25: act damage +5.1 [3.5, 6.8], bench -0.7 [-2.9, 1.5]): G1 is a
 // noisy and biased judge of a build, so the bench judges the fitted table instead.
+// --build-value PATH (fit time, tune-fights 2026-12-06): each option's bench read off the builds its rollouts left by the
+// build model at PATH (src/build-value.ts, fitted by bin/build-value.ts to builds the expert's T2 played on the bench),
+// in place of a bench played inside the label; weighed by --bench-acts as a played bench is. Labels made since
+// tune-fights keep their rollouts' builds, so a refit at another weight or model needs no new labels.
 // --hold (fit time, default rest,restLow): weights kept at their priors. T2's labels hold almost no hurt
 // board day, so the terms that scale with missing HP cannot be read from them; label a weaker player
 // (--skill mid) to fit them.
@@ -39,12 +43,12 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Agreement, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { FIT_DEFAULTS, MATTERS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench } from "../src/index.ts";
+import type { Agreement, BuildModel, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
+import { FIT_DEFAULTS, MATTERS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
-const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--bench-acts", "--hold", "--race"];
+const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--bench-acts", "--hold", "--race", "--build-value"];
 const rest: string[] = [];
 let refit = false;
 let benchFlag = false;
@@ -72,7 +76,9 @@ const holdout = Number(own["holdout"] ?? 5);
 const lambdas = (own["lambdas"] ?? "3,10,30,100,300,1000").split(",").map(Number);
 const passes = Number(own["passes"] ?? 2);
 const benchActs = Number(own["bench-acts"] ?? 0);
-const bench = benchFlag || benchActs > 0;
+const buildModel = own["build-value"] === undefined ? null : (JSON.parse(readFileSync(resolve(own["build-value"]), "utf8")) as BuildModel);
+// A build model values the rollouts' builds at fit time, so the labels play no bench.
+const bench = benchFlag || (benchActs > 0 && buildModel === null);
 const hold = (own["hold"] ?? "rest,restLow").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
@@ -150,7 +156,7 @@ for (let r = 1; r <= rounds; r++) {
   const parts: (FitLabel | null)[] = [];
   played.forEach(({ i }, j) => (parts[i] = labeled[j]!));
   const got = parts.filter((l): l is FitLabel => l !== null);
-  labels.push(...got);
+  labels.push(...(buildModel === null ? got : withBuildValue(game, got, buildModel)));
   log(`round ${r}: ${got.length} labeled decisions from ${seeds.length} runs (${((performance.now() - tl) / 1000).toFixed(0)} s this session)`);
   const tablePath = join(rdir, "table.json");
   if (existsSync(tablePath)) {

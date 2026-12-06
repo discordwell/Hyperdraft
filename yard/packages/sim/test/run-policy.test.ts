@@ -142,6 +142,14 @@ describe("the run policy reads what things do", () => {
       expect(at(70, p, better)).toBeGreaterThan(at(70));
     });
 
+    // tune-fights (2026-12-06): a route is measured by naming its leads (the safe route, one elite, every elite), so
+    // --omit and --prefer name leads as they name cards and relics.
+    it("never follows a lead it omits, and follows one it prefers", () => {
+      const pick = (v: { omit?: string[]; prefer?: string[] }) => runChoice(noir, obs, p, { archetype: null, omit: new Set(v.omit ?? []), prefer: new Set(v.prefer ?? []) })[0]!.legal.action;
+      expect(pick({ prefer: [lead!.lead] })).toEqual(follow);
+      expect(pick({ omit: [lead!.lead] })).not.toEqual(follow);
+    });
+
     // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two ... not one at random." The lead is
     // priced at the relic the policy would take of the choice, which is worth more the more there are to choose from.
     it("is worth more the more relics its choice offers (ruling 23), and a choice of one is the mean relic", () => {

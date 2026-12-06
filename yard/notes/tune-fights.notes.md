@@ -80,3 +80,24 @@ The boss (300 boss boards, each form forced; HP lost, turns median/mean, no case
 - Tests that staged a long fight in Big Sal's office (Habits, Old Grudge, the Exposed weight) stage his old office by
   override; the examples (exposed-rounds-down, hard-elite, elite-last-wave-again, beats, the-boss) rewritten; the hand
   run re-recorded on seed 19. Trace re-recorded (every item differs: content changed).
+
+## Whole runs on the resized content (measured, the trunk table not refit: fight-level reading only, f200f817)
+
+- Expert, forced every elite, dev[0..300) (`tg/out/r1-elite.*`): won 292 (97.3%, was 65.0%), 2.00 elites a run, act
+  damage 70.6 (was 82.7). Big Sal 18.5 HP, 5 turns (days 2-4: 21.2; days 5-8: 13.9), 1 death; Twelve 14.4, 5 turns
+  (mean 6.1), 7 deaths (1.8% at 60+ HP, 3% at 45-59); the Cage 15.7 / 7 (mean 7.7). Rest 1.07 a run; HP as the boss
+  starts 64.6. Deaths: Twelve 7, Big Sal 1, the boss 0.
+- Expert, its own choices: won 300, elites 0.00 a run, act damage 45.4, the Cage 14.6 / 8, the Vault 15.8 / 9, the Roofs
+  19.3 / 7 (7 fights). The trunk table takes no elite whatever they cost: its labels saw Act 1 only (tune-fit).
+- Reading (inferred): the boss cannot hold the act's deaths for the expert while it starts the boss at 64.6 HP: a 15-22
+  HP fight with a P90 near 30 never reaches 60. Open below.
+
+## The policy side (built, play unchanged)
+
+- `--omit` and `--prefer` name leads (run-policy.ts itemOf): the routes are measured by naming the elite leads
+  (`--omit a1_10_twelve_dollars_and_a_watch` with `--run elite=1000` is "the first elite only"). Test in run-policy.test.
+- The build model (src/build-value.ts, bin/build-value.ts): a build's STAND-IN bench value read off the build: a ridge
+  regression on the deck's summed run-policy card features and its upgrades, fitted to builds the expert's T2 played on
+  the bench, plus each relic's measured paired bench gain. Labels keep their rollouts' builds (`ends`), and
+  `sim:fit --build-value PATH --bench-acts K` values them at fit time (withBuildValue): the bench in every label at no
+  cost a rollout (a played T2 bench is about 14 worker-seconds a build, 40 a label). Tests: build-value.test.

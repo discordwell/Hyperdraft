@@ -37,3 +37,4 @@ export * from "./bench.ts";
 export * from "./case-bench.ts";
 export * from "./trace.ts";
 export * from "./frames.ts";
+export * from "./build-value.ts";

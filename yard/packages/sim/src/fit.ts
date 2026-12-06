@@ -37,6 +37,8 @@ import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
 import { SIGNS, optionFeatures } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
+import type { BuildModel } from "./build-value.ts";
+import { buildValue } from "./build-value.ts";
 import { runChoice } from "./run-policy.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
@@ -184,6 +186,11 @@ export type LabelOption = {
   readonly at?: readonly number[];
   readonly deaths: number;
   readonly bench?: readonly number[];
+  /**
+   * The build each rollout left Act 1 with, sample by sample, null where it died (tune-fights, 2026-12-06), so a build
+   * model (build-value.ts) can value what the decision leaves for later acts at fit time (withBuildValue).
+   */
+  readonly ends?: readonly (BenchBuild | null)[];
 };
 
 export type FitLabel = {
@@ -378,6 +385,7 @@ export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
       values: raced.values[i]!,
       ...(race === null ? {} : { at: raced.at[i]! }),
       deaths: runs[i]!.filter((r) => r.died).length,
+      ends: runs[i]!.map((r) => r.end),
       ...(bench === null ? {} : { bench: runs[i]!.map((r, k) => benched(r.end, raced.at[i]![k]!)) }),
     }));
     // A choice with no consequence (every option alike on every sample) is no label.
@@ -1049,6 +1057,20 @@ export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
       return { option, when, n: g.n, lessBestLead: m, se: sd / Math.sqrt(Math.max(1, g.d.length)), best: g.best / g.n };
     })
     .sort((a, b) => a.option.localeCompare(b.option) || a.when.localeCompare(b.when));
+}
+
+/**
+ * The labels with each option's bench read off the builds its rollouts left (a build model, build-value.ts) in place of
+ * a bench played inside the label: a label made before rollouts kept their builds has none to read, and is an error.
+ */
+export function withBuildValue(game: Game, labels: readonly FitLabel[], model: BuildModel): FitLabel[] {
+  return labels.map((l) => ({
+    ...l,
+    options: l.options.map((o) => {
+      if (o.ends === undefined) throw new Error(`label ${l.seed}/${l.day}: no rollout builds to value (made before tune-fights)`);
+      return { ...o, bench: o.ends.map((b) => buildValue(game, model, b)) };
+    }),
+  }));
 }
 
 /** The labels with each option's values replaced by the act's result plus `benchActs` acts of bench fights (labelValues). */

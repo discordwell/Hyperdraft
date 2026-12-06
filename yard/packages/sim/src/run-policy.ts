@@ -76,9 +76,9 @@ export function loadTable(pathOrName: string): PolicyTable {
 export type RunVariant = {
   /** Archetype-forced: the symbol whose cards it prefers. */
   readonly archetype: Sym | null;
-  /** Never takes these card or relic ids. */
+  /** Never takes these card or relic ids, and never follows these leads (tune-fights, 2026-12-06: one elite of two). */
   readonly omit: ReadonlySet<string>;
-  /** Always takes these when offered. */
+  /** Always takes these when offered, and follows these leads when they are open. */
   readonly prefer: ReadonlySet<string>;
 };
 
@@ -87,9 +87,10 @@ export const NO_VARIANT: RunVariant = { archetype: null, omit: new Set(), prefer
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
-/** The id of the card or relic an action takes, buys or removes, or null. */
+/** The id of the card or relic an action takes, buys or removes, or of the lead it follows, or null. */
 function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { id: string; card: boolean; removing: boolean } | null {
   if (a.t === "takeCard" || a.t === "buyCard") return { id: a.card, card: true, removing: false };
+  if (a.t === "follow") return { id: a.lead, card: false, removing: false };
   if (a.t === "takeRelic" || a.t === "buyRelic") return { id: a.relic, card: false, removing: false };
   if (a.t === "removeCard") {
     const c = obs.run.deck.find((d) => d.uid === a.card);
