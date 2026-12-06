@@ -26,7 +26,7 @@ run mid regular 1063024: won act 1 day 12 actions 225 4370a4bd0f77ef23e7b7f686
 run mid regular 1063031: won act 1 day 12 actions 171 0f80b66cfbd4ca8f2a008701
 run mid regular 1063038: won act 1 day 12 actions 189 caffd8cd0c9605b68d267d02
 run mid hard 1063045: lost act 1 day 12 actions 146 a7cc86a56e4b050d9367bede
-run mid hard 1063052: lost act 1 day 11 actions 152 f899f64ce891b3998fb21318
+run mid hard 1063052: lost act 1 day 11 actions 150 75fc6ee653ae24f7afe0bf87
 encounter mid 7300001: victory actions 7 20198046ee29e2c16845ae96
 encounter mid 7300002: victory actions 64 caf1d07feb3ed2d0734f0697
 encounter mid 7300003: victory actions 12 88b6671bbeb7dcddac3c1fed
@@ -42,7 +42,7 @@ encounter mid 7300012: victory actions 6 0cd80d066d5f42e4f68dae05
 run newcomer regular 1063003: lost act 1 day 11 actions 186 69b14330251ad15817f6f8cb
 run newcomer regular 1063010: lost act 1 day 12 actions 198 6a3f23153cbcfc11bd8cbd59
 run newcomer regular 1063017: lost act 1 day 9 actions 120 77bebc83d17cd6a012500fed
-run newcomer regular 1063024: won act 1 day 12 actions 283 a35c15b4c740ba6068640fb7
+run newcomer regular 1063024: won act 1 day 12 actions 283 ccb582d8de6363caad562ae5
 run newcomer regular 1063031: lost act 1 day 8 actions 125 454a4c6cfce1d255dff339a1
 run newcomer regular 1063038: lost act 1 day 7 actions 111 276c99ddf08f6a6484ebff25
 run newcomer hard 1063045: lost act 1 day 7 actions 132 4841acebc59b60e9f42f6589
@@ -66,7 +66,7 @@ run careless regular 1063024: lost act 1 day 8 actions 185 96cc78441cc11fd4e1da8
 run careless regular 1063031: lost act 1 day 9 actions 200 e8f832e8290255439e6a643f
 run careless regular 1063038: lost act 1 day 8 actions 144 598f1394195aaad7bc70b05b
 run careless hard 1063045: lost act 1 day 8 actions 116 c9299d259c608f43e4c2ebf8
-run careless hard 1063052: lost act 1 day 7 actions 118 a17d3e59a4f95323e9583ad5
+run careless hard 1063052: lost act 1 day 7 actions 118 67040e276437d3b1c482c7d7
 encounter careless 7300001: victory actions 9 500888dd25b59d4cb1e422ab
 encounter careless 7300002: victory actions 59 b97eb67e005532f31b26c19c
 encounter careless 7300003: victory actions 13 3a89bab3982ddf6495a24a6f

@@ -210,6 +210,32 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   });
 });
 
+// tune-midcheck (2026-12-06): T2's beam keeps each depth's best leaves, so a kill that closes the case but needs a
+// set-up play with a poor leaf of its own fell out of it. On the risky route (confirm seed 2007822, Big Sal's office on
+// day 3, turn 9) the expert held Shot of Rye, Rough Up and Jab with 2 energy and Big Sal at 18 HP with no Block: Rye,
+// then Rough Up (9 and Exposed) and Jab (6, 9 on Exposed) put him down and close the case; it put the Rough Up on a
+// Goon and died four turns later. A competent player never misses a kill that wins the encounter.
+describe("a kill that wins the encounter is never pruned", () => {
+  const office = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"big_sal","cast":null,"ownStep":null},{"enemy":"mugger","cast":null,"ownStep":null}]')] });
+  const turnNine = (): GameState =>
+    edit(start(office, { case: "big_sals_back_office", deck: ["sweet_talk", "jab", "shot_of_rye", "rough_up", "duck", ...STARTER] }), (c) => {
+      const e = enc(c);
+      for (const i of [0, 1]) progressSteps(e.progress)[i]!.filled = true;
+      for (const w of e.waves) w.came = 1;
+      const [goon, sal] = e.enemies;
+      goon!.hp = 8;
+      sal!.hp = 18;
+      e.player.energy = 2;
+      e.turn = 9;
+    });
+
+  it("T2 plays Shot of Rye, then Rough Up and Jab on Big Sal, and closes the case", () => {
+    const { actions, after } = t2Turn(office, turnNine());
+    expect(after.screen.screen).not.toBe("encounter");
+    expect(actions).toEqual(expect.arrayContaining(["play shot_of_rye", "play rough_up", "play jab"]));
+  });
+});
+
 // Encounter v2 section 8 items 1 to 3 (game2-players, 2026-12-04): the waves still to come are part of the board. A wave
 // that comes on its turn is priced as the same enemies on the board, times the chance the case is still open when it
 // comes; a coin not yet tossed when the turn's search starts is read at even odds on its two turns (rule 178), never at
