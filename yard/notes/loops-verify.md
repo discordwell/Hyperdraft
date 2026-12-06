@@ -208,4 +208,16 @@ save "what a check needs the engine for"). It is rewritten with each of those, a
 
 ## Commits
 
-COMMITS
+On `yard-screen`, after the graphics builder's 94d7d6df:
+
+- 702068c1 the merge of yard-core2 (the gameplay loop).
+- db042b60 the loops joined: gfx draws the recorded frames and the client's own, never the stand-in; the frames pass
+  steps no engine; game:frames records three whole fights; real play's findings in `gfx/known.ts`.
+- d687a5b6 `pnpm gfx` runs every part to its end; the picture check catches a missing case picture.
+- 1c900f2d loops/README.md for a newcomer; yard/README.md's commands; `YARD_FRAMES` in the frames pass.
+- 54ab6ed7 the held clock's rain; the sim tools' default task size, with `packages/sim/test/task-size.test.ts`.
+- this report.
+
+Green at 54ab6ed7 (code unchanged since): `pnpm game` (18.3 s, and 24.6 s beside gfx), `pnpm game:soak` (81.5 s
+beside gfx), `pnpm gfx` (103.9 and 109.1 s, 271 frames, none failing), `pnpm gfx:input` (three runs, 69 passed each),
+the trace gate identical.
