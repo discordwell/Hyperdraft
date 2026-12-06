@@ -130,5 +130,38 @@ export const STAGE_CUTS: Readonly<Record<string, Readonly<Record<string, StageCu
       ways: { cab_window: [[0.466, 0.619], [0.522, 0.636], [0.522, 0.695], [0.466, 0.684]] },
       why: "Not a way of content's today: the cab's side window, for the driver while he is in the cab (beats 1 and 2). A standing figure's head stays on the 40% line whatever its lift (yard-screen stand.ts), and this window is at 62 to 70% of the height, so the driver shows in the cab only if the screen draws him inside this polygon as it draws a way's figures.",
     },
+    // Art-acts (2026-12-05): the ways and occluders Acts 2 and 3's designs name, measured on grid crops
+    // (looks/acts/cuts/*.png) and drawn back over each plate with its figures (looks/acts/cuts/_checks.png). The way ids
+    // are the designs' (`mirror`, `service_door`) or the designs' words where they give none (kitchen door, front door).
+    "bg/case/last_call_at_the_gilded_bell": {
+      raw: "4071a6df8459",
+      occluders: {
+        coat_check_shelf: [[0.107, 0.556], [0.251, 0.556], [0.251, 0.586], [0.107, 0.586]],
+        coat_check_door: [[0.118, 0.612], [0.243, 0.612], [0.243, 0.782], [0.118, 0.782]],
+      },
+      ways: {
+        kitchen_door: [[0, 0.355], [0.085, 0.36], [0.085, 0.75], [0, 0.755]],
+        front_door: [[0.93, 0.36], [1, 0.35], [1, 0.78], [0.93, 0.78]],
+      },
+      why: "Dot stands behind the coat-check hatch (0.12, act2-staged §4): its shelf and half-door are drawn over her, the dark hatch between them left open so she shows through it. The kitchen swing door at the left edge is Out the back's subject (Augie forces it at 0.10); the front door at the right edge is where the raid's waves and Benny (0.96) come in.",
+    },
+    "bg/case/the_civic_improvement_ball": {
+      raw: "64ce398f51d3",
+      ways: {
+        mirror: [[0.746, 0.79], [0.746, 0.26], [0.77, 0.225], [0.811, 0.205], [0.852, 0.225], [0.876, 0.26], [0.876, 0.79]],
+        service_door: [[0.942, 0.34], [1, 0.34], [1, 0.8], [0.942, 0.8]],
+      },
+      why: "act3-staged §3.1: the gilt mirror's glass (0.86) is the way the rupture wave walks out of and where fx.mirror_door lies in the dark beat; the service door at the far right (0.96) is the staff's way in. The glass is measured inside the carved frame, its arched top included.",
+    },
+    "bg/case/under_crown_hill": {
+      raw: "85d2ddcea547",
+      ways: { mirror: [[0.786, 0.74], [0.786, 0.21], [0.81, 0.165], [0.862, 0.139], [0.914, 0.165], [0.938, 0.21], [0.938, 0.74]] },
+      why: "act3-staged §3.9: the silver mirror on the right wall, the Landlord's door: the Guests from Below come out of it, fx.mirror_door lies on it and scene.landlord leans behind it. Measured inside the sick-gold frame, its arch included.",
+    },
+    "bg/case/ashworth_study": {
+      raw: "ca0ac79188bb",
+      ways: { mirror: [[0.399, 0.133], [0.616, 0.133], [0.616, 0.377], [0.399, 0.377]] },
+      why: "act3-staged §3.6, Ashworth's Mirrors: the gilt mirror over the hearth (0.50, lift 0.45) shows dark in Act 3, fx.mirror_door over it, and the Guests come out of it. The dark glass inside the frame.",
+    },
   },
 };
