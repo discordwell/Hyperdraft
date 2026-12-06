@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, StatusId, Statuses, StepView } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusId, Statuses, StepView } from "@yard/core";
 import { STATUSES, midSentence } from "@yard/core";
 import { actionNames } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -99,73 +99,135 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
   return [`${label}:`, ...cards.map((c) => `  ${card(c)}`)];
 }
 
-/**
- * "intends Bite 2", with the statuses its hit counts that differ from the
- * screen's (rule 47); an action that does nothing shows no intent (rule 155)
- * but is named, since players read a bare "does nothing" as Hesitate (tier 2
- * pilot 1, wording 3); a Scene without a pattern does nothing; under V34f an
- * enemy's intent is hidden.
- */
-function intent(i: IntentView | null, idle: string | null, hidden: boolean): string {
-  if (hidden) return "intent hidden";
-  if (i === null) return idle === null ? "does nothing" : `no intent: “${idle}” does nothing now (rule 155)`;
-  // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-  const counts = i.byThen.length === 0 ? "" : ` (counts ${i.byThen.join(" and ")} by then, rule 47)`;
-  return `intends ${midSentence(i.text)}${counts}`;
+/** Rule 155: why an action does nothing now, in a few words. */
+const NOTHING: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
+  falls: "it will not live to act",
+  closes: "the case closes first",
+  noEffect: "it would change nothing",
+};
+
+/** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
+function byThen(i: IntentView): string[] {
+  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${b.status === "grit" ? "Grit" : b.status === "exposed" ? "Exposed" : b.status === "shaken" ? "Shaken" : "Bleeding"} ${b.stacks}`) : []));
 }
 
-function step(s: StepView, n: string): string {
-  const mark = s.filled ? "[done]" : s.current ? "[now] " : "      ";
-  const progress = s.filled ? "" : s.size !== null ? `, ${s.placed} of ${s.size}` : s.survived > 0 ? `, survived ${s.survived}` : "";
+/**
+ * "intends Bite 2", with the statuses its hit counts that differ from the
+ * screen's (rule 47); an action that would do nothing now is named with why
+ * (rule 155), since players read a bare "does nothing" as Hesitate (tier 2
+ * pilot 1, wording 3); a Scene without a pattern, or Quiet, does nothing;
+ * under V34f an enemy's intent is hidden.
+ */
+function intent(i: IntentView | null, hidden: boolean): string {
+  if (hidden) return "intent hidden";
+  if (i === null) return "does nothing";
+  if (i.nothing !== null) return `“${i.text}” does nothing now: ${NOTHING[i.nothing]} (rule 155)`;
+  // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
+  const counts = byThen(i);
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then, rule 47)`}`;
+}
+
+function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
+  const mark = s.filled ? "[done]" : open ? "[now] " : "      ";
+  const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;
 }
 
+/**
+ * Rules 175, 181, 184 in a few words: the line said, who stands in the picture
+ * and is not in the fight, who waits to come in, what clearing the room would
+ * bring, and the way through by fighting once it is open.
+ */
+function stageLines(v: EncounterView): string[] {
+  const out: string[] = [];
+  const st = v.stage;
+  if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
+  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")} (rule 184).`);
+  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")} (rule 184).`);
+  const c = v.ifCleared;
+  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
+  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to pass the case (rule 181).`);
+  return out;
+}
+
+/** "40%": basis points as a whole percentage (the owner's numbers are whole). */
+function percent(bps: number): string {
+  return `${bps / 100}%`;
+}
+
+/** Rules 167, 168: a hand card's marks, as the screen stamps them. */
+function marks(h: HandCardView, v: EncounterView): string {
+  const out: string[] = [];
+  if (h.miss === "misses") out.push("[misses this turn]");
+  if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
+  if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
+  return out.length === 0 ? "" : ` ${out.join(" ")}`;
+}
+
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
-  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
+  // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
+  const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
+  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
-  const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];
-  v.steps.forEach((s, i) => lines.push(step(s, `${i + 1}. `)));
-  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
+  const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, "Case:"];
+  // Rule 183: steps numbered along the case; a beat of several steps says they are open together, its steps set in
+  // under the header so that it ends where the beat ends (ruling 15, 2026-12-04).
+  let n = 0;
+  for (const b of v.beats) {
+    const together = b.steps.length > 1;
+    if (together) lines.push("  Together, in any order:");
+    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
+  }
+  // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
+  if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens, rule 28)`);
+  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
     const st = statusText(e.statuses);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, e.idle, v.intentsHidden)}`);
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, v.intentsHidden)}`);
   }
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}`);
-  // Rule 153's "ever": two players could not tell whether it meant that turn or the whole encounter (tier 2 pilot 1, wording 16).
-  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy will be on the board at any point in that enemy turn"})`);
+  // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
+  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false)}${tell}`);
+  lines.push(...stageLines(v));
   for (const id of statusesOnBoard(v)) if (known === undefined || !known.has(statusNoteKey(id))) lines.push(`Note: ${STATUS_NOTES[id]}`);
-  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene and Stalling still show on their own lines.
+  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
-  // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.
-  if (v.bill.reeling) lines.push("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
+  // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
+  const read = v.drinking.thisTurn;
+  // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
+  if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols (rules 165-168); cards drawn later this turn come clean (rule 169).`);
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.blurred ? " [Blurred]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
-  if (v.floorOff) lines.push("No Floor this turn: something already went onto a step (rule 29).");
-  const current = v.steps.find((s) => s.current);
-  if (current !== undefined && current.size === null) {
+  if (v.floorOff) lines.push("No Floor this turn: something already went onto the case (rule 29).");
+  const at = v.beats.findIndex((b) => b.state === "open");
+  const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
+  if (open.length > 0 && open.every((s) => s.size === null)) {
     const optional = v.optional !== null && !v.optional.filled && v.optional.size !== null;
-    lines.push(`The current step takes no symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
+    // Rule 28: a later step that still needs symbols holds what it takes; with none, a spend now is lost.
+    const later = v.beats.slice(at + 1).some((b) => b.steps.some((s) => !s.filled && s.size !== null && s.placed < s.size));
+    const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
+    lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""} (rule 28).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
-  // Rule 172: what the next turn pays if you end your turn now.
-  if (v.bill.next !== null) lines.push(`${v.bill.next.text} (rules 165-172).`);
+  // Rule 172: what the next turn reads if you end your turn now.
+  if (v.drinking.next !== null) lines.push(`${v.drinking.next.text} (rule 172).`);
   // Rule 160: shown once the count nears the limit.
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;
@@ -189,7 +251,11 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, string>> = {
 };
 
 function board(v: BoardView): string[] {
-  const lines = [`Leads (${v.offDutyLeft} off-duty actions left):`];
+  // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer.
+  const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
+  const lines = [`Leads (${v.offDutyLeft} off-duty actions left${usable}):`];
+  // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
+  if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot} (rule 109).`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);
@@ -222,7 +288,7 @@ function fence(v: FenceView): string[] {
 
 /**
  * The whole screen: run line (act, day, HP, gold, Drunk), the case track with
- * the current step marked, enemies with intents and computed numbers, the
+ * the open steps marked, enemies with intents and computed numbers, the
  * hand left to right with Paired marks, the window, and the numbered legal
  * actions by name.
  */
@@ -306,4 +372,10 @@ function compactActions(named: readonly NamedAction[]): string[] {
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });
   return lines;
+}
+
+/** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */
+export function heldText(symbols: readonly string[], wilds: number): string {
+  const parts = [...symbols, ...(wilds === 0 ? [] : [`${wilds} ${wilds === 1 ? "wild" : "wilds"}`])];
+  return parts.length === 0 ? "none" : parts.join(", ");
 }

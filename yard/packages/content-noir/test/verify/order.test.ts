@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, GameState, Op, RelicDef, Trigger } from "@yard/core";
-import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, relicId, seed, stepKey } from "@yard/core";
+import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, progressSteps, relicId, seed, stepKey } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -52,7 +52,7 @@ const sceneGrit = { name: "Gritty", pattern: pattern([{ op: "applyStatus", statu
 
 const cases = [
   caseOf("o_post", { enemies: [POST], steps: [big] }),
-  caseOf("o_heat", { enemies: [E("v_hit3")], heatTurn: 1, steps: [big] }),
+  caseOf("o_hit3", { enemies: [E("v_hit3")], steps: [big] }),
   caseOf("o_rowlr", { enemies: [E("v_hold"), E("v_hit3")], steps: [big] }),
   caseOf("o_rowrl", { enemies: [E("v_hit3"), E("v_hold")], steps: [big] }),
   caseOf("o_scene", { enemies: [E("v_hit3")], scene: sceneGrit, steps: [big] }),
@@ -60,7 +60,6 @@ const cases = [
   caseOf("o_frail", { enemies: [E("v_frail")], steps: [big] }),
   caseOf("o_hit9", { enemies: [E("v_hit9")], steps: [big] }),
   caseOf("o_caller", { enemies: [E("v_caller")], steps: [big] }),
-  caseOf("o_survive", { enemies: [E("v_hit3")], steps: [{ key: "s", goals: [{ goal: "survive", turns: 2 }] as never }] }),
   caseOf("o_defeat_two", { enemies: [DUMMY, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: DUMMY }] as never }] }),
   caseOf("o_one_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }] }),
   caseOf("o_onfill_rewrite", {
@@ -149,8 +148,8 @@ describe("rule 13: Block, Bleeding, Drunk, energy, draw, then start-of-turn effe
 
 describe("rule 21: spend, Hunch, placement, Floor, discard but Pocket, then your Exposed and Shaken drop", () => {
   it("your Exposed drops by 1 at the end of your turn, before the enemy attacks", () => {
-    let s = start(g, { case: "o_heat", deck: DUCKS });
-    s = edit(s, (c) => { const e = enc(c); (e as { heatTurn: number }).heatTurn = 99; e.player.statuses.exposed = 1; });
+    let s = start(g, { case: "o_hit3", deck: DUCKS });
+    s = edit(s, (c) => { enc(c).player.statuses.exposed = 1; });
     s = end(g, s, []);
     expect(hp(s)).toBe(67);
   });
@@ -169,29 +168,10 @@ describe("rule 21: spend, Hunch, placement, Floor, discard but Pocket, then your
   });
 });
 
-describe("rule 50: every encounter shows its Heat turn", () => {
-  it("the cellar shows Heat on turn 5 to the player", () => {
-    const o = observe(noir, start(noir, { case: "wine_cellar", deck: DUCKS }));
-    if (o.screen.view !== "encounter") throw new Error("no encounter");
-    expect(o.screen.heatTurn).toBe(5);
-  });
-  it("every case shows the Heat turn it states, on every turn", () => {
-    for (const c of Object.values(noir.content.cases)) {
-      let s = start(noir, { case: c.id, deck: DUCKS });
-      for (let t = 0; t < 2 && s.screen.screen === "encounter"; t++) {
-        const o = observe(noir, s);
-        if (o.screen.view !== "encounter") break;
-        expect([c.id, o.screen.heatTurn]).toEqual([c.id, c.heatTurn]);
-        s = end(noir, s, []);
-      }
-    }
-  });
-});
-
-describe("rule 51: Heat, then each enemy left to right, then the Scene", () => {
-  it("Heat's Grit comes before the enemies act", () => {
-    const s = end(g, start(g, { case: "o_heat", deck: DUCKS }), []);
-    expect(hp(s)).toBe(66);
+describe("rule 51: each enemy left to right, then the Scene", () => {
+  it("no enemy gains Grit before it acts: a 3 hits for 3 on turn 1 (Heat is gone, encounter v2, 2026-12-04)", () => {
+    const s = end(g, start(g, { case: "o_hit3", deck: DUCKS }), []);
+    expect(hp(s)).toBe(67);
   });
   it("enemies act left to right: a Grit giver on the left raises the attacker on its right this turn", () => {
     expect(hp(end(g, start(g, { case: "o_rowlr", deck: DUCKS }), []))).toBe(66);
@@ -234,17 +214,7 @@ describe("rule 54: an enemy that arrives joins the right end and first acts on t
   });
 });
 
-describe("rule 53: after the Scene, Survive gains 1, enemies' Exposed and Shaken drop, then next intents show", () => {
-  it("Survive 2 fills at the end of enemy turn 2, after the enemy has acted on that turn", () => {
-    let s = start(g, { case: "o_survive", deck: DUCKS });
-    s = end(g, s, []);
-    expect(caseShape(s)).toEqual(["s1/2"]);
-    expect(hp(s)).toBe(67);
-    s = end(g, s, []);
-    expect(s.screen.screen).toBe("reward");
-    expect(s.run.lastEncounter?.turns).toBe(2);
-    expect(hp(s)).toBe(69);
-  });
+describe("rule 53: after the Scene, enemies' Exposed and Shaken drop, then next intents show", () => {
   it("an enemy's Shaken drops by 1 after the enemy turn, not before it acts", () => {
     let s = start(g, { case: "o_hit9", deck: DUCKS });
     s = edit(s, (c) => { enc(c).enemies[0]!.statuses.shaken = 1; });
@@ -257,8 +227,8 @@ describe("rule 53: after the Scene, Survive gains 1, enemies' Exposed and Shaken
 
 describe("rule 65: number, + Grit, x1.5 Exposed, x0.75 Shaken, round down once, then Block", () => {
   it("Grit is added before the Exposed multiplier: (3 + 1) x 1.5 = 6, not 3 x 1.5 + 1 = 5", () => {
-    let s = start(g, { case: "o_heat", deck: DUCKS });
-    s = edit(s, (c) => { const e = enc(c); (e as { heatTurn: number }).heatTurn = 99; e.enemies[0]!.statuses.grit = 1; e.player.statuses.exposed = 2; });
+    let s = start(g, { case: "o_hit3", deck: DUCKS });
+    s = edit(s, (c) => { const e = enc(c); e.enemies[0]!.statuses.grit = 1; e.player.statuses.exposed = 2; });
     expect(hp(end(g, s, []))).toBe(64);
   });
   it("rounding happens once: 9 x 1.5 x 0.75 = 10.125 -> 10, not (13) x 0.75 -> 9", () => {
@@ -310,7 +280,7 @@ describe("rule 95: shuffle, clear, start-of-encounter effects in the order got, 
     expect(s.run.deck[first]!.card).toBe("bruise");
   });
   it("start-of-encounter effects run in the order got", () => {
-    expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["gin_mill", "v_start_grit_drunk"] })).player.statuses.grit).toBe(4);
+    expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["gin_mill", "v_start_grit_drunk"] })).player.statuses.grit).toBe(5);
     expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["v_start_grit_drunk", "gin_mill"] })).player.statuses.grit).toBe(0);
   });
   it("intents are shown after start-of-encounter effects: an enemy brought by Press Card's Fill shows an intent on turn 1", () => {
@@ -335,7 +305,7 @@ describe("rule 96: heal, gold, relic, card choice, then follow-up leads join", (
   it("the cellar's follow-up joins only after the card choice", () => {
     // The cellar edited to its last step, so one lips closes it.
     let w = start(noir, { case: "wine_cellar", deck: ["sweet_talk", ...DUCKS.slice(1)], hp: 60 });
-    w = edit(w, (c) => { for (const st of enc(c).progress.steps.slice(0, 3)) st.filled = true; });
+    w = edit(w, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; });
     const r = act(noir, w, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
     expect(r.state.run.hp).toBe(65);
     expect(r.state.run.gold).toBe(114);
@@ -355,6 +325,8 @@ describe("rule 115: from day 3, leads past their last day go cold, then the day'
       c.screen = { screen: "board" };
       c.run.day = day;
       c.run.offDutyLeft = 4;
+      // A mid-act board: a lead already followed this act, so a day off may be taken (rule 109, ruling 22).
+      c.run.actLog = { followed: 1, lastOffDuty: 0 };
       c.run.leads = [
         { lead: leadId("a1_2_employers_letter"), lastDay: day, soured: false },
         { lead: leadId("a1_1_wine_cellar"), lastDay: day + 2, soured: false },

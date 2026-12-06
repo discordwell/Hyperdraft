@@ -35,10 +35,11 @@ export * from "./engine/interpreter.ts";
 export * from "./engine/zones.ts";
 export * from "./engine/scry.ts";
 export * from "./engine/pairs.ts";
-export * from "./engine/bill.ts";
+export * from "./engine/drunk.ts";
 export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
 export * from "./engine/public-sample.ts";
+export * from "./engine/staging.ts";
 
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";
@@ -55,6 +56,9 @@ export * from "./run/flags.ts";
 export * from "./run/economy.ts";
 
 export * from "./observe.ts";
+export * from "./parts.ts";
+export * from "./stage.ts";
+export * from "./plan.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";

@@ -13,16 +13,17 @@
 // A play that meets hidden information (a draw or scry from the unseen pile,
 // a shuffle, an arrival) is a chance node: its value is the mean over
 // `chanceSamples` re-drawn samples of a small search from there, and the main
-// tree does not expand it. T2 plays a plan until it reaches such a node or
-// the real state stops matching, and then searches again.
+// tree does not expand it. T2 plays a plan until it reaches such a node or a
+// play reveals something the plan did not expect (bots.ts), and then searches
+// again.
 //
 // Scry placement is never in the tree: each revealed card goes where the
 // window-value term (eval.ts windowValue) is highest, one card at a time.
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, placeScried, playActionsOf, scryOptions, spendSets, staticsOf } from "@yard/core";
-import type { EvalWeights } from "./eval.ts";
-import { EVAL_WEIGHTS, evaluate, handCardValue, windowValue } from "./eval.ts";
+import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openSteps, placeScried, playActionsOf, scryOptions, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
+import type { EvalWeights, LeafContext } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
@@ -39,9 +40,17 @@ export type T2Params = {
   readonly fullSpends?: boolean;
   /** Place a scry by expectimax at the bot's own decision (Fork 10's alternative); searches still place greedily. */
   readonly exactScry?: boolean;
+  /**
+   * Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. 1 (bots-leaf, 2026-12-03):
+   * sim:ab on T2 with Exposed at 0.5, act damage over dev[0..500) -0.35 [-1.08, +0.38] (2: -0.50 [-1.36, +0.36]),
+   * confirm[0..400) -0.74 [-1.46, -0.02].
+   */
+  readonly chanceShrink: number;
+  /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitWorth); 0 gives a Habit in play no value. */
+  readonly habitSamples: number;
 };
 
-export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS };
+export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
 
 /** Engine calls a search made: plays and choices applied, and ends of turn run. */
 export type SearchCounter = { steps: number };
@@ -242,14 +251,14 @@ export function spendOptions(es: EncSim, all = false): SpendChoice[] {
 export type Leaf = { readonly value: number; readonly spend: SpendChoice; readonly kind: string };
 
 /** The best end of the turn from a player-phase sample: each spend option, then rule 21 and the enemy turn, valued. */
-export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false): Leaf {
+export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT): Leaf {
   const es = simIn(game, state);
   let best: { value: number; spend: SpendChoice; sim: EncSim } | null = null;
   for (const option of spendOptions(es, all)) {
     const leaf = simOf(game, state);
     endTurnThroughEnemyTurn(leaf, option.spend, option.optionalFirst);
     counter.steps++;
-    const v = evaluate(leaf, w);
+    const v = evaluate(leaf, w, ctx);
     if (best === null || v > best.value + 1e-9) best = { value: v, spend: option, sim: leaf };
   }
   return { value: best!.value, spend: best!.spend, kind: outcomeKey(best!.sim) };
@@ -264,8 +273,6 @@ export type Plan = {
   readonly end: SpendChoice | null;
   readonly value: number;
   readonly chance: boolean;
-  /** nodeKey of the sample after each play, so a caller can tell when reality stops matching. */
-  readonly keys: readonly string[];
   /** outcomeKey of where the plan leaves the encounter (after the enemy turn, or where a play ended it): plans with one key are one plan. */
   readonly kind: string;
 };
@@ -284,25 +291,28 @@ export type SearchResult = {
 type Node = {
   readonly state: GameState;
   readonly plays: readonly Action[];
-  readonly keys: readonly string[];
   readonly leaf: Leaf;
   bestChild: Node | null;
   bestChildValue: number;
 };
 
 function endPlan(node: Node): Plan {
-  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, keys: node.keys, kind: node.leaf.kind };
+  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, kind: node.leaf.kind };
 }
 
 /**
  * The value of a chance play: the mean over re-drawn samples of a small search
- * from the state it leads to. Its kind is where it ends on every sample: one
+ * from the state it leads to, less `chanceShrink` standard errors of that mean.
+ * A plan that draws is valued on a few samples and wins against plans valued
+ * exactly whenever its samples come up lucky, so the search took draws for
+ * more than they delivered (bots-leaf, 2026-12-03: 7.9 HP-equivalents a turn
+ * at 3 samples, 3.7 at 8). Its kind is where it ends on every sample: one
  * outcomeKey if every sample ends the same way, else each sample's in turn, so
  * two chance plays that end the same way on every sample are one plan.
  */
-function chanceValue(game: Game, parent: GameState, play: Action, params: T2Params, counter: SearchCounter, salt: number): { value: number; kind: string } {
+function chanceValue(game: Game, parent: GameState, play: Action, params: T2Params, counter: SearchCounter, salt: number, ctx: LeafContext): { value: number; kind: string } {
   const n = Math.max(1, params.chanceSamples);
-  let total = 0;
+  const values: number[] = [];
   const kinds: string[] = [];
   for (let k = 0; k < n; k++) {
     const sample = determinize(game, parent, mix(salt, k + 1));
@@ -311,28 +321,123 @@ function chanceValue(game: Game, parent: GameState, play: Action, params: T2Para
     counter.steps++;
     resolvePending(es, counter);
     if (es.enc.outcome !== null) {
-      total += evaluate(es, params.weights);
+      values.push(evaluate(es, params.weights));
       kinds.push(outcomeKey(es));
       continue;
     }
-    const sub = searchTurn(game, sample, { ...params, beam: params.chanceBeam, maxNodes: params.chanceNodes, chanceSamples: 0 }, counter);
-    total += sub.plans[0]!.value;
+    const sub = searchTurn(game, sample, { ...params, beam: params.chanceBeam, maxNodes: params.chanceNodes, chanceSamples: 0 }, counter, ctx);
+    values.push(sub.plans[0]!.value);
     kinds.push(sub.plans[0]!.kind);
   }
-  return { value: total / n, kind: kinds.every((k) => k === kinds[0]) ? kinds[0]! : `chance|${kinds.join("~")}` };
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const spread = n < 2 ? 0 : Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n);
+  return { value: mean - params.chanceShrink * spread, kind: kinds.every((k) => k === kinds[0]) ? kinds[0]! : `chance|${kinds.join("~")}` };
+}
+
+// ---------------------------------------------------------------------------
+// A Habit in play (bots-leaf, 2026-12-03). A one-turn leaf sees what a Habit
+// does in the turn it is played and nothing after, so T2 never played most
+// Habits. Its worth in play is what it does in a turn, tried by playing one,
+// times the turns the case has left after this one (eval.ts caseTurnsLeft).
+
+/** Plays the rest of the turn on `state` in place one play at a time (G1, the leaf as policy), then ends it through the enemy turn. */
+function greedyTurn(game: Game, state: GameState, params: T2Params, counter: SearchCounter): void {
+  const p: T2Params = { ...params, maxNodes: 1, chanceSamples: 0, habitSamples: 0 };
+  const es = simIn(game, state);
+  for (let guard = 0; guard < 24; guard++) {
+    resolvePending(es, counter);
+    if (es.enc.outcome !== null) return;
+    const best = searchTurn(game, state, p, counter).plans[0]!;
+    const first = best.plays[0];
+    if (first === undefined) break;
+    applyInPlace(es, first);
+    counter.steps++;
+  }
+  if (es.enc.outcome !== null) return;
+  const end = leafValue(game, state, params.weights, counter).spend;
+  endTurnThroughEnemyTurn(es, end.spend, end.optionalFirst);
+  counter.steps++;
+}
+
+/** The turns after this one a Habit works in: all of them, and the ones where symbols still count (a Defeat step is not one). */
+export type HabitTurns = { readonly all: number; readonly symbols: number };
+
+/**
+ * What the Habit `uid` in hand is worth in play over `turns`: on
+ * `habitSamples` re-drawn samples of the root, the turn ends here with
+ * nothing played or spent and the Habit out of the deck; the next turn is
+ * played by G1 from one draw twice, with the Habit in play and without it,
+ * and the two leaves are compared. Their difference on the case's progress
+ * (caseValue) counts over the turns symbols count for, and the rest over every
+ * turn, except that a loss elsewhere that buys case progress (holding an
+ * energy for Old Partner's Fill) is paid only on those turns too: on the
+ * others a player does not pay it. A sample where either turn ends the fight
+ * counts as nothing: a Habit has no turns left to work in.
+ */
+export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: HabitTurns, params: T2Params, counter: SearchCounter): number {
+  let total = 0;
+  for (let k = 1; k <= params.habitSamples; k++) {
+    const without = determinize(game, root, mix(root.run.seed, uid, k));
+    const es = simIn(game, without);
+    es.enc.piles.hand = es.enc.piles.hand.filter((h) => h.uid !== uid);
+    es.enc.piles.exhausted.push(uid);
+    endTurnThroughEnemyTurn(es, [], false);
+    counter.steps++;
+    if (es.enc.outcome !== null) continue;
+    const withIt = cloneState(without);
+    const wes = simIn(game, withIt);
+    wes.enc.piles.exhausted = wes.enc.piles.exhausted.filter((u) => u !== uid);
+    wes.enc.piles.habits.push(uid);
+    const turn = (state: GameState, s: EncSim): void => {
+      startPlayerTurn(s);
+      counter.steps++;
+      if (s.enc.outcome === null) greedyTurn(game, state, params, counter);
+    };
+    turn(withIt, wes);
+    turn(without, es);
+    if (wes.enc.outcome !== null || es.enc.outcome !== null) continue;
+    const onCase = caseValue(wes, params.weights) - caseValue(es, params.weights);
+    const rest = evaluate(wes, params.weights) - evaluate(es, params.weights) - onCase;
+    const bought = onCase > 0 && rest < 0;
+    total += (bought ? onCase + rest : onCase) * turns.symbols + (bought ? 0 : rest) * turns.all;
+  }
+  return params.habitSamples <= 0 ? 0 : total / params.habitSamples;
+}
+
+/**
+ * The root's LeafContext: each Habit in hand at its worth in play over the
+ * turns the case has left after this one (eval.ts caseTurnsLeft), with this
+ * turn's symbol work taken off the turns symbols count for.
+ */
+export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
+  const es = simIn(game, root);
+  // Each wave's turn as the root shows it (rule 178): a coin the leaves' enemy turns toss is read at even odds.
+  const dues = es.enc.waves.map((w) => w.due);
+  if (params.habitSamples <= 0) return { ...NO_CONTEXT, dues };
+  const habits = es.enc.piles.hand.filter((h) => defOf(game, es.run, h.uid).type === "habit");
+  if (habits.length === 0) return { ...NO_CONTEXT, dues };
+  const left = caseTurnsLeft(es, paceOf(es, params.weights));
+  const all = Math.max(0, left.turns - 1);
+  const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
+  const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
+  const values = new Map<CardUid, number>();
+  for (const h of habits) values.set(h.uid, all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter));
+  return { habits: values, dues };
 }
 
 /**
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
- * searches use it, so they never recurse).
+ * searches use it, so they never recurse). `ctx` is the root's LeafContext,
+ * which a continuation search inherits; a root search builds its own.
  */
-export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter): SearchResult {
+export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
+  const leafCtx = ctx ?? rootContext(game, root, params, counter);
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
-  const rootNode: Node = { state: root, plays: [], keys: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true), bestChild: null, bestChildValue: -Infinity };
+  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx), bestChild: null, bestChildValue: -Infinity };
   const plans: Plan[] = [endPlan(rootNode)];
   let level: Node[] = [rootNode];
   let expanded = 0;
@@ -358,17 +463,17 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
         let value: number;
         if (ces.enc.outcome !== null) {
           value = evaluate(ces, w);
-          plans.push({ plays, end: null, value, chance: false, keys: [...node.keys, nodeKey(ces)], kind: outcomeKey(ces) });
+          plans.push({ plays, end: null, value, chance: false, kind: outcomeKey(ces) });
         } else if (params.chanceSamples > 0 && metChance(mark, ces)) {
-          const c = chanceValue(game, node.state, play, params, counter, mix(salt, plays.length, plans.length));
+          const c = chanceValue(game, node.state, play, params, counter, mix(salt, plays.length, plans.length), leafCtx);
           value = c.value;
-          plans.push({ plays, end: null, value, chance: true, keys: [...node.keys, nodeKey(ces)], kind: c.kind });
+          plans.push({ plays, end: null, value, chance: true, kind: c.kind });
         } else {
           const key = nodeKey(ces);
           if (seen.has(key)) continue;
           seen.add(key);
-          const leaf = leafValue(game, child, w, counter, params.fullSpends === true);
-          const childNode: Node = { state: child, plays, keys: [...node.keys, key], leaf, bestChild: null, bestChildValue: -Infinity };
+          const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx);
+          const childNode: Node = { state: child, plays, leaf, bestChild: null, bestChildValue: -Infinity };
           plans.push(endPlan(childNode));
           next.push(childNode);
           value = leaf.value;

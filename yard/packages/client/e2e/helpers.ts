@@ -40,3 +40,27 @@ export async function shot(page: Page, name: string): Promise<void> {
   const size = page.viewportSize();
   await page.screenshot({ path: `${SHOTS}${name}-${size?.width}x${size?.height}.png` });
 }
+
+/**
+ * The leads (screen R4) whose words do not fit: the whole text when turned over (it is clipped, so cut when it
+ * overflows), and the name, hook, facts and FOLLOW when any stands past its card's paper. Glyph ink a pixel over a
+ * box with nothing clipping it is not cut. `card` names each lead's element; `id` reads its name.
+ */
+export async function leadsCut(page: Page, card: string, id: string): Promise<string[]> {
+  return page.$$eval(
+    card,
+    (cards, attr) =>
+      cards.flatMap((c) => {
+        const body = c.querySelector<HTMLElement>(".lead-body");
+        if (body === null) return [];
+        const b = body.getBoundingClientRect();
+        const text = c.querySelector<HTMLElement>(".lead-text");
+        const past = [...c.querySelectorAll<HTMLElement>(".lead-title, .lead-hook, .lead-facts, .lead-go")].some((e) => {
+          const r = e.getBoundingClientRect();
+          return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
+        });
+        return past || (text !== null && text.scrollHeight > text.clientHeight + 1) || body.scrollHeight > body.clientHeight + 2 ? [c.getAttribute(attr) ?? "?"] : [];
+      }),
+    id,
+  );
+}

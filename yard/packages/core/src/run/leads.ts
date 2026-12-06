@@ -7,10 +7,10 @@ import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { OpenLead, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { rollBelow, rollIndex } from "../rng.ts";
+import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { caseEffects, enemiesOfCase, opsIn } from "../query.ts";
+import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
@@ -32,15 +32,14 @@ const ARRIVAL_DAYS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /**
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
- * a Survive step and the optional step count as nothing); ties go to the
- * symbol named earliest along the case, then rule 1's order. A step counts a
- * symbol once, even when its Defeat way and its symbol way both name boot.
- * A case whose steps name no symbol at all (only Survive steps) shows boot.
+ * the optional step as nothing); ties go to the symbol named earliest along
+ * the case, then rule 1's order. A step counts a symbol once, even when its
+ * Defeat way and its symbol way both name boot.
  */
 export function hintSymbol(def: CaseDef): Sym {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
-  def.steps.forEach((step, i) => {
+  caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
       if (goal.goal === "defeat") named.add("boot");
@@ -132,8 +131,8 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const out = new Set<FlagId>();
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
-  for (const slot of def.enemies) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
-  for (const s of def.steps) for (const sp of s.startProgress) out.add(sp.flag);
+  for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
+  for (const s of caseSteps(def)) for (const sp of s.startProgress) out.add(sp.flag);
   const conditions = [
     ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>
       opsIn(e).flatMap((op) => (op.op === "if" ? [op.cond] : [])),
@@ -152,18 +151,24 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
  * its cases' flags.
  */
 export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
+  return flagReaders(game, run, flag, day).length > 0;
+}
+
+/** The cases still to come that read the flag if it is set on `day` (flagStillRead's), this act's first, a boss's after. */
+export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
+  const out: CaseDef[] = Object.values(content.cases).filter(
+    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
+  );
   for (const act of content.acts) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
     const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
-    if (act.boss.variants.some((v) => v.when.some((c) => c.cond === "flag" && c.flag === flag))) return true;
-    if (bossCases.some((c) => caseReads(game, caseDef(content, c)).has(flag))) return true;
+    for (const v of act.boss.variants) if (v.when.some((c) => c.cond === "flag" && c.flag === flag)) out.push(caseDef(content, v.case));
+    for (const c of bossCases) if (caseReads(game, caseDef(content, c)).has(flag)) out.push(caseDef(content, c));
   }
-  return Object.values(content.cases).some(
-    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
-  );
+  return [...new Set(out)];
 }
 
 // ---------------------------------------------------------------------------
@@ -267,19 +272,28 @@ export function leadsGoCold(sim: Sim): void {
 /**
  * Rule 149: a lead from the act's pool not yet offered (and whose case can
  * still be played, rule 122), else a street lead not already on the board.
- * `roll(bound)` is the keyed roll. Null when nothing is left.
+ * A pool lead whose case is already on the board, under another of its texts,
+ * is not drawn: the day's lead is a street lead in its place (act1-rulings
+ * item 18: two texts of one case shared the board on a fifth of days, and the
+ * act's ten pool texts for five cases left the street cases almost never
+ * offered). `draw` is the keyed draw (rng.ts drawFrom, rule 129): each lead
+ * goes by its own roll, so a lead offered or closed earlier changes the day's
+ * lead only when it is the one drawn. Null when nothing is left.
  */
-function drawLead(game: Game, run: RunState, roll: (bound: number) => number): LeadDef | null {
+function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
   const pool = act.pool
     .filter((id) => !run.offered.includes(id))
     .map((id) => leadDef(game.content, id))
     .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
-  if (pool.length > 0) return pool[roll(pool.length)]!;
-  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id));
-  if (street.length === 0) return null;
-  return leadDef(game.content, street[roll(street.length)]!);
+  const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
+  const drawn = draw(pool) ?? null;
+  if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
+  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id)).map((id) => leadDef(game.content, id));
+  return draw(street) ?? null;
 }
+
+const leadIdOf = (l: LeadDef): string => l.id;
 
 /** Rules 116 and 117: follow-ups do not count toward the cap of 4. */
 export function capped(game: Game, run: RunState): OpenLead[] {
@@ -332,7 +346,7 @@ export function newLeadArrives(sim: Sim): void {
     lead =
       elite !== -1
         ? leadDef(game.content, actElites(game, run)[elite]!)
-        : drawLead(game, run, (bound) => rollIndex(run, rngKeys.lead(run.act, day), bound));
+        : drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf));
   }
   if (lead === null) return;
   if (capped(game, run).length >= game.content.economy.leadCap) {
@@ -359,7 +373,7 @@ export function openingLeads(sim: Sim): void {
   });
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
-    const lead = drawLead(game, run, (bound) => rollBelow(run.seed, key, n, bound));
+    const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));
     if (lead === null) break;
     add(lead);
   }
@@ -399,6 +413,7 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   if (open === undefined) throw new Error(`lead ${lead} is not open`);
   const target = routeCase(leadDef(game.content, lead), route);
   run.leads.splice(run.leads.indexOf(open), 1);
+  run.actLog.followed += 1;
   sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed" });
   playCase(sim, target, open.soured);
 }
@@ -428,7 +443,11 @@ export type LeadInfo = {
   readonly hints: readonly Sym[];
   readonly lastDay: number;
   readonly reward: string;
+  /** The same as data, one entry per different pay of its routes, in route order. */
+  readonly pays: readonly LeadPay[];
   readonly cold: string;
+  /** The same as data: what going cold the day after its last day does. */
+  readonly goesCold: LeadCold;
   readonly redPencil: boolean;
   /** Rule 105: flags it reads that are set. */
   readonly flagsShown: readonly string[];
@@ -438,11 +457,29 @@ export type LeadInfo = {
   readonly pushedOutNext: boolean;
 };
 
+/** What a case pays as the board shows it (rules 100, 118): its gold, and whether a relic and a card come with it. */
+export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean };
+
+/**
+ * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
+ * elite), vanishes, sours (open `days` more as a harder case that pays no card), or sets its consequence, `says`, read
+ * by `cases`, the later cases (by name) that read its flag, its own routes' left out.
+ */
+export type LeadCold =
+  | { readonly cold: "never" }
+  | { readonly cold: "vanishes" }
+  | { readonly cold: "sours"; readonly days: number }
+  | { readonly cold: "consequence"; readonly says: string; readonly cases: readonly string[] };
+
 /** Rules 100, 118: what a case of this tier pays; a soured lead pays no card. */
+export function rewardOf(game: Game, tier: CaseTier, soured: boolean): LeadPay {
+  return { gold: game.content.economy.gold[tier], relic: tier !== "normal", card: !soured };
+}
+
+/** rewardOf in words ("30 gold, a relic and a card"). */
 export function rewardText(game: Game, tier: CaseTier, soured: boolean): string {
-  const gold = `${game.content.economy.gold[tier]} gold`;
-  const parts = tier === "normal" ? [gold] : [gold, "a relic"];
-  if (!soured) parts.push("a card");
+  const pay = rewardOf(game, tier, soured);
+  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : [])];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
@@ -450,20 +487,24 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => caseDef(game.content, c));
   const rewards = [...new Set(cases.map((c) => rewardText(game, c.tier, open.soured)))];
+  const pays = [...new Map(cases.map((c) => rewardOf(game, c.tier, open.soured)).map((p) => [`${p.gold}|${p.relic}|${p.card}`, p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
-  const cold = neverCold(game, run, def.id)
-    ? "never goes cold"
+  const goesCold: LeadCold = neverCold(game, run, def.id)
+    ? { cold: "never" }
     : action === "sour"
-      ? "sours"
+      ? { cold: "sours", days: leadDays(game, run, SOURED_DAYS) }
       : action === "consequence" && def.cold.cold === "consequence"
-        ? def.cold.says
-        : "vanishes";
+        ? { cold: "consequence", says: def.cold.says, cases: flagReaders(game, run, def.cold.flag, open.lastDay + 1).filter((c) => !cases.includes(c)).map((c) => c.name) }
+        : { cold: "vanishes" };
+  const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {
     hints: cases.map(hintSymbol),
     lastDay: open.lastDay,
     reward: rewards.join(" or "),
+    pays,
     cold,
+    goesCold,
     redPencil: cases.some((c) => c.tier === "elite"),
     flagsShown: def.reads.filter((f) => hasFlag(run, f)),
     sameCase: run.leads

@@ -11,15 +11,17 @@ import type {
   ActionDef,
   CardDef,
   CaseDef,
+  CaseStepDef,
   Content,
   Economy,
   EnemyDef,
   PatternDef,
   RelicDef,
 } from "../../src/content.ts";
-import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, FlagId, RelicId } from "../../src/ids.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, EnemyId, EnemyOrigin, EnemyUid, FlagId, RelicId } from "../../src/ids.ts";
 import { actionId, cardId, cardUid, caseId, enemyId, enemyUid, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import type { Effect, Op, OpKind, Passives } from "../../src/ops.ts";
+import type { NonEmpty } from "../../src/symbols.ts";
 import type { CaseTrack, DrinkRules, EncSim, Game, OpRegistry, Sim } from "../../src/rules.ts";
 import type { EffectCtx, EncounterState, EnemyState, GameState, RunState } from "../../src/state.ts";
 import type { EventBlock, GameEvent, LogEntry, UnitRef } from "../../src/events.ts";
@@ -30,22 +32,24 @@ import { encSim } from "../../src/engine/lookup.ts";
 import { createLog } from "../../src/engine/log.ts";
 import { addBlock, dealHit, isAttack } from "../../src/engine/damage.ts";
 import { applyStatus } from "../../src/engine/statuses.ts";
-import { addEnemy } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin } from "../../src/engine/encounter.ts";
 import { evalCondition, selectUnits } from "./fakes/interpreter.ts";
 
 // ---------------------------------------------------------------------------
 // Content
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 99, energy: 3, handCap: 10, drunkCap: 4, heatGrit: 1, stallingEveryTurnFrom: 12, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 70, startGold: 99, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 }, bossHealMissing: { regular: 7500, hard: 5000 }, restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 }, cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 }, removal: { base: 75, step: 25 },
   fence: { cards: 6, relics: 3, halfPrice: 1 },
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 2500, 5000], offerSize: 3,
+    eliteRelicOffer: 2,
+    offDutyWhen: "any",
   daysPerAct: 12, offDutyPerAct: 4, leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 const chosen = { sel: "chosen" } as const;
@@ -178,21 +182,24 @@ const enemies: EnemyDef[] = [
 
 export const K = { plain: caseId("plain"), rats: caseId("rats"), fight: caseId("fight"), study: caseId("study"), cast: caseId("cast") } as const;
 
-function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: CaseDef["steps"]): CaseDef {
+/** Each step its own beat (rule 183). */
+function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
-    id, name: id, act: 1, tier: "normal", street: false,
-    enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
-    scene, heatTurn: 5, steps, optional: null, rival: null, onClose: [], followUps: [],
+    id, name: id, act: 1, tier: "normal", street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
+    enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null, from: null })),
+    waves: [],
+    scene, beats: [{ steps: [steps[0]] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))], optional: null, rival: null, onClose: [], followUps: [],
   };
 }
 
-const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "symbols", accepts: ["lens"], count: 2 }], onFill: [], startProgress: [] } as const;
-const defeatAll = { key: stepKey("s1"), name: "Defeat all", goals: [{ goal: "defeat", enemy: "all" }], onFill: [], startProgress: [] } as const;
+const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "symbols", accepts: ["lens"], count: 2 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" } as const;
+const defeatDummy = { key: stepKey("s1"), name: "Defeat the dummy", goals: [{ goal: "defeat", enemy: E.dummy }], onFill: [], startProgress: [], at: 0.17, pose: "boot" } as const;
 
 const cases: CaseDef[] = [
-  caseOf(K.plain, { name: "Quiet", pattern: null }, [E.dummy], [symbolsStep]),
+  // No enemy of its own, so a test's board may be empty without clearing a room (rules 180-181 read the case's enemies).
+  caseOf(K.plain, { name: "Quiet", pattern: null }, [], [symbolsStep]),
   caseOf(K.rats, { name: "Cellar", pattern: cycle([act(A.rats, [{ op: "summon", enemy: E.rat, count: 1, upTo: 6 }])], [A.rats]) }, [E.rat, E.rat], [symbolsStep]),
-  caseOf(K.fight, { name: "Smoke", pattern: cycle([act(A.smoke, [{ op: "damage", amount: 2, times: 1, target: { sel: "player" } }])], [A.smoke]) }, [E.dummy], [defeatAll]),
+  caseOf(K.fight, { name: "Smoke", pattern: cycle([act(A.smoke, [{ op: "damage", amount: 2, times: 1, target: { sel: "player" } }])], [A.smoke]) }, [E.dummy], [defeatDummy]),
   caseOf(K.study, { name: "Study", pattern: null }, [E.butler], [symbolsStep]),
   {
     ...caseOf(K.cast, { name: "Back room", pattern: null }, [], [symbolsStep]),
@@ -209,11 +216,12 @@ const index = <T extends { readonly id: string }>(items: readonly T[]): Record<s
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
   cards: index(cards),
   relics: index(relics),
   enemies: index(enemies),
   cases: index(cases),
+  people: {},
   leads: {},
   flags: {},
   acts: [{ act: 1, name: "Test", coldOpens: [K.plain], boss: { variants: [], fallback: K.plain }, midpoint: leadId("mid"), elites: [leadId("elite")], pool: [], street: [leadId("street")] }],
@@ -278,7 +286,7 @@ const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es:
     execute(op: Op & { op: "summon" }, _ctx, es) {
       for (let i = 0; i < op.count; i++) {
         if (op.upTo !== null && es.enc.enemies.filter((e) => e.enemy === op.enemy).length >= op.upTo) break;
-        addEnemy(es, op.enemy, { cast: null, ownStep: null });
+        addEnemy(es, op.enemy, { origin: arrivalOrigin(es, op.enemy), cast: null, ownStep: null, from: null });
       }
     },
   },
@@ -302,9 +310,10 @@ export const calls: string[] = [];
 
 export const caseTrack: CaseTrack = {
   init: (_game, def) => ({
-    steps: def.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
+    beats: def.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
     optional: null,
     meter: null,
+    held: { symbols: [], wilds: 0 },
   }),
   spendLimit: (es) => Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta),
   hasOpenOptional: () => false,
@@ -318,17 +327,12 @@ export const caseTrack: CaseTrack = {
       es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "discard", index: es.enc.piles.discard.length - 1 });
     }
   },
-  afterEnemyTurn: (es) => {
-    calls.push("afterEnemyTurn");
-    const step = es.enc.progress.steps[0]!;
-    step.survived += 1;
-    es.log.emit({ e: "survived", step: step.key, after: step.survived });
-  },
   settle: (es) => {
     calls.push(`settle:${es.enc.enemies.map((e) => e.uid).join(",")}`);
-    const step = es.enc.progress.steps[0]!;
+    const step = es.enc.progress.beats[0]!.steps[0]!;
     const goal = step.def.goals[0];
-    if (!step.filled && goal.goal === "defeat" && es.enc.enemies.length === 0) {
+    // Rule 35, for the first step only: its enemy has been defeated.
+    if (!step.filled && goal.goal === "defeat" && es.enc.defeated.some((d) => d.enemy === goal.enemy)) {
       step.filled = true;
       es.log.emit({ e: "stepFilled", step: step.key, optional: false });
       es.enc.outcome = "victory";
@@ -379,7 +383,6 @@ export type Spec = {
   readonly block?: number;
   readonly drunk?: number;
   readonly statuses?: Partial<Statuses>;
-  readonly heatTurn?: number;
   readonly sceneIntent?: ActionId | null;
 };
 
@@ -388,20 +391,22 @@ export function runState(spec: Spec = {}): RunState {
   (spec.deck ?? []).forEach((c, i) => {
     const uid = cardUid(i + 1);
     const def = content.cards[c];
-    deck[uid] = { uid, card: c, upgraded: false, lifetime: def?.type === "junk" ? "encounter" : "run" };
+    // A starting deck: each card is named by its place in it (lookup.ts createCard).
+    deck[uid] = { uid, card: c, upgraded: false, lifetime: def?.type === "junk" ? "encounter" : "run", origin: `${uid}` as CardOrigin };
   });
   return {
     seed: seed(11), forced: {}, difficulty: "regular", coldOpen: K.plain, act: 1, day: 1,
     hp: spec.hp ?? 70, maxHp: 70, gold: 99, deck, nextCardUid: (spec.deck?.length ?? 0) + 1,
     relics: [...(spec.relics ?? [])], flags: [...(spec.flags ?? [])], leads: [], offered: [], closed: [],
-    offDutyLeft: 4, removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
+    offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 }, removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
   };
 }
 
 export function enemyState(uid: number, spec: EnemySpec): EnemyState {
   const def = content.enemies[spec.enemy]!;
   return {
-    uid: enemyUid(uid), enemy: spec.enemy, cast: null, ownStep: null,
+    // A case's enemy, named by its slot (encounter.ts startEncounter).
+    uid: enemyUid(uid), origin: `s${uid - 1}` as EnemyOrigin, enemy: spec.enemy, cast: null, ownStep: null,
     hp: spec.hp ?? def.hp, maxHp: def.hp, block: spec.block ?? 0,
     statuses: { ...noStatuses(), ...spec.statuses },
     cursor: { taken: spec.taken ?? 1, lastPick: null, prevPick: null },
@@ -415,19 +420,21 @@ export function encounterState(spec: Spec = {}): EncounterState {
   const uids = (xs: readonly number[] | undefined): CardUid[] => (xs ?? []).map(cardUid);
   const enemyList = (spec.enemies ?? []).map((e, i) => enemyState(i + 1, e));
   return {
-    key: encounterKey(id, null), caseId: id, tier: "normal", soured: false, heatTurn: spec.heatTurn ?? def.heatTurn,
+    key: encounterKey(id, null), caseId: id, tier: "normal", soured: false,
     turn: spec.turn ?? 1, phase: "player", outcome: null,
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
-    enemies: enemyList, nextEnemyUid: enemyList.length + 1,
+    enemies: enemyList, arrived: enemyList.map((e) => e.origin), defeated: [],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
+    waves: [],
     progress: caseTrack.init(game, def, runState(spec)),
+    stage: { augie: def.beats[0].steps[0].key, line: null },
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
   };
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 1, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 9, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

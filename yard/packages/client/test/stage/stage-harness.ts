@@ -7,6 +7,7 @@ import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Store } from "../../src/shared/app/store.ts";
+import { augieOf } from "../../src/encounter/model.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
@@ -16,7 +17,7 @@ import { StageDriver } from "../../src/stage/driver.ts";
 import type { Sample } from "../../src/stage/rig.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
-import { sceneOf } from "../../src/stage/scene.ts";
+import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
 import { testStore } from "../shared/store-runs.ts";
 
@@ -31,8 +32,10 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   if (!fit.ok) return null;
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
-  const layout = encounterLayout(fit.frame, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), steps: presented.steps.length, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 });
-  return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
+  const augie = augieOf(encounter, presented);
+  const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
+  const layout = encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, presented.enemies.map((e) => drawnAs(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
+  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, pose: augie.pose, faces: augie.faces, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter) });
 }
 
 export type Mounted = {
@@ -99,7 +102,8 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
     },
     look(who, t) {
       const r = driver?.director.rigs.get(who);
-      return r === undefined ? null : sample(r, t, { now: 0, reduced, drunk: 0 });
+      // Scale 0: a bystander's sway is its idle, drawn on the client's clock, not a move (rig.ts).
+      return r === undefined ? null : sample(r, t, { now: 0, reduced, drunk: 0, scale: 0 });
     },
     now() {
       return driver?.time.now() ?? 0;

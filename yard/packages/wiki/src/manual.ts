@@ -19,7 +19,13 @@
 // marks; the start drops "Each turn", which the brief gives, and says less
 // about the wiki; two section openings say less. For the merge with the
 // longer rule 155 (2026-12-03): a glossary term that names a section (Hunch,
-// Floor, Scry, Window, Stalling) points to it instead of quoting its rule.
+// Floor, Scry, Window) points to it instead of quoting its rule. For encounter
+// v2 (2026-12-04): its rules read as one chapter whose title names Waves,
+// Passing by fighting and Bystanders, and the case track's names Beats, so
+// those four glossary entries point there too; retired rules, kept only for
+// their numbers, are not printed. For the maintainer's rulings 9 to 15
+// (2026-12-04): a glossary term whose rule runs past 40 words points to the
+// section that quotes it.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -41,7 +47,7 @@ export type ManualSection = { readonly id: string; readonly title: string; reado
 
 export type Manual = { readonly title: string; readonly lede: string; readonly sections: readonly ManualSection[] };
 
-type Topic = "cards" | "turn" | "case" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "heat" | "encounters" | "days" | "rewards" | "difficulty" | "random";
+type Topic = "cards" | "turn" | "case" | "waves" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "encounters" | "days" | "rewards" | "difficulty" | "random";
 
 /** Where each bible section's rules go by default. */
 const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
@@ -62,10 +68,17 @@ const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
   "2.15": "case",
 };
 
-/** Rules read better beside another section's: Hunch and the Floor apart from spending, Heat and Stalling apart from the enemy turn, story support where it acts. */
+/**
+ * Encounter v2's rules (2026-12-04), read together as the encounter's chapter: the opening line, the waves, the tell,
+ * the cleared room, passing by fighting, an elite's last wave again, and the bystanders. The owner: "Maybe around turn
+ * 5, more or harder enemies show up. If you beat them you don't get anything extra but you can pass just by fighting."
+ */
+const WAVE_RULES: readonly number[] = [175, 176, 177, 178, 179, 180, 181, 182, 184];
+
+/** Rules read better beside another section's: Hunch and the Floor apart from spending, the waves together, story support where it acts. */
 function topicOf(r: Rule): Topic {
   if (r.n === 26 || r.n === 29) return "hunch";
-  if (r.section === "2.5" && (r.terms.includes("Stalling") || /^Every encounter shows its Heat turn/.test(r.text) || (r.n > 158 && /Stalling|Heat turn/.test(r.text)))) return "heat";
+  if (WAVE_RULES.includes(r.n)) return "waves";
   if (r.section === "2.15") {
     if (/\bprofile\b|\bseed\b/.test(r.text)) return "random";
     if ([143, 144, 146].includes(r.n)) return "enemies";
@@ -113,7 +126,8 @@ export function buildManual(model: Model): Manual {
   const eco = model.game.content.economy;
   const tuning = model.game.content.tuning;
   const byTopic = new Map<Topic, Rule[]>();
-  for (const r of book.rules) byTopic.set(topicOf(r), [...(byTopic.get(topicOf(r)) ?? []), r]);
+  // A retired rule keeps its number only so later numbers do not move; it tells a player nothing (2026-12-04).
+  for (const r of rulesInForce(model)) byTopic.set(topicOf(r), [...(byTopic.get(topicOf(r)) ?? []), r]);
   const rules = (t: Topic): ManualBlock => ({ kind: "rules", rules: byTopic.get(t) ?? [] });
   const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
   const counts = new Map<string, number>();
@@ -137,7 +151,7 @@ export function buildManual(model: Model): Manual {
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, a row of steps filled left to right, and it ends the moment its last step fills (rules 30, 39). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
         },
         {
           kind: "terms",
@@ -153,14 +167,16 @@ export function buildManual(model: Model): Manual {
     },
     { id: "cards-and-symbols", title: "Cards and symbols", blocks: [rules("cards")] },
     { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
-    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: a row of steps you fill to close it." }, rules("case")] },
+    // Titles that name a term send its glossary entry here instead of quoting its rule again (2026-12-04, to stay under 12,000 words).
+    { id: "case", title: "The case track and its beats", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
+    { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [{ kind: "p", text: "When enemies come in, and the other way a case ends." }, rules("waves")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
     { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
-    { id: "drinking", title: "Drinking", blocks: [rules("drink")] },
+    // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so", here as on the screen.
+    { id: "drinking", title: "Drinking", blocks: [{ kind: "p", text: "Only the hand you draw as your turn starts is marked; a card you draw later in the turn comes clean." }, rules("drink")] },
     { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },
     { id: "enemies", title: "Enemies, the Scene and rivals", blocks: [rules("enemies")] },
     { id: "damage-and-statuses", title: "Damage and statuses", blocks: [rules("damage")] },
-    { id: "heat-and-stalling", title: "Heat and Stalling", blocks: [{ kind: "p", text: "A case that runs long gets harder." }, rules("heat")] },
     {
       id: "the-run",
       title: "The run",
@@ -180,7 +196,7 @@ export function buildManual(model: Model): Manual {
     {
       id: "order-of-play",
       title: "Order of play",
-      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: book.rules.filter((r) => r.order), unmarked: true }],
+      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: rulesInForce(model).filter((r) => r.order), unmarked: true }],
     },
   ];
 
@@ -227,7 +243,8 @@ export function buildManual(model: Model): Manual {
     id: "scenes-act-1",
     title: "Act 1 Scenes",
     blocks: [
-      { kind: "p", text: "What each Act 1 Scene does (rule 48), with the case it is in. A Scene not listed does nothing." },
+      // "with the case it is in" cut (B1, 2026-12-04, to stay under 12,000 words): the table's Case column says it.
+      { kind: "p", text: "What each Act 1 Scene does (rule 48). A Scene not listed does nothing." },
       { kind: "table", head: ["Scene", "Case", "What it does"], rows: scenes },
     ],
   });
@@ -244,6 +261,10 @@ export function buildManual(model: Model): Manual {
           // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
           const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
           if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
+          // A rule of more than 40 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
+          // the held symbols and the Floor's spend limit, to stay under 12,000 words).
+          const quoted = sections.find((s) => s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
+          if (quoted !== undefined && wordCount(plain(def.text)) > 40) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
           // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
           const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
           return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;
@@ -271,14 +292,19 @@ function glossaryGroups(terms: Model["terms"], rules: readonly Rule[]): { names:
   return out;
 }
 
-/** Rules the manual places in no topic section; empty when every rule is in the manual. */
+/** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */
+export function rulesInForce(model: Model): Rule[] {
+  return model.book.rules.filter((r) => model.noExample.get(r.n)?.kind !== "retired");
+}
+
+/** Rules in force the manual places in no topic section; empty when every one is in the manual. */
 export function rulesLeftOut(manual: Manual, model: Model): number[] {
   const placed = new Set<number>();
   for (const s of manual.sections) {
     if (s.id === "order-of-play") continue;
     for (const b of s.blocks) if (b.kind === "rules") for (const r of b.rules) placed.add(r.n);
   }
-  return model.book.rules.map((r) => r.n).filter((n) => !placed.has(n));
+  return rulesInForce(model).map((r) => r.n).filter((n) => !placed.has(n));
 }
 
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */

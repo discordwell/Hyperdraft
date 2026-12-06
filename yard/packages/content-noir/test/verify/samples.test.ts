@@ -344,23 +344,21 @@ describe("section 6.3 relics", () => {
     s = play(g, s, 2);
     expect(enc(s).player.drunk).toBe(1);
   });
-  // Changed for the bill (2026-12-03): "You may play a Blurred card for 1 more energy."
-  it("Iron Liver: a Blurred Jab is played for 2 energy, not 1, and is still not spendable; without it, it cannot be played", () => {
-    const blurredJab = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.blurred = true; });
-    const keys = (s: GameState) => legalActions(g, s).map((a) => a.key);
-    const plain = blurredJab([]);
-    expect(keys(plain)).not.toContain("play:1:e1");
-    const v = observe(g, plain).screen;
-    expect(v.view === "encounter" && v.hand[0]!.why).toBe("it is Blurred this turn (rule 167)");
-    const liver = blurredJab(["iron_liver"]);
-    expect(keys(liver)).toContain("play:1:e1");
-    expect(keys(liver).some((k) => k.startsWith("endTurn:1"))).toBe(false);
+  // Changed for drinking's third design (2026-12-04): "Attack cards that will miss cost 1 more energy and hit."
+  it("Iron Liver: a Jab marked to miss is played for 2 energy, not 1, and hits; without it, it costs 1 and misses", () => {
+    const marked = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.miss = true; });
+    const plain = play(g, marked([]), 1, 1);
+    expect([enc(plain).player.energy, hp(plain, 1)]).toEqual([3 - 1, 200]);
+    const liver = marked(["iron_liver"]);
+    const v = observe(g, liver).screen;
+    expect(v.view === "encounter" && [v.hand[0]!.miss, v.hand[0]!.cost]).toEqual(["paid", 2]);
+    expect(legalActions(g, liver).some((a) => a.key.startsWith("endTurn:1"))).toBe(true);
     const s = play(g, liver, 1, 1);
     expect([enc(s).player.energy, hp(s, 1)]).toEqual([3 - 2, 194]);
   });
-  it("Gin Mill: 4 energy each turn, and Drunk 4 at the start of each encounter, 3 as turn 1 starts (part 4 section 0)", () => {
+  it("Gin Mill: 4 energy each turn, and Drunk 5 at the start of each encounter, 4 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);
-    expect([enc(s).player.energy, enc(s).player.drunk]).toEqual([4, 3]);
+    expect([enc(s).player.energy, enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([4, 4, 5]);
   });
   it("Desk Sergeant's Ledger: spend limit 3, and 4 cards drawn each turn", () => {
     let s = at(["desk_sergeants_ledger"]);
@@ -392,19 +390,20 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.hp)).toEqual([70, 68, 66]);
     expect(log.map((l) => l.intents[0])).toEqual(["Bite 2", "Bite 2", "Bite 2"]);
   });
-  it("Mugger: 26 HP, opens with Size Up (1 Grit), then swings for 3 plus its Grit", () => {
+  // tune-attrition (2026-12-05), the maintainer's ruling 17: he grows each time he swings.
+  it("Mugger: 32 HP, swings for 3 plus its Grit and gains 2 Grit each time", () => {
     const { log, s } = fight(["mugger"], 4);
-    expect(log.map((l) => l.intents[0])).toEqual(["Size Up: gains 1 Grit", "Swing 4", "Swing 4", "Swing 4"]);
-    expect(log.map((l) => l.hp)).toEqual([70, 70, 66, 62]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(26);
+    expect(log.map((l) => l.intents[0])).toEqual(["Swing: 3 damage and gains 2 Grit", "Swing: 5 damage and gains 2 Grit", "Swing: 7 damage and gains 2 Grit", "Swing: 9 damage and gains 2 Grit"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 62, 55]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(32);
   });
-  it("Pickpocket: 14 HP, Jostle 4, then Duck Away (6 Block) and Jostle in turn", () => {
+  it("Pickpocket: 18 HP, Jostle 5, then Duck Away (6 Block) and Jostle in turn", () => {
     const { log, s } = fight(["pickpocket"], 5);
-    expect(log.map((l) => l.intents[0])).toEqual(["Jostle 4", "Duck Away: gains 6 Block", "Jostle 4", "Duck Away: gains 6 Block", "Jostle 4"]);
-    expect(log.map((l) => l.hp)).toEqual([70, 66, 66, 62, 62]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(14);
+    expect(log.map((l) => l.intents[0])).toEqual(["Jostle 5", "Duck Away: gains 6 Block", "Jostle 5", "Duck Away: gains 6 Block", "Jostle 5"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 65, 65, 60, 60]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
-  it("Goon: 14 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 2 damage and 2 Exposed on you", () => {
+  it("Goon: 18 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 3 damage and 2 Exposed on you", () => {
     for (let seedN = 0; seedN < 40; seedN++) {
       const c = caseOf("v_goon", { enemies: ["goon" as never], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
       const ge = gameWith({ cases: [c] });
@@ -419,26 +418,27 @@ describe("section 6.4 enemies", () => {
       }
     }
     const { log } = fight(["goon"], 3, [{ actor: 1, turn: 1, action: "grab" }, { actor: 1, turn: 2, action: "punch" }]);
-    // Grab: 2 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 5 x 1.5 = 7.
-    expect(log.map((l) => l.hp)).toEqual([70, 68, 61]);
+    // Grab: 3 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 7 x 1.5 = 10.
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
-  it("Big Sal: 56 HP; Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
     expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 1 Grit");
     expect(log[3]!.intents[0]).toBe("Shakedown 9");
     expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 3]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(56);
+    expect(enc(s).enemies[0]!.maxHp).toBe(36);
     // Up to 2 Goons: with two Goons already there, Call the Boys brings none.
     const full = fight(["big_sal", "goon", "goon"], 3);
     expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
   });
-  it("The Butler: 18 HP, advances its meter by 1 each turn and never attacks", () => {
+  // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
+  it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
-    const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: [{ actor: "enemy", enemy: "butler" as never }], result: [] });
+    const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
-    expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   it("Chorister: 34 HP; Hold the Note (every enemy 1 Grit), then Hymnal 6 and Hold the Note in turn", () => {
@@ -474,29 +474,34 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(oc.screen.scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
 
-  it("the Ashworth Study prints its rival result and optional reward: 'Rewrite step 3 to 3 of book, and set *letter_burned*', 'sets *cufflink*'", () => {
+  it("the Ashworth Study prints its rival result and optional reward: 'Rewrite step 2 to 3 of book, and set *letter_burned*', 'sets *cufflink*'", () => {
     const s = start(g, { case: "ashworth_study", deck });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
-    expect(o.screen.meter?.result).toBe("Rewrite step 3 to 3 of book, and set *letter_burned*");
+    expect(o.screen.meter?.result).toBe("Rewrite step 2 to 3 of book, and set *letter_burned*");
     expect(o.screen.optional?.reward).toBe("sets *cufflink*");
   });
 
-  it("the Ashworth Study's Scene: on turn 2 the lights go out, otherwise nothing", () => {
+  it("the Ashworth Study: the Butler turns the lamps down on his second action, shown a turn ahead; the Scene does nothing", () => {
     let s = start(g, { case: "ashworth_study", deck });
-    const shown: (string | null)[] = [];
+    const scene: (string | null)[] = [];
+    const butler: (string | null)[] = [];
     for (let t = 1; t <= 4; t++) {
       const o = observe(g, s);
       if (o.screen.view !== "encounter") throw new Error("not in the study");
-      shown.push(o.screen.scene.intent?.text ?? null);
+      scene.push(o.screen.scene.intent?.text ?? null);
+      butler.push(o.screen.enemies.find((e) => e.enemy === "butler")?.intent?.text ?? null);
       s = end(g, s, []);
     }
-    expect(shown).toEqual([null, "The lights go out: Rewrite step 2 to 3 of lens", null, null]);
+    expect(scene).toEqual([null, null, null, null]);
+    expect(butler).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
   });
 
-  it("Smoke Over Tar Street: 'Fire: 2 damage to you on turn 1, and 2 more each turn after'; in the fight 2, 4, 6", () => {
+  // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
+  it("Smoke Over Tar Street: 'Fire: 5 damage to you', and 'Fire: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
     const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
-    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 2 damage to you on turn 1, and 2 more each turn after");
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 5 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 8 damage to you");
     let s = start(g, { case: "smoke_over_tar_street", deck });
     const shown: (string | undefined)[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -505,6 +510,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       shown.push(o.screen.scene.intent?.text);
       s = end(g, s, []);
     }
-    expect(shown).toEqual(["Fire: 2 damage to you", "Fire: 4 damage to you", "Fire: 6 damage to you"]);
+    expect(shown).toEqual(["Fire: 5 damage to you", "Fire: 5 damage to you", "Fire: 5 damage to you"]);
   });
 });

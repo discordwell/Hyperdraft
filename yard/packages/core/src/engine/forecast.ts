@@ -1,20 +1,26 @@
 // What the coming enemy turn will do to you, as the screen shows it (rules 47,
-// 153, 154, 155). Unit: engine (U1).
+// 154, 155). Unit: engine (U1).
 //
 // Rules 47 and 154 promise what lands "if you end your turn now". The forecast
-// therefore ends the turn on a copy of the state, with no further spend, and
+// therefore ends the turn on a copy of the state, with the spend you name (none
+// for the observation, the staged one for the screen's plan, plan.ts), and
 // runs the enemy turn there: all of rule 21 (Both cards' symbols, end-of-turn
 // effects, the steps they fill with their on-fill effects and swaps, your
-// Exposed and Shaken dropping), then Heat, each actor left to right, the
-// Scene, and Stalling. It keeps a copy of the encounter as each actor comes to
-// act, so an intent's number is read from the state its hits land in, and it
-// records the hits that land.
+// Exposed and Shaken dropping), then each actor left to right and the Scene.
+// It keeps a copy of the encounter as each actor comes to act, so an intent's
+// number is read from the state its hits land in, and it records the hits
+// that land. An actor that never acts there (it flees or
+// falls first, or the case closes first) does nothing, so shows no intent.
 //
-// Rule 172 reads the same copy for the bill: the Drunk your next turn starts
-// with (after your end-of-turn effects, such as Breath Mints, and the Drunk
-// the enemies that live to act add), and the Drunk the turn after it starts
-// with if that turn drinks nothing. It stops before the next draw, so it
-// never rolls the next turn's Blur or Reeling (rule 171).
+// Rule 179 reads the same copy for the tell: who the waves due next turn
+// bring in at the end of the enemy turn, under rule 55's caps as they stand
+// then.
+//
+// Rule 172 reads the same copy for Drunk: the Drunk your next turn reads as it
+// starts (after your end-of-turn effects, such as Breath Mints, and the Drunk
+// the enemies that live to act add), and the Drunk the turn after it reads if
+// that turn drinks nothing. It stops before the next draw, so it never rolls
+// the next turn's misses or dead symbols (rule 170).
 //
 // It reads nothing hidden: the copy's seed, forced rolls and unseen order are
 // drawn again from public information (public-sample.ts), and under
@@ -23,33 +29,27 @@
 // rest of a paused card does not run in it. You never fall to 0 HP in it, so
 // every hit is counted.
 
-import type { EnemyUid } from "../ids.ts";
-import type { ActionDef } from "../content.ts";
-import type { Effect, SummonOp } from "../ops.ts";
+import type { CardUid, EnemyId, EnemyOrigin, EnemyUid } from "../ids.ts";
+import type { ActionDef, Mark } from "../content.ts";
+import type { GameEvent } from "../events.ts";
+import type { SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
-import type { EffectCtx, EncounterState, ShownIntent } from "../state.ts";
+import type { EffectCtx, ShownIntent } from "../state.ts";
 import { freshTurnState } from "../state.ts";
-import type { Statuses } from "../statuses.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { encSim, enemyByUid } from "./lookup.ts";
+import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
-import { evalAmount, evalCondition } from "./interpreter.ts";
-import { computeHit, isAttack } from "./damage.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { toldWave } from "./waves.ts";
 
 const quiet = createLog(false);
 
 /** The copy's HP: so high that no hit ends the forecast before the last one. */
 const UNHURT = 1_000_000_000;
-
-/** Rule 153: how many Heat turns there have been by the enemy turn of `turn`, 0 before the Heat turn. */
-export function heatTurnsSoFar(enc: EncounterState, turn: number): number {
-  return Math.max(0, turn - enc.heatTurn + 1);
-}
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
@@ -58,6 +58,14 @@ export function arriving(es: EncSim, op: SummonOp): number {
   return Math.max(0, Math.min(op.count, op.upTo - onBoard));
 }
 
+/**
+ * Rule 155: why an action would do nothing if you end your turn now: its enemy
+ * will not live to act (it falls or flees first), the case closes before it
+ * acts, or it acts and changes nothing (an arrival at its "up to N", a count
+ * of 0, a full meter).
+ */
+export type NothingWhy = "falls" | "closes" | "noEffect";
+
 /** One actor in the forecast. */
 export type ActorForecast = {
   readonly actor: IntentActor;
@@ -65,156 +73,225 @@ export type ActorForecast = {
   readonly intent: ShownIntent | null;
   /** The encounter as it comes to act, or now when it never does: its intent's numbers are read here (rule 47). */
   readonly at: EncSim;
-  /** Whether the screen shows its intent: not hidden (V34f), and doing something (rule 155) unless it is Hesitate. */
+  /** Whether the screen shows its intent: not hidden (V34f), and Hesitate (rule 57) or an action that can do something, not a Scene's Quiet. */
   readonly shown: boolean;
+  /** Rule 155: why its shown intent would do nothing now, drawn with its numbers 0; null when it does something, and for Hesitate. */
+  readonly nothing: NothingWhy | null;
+  /** An enemy the end of your turn brings in, with the way it came in by (null: the right edge); null for one on the board now and the Scene. */
+  readonly arrival: { readonly origin: EnemyOrigin; readonly from: Mark | null } | null;
+  /** Its move cannot be known: an arrival's pick not yet rolled (rule 48), or an arrival's intent under hideIntents (V34f). It does nothing on the copy. */
+  readonly unknown: boolean;
+  /** Its hits on you on the copy, before Block and past it. */
+  readonly hits: number;
+  readonly pastBlock: number;
+  /** It was on the board as its turn came on the copy (an enemy that fell or fled first, or a case closed first, never comes). */
+  readonly came: boolean;
 };
 
 export type TurnForecast = {
   /** Each enemy on the board now. */
   readonly enemies: ReadonlyMap<EnemyUid, ActorForecast>;
+  /** Each enemy the end of your turn brings in that acts in the enemy turn, in the order it acts. */
+  readonly arrivals: readonly ActorForecast[];
   readonly scene: ActorForecast;
   /** Rule 154: every hit the enemy turn lands on you, before Block. */
   readonly hits: number;
   /** What of those hits gets past your Block as it stands when each one lands. */
   readonly pastBlock: number;
-  /** Rule 153: the HP Stalling takes at the end of the enemy turn, or 0. */
-  readonly stalling: number;
   /**
    * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
    * the turn after it starts with if that turn drinks nothing and no enemy
    * adds more (`then`); null when the encounter ends before your next turn.
    */
   readonly drunk: { readonly next: number; readonly then: number } | null;
+  /** Rule 179: each enemy the waves due next turn bring in at the end of the enemy turn, in the order they come; empty when none is due. */
+  readonly comes: readonly EnemyId[];
+  /** Rule 154 by source: each actor's hits on you (null: the Scene), in the order they first land, and what of them gets past your Block. */
+  readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
+  /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
+  readonly drew: boolean;
+  /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
+  readonly closes: boolean;
+  /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
+  readonly kept: readonly CardUid[];
+  /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
+  readonly bleedNext: number;
 };
 
-/** An intent's numbers as it would run at `at` (rule 47): its first attack, its hits on you, and whether any part does something. */
-export type IntentNumbers = {
-  readonly def: ActionDef;
-  readonly ctx: EffectCtx;
-  readonly attack: { readonly perHit: number; readonly hits: number } | null;
-  readonly toPlayer: number;
-  /** Rule 155: an attack or damage with 0 hits, or a summon that brings no one, does nothing; any other part does something. */
-  readonly acts: boolean;
+/** What to end the turn with on the copy, and an ear on its events (plan.ts reads the spend's landing there). */
+export type ForecastOpts = {
+  readonly spend?: readonly CardUid[];
+  readonly optionalFirst?: boolean;
+  /** Each event of the copy, with whether the enemy turn has begun. */
+  readonly listen?: (e: GameEvent, enemyTurn: boolean) => void;
 };
 
-export function intentNumbers(at: EncSim, actor: IntentActor, intent: ShownIntent): IntentNumbers {
+/** Rule 48: whether the move an enemy showed last was picked at random (not an opener's, not a cycle's). */
+function pickedLast(es: EncSim, uid: EnemyUid): boolean {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.intent === null || e.intent.hesitate) return false;
+  const pattern = enemyDef(es.game.content, e.enemy).pattern;
+  const index = e.cursor.taken - 1;
+  return !(index < pattern.opener.length || pattern.then.kind === "cycle");
+}
+
+/** The action an intent shows and the context it runs in (a Hesitate runs the built-in Hesitate, rule 57). */
+export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent): { readonly def: ActionDef; readonly ctx: EffectCtx } {
   const def = intent.hesitate ? HESITATE : actionDef(patternOf(at.game, at, actor), intent.action);
   const ctx: EffectCtx = { source: actor.actor === "scene" ? { src: "scene" } : { src: "enemy", enemy: actor.uid }, target: null, subject: null, paired: false };
-  const statuses = actor.actor === "scene" ? null : (enemyByUid(at, actor.uid)?.statuses ?? null);
-  const out = { attack: null as IntentNumbers["attack"], toPlayer: 0, acts: false };
-  walk(at, def.effect, ctx, statuses, out);
-  return { def, ctx, ...out };
+  return { def, ctx };
 }
 
-/** Walks an effect as it would run at `at`, `if` branches decided there. */
-function walk(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null, out: { attack: IntentNumbers["attack"]; toPlayer: number; acts: boolean }): void {
-  const you = es.enc.player.statuses;
-  for (const op of effect) {
-    if (op.op === "if") {
-      walk(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
-    } else if (op.op === "attack" || (op.op === "damage" && op.target.sel === "player")) {
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, op.op));
-      const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      if (hits === 0) continue;
-      out.acts = true;
-      if (op.op === "attack" && out.attack === null) out.attack = { perHit, hits };
-      out.toPlayer += perHit * hits;
-    } else if (op.op === "summon") {
-      // A summon with the board at its cap brings no one.
-      if (arriving(es, op) > 0) out.acts = true;
-    } else {
-      out.acts = true;
-    }
-  }
-}
-
-/** The enemy turn that follows if you end your turn now with no further spend. Changes nothing in `es`. */
-export function forecastTurn(es: EncSim): TurnForecast {
+/** The enemy turn that follows if you end your turn now with `opts.spend` (none by default). Changes nothing in `es`. */
+export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
+  const spend = opts.spend ?? [];
   const hidden = hasStatic(es, "hideIntents");
-  // An actor that never comes to act is read as it stands now (rule 155 from its effect alone).
-  const now = (actor: IntentActor, intent: ShownIntent | null) => ({ actor, intent, at: es, ran: false, didNothing: false });
-  type Entry = ReturnType<typeof now>;
+  // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
+  const plays = es.enc.phase === "player" && es.enc.outcome === null;
+  // An actor that never comes to act keeps its intent as it stands now.
+  type Entry = { actor: IntentActor; intent: ShownIntent | null; at: EncSim; ran: boolean; didNothing: boolean; arrival: ActorForecast["arrival"]; unknown: boolean; hits: number; pastBlock: number; came: boolean };
+  const now = (actor: IntentActor, intent: ShownIntent | null): Entry => ({ actor, intent, at: es, ran: false, didNothing: false, arrival: null, unknown: false, hits: 0, pastBlock: 0, came: false });
   const enemies = new Map<EnemyUid, Entry>(es.enc.enemies.map((e) => [e.uid, now({ actor: "enemy", uid: e.uid }, e.intent)]));
+  const arrivals = new Map<EnemyUid, Entry>();
   let scene: Entry = now({ actor: "scene" }, es.enc.scene.intent);
   let hits = 0;
   let pastBlock = 0;
-  let stalling = 0;
   let drunk: TurnForecast["drunk"] = null;
+  const comes: EnemyId[] = [];
+  const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
+  let drew = false;
+  let met = false;
+  let closes = false;
+  let bleedNext = 0;
+  let kept: readonly CardUid[] = es.enc.piles.hand.map((h) => h.uid);
+  // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
+  let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[] } | null = null;
+  const told = toldWave(es.enc);
 
-  if (es.enc.phase === "player" && es.enc.outcome === null) {
+  if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
-    let acting = false;
+    let acting: Entry | null = null;
     let events = 0;
+    let enemyTurn = false;
+    // Rule 179: a told wave's enemies are the `arrived` events right after its `waveIn`.
+    let wave = false;
+    // The enemies the end of your turn brings in, by uid, before the enemy turn begins.
+    const brought = new Map<EnemyUid, Mark | null>();
     const log: EventLog = {
       enabled: true,
       emit(e) {
         events += 1;
-        if (e.e === "hit" && e.target.unit === "player" && acting) {
+        opts.listen?.(e, enemyTurn);
+        if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           pastBlock += e.amount - e.absorbed;
+          acting.hits += e.amount;
+          acting.pastBlock += e.amount - e.absorbed;
+          const who = acting.actor.actor === "scene" ? null : acting.actor.uid;
+          let source = bySource.find((x) => x.actor === who);
+          if (source === undefined) bySource.push((source = { actor: who, hits: 0, pastBlock: 0 }));
+          source.hits += e.amount;
+          source.pastBlock += e.amount - e.absorbed;
         }
-        if (e.e === "hp" && e.cause === "stalling") stalling -= e.delta;
+        if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
+        if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
+        if (e.e === "waveIn") wave = e.wave === told;
+        else if (e.e === "arrived" && wave) comes.push(e.def);
+        else wave = false;
       },
-      open() {},
+      open(block) {
+        if (block === "enemyTurn") {
+          enemyTurn = true;
+          kept = sim.enc.piles.hand.map((h) => h.uid).filter((u) => kept.includes(u));
+        }
+      },
       close() {},
       take: () => [],
     };
     const sim = encSim({ game: es.game, state, log });
+    ended = sim.enc;
     sim.enc.pending = null;
     if (hidden) for (const e of sim.enc.enemies) e.intent = null;
     let mark = { events: 0, swaps: 0 };
-    endTurnThroughEnemyTurn(sim, [], false, (at, actor, moment) => {
-      const entry = actor.actor === "scene" ? scene : enemies.get(actor.uid);
+    endTurnThroughEnemyTurn(sim, spend, opts.optionalFirst ?? false, (at, actor, moment) => {
+      const arrived = actor.actor === "enemy" && brought.has(actor.uid);
+      const entry = actor.actor === "scene" ? scene : (enemies.get(actor.uid) ?? arrivals.get(actor.uid));
       if (moment === "comes") {
-        const intent = actor.actor === "scene" ? at.enc.scene.intent : (enemyByUid(at, actor.uid)?.intent ?? null);
-        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false };
-        // An enemy that arrived at the end of your turn acts too (DESIGN 5.4); the screen has no row for it yet.
+        const e = actor.actor === "scene" ? null : enemyByUid(at, actor.uid);
+        // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no enemy's
+        // intent is shown: it does nothing here, so every number after it is what is known, a floor.
+        const unknown = arrived && e !== null && (hidden || pickedLast(at, actor.uid));
+        if (unknown && e !== null) e.intent = null;
+        const intent = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
+        const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
+        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         if (actor.actor === "scene") scene = snapshot;
+        else if (arrived) arrivals.set(actor.uid, snapshot);
         else if (entry !== undefined && !hidden) enemies.set(actor.uid, snapshot);
+        else if (entry !== undefined) entry.came = true;
       } else if (moment === "runs") {
-        acting = true;
+        acting = entry ?? null;
         mark = { events, swaps: at.enc.swaps.length };
       } else {
-        acting = false;
+        acting = null;
         // Rule 155: it did nothing if it changed nothing the log records and added no swap.
-        const didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
         if (entry !== undefined) {
-          const done = { ...entry, ran: true, didNothing };
-          if (actor.actor === "scene") scene = done;
-          else if (!hidden) enemies.set(actor.uid, done);
+          entry.ran = true;
+          entry.didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
     });
+    // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
+    closes = !enemyTurn && sim.enc.outcome === "victory";
+    // What follows reads the next turn's Drunk, after every hit has landed.
+    met = drew;
     if (sim.enc.outcome === null) {
+      bleedNext = sim.enc.player.statuses.bleeding;
       const next = sim.enc.player.drunk;
-      // Only a next turn that starts above the free line plus 1 can leave a bill for the turn after it.
-      drunk = { next, then: next > es.game.content.tuning.drunkFree + 1 ? dryTurnDrunk(sim) : Math.max(0, next - 1) };
+      // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
+      drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
     }
   }
 
   const shown = (x: Entry): ActorForecast => {
     // Hesitate (rule 57) shows though it does nothing, whether a card changed the intent or a swap made it the action.
     const hesitates = x.intent !== null && (x.intent.hesitate || x.intent.action === HESITATE.id);
-    const visible =
-      x.intent !== null &&
-      !(hidden && x.actor.actor === "enemy") &&
-      (hesitates || (x.ran ? !x.didNothing : intentNumbers(x.at, x.actor, x.intent).acts));
-    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible };
+    // An action that never does anything (a Scene's Quiet) is no intent at all.
+    const something = x.intent !== null && intentAction(x.at, x.actor, x.intent).def.effect.length > 0;
+    const visible = x.intent !== null && !(hidden && x.actor.actor === "enemy") && (hesitates || something);
+    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates ? nothingWhy(x) : null, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
+  };
+  /**
+   * Rules 47 and 155: an actor the copy's enemy turn never runs does nothing if you end your turn now: its enemy is
+   * gone from the copy's board (it fell or fled first), or the case closed first; with no copy (not your turn, or
+   * the encounter over) nothing comes to act. One that runs and changes nothing the log records did nothing too.
+   */
+  const nothingWhy = (x: Entry): NothingWhy | null => {
+    if (x.ran) return x.didNothing ? "noEffect" : null;
+    if (!plays || ended === null || x.actor.actor === "scene") return "closes";
+    const uid = x.actor.uid;
+    return ended.enemies.some((e) => e.uid === uid) ? "closes" : "falls";
   };
   return {
     enemies: new Map([...enemies].map(([uid, x]) => [uid, shown(x)])),
+    arrivals: [...arrivals.values()].map(shown),
     scene: shown(scene),
     hits,
     pastBlock,
-    stalling,
     drunk,
+    comes,
+    bySource,
+    drew: met,
+    closes,
+    kept,
+    bleedNext,
   };
 }
 
 /**
- * Rule 172's second bill of the night, on the forecast's copy after the enemy
+ * Rule 172's second turn of the night, on the forecast's copy after the enemy
  * turn: the next turn's drop (rule 82), then a turn that plays nothing and
  * spends nothing, with its end-of-turn effects (Breath Mints after a dry
  * turn). Its start-of-turn effects and its draw are left out: nothing there

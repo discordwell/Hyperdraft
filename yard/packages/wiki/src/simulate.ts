@@ -11,7 +11,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, step, stepKey } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 
@@ -48,10 +48,15 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     act,
     tier: "normal",
     street: false,
+    place: { plate: `bg/case/wiki_arena_${enemy}`, mirror: false, ways: [] },
+    opening: null,
+    people: [],
     enemies: [{ enemy, cast: null, ownStep: null }],
+    // No later wave: an arena watches one enemy's pattern, and a fight that kills it is passed (rule 181).
+    waves: [],
     scene: { name: "Arena", pattern: null },
-    heatTurn: 99,
-    steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "survive", turns: TURN_CAP }], onFill: [], startProgress: [] }],
+    // More symbols than TURN_CAP turns can place, so the fight runs to the cap.
+    beats: [{ steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" }] }],
     optional: null,
     rival: null,
     onClose: [],
@@ -86,7 +91,7 @@ function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null
 }
 
 function filledSteps(enc: EncounterState): ReadonlySet<string> {
-  const filled = new Set<string>(enc.progress.steps.filter((s) => s.filled).map((s) => s.key));
+  const filled = new Set<string>(progressSteps(enc.progress).filter((s) => s.filled).map((s) => s.key));
   if (enc.progress.optional?.filled === true) filled.add(enc.progress.optional.def.key);
   return filled;
 }

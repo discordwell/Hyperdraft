@@ -19,7 +19,14 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
   if (obs === null || obs.screen.view !== "encounter") return false;
   const enc = obs.screen;
   const k = e.key;
+  // Enter on a focused control presses that control (a spend slot, undo, a chip's tile), not the selected card's play.
+  if (k === "Enter" && typeof HTMLButtonElement !== "undefined" && e.target instanceof HTMLButtonElement) return false;
   if ((k === "z" || k === "Z") && !e.altKey) return store.undo() || true;
+  // Label mode (ui-v2 section 8): each symbol's name under it, on and off.
+  if (k === "n" || k === "N") {
+    store.setSettings({ labels: !snap.settings.labels });
+    return true;
+  }
   if (enc.pending?.choice === "scryPlace") {
     const caret = caretOf(store);
     const gaps = enc.window.length + 1;

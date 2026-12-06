@@ -49,8 +49,8 @@ export type LookaheadParams = {
 /**
  * Sized for a run under 6 s on one thread: P4 cost 5.9 times T2 with every
  * option rolled out, and board days, with up to 8 options, cost the most; the
- * best 4 by the cheap scorer now get rollouts. The labels behind RUN_WEIGHTS
- * used every option, 12 to 16 samples and a beam 3, 12-node rollout T2.
+ * best 4 by the cheap scorer now get rollouts. (The run policy is no longer
+ * fitted to these labels: `pnpm sim:fit` plays each option to the act's end.)
  */
 export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
   samples: 3,
@@ -125,9 +125,9 @@ export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams):
   return ranked.filter((s) => s.legal.action.t !== "removeCard" || removals++ < p.removals).slice(0, p.options);
 }
 
-/** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible. */
+/** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible and with no run spread. */
 export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
-  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null });
+  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null, spread: null });
 }
 
 /** Each option's value on the same `p.samples` resampled futures. */

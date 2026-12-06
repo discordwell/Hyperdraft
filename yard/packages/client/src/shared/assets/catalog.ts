@@ -7,11 +7,16 @@
 // scripts/sync-art.ts into `public/art/<skin>/status.json`, which the page
 // loads at start-up. A key with no file is drawn in code (draw/).
 
-import type { Content, EnemyDef } from "@yard/core";
-import { PEOPLE } from "../../assets/cast.ts";
+import type { AugiePose, Content, EnemyDef } from "@yard/core";
+import { CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
+import { AUGIE_POSES } from "../theme/poses.ts";
 
-export type AssetKind = "char" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
+/**
+ * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
+ * off-duty tile's picture on the board (art top-up 3: Study's desk, as Rest and the Fence show a bust).
+ */
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty";
 
 export type Facing = "left" | "right";
 
@@ -47,18 +52,22 @@ export type CatalogRow = {
   readonly act: number | null;
 };
 
-export const AUGIE_POSES = ["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt"] as const;
+export { AUGIE_POSES };
 export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
 export const PANELS = ["room9", "ball", "ending"] as const;
+/** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
+export const DUTIES = ["study"] as const;
 
 /** Skin A's stand-ins for Augie's poses (SPEC §8.2). */
-const AUGIE_STANDIN: { readonly [P in (typeof AUGIE_POSES)[number]]: string } = {
+const AUGIE_STANDIN: { readonly [P in AugiePose]: string } = {
   idle: "detective_idle",
   boot: "detective_punch",
+  force: "detective_punch",
   lens: "detective_examine",
+  look: "detective_idle",
   lips: "detective_idle",
   key: "detective_examine",
   book: "detective_examine",
@@ -89,8 +98,8 @@ function enemyStandin(def: EnemyDef, pose: string): string | null {
   return null;
 }
 
-/** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger). */
-const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger" };
+/** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger; encounter v2: the runner wears the Pickpocket's). */
+const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
 
 const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readonly standinFacing?: Facing; readonly pose?: string; readonly parent?: string | null }): CatalogRow => ({
   ...r,
@@ -99,6 +108,9 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
   // Only a figure faces a way; a plate, card or bust stand-in is shown as it is.
   standinFacing: r.standinFacing ?? (r.kind === "char" ? standinFacing(r.standin) : r.facing),
 });
+
+/** Which way each bystander's figure faces, as painted (the finals' manifest `people[<id>].facing`; tools/art/people.ts). */
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "right", driver: "left" };
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
@@ -118,8 +130,12 @@ export function buildCatalog(content: Content): CatalogRow[] {
       const from = DERIVED_ENEMY[def.id];
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
+    // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
+    // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
+    if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const b of BUSTS) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cases) {
@@ -133,6 +149,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   return rows;
 }
 
@@ -176,16 +193,48 @@ export type ManifestCharacter = {
   readonly poses: readonly string[];
 };
 
+/** A bystander's entry in the finals' manifest.json: one image, measured as a character's idle is. */
+export type ManifestPerson = Omit<ManifestCharacter, "poses">;
+
 /** The parts of tools/art/finals.ts's manifest.json the client reads. */
 export type ArtManifest = {
   /** A sprite's pixels per stage unit: a canvas is drawn at (the background's height on screen / this). */
   readonly spritePxPerUnit: number;
   readonly characters: Readonly<Record<string, ManifestCharacter>>;
+  /** The bystanders' figures by person id (rule 184); empty in a manifest from before they were painted. */
+  readonly people: Readonly<Record<string, ManifestPerson>>;
   /** Background key (`bg/case/<id>`, `bg/district/<id>`, `bg/act/<n>`) to whether it rains there. */
   readonly raining: Readonly<Record<string, boolean>>;
+  /**
+   * Background key to its occluders: the plate's own foreground cut as polygons (the bed, the barrels, the desk), each a
+   * list of [x, y] shares of the unmirrored plate, which bystanders and waiting figures stand behind (ui-v2 D15; audit
+   * 5.5's cuts). Empty until the art cuts them.
+   */
+  readonly occluders: Readonly<Record<string, readonly Polygon[]>>;
+  /**
+   * Background key to its ways' openings by way id (the window's glass, the drain's gap, the cab's window), each a
+   * polygon in shares of the unmirrored plate, a wave's figures drawn inside it (ui-v2 D12; the screen's ask 1, painted by
+   * art top-up 2). Empty for a plate with none.
+   */
+  readonly ways: Readonly<Record<string, Readonly<Record<string, Polygon>>>>;
+  /**
+   * The figures a cast enemy is drawn as (art top-up 3): enemy kind to cast name to figure ids, in the order the screen
+   * takes them (resolve.ts `castFigure`).
+   */
+  readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 };
 
+/** A polygon on a plate: [x, y] shares of the unmirrored picture. */
+export type Polygon = readonly (readonly [number, number])[];
+
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** A figure's height, canvas, baseline and anchor, or null when one is missing. */
+function measuredOf(c: Record<string, unknown>): ManifestPerson | null {
+  const canvas = c["canvas"] as unknown[];
+  if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
+  return { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"] };
+}
 
 /** Reads a manifest.json, or null when it is not one (the page then draws every figure's height from its role). */
 export function parseManifest(data: unknown): ArtManifest | null {
@@ -197,11 +246,42 @@ export function parseManifest(data: unknown): ArtManifest | null {
   if (stage === undefined || !num(stage["spritePxPerUnit"]) || chars === undefined || bgs === undefined) return null;
   const characters: Record<string, ManifestCharacter> = {};
   for (const [id, c] of Object.entries(chars)) {
-    const canvas = c["canvas"] as unknown[];
-    if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
-    characters[id] = { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"], poses: Array.isArray(c["poses"]) ? (c["poses"] as string[]) : [] };
+    const m = measuredOf(c);
+    if (m === null) return null;
+    characters[id] = { ...m, poses: Array.isArray(c["poses"]) ? (c["poses"] as string[]) : [] };
+  }
+  const people: Record<string, ManifestPerson> = {};
+  for (const [id, c] of Object.entries((d["people"] as Record<string, Record<string, unknown>> | undefined) ?? {})) {
+    const m = measuredOf(c);
+    if (m === null) return null;
+    people[id] = m;
   }
   const raining: Record<string, boolean> = {};
-  for (const [k, b] of Object.entries(bgs)) raining[k] = b["raining"] === true;
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, raining };
+  const occluders: Record<string, Polygon[]> = {};
+  const ways: Record<string, Record<string, Polygon>> = {};
+  for (const [k, b] of Object.entries(bgs)) {
+    raining[k] = b["raining"] === true;
+    const polys = (Array.isArray(b["occluders"]) ? (b["occluders"] as unknown[]) : []).map(polygonOf).filter((p) => p !== null);
+    if (polys.length > 0) occluders[k] = polys;
+    const w = b["ways"];
+    if (w !== null && typeof w === "object")
+      for (const [id, p] of Object.entries(w as Record<string, unknown>)) {
+        const poly = polygonOf(p);
+        if (poly !== null) (ways[k] ??= {})[id] = poly;
+      }
+  }
+  const casts: Record<string, Record<string, string[]>> = {};
+  const c = d["casts"];
+  if (c !== null && typeof c === "object")
+    for (const [enemy, names] of Object.entries(c as Record<string, unknown>))
+      if (names !== null && typeof names === "object")
+        for (const [name, figs] of Object.entries(names as Record<string, unknown>))
+          if (Array.isArray(figs) && figs.every((f) => typeof f === "string" && f in characters)) (casts[enemy] ??= {})[name] = figs as string[];
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts };
+}
+
+/** A polygon of three or more [x, y] points, or null. */
+function polygonOf(p: unknown): Polygon | null {
+  if (!Array.isArray(p) || p.length < 3 || !p.every((q) => Array.isArray(q) && num(q[0]) && num(q[1]))) return null;
+  return (p as [number, number][]).map(([x, y]) => [x, y] as const);
 }

@@ -9,10 +9,11 @@ import { endDay } from "./days.ts";
 import { healRun } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 
-/** Rule 109: an off-duty action is used. */
+/** Rule 109: an off-duty action is used, on this day (ruling 22's afterLead reads it). */
 export function spendOffDuty(run: RunState): void {
   if (run.offDutyLeft <= 0) throw new Error("no off-duty action left");
   run.offDutyLeft -= 1;
+  run.actLog.lastOffDuty = run.day;
 }
 
 /** Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. */

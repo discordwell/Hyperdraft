@@ -12,7 +12,7 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, publicSample, seed } from "@yard/core";
+import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // Keys
@@ -59,7 +59,7 @@ export function publicKey(state: GameState): number {
     for (const h of enc.piles.hand) parts.push(h.uid, h.paired ? 1 : 0);
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
-    for (const st of enc.progress.steps) parts.push(st.placed, st.filled ? 1 : 0, st.survived);
+    for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
     if (enc.pending !== null) parts.push(-4, enc.pending.choice.remaining, enc.pending.choice.choice === "scryPlace" ? enc.pending.choice.card : 0);
   } else {
     parts.push(mixString(s.screen));
@@ -128,14 +128,14 @@ export function applyInPlace(es: EncSim, a: Action): void {
 }
 
 /** Things that tell a search a play met hidden information: a card left the unseen pile, the pile was reshuffled, or an enemy arrived (its intent is a roll). */
-export type ChanceMark = { readonly unseen: number; readonly shuffles: number; readonly nextEnemy: number };
+export type ChanceMark = { readonly unseen: number; readonly shuffles: number; readonly arrived: number };
 
 export function chanceMark(es: EncSim): ChanceMark {
-  return { unseen: es.enc.piles.unseen.length, shuffles: es.enc.shuffles, nextEnemy: es.enc.nextEnemyUid };
+  return { unseen: es.enc.piles.unseen.length, shuffles: es.enc.shuffles, arrived: es.enc.arrived.length };
 }
 
 export function metChance(before: ChanceMark, es: EncSim): boolean {
-  return es.enc.piles.unseen.length < before.unseen || es.enc.shuffles !== before.shuffles || es.enc.nextEnemyUid !== before.nextEnemy;
+  return es.enc.piles.unseen.length < before.unseen || es.enc.shuffles !== before.shuffles || es.enc.arrived.length !== before.arrived;
 }
 
 /**
@@ -143,28 +143,43 @@ export function metChance(before: ChanceMark, es: EncSim): boolean {
  * what the rest of the turn does. The unseen and discard orders are in it:
  * with chance plays searched like any other (`chanceSamples: 0`), two orders
  * of plays can shuffle the discard (rule 18) in different orders and so draw
- * different cards.
+ * different cards. It reads hidden parts, so it only compares states of one
+ * sample; planKey compares a sample with the real state.
  */
 export function nodeKey(es: EncSim): string {
   const enc = es.enc;
   const p = enc.player;
   const ts = enc.turnState;
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${p.statuses.grit},${p.statuses.exposed},${p.statuses.shaken},${p.statuses.bleeding}|${p.firstDrinkUsed ? 1 : 0}|`;
-  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.blurred === true ? "b" : ""},`;
+  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""},`;
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
     const s = e.statuses;
     k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")};`;
   }
-  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.survived}${st.def.name},`;
+  for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
-  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
-  // The bill's marks (2026-12-03): Reeling and the drinks played change what the rest of the turn does.
-  k += `|${ts.reeling ? "r" : ""}${ts.drinksPlayed}`;
+  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
+  k += `|${ts.drinksPlayed}`;
   return k;
+}
+
+/** The key of the one sample every planKey is read on. */
+const PLAN_SAMPLE = 0x91a7;
+
+/**
+ * The plan cache's key: nodeKey of the state with every hidden part drawn
+ * again from one fixed key (determinize), so it reads only what the player
+ * can see. States that differ only in hidden parts (the seed, the unseen
+ * order, a hidden pick) get one key, so a plan's expected state matches the
+ * real one until a play reveals something the plan did not expect.
+ */
+export function planKey(game: Game, state: GameState): string {
+  return nodeKey(simIn(game, determinize(game, state, PLAN_SAMPLE)));
 }
 
 function statusKey(s: Statuses): string {
@@ -199,7 +214,7 @@ export function outcomeKey(es: EncSim): string {
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}`)
     .sort()
     .join(";");
-  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.survived},`;
+  for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;

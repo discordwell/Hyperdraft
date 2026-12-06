@@ -1,131 +1,180 @@
-// An enemy's plate (SPEC §4.2 `EnemyView`): cast large with the name under it,
-// HP as presented with a play preview's cut, Block, statuses. While aiming, a
-// legal target's plate is a numbered button that plays the card on it (§6.2).
-// `data-enemy-uid` marks the plate alone, the one element per enemy.
+// Each enemy's plate under its feet and its intent chips over its head
+// (ui-v2 D1, D6, D8; audit 5.3 C1). The plate carries no name (D8: "The
+// picture says who it is"): HP as numbers and a bar with a play preview's
+// cut, Block's shield, the status row, and a cast enemy's face, a picture and
+// not a name (ui-v2-additions section 4, rule 146). Its name, numbered as the
+// log numbers it, is its tooltip. While aiming, a legal target's plate is a
+// numbered button that plays the card on it (SPEC §6.2). `data-enemy-uid`
+// marks the plate alone, the one element per enemy. The plate comes before its
+// chips, so Tab reaches an enemy and then what it will do (ui-v2 section 8).
 
-import type { Statuses } from "@yard/core";
+import type { IfClearedView, Statuses } from "@yard/core";
+import { Fragment } from "react";
+import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { Chips } from "../shared/ui/Chip.tsx";
-import { Glyph } from "../shared/ui/Glyph.tsx";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { guideMarks } from "./guide.ts";
+import { aimChip } from "./chips.ts";
+import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
-import { at, atFoot } from "./place.ts";
-import { HpBar } from "./PlayerPlate.tsx";
+import { at } from "./place.ts";
+import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
+import type { ScreenPlan } from "./plan.ts";
 
-export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: Aim; readonly cut: ReadonlyMap<number, number>; readonly ghostChips: ReadonlyMap<number, Partial<Statuses>> }) {
+type PlatesProps = {
+  readonly m: EncounterModel;
+  readonly aim: Aim;
+  readonly cut: ReadonlyMap<number, number>;
+  readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
+  /** The aim preview (ui-v2 D13): the target whose blow clears the room, and what that brings. */
+  readonly clears: ReadonlyMap<number, IfClearedView>;
+  /** The plan the chips draw once the screen is settled (plan.ts). */
+  readonly plan: ScreenPlan | null;
+  readonly reduced: boolean;
+};
+
+/**
+ * The aim preview's tag at the end of the target's bar (ui-v2-additions section 1): who comes in, or "passed". It
+ * wears the aim's own rim (skin `symbol.aim.tag`), which no tell wears, beside the solid ring under the target and the
+ * line from the card (AimLayer), so a killing blow never reads as one more tell (screen look 1, defect 6).
+ */
+function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedView; readonly plate: { readonly x: number; readonly w: number }; readonly reduced: boolean }) {
+  const { m } = props;
+  const u = m.layout.u;
+  const w = 128 * u;
+  // At the bar's end, beside the plate; against the screen's right edge it hangs before the plate instead.
+  const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
+  return (
+    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
+      <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
+    </span>
+  );
+}
+
+export function Enemies(props: PlatesProps) {
+  const { pv, layout } = props.m;
+  return (
+    <>
+      {/* The lane the chips of upright figures stand in: no drawing of its own, the anchor of an untargeted MISS (cues.ts). */}
+      <div data-region="intent-lane" aria-hidden="true" style={at(layout.intentLane, { pointerEvents: "none" })} />
+      {pv.enemies.map((e, i) => (
+        <Fragment key={e.uid}>
+          <EnemyPlate {...props} uid={e.uid} i={i} />
+          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
   const snap = useSnap();
   const marks = guideMarks(snap);
-  const { pv, layout } = props.m;
-  const aiming = snap.aiming !== null;
-  return (
-    <>
-      {pv.enemies.map((e, i) => {
-        const r = layout.enemyPlates[i];
-        if (r === undefined) return null;
-        const v = props.m.enc.enemies.find((x) => x.uid === e.uid);
-        const max = props.m.maxHpOf(e.uid) ?? e.hp;
-        const aim = props.aim.keys.get(e.uid);
-        const focus = aim !== undefined && props.aim.focus === e.uid;
-        const cut = props.cut.get(e.uid);
-        const no = aim !== undefined ? props.aim.order.indexOf(e.uid) + 1 : null;
-        const title = props.m.enemyName(e.uid);
-        const known = v ?? snap.knownEnemies.get(e.uid);
-        // Three rows: the name with the HP beside it, the bar, then Block and the statuses on one fitted row (Chips
-        // `fit`). Regression (2026-12-03, VERIFY-client-b defect 1): name, HP and chips stood on rows 57 px tall in a
-        // 48 px plate at 1024 and 1280, and the plate cut BLEEDING 2 and SHAKEN 2 in half.
-        const body = (
-          <span style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", textAlign: "left" }}>
-            <span className="row display" style={{ gap: 4, alignItems: "baseline", flexWrap: "nowrap", lineHeight: 1, fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)" }}>
-              <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {no !== null && (
-                  <span className="enc-badge" data-aim-no={no} style={{ marginRight: 4, ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
-                    {no}
-                  </span>
-                )}
-                {title}
-                {known?.cast != null && <span className="small" style={{ textTransform: "none", marginLeft: 4 }}>{known.name}</span>}
-              </span>
-              <span data-enemy-hp={e.hp} style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--fs-sm)" }}>
-                {e.hp}/{max}
-                {cut !== undefined && (
-                  <span data-preview="true" data-hp-cut={cut} style={{ outline: "none" }}>
-                    {" "}
-                    → {cut}
-                  </span>
-                )}
-              </span>
-            </span>
-            <span className="row" style={{ flexWrap: "nowrap" }}>
-              <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={7} label={`${title} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
-            </span>
-            <Chips
-              statuses={e.statuses}
-              ghost={props.ghostChips.get(e.uid) ?? null}
-              fit
-              leadKey={String(e.block)}
-              lead={(spelling) =>
-                e.block > 0 && (
-                  <span className="enc-badge small" data-enemy-block={e.block} aria-label={`Block ${e.block}`} title={spelling === "compact" ? `BLOCK ${e.block}` : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
-                    <Glyph glyph={{ set: "ui", name: "block" }} size={12} />
-                    {spelling === "compact" ? e.block : `BLOCK ${e.block}`}
-                  </span>
-                )
-              }
-            />
+  const { m, uid } = props;
+  const { pv, layout } = m;
+  const u = layout.u;
+  const e = pv.enemies[props.i]!;
+  const r = layout.enemyPlates[props.i];
+  const known = m.enc.enemies.find((x) => x.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
+  const max = m.maxHpOf(uid) ?? e.hp;
+  const aim = props.aim.keys.get(uid);
+  const focus = aim !== undefined && props.aim.focus === uid;
+  const cut = props.cut.get(uid);
+  const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
+  const name = m.enemyName(uid);
+  const cast = known?.cast ?? null;
+  const person = cast === null ? null : (CAST[cast] ?? null);
+  // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
+  const figure = snap.knownEnemies.get(uid)?.figure ?? null;
+  const title = cast === null || known === null ? name : `${name} · ${known.name}`;
+  const tip = useTip({ title, line: `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}. Click: what it does now, and its pattern.` }, { reduced: props.reduced, focusable: aim === undefined });
+  if (r === undefined) return null;
+  const inspect = () => store.inspect({ kind: "enemy", uid });
+  const body = (
+    <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
+      <span
+        style={{ display: "flex", alignItems: "center", gap: 6 * u }}
+        onPointerEnter={tip.onPointerEnter}
+        onPointerLeave={tip.onPointerLeave}
+        onPointerDown={tip.onPointerDown}
+        onPointerUp={tip.onPointerUp}
+        onPointerCancel={tip.onPointerCancel}
+        onClickCapture={tip.onClickCapture}
+      >
+        {no !== null && (
+          <span className="enc-badge" data-aim-no={no} style={{ flex: "none", ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
+            {no}
           </span>
-        );
-        const intent = v?.intent?.text ?? null;
-        return (
-          <div
-            key={e.uid}
-            data-enemy-uid={e.uid}
-            data-aim-target={aim !== undefined ? "true" : undefined}
-            data-aim-focus={focus ? "true" : undefined}
-            data-guide={marks?.target === e.uid ? "target" : undefined}
-            className="plate"
-            // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) that says who it is; Enter opens its panel.
-            tabIndex={aim === undefined ? 0 : undefined}
-            role={aim === undefined ? "group" : undefined}
-            aria-label={aim === undefined ? `${title}, HP ${e.hp} of ${max}${intent === null ? "" : `, intends ${intent}`}` : undefined}
-            onKeyDown={(ev) => {
-              if (aim === undefined && ev.key === "Enter") {
-                ev.stopPropagation();
-                store.inspect({ kind: "enemy", uid: e.uid });
-              }
-            }}
-            onPointerEnter={() => aiming && aim !== undefined && store.setAimAt(e.uid)}
-            onContextMenu={(ev) => {
-              ev.preventDefault();
-              store.inspect({ kind: "enemy", uid: e.uid });
-            }}
-            // The plate stands on its foot and is at least its slot's height; content that still needs more (many
-            // statuses on a narrow plate) grows it upward over the floor, never cut.
-            style={{
-              ...atFoot(r, layout.backdrop.h),
-              maxHeight: undefined,
-              minHeight: r.h,
-              display: "flex",
-              padding: 3,
-              fontSize: "var(--fs-xs)",
-              zIndex: "var(--z-live)",
-              outline: aim === undefined ? undefined : focus ? "var(--stroke-heavy) solid var(--spot)" : "var(--stroke) dashed var(--spot)",
-              outlineOffset: focus ? 3 : 0,
-            }}
-          >
-            {aim !== undefined ? (
-              <ActionButton actionKey={aim} onFocus={() => store.setAimAt(e.uid)} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
-                {body}
-              </ActionButton>
-            ) : (
-              body
-            )}
-          </div>
-        );
+        )}
+        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null && <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />}
+        {e.block > 0 && <BlockShield n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+        <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
+          {cut !== undefined && (
+            <span data-preview="true" data-hp-cut={cut} style={{ outline: "none", fontSize: 16 * u }}>
+              {" "}
+              → {cut}
+            </span>
+          )}
+        </HpNumbers>
+        <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
+      </span>
+      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} />
+    </span>
+  );
+  const clears = props.clears.get(uid);
+  const intent = known !== null && "intent" in known ? (known.intent?.text ?? null) : null;
+  return (
+    <div
+      data-enemy-uid={uid}
+      data-aim-target={aim !== undefined ? "true" : undefined}
+      data-aim-focus={focus ? "true" : undefined}
+      data-guide={marks?.target === uid ? "target" : undefined}
+      className={bare ? undefined : "plate"}
+      // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) whose tooltip says who it is; Enter or a click opens its panel.
+      tabIndex={aim === undefined ? 0 : undefined}
+      data-tip={tip["data-tip"]}
+      aria-describedby={tip["aria-describedby"]}
+      onFocus={aim === undefined ? tip.onFocus : undefined}
+      onBlur={tip.onBlur}
+      role={aim === undefined ? "group" : undefined}
+      aria-label={aim === undefined ? `${title}, HP ${e.hp} of ${max}${intent === null ? "" : `, intends ${intent}`}` : undefined}
+      onKeyDown={(ev) => {
+        if (aim === undefined && ev.key === "Enter") {
+          ev.stopPropagation();
+          inspect();
+        }
+      }}
+      onClick={() => aim === undefined && inspect()}
+      onPointerEnter={() => snap.aiming !== null && aim !== undefined && store.setAimAt(uid)}
+      onContextMenu={(ev) => {
+        ev.preventDefault();
+        inspect();
+      }}
+      style={at(r, {
+        height: undefined,
+        minHeight: r.h,
+        display: "flex",
+        alignItems: "flex-start",
+        padding: bare ? 0 : 3,
+        zIndex: "var(--z-live)",
+        cursor: aim === undefined ? "pointer" : undefined,
+        outline: aim === undefined ? undefined : focus ? "var(--stroke-heavy) solid var(--spot)" : "var(--stroke) dashed var(--spot)",
+        outlineOffset: focus ? 3 : 0,
       })}
-    </>
+    >
+      {aim !== undefined ? (
+        <ActionButton actionKey={aim} onFocus={() => store.setAimAt(uid)} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: bare ? "transparent" : "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
+          {body}
+        </ActionButton>
+      ) : (
+        body
+      )}
+      {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
+    </div>
   );
 }
 

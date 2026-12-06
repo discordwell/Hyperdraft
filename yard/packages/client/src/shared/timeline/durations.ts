@@ -47,6 +47,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   shuffled: (e) => fixed(e.from === "deck" ? 300 : 400),
   paired: () => fixed(160),
+  marked: () => fixed(0),
   handFull: () => fixed(400),
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
@@ -63,6 +64,9 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
   arrived: () => fixed(350),
+  waveIn: () => fixed(0),
+  beatOpened: () => fixed(0),
+  stepWorked: () => fixed(0),
   defeated: (e) => fixed(e.how === "killed" ? 400 : 350),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
@@ -72,14 +76,13 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   floor: () => fixed(350),
   placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
   symbolsLost: () => fixed(300),
-  survived: () => fixed(200),
+  held: () => fixed(300),
   stepFilled: () => fixed(500),
   rewritten: () => fixed(600),
   meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),
   meterFull: () => fixed(800),
   encounterStarted: () => fixed(300),
   turnStarted: () => fixed(300),
-  heat: () => fixed(500),
   encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
   gold: () => fixed(300),
   // "900, not blocking": the casebook line types itself while the replay goes on.
@@ -119,6 +122,9 @@ export type BlockTiming = { readonly lead: number; readonly tail: number; readon
 
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
 
+/** How long the case's title card stands as an encounter opens (ui-v2 section 9: 200 in, 1100, 200 out). */
+export const TITLE_MS = 1500;
+
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),
   trigger: block(0, 0, 0, null),
@@ -131,8 +137,9 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   sceneAct: block(200, 0, 400, null),
   deaths: block(0, 0, 0, null),
   caseStep: block(0, 0, 500, null),
-  // The intro card holds 900 ms before the case band deals in (SPEC §7.2).
-  encounterStart: block(900, 0, 1800, null),
+  // The intro card, the case's title card, holds 1.5 s before the case band deals in (ui-v2 section 9: "Case name fades
+  // in 200, holds 1100, out 200"; SPEC §7.2 had 900). Any press skips it.
+  encounterStart: block(TITLE_MS, 0, 1800, null),
   encounterEnd: block(0, 0, 0, null),
   day: block(0, 0, 600, null),
   reward: block(0, 0, 300, 600),
@@ -140,18 +147,13 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   study: block(0, 0, 450, null),
 };
 
-/**
- * A mark of the bill plays with the event it follows: a Blur smears the card as it lands, REELING stamps as the turn
- * starts, a MISS stands where the hit would have landed before the card leaves the play point.
- */
+/** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {
-  blurred: { dur: 400, gap: 0, attach: true },
-  reeling: fixed(450),
   missed: fixed(380),
 };
 
 export const beatTimings: { readonly [B in BeatKind]: number } = {
-  intro: 900,
+  intro: TITLE_MS,
   actCard: 1200,
   rest: 1200,
 };

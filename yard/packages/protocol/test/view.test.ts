@@ -34,10 +34,7 @@ describe("projectView", () => {
         { uid: 1, hp: 5, block: 0 },
         { uid: 2, hp: 5, block: 0 },
       ],
-      steps: [
-        { key: "calm_her", placed: 1, size: 1, filled: true },
-        { key: "find_the_bottle", placed: 1, size: 2, filled: false },
-      ],
+      beats: [{ steps: [{ key: "calm_her", placed: 1, size: 1, filled: true }] }, { steps: [{ key: "find_the_bottle", placed: 1, size: 2, filled: false }] }],
       meter: null,
     });
   });
@@ -97,7 +94,7 @@ describe("foldEvents", () => {
     // Window [4]; scry reveals 5 and puts it behind 4; a Junk card goes on top; the front card is drawn.
     a.piles.unseen = [];
     a.piles.window = [uid(4), uid(5)];
-    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter" };
+    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter", origin: "wine_cellar/t1p/jab#0" as never };
     a.piles.window.unshift(uid(7));
     a.piles.window.shift();
     a.piles.hand.push({ uid: uid(7), paired: true });
@@ -127,28 +124,26 @@ describe("foldEvents", () => {
         { e: "status", unit: RAT1, status: "shaken", delta: 2, after: 2 },
         { e: "block", unit: PLAYER, delta: 5, after: 5 },
         { e: "hp", unit: PLAYER, delta: -1, after: 67, cause: "damage" },
-        block("sceneAct", [{ e: "arrived", enemy: euid(3), def: enemyId("sewer_rat"), hp: 5, cast: null }]),
+        block("sceneAct", [{ e: "arrived", enemy: euid(3), def: enemyId("sewer_rat"), hp: 5, cast: null, from: null }]),
       ]),
     ];
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));
   });
 
-  it("case progress: placed, filled, survived, a Rewrite's new size, and the optional step stays out of the track", () => {
+  it("case progress: placed, filled, a Rewrite's new size, and the optional step stays out of the track", () => {
     const before = encounterState();
-    enc(before).progress.steps.push({ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, survived: 0, filled: false });
+    enc(before).progress.beats.push({ steps: [{ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, filled: false }] });
     const after = copy(before);
-    const [, bottle, door] = enc(after).progress.steps;
+    const [, bottle, door] = enc(after).progress.beats.flatMap((b) => b.steps);
     bottle!.placed = 2;
     bottle!.filled = true;
     door!.def = symbolStep("The locked door", 3);
-    door!.survived = 2;
     const events: EventBlock[] = [
       block("spend", [
         { e: "placed", step: stepKey("find_the_bottle"), optional: false, n: 1, after: 2 },
         { e: "stepFilled", step: stepKey("find_the_bottle"), optional: false },
         { e: "placed", step: stepKey("pocket"), optional: true, n: 1, after: 1 },
         { e: "rewritten", step: stepKey("the_locked_door"), to: symbolStep("The locked door", 3), placed: 1 },
-        { e: "survived", step: stepKey("the_locked_door"), after: 2 },
       ]),
     ];
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));
@@ -161,7 +156,7 @@ describe("foldEvents", () => {
     after.run.hp = 70;
     delete after.run.deck[uid(6)];
     const events: EventBlock[] = [
-      block("encounterEnd", [{ e: "encounterEnded", result: "victory", turn: 3 }, { e: "cardRemoved", card: uid(6) }]),
+      block("encounterEnd", [{ e: "encounterEnded", result: "victory", way: "cracked", turn: 3 }, { e: "cardRemoved", card: uid(6) }]),
       block("reward", [
         { e: "hp", unit: PLAYER, delta: 2, after: 70, cause: "heal" },
         { e: "gold", delta: 15, after: 114 },

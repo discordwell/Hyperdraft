@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
-import { actionText, capitalize, conditionText, triggerText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSteps, conditionText, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -103,7 +103,7 @@ export function aboutPercent(share: number): number {
 
 function stepName(game: Game, key: string): string {
   for (const c of Object.values(game.content.cases)) {
-    const s = c.steps.find((x) => x.key === key);
+    const s = caseSteps(c).find((x) => x.key === key);
     if (s !== undefined) return s.name;
     if (c.optional?.key === key) return c.optional.name;
   }
@@ -164,19 +164,30 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     }
   }
 
+  // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
+  // one step makes share one sentence, one clause for each action swapped in (encounter v2's B1, 2026-12-04, to keep
+  // the manual under 12,000 words: the Ragman's Read the debts swaps two of his actions).
   const swapsBack = new Map<ActionId, ActionId>();
+  const byStep = new Map<string, Map<ActionId, string[]>>();
+  const byFlag: Sentence[] = [];
   for (const s of pattern.swaps) {
     swapsBack.set(s.to, s.from);
     claims.push({ kind: "swap", swap: s });
-    const to = part(s.to);
-    const from = part(s.from);
+    const from = actionOf(pattern, s.from).name;
     if (s.when.swap === "stepFilled") {
-      sentences.push([`Once the step “${stepName(game, s.when.step)}” fills, `, to, " replaces ", from, "."]);
+      const clauses = byStep.get(s.when.step) ?? new Map<ActionId, string[]>();
+      clauses.set(s.to, [...(clauses.get(s.to) ?? []), from]);
+      byStep.set(s.when.step, clauses);
     } else {
       const cond = conditionText(tcOf(game), { cond: "flag", flag: s.when.flag, set: true }).replace(/[.\s]+$/, "");
-      sentences.push([capitalize(cond), " when the fight starts, ", to, " replaces ", from, " for the whole fight."]);
+      byFlag.push([capitalize(cond), " when the fight starts, ", part(s.to), ` replaces ${from} for the whole fight.`]);
     }
   }
+  for (const [step, clauses] of byStep) {
+    const each = [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [", and "]), part(to), ` replaces ${andList(froms)}`]);
+    sentences.push([`Once the step “${stepName(game, step)}” fills, `, ...each, "."]);
+  }
+  sentences.push(...byFlag);
   return { sentences, claims, swapsBack };
 }
 

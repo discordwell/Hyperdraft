@@ -1,13 +1,13 @@
 // Cases and flags as the wiki shows them (maintainer's ruling, 2026-12-03: the
 // wiki shows what the lead board hides, rule 112, behind spoiler folds by
 // act). A case page gives its steps, enemies, what the Scene does and when,
-// its Heat turn, rival and reward, and which leads reach it; the flags page
+// its rival and reward, and which leads reach it; the flags page
 // says what sets each flag and what it changes. All of it is read from the
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, RunState, StepKey, Sym } from "@yard/core";
-import { actionText, capitalize, clauses, conditionText, effectiveCase, hintSymbol, initialRun, observe, rewardText, seed, withVoice } from "@yard/core";
+import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, rewardText, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -16,22 +16,25 @@ import { slugOf } from "./terms.ts";
 export type StepFacts = {
   readonly key: StepKey;
   readonly name: string;
-  /** "2 of lens or book", "Defeat all enemies, or 5 of boot or lips". */
+  /** "2 of lens or book", "Defeat the Ragpicker, or 3 of lips or book". */
   readonly text: string;
   /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
+  /** Rule 183: the other steps of its beat, open together with it, by name; empty for a step that has its beat alone. */
+  readonly together: readonly string[];
 };
 
 export type CaseFacts = {
   readonly def: CaseDef;
   readonly slug: string;
-  readonly heat: { readonly regular: number; readonly hard: number; readonly souredRegular: number };
   readonly hint: Sym;
   readonly steps: readonly StepFacts[];
   /** The enemies on the board as it starts, with their character names and flags. */
   readonly enemies: readonly { readonly enemy: string; readonly name: string; readonly note: string | null }[];
+  /** Rules 176-182: each later wave as a sentence, in the case's order ("Turn 4 or 5, by a coin (rule 178): 1 Ragpicker comes in."). */
+  readonly waves: readonly string[];
   readonly scene: { readonly name: string; readonly behaviour: Behaviour | null };
   readonly optional: { readonly name: string; readonly text: string; readonly reward: string } | null;
   readonly rival: { readonly name: string; readonly meter: number; readonly advancedBy: string; readonly result: string } | null;
@@ -52,6 +55,18 @@ const noDot = (s: string) => s.replace(/[.\s]+$/, "");
 /** A condition on a flag as a clause: "if Augie pocketed the cufflink", "unless the butler burned the papers". */
 function flagClause(game: Game, flag: FlagId, set: boolean): string {
   return noDot(conditionText(you(game), { cond: "flag", flag, set }));
+}
+
+/** The day an act's calendar sets `flag` from (rule 185), or null for a flag the calendar does not set. */
+function calendarDay(game: Game, flag: FlagId): number | null {
+  for (const act of game.content.acts) for (const c of act.calendar ?? []) if (c.flag === flag) return c.from;
+  return null;
+}
+
+/** When a slot's enemy is there: from a day for the calendar's flags (rule 185), else only under its flag. */
+function slotWhen(game: Game, flag: FlagId): string {
+  const day = calendarDay(game, flag);
+  return day === null ? `only ${flagClause(game, flag, true)}` : `from day ${day} (rule 185)`;
 }
 
 function isNothing(a: ActionDef): boolean {
@@ -108,8 +123,10 @@ export function describeScene(game: Game, pattern: PatternDef): Behaviour {
   // Rule 139's swaps: a Scene's "Quiet" reads as doing nothing.
   for (const sw of pattern.swaps) {
     const to = act(sw.to);
-    const from = sceneIntent(game, act(sw.from));
-    const instead: Part[] = isNothing(to) ? ["it does nothing in place of ", from] : [sceneIntent(game, to), " in place of ", from];
+    const was = act(sw.from);
+    const from = sceneIntent(game, was);
+    // An action swapped for one of its own name changes only its numbers: "Fire: 6 damage to you instead" (B1, 2026-12-04, Tar Street).
+    const instead: Part[] = isNothing(to) ? ["it does nothing in place of ", from] : to.name === was.name ? [sceneIntent(game, to), " instead"] : [sceneIntent(game, to), " in place of ", from];
     if (sw.when.swap === "stepFilled") {
       const name = stepNameOf(game, sw.when.step);
       sentences.push([`Once the step “${name}” has filled, `, ...instead, "."]);
@@ -122,14 +139,35 @@ export function describeScene(game: Game, pattern: PatternDef): Behaviour {
 
 function stepNameOf(game: Game, key: string): string {
   for (const c of Object.values(game.content.cases)) {
-    const step = c.steps.find((x) => x.key === key);
+    const step = caseSteps(c).find((x) => x.key === key);
     if (step !== undefined) return step.name;
   }
   return key;
 }
 
-function runFor(game: Game, act: ActNo, difficulty: "regular" | "hard"): RunState {
-  return { ...initialRun(game, { seed: seed(0), difficulty }), act };
+/**
+ * Rules 176-182 as the case's own sentences: when each later wave comes in on
+ * its own, who it brings, and what clearing the room does once it is the last.
+ */
+export function describeWaves(game: Game, c: CaseDef): string[] {
+  const tc = { game, combat: null } as const;
+  // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
+  const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
+  const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
+  return c.waves.map((w, i) => {
+    const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
+    const when = own === null ? `When the room is cleared (rule 180)${called}` : `${own}, or sooner if the room is cleared (rule 180)${called}`;
+    const counts = new Map<string, number>();
+    for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
+    const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
+    const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
+    const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
+    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : " It is the last wave, and it comes in again each time the room is cleared (rule 182).";
+    const n = [...counts.values()].reduce((a, b) => a + b, 0);
+    // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
+    const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
+    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
+  });
 }
 
 /** "the Mugger", but "The Butler" as named. */
@@ -213,21 +251,22 @@ export function openingView(game: Game, c: CaseDef): EncounterView {
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
-    const reg = effectiveCase(game, runFor(game, c.act, "regular"), c.id, false);
-    const hard = effectiveCase(game, runFor(game, c.act, "hard"), c.id, false);
-    const soured = effectiveCase(game, runFor(game, c.act, "regular"), c.id, true);
     const opening = openingView(game, c);
-    const steps = c.steps.map((s, i) => ({
-      key: s.key,
-      name: s.name,
-      text: game.rules.caseTrack.describeStep(game, s),
-      onFill: opening.steps[i]!.onFill,
-      startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
-    }));
+    const shown = opening.beats.flatMap((b) => b.steps);
+    const steps = c.beats.flatMap((b) =>
+      b.steps.map((s) => ({
+        key: s.key,
+        name: s.name,
+        text: game.rules.caseTrack.describeStep(game, s),
+        onFill: shown.find((v) => v.key === s.key)!.onFill,
+        startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
+        together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+      })),
+    );
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);
       const cast = slot.cast === null ? null : slot.cast.cast === "fixed" ? `shown as ${slot.cast.name}` : `shown under a name chosen from the cases you have closed (rule 146), or as ${slot.cast.fallback}`;
-      const flag = slot.ifFlag === undefined ? null : `only ${flagClause(game, slot.ifFlag, true)}`;
+      const flag = slot.ifFlag === undefined ? null : slotWhen(game, slot.ifFlag);
       const note = [cast, flag].filter((x): x is string => x !== null).join("; ");
       return { enemy: slot.enemy, name, note: note === "" ? null : note };
     });
@@ -235,10 +274,10 @@ export function caseFacts(game: Game): CaseFacts[] {
     return {
       def: c,
       slug: slugOf(c.id),
-      heat: { regular: reg.heatTurn, hard: hard.heatTurn, souredRegular: soured.heatTurn },
       hint: hintSymbol(c),
       steps,
       enemies,
+      waves: describeWaves(game, c),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern) },
       optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.caseTrack.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
@@ -247,7 +286,7 @@ export function caseFacts(game: Game): CaseFacts[] {
           : {
               name: rival.name,
               meter: rival.meter,
-              advancedBy: rival.advancedBy.map((a) => (a.actor === "scene" ? "the Scene" : theName(enemyName(game, a.enemy)))).join(" and "),
+              advancedBy: rival.advancedBy.map((enemy) => theName(enemyName(game, enemy))).join(" and "),
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
@@ -304,9 +343,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const s of setsIn(c.onClose)) if (s.flag === f.id) mark(setBy, `closing ${c.name}${underText(game, s.under)}`);
       if (c.optional !== null) for (const s of setsIn(c.optional.reward)) if (s.flag === f.id) mark(setBy, `filling the optional step “${c.optional.name}” in ${c.name}`);
       if (c.rival !== null) for (const s of setsIn(c.rival.result)) if (s.flag === f.id) mark(setBy, `the rival's meter (“${c.rival.name}”) filling in ${c.name}`);
-      for (const step of c.steps) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
+      for (const step of caseSteps(c)) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
       for (const slot of c.enemies) if (slot.ifFlag === f.id) mark(changes, `${c.name} also starts with a ${enemyName(game, slot.enemy)}`);
-      for (const step of c.steps) for (const p of step.startProgress) if (p.flag === f.id) mark(changes, `in ${c.name}, the step “${step.name}” starts with ${p.amount} progress`);
+      c.waves.forEach((w, i) => {
+        for (const slot of w.enemies) if (slot.ifFlag === f.id) mark(changes, `in ${c.name}, ${i === c.waves.length - 1 ? "the last wave" : `wave ${i + 2}`} also brings a ${enemyName(game, slot.enemy)}`);
+      });
+      for (const step of caseSteps(c)) for (const p of step.startProgress) if (p.flag === f.id) mark(changes, `in ${c.name}, the step “${step.name}” starts with ${p.amount} progress`);
       if (c.scene.pattern !== null) {
         for (const sw of c.scene.pattern.swaps) {
           if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
@@ -336,6 +378,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       if (lead.reads.includes(f.id)) changes.push(`the lead “${lead.title}” shows the change on the board before you choose it (rule 105)`);
     }
     for (const act of content.acts) {
+      // Rule 185: the act's calendar.
+      for (const c of act.calendar ?? []) {
+        if (c.flag !== f.id) continue;
+        setBy.push(`Act ${act.act}'s calendar, as day ${c.from} starts (rule 185)`);
+        acts.add(act.act);
+      }
       for (const v of act.boss.variants) {
         if (!v.when.some((c) => c.cond === "flag" && c.flag === f.id)) continue;
         changes.push(`Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${act.boss.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);

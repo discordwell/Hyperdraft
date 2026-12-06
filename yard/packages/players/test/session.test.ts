@@ -163,9 +163,9 @@ describe("session driver", () => {
       left++;
     }
     expect(left).toBeGreaterThan(0);
-    // The intents, Incoming, the case track, the spend limit, Drunk and the Heat turn stay.
+    // The intents, Incoming, the case track, the spend limit, Drunk and the turn stay.
     const text = brief.join("\n");
-    for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", "Heat on turn "]) expect(text).toContain(kept);
+    for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
     for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
   });
 });

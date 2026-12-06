@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardUid } from "@yard/core";
-import { begin, block, choose, done, drunk, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, spendLimit, st, up, view, windowOf } from "./fixture.ts";
+import { begin, block, choose, done, drunk, edit, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, spendLimit, st, up, view, windowOf } from "./fixture.ts";
 
 const exhausted = (s: Parameters<typeof enc>[0]) => enc(s).piles.exhausted.map((u) => u as number);
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
@@ -46,7 +46,7 @@ describe("cards with part 4 vocabulary", () => {
     expect(block(play(play(begin("v4_post", ["knuckle_up", up("iron_jaw")]), 1), 2))).toBe(12);
   });
 
-  // "Whenever you play a Drink card, gain 1 Grit."
+  // "Whenever you play a Drink card, if you have 3 or fewer Grit, gain 1 Grit."
   it("Mean Drunk: a played drink gives 1 Grit", () => {
     expect(my(play(play(begin("v4_post", ["mean_drunk", "shot_of_rye"]), 1), 2), "grit")).toBe(1);
   });
@@ -443,13 +443,15 @@ describe("cards with part 4 vocabulary", () => {
   });
 
   // "Gain 1 energy, plus 1 for each Drunk you have. Drink 2."
-  it("Rotgut from Drunk 0: 1 energy, Drunk 2", () => {
+  it("Rotgut from Drunk 0: 2 energy, Drunk 2", () => {
     const s = play(begin("v4_post", ["rotgut"]), 1);
-    expect([energy(s), drunk(s)]).toEqual([4, 2]);
+    expect([energy(s), drunk(s)]).toEqual([5, 2]);
   });
-  it("Rotgut after a Shot of Rye (Drunk 1): 2 energy (read before its own Drunk)", () => {
-    const s = play(play(begin("v4_post", ["shot_of_rye", "rotgut"]), 1), 2);
-    expect([energy(s), drunk(s)]).toEqual([6, 3]);
+  it("Rotgut after two Shots of Rye (Drunk 2): still 2 energy; after a Bathtub Gin and a Shot (Drunk 3): 4, read before its own Drunk", () => {
+    const two = play(play(play(begin("v4_post", ["shot_of_rye", "shot_of_rye", "rotgut"]), 1), 2), 3);
+    expect([energy(two), drunk(two)]).toEqual([3 + 1 + 1 + 2, 4]);
+    const three = play(play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "rotgut"]), 1), 2), 3);
+    expect([energy(three), drunk(three)]).toEqual([3 + 3 + 1 + 4, 5]);
   });
 
   // "Draw 1 card, plus 1 for each filled step."
@@ -468,9 +470,11 @@ describe("cards from the random third", () => {
     const t = play(begin("v4_post", [up("bathtub_gin")]), 1);
     expect(enc(t).piles.discard).toContain(cardUid(1));
   });
-  it("Bathtub Gin cannot be played from Drunk 3 (rule 81)", () => {
-    const s = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "bathtub_gin"]), 1), 2);
-    expect(() => play(s, 3)).toThrow();
+  it("Bathtub Gin can be played from Drunk 3, and nothing past Drunk 10 (rule 81)", () => {
+    const s = play(play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "bathtub_gin"]), 1), 2), 3);
+    expect(drunk(s)).toBe(5);
+    const full = edit(begin("v4_post", ["bathtub_gin"]), (e) => void (e.player.drunk = 10));
+    expect(() => play(full, 1)).toThrow();
   });
   it("Bluff: the Biter hesitates this turn, bites next turn", () => {
     let s = end(play(begin("v4_biter", ["bluff"], { hp: 70 }), 1, 1));
@@ -486,9 +490,9 @@ describe("cards from the random third", () => {
     expect(hp(play(begin("v4_steps", ["closing_in"]), 1, 1), 1)).toBe(196);
     expect(hp(play(begin("v4_steps", ["closing_in"], { relics: ["press_card"] }), 1, 1), 1)).toBe(192);
   });
-  it("Coffee Royale: 1 energy, window 3, Drunk 1; next turn Drunk 0", () => {
+  it("Coffee Royale: 1 energy, scry 3 kept in the window, then the front one drawn, Drunk 1; next turn Drunk 0", () => {
     let s = scryAllBack(play(begin("v4_post", ["coffee_royale"], { pad: PAD12 }), 1));
-    expect([energy(s), windowOf(s).length, drunk(s)]).toEqual([4, 3, 1]);
+    expect([energy(s), windowOf(s).length, drunk(s)]).toEqual([4, 2, 1]);
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
@@ -533,9 +537,10 @@ describe("cards from the random third", () => {
     expect(hp(s, 1)).toBe(188);
     expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(200);
   });
-  it("Sacramental Wine: 1 energy, Fill 1, Drunk 2, Exhausted", () => {
+  // The maintainer's ruling 21 (2026-12-04): Drink 1.
+  it("Sacramental Wine: 1 energy, Fill 2, Drunk 1, Exhausted", () => {
     const s = play(begin("v4_steps", ["sacramental_wine"]), 1);
-    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 2, "done", 0, 0, true]);
+    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 1, "done", "done", 0, true]);
   });
   it("Sacramental Wine+ gives 2 energy", () => {
     expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(5);

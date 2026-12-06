@@ -51,27 +51,48 @@ describe("controls", () => {
     await initAssets(noir.content, async () => null);
     const views = new Map<string, number>();
     const problems: string[] = [];
-    for (let seed = 1; seed <= 40; seed++) {
+    // Seeds 1 to 40 and 44: since tune-attrition (2026-12-05) made the cold opens harder no walk of the first 40 reaches
+    // Study, and seed 44's is the first that does (found by walking seeds in order).
+    for (const seed of [...Array.from({ length: 40 }, (_, i) => i + 1), 44]) {
       walkStore(seed, 400, (store, i) => {
-        if (i % 3 !== 0) return;
         const obs = store.getSnapshot().obs!;
+        // Every third encounter step, and every step on another screen: since days off are earned (rule 109, ruling 22,
+        // 2026-12-04) a random walk reaches Study on fewer days, and every Study screen it reaches is checked.
+        if (i % 3 !== 0 && obs.screen.view === "encounter") return;
         views.set(obs.screen.view, (views.get(obs.screen.view) ?? 0) + 1);
         resetUi(store);
         const legal = new Set(obs.legal.map((l) => l.key as string));
-        for (const [key, n] of enabledKeys(render(store))) {
+        // Each UI state's controls, rendered once (the graphics loop, 2026-12-05: a render per legal key was 8,221
+        // whole-screen renders, 13 of the test's 15.6 s; a card's targets and the rest share one render each).
+        const seen = new Map<string, Map<string, number>>();
+        const controls = (ui: string, set: () => void): Map<string, number> => {
+          let keys = seen.get(ui);
+          if (keys === undefined) {
+            resetUi(store);
+            set();
+            seen.set(ui, (keys = enabledKeys(render(store))));
+          }
+          return keys;
+        };
+        for (const [key, n] of controls("rest", () => {})) {
           if (!legal.has(key)) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
           if (n > 1) problems.push(`seed ${seed} step ${i}: ${n} controls carry ${key}`);
         }
         for (const l of obs.legal) {
-          resetUi(store);
           const a = l.action;
+          let keys: Map<string, number>;
           if (a.t === "play") {
-            store.select(a.card);
-            if (!enabledKeys(render(store)).has(l.key)) store.aim(a.card);
-          } else if (a.t === "endTurn") store.setStaging(a.spend, a.optionalFirst);
-          else if (a.t === "removeCard") store.setRemoval({ pick: a.card as CardUid });
+            keys = controls(`select ${a.card}`, () => store.select(a.card));
+            if (!keys.has(l.key))
+              keys = controls(`aim ${a.card}`, () => {
+                store.select(a.card);
+                store.aim(a.card);
+              });
+          } else if (a.t === "endTurn") keys = controls(`stage ${a.spend.join(",")} ${a.optionalFirst}`, () => store.setStaging(a.spend, a.optionalFirst));
+          else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
+          else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
-          const n = enabledKeys(render(store)).get(l.key) ?? 0;
+          const n = keys.get(l.key) ?? 0;
           if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
         }
         resetUi(store);

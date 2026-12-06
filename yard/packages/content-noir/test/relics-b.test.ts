@@ -35,12 +35,14 @@ const cases = [
   caseOf("r_one", { enemies: [POST], steps: [lipsStep("a")] }),
   caseOf("r_three_lips", { enemies: [POST], steps: [lipsStep("a", 3)] }),
   caseOf("r_ab", { enemies: [POST], steps: [lipsStep("a"), big] }),
+  // For the Floor: no step takes a boot, so spent boots are lost, not held for a later step (rule 28), and the Floor comes.
+  caseOf("r_ab_floor", { enemies: [POST], steps: [lipsStep("a"), { key: "big", goals: [symbolsGoal(40, "lens", "key", "book")] as never }] }),
   caseOf("r_two_posts", { enemies: [POST, POST], steps: [lipsStep("a"), big] }),
   caseOf("r_three", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
   caseOf("r_two", { enemies: [DUMMY, POST], steps: [big] }),
   caseOf("r_biter", { enemies: [BITER], steps: [big] }),
   caseOf("r_opt", { enemies: [POST], steps: [big], optional: { key: "o" as never, name: "o", goal: symbolsGoal(2, "book") as never, reward: [] } }),
-  caseOf("r_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+  caseOf("r_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [ADVANCER], result: [] } }),
 ];
 
 /** This file's relics; part 1's samples are checked in content-plan.test.ts. */
@@ -124,7 +126,7 @@ describe("8.3 case and neutral relics", () => {
   });
 
   it("Rabbit's Foot: a turn the Floor gives a wild gains 5 Block; a turn with no Floor gains none", () => {
-    expect(blockGained(spendAll(setHand(begin("r_ab", ["r_boot", "r_boot"], ["rabbits_foot"]), [1, 2]), [1, 2]).events)).toEqual([5]);
+    expect(blockGained(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rabbits_foot"]), [1, 2]), [1, 2]).events)).toEqual([5]);
     expect(blockGained(spendAll(setHand(begin("r_ab", ["r_lips", "r_boot"], ["rabbits_foot"]), [1, 2]), [1, 2]).events)).toEqual([]);
   });
 
@@ -180,10 +182,10 @@ describe("8.3 case and neutral relics", () => {
   });
 
   it("Rubber Stamp: the Floor gives 2 wilds when 2 cards are spent, and 1 when Loaded Dice lets 1 card do it", () => {
-    expect(wildsOf(spendAll(setHand(begin("r_ab", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]).events, "floor")).toBe(2);
-    expect(wildsOf(spendAll(setHand(begin("r_ab", ["r_boot", "r_boot"]), [1, 2]), [1, 2]).events, "floor")).toBe(1);
-    expect(wildsOf(spendAll(setHand(begin("r_ab", ["r_boot"], ["rubber_stamp", "loaded_dice"]), [1]), [1]).events, "floor")).toBe(1);
-    const both = end(G, setHand(begin("r_ab", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]);
+    expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]).events, "floor")).toBe(2);
+    expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot", "r_boot"]), [1, 2]), [1, 2]).events, "floor")).toBe(1);
+    expect(wildsOf(spendAll(setHand(begin("r_ab_floor", ["r_boot"], ["rubber_stamp", "loaded_dice"]), [1]), [1]).events, "floor")).toBe(1);
+    const both = end(G, setHand(begin("r_ab_floor", ["r_boot", "r_boot"], ["rubber_stamp"]), [1, 2]), [1, 2]);
     expect(caseShape(both)).toEqual(["done", "1/40"]);
   });
 
@@ -232,7 +234,7 @@ describe("8.4 Fence-only relics", () => {
   });
 
   it("Loaded Dice: 1 spent card that places nothing makes the Floor give a wild; without it, nothing", () => {
-    const { state, events } = spendAll(setHand(begin("r_ab", ["r_boot"], ["loaded_dice"]), [1]), [1]);
+    const { state, events } = spendAll(setHand(begin("r_ab_floor", ["r_boot"], ["loaded_dice"]), [1]), [1]);
     expect([wildsOf(events, "floor"), caseShape(state)]).toEqual([1, ["done", "0/40"]]);
     const plain = spendAll(setHand(begin("r_ab", ["r_boot"]), [1]), [1]);
     expect([wildsOf(plain.events, "floor"), caseShape(plain.state)]).toEqual([0, ["0/1", "0/40"]]);

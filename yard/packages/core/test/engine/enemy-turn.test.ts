@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { A, C, E, K, calls, capture, eid, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
-import { addEnemy, finishCardPlay, playCard } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin, finishCardPlay, playCard } from "../../src/engine/encounter.ts";
 import { startPlayerTurn } from "../../src/engine/turn.ts";
 import { rngKeys } from "../../src/rng-keys.ts";
 
@@ -15,11 +15,10 @@ vi.mock("../../src/run/difficulty.ts", async (orig) => ({ ...(await orig<object>
 beforeAll(() => setFinishCardPlay(finishCardPlay));
 
 describe("the enemy turn", () => {
-  it("rules 51, 52, 53 (order): Heat Grit; each enemy left to right loses Block, bleeds, acts; the Scene; then Survive, decay, next intents", () => {
+  it("rules 51, 52, 53 (order): each enemy left to right loses Block, bleeds, acts; the Scene; then decay, next intents", () => {
     const es = sim({
       caseId: K.fight,
       turn: 5,
-      heatTurn: 5,
       enemies: [
         { enemy: E.dummy, intent: A.jab, block: 3, statuses: { exposed: 1 } },
         { enemy: E.dummy, intent: A.jab, statuses: { bleeding: 2 } },
@@ -31,38 +30,34 @@ describe("the enemy turn", () => {
     expect(events).toEqual([
       "[play]",
       "[enemyTurn]",
-      "heat",
-      "status:e1:grit:1",
-      "status:e2:grit:1",
       "[enemyAct]",
       "block:e1:-3",
-      // 3 + 1 Grit, times 1.5 because you are Exposed: 6 (rule 65).
-      "hit:player:6",
-      "hp:player:-6",
+      // 3 times 1.5 because you are Exposed: 4 (rule 65), rounded down.
+      "hit:player:4",
+      "hp:player:-4",
       "[enemyAct]",
       "hp:e2:-2",
       "status:e2:bleeding:-1",
-      "hit:player:6",
-      "hp:player:-6",
+      "hit:player:4",
+      "hp:player:-4",
       "[sceneAct]",
       // The Scene's damage is not an attack: no Exposed bonus (rules 64, 66).
       "hit:player:2",
       "hp:player:-2",
-      "survived",
       "status:e1:exposed:-1",
       "intent:1:guard",
       "intent:2:guard",
       "intent:scene:smoke",
     ]);
-    expect(calls.filter((c) => c === "afterEnemyTurn")).toHaveLength(1);
     // Rule 76: your own Exposed is untouched by the enemy turn.
     expect(es.enc.player.statuses.exposed).toBe(1);
   });
 
-  it("rule 51: before the Heat turn no enemy gains Grit", () => {
-    const es = sim({ turn: 4, heatTurn: 5, enemies: [{ enemy: E.dummy, intent: A.guard }] });
+  // Encounter v2 (2026-12-04; the owner: "I don't want a timer."): no turn number gives an enemy Grit.
+  it("rule 51: no enemy gains Grit from the turn, however late", () => {
+    const es = sim({ turn: 40, enemies: [{ enemy: E.dummy, intent: A.guard }] });
     const events = labels(capture(es, () => runEnemyTurn(es)));
-    expect(events).not.toContain("heat");
+    expect(events.filter((l) => l.startsWith("status:e1:grit"))).toEqual([]);
     expect(es.enc.enemies[0]!.statuses.grit).toBe(0);
   });
 
@@ -71,13 +66,13 @@ describe("the enemy turn", () => {
     const events = labels(capture(es, () => runEnemyTurn(es)));
     expect(events.filter((l) => l.startsWith("hit"))).toHaveLength(2);
     expect(events.filter((l) => l.startsWith("intent"))).toEqual(["intent:1:bite", "intent:2:bite", "intent:3:bite", "intent:scene:rats"]);
-    expect(events.indexOf("arrived:3")).toBeLessThan(events.indexOf("survived"));
+    expect(events.indexOf("arrived:3")).toBeLessThan(events.indexOf("intent:1:bite"));
     expect(es.enc.enemies.map((e) => e.uid)).toEqual([1, 2, 3].map(eid));
   });
 
   it("DESIGN 5.4: an enemy that arrives in your turn shows its intent at once and acts in this turn's enemy turn", () => {
     const es = sim({ caseId: K.rats, turn: 2, enemies: [{ enemy: E.rat, intent: A.bite }] });
-    const events = labels(capture(es, () => addEnemy(es, E.rat, { cast: null, ownStep: null })));
+    const events = labels(capture(es, () => addEnemy(es, E.rat, { origin: arrivalOrigin(es, E.rat), cast: null, ownStep: null, from: null })));
     expect(events).toEqual(["[play]", "arrived:2", "intent:2:bite"]);
     const turn = labels(capture(es, () => runEnemyTurn(es)));
     expect(turn.filter((l) => l.startsWith("hit"))).toHaveLength(2);
@@ -105,7 +100,6 @@ describe("the enemy turn", () => {
     const events = labels(capture(es, () => runEnemyTurn(es)));
     expect(es.enc.outcome).toBe("loss");
     expect(events.filter((l) => l.startsWith("hit"))).toEqual(["hit:player:3"]);
-    expect(events).not.toContain("survived");
   });
 });
 
@@ -134,7 +128,7 @@ describe("changed intents", () => {
 
   it("rule 48: a random pick is rolled when the intent is shown, from the actor's and turn's own stream", () => {
     const es = sim({ turn: 3, enemies: [{ enemy: E.goon, intent: A.punch }] });
-    const key = rngKeys.intent(es.enc.key, { actor: "enemy", uid: eid(1) }, 4);
+    const key = rngKeys.statedIntent(es.enc.key, { actor: "enemy", uid: eid(1) }, 4);
     (es.run as { forced: Record<string, unknown> }).forced = { [key]: { forced: "pick", action: A.grab } };
     runEnemyTurn(es);
     expect(es.enc.enemies[0]!.intent!.action).toBe(A.grab);

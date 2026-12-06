@@ -3,6 +3,7 @@
 // switches on the root's data-act attribute.
 
 import type { Skin, SpotAct } from "./skin.ts";
+import { KEYCAP_CSS } from "../app/input.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -33,6 +34,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--plate-frame": c.plate.frame,
     "--hp": c.plate.hp,
     "--hp-trough": c.plate.trough,
+    "--hp-back": c.plate.back,
     "--btn": c.button.fill,
     "--on-btn": c.button.text,
     "--btn-frame": c.button.frame,
@@ -63,8 +65,10 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--step-wait": c.step.wait.fill,
     "--on-step-wait": c.step.wait.text,
     "--step-band": c.step.band,
-    "--step-link": c.step.link,
-    "--step-link-done": c.step.linkDone,
+    "--step-tray": c.step.tray,
+    "--step-join": c.step.join,
+    "--step-join-done": c.step.joinDone,
+    "--step-mark": c.step.mark,
     "--burst": c.burst.fill,
     "--burst-ring": c.burst.ring,
     "--burst-shadow": c.burst.shadow,
@@ -82,9 +86,27 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--on-pennant-hot": c.pennant.onHot,
     "--pennant-off": c.pennant.off,
     "--on-pennant-off": c.pennant.onOff,
+    "--sym-offset": c.symbol.offset ?? "transparent",
+    ...Object.fromEntries(
+      (["harm", "self", "board", "case", "none", "hurt", "help"] as const).flatMap((k) => [
+        [`--chip-${k}`, c.symbol[k].fill],
+        [`--on-chip-${k}`, c.symbol[k].text],
+        [`--chip-${k}-rim`, c.symbol[k].rim],
+        [`--chip-${k}-glyph`, c.symbol[k].glyph],
+      ]),
+    ),
+    "--pip-on": c.symbol.pip.on,
+    "--pip-ghost": c.symbol.pip.ghost,
+    "--pip-ring": c.symbol.pip.ring,
+    "--aim-ring": c.symbol.aim.ring,
+    "--aim-line": c.symbol.aim.line,
+    "--aim-tag": c.symbol.aim.tag,
+    "--aim-halo": c.symbol.aim.halo,
+    "--chip-ring": c.symbol.ring,
     "--stage-shade": skin.stage.shade,
     "--stage-shadow": skin.stage.shadow,
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
+    "--stage-rim": skin.stage.rim,
     "--panel": skin.stage.panel,
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,
@@ -174,7 +196,16 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* ui-v2 D19: a key hint is a keycap, drawn only while the keyboard was the last input (shared/app/input.ts). */
+.keycap {
+  display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;
+  font-family: var(--font-display); font-size: 12px; line-height: 16px; letter-spacing: 0; pointer-events: none;
+  background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
+}
+${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
+/* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
+html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
 `;
 }
 

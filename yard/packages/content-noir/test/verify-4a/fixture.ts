@@ -6,7 +6,7 @@
 // (the wiki's text) and the numbered rules, never from the card's data.
 
 import type { Action, CardUid, EventBlock, Game, GameState } from "@yard/core";
-import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, step, stepKey } from "@yard/core";
+import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, progressSteps, step, stepKey } from "@yard/core";
 import type { EnemyDef } from "@yard/core";
 import { ADVANCER, BITER, caseOf, DUMMY, enc, flatEvents, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 
@@ -49,24 +49,27 @@ export const cases = [
   // The same as a boss case (rule 101's heal and choices).
   { ...caseOf("v4_boss_three_small", { enemies: [POST], steps: [one("a", "lips"), one("b", "key"), one("c", "book")] }), tier: "boss" as const },
   caseOf("v4_boot3", { enemies: [POST], steps: [one("a", "boot", 3), big] }),
+  // For the Floor: no step takes a lens or lips, so they are lost, not held for a later step (rule 28), and the Floor comes.
+  caseOf("v4_boot3_floor", { enemies: [POST], steps: [one("a", "boot", 3), { key: "big", goals: [symbolsGoal(40, "boot", "key", "book")] as never }] }),
   caseOf("v4_lens", { enemies: [POST], steps: [one("a", "lens", 4), big] }),
   caseOf("v4_opt", {
     enemies: [POST],
     steps: [big],
     optional: { key: stepKey("o"), name: "Opt", goal: symbolsGoal(3, "book") as never, reward: [{ op: "block", amount: 1 }] as never },
   }),
-  caseOf("v4_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [{ actor: "enemy", enemy: ADVANCER }] as never, result: [] } }),
+  caseOf("v4_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [ADVANCER], result: [] } }),
   caseOf("v4_grab", { enemies: [GRABBER], steps: [big] }),
   caseOf("v4_grabhit", { enemies: [GRABHIT], steps: [big] }),
   caseOf("v4_opt_rival", {
     enemies: [ADVANCER],
     steps: [one("a", "lips"), big],
     optional: { key: stepKey("o"), name: "Opt", goal: symbolsGoal(1, "book") as never, reward: [] as never },
-    rival: { name: "R", meter: 6, advancedBy: [{ actor: "enemy", enemy: ADVANCER }] as never, result: [] },
+    rival: { name: "R", meter: 6, advancedBy: [ADVANCER], result: [] },
   }),
   caseOf("v4_rap", { enemies: [RAPPER], steps: [big] }),
   caseOf("v4_biter", { enemies: [BITER], steps: [big] }),
-  caseOf("v4_rats", { enemies: [enemyId("sewer_rat"), enemyId("sewer_rat"), enemyId("sewer_rat")], steps: [big] }),
+  // The post waits as a later wave, so the row of rats dying clears the room without passing the case (rules 180, 181).
+  caseOf("v4_rats", { enemies: [enemyId("sewer_rat"), enemyId("sewer_rat"), enemyId("sewer_rat")], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }], turn: null }], steps: [big] }),
   caseOf("v4_biters", { enemies: [BITER, BITER, BITER], steps: [big] }),
   caseOf("v4_scene", {
     enemies: [BITER, BITER],
@@ -134,7 +137,7 @@ export const windowOf = (s: GameState) => enc(s).piles.window.map((u) => u as nu
 export const energy = (s: GameState) => enc(s).player.energy;
 export const block = (s: GameState) => enc(s).player.block;
 export const drunk = (s: GameState) => enc(s).player.drunk;
-export const placed = (s: GameState) => enc(s).progress.steps.map((x) => (x.filled ? "done" : x.placed));
+export const placed = (s: GameState) => progressSteps(enc(s).progress).map((x) => (x.filled ? "done" : x.placed));
 export const legalKeys = (s: GameState) => legalActions(G, s).map((l) => l.key as string);
 /**
  * The spend limit the screen shows, checked against what the engine accepts:

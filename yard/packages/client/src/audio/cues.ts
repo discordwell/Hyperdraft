@@ -14,7 +14,7 @@ export type SoundId =
   | "ui.drawer" | "ui.lock" | "ui.thud" | "ui.stamp" | "step.foot" | "step.scurry" | "step.away" | "body.fall"
   | "relic.tick" | "relic.set" | "paper.flick" | "paper.tear" | "paper.crumple" | "case.open" | "case.place" | "case.hunch"
   | "case.floor" | "case.lost" | "case.stamp" | "case.typewriter" | "case.sting" | "case.closed" | "pen.scratch" | "pencil.scratch"
-  | "clock.tick" | "clock.toll" | "heat.whistle" | "coins" | "run.lost" | "run.won";
+  | "coins" | "run.lost" | "run.won";
 
 export type SfxBus = "effects" | "ui";
 
@@ -27,8 +27,8 @@ export const busOf = (id: SoundId): SfxBus => (id.startsWith("ui.") ? "ui" : "ef
  * or lower; if there is none, it is dropped.
  */
 export type Rank = 0 | 1 | 2;
-const STINGS: ReadonlySet<SoundId> = new Set<SoundId>(["case.open", "case.closed", "case.sting", "case.hunch", "case.floor", "case.stamp", "heat.whistle", "relic.set", "run.lost", "run.won"]);
-const IMPACTS: ReadonlySet<SoundId> = new Set<SoundId>(["hit.attack", "hit.other", "hit.blocked", "block.gain", "body.fall", "status.bleed", "clock.toll", "heal", "step.foot", "step.scurry", "step.away"]);
+const STINGS: ReadonlySet<SoundId> = new Set<SoundId>(["case.open", "case.closed", "case.sting", "case.hunch", "case.floor", "case.stamp", "relic.set", "run.lost", "run.won"]);
+const IMPACTS: ReadonlySet<SoundId> = new Set<SoundId>(["hit.attack", "hit.other", "hit.blocked", "block.gain", "body.fall", "status.bleed", "heal", "step.foot", "step.scurry", "step.away"]);
 export const rankOf = (id: SoundId): Rank => (STINGS.has(id) ? 2 : IMPACTS.has(id) ? 1 : 0);
 
 /** One sound an event makes. */
@@ -79,6 +79,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   },
   shuffled: () => one("card.shuffle"),
   paired: () => one("card.pair"),
+  // Rules 166-168 (game2-drink, 2026-12-04): a card's drinking marks; silent until the redraw gives them a cue.
+  marked: "silent",
   handFull: () => one("ui.thud"),
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
@@ -89,7 +91,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     if (through <= 0) return blocked;
     return [...blocked, { id: e.attack ? "hit.attack" : "hit.other", gain: Math.min(1.5, 0.7 + through / 20), duck: DUCK }];
   },
-  hp: (e) => (e.cause === "bleeding" ? one("status.bleed") : e.cause === "stalling" ? one("clock.toll") : e.cause === "heal" ? one("heal") : none),
+  hp: (e) => (e.cause === "bleeding" ? one("status.bleed") : e.cause === "heal" ? one("heal") : none),
   block: (e) => (e.delta > 0 ? one("block.gain") : none),
   status: (e) => {
     if (e.delta <= 0) return none;
@@ -112,6 +114,10 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     if (role === "swarm") return one("step.scurry");
     return one("step.foot", role === "boss" ? { duck: DUCK_DEEP } : {});
   },
+  // Encounter v2 (A2): each enemy a wave brings makes its own `arrived` footstep; the wave itself waits for the redrawn screen (notes/core2-client-asks.md).
+  waveIn: "silent",
+  beatOpened: "silent",
+  stepWorked: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.
@@ -122,15 +128,17 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
   placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
   symbolsLost: () => one("case.lost"),
-  survived: () => one("clock.tick"),
+  // Rule 28 (ruling 10): held symbols wait for the next beat; the redrawn screen gives them a sound (core2-client-asks).
+  held: "silent",
   stepFilled: (e) => one("case.stamp", { duck: DUCK, ...(e.optional ? { gain: 0.7 } : {}) }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
   meterFull: () => one("case.sting", { duck: DUCK_DEEP }),
   encounterStarted: () => one("case.open"),
-  turnStarted: () => one("clock.tick"),
-  heat: () => one("heat.whistle"),
+  // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
+  // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
+  turnStarted: "silent",
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { duck: DUCK_DEEP }) : one("run.lost", { stopMusic: true })),
   gold: () => one("coins"),
   flag: () => one("pencil.scratch"),
@@ -157,13 +165,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   runEnded: (e) => (e.result === "won" ? one("run.won", { duck: DUCK_DEEP }) : none),
 };
 
-/**
- * The bill's moments (rules 166-170; timeline/cue.ts `Mark`): a Blur is an ink scratch on the card, Reeling the
- * tremolo of a spinning head, a miss the thin sweep of a punch through air.
- */
+/** A miss (rule 167; timeline/cue.ts `Mark`) is the thin sweep of a punch through air. */
 export const markSounds: { readonly [K in MarkKind]: SoundId | "silent" } = {
-  blurred: "pen.scratch",
-  reeling: "status.shaken",
   missed: "card.flick",
 };
 

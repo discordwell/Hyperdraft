@@ -1,0 +1,63 @@
+// C3 compares its candidate plans by the value each reaches after the same
+// stretch of the fight: the plan's turn, then `horizon` more turns of the
+// rollout policy (encounter-search.ts). A candidate that stops at a chance
+// play must be valued as far into the fight as one that ends the turn.
+// Review finding R29.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
+import { newRun, observe, seed, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import type { PublicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, publicModel, seedsOf } from "../src/index.ts";
+
+/** A PublicModel that keeps every rollout sample it hands out (k >= 1); C3 plays each rollout on its sample in place. */
+function spy(game: typeof noir, truth: GameState): { model: PublicModel; rollouts: GameState[] } {
+  const inner = publicModel(game, truth);
+  const rollouts: GameState[] = [];
+  return {
+    rollouts,
+    model: {
+      game,
+      key: inner.key,
+      sample: (k) => {
+        const s = inner.sample(k);
+        if (k >= 1) rollouts.push(s);
+        return s;
+      },
+    },
+  };
+}
+
+describe("C3's rollouts", () => {
+  // R29: playPlan ends the turn only for a plan that does not stop at a chance
+  // play, and rollout() then played `horizon` ends of turn from there. A
+  // chance candidate's first rollout turn only finishes the current turn, so
+  // it was valued one turn earlier than a candidate that ends the turn. The
+  // rollout now plays until the same turn starts for every candidate.
+  it("R29: every candidate's rollouts that are still in the fight end on the same turn", () => {
+    const p = { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 4, rollouts: 2, horizon: 2 };
+    const bot = new EncounterSearchBot(noir, BOT_DEFAULTS, p);
+    let compared = 0;
+    const uneven: string[] = [];
+    for (const runSeed of seedsOf("dev", 4)) {
+      let state = newRun(noir, { seed: seed(runSeed), difficulty: "regular" });
+      bot.reset();
+      for (let d = 0; d < 14 && state.screen.screen === "encounter"; d++) {
+        const { model, rollouts } = spy(noir, state);
+        const decision = bot.decide(observe(noir, state), model);
+        const turns = new Set(rollouts.flatMap((s) => (s.screen.screen === "encounter" && s.screen.enc.outcome === null ? [s.screen.enc.turn] : [])));
+        if (decision.search !== null && rollouts.length > p.rollouts) {
+          compared++;
+          if (turns.size > 1) uneven.push(`seed ${runSeed} decision ${d}: rollouts end on turns ${[...turns].join(", ")}`);
+        }
+        const legal = observe(noir, state).legal.find((l) => l.key === decision.key)!;
+        const res = step(noir, state, legal.action, { events: false });
+        if (!res.ok) throw new Error("rejected");
+        state = res.state;
+      }
+    }
+    expect(compared).toBeGreaterThan(10);
+    expect(uneven).toEqual([]);
+  }, 60_000);
+});

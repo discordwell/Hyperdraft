@@ -9,8 +9,8 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, ColdOutcome, StepDef } from "./content.ts";
-import type { CardSymbol } from "./symbols.ts";
+import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
+import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CardLifetime } from "./state.ts";
 import type { Trigger } from "./ops.ts";
@@ -22,7 +22,15 @@ export type TriggerSource =
   | { readonly src: "enemy"; readonly enemy: EnemyUid };
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
-export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean };
+export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean };
+/** Rule 183: one beat of the case track as the fold sees it. */
+export type TrackBeat = { readonly steps: readonly TrackStep[] };
+
+/** Why a wave comes in (rules 176, 180, 182). */
+export type WaveWhy = "turn" | "called" | "cleared" | "again";
+
+/** How a won encounter ended: its last step filled (rule 39), or its room cleared with no wave left (rule 181). */
+export type EncounterWay = "cracked" | "passed";
 
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
@@ -38,6 +46,12 @@ export type GameEvent =
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
   /** Rule 91. */
   | { readonly e: "paired"; readonly cards: readonly CardUid[] }
+  /**
+   * Rules 166-168: a hand card's marks as they now stand, after its `cardMoved` into the hand as rule 13's draw rolls
+   * them, or when an effect changes them (Hair of the Dog): whether it misses if played, and whether its symbols are
+   * dead. Marks end with the turn (rule 171) with no event.
+   */
+  | { readonly e: "marked"; readonly card: CardUid; readonly miss: boolean; readonly dead: boolean }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
@@ -47,14 +61,25 @@ export type GameEvent =
   // Units
   /** One hit after rule 65's pipeline. `hp` and `block` events follow it. */
   | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number }
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "stalling" | "heal" }
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null }
+  /**
+   * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
+   * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge.
+   */
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /**
+   * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
+   * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
+   * `arrived` events follow. `from`: where they are seen coming from, the spot their figures waited at (rule 184) or
+   * the way they come in by, so a screen walks them from there; null for the right edge.
+   */
+  | { readonly e: "waveIn"; readonly wave: number; readonly why: WaveWhy; readonly from: Mark | null }
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
@@ -65,19 +90,34 @@ export type GameEvent =
   | { readonly e: "floor"; readonly wilds: number }
   /** Symbols or wilds going onto a step. `optional` marks the optional step. */
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
-  /** Rule 28. */
-  | { readonly e: "symbolsLost"; readonly n: number }
-  | { readonly e: "survived"; readonly step: StepKey; readonly after: number }
+  /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
+  | { readonly e: "symbolsLost"; readonly n: number; readonly symbols: readonly Sym[]; readonly wilds: number }
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): the symbols held for later steps changed: `added` held now (negative when taken
+   * out to be placed as the next beat opens), and the held symbols after, real ones in rule 1's order and wilds.
+   */
+  | { readonly e: "held"; readonly added: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
+  /**
+   * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2
+   * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
+   * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
+   */
+  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null }
+  /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
+  | { readonly e: "stepWorked"; readonly step: StepKey }
   | { readonly e: "meter"; readonly delta: number; readonly after: number }
   | { readonly e: "meterFull" }
   // Turn structure
-  /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly heatTurn: number; readonly steps: readonly TrackStep[]; readonly meter: number | null }
+  /**
+   * The case track as it starts (rule 141's starting progress included), so a client can draw it; the step Augie
+   * stands at; and rule 175's opening line, said before your first turn.
+   */
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null }
   | { readonly e: "turnStarted"; readonly turn: number }
-  | { readonly e: "heat"; readonly turn: number }
-  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly turn: number }
+  /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }

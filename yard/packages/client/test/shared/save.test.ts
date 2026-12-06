@@ -20,7 +20,9 @@ function reload(store: KeyValueStore): Session {
 describe("saves", () => {
   it("restore the exact moment after every step, scries and rewards included", () => {
     const store = memoryStore();
-    const s = Session.newRun(noir, { seed: 11, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
+    // Seed 1: the first whose random walk reaches a reward since tune-attrition (2026-12-05) made the cold opens' enemies
+    // harder (it was seed 11, whose walk now loses the cold open).
+    const s = Session.newRun(noir, { seed: 1, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
     const r = rand(5);
     const seen = new Set<string>();
     for (let i = 0; i < 300 && s.obs().screen.view !== "over"; i++) {

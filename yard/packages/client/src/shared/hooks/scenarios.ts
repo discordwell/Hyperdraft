@@ -4,8 +4,8 @@
 // states every shuffle (a deck of 5 is drawn whole); a run example inside a
 // case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
-import type { Example, RunExample } from "@yard/core";
-import { cardId, caseId, relicId } from "@yard/core";
+import type { Check, Example, RunCheck, RunExample } from "@yard/core";
+import { actionId, cardId, caseId, flagId, relicId } from "@yard/core";
 // The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
 import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
@@ -66,14 +66,19 @@ const markedGoon: RunExample = {
   id: "client-marked-goon",
   title: "The Goon marked three ways in Big Sal's back office",
   teaches: [],
+  // Encounter v2 B1 (2026-12-04): two Goons, and Big Sal waits behind his desk until Talk terms calls him, so two Ducks'
+  // keys fill it at the end of the turn and he stands beside them (uids: the Goons 1 and 2, Sal 3).
   setup: inCase("big_sals_back_office", {
-    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Jab", "jab")],
-    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Jab"]],
-    enemies: { Sal: 1, Goon: 2 },
+    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Duck2", "duck")],
+    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Duck2"]],
+    // The first Goon grabs on turn 2 (a stated pick: the merged content's rolls had both punch), so its Exposed rides on
+    // its chip and the next Goon's Punch counts it "by then".
+    picks: [{ actor: "GoonA", turn: 2, action: actionId("grab") }],
+    enemies: { GoonA: 1, Goon: 2, Sal: 3 },
   }),
-  // After the plays the Goon carries all three; after the end of turn the new Goon's Grab counts "by then: your
-  // Exposed 1", three lines at 1280.
-  script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn()],
+  // After the plays the Goon carries all three; after the end of turn Sal stands beside his two Goons, and a Goon's
+  // intent counts statuses "by then".
+  script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn("Duck", "Duck2")],
 };
 
 /**
@@ -94,9 +99,10 @@ const sorkinRunner: RunExample = {
 };
 
 /**
- * The Jungle under the viaduct with "Not a bull" filled on turn 1: Act 1's longest on-fill line ("When it fills, every
- * Jungle Buzzard flees and the Scene does nothing instead of ...") under a DONE stamp (VERIFY-client-b: it ran 6 px
- * past its card's foot at 1440).
+ * The Jungle under the viaduct with "Not a bull" filled on turn 1: a long on-fill line ("When it fills, every Jungle
+ * Buzzard flees and every Pickpocket flees.") under a DONE stamp (VERIFY-client-b: the old line ran 6 px past its
+ * card's foot at 1440). Encounter v2 batch B2 (2026-12-04): the road kid stands with the Buzzard, both flee, and the
+ * first yard bull comes in at once.
  */
 const viaductFilled: RunExample = {
   kind: "run",
@@ -106,9 +112,28 @@ const viaductFilled: RunExample = {
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
     shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
-    enemies: { Buzzard: 1 },
+    enemies: { Buzzard: 1, Kid: 2, Bull: 3 },
   }),
   script: [endTurn("TalkA", "TalkB")],
+};
+
+/**
+ * The Ragman's Cart on turn 3, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
+ * ui-v2-additions section 2): defeat the Ragpicker, or 2 of lips or book, whichever comes first. No seeded run
+ * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here. Batch B4 (2026-12-04) made
+ * Which cart 5 of lens or book and put a Debtor beside the picker: two Case Files on turn 1 and a Snoop on turn 2.
+ */
+const twoWay: RunExample = {
+  kind: "run",
+  id: "client-two-way",
+  title: "The good coat, either way",
+  teaches: [],
+  setup: inCase("the_ragmans_cart_act1", {
+    deck: [card("FileA", "case_file"), card("FileB", "case_file"), card("Talk", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("JabB", "jab"), card("DuckB", "duck"), card("TalkB", "sweet_talk"), card("Rye", "shot_of_rye")],
+    shuffles: [["FileA", "FileB", "Talk", "Jab", "Duck", "Snoop", "JabB", "DuckB", "TalkB", "Rye"]],
+    enemies: { Ragpicker: 1, Debtor: 2, Bull: 3 },
+  }),
+  script: [endTurn("FileA", "FileB"), endTurn("Snoop")],
 };
 
 /**
@@ -131,12 +156,13 @@ const peacoat: RunExample = {
 };
 
 /**
- * The bill (SPEC §6.5; rules 165-172) under each relic that changes what a Blurred card may do: the wiki's "bill-paid"
- * night (two Bathtub Gins to Drunk 4, then a turn that comes up with Haymaker Blurred and Reeling, on the example's
- * fixed seed), with Iron Liver (a Blurred card plays for 1 more energy, V34d) or Rosa's Tab (it spends as 1 wild,
- * V34c) in place of Hair of the Dog. The wiki's own example is the plain bill.
+ * Drinking (SPEC §6.5; rules 165-172; the owner's third design, 2026-12-04) under each relic that changes what a
+ * marked card may do: the wiki's "drunk-the-night-after" night (two Bathtub Gins and a Shot of Rye to Drunk 5, then a
+ * turn whose draw marks Needle Beer to miss and Case File's symbols dead, on the example's seed), with Iron Liver (an
+ * Attack card marked to miss costs 1 more and hits, V34d) or Rosa's Tab (a card with dead symbols spends as 1 wild,
+ * V34c). The wiki's own example is the plain night.
  */
-function billNight(id: string, title: string, relic: string): RunExample {
+function drunkNight(id: string, title: string, relic: string, marks: readonly (Check | RunCheck)[]): RunExample {
   return {
     kind: "run",
     id,
@@ -147,31 +173,67 @@ function billNight(id: string, title: string, relic: string): RunExample {
       deck: [
         card("GinA", "bathtub_gin"),
         card("GinB", "bathtub_gin"),
+        card("Shot", "shot_of_rye"),
         card("DuckA", "duck"),
-        card("SnoopA", "snoop"),
         card("SweetTalk", "sweet_talk"),
         card("NeedleBeer", "needle_beer"),
-        card("CaseFile", "case_file"),
-        card("SnoopB", "snoop"),
-        card("Haymaker", "haymaker"),
         card("Jab", "jab"),
+        card("Snoop", "snoop"),
+        card("Haymaker", "haymaker"),
+        card("CaseFile", "case_file"),
         card("DuckB", "duck"),
         card("DuckC", "duck"),
       ],
-      shuffles: [["GinA", "GinB", "DuckA", "SnoopA", "SweetTalk", "NeedleBeer", "CaseFile", "SnoopB", "Haymaker", "Jab", "DuckB", "DuckC"]],
+      shuffles: [["GinA", "GinB", "Shot", "DuckA", "SweetTalk", "NeedleBeer", "Jab", "Snoop", "Haymaker", "CaseFile", "DuckB", "DuckC"]],
       enemies: { Mugger: 1, Pickpocket: 2 },
+      seed: 189,
     }),
     script: [
       play("GinA"),
       play("GinB"),
-      expect({ check: "drunk", is: 4 }, { check: "nextBill", is: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" }),
-      endTurn("SweetTalk"),
-      expect({ check: "blurred", are: ["Haymaker"] }, { check: "reeling", is: true }),
+      play("Shot"),
+      expect({ check: "drunk", is: 5 }, { check: "debuff", is: "Drunk 5: 40% miss, 20% dead symbols" }),
+      endTurn("SweetTalk", "DuckA"),
+      expect(...marks),
     ],
   };
 }
 
-const ironLiverNight = billNight("client-bill-iron-liver", "The bill under Iron Liver", "iron_liver");
-const rosasTabNight = billNight("client-bill-rosas-tab", "The bill under Rosa's Tab", "rosas_tab");
+const ironLiverNight = drunkNight("client-drunk-iron-liver", "Drunk 5 under Iron Liver", "iron_liver", [
+  { check: "misses", are: [] },
+  { check: "dead", are: ["CaseFile"] },
+  { check: "canSpend", card: "CaseFile", is: false },
+]);
+const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's Tab", "rosas_tab", [
+  { check: "misses", are: ["NeedleBeer"] },
+  { check: "dead", are: ["CaseFile"] },
+  { check: "canSpend", card: "CaseFile", is: true },
+]);
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat, ironLiverNight, rosasTabNight];
+/**
+ * The two hand choices (SPEC §6.6) as a played card leaves them, so the word count reads every pending choice's screen
+ * (screen look 2, defect 3: the scry screen held 54 words, and no counted encounter opened a choice). Tip-Off puts two
+ * cards on top of the draw pile; Process of Elimination Exhausts up to two.
+ */
+const choice = (id: string, title: string, label: string, cardIdOf: string): Example => ({
+  id,
+  title,
+  teaches: [],
+  setup: {
+    difficulty: "regular",
+    hp: 70,
+    gold: 99,
+    relics: [],
+    flags: [],
+    case: caseId("ninth_street_shakedown"),
+    deck: [card(label, cardIdOf), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("CaseFile", "case_file")],
+    shuffles: [[label, "Jab", "Duck", "Snoop", "CaseFile"]],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [{ act: { do: "play", card: label, target: null } }],
+});
+const topdeckChoice = choice("client-topdeck", "Tip-Off played: put two cards on top of the draw pile", "TipOff", "tip_off");
+const exhaustChoice = choice("client-exhaust", "Process of Elimination played: Exhaust up to two cards", "Process", "process_of_elimination");
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice];

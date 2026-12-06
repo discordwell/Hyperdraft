@@ -1,21 +1,54 @@
-// The board's calendar (SPEC §7.1): 12 day cells. A past day is struck
-// through and says what it went on (the case, REST, STUDY or THE FENCE, from
-// the journal); today is lit in the spot; each open lead's letter sits on its
-// last day, ELITE leads' letters in the spot; day 12 reads BOSS. The off-duty
-// tokens sit at the right.
+// The board's calendar (SPEC §7.1), read by eye (screen R4, 2026-12-05): 12
+// day cells and no words. A past day is struck through and shows what it went
+// on, the case's picture or the day off's symbol, its name the tooltip; today
+// is lit in the spot; each open lead's picture stands small on its last day,
+// an elite's in the red pencil's ring; day 12 holds the boss's burst. The
+// days off left are pips on the off-duty row, not here.
 
-import type { BoardView } from "@yard/core";
+import type { BoardView, CaseId, Content } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { DAYS_PER_ACT } from "../shared/ui/RunBar.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import type { DayDone, OffDutyKind } from "./account.ts";
 import { OFF_DUTY_LABEL, daysDone } from "./account.ts";
+import { CasePicture, leadCases } from "./LeadCard.tsx";
+import { Fact } from "./parts.tsx";
 
-export const LETTERS = "ABCDEFGH";
+/** The symbol a day off is drawn with, on the calendar and its tile: Rest's heal, Study's upgrade, the Fence's coin. */
+export const OFF_DUTY_SYM = { rest: "heal", study: "upgrade", fence: "coin" } as const satisfies { readonly [K in OffDutyKind]: string };
 
-export function Calendar(props: { readonly board: BoardView; readonly offDutyPerAct: number; readonly narrow: boolean; readonly turned: boolean }) {
+/** A case's id from the name the journal keeps, or null (an old save's case no content has). */
+function caseNamed(content: Content, name: string): CaseId | null {
+  return (Object.values(content.cases).find((c) => c.name === name)?.id as CaseId | undefined) ?? null;
+}
+
+/** A small picture with its words as a tooltip: a past day's case, or a lead on its last day. */
+function Thumb(props: { readonly content: Content; readonly caseId: CaseId; readonly act: number; readonly title: string; readonly line: string; readonly elite?: boolean; readonly data?: Record<string, string> }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  return (
+    <span {...tip} {...data} className="cal-thumb" data-elite={props.elite === true ? "true" : undefined} role="img" aria-label={`${props.title}: ${props.line}`}>
+      <CasePicture content={props.content} caseId={props.caseId} act={props.act} />
+    </span>
+  );
+}
+
+function PastDay(props: { readonly day: number; readonly what: DayDone | undefined; readonly content: Content; readonly act: number }) {
+  const w = props.what;
+  if (w === undefined) return null;
+  if (w.kind !== "case") {
+    const name = OFF_DUTY_LABEL[w.kind];
+    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name.charAt(0)}${name.slice(1).toLowerCase()}`, line: "A day off." }} data={{ what: w.kind }} />;
+  }
+  const id = caseNamed(props.content, w.name);
+  if (id === null) return <Fact sym="tick" tone="paper" size={22} tip={{ title: `Day ${props.day}`, line: w.name }} data={{ what: "case" }} />;
+  return <Thumb content={props.content} caseId={id} act={props.act} title={`Day ${props.day}`} line={w.name} data={{ what: "case" }} />;
+}
+
+export function Calendar(props: { readonly board: BoardView; readonly content: Content; readonly narrow: boolean; readonly turned: boolean }) {
   const snap = useSnap();
   const run = (snap.shown ?? snap.obs)!.run;
   const done = daysDone(snap.journal, run.act);
-  const left = props.board.offDutyLeft;
   return (
     <div data-region="calendar" className="cal" data-narrow={props.narrow ? "true" : undefined} aria-label={`Day ${run.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => {
@@ -23,9 +56,7 @@ export function Calendar(props: { readonly board: BoardView; readonly offDutyPer
         const today = day === run.day;
         const past = day < run.day;
         const boss = day === DAYS_PER_ACT;
-        const leads = props.board.leads.map((l, k) => ({ l, letter: LETTERS[k] ?? "?" })).filter((x) => x.l.lastDay === day);
-        const what = done.get(day);
-        const label = past ? (what === undefined ? "" : what.kind === "case" ? what.name : OFF_DUTY_LABEL[what.kind]) : today ? "TODAY" : boss ? "BOSS" : "";
+        const leads = past ? [] : props.board.leads.filter((l) => l.lastDay === day);
         return (
           <div
             key={day}
@@ -35,31 +66,24 @@ export function Calendar(props: { readonly board: BoardView; readonly offDutyPer
             data-past={past ? "true" : undefined}
             data-boss={boss ? "true" : undefined}
             data-turned={today && props.turned ? "true" : undefined}
-            title={past && what?.kind === "case" ? what.name : undefined}
           >
             <span className="d">{day}</span>
-            {leads.length > 0 && !past && (
+            {past && <PastDay day={day} what={done.get(day)} content={props.content} act={run.act} />}
+            {leads.length > 0 && (
               <span className="cal-tags">
-                {leads.map((x) => (
-                  <span key={x.l.lead} className="cal-tag" data-elite={x.l.redPencil ? "true" : undefined} aria-label={`${x.l.title}: last day ${day}`}>
-                    {x.letter}
-                  </span>
-                ))}
+                {leads.map((l) => {
+                  const def = props.content.leads[l.lead];
+                  const c = def === undefined ? undefined : leadCases(def)[0];
+                  return c === undefined ? null : (
+                    <Thumb key={l.lead} content={props.content} caseId={c} act={run.act} title={l.title} line={today ? "Today is its last day." : `Its last day is day ${day}.`} elite={l.redPencil} data={{ "cal-lead": l.lead }} />
+                  );
+                })}
               </span>
             )}
-            <span className="what">{label}</span>
+            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: `Day ${DAYS_PER_ACT} is the act's last case.` }} data={{ what: "boss" }} />}
           </div>
         );
       })}
-      <div className="cal-off" aria-label={`${left} off-duty days left in this act`}>
-        <span className="kicker">OFF DUTY</span>
-        <span className="tokens">
-          {Array.from({ length: props.offDutyPerAct }, (_, i) => (
-            <span key={i} className="token" data-left={i < left ? "true" : "false"} />
-          ))}
-        </span>
-        <span className="kicker">{left} LEFT</span>
-      </div>
     </div>
   );
 }

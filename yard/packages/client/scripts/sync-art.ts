@@ -70,7 +70,15 @@ for (const dir of [locked, join(locked, "recolour")]) {
 
 const finals = finalsDir();
 const real: Record<string, string> = {};
-const wanted = new Set(rows.map((r) => r.file));
+// Augie's poses painted facing left, where the finals' manifest lists them ("lips.left"): files with no catalog row,
+// drawn only for a step that faces left (resolve.ts leftFacing; screen-core-asks item 7). Nothing is mirrored.
+const leftPoses = (() => {
+  const at = finals === null ? null : join(finals, "manifest.json");
+  if (at === null || !existsSync(at)) return [];
+  const m = parseManifest(JSON.parse(readFileSync(at, "utf8")));
+  return (m?.characters["augie"]?.poses ?? []).filter((p) => p.endsWith(".left")).map((p) => `char.augie.${p}`);
+})();
+const wanted = new Set([...rows.map((r) => r.file), ...leftPoses]);
 if (finals !== null) {
   for (const f of readdirSync(finals).sort((a, b) => (a.endsWith(".webp") ? -1 : 0) - (b.endsWith(".webp") ? -1 : 0))) {
     const m = IMAGE.exec(f);

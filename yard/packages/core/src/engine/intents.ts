@@ -1,6 +1,6 @@
 // Patterns and intents (rules 46-48, 53, 56-57, 139). Unit: engine (U1).
 
-import type { ActionId, EnemyUid } from "../ids.ts";
+import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
 import type { ActionDef, PatternDef } from "../content.ts";
 import type { EncSim, Game } from "../rules.ts";
@@ -9,6 +9,8 @@ import { rngKeys } from "../rng-keys.ts";
 import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
+import { fixTold, tossCoins } from "./waves.ts";
+import { progressSteps } from "../query.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -16,7 +18,8 @@ export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate",
 /**
  * The pattern's next action for `turn`, advancing the cursor: the opener in
  * order, then the cycle, or a weighted pick rolled now (rule 48) with key
- * rngKeys.intent(enc, actor, turn) and "never twice in a row" honoured.
+ * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
+ * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
   const index = cursor.taken;
@@ -29,10 +32,18 @@ export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, 
     if (id === undefined) throw new Error("unreachable: empty cycle");
     return id;
   }
-  const picked = rollPick(es.run, rngKeys.intent(es.enc.key, actor, turn), then.options, cursor.lastPick);
+  const enc = es.enc.key;
+  const who = actor.actor === "scene" ? "scene" : originOf(es, actor.uid);
+  const picked = rollPick(es.run, rngKeys.intent(enc, who, turn), then.options, cursor.lastPick, rngKeys.statedIntent(enc, actor, turn));
   cursor.prevPick = cursor.lastPick;
   cursor.lastPick = picked;
   return picked;
+}
+
+function originOf(es: EncSim, uid: EnemyUid): EnemyOrigin {
+  const e = enemyByUid(es, uid);
+  if (e === null) throw new Error(`enemy ${uid} is not on the board`);
+  return e.origin;
 }
 
 /** Whether an active swap names this actor. */
@@ -45,7 +56,7 @@ function swapActorIs(es: EncSim, swap: ActiveSwap, actor: IntentActor): boolean 
 /** Whether a step (or the optional step) with this key has filled. */
 function stepFilled(es: EncSim, key: string): boolean {
   const p = es.enc.progress;
-  if (p.steps.some((s) => s.key === key && s.filled)) return true;
+  if (progressSteps(p).some((s) => s.key === key && s.filled)) return true;
   return p.optional !== null && p.optional.def.key === key && p.optional.filled;
 }
 
@@ -58,6 +69,8 @@ function stepFilled(es: EncSim, key: string): boolean {
  */
 export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId): ActionId {
   const pattern = patternOf(es.game, es, actor);
+  // Most patterns swap nothing: the action as picked, without building the empty list (every intent of a searched turn asks).
+  if ((pattern === null || pattern.swaps.length === 0) && es.enc.swaps.length === 0) return picked;
   const swaps: { readonly from: ActionId; readonly to: ActionId }[] = [
     ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
     ...es.enc.swaps.filter((s) => swapActorIs(es, s, actor)),
@@ -78,12 +91,19 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
   return intent;
 }
 
-/** Rule 53 (and rule 95's first intents): every enemy and the Scene show their intents for `turn`. */
+/**
+ * Rule 53 (and rule 95's first intents): every enemy and the Scene show their
+ * intents for `turn`. As the Scene shows its, the coin of each wave due on
+ * "turn+1 or turn+2" is tossed (rule 178), so the tell of a wave due next turn
+ * shows with it (rule 179).
+ */
 export function showIntents(es: EncSim, turn: number): void {
   for (const e of es.enc.enemies) showEnemyIntent(es, e.uid, turn);
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
   es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
+  tossCoins(es, turn);
+  fixTold(es, turn);
 }
 
 /** Shows one enemy's intent for `turn` (an arrival during the player's turn). */

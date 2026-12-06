@@ -24,7 +24,7 @@ export const flee: OpModule<"flee"> = {
       case "self":
         return voiceOf(tc) === "it" ? "flees" : "it flees";
       case "named":
-        return `every ${enemyName(tc, op.target.enemy)} flees`;
+        return op.target.cast === undefined ? `every ${enemyName(tc, op.target.enemy)} flees` : `${op.target.cast} flees`;
       case "allEnemies":
         return "every enemy flees";
     }

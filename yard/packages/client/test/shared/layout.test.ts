@@ -1,16 +1,29 @@
 // The layout holds (SPEC §16): at 1440 by 900, 1280 by 800, 1280 by 720 and
-// 1024 by 768, with 1 to 6 enemies, 3 and 5 steps, with and without the side
-// column, and 5 and 10 cards, no two sibling regions overlap; ten cards each
+// 1024 by 768, with 1 to 9 enemies and 5 and 10 cards, no two sibling regions
+// overlap and the case band's panel stays in its strip; ten cards each
 // show at least 55 px; below 1024 by 700 the client asks for landscape. The
 // whole-picture stage keeps the maintainer's ruling (2026-12-03): the picture
 // the screen's width behind everything, heads at 40% and feet at 82% of it, the
 // hand over its bottom edge, and four to six enemies that keep their intents
-// and plates and overlap by at most a fifth.
+// and plates and overlap by at most a fifth. Each enemy's intent chips stand
+// over its head, or beside a big one's, and over no face (ui-v2 D1; audit 5.3
+// C1: "Big enemies keep their size and their chips stay clear of every face").
 
+import { skin } from "../../src/shared/theme/skin.ts";
+import { noir } from "@yard/content-noir";
+import { initAssets } from "../../src/shared/assets/resolve.ts";
+import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
-import { HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
+import { CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
+
+/** The room a row of chips may take: its stretch, one chip tall, standing on its foot. */
+const chipRect = (l: EncounterLayout, c: ChipSlot): Rect => ({ x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u });
+
+/** Every figure's face, under the lane or in it (HEAD's box, scaled by its height). */
+const faces = (l: EncounterLayout): Rect[] => l.enemyFeet.map((p, i) => ({ x: p.x - HEAD.ahead * l.enemyHeights[i]!, y: p.y - l.enemyHeights[i]!, w: (HEAD.ahead + HEAD.behind) * l.enemyHeights[i]!, h: HEAD.deep * l.enemyHeights[i]! }));
 
 /** n enemies of the detective's height. */
 const normal = (n: number): number[] => Array.from({ length: n }, () => 1);
@@ -29,6 +42,9 @@ function noOverlaps(rs: Record<string, Rect>): string[] {
   return out;
 }
 
+/** The idle's breathing at its top (skin `motion.breathScale`): chips stand clear of it. */
+const BREATH = skin.motion.breathScale;
+
 describe("the encounter layout", () => {
   it("keeps every region apart at every size and count", () => {
     const problems: string[] = [];
@@ -40,23 +56,19 @@ describe("the encounter layout", () => {
     ] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      for (const enemies of [1, 2, 3, 4, 5, 6])
-        for (const steps of [3, 5])
-          for (const side of [false, true])
-            for (const hand of [1, 4, 5, 6, 10])
-              for (const stalling of [false, true]) {
-                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps, hand, side, nextTurn: [], stalling, spendSlots: 2 });
-                const at = `${w}x${h} e${enemies} s${steps} ${side ? "side" : ""} h${hand} ${stalling ? "stalling" : ""}`;
-                const band: Record<string, Rect> = { title: l.titleBlock };
-                l.steps.forEach((r, i) => (band[`step${i}`] = r));
-                if (l.side !== null) band["side"] = l.side;
+      // Rule 185 (the retuning, 2026-12-05): rooms met from day 9 hold up to nine (rats swarming in the cellars).
+      for (const enemies of [1, 2, 3, 4, 5, 6, 7, 8, 9])
+            for (const hand of [1, 4, 5, 6, 10]) {
+                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
+                const at = `${w}x${h} e${enemies} h${hand}`;
+                // The band's panel stands inside its strip, under the run bar, with its tabs' room under it.
+                if (l.band.y < l.caseBand.y || l.band.y + l.band.h > l.caseBand.y + l.caseBand.h || l.band.x + l.band.w > l.caseBand.w) problems.push(`${at}: the band's panel leaves its strip`);
                 const stage: Record<string, Rect> = { inPlay: l.inPlay, scene: l.scene, lane: l.intentLane, player: l.playerPlate };
                 l.enemyPlates.forEach((r, i) => (stage[`plate${i}`] = r));
                 for (const p of [
                   ...noOverlaps({ runBar: l.runBar, caseBand: l.caseBand, stage: l.stage, bottom: l.bottom }),
-                  ...noOverlaps(band),
                   ...noOverlaps(stage),
-                  ...noOverlaps(Object.fromEntries(l.bubbles.map((b, i) => [`bubble${i}`, b]))),
+                  ...noOverlaps(Object.fromEntries(l.chips.map((c, i) => [`chips${i}`, chipRect(l, c)]))),
                   ...noOverlaps({ left: l.leftColumn, hand: l.hand, clip: l.clip }),
                 ])
                   problems.push(`${at}: ${p}`);
@@ -65,10 +77,11 @@ describe("the encounter layout", () => {
                   const shown = l.handCards[1]!.x - l.handCards[0]!.x;
                   if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);
                 }
-                for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
-                // Every enemy keeps its intent and plate inside its own slot.
+                // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
+                if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
+                // Every enemy keeps its chips and plate inside its own slot.
                 l.enemySlots.forEach((slot, i) => {
-                  for (const [name, r] of [["bubble", l.bubbles[i]!], ["plate", l.enemyPlates[i]!]] as const)
+                  for (const [name, r] of [["chips", chipRect(l, l.chips[i]!)], ["plate", l.enemyPlates[i]!]] as const)
                     if (r.x < slot.x - 0.5 || r.x + r.w > slot.x + slot.w + 0.5) problems.push(`${at}: enemy ${i + 1}'s ${name} leaves its slot`);
                 });
               }
@@ -84,23 +97,6 @@ describe("the encounter layout", () => {
   });
 });
 
-// Regression (2026-12-03): at 1024 SPEC §5.3's 108 px side column cut the optional step's reward and the rival's
-// result mid-glyph. With 3 steps or fewer (every case with a side column) it takes the room the steps leave.
-describe("the side column", () => {
-  it("widens at 1024 when the steps leave room, and keeps its width at 1440", () => {
-    const at = (w: number, h: number, steps: number) => {
-      const f = frameFor({ w, h });
-      if (!f.ok) throw new Error("frame");
-      return encounterLayout(f.frame, { heights: normal(2), tallest: 1, steps, hand: 5, side: true, nextTurn: [], stalling: false, spendSlots: 2 });
-    };
-    const narrow = at(1024, 768, 3);
-    expect(narrow.side!.w).toBeGreaterThanOrEqual(220);
-    expect(narrow.steps.at(-1)!.x + narrow.steps.at(-1)!.w).toBeLessThanOrEqual(narrow.side!.x);
-    expect(at(1024, 768, 5).side!.w).toBe(108);
-    expect(at(1440, 900, 3).side!.w).toBe(176);
-  });
-});
-
 const SIZES = [
   [1440, 900],
   [1280, 720],
@@ -110,7 +106,7 @@ const SIZES = [
 function layoutAt(w: number, h: number, enemies: number) {
   const f = frameFor({ w, h });
   if (!f.ok) throw new Error("frame");
-  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 }) };
+  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX }) };
 }
 
 describe("the whole-picture stage", () => {
@@ -138,7 +134,7 @@ describe("the whole-picture stage", () => {
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
         for (const tallest of [1, 1.5]) {
-          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, steps: 5, hand: 10, side: true, nextTurn: ["Next turn: draw 1 card", "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 if no enemy adds Drunk"], stalling: true, spendSlots: 3 });
+          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, hand: 10, spendSlots: 3, augie: STAGE.detectiveX });
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
@@ -180,7 +176,7 @@ describe("the whole-picture stage", () => {
       }
   });
 
-  it("puts every plate under its figure's feet and above the bottom band, and the intent lane over the heads under the case band", () => {
+  it("puts every plate under its figure's feet and above the bottom band, and the intent lane, one chip tall, over the heads under the case band", () => {
     for (const [w, h] of SIZES)
       for (const n of [1, 3, 6]) {
         const { l } = layoutAt(w, h, n);
@@ -190,6 +186,7 @@ describe("the whole-picture stage", () => {
           expect(p.y + p.h, at).toBeLessThanOrEqual(l.bottom.y);
         }
         expect(l.intentLane.y, at).toBeGreaterThanOrEqual(l.caseBand.y + l.caseBand.h);
+        expect(l.intentLane.h, at).toBeCloseTo(CHIP_H * l.u, 6);
         expect(l.ceiling, at).toBeGreaterThan(l.intentLane.y);
         expect(l.ceiling, at).toBeLessThan(l.augie.feet.y - l.augie.height * 0.8);
       }
@@ -197,7 +194,7 @@ describe("the whole-picture stage", () => {
 
   // Regression (2026-12-03, VERIFY-client-b defect 2): under the case band the lane was pushed down over the heads,
   // and a bubble's third line covered the Goon's face at 1280 by 720 (lane 154 to 208, heads at 189).
-  it("keeps every head under the whole intent lane, the lane under the case band", () => {
+  it("keeps every head under the whole intent lane, the lane under the case band, and each row of chips over its head", () => {
     for (const [w, h] of [...SIZES, [1280, 800], [1366, 768]] as const)
       for (const n of [1, 3, 6]) {
         const { l } = layoutAt(w, h, n);
@@ -207,7 +204,10 @@ describe("the whole-picture stage", () => {
         expect(l.ceiling, at).toBeGreaterThanOrEqual(lane.y + lane.h);
         // Augie, and every enemy of his height, stands with his head at or under the ceiling.
         expect(l.augie.feet.y - l.augie.height, at).toBeGreaterThanOrEqual(l.ceiling - 1e-9);
-        for (const b of l.bubbles) expect(b.y + b.h, at).toBeLessThanOrEqual(l.ceiling);
+        l.chips.forEach((c, i) => {
+          expect(c.foot, at).toBeLessThanOrEqual(l.augie.feet.y - l.enemyHeights[i]! + 1e-9);
+          expect(c.foot - CHIP_H * l.u, at).toBeGreaterThanOrEqual(lane.y - 1e-9);
+        });
       }
   });
 
@@ -237,7 +237,7 @@ describe("the whole-picture stage", () => {
   const fight = (w: number, h: number, heights: readonly number[], tallest: number) => {
     const f = frameFor({ w, h });
     if (!f.ok) throw new Error("frame");
-    return encounterLayout(f.frame, { heights, tallest, steps: 4, hand: 5, side: false, nextTurn: [], stalling: true, spendSlots: 2 });
+    return encounterLayout(f.frame, { heights, tallest, hand: 5, spendSlots: 2, augie: STAGE.detectiveX });
   };
 
   it("stands Big Sal at 1.2 of the detective and the Peacoat at 1.3 or more, their heads under the case band", () => {
@@ -264,8 +264,10 @@ describe("the whole-picture stage", () => {
         // The case's tallest sets the scale before he arrives: the Pickpockets stand as small on turn 1 as after.
         if (tallest === PEACOAT) expect(l.augie.height, at).toBeCloseTo(fight(w, h, [1, 1, PEACOAT], PEACOAT).augie.height, 6);
       }
-    expect(reached["1440x900"]).toBeCloseTo(1.35, 2);
-    expect(reached["1280x720"]).toBeCloseTo(1.323, 2);
+    // The case band is one tile tall now (audit 5.3 C2: its room goes to the picture), so the Peacoat stands nearer his
+    // story's 1.5 than under the old band's title block and step cards (1.35 at 1440, 1.323 at 1280 by 720).
+    expect(reached["1440x900"]).toBeCloseTo(1.444, 2);
+    expect(reached["1280x720"]).toBeCloseTo(1.386, 2);
     expect(reached["1024x768"]).toBeCloseTo(1.5, 2);
   });
 
@@ -277,40 +279,48 @@ describe("the whole-picture stage", () => {
     }
   });
 
-  it("lays no bubble over a head in the lane or over another bubble, and points each at its own enemy", () => {
+  // Screen look 1, defect 11: a big head's chips stood beside it, so in a row Big Sal's chip stood between his Goon's
+  // chip and him and read as the Goon's. They stand over the head now, in the band's strip, under the run bar; the
+  // side it faces is kept (`beside`) for when the band's panel is over the head (the page measures that).
+  it("lays no chips over a face or over another enemy's chips, and stands each row over its own enemy's head", () => {
     const problems: string[] = [];
     for (const [w, h] of SIZES)
       for (const [name, heights, tallest] of FIGHTS) {
         const l = fight(w, h, heights, tallest);
         const at = `${w}x${h} ${name}`;
         const lane = l.intentLane;
-        l.bubbles.forEach((b, i) => {
-          if (b.w < 60) problems.push(`${at}: bubble ${i + 1} is ${b.w.toFixed(0)} px wide`);
-          if (b.x < right(l.scene) || b.x + b.w > w - 8 + 1e-9) problems.push(`${at}: bubble ${i + 1} leaves the lane`);
-          if (b.y < lane.y - 1e-9 || b.y + b.h > lane.y + lane.h + 1e-9) problems.push(`${at}: bubble ${i + 1} leaves the lane's height`);
-          l.bubbles.forEach((o, j) => {
-            if (j > i && overlaps(b, o)) problems.push(`${at}: bubbles ${i + 1} and ${j + 1} overlap`);
-          });
-          l.heads.forEach((head, j) => {
-            if (head !== null && overlaps(b, head)) problems.push(`${at}: bubble ${i + 1} covers enemy ${j + 1}'s head`);
-          });
-          // The tail: down over its own feet, or from the bubble's side toward its own head. In a crowd of six round
-          // the Peacoat at 1024 (a fight Act 1 never deals) the lane is shared out evenly and only order is kept.
-          const t = l.tails[i]!;
-          if (heights.length > 3 && w === 1024) return;
+        const fs = faces(l);
+        l.chips.forEach((c, i) => {
+          const r = chipRect(l, c);
+          // A stretch narrower than one chip with its number is a crowd Act 1 never deals (six round the Peacoat at 1024).
+          if (c.w < 60 && !(heights.length > 3 && w === 1024)) problems.push(`${at}: chips ${i + 1} have ${c.w.toFixed(0)} px`);
+          if (c.x < right(l.scene) || c.x + c.w > w - 8 + 1e-9) problems.push(`${at}: chips ${i + 1} leave the lane's width`);
           const head = l.heads[i];
+          if (head === null && r.y < lane.y - 1e-9) problems.push(`${at}: chips ${i + 1} rise over the case band`);
+          if (r.y < l.runBar.y + l.runBar.h + 4 - 1e-9) problems.push(`${at}: chips ${i + 1} rise over the run bar`);
+          l.chips.forEach((o, j) => {
+            if (j > i && overlaps(r, chipRect(l, o))) problems.push(`${at}: chips ${i + 1} and ${j + 1} overlap`);
+          });
+          fs.forEach((face, j) => {
+            if (overlaps(r, face)) problems.push(`${at}: chips ${i + 1} cover enemy ${j + 1}'s face`);
+          });
+          // Over its own feet, standing on its head (clear of its breathing).
+          if (c.align !== "centre" || c.over !== l.enemyFeet[i]!.x) problems.push(`${at}: chips ${i + 1} are not over their enemy`);
           if (head === null || head === undefined) {
-            if (t.to !== "down" || Math.abs(t.x - l.enemyFeet[i]!.x) > 12.5) problems.push(`${at}: bubble ${i + 1}'s tail misses its enemy`);
-          } else if (!((t.to === "right" && t.x <= head.x) || (t.to === "left" && t.x >= head.x + head.w))) problems.push(`${at}: bubble ${i + 1}'s tail does not point at its head`);
-        });
-        heights.forEach((share, i) => {
-          const head = l.heads[i];
-          if (share > 1 && head === null) problems.push(`${at}: enemy ${i + 1}'s head is not in the lane`);
-          // A big enemy's bubble stands beside its head, on the side it faces when that leaves room.
-          if (head !== null && head !== undefined) {
-            const b = l.bubbles[i]!;
-            if (b.x + b.w > head.x && b.x < head.x + head.w) problems.push(`${at}: enemy ${i + 1}'s bubble is not beside its head`);
+            // In a crowd of six round the Peacoat at 1024 (a fight Act 1 never deals) the lane is shared out evenly and only order is kept.
+            if ((c.x > c.over || c.x + c.w < c.over) && !(heights.length > 3 && w === 1024)) problems.push(`${at}: chips ${i + 1}'s stretch misses their enemy's feet`);
+            if (Math.abs(c.foot - Math.max(lane.y + lane.h, l.augie.feet.y - l.enemyHeights[i]! * (1 + BREATH) - 4)) > 1e-6) problems.push(`${at}: chips ${i + 1} do not stand on their head`);
+          } else {
+            if (Math.abs(c.foot - (l.augie.feet.y - l.enemyHeights[i]! * (1 + BREATH) - 4)) > 1e-6) problems.push(`${at}: chips ${i + 1} do not stand over their big head`);
+            const b = c.beside;
+            if (b === undefined) problems.push(`${at}: enemy ${i + 1}'s chips have no place beside its head`);
+            else if (!((b.align === "end" && b.x + b.w <= head.x + 1e-9) || (b.align === "start" && b.x >= head.x + head.w - 1e-9))) problems.push(`${at}: enemy ${i + 1}'s chips beside its head do not stand against it`);
           }
+        });
+        // A head is in the lane exactly when it rises over the lane's foot (at 1024 by 768 Big Sal now stands under it).
+        heights.forEach((_, i) => {
+          const top = l.augie.feet.y - l.enemyHeights[i]!;
+          if ((top < lane.y + lane.h) !== (l.heads[i] !== null)) problems.push(`${at}: enemy ${i + 1}'s head box disagrees with where its head stands`);
         });
         // The head box is what the art's head is measured as (HEAD), scaled by the figure's height.
         l.heads.forEach((head, i) => {
@@ -323,18 +333,48 @@ describe("the whole-picture stage", () => {
     expect(problems).toEqual([]);
   });
 
-  it("puts Big Sal's bubble on the side he faces when he stands first, and beside his head between two Goons", () => {
+  it("stands a sewer rat knee-high to the detective, as the finals' manifest sizes it, and without one (the task, 2026-12-04)", async () => {
+    expect(enemyShare(noir.content, "sewer_rat")).toBeLessThanOrEqual(0.28);
+    const rat = { height: 0.105, canvas: [439, 260], baseline: 256, anchor: 207, poses: ["idle", "attack", "hit"] };
+    await initAssets(noir.content, async () => null, async () => ({ stage: { spritePxPerUnit: 1882 }, characters: { sewer_rat: rat }, people: {}, backgrounds: {} }));
+    try {
+      expect(enemyShare(noir.content, "sewer_rat")).toBeCloseTo(0.25, 6);
+    } finally {
+      await initAssets(noir.content, async () => null, async () => null);
+    }
+  });
+
+  it("stands a rat's chips over the rat, under the lane", () => {
     for (const [w, h] of SIZES) {
+      const l = fight(w, h, [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], 0.4);
+      for (const [i, c] of l.chips.entries()) {
+        const top = l.augie.feet.y - l.enemyHeights[i]!;
+        expect(c.foot, `${w}x${h}`).toBeCloseTo(l.augie.feet.y - l.enemyHeights[i]! * (1 + BREATH) - 4, 6);
+        expect(c.foot).toBeLessThan(top - 4);
+        expect(c.foot - CHIP_H * l.u, `${w}x${h}`).toBeGreaterThan(l.intentLane.y + l.intentLane.h);
+      }
+    }
+  });
+
+  it("stands Big Sal's chips over his head, and keeps the side he faces for when the band is over it", () => {
+    // Where his head rises into the lane: at 1024 by 768 the one-tile band leaves him under it, his chips over his head.
+    for (const [w, h] of SIZES.filter(([w]) => w !== 1024)) {
       const first = fight(w, h, [SAL, 1, 1], SAL);
-      expect(first.bubbles[0]!.x + first.bubbles[0]!.w, `${w}x${h}`).toBeLessThanOrEqual(first.heads[0]!.x);
-      expect(first.tails[0]!.to).toBe("right");
+      expect(first.chips[0]!.align).toBe("centre");
+      expect(first.chips[0]!.over).toBe(first.enemyFeet[0]!.x);
+      expect(first.chips[0]!.beside!.x + first.chips[0]!.beside!.w, `${w}x${h}`).toBeLessThanOrEqual(first.heads[0]!.x);
+      expect(first.chips[0]!.beside!.align).toBe("end");
       const between = fight(w, h, [1, SAL, 1], SAL);
-      expect(between.bubbles[1]!.x + between.bubbles[1]!.w, `${w}x${h}`).toBeLessThanOrEqual(between.heads[1]!.x);
-      // The Goon on his left gives way: its bubble slides left, still over its own feet.
-      const goon = between.bubbles[0]!;
+      expect(between.chips[1]!.beside!.x + between.chips[1]!.beside!.w, `${w}x${h}`).toBeLessThanOrEqual(between.heads[1]!.x);
+      // The Goon on his left gives way: its stretch slides left, still over its own feet.
+      const goon = between.chips[0]!;
       expect(goon.x).toBeLessThan(between.enemyFeet[0]!.x);
       expect(goon.x + goon.w).toBeGreaterThan(between.enemyFeet[0]!.x);
     }
+    const low = fight(1024, 768, [SAL, 1, 1], SAL);
+    expect(low.heads[0]).toBeNull();
+    expect(low.chips[0]!.align).toBe("centre");
+    expect(low.chips[0]!.foot).toBeCloseTo(low.augie.feet.y - low.enemyHeights[0]! * (1 + BREATH) - 4, 6);
   });
 
   // Measured on the style B stand-in finals (notes/client-stage-b.notes.md): each idle's reach left and right of its
@@ -351,11 +391,11 @@ describe("the whole-picture stage", () => {
     nightbird: [49, 65],
   };
 
-  it("fits one to six of any enemies so neighbours overlap by at most a fifth of the narrower", () => {
+  it("fits one to nine of any enemies so neighbours overlap by at most a fifth of the narrower", () => {
     const problems: string[] = [];
     const ids = Object.keys(IDLE_AT_1440);
     for (const [w, h] of SIZES)
-      for (const n of [1, 2, 3, 4, 5, 6])
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9])
         for (let start = 0; start < ids.length; start++) {
           const { l } = layoutAt(w, h, n);
           const k = w / 1440;

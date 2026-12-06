@@ -14,6 +14,8 @@ function board(day: number, leads: { lead: string; lastDay: number }[]): GameSta
   s.run.day = day;
   s.run.leads = leads.map((l) => ({ lead: l.lead as never, lastDay: l.lastDay, soured: false }));
   s.run.offered = leads.map((l) => l.lead as never);
+  // A mid-act board: a lead already followed this act, so a day off may be taken (rule 109, ruling 22).
+  s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
 }
 
@@ -47,9 +49,9 @@ describe("rule 101 after the Act 1 boss", () => {
   function closeBoss(): GameState {
     let s = start(G, { case: "sorkins_vault", deck: ["jab", "jab", "jab", "jab", "jab", "jab"], hp: 30 });
     s = JSON.parse(JSON.stringify(s));
-    const enc = (s.screen as { enc: { progress: { steps: { filled: boolean; placed: number }[] }; enemies: unknown[] } }).enc;
+    const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
-    enc.progress.steps.forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 3; });
+    enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 3; });
     const r = step(G, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;
@@ -141,9 +143,9 @@ describe("the board", () => {
     let s = start(G, { case: "sorkin_writes_everything_down", deck: ["jab", "jab", "jab", "jab", "jab", "jab"], hp: 60 });
     s = JSON.parse(JSON.stringify(s));
     s.run.leads = [{ lead: A1_8B as never, lastDay: 9, soured: false }];
-    const enc = (s.screen as { enc: { progress: { steps: { filled: boolean; placed: number }[] }; enemies: unknown[] } }).enc;
+    const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
-    enc.progress.steps.forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 99; });
+    enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 99; });
     const r = step(G, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     const after = step(G, r.state, { t: "skipCard" });

@@ -125,8 +125,9 @@ function forcedRolls(game: Game, setup: RunExampleSetup, labels: RunLabels): Par
       const n = pick.actor === "scene" ? null : e.enemies[pick.actor];
       if (pick.actor !== "scene" && n === undefined) throw new Error(`stated pick for unknown enemy label ${pick.actor}`);
       const who = n === null || n === undefined ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyUid(n) } as const);
-      forced[rngKeys.intent(key, who, pick.turn)] = { forced: "pick", action: pick.action };
+      forced[rngKeys.statedIntent(key, who, pick.turn)] = { forced: "pick", action: pick.action };
     }
+    for (const coin of e.coins ?? []) forced[rngKeys.coin(key, coin.wave)] = { forced: "index", index: coin.later ? 1 : 0 };
   }
   return forced;
 }
@@ -176,6 +177,7 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   run.offered = [...onBoard, ...pool.filter((l) => !unoffered.includes(l) && !onBoard.includes(l))];
   run.closed = [...(setup.closed ?? [])];
   if (setup.offDutyLeft !== undefined) run.offDutyLeft = setup.offDutyLeft;
+  run.actLog = { ...(setup.actLog ?? { followed: start.day >= 3 ? 1 : 0, lastOffDuty: 0 }) };
   run.removals = setup.removals ?? 0;
 
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };

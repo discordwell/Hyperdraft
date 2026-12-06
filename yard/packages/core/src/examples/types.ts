@@ -9,6 +9,7 @@
 import type { ActionId, CardId, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
 import type { Difficulty, Rarity, RelicRarity } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
+import type { EncounterWay } from "../events.ts";
 import type { Sym } from "../symbols.ts";
 
 /** A label for a deck card in the example, such as "JabA". */
@@ -21,6 +22,9 @@ export type DeckEntry = { readonly label: CardLabel; readonly card: CardId; read
 
 /** Stated random picks: which action an actor's pattern picks for a turn (rule 48). */
 export type StatedPick = { readonly actor: "scene" | EnemyLabel; readonly turn: number; readonly action: ActionId };
+
+/** A stated coin (rule 178): the wave at this place in its case's waves comes in on the later of its two turns, or the earlier. */
+export type StatedCoin = { readonly wave: number; readonly later: boolean };
 
 export type ExampleSetup = {
   /** The case to start. Built with run/new-run.ts initialRun and encounter.startEncounter. */
@@ -39,6 +43,8 @@ export type ExampleSetup = {
    */
   readonly shuffles: readonly (readonly CardLabel[])[];
   readonly picks: readonly StatedPick[];
+  /** Rule 178's coins; a wave's coin not stated is rolled on the seed. */
+  readonly coins?: readonly StatedCoin[];
   /** Enemy label -> arrival order in the encounter (its EnemyUid). */
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
 };
@@ -52,12 +58,10 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "heatTurn", "canSpend", "cast", "stalling", "nextTurn", "blurred", "reeling", "nextBill"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "misses", "dead", "debuff", "nextDrunk", "tell", "line", "people"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
-  /** Enemy turns survived on a Survive step, by its place in the case from 1 (rule 36). */
-  | { readonly check: "survived"; readonly step: number; readonly is: number }
   | { readonly check: "hp"; readonly is: number }
   | { readonly check: "block"; readonly is: number }
   | { readonly check: "drunk"; readonly is: number }
@@ -69,13 +73,22 @@ export type Check =
   | { readonly check: "paired"; readonly are: readonly CardLabel[] }
   /** The hand, left to right. */
   | { readonly check: "hand"; readonly is: readonly CardLabel[] }
-  /** The encounter ended this way (read from run.lastEncounter). */
-  | { readonly check: "ended"; readonly result: "victory" | "loss" }
+  /** The encounter ended this way (read from run.lastEncounter), and a victory by cracking the case or passing it by fighting (rules 39, 181) if `way` is given. */
+  | { readonly check: "ended"; readonly result: "victory" | "loss"; readonly way?: EncounterWay }
   /** The current turn, or the turn the encounter ended on once it has. */
   | { readonly check: "turn"; readonly is: number }
   /** A unit's stacks of one status (rule 78). */
   | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
-  /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
+  /** The Scene's tell (rule 179), the wave that comes in at the end of this enemy turn ("2 Yard Bulls come in"), or null for none. `expect` only. */
+  | { readonly check: "tell"; readonly is: string | null }
+  /** The line of story on the screen (rule 175), as "Bridget: It locks behind you, mister.", or null for none. `expect` only. */
+  | { readonly check: "line"; readonly is: string | null }
+  /** The people drawn in the picture who are not in the fight (rule 184), by name, in the case's order. `expect` only. */
+  | { readonly check: "people"; readonly are: readonly string[] }
+  /**
+   * The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"); an
+   * action that would do nothing now as written, then " (does nothing now)" (rule 155); "none" for no intent. `expect` only.
+   */
   | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
   /** The sum of the shown intents' damage to you (observe's incoming total), and if given what is left after your Block (rule 154). `expect` only. */
   | { readonly check: "incoming"; readonly is: number; readonly afterBlock?: number }
@@ -93,22 +106,20 @@ export type Check =
   | { readonly check: "canPlay"; readonly card: CardLabel; readonly is: boolean }
   /** Whether a card in hand can be among the cards spent this turn (rules 9, 22). `expect` only. */
   | { readonly check: "canSpend"; readonly card: CardLabel; readonly is: boolean }
-  /** The Heat turn the encounter shows (rules 50, 134, 148). `expect` only. */
-  | { readonly check: "heatTurn"; readonly is: number }
   /** The character's name shown over an enemy, or null for none (rule 146). `expect` only. */
   | { readonly check: "cast"; readonly enemy: EnemyLabel; readonly is: string | null }
-  /** The HP Stalling will take at the end of the coming enemy turn, as the screen shows it, or 0 when it shows none (rule 153). `expect` only. */
-  | { readonly check: "stalling"; readonly is: number }
   /** What the screen lists as happening next turn, such as "Next turn: gain 5 Block" (rule 162). `expect` only. */
   | { readonly check: "nextTurn"; readonly are: readonly string[] }
   /** How many cards you may spend this turn (rules 23, 24). `expect` only. */
   | { readonly check: "spendLimit"; readonly is: number }
-  /** Exactly these hand cards are Blurred this turn (rules 166, 167), as the screen marks them. `expect` only. */
-  | { readonly check: "blurred"; readonly are: readonly CardLabel[] }
-  /** Whether you are Reeling now (rules 169, 170), as the screen says. `expect` only. */
-  | { readonly check: "reeling"; readonly is: boolean }
-  /** The screen's line for the next turn's bill, "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or null when it shows none (rule 172). `expect` only. */
-  | { readonly check: "nextBill"; readonly is: string | null }
+  /** Exactly these hand cards will miss if played now (rules 166, 167), as the screen marks them. `expect` only. */
+  | { readonly check: "misses"; readonly are: readonly CardLabel[] }
+  /** Exactly these hand cards have dead symbols this turn (rules 166, 168), as the screen marks them. `expect` only. */
+  | { readonly check: "dead"; readonly are: readonly CardLabel[] }
+  /** The Drunk debuff under you, "Drunk 5: 40% miss, 20% dead symbols", or null when it shows none (rule 172). `expect` only. */
+  | { readonly check: "debuff"; readonly is: string | null }
+  /** The screen's line for the next turn, "Next turn reads Drunk 4: 20% miss, 20% dead symbols; then Drunk 3: 20% miss, 0% dead symbols", or null when it shows none (rule 172). `expect` only. */
+  | { readonly check: "nextDrunk"; readonly is: string | null }
   /** The rival's meter: boxes filled (rules 60-61). */
   | { readonly check: "meter"; readonly is: number }
   /** The optional step: "done", or [placed, size] (rules 41-43). `expect` only. */
@@ -169,6 +180,8 @@ export type StatedEncounter = {
   readonly day: number | null;
   readonly shuffles: readonly (readonly CardLabel[])[];
   readonly picks: readonly StatedPick[];
+  /** Rule 178's coins; a wave's coin not stated is rolled on the seed. */
+  readonly coins?: readonly StatedCoin[];
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
 };
 
@@ -201,6 +214,11 @@ export type RunExampleSetup = {
   readonly closed?: readonly CaseId[];
   /** Off-duty actions left this act (rule 109). Default: all of them. */
   readonly offDutyLeft?: number;
+  /**
+   * Rule 109 (ruling 22): leads followed this act and the day of its last off-duty action (0 for none). Default: from
+   * day 3 on, one lead followed and no day off yesterday, as a run that reached the day by following leads; none before.
+   */
+  readonly actLog?: { readonly followed: number; readonly lastOffDuty: number };
   /** Removals already bought this run (rule 127). */
   readonly removals?: number;
   readonly encounters?: readonly StatedEncounter[];

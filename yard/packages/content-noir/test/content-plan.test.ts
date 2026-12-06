@@ -53,7 +53,8 @@ const ROWS: readonly Row[] = SECTIONS.flatMap(([heading, section]) =>
   })),
 );
 
-const rewardCards = Object.values(content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.rarity !== "starter");
+// A "special" card that is not Junk is one an enemy gives (rule 144: Sneaky Pete), never a reward.
+const rewardCards = Object.values(content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.rarity !== "starter" && c.rarity !== "special");
 const byName = new Map(rewardCards.map((c) => [c.name, c]));
 const groupOf = (c: CardDef) => (c.type !== "junk" && c.archetype === "drink" ? "neutral" : c.type === "junk" ? "junk" : c.archetype);
 const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
@@ -141,8 +142,8 @@ const leads = Object.values(content.leads).filter((l) => l.act === 1);
 const leadCases = (l: LeadDef) => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
 
 describe("Act 1: part 1 section 5's counts", () => {
-  it("10 regular enemy types, 3 elites and 1 boss, whose Debtor counts with him", () => {
-    const regular = enemies.filter((e) => e.role !== "elite" && e.role !== "boss" && e.id !== "debtor");
+  it("10 regular enemy types, 3 elites and 1 boss, whose Debtor counts with him; Sorkin's runner counts with the Pickpocket, whose build he wears", () => {
+    const regular = enemies.filter((e) => e.role !== "elite" && e.role !== "boss" && e.id !== "debtor" && e.id !== "runner");
     expect(regular.map((e) => e.name).sort()).toEqual(["Goon", "Jungle Buzzard", "Mack", "Mugger", "Nightbird", "Pickpocket", "Ragpicker", "Sewer Rat", "The Butler", "Yard Bull"]);
     expect(enemies.filter((e) => e.role === "elite").map((e) => e.name).sort()).toEqual(["Big Sal", "The Peacoat", "The Professor"]);
     expect(enemies.filter((e) => e.role === "boss").map((e) => e.name)).toEqual(["The Ragman"]);

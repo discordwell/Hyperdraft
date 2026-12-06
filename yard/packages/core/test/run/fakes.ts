@@ -58,7 +58,16 @@ function rollIndex(run: RunState, key: RngKey, bound: number): number {
   return rollBelow(run.seed, key, 0, bound);
 }
 
-export const rngFakes = { rollBelow, rollIndex, contentHash: () => "test-content" };
+/** A draw is one scripted roll in [0, pool size), an index into the pool as given. */
+function drawFrom<T>(seed: Seed, key: RngKey, n: number, pool: readonly T[]): T | undefined {
+  return pool.length === 0 ? undefined : pool[rollBelow(seed, key, n, pool.length)];
+}
+
+function rollFrom<T>(run: RunState, key: RngKey, pool: readonly T[]): T | undefined {
+  return pool.length === 0 ? undefined : pool[rollIndex(run, key, pool.length)];
+}
+
+export const rngFakes = { rollBelow, rollIndex, drawFrom, rollFrom, contentHash: () => "test-content" };
 
 // ---------------------------------------------------------------------------
 // Encounters
@@ -75,7 +84,6 @@ function startEncounter(sim: Sim, start: EncounterStart): void {
     caseId: start.caseId,
     soured: start.soured,
     tier: caseDef(sim.game.content, start.caseId).tier,
-    heatTurn: def.heatTurn,
     turn: 1,
     phase: "player",
     outcome: null,

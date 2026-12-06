@@ -1,0 +1,276 @@
+// What the case band draws, as plain data read from the observation (ui-v2 D9
+// to D11, ui-v2-additions sections 2 and 3; audit 5.3 C2). The owner,
+// 2026-12-04 (BRIEF 5.4): "there are way too many words", "I don't want a
+// timer", and "for each case you have to decide also whether the actions need
+// to be done concurrently or they can be done in parallel". So the band is the
+// case's beats left to right (rule 183): a beat of several steps is one tray,
+// open together; a step is a tile of symbols and pips, named only while its
+// beat is open; a Defeat is the burst with its enemy's face; a filled step is
+// stamped; the fist shows only once the last wave is in (ruling 5). Every
+// count is the engine's (the pips are `placed`, the ghosts its own landing,
+// endTurnPlan's `landing`), and every sentence a step used to print is its
+// tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
+// on-fill line, "Open together with ...").
+
+import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
+import { openBeatIndex } from "@yard/core";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { partSymbol, words } from "../shared/theme/symbols.ts";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { plainLine } from "../shared/ui/flags.ts";
+import { rewriteDelta } from "./chips.ts";
+
+/** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
+export type Way =
+  | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
+  | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean };
+
+/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes. */
+export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[] };
+
+export type TileState = "done" | "open" | "locked";
+
+export type Tile = {
+  readonly key: StepKey;
+  /** Done (filled, stamped, even while its beat is still open), open (takes symbols now) or locked (a later beat). */
+  readonly state: TileState;
+  /** The step's two-to-four-word name, drawn only while it is open (ui-v2 D10), and never on a Defeat alone. */
+  readonly name: string | null;
+  readonly ways: readonly Way[];
+  readonly tab: readonly TabPart[];
+  /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): its glyph and number ("coin", "+10"); null on a main step. */
+  readonly reward: { readonly sym: SymbolName; readonly n: string | null } | null;
+  /** The staged spend fills it (its last pips are ghosts). */
+  readonly ghostDone: boolean;
+  readonly tip: TipWords;
+  /** The engine's sentence for a screen reader: its name, its text, its state and its on-fill line. */
+  readonly label: string;
+};
+
+export type BandBeat = { readonly state: TileState; readonly tiles: readonly Tile[] };
+
+export type Band = {
+  /** The case's name: the band's tooltip title (the title block's words, audit 5.3 C2). */
+  readonly name: string;
+  readonly beats: readonly BandBeat[];
+  /** Rules 41-43: never lit and never needed, so its state is only done or not (`locked`). */
+  readonly optional: Tile | null;
+  /**
+   * Rule 60, ui-v2-additions section 3: the face of whoever fills it, the boxes, the ones the Advance shown now would
+   * fill, and the glyph of what a full meter does.
+   */
+  readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
+  /** Rule 181, ruling 5: null until the last wave is in. */
+  readonly fist: { readonly standing: number; readonly tip: TipWords } | null;
+  readonly tip: TipWords;
+};
+
+/** What the band reads besides the newest observation: the presented progress, and the staged spend's landing. */
+export type BandInputs = {
+  /** The presented View's beats (they lag the observation while a replay runs), or empty to read the observation's. */
+  readonly shown: readonly TrackBeat[];
+  /** The presented meter, or null to read the observation's. */
+  readonly meter: number | null;
+  /** Symbols still flying to a step: its pips stay empty until each lands (fx.ts `incoming`). */
+  readonly landing: (key: StepKey) => number;
+  /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
+  readonly preview: SpendLanding | null;
+  readonly meanings: Readonly<Record<string, string>>;
+};
+
+/** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
+export function partLine(p: PartView, stepName: (key: StepKey) => string): string | null {
+  switch (p.part) {
+    case "flag":
+      return `In the casebook: ${p.meaning}`;
+    case "reward":
+      return p.grant.grant === "gold" ? `${p.grant.amount} gold.` : p.grant.grant === "card" ? "A card." : "A relic.";
+    case "heal":
+      return words("heal", { n: p.amount }).line;
+    case "rewrite":
+      return words("rewrite", { step: stepName(p.step), to: p.name }).line;
+    default:
+      return null;
+  }
+}
+
+/** The glyph and number a reward is drawn with after its tile: the coin and "+10", the clue, the heart and "+4". */
+function rewardMark(parts: readonly PartView[]): Tile["reward"] {
+  const p = parts[0];
+  if (p === undefined) return null;
+  const n = p.part === "reward" && p.grant.grant === "gold" ? `+${p.grant.amount}` : p.part === "heal" ? `+${p.amount}` : null;
+  return { sym: partSymbol(p), n };
+}
+
+/** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
+const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
+
+/** Whether the staged spend fills the step. */
+const fills = (l: SpendLanding | null, key: StepKey, optional: boolean): boolean => l?.filled.some((x) => x.step === key && x.optional === optional) === true;
+
+/** "A, B and C". */
+const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
+
+/**
+ * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Two glyphs alike in a
+ * row are one ("his moves change": the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ */
+export function tabOf(parts: readonly PartView[]): TabPart[] {
+  const all = parts.map((p): TabPart => {
+    switch (p.part) {
+      case "arrives":
+      case "call":
+        return { sym: partSymbol(p), faces: [...new Set(p.arrivals.map((a) => a.enemy))] };
+      case "flees":
+        return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
+      case "swap":
+        return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
+      default:
+        return { sym: partSymbol(p), faces: [] };
+    }
+  });
+  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.faces.join() !== all[i - 1]!.faces.join());
+}
+
+/** Who a Defeat step names, in words, from what the observation shows of them: their cast, or their name on the board or where they wait. */
+function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): string | null {
+  if (cast !== null) return cast;
+  const on = enc.enemies.find((e) => e.enemy === enemy) ?? enc.stage.waiting.find((w) => w.enemy === enemy);
+  return on === undefined ? null : on.name.replace(/^The /, "the ");
+}
+
+/**
+ * A step's ways as its tile draws them. Once its Defeat way is done (rule 35: the enemy is down, before or after the
+ * step opens) the step needs nothing more and fills as its beat opens, so its symbol way is not drawn: the Water Tower's
+ * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
+ * lost, not held, if spent for it (rule 28).
+ */
+function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
+  const settled = goals.some((g) => g.goal === "defeat" && g.done);
+  return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
+    if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
+    const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
+    return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
+  });
+}
+
+function tileTip(enc: EncounterView, s: StepView, state: TileState, together: readonly string[], opensAfter: readonly string[], ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+  const defeat = s.goals.find((g) => g.goal === "defeat");
+  const twoWay = s.goals.length > 1;
+  const lines: string[] = [];
+  if (state === "done") lines.push("Done.");
+  else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
+  else if (defeat !== undefined && defeat.goal === "defeat") {
+    const who = defeatWho(enc, defeat.enemy, defeat.cast);
+    // Rule 35: one already down fills it the moment its beat opens.
+    if (defeat.done) lines.push(`${s.text}: already down, so it fills as this opens.`);
+    else lines.push(who === null ? "Fills once its enemy is down, before or after this opens." : words("ko", { name: who }).line);
+  } else lines.push(sentence(s.text));
+  if (state !== "done" && together.length > 0) lines.push(`Open together with ${and(together.map((t) => `“${t}”`))}, in any order.`);
+  if (state === "locked" && opensAfter.length > 0) lines.push(`Opens when ${and(opensAfter)} ${opensAfter.length === 1 ? "is" : "are"} done.`);
+  if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
+  return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null };
+}
+
+function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
+  const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
+  const now = state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
+  return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
+}
+
+/** The case band of one snapshot. */
+export function bandOf(enc: EncounterView, inp: BandInputs): Band {
+  // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
+  const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
+  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled })) }));
+  const open = openBeatIndex(progress);
+  const beats = enc.beats.map((b, bi): BandBeat => {
+    const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
+    const opensAfter = bi === 0 ? [] : enc.beats[bi - 1]!.steps.map((s) => s.name);
+    const tiles = b.steps.map((s): Tile => {
+      const p = shown.get(s.key);
+      const filled = p?.filled ?? s.filled;
+      const placed = Math.max(0, (p?.placed ?? s.placed) - inp.landing(s.key));
+      const state: TileState = filled || beatState === "done" ? "done" : beatState;
+      const after = afterOf(inp.preview, s.key, false);
+      const w = ways(s.goals, placed, after);
+      const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const together = b.steps.filter((o) => o.key !== s.key).map((o) => o.name);
+      return {
+        key: s.key,
+        state,
+        // A Defeat alone is its burst and face, no name (mock 4); a two-way step keeps its name over the split (ui-v2-additions 2).
+        name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
+        ways: w,
+        tab: tabOf(s.onFillParts),
+        reward: null,
+        ghostDone: state !== "done" && fills(inp.preview, s.key, false),
+        tip: tileTip(enc, s, state, together, opensAfter, ghost, inp.meanings),
+        label: tileLabel(s, state, placed, inp.meanings),
+      };
+    });
+    return { state: beatState, tiles };
+  });
+
+  const o = enc.optional;
+  const optional: Tile | null =
+    o === null
+      ? null
+      : (() => {
+          const after = afterOf(inp.preview, o.key, true);
+          const w = ways(o.goals, o.placed, after);
+          const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+          const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
+          return {
+            key: o.key,
+            state: o.filled ? "done" : "locked",
+            name: null,
+            ways: w,
+            tab: tabOf(o.onFillParts),
+            reward: rewardMark(o.rewardParts),
+            ghostDone: !o.filled && fills(inp.preview, o.key, true),
+            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
+            label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}`,
+          };
+        })();
+
+  const m = enc.meter;
+  const meter =
+    m === null
+      ? null
+      : (() => {
+          const filled = inp.meter ?? m.filled;
+          // The boxes the Advances shown now fill if you end your turn now (their parts are 0 when they will do nothing, rule 155).
+          const adv = enc.enemies.reduce((n, e) => n + (e.intent?.parts ?? []).reduce((k, p) => k + (p.part === "advance" ? p.n : 0), 0), 0);
+          const next = Math.max(0, Math.min(m.size - filled, adv));
+          const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const result = m.resultParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
+          // Rule 62: only an enemy it names fills it, so beating them stops it.
+          const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
+          const who = face === null ? null : defeatWho(enc, face, null);
+          const stops = who === null ? "" : ` Beat ${who} and it stops.`;
+          const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
+          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `Full: ${result}${stops}${next > 0 ? ` ${next} more if you end your turn now.` : ""}` } };
+        })();
+
+  const f = enc.fightThrough;
+  const fist = f === null ? null : { standing: f.standing, tip: { title: `Fight through: ${f.standing} standing`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case is passed. Nothing extra for it.` } };
+
+  const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
+  return { name: enc.case.name, beats, optional, meter, fist, tip: { title: enc.case.name, line: sentence(summary) } };
+}
+
+/**
+ * The steps a coming move rewrites, each with how many more symbols it will take (null: the same count): the Scene's
+ * move, and what the told wave does as it first comes in (rule 176, ruling 27: the car barn as the motorman's friend
+ * boards).
+ */
+export function comingRewrites(m: { readonly enc: EncounterView }, intent: IntentView | null, tell: TellView | null): ReadonlyMap<string, number | null> {
+  const out = new Map<string, number | null>();
+  const steps = m.enc.beats.flatMap((b) => b.steps);
+  for (const p of [...(intent?.parts ?? []), ...(tell?.onIn ?? [])]) if (p.part === "rewrite") out.set(p.step, rewriteDelta(p, steps));
+  return out;
+}

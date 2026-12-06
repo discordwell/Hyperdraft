@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameState } from "@yard/core";
-import { actionId, createLog, enemyId, newRun, seed, startDay, stepKey } from "@yard/core";
+import { actionId, createLog, enemyId, newRun, progressSteps, seed, startDay, stepKey } from "@yard/core";
 import { BITER, caseOf, DUMMY, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 import { A1_1B, A1_3B, A1_8B, A1_9 } from "../../src/index.ts";
 import { cases as v4cases, fillers, GRABBER, v4enemies } from "./fixture.ts";
@@ -33,16 +33,15 @@ const smoke = (dmg: number) => ({ name: "Smoke", pattern: { actions: [{ id: acti
 const callRat = { name: "Door", pattern: { actions: [{ id: actionId("s"), name: "Door", effect: [{ op: "summon", enemy: BITER, count: 1, upTo: null }] }], opener: [], then: { kind: "cycle", order: [actionId("s")] }, swaps: [] } };
 const cases = [
   ...v4cases,
-  caseOf("o_heat2", { enemies: [BITER], steps: [big], heatTurn: 2 }),
+  caseOf("o_biter", { enemies: [BITER], steps: [big] }),
   caseOf("o_grab_bite", { enemies: [GRABBER, BITER], steps: [big] }),
   caseOf("o_bite_grab", { enemies: [BITER, GRABBER], steps: [big] }),
   caseOf("o_scene_door", { enemies: [POST], steps: [big], scene: callRat as never }),
-  caseOf("o_empty", { enemies: [], steps: [big], heatTurn: 2, scene: { name: "Quiet", pattern: null } }),
+  caseOf("o_empty", { enemies: [], steps: [big], scene: { name: "Quiet", pattern: null } }),
   caseOf("o_bleeder", { enemies: [enemyId("o_bleeder")], steps: [big] }),
   caseOf("o_shaky", { enemies: [SHAKY], steps: [big] }),
-  caseOf("o_survive", { enemies: [POST], steps: [{ key: "sv", goals: [{ goal: "survive", turns: 2 }] as never }, big] }),
   caseOf("o_defeat_then", { enemies: [FRAIL, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: FRAIL }] as never }, one("l", "lips"), big] }),
-  caseOf("o_defeat_all", { enemies: [FRAIL], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: "all" }] as never }] }),
+  caseOf("o_defeat_frail", { enemies: [FRAIL], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: FRAIL }] as never }] }),
   caseOf("o_rewrite", {
     enemies: [POST],
     steps: [one("a", "lips", 1, [{ op: "rewriteStep", step: { step: "key", key: stepKey("b") }, to: { name: "b2", goals: [symbolsGoal(1, "key")], onFill: [], startProgress: [] } }]), one("b", "boot", 2), big],
@@ -63,7 +62,7 @@ const endR = (s: GameState, spend: number[] = []) => act(s, { t: "endTurn", spen
 const end = (s: GameState, spend: number[] = []) => endR(s, spend).state;
 const enc = (s: GameState) => { if (s.screen.screen !== "encounter") throw new Error(s.screen.screen); return s.screen.enc; };
 const hp = (s: GameState, u: number) => enc(s).enemies.find((e) => e.uid === u)?.hp;
-const placed = (s: GameState) => enc(s).progress.steps.map((x) => (x.filled ? "done" : x.placed));
+const placed = (s: GameState) => progressSteps(enc(s).progress).map((x) => (x.filled ? "done" : x.placed));
 
 describe("rule 13: your turn starts in order", () => {
   it("Block gained on turn 1 is gone at the start of turn 2; encounter-start Block lasts through turn 1", () => {
@@ -129,15 +128,15 @@ describe("rule 21: your turn ends in order", () => {
 });
 
 describe("rule 40: victory is checked after every hit, step and defeat", () => {
-  it("Flurry's first hit kills the last enemy of a Defeat-all case: the encounter ends, no later hit", () => {
-    const { events, state } = act(begin("o_defeat_all", ["flurry"]), { t: "play", card: cardUid(1), target: enemyUid(1) });
+  it("Flurry's first hit kills the enemy the last step names: the encounter ends, no later hit", () => {
+    const { events, state } = act(begin("o_defeat_frail", ["flurry"]), { t: "play", card: cardUid(1), target: enemyUid(1) });
     const ev = flat(events);
     const endAt = ev.findIndex((e) => e.e === "encounterEnded");
     expect(endAt).toBeGreaterThan(-1);
     expect(ev.filter((e) => e.e === "hit").length).toBe(1);
     expect(state.screen.screen).toBe("reward");
   });
-  it("a step filled mid-effect ends it: Sacramental Wine's Fill closes the case and its Drink 2 never happens", () => {
+  it("a step filled mid-effect ends it: Sacramental Wine's Fill closes the case and its Drink never happens", () => {
     const { events } = act(begin("o_close", ["sacramental_wine"]), { t: "play", card: cardUid(1), target: null });
     const ev = flat(events);
     const endAt = ev.findIndex((e) => e.e === "encounterEnded");
@@ -146,12 +145,12 @@ describe("rule 40: victory is checked after every hit, step and defeat", () => {
 });
 
 describe("rule 51: the enemy turn goes in order", () => {
-  it("from the Heat turn on every enemy gains 1 Grit before acting: Bite 3 then 4", () => {
-    let s = begin("o_heat2", [], { hp: 70 });
+  it("no enemy gains Grit from the turn: Bite 3, then 3 again (Heat is gone, encounter v2, 2026-12-04)", () => {
+    let s = begin("o_biter", [], { hp: 70 });
     s = end(s);
     expect(s.run.hp).toBe(67);
     s = end(s);
-    expect(s.run.hp).toBe(63);
+    expect(s.run.hp).toBe(64);
   });
   it("enemies act left to right: a Grab on the left boosts the Bite on its right, not the other way round", () => {
     expect(end(begin("o_grab_bite", [], { hp: 70 })).run.hp).toBe(70 - 4);
@@ -162,14 +161,10 @@ describe("rule 51: the enemy turn goes in order", () => {
     expect(s.run.hp).toBe(70);
     expect(enc(s).enemies.length).toBe(2);
   });
-  it("Stalling is checked last: with no enemy, the Heat turn costs 1 HP, the next 2", () => {
+  it("with no enemy and a quiet Scene an enemy turn costs nothing, however many pass (Stalling is gone, encounter v2, 2026-12-04)", () => {
     let s = begin("o_empty", [], { hp: 70 });
-    s = end(s);
+    for (let t = 0; t < 8; t++) s = end(s);
     expect(s.run.hp).toBe(70);
-    s = end(s);
-    expect(s.run.hp).toBe(69);
-    s = end(s);
-    expect(s.run.hp).toBe(67);
   });
 });
 
@@ -188,14 +183,7 @@ describe("rule 52: each enemy acts in order", () => {
   });
 });
 
-describe("rule 53: after Stalling, Survive steps, then enemy statuses drop, then intents", () => {
-  it("a Survive step gains 1 at the end of each enemy turn", () => {
-    let s = begin("o_survive", []);
-    s = end(s);
-    expect(enc(s).progress.steps[0]!.survived).toBe(1);
-    s = end(s);
-    expect(enc(s).progress.steps[0]!.filled).toBe(true);
-  });
+describe("rule 53: after the Scene, enemy statuses drop, then intents", () => {
   it("an enemy's Shaken lasts through its own act and then drops: 1 Shaken makes its 8 a 6, then it is gone", () => {
     let s = play(begin("o_shaky", ["sweet_talk"], { hp: 70 }), 1, 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["shaken"] = 1; });
@@ -241,7 +229,7 @@ describe("rule 69: after each hit, 0 HP, then defeats and Defeat steps, then vic
   });
   it("'first checks whether you are at 0 HP': at 0 HP, a hit that defeats the last enemy and so closes the case still loses", () => {
     const kill = (hp: number) => {
-      const s = JSON.parse(JSON.stringify(begin("o_defeat_all", ["jab"]))) as GameState;
+      const s = JSON.parse(JSON.stringify(begin("o_defeat_frail", ["jab"]))) as GameState;
       s.run.hp = hp;
       return act(s, { t: "play", card: cardUid(1), target: enemyUid(1) }).state.run.lastEncounter?.result;
     };
@@ -253,11 +241,10 @@ describe("rule 69: after each hit, 0 HP, then defeats and Defeat steps, then vic
 describe("rule 95: an encounter starts in order", () => {
   it("start-of-encounter effects come before the first intents: Blank Check's Grit shows in the Biter's Bite 4", () => {
     const s = begin("v4_biter", [], { relics: ["blank_check"] });
-    const v = (await_obs(s)).enemies[0]!.intent as { attack: { perHit: number } };
-    expect(v.attack.perHit).toBe(4);
+    expect((await_obs(s)).enemies[0]!.intent).toMatchObject({ parts: [{ part: "hit", hits: 1, perHit: 4 }] });
   });
-  it("Drunk is cleared before start-of-encounter effects: Gin Mill's 4 survives, dropping to 3 as turn 1 starts", () => {
-    expect(enc(begin("v4_post", [], { relics: ["gin_mill"] })).player.drunk).toBe(3);
+  it("Drunk is cleared before start-of-encounter effects: Gin Mill's 5 survives, dropping to 4 as turn 1 starts", () => {
+    expect(enc(begin("v4_post", [], { relics: ["gin_mill"] })).player.drunk).toBe(4);
   });
 });
 

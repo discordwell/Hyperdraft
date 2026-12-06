@@ -1,0 +1,24 @@
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+1: Old key. I'd read it as unlocking something or a key clue that opens a locked step. Readable small: the black key shows clearly on the cream chip.
+
+2: Grey, faded glass with a slash through it, on a red chip. I'd read it as a "no drinking" or "dry" status, a bad one. Hard to read small: the glass is a faint pink and the chip reads as "red square, slashed".
+
+3: Diamond with a tick at each of its four points, like a gunsight. I'd read it as aim, target or focus. The shape survives small, but the meaning is unclear even at the large size.
+
+4: Open book. I'd read it as research or checking records and files. Readable small.
+
+5: Lips. I'd read it as charm, seduction or talking someone round. Readable small, though it could pass for a moustache at a glance.
+
+6: Two linked rings, a chain link. I'd read it as connecting clues, or possibly being bound. Hard to read small: it's the only chip drawn as a hollow outline with no cream fill, so it's low contrast and looks like a pill or "oo".
+
+7: Magnifying glass. I'd read it as investigating or searching for clues. Readable small.
+
+8: Tumbler of whiskey with an ice cube, on a red chip. I'd read it as a "drunk" status, a bad one. Readable small: the red-filled glass with its cube still reads as a drink.
+
+9: Boot standing on a separate flat bar, which makes it look like an ice skate. I'd read it as a kick, legwork or a chase. Mostly readable small as a boot, but the skate look stays.
+
+10: Clenched fist with a slash through it, on a red chip. I'd read it as can't fight, disarmed or a hurt hand. Not readable small: the fist turns into a red blob, like a leaf or onion, with a line through it.
+
+11: Tilted card with an X on it. I'd read it as discarding or losing a card. Just readable small: a dark card with a light X, a bit smudgy.
+
+12: Card shape whose bottom band carries an X. I'd read it as the symbol band being cancelled, so the card's symbols don't count. It's on a red chip, so a bad status. Not readable small: it becomes a red block with a tiny white x, more like a jar or a battery than a card.

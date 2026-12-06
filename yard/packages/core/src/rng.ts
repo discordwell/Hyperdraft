@@ -1,7 +1,10 @@
 // Keyed random rolls (rule 129; bible part 3, Determinism). A roll is a pure
 // function of the run seed, a key from rng-keys.ts and a counter, so there is
 // no stream state to save and one card changing cannot shift another roll.
-// Forced rolls in `run.forced` (state.ts) win over the hash.
+// A shuffle or a draw from a pool gives each card or candidate a roll of its
+// own (itemRoll, by its id; a card's is its origin), so neither the pile's
+// order nor the pool's other members move it. Forced rolls in `run.forced`
+// (state.ts) win over the hash.
 //
 // Unit: engine (U1).
 
@@ -64,10 +67,65 @@ export function shuffled<T>(seed: Seed, key: RngKey, items: readonly T[]): T[] {
   return out;
 }
 
-/** A shuffle of cards, honouring a forced `order` (which must be a permutation of `uids`, or this throws). */
+/**
+ * Rule 129: one candidate's own n-th roll of the key's stream, named by its
+ * id. It reads nothing about the other candidates, so a pool or a pile that
+ * gains or loses a member leaves every other member's roll where it was.
+ */
+export function itemRoll(seed: Seed, key: RngKey, n: number, item: string): number {
+  return fmix32(fnv(hash32(seed, key, n) ^ GOLDEN, item));
+}
+
+/** Lower item roll first, the lower id on a tie, so the order is total. */
+function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
+  const rolls = new Map<T, number>();
+  const roll = (t: T) => {
+    let r = rolls.get(t);
+    if (r === undefined) rolls.set(t, (r = itemRoll(seed, key, n, id(t))));
+    return r;
+  };
+  return (a, b) => roll(a) - roll(b) || (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0);
+}
+
+/**
+ * Rule 129's draw from a pool that earlier choices change (leads, relics,
+ * offered cards): the candidate with the lowest n-th item roll. A candidate
+ * that joins or leaves the pool changes the draw only when it is the one
+ * drawn. Undefined for an empty pool.
+ */
+export function drawFrom<T>(seed: Seed, key: RngKey, n: number, pool: readonly T[], id: (t: T) => string): T | undefined {
+  const order = byItemRoll(seed, key, n, id);
+  let best: T | undefined;
+  for (const t of pool) if (best === undefined || order(t, best) < 0) best = t;
+  return best;
+}
+
+/** drawFrom for a single-roll key, honouring a forced `index` into the pool as given (rollIndex's contract). */
+export function rollFrom<T>(run: RunState, key: RngKey, pool: readonly T[], id: (t: T) => string): T | undefined {
+  if (pool.length === 0) return undefined;
+  if (run.forced[key] !== undefined) return pool[rollIndex(run, key, pool.length)];
+  return drawFrom(run.seed, key, 0, pool, id);
+}
+
+/**
+ * A shuffle of cards (rules 19, 95), honouring a forced `order` (which must
+ * be a permutation of `uids`, or this throws). Rule 129: each card goes by
+ * its own item roll, named by its origin (CardInstance.origin, not its uid,
+ * which counts every card made before it), so the order the cards reached
+ * the pile in never changes the deal, a card more or fewer moves no other
+ * card's place relative to the rest, and neither does a card gained or
+ * skipped earlier.
+ */
 export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]): CardUid[] {
   const forced = run.forced[key];
-  if (forced === undefined) return shuffled(run.seed, key, uids);
+  if (forced === undefined) {
+    const origin = (u: CardUid): string => {
+      const card = run.deck[u];
+      if (card === undefined) throw new Error(`shuffle ${key}: card uid ${u} is not in the deck`);
+      return card.origin;
+    };
+    return [...uids].sort(byItemRoll(run.seed, key, 0, origin));
+  }
   if (forced.forced !== "order") throw new Error(`forced roll ${key} is a ${forced.forced}, not a shuffle order`);
   const byUid = (a: CardUid, b: CardUid) => a - b;
   const want = [...uids].sort(byUid);
@@ -79,16 +137,18 @@ export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]
 }
 
 /**
- * A weighted pick among pattern options (rule 48), honouring a forced `pick`.
- * `exclude` is the previous pick when it is "never twice in a row".
+ * A weighted pick among pattern options (rule 48), honouring a forced `pick`
+ * stated under `stated` (rngKeys.statedIntent for an intent, which names an
+ * enemy as an example does). `exclude` is the previous pick when it is "never
+ * twice in a row".
  */
-export function rollPick(run: RunState, key: RngKey, options: readonly PickOption[], exclude: ActionId | null): ActionId {
+export function rollPick(run: RunState, key: RngKey, options: readonly PickOption[], exclude: ActionId | null, stated: RngKey = key): ActionId {
   const allowed = options.filter((o) => !(o.notTwice && o.action === exclude));
   if (allowed.length === 0) throw new Error(`no option left for ${key}: every option is excluded`);
-  const forced = run.forced[key];
+  const forced = run.forced[stated];
   if (forced !== undefined) {
-    if (forced.forced !== "pick") throw new Error(`forced roll ${key} is a ${forced.forced}, not a pick`);
-    if (!allowed.some((o) => o.action === forced.action)) throw new Error(`forced pick ${forced.action} for ${key} is not an allowed option`);
+    if (forced.forced !== "pick") throw new Error(`forced roll ${stated} is a ${forced.forced}, not a pick`);
+    if (!allowed.some((o) => o.action === forced.action)) throw new Error(`forced pick ${forced.action} for ${stated} is not an allowed option`);
     return forced.action;
   }
   const chosen = allowed[rollWeighted(run.seed, key, 0, allowed.map((o) => o.weight))];
@@ -124,10 +184,17 @@ export function rollWeighted(seed: Seed, key: RngKey, n: number, weights: readon
   throw new Error("unreachable: weighted roll past the end");
 }
 
+/** Each content object's hash, computed once: content is never mutated, and hashing it is a pass over all of it. */
+const hashes = new WeakMap<Content, string>();
+
 /** A stable hash of the content data, stored in every state and replay. */
 export function contentHash(content: Content): string {
+  const known = hashes.get(content);
+  if (known !== undefined) return known;
   const json = JSON.stringify(content);
   const a = fmix32(fnv(0x811c9dc5, json));
   const b = fmix32(fnv(0x01000193 ^ GOLDEN, json) ^ json.length);
-  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+  const h = a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+  hashes.set(content, h);
+  return h;
 }

@@ -1,21 +1,31 @@
-// NEW RUN, then REGULAR or HARD (SPEC §7.9). HARD notes where its rules are.
-// The seed is the client's to pick; the test hooks take seeds (§14). With a
-// run in progress, the screen says the new run replaces it (the save has one
-// slot, §3.5).
+// NEW RUN, then REGULAR or HARD (SPEC §7.9). The seed is the client's to pick;
+// the test hooks take seeds (§14). With a run in progress, the screen says the
+// new run replaces it (the save has one slot, §3.5). Read by eye (screen R4,
+// 2026-12-05): the story's epigraph opens the run, where the four dollars
+// start; what a run starts with is a heart, a coin and the deck with their
+// numbers; HARD's note is its tooltip.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (the line under NEW RUN says so).
 
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { Fact } from "./parts.tsx";
 import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
 export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}mechanics/difficulty.html`;
 
+/** Story bible part 2 §1: the line that sets the tone, word for word. */
+const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.";
+
 export function NewRun() {
   const store = useStore();
   const snap = useSnap();
   const env = snap.save.kind === "ok" && snap.save.envelope.state.screen.screen !== "over" ? snap.save.envelope : null;
+  const economy = store.game.content.economy;
+  const deck = store.game.content.starterDeck.length;
+  const hard = useTip({ title: "Hard", line: "Harder cases and fewer chances. The wiki's difficulty page has its rules." });
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <TitleBackdrop region="new-run">
@@ -23,8 +33,16 @@ export function NewRun() {
         {skin.title.brand}
       </div>
       <h1 style={{ fontSize: "var(--fs-title)", lineHeight: 0.95, marginTop: 8 }}>NEW RUN</h1>
-      <p className="serif" style={{ fontSize: "var(--fs-md)", lineHeight: 1.5, margin: "16px 0 0", maxWidth: 400 }}>
-        Day 1 of Act 1, with the starting deck and {store.game.content.economy.startGold} gold. A death starts the whole run again.
+      <p className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", lineHeight: 1.5, margin: "20px 0 0", maxWidth: 400 }}>
+        {EPIGRAPH}
+      </p>
+      <div className="row new-run-start" style={{ gap: 18, marginTop: 18, alignItems: "center" }}>
+        <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "What you start with." }} />
+        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "What you start with." }} />
+        <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "The starting deck." }} />
+      </div>
+      <p className="serif" style={{ fontSize: "var(--fs-md)", margin: "10px 0 0" }}>
+        A death starts the whole run again.
       </p>
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {env !== null && (
@@ -35,15 +53,14 @@ export function NewRun() {
         <button type="button" data-control="regular" className="spot-fill" style={{ ...option, borderColor: "var(--spot)" }} onClick={() => store.newRun("regular")}>
           REGULAR
         </button>
-        <button type="button" data-control="hard" style={option} onClick={() => store.newRun("hard")}>
-          HARD
-          <span className="serif" style={{ textTransform: "none", fontSize: "var(--fs-sm)", letterSpacing: 0 }}>
-            The rules are on the wiki's difficulty page.
-          </span>
-        </button>
-        <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" style={{ fontSize: "var(--fs-md)" }}>
-          THE DIFFICULTY PAGE
-        </a>
+        <div className="row" style={{ gap: 10, alignItems: "stretch", flexWrap: "nowrap" }}>
+          <button type="button" {...hard} data-control="hard" style={{ ...option, flex: 1 }} onClick={() => store.newRun("hard")}>
+            HARD
+          </button>
+          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" style={{ fontSize: "var(--fs-md)", display: "flex", alignItems: "center", padding: "0 6px" }}>
+            RULES ↗
+          </a>
+        </div>
         <button type="button" data-control="back" onClick={() => store.toTitle()} style={{ alignSelf: "flex-start" }}>
           BACK
         </button>

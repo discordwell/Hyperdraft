@@ -30,23 +30,34 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("needle_beer"), name: "Needle Beer", rarity: "common", archetype: "drink", type: "attack", symbols: ["boot"],
-    base: face(0, [damage(5), gainEnergy(1), drink()]),
-    upgraded: face(0, [damage(8), gainEnergy(1), drink()]),
+    // 2026-12-04 (game2-drink item 2): the owner, BRIEF 5.3: "they're cards that don't always give you energy". The
+    // burst drink: a free 7 for the turn that has to kill; it was 5 damage and 1 energy. At 8 the expert took it on 80%
+    // of offers (dev[0..200)), so it sits a point lower.
+    base: face(0, [damage(7), drink()]),
+    upgraded: face(0, [damage(10), drink()]),
   },
   {
     id: cardId("coffee_royale"), name: "Coffee Royale", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
-    base: face(0, [gainEnergy(1), scry(3), drink()]),
-    upgraded: face(0, [gainEnergy(1), scry(5), drink()]),
+    // 2026-12-04 (game2-drink item 2): it now draws the card its scry chose. As a scry and an energy for one Drunk the
+    // expert took it on 2% of offers (dev[0..200)), under a plain card of its cost.
+    base: face(0, [gainEnergy(1), scry(3), draw(1), drink()]),
+    upgraded: face(0, [gainEnergy(1), scry(5), draw(1), drink()]),
   },
   {
     id: cardId("applejack"), name: "Applejack", rarity: "common", archetype: "drink", type: "skill", symbols: ["key"],
-    base: face(0, [gainEnergy(1), block(4), drink()]),
-    upgraded: face(0, [gainEnergy(1), block(7), drink()]),
+    // 2026-12-04 (game2-drink item 2): the defensive drink gives no energy, a free 7 Block for the turn a big intent has
+    // to be held; it was 1 energy and 4 Block.
+    base: face(0, [block(7), drink()]),
+    upgraded: face(0, [block(10), drink()]),
   },
   {
     id: cardId("rotgut"), name: "Rotgut", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],
-    base: face(0, [gainEnergy(per({ count: "drunk" }, 1, 1)), drink(2)]),
-    upgraded: face(0, [gainEnergy(per({ count: "drunk" }, 1, 2)), drink(2)]),
+    // 2026-12-04: the cap went from 4 to 10 (the owner: "You refuse to drink any more once you've hit ten"), so "plus 1
+    // for each Drunk you have" would have paid up to 10 energy. It is the binge's drink instead: 1 energy, and 2 more
+    // once you are past the free line, read before its own Drink 2 (game2-drink item 2).
+    // At 1 energy sober the expert took it on 11% of offers (dev[0..200)): it gives 2, and 4 past the free line.
+    base: face(0, [gainEnergy(2), { op: "if", cond: { cond: "compare", of: { count: "drunk" }, atLeast: 3 }, then: [gainEnergy(2)], else: [] }, drink(2)]),
+    upgraded: face(0, [gainEnergy(3), { op: "if", cond: { cond: "compare", of: { count: "drunk" }, atLeast: 3 }, then: [gainEnergy(2)], else: [] }, drink(2)]),
   },
   {
     id: cardId("black_coffee"), name: "Black Coffee", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"],
@@ -85,8 +96,15 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("sacramental_wine"), name: "Sacramental Wine", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["book"],
-    base: face(0, [gainEnergy(1), fill(1), drink(2)], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(2), fill(1), drink(2)], ["exhaust"]),
+    // 2026-12-04 (game2-drink item 2): Fill 2, not 1. At Fill 1 it was a wild and an energy for Drink 2, under a plain
+    // card of its cost, and picked 3% of the times it was offered (drunk-verify finding 11).
+    // The maintainer's ruling 21 (2026-12-04, "Sacramental Wine (forced in, the expert does worse) ... say whether the
+    // card or the play is wrong"): the card. In the expert's starting deck on 200 dev runs it cost +1.3 HP an act against
+    // no Wine, all of it its Drink 2 at the boss (11.3 HP against 9.6; without the drink 10.3, held unplayed 10.1); a
+    // leaf pricing Drunk twice as heavily moved the boss by 0.3. At Drink 1 it costs nothing (-0.3 [-1.6, 1.0]) and
+    // closes ordinary cases no faster than at Drink 2; at Fill 3 it paid (-1.7) but closed 12% of them in one turn.
+    base: face(0, [gainEnergy(1), fill(2), drink(1)], ["exhaust"]),
+    upgraded: face(0, [gainEnergy(2), fill(2), drink(1)], ["exhaust"]),
   },
   {
     id: cardId("absinthe"), name: "Absinthe", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["lips", "book"],

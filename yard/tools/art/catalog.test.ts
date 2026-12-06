@@ -267,7 +267,8 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
   });
 
   it("shows a striking move in an attack pose, not the first move in the pattern", () => {
-    // The Mugger opens with Size Up (Grit) and strikes with Swing; the Ragman opens by calling a Debtor.
+    // The Mugger strikes with Swing (he opened with Size Up until tune-attrition, 2026-12-05); the Ragman opens by calling
+    // a Debtor.
     expect(poseLine(job("char/mugger/attack"))).toContain('"Swing"');
     expect(poseLine(job("char/ragman/attack1"))).toContain('"Hooked Pole"');
     expect(poseLine(job("char/ragman/attack2"))).toContain('"Foreclose"');
@@ -378,13 +379,14 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
 
   it("paints its own plate for a case the client stages on its district once scenes.ts describes it, and each act's plate, only in a packet that clears its pictures", () => {
     // Encounter v2 §6, §7: the water tower, the jungle, Coffee in the Jungle, Twelve Dollars and Ninth Street; resolve.ts plateKeyOf falls back to bg/act/<n>.
-    const own = rows.filter((r) => r.kind === "bgCase" && r.parent !== null && PLATE_SCENES[r.key] !== undefined).map((r) => r.key);
-    expect(own.sort()).toEqual(["bg/case/chalk_on_the_water_tower", "bg/case/coffee_in_the_jungle_act1", "bg/case/the_jungle_under_the_viaduct", "bg/case/ninth_street_shakedown", "bg/case/twelve_dollars_and_a_watch"].sort());
+    // Since the screen's foundation (2026-12-04, notes/screen-c0.notes.md) the client lists these five as each case's own picture, no longer on the Flats plate.
+    const own = ["bg/case/chalk_on_the_water_tower", "bg/case/coffee_in_the_jungle_act1", "bg/case/the_jungle_under_the_viaduct", "bg/case/ninth_street_shakedown", "bg/case/twelve_dollars_and_a_watch"];
+    for (const key of own) expect([rows.find((r) => r.key === key)?.parent, PLATE_SCENES[key] !== undefined], key).toEqual([null, true]);
     for (const key of [...own, "bg/act/1", "bg/act/2", "bg/act/3"]) expect(job(key).prompt.split("\n")[1], key).toMatch(/^Scene: /);
     expect(job("bg/act/3").prompt).toContain(core(3));
     expect(job("bg/act/2").prompt).toContain(core(1));
     const c = catalogOf("C", briefs);
-    for (const key of [...own, "bg/act/1"]) expect(c.jobs.some((j) => j.key === key), `C ${key}`).toBe(false);
+    expect(c.jobs.some((j) => j.key === "bg/act/1"), "C bg/act/1").toBe(false);
   });
 
   it("lights only the part above the band of a thing that stands on the floor, and stands a tall one between the characters", () => {
@@ -488,7 +490,7 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
     expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
     expect(force.size).toEqual(job("char/augie/boot").size);
-    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look", "look.left"]);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left"]);
   });
 
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
@@ -903,7 +905,8 @@ describe("every packet still yields a catalog", () => {
     // Style C pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
     const c = catalogOf("C", briefs);
     const letterbox = c.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict" || j.kind === "bgAct");
-    expect(letterbox.length).toBe(27);
+    // 22 cases, the five once staged on their district among them (2026-12-04), and five districts.
+    expect(letterbox.length).toBe(32);
     for (const j of letterbox) {
       expect(j.prompt, j.key).toContain("meets the floor about halfway down the picture");
       expect(j.prompt, j.key).not.toContain("Stage layout");

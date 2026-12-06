@@ -1,0 +1,32 @@
+// T2's leaf spend scoring against brute force (bible part 1 section 9, Fork 9: "100% match on sampled turns";
+// gap-search-bot-cost rec 1): one spend option per signature (plain cards by their symbols) reaches the same best
+// value as every legal (spend, optional first) pair, on random hands from the noir content and from part 4's
+// vocabulary content (Spent: texts, cardSpent triggers, endOfTurnKeep, spendFromWindow, Both, Pocket, optional
+// steps, Grease Palm's spend limit). The whole turn against brute force is search.soak.test.ts.
+
+import { describe, expect, it } from "vitest";
+import { EVAL_WEIGHTS, leafValue } from "../src/index.ts";
+import { games, randomTurn } from "./random-turns.ts";
+
+describe("leaf spend scoring", () => {
+  for (const [name, game] of games) {
+    it(`matches full spend enumeration on random ${name} hands`, () => {
+      let compared = 0;
+      let groupedAway = 0;
+      for (let i = 0; i < 300; i++) {
+        const state = randomTurn(game, i, i % 2 === 0);
+        if (state === null) continue;
+        const counter = { steps: 0 };
+        const grouped = leafValue(game, state, EVAL_WEIGHTS, counter, false);
+        const before = counter.steps;
+        const full = leafValue(game, state, EVAL_WEIGHTS, counter, true);
+        groupedAway += counter.steps - before - before;
+        expect(grouped.value, `state ${i}`).toBeCloseTo(full.value, 9);
+        compared++;
+      }
+      expect(compared).toBeGreaterThan(150);
+      // The grouping must actually save work on this content.
+      expect(groupedAway).toBeGreaterThan(0);
+    }, 60_000);
+  }
+});

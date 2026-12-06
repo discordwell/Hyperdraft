@@ -10,8 +10,9 @@ import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POS
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const game = gameWith({
   cases: [
-    caseOf("t_post", { enemies: [POST], heatTurn: 5, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
-    caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
+    caseOf("t_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
+    // For the Floor: no step takes a boot, so spent boots are lost, not held for a later step (rule 28), and the Floor comes.
+    caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, "lens", "key", "book")] as never }] }),
   ],
   cards: [skill("t_scry2", ["lens"], [{ op: "scry", n: 2 }]), sym("t_boot", "boot"), sym("t_lens", "lens"), sym("t_lips", "lips"), sym("t_key", "key"), sym("t_book", "book"), sym("t_bootlens", "boot", "lens"), sym("t_lipskey", "lips", "key")],
 });
@@ -29,18 +30,15 @@ describe("tuning (section 9's forks)", () => {
       draw: 5,
       hunch: { threshold: 4, wilds: 1, allFive: 2 },
       floor: { minSpent: 2, wilds: 1 },
-      drunkFree: 2,
-      drunkCap: 4,
-      blurPerPoint: 2000,
-      reelPerPoint: 2500,
-      blurSpendable: false,
-      heatTurnOffset: 0,
+      // 2026-12-04, the owner (BRIEF 5.3): 3: 20/0, 4: 20/20, 5: 40/20 ... 80/80 at 10, and he refuses at ten.
+      drunkCap: 10,
+      missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000],
+      deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000],
       margin: null,
       substitution: null,
       pairs: true,
+      waveOffset: 0,
     });
-    // The retired mirror the client still reads (2026-12-03) must agree with the tuning's cap.
-    expect(game.content.economy.drunkCap).toBe(game.content.tuning.drunkCap);
   });
 
   it("spendLimit (Fork 1): a limit of 3 offers three-card spends", () => {
@@ -83,25 +81,17 @@ describe("tuning (section 9's forks)", () => {
     expect(wildsOf(endEvents(g, s, [1]), "floor")).toBe(2);
   });
 
-  // 2026-12-03, the bill's numbers (rules 165-172).
-  it("drunkFree, blurPerPoint and reelPerPoint (Fork 3): the next bill and its chances move with them, and Drunk never costs a spend", () => {
+  // 2026-12-04, drinking's numbers (rules 165-172): the screen reads them from the tuning, and Drunk never costs a spend.
+  it("missByDrunk and deadByDrunk: the next turn's chances move with them, and Drunk never costs a spend", () => {
     const next = (g: typeof game) => {
-      const v = observe(g, edit(begin(g, "t_post", []), (c) => void (enc(c).player.drunk = 3))).screen;
+      const v = observe(g, edit(begin(g, "t_post", []), (c) => void (enc(c).player.drunk = 4))).screen;
       if (v.view !== "encounter") throw new Error("not an encounter");
-      return [v.spendLimit, v.bill.next === null ? null : [v.bill.next.bill, v.bill.next.blur, v.bill.next.reel]];
+      return [v.spendLimit, v.drinking.next === null ? null : [v.drinking.next.drunk, v.drinking.next.miss, v.drinking.next.dead]];
     };
-    expect(next(game)).toEqual([2, [1, 2000, 2500]]);
-    expect(next(withTuning(game, { drunkFree: 3 }))).toEqual([2, null]);
-    expect(next(withTuning(game, { blurPerPoint: 1000, reelPerPoint: 5000 }))).toEqual([2, [1, 1000, 5000]]);
-  });
-
-  it("blurSpendable (Fork 3): a Blurred card can be spent, with its own symbols", () => {
-    const blurred = (g: typeof game) => edit(begin(g, "t_post", ["t_lens", "t_lips"]), (c) => void (enc(c).piles.hand[0]!.blurred = true));
-    const spendsCard1 = (g: typeof game) => legalActions(g, blurred(g)).some((l) => l.action.t === "endTurn" && l.action.spend.includes(cardUid(1)));
-    expect(spendsCard1(game)).toBe(false);
-    const g = withTuning(game, { blurSpendable: true });
-    expect(spendsCard1(g)).toBe(true);
-    expect(endEvents(g, blurred(g), [1, 2]).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lens", "lips"]);
+    expect(next(game)).toEqual([2, [4, 2000, 2000]]);
+    const zero = Array<number>(11).fill(0);
+    expect(next(withTuning(game, { missByDrunk: zero, deadByDrunk: zero }))).toEqual([2, null]);
+    expect(next(withTuning(game, { deadByDrunk: [0, 0, 0, 0, 5000, 5000, 5000, 5000, 5000, 5000, 5000] }))).toEqual([2, [4, 2000, 5000]]);
   });
 
   it("margin (Fork 2, draft C): the first play that makes 3 different symbols this turn scries 1 and draws 1", () => {
@@ -136,9 +126,4 @@ describe("tuning (section 9's forks)", () => {
     expect(paired(withTuning(game, { pairs: false }))).toBe(0);
   });
 
-  it("heatTurnOffset (Fork 6): every Heat turn moves, never before turn 1", () => {
-    expect(enc(begin(game, "t_post", [])).heatTurn).toBe(5);
-    expect(enc(begin(withTuning(game, { heatTurnOffset: 2 }), "t_post", [])).heatTurn).toBe(7);
-    expect(enc(begin(withTuning(game, { heatTurnOffset: -9 }), "t_post", [])).heatTurn).toBe(1);
-  });
 });

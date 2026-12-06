@@ -1,0 +1,281 @@
+# game2-b3: the twelve cases, 200 fights each from real entering states (B2's harvested dev runs: elites day 8-10, bosses day 12, street day 5-11)
+# measure.ts and summarize.ts in the session scratchpad's b3/; HP lost before the case's heal; buckets as labelled
+
+## expert (street cases after the 7-symbol sizing; the Ragman's Cart at 5 + 2)
+twelve_dollars_and_a_watch (m-ex-twelve_dollars_and_a_watch.json): n=200
+  turns: median 4, mean 4.49 ±0.18; % at 1/2/3/4/5/6/7+: 0/2/16/42/28/5/9
+  HP lost: clean(0-1) 4%, median 11, mean 12.3 ±1.1, P90 24, 11+ 51%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 4/1/3/15/28/27/11/14
+  by source (HP a fight): The Peacoat: Two Swings 9.3, Pickpocket: Jostle 2.7, Goon: Punch 0.3, Goon: Grab 0.1; from later waves 9.6
+  cracked 200, passed 0; last wave came in 28% (cleared 7, turn 49); lethal left standing at 2% of turn ends
+the_school_on_cable_street (m-ex-the_school_on_cable_street.json): n=200
+  turns: median 5, mean 6.18 ±0.34; % at 1/2/3/4/5/6/7+: 0/1/6/9/46/14/26
+  HP lost: clean(0-1) 3%, median 10, mean 10.7 ±0.9, P90 20, 11+ 35%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 0/3/7/18/38/15/13/8
+  by source (HP a fight): Pickpocket: Jostle 6.5, The Professor: Rap the Knuckles 4.1; from later waves 5.0
+  cracked 200, passed 0; last wave came in 61% (turn 121); lethal left standing at 0% of turn ends
+sorkins_vault (m-ex-sorkins_vault.json): n=200
+  turns: median 9, mean 8.74 ±0.21; % at 1/2/3/4/5/6/7+: 0/0/0/0/1/5/95
+  HP lost: clean(0-1) 2%, median 22, mean 22.5 ±1.6, P90 38, 11+ 85%, deaths 1; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 2/1/1/6/7/15/16/55
+  by source (HP a fight): The Ragman: Hooked Pole 11.6, The Ragman: Count It Twice 6.1, Debtor: Shove 2.2, Ragpicker: Hook 1.4, Sewer Rat: Bite 1.2; from later waves 19.0
+  cracked 199, passed 0; last wave came in 22% (called 39, cleared 4); lethal left standing at 16% of turn ends
+the_roofs (m-ex-the_roofs.json): n=200
+  turns: median 7, mean 6.75 ±0.16; % at 1/2/3/4/5/6/7+: 0/0/0/1/13/33/54
+  HP lost: clean(0-1) 4%, median 17, mean 16.5 ±1.1, P90 27, 11+ 74%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 2/3/2/7/13/17/25/32
+  by source (HP a fight): The Ragman: Hooked Pole 9.4, The Ragman: Count It Twice 6.3, Ragpicker: Hook 0.7, Debtor: Shove 0.2; from later waves 0.7
+  cracked 200, passed 0; last wave came in 35% (cleared 69); lethal left standing at 3% of turn ends
+shell_game_act1 (m-ex-shell_game_act1.json): n=200
+  turns: median 3, mean 2.92 ±0.08; % at 1/2/3/4/5/6/7+: 1/20/68/12/1/0/0
+  HP lost: clean(0-1) 79%, median 0, mean 0.8 ±0.2, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 78/1/9/12/1/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.5, Mugger: Swing 0.3, Yard Bull: Club 0.0; from later waves 0.0
+  cracked 144, passed 56; last wave came in 48% (cleared 96); lethal left standing at 45% of turn ends
+rats_in_the_coal_cellar_act1 (m-ex-rats_in_the_coal_cellar_act1.json): n=200
+  turns: median 3, mean 3.42 ±0.09; % at 1/2/3/4/5/6/7+: 0/5/50/43/2/0/0
+  HP lost: clean(0-1) 69%, median 1, mean 1.1 ±0.2, P90 3, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 43/26/25/5/2/0/0/0
+  by source (HP a fight): Sewer Rat: Bite 1.1; from later waves 0.3
+  cracked 192, passed 8; last wave came in 30% (cleared 53, turn 7); lethal left standing at 58% of turn ends
+a_truck_off_pier_nine_act1 (m-ex-a_truck_off_pier_nine_act1.json): n=200
+  turns: median 3, mean 2.67 ±0.09; % at 1/2/3/4/5/6/7+: 3/35/54/9/0/0/0
+  HP lost: clean(0-1) 58%, median 0, mean 2.0 ±0.3, P90 5, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 57/1/1/40/2/0/0/0
+  by source (HP a fight): Scene: Cold water 2.0; from later waves 0.0
+  cracked 200, passed 0; last wave came in 0% (); lethal left standing at -% of turn ends
+two_drunks_swinging_act1 (m-ex-two_drunks_swinging_act1.json): n=200
+  turns: median 3, mean 2.98 ±0.10; % at 1/2/3/4/5/6/7+: 0/27/49/25/0/0/0
+  HP lost: clean(0-1) 84%, median 0, mean 0.6 ±0.2, P90 3, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 84/1/9/7/1/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.4, Mugger: Swing 0.2, Goon: Punch 0.0, Goon: Grab 0.0; from later waves 0.0
+  cracked 135, passed 65; last wave came in 45% (cleared 86, turn 4); lethal left standing at 46% of turn ends
+the_paddy_wagon_act1 (m-ex-the_paddy_wagon_act1.json): n=200
+  turns: median 3, mean 2.98 ±0.09; % at 1/2/3/4/5/6/7+: 1/21/60/20/0/0/0
+  HP lost: clean(0-1) 78%, median 0, mean 0.9 ±0.3, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 73/5/11/10/2/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.5, Yard Bull: Club 0.4; from later waves 0.0
+  cracked 200, passed 0; last wave came in 12% (turn 5, cleared 19); lethal left standing at 60% of turn ends
+the_ragmans_cart_act1 (m-ex-the_ragmans_cart_act1.json): n=200
+  turns: median 3, mean 2.60 ±0.09; % at 1/2/3/4/5/6/7+: 2/44/47/7/1/0/0
+  HP lost: clean(0-1) 74%, median 0, mean 1.0 ±0.2, P90 5, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 74/1/14/13/0/0/0/0
+  by source (HP a fight): Ragpicker: Hook 0.9, Debtor: Shove 0.1, Yard Bull: Club 0.0; from later waves 0.0
+  cracked 132, passed 68; last wave came in 60% (cleared 120); lethal left standing at 58% of turn ends
+coffee_in_the_jungle_act1 (m-ex-coffee_in_the_jungle_act1.json): n=200
+  turns: median 3, mean 3.06 ±0.10; % at 1/2/3/4/5/6/7+: 0/21/55/24/2/0/0
+  HP lost: clean(0-1) 90%, median 0, mean 0.3 ±0.1, P90 2, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 85/6/9/1/1/0/0/0
+  by source (HP a fight): Sewer Rat: Bite 0.2, Pickpocket: Jostle 0.2, Jungle Buzzard: Bottle 0.0; from later waves 0.3
+  cracked 123, passed 77; last wave came in 53% (cleared 105, turn 1); lethal left standing at 45% of turn ends
+dips_on_the_trolley_act1 (m-ex-dips_on_the_trolley_act1.json): n=200
+  turns: median 3, mean 2.72 ±0.09; % at 1/2/3/4/5/6/7+: 1/36/56/7/1/0/0
+  HP lost: clean(0-1) 69%, median 0, mean 1.3 ±0.3, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 65/4/7/24/1/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.2, Goon: Punch 0.0, Goon: Grab 0.0; from later waves 0.1
+  cracked 145, passed 55; last wave came in 36% (cleared 71); lethal left standing at 55% of turn ends
+
+## mid, on the expert's starts
+twelve_dollars_and_a_watch (m-mid-twelve_dollars_and_a_watch.json): n=200
+  turns: median 5, mean 5.36 ±0.26; % at 1/2/3/4/5/6/7+: 0/1/16/19/30/7/29
+  HP lost: clean(0-1) 2%, median 17, mean 23.2 ±2.3, P90 48, 11+ 79%, deaths 4; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 1/1/2/7/12/22/16/41
+  by source (HP a fight): The Peacoat: Two Swings 18.5, Pickpocket: Jostle 3.3, Goon: Punch 1.1, Goon: Grab 0.3; from later waves 20.0
+  cracked 196, passed 0; last wave came in 57% (turn 97, cleared 17); lethal left standing at 1% of turn ends
+the_school_on_cable_street (m-mid-the_school_on_cable_street.json): n=200
+  turns: median 8, mean 8.00 ±0.43; % at 1/2/3/4/5/6/7+: 0/0/2/3/22/15/59
+  HP lost: clean(0-1) 1%, median 21, mean 22.0 ±1.5, P90 37, 11+ 85%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 1/0/0/3/12/17/17/51
+  by source (HP a fight): Pickpocket: Jostle 13.4, The Professor: Rap the Knuckles 8.6; from later waves 11.5
+  cracked 200, passed 0; last wave came in 82% (turn 163); lethal left standing at 0% of turn ends
+sorkins_vault (m-mid-sorkins_vault.json): n=200
+  turns: median 11, mean 10.78 ±0.31; % at 1/2/3/4/5/6/7+: 0/0/0/0/0/2/99
+  HP lost: clean(0-1) 1%, median 37, mean 37.5 ±2.1, P90 60, 11+ 98%, deaths 12; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 0/1/0/1/1/4/9/85
+  by source (HP a fight): The Ragman: Hooked Pole 19.5, The Ragman: Count It Twice 10.1, Debtor: Shove 4.2, Ragpicker: Hook 2.5, Sewer Rat: Bite 1.1, The Ragman: Foreclose 0.0; from later waves 32.2
+  cracked 188, passed 0; last wave came in 25% (called 48, cleared 2); lethal left standing at 11% of turn ends
+the_roofs (m-mid-the_roofs.json): n=200
+  turns: median 8, mean 8.28 ±0.23; % at 1/2/3/4/5/6/7+: 0/0/0/0/2/11/88
+  HP lost: clean(0-1) 1%, median 27, mean 27.6 ±1.7, P90 42, 11+ 92%, deaths 1; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 1/0/1/2/5/8/17/68
+  by source (HP a fight): The Ragman: Hooked Pole 16.4, The Ragman: Count It Twice 10.2, Debtor: Shove 0.8, The Ragman: Foreclose 0.1, Ragpicker: Hook 0.0; from later waves 0.0
+  cracked 199, passed 0; last wave came in 14% (cleared 28); lethal left standing at 0% of turn ends
+shell_game_act1 (m-mid-shell_game_act1.json): n=200
+  turns: median 3, mean 3.27 ±0.10; % at 1/2/3/4/5/6/7+: 1/12/51/33/4/0/0
+  HP lost: clean(0-1) 57%, median 0, mean 1.9 ±0.3, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 55/2/15/22/7/0/0/0
+  by source (HP a fight): Mugger: Swing 1.0, Pickpocket: Jostle 0.7, Yard Bull: Club 0.2; from later waves 0.2
+  cracked 118, passed 82; last wave came in 76% (cleared 139, turn 13); lethal left standing at 17% of turn ends
+rats_in_the_coal_cellar_act1 (m-mid-rats_in_the_coal_cellar_act1.json): n=200
+  turns: median 4, mean 3.69 ±0.12; % at 1/2/3/4/5/6/7+: 0/5/41/39/14/3/0
+  HP lost: clean(0-1) 36%, median 2, mean 2.5 ±0.3, P90 6, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 26/10/34/26/5/0/0/0
+  by source (HP a fight): Sewer Rat: Bite 2.5; from later waves 0.4
+  cracked 189, passed 11; last wave came in 58% (cleared 76, turn 39); lethal left standing at 31% of turn ends
+a_truck_off_pier_nine_act1 (m-mid-a_truck_off_pier_nine_act1.json): n=200
+  turns: median 3, mean 2.71 ±0.09; % at 1/2/3/4/5/6/7+: 2/35/54/10/0/0/0
+  HP lost: clean(0-1) 33%, median 4, mean 3.5 ±0.4, P90 5, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 33/1/3/55/9/1/0/0
+  by source (HP a fight): Scene: Cold water 3.5; from later waves 0.0
+  cracked 200, passed 0; last wave came in 0% (); lethal left standing at -% of turn ends
+two_drunks_swinging_act1 (m-mid-two_drunks_swinging_act1.json): n=200
+  turns: median 3, mean 3.25 ±0.11; % at 1/2/3/4/5/6/7+: 0/17/43/39/1/1/0
+  HP lost: clean(0-1) 54%, median 0, mean 1.9 ±0.3, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 53/2/14/29/4/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.1, Mugger: Swing 0.6, Goon: Punch 0.2, Goon: Grab 0.0; from later waves 0.3
+  cracked 118, passed 82; last wave came in 68% (turn 25, cleared 111); lethal left standing at 22% of turn ends
+the_paddy_wagon_act1 (m-mid-the_paddy_wagon_act1.json): n=200
+  turns: median 3, mean 3.04 ±0.09; % at 1/2/3/4/5/6/7+: 1/17/63/19/2/0/0
+  HP lost: clean(0-1) 47%, median 3, mean 2.5 ±0.4, P90 7, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 42/5/18/26/10/1/0/0
+  by source (HP a fight): Yard Bull: Club 1.3, Pickpocket: Jostle 1.2, Mugger: Swing 0.0; from later waves 0.1
+  cracked 200, passed 0; last wave came in 30% (cleared 47, turn 12); lethal left standing at 31% of turn ends
+the_ragmans_cart_act1 (m-mid-the_ragmans_cart_act1.json): n=200
+  turns: median 3, mean 2.79 ±0.10; % at 1/2/3/4/5/6/7+: 2/34/51/13/2/0/0
+  HP lost: clean(0-1) 53%, median 1, mean 1.9 ±0.3, P90 5, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 49/4/26/20/2/0/0/0
+  by source (HP a fight): Ragpicker: Hook 1.1, Debtor: Shove 0.7, Yard Bull: Club 0.1; from later waves 0.1
+  cracked 125, passed 75; last wave came in 79% (cleared 156, turn 2); lethal left standing at 31% of turn ends
+coffee_in_the_jungle_act1 (m-mid-coffee_in_the_jungle_act1.json): n=200
+  turns: median 3, mean 3.27 ±0.11; % at 1/2/3/4/5/6/7+: 0/19/40/36/5/0/0
+  HP lost: clean(0-1) 73%, median 0, mean 1.0 ±0.2, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 69/4/10/17/1/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.0, Sewer Rat: Bite 0.2, Jungle Buzzard: Bottle 0.1; from later waves 0.2
+  cracked 122, passed 78; last wave came in 62% (cleared 100, turn 24); lethal left standing at 27% of turn ends
+dips_on_the_trolley_act1 (m-mid-dips_on_the_trolley_act1.json): n=200
+  turns: median 3, mean 3.08 ±0.12; % at 1/2/3/4/5/6/7+: 1/23/52/18/7/0/0
+  HP lost: clean(0-1) 37%, median 3, mean 2.8 ±0.4, P90 7, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 33/4/25/27/11/1/0/0
+  by source (HP a fight): Pickpocket: Jostle 2.5, Goon: Punch 0.2, Goon: Grab 0.1; from later waves 0.2
+  cracked 136, passed 64; last wave came in 54% (cleared 94, turn 14); lethal left standing at 26% of turn ends
+
+## mid minus expert, paired by start (mean and 95% interval)
+a_truck_off_pier_nine_act1       HP +1.45 [1.04, 1.85] (n 200); turns +0.04 [-0.02, 0.10] (n 200)
+coffee_in_the_jungle_act1        HP +0.71 [0.45, 0.98] (n 200); turns +0.21 [0.11, 0.31] (n 200)
+dips_on_the_trolley_act1         HP +1.52 [1.13, 1.91] (n 200); turns +0.35 [0.24, 0.47] (n 200)
+rats_in_the_coal_cellar_act1     HP +1.35 [1.05, 1.66] (n 200); turns +0.27 [0.18, 0.36] (n 200)
+shell_game_act1                  HP +1.04 [0.72, 1.37] (n 200); turns +0.35 [0.25, 0.46] (n 200)
+sorkins_vault                    HP +15.07 [13.01, 17.13] (n 200); turns +2.04 [1.76, 2.32] (n 200)
+the_paddy_wagon_act1             HP +1.59 [1.16, 2.03] (n 200); turns +0.07 [-0.02, 0.15] (n 200)
+the_ragmans_cart_act1            HP +0.93 [0.60, 1.25] (n 200); turns +0.18 [0.09, 0.28] (n 200)
+the_roofs                        HP +11.02 [9.51, 12.53] (n 200); turns +1.53 [1.34, 1.72] (n 200)
+the_school_on_cable_street       HP +11.31 [9.73, 12.89] (n 200); turns +1.82 [1.38, 2.26] (n 200)
+twelve_dollars_and_a_watch       HP +10.95 [8.65, 13.24] (n 200); turns +0.86 [0.60, 1.13] (n 200)
+two_drunks_swinging_act1         HP +1.34 [0.98, 1.70] (n 200); turns +0.28 [0.18, 0.38] (n 200)
+
+## expert before the street sizing (encounter v2's 5 or 6 symbols)
+shell_game_act1 (m-e1-shell_game_act1.json): n=200
+  turns: median 2, mean 2.17 ±0.06; % at 1/2/3/4/5/6/7+: 3/78/20/0/0/0/0
+  HP lost: clean(0-1) 92%, median 0, mean 0.3 ±0.1, P90 0, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 92/0/5/3/0/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.2, Mugger: Swing 0.1; from later waves 0.0
+  cracked 174, passed 26; last wave came in 18% (cleared 35); lethal left standing at 67% of turn ends
+rats_in_the_coal_cellar_act1 (m-e1-rats_in_the_coal_cellar_act1.json): n=200
+  turns: median 2, mean 2.46 ±0.07; % at 1/2/3/4/5/6/7+: 0/55/45/1/0/0/0
+  HP lost: clean(0-1) 77%, median 0, mean 0.7 ±0.1, P90 2, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 59/18/22/2/0/0/0/0
+  by source (HP a fight): Sewer Rat: Bite 0.7; from later waves 0.0
+  cracked 200, passed 0; last wave came in 1% (cleared 2); lethal left standing at 66% of turn ends
+a_truck_off_pier_nine_act1 (m-e1-a_truck_off_pier_nine_act1.json): n=200
+  turns: median 2, mean 2.30 ±0.08; % at 1/2/3/4/5/6/7+: 5/62/31/2/0/0/0
+  HP lost: clean(0-1) 65%, median 0, mean 1.7 ±0.3, P90 5, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 65/0/1/35/0/0/0/0
+  by source (HP a fight): Scene: Cold water 1.7; from later waves 0.0
+  cracked 200, passed 0; last wave came in 0% (); lethal left standing at -% of turn ends
+two_drunks_swinging_act1 (m-e1-two_drunks_swinging_act1.json): n=200
+  turns: median 2, mean 2.37 ±0.08; % at 1/2/3/4/5/6/7+: 4/57/40/0/0/0/0
+  HP lost: clean(0-1) 88%, median 0, mean 0.4 ±0.2, P90 3, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 88/0/4/9/0/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.4, Mugger: Swing 0.0; from later waves 0.0
+  cracked 181, passed 19; last wave came in 12% (cleared 23); lethal left standing at 51% of turn ends
+the_paddy_wagon_act1 (m-e1-the_paddy_wagon_act1.json): n=200
+  turns: median 2, mean 2.12 ±0.06; % at 1/2/3/4/5/6/7+: 6/78/17/0/0/0/0
+  HP lost: clean(0-1) 89%, median 0, mean 0.4 ±0.2, P90 2, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 89/1/5/7/0/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.3, Yard Bull: Club 0.1; from later waves 0.0
+  cracked 200, passed 0; last wave came in 1% (cleared 2); lethal left standing at 57% of turn ends
+the_ragmans_cart_act1 (m-e1-the_ragmans_cart_act1.json): n=200
+  turns: median 1, mean 1.48 ±0.07; % at 1/2/3/4/5/6/7+: 53/48/0/0/0/0/0
+  HP lost: clean(0-1) 85%, median 0, mean 0.6 ±0.2, P90 3, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 84/1/10/5/1/0/0/0
+  by source (HP a fight): Ragpicker: Hook 0.5, Debtor: Shove 0.1; from later waves 0.0
+  cracked 200, passed 0; last wave came in 12% (cleared 23); lethal left standing at 76% of turn ends
+coffee_in_the_jungle_act1 (m-e1-coffee_in_the_jungle_act1.json): n=200
+  turns: median 2, mean 2.31 ±0.08; % at 1/2/3/4/5/6/7+: 6/59/35/1/0/0/0
+  HP lost: clean(0-1) 93%, median 0, mean 0.2 ±0.1, P90 0, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 91/2/5/2/0/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 0.2, Sewer Rat: Bite 0.1; from later waves 0.1
+  cracked 191, passed 9; last wave came in 6% (cleared 11); lethal left standing at 65% of turn ends
+dips_on_the_trolley_act1 (m-e1-dips_on_the_trolley_act1.json): n=200
+  turns: median 2, mean 2.19 ±0.08; % at 1/2/3/4/5/6/7+: 9/63/28/0/0/0/0
+  HP lost: clean(0-1) 62%, median 0, mean 1.5 ±0.3, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 58/4/9/29/1/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.4, Goon: Grab 0.0; from later waves 0.0
+  cracked 191, passed 9; last wave came in 8% (cleared 16); lethal left standing at 64% of turn ends
+
+## careless, on its own runs' starts (elites 199 starts, bosses 142, street 195)
+twelve_dollars_and_a_watch (m-car-twelve_dollars_and_a_watch.json): n=199
+  turns: median 7, mean 6.60 ±0.24; % at 1/2/3/4/5/6/7+: 0/0/4/5/25/7/59
+  HP lost: clean(0-1) 1%, median 48, mean 46.2 ±3.0, P90 70, 11+ 96%, deaths 63; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 1/0/0/1/3/3/9/84
+  by source (HP a fight): The Peacoat: Two Swings 31.7, Pickpocket: Jostle 6.8, Goon: Punch 6.2, Goon: Grab 1.5; from later waves 39.4
+  cracked 136, passed 0; last wave came in 80% (turn 157, cleared 3); lethal left standing at 0% of turn ends
+the_school_on_cable_street (m-car-the_school_on_cable_street.json): n=199
+  turns: median 9, mean 10.08 ±0.60; % at 1/2/3/4/5/6/7+: 0/0/2/1/8/15/75
+  HP lost: clean(0-1) 0%, median 34, mean 37.0 ±2.2, P90 66, 11+ 96%, deaths 10; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 0/0/0/1/3/4/5/88
+  by source (HP a fight): Pickpocket: Jostle 21.4, The Professor: Rap the Knuckles 15.6; from later waves 20.2
+  cracked 189, passed 0; last wave came in 92% (turn 184); lethal left standing at 0% of turn ends
+sorkins_vault (m-car-sorkins_vault.json): n=142
+  turns: median 11, mean 10.49 ±0.41; % at 1/2/3/4/5/6/7+: 0/0/0/0/2/4/94
+  HP lost: clean(0-1) 0%, median 45, mean 43.9 ±2.4, P90 61, 11+ 98%, deaths 74; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 0/0/0/0/2/3/4/92
+  by source (HP a fight): The Ragman: Hooked Pole 19.8, The Ragman: Count It Twice 13.5, Debtor: Shove 6.7, Ragpicker: Hook 2.5, Sewer Rat: Bite 1.4, The Ragman: Foreclose 0.0; from later waves 35.9
+  cracked 68, passed 0; last wave came in 15% (called 21, cleared 1); lethal left standing at 3% of turn ends
+the_roofs (m-car-the_roofs.json): n=142
+  turns: median 9, mean 9.13 ±0.41; % at 1/2/3/4/5/6/7+: 0/0/0/1/1/11/87
+  HP lost: clean(0-1) 0%, median 36, mean 37.2 ±2.3, P90 57, 11+ 99%, deaths 38; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 0/0/0/1/1/4/5/89
+  by source (HP a fight): The Ragman: Hooked Pole 21.2, The Ragman: Count It Twice 13.2, Debtor: Shove 2.5, The Ragman: Foreclose 0.3; from later waves 0.0
+  cracked 104, passed 0; last wave came in 5% (cleared 7); lethal left standing at 0% of turn ends
+shell_game_act1 (m-car-shell_game_act1.json): n=195
+  turns: median 3, mean 3.26 ±0.11; % at 1/2/3/4/5/6/7+: 0/15/50/28/6/1/0
+  HP lost: clean(0-1) 49%, median 2, mean 2.2 ±0.3, P90 4, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 49/0/15/28/7/1/0/0
+  by source (HP a fight): Mugger: Swing 1.4, Pickpocket: Jostle 0.6, Yard Bull: Club 0.2; from later waves 0.2
+  cracked 182, passed 13; last wave came in 48% (cleared 70, turn 24); lethal left standing at 10% of turn ends
+rats_in_the_coal_cellar_act1 (m-car-rats_in_the_coal_cellar_act1.json): n=195
+  turns: median 4, mean 3.67 ±0.12; % at 1/2/3/4/5/6/7+: 0/6/37/44/10/3/0
+  HP lost: clean(0-1) 30%, median 3, mean 3.4 ±0.5, P90 7, 11+ 3%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 22/8/31/26/10/2/1/1
+  by source (HP a fight): Sewer Rat: Bite 3.4; from later waves 0.3
+  cracked 182, passed 13; last wave came in 51% (cleared 45, turn 55); lethal left standing at 14% of turn ends
+a_truck_off_pier_nine_act1 (m-car-a_truck_off_pier_nine_act1.json): n=195
+  turns: median 3, mean 2.55 ±0.10; % at 1/2/3/4/5/6/7+: 6/41/47/7/0/0/0
+  HP lost: clean(0-1) 45%, median 4, mean 3.0 ±0.4, P90 5, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 45/0/0/47/8/1/0/0
+  by source (HP a fight): Scene: Cold water 3.0; from later waves 0.0
+  cracked 195, passed 0; last wave came in 0% (); lethal left standing at -% of turn ends
+two_drunks_swinging_act1 (m-car-two_drunks_swinging_act1.json): n=195
+  turns: median 4, mean 3.47 ±0.12; % at 1/2/3/4/5/6/7+: 1/12/36/44/6/2/0
+  HP lost: clean(0-1) 36%, median 3, mean 3.1 ±0.4, P90 7, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 34/2/16/34/14/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.7, Mugger: Swing 1.3, Goon: Punch 0.1, Goon: Grab 0.0; from later waves 0.2
+  cracked 172, passed 23; last wave came in 48% (cleared 40, turn 53); lethal left standing at 10% of turn ends
+the_paddy_wagon_act1 (m-car-the_paddy_wagon_act1.json): n=195
+  turns: median 3, mean 2.91 ±0.11; % at 1/2/3/4/5/6/7+: 1/30/50/16/3/1/0
+  HP lost: clean(0-1) 40%, median 3, mean 3.3 ±0.5, P90 8, 11+ 4%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 32/8/11/33/12/4/0/0
+  by source (HP a fight): Yard Bull: Club 2.0, Pickpocket: Jostle 1.3, Mugger: Swing 0.0; from later waves 0.0
+  cracked 195, passed 0; last wave came in 14% (cleared 9, turn 19); lethal left standing at 5% of turn ends
+the_ragmans_cart_act1 (m-car-the_ragmans_cart_act1.json): n=195
+  turns: median 3, mean 2.87 ±0.11; % at 1/2/3/4/5/6/7+: 2/30/49/18/1/0/0
+  HP lost: clean(0-1) 34%, median 3, mean 3.0 ±0.4, P90 7, 11+ 1%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 30/4/35/18/12/1/0/0
+  by source (HP a fight): Debtor: Shove 1.5, Ragpicker: Hook 1.1, Yard Bull: Club 0.3; from later waves 0.3
+  cracked 179, passed 16; last wave came in 47% (cleared 86, turn 6); lethal left standing at 17% of turn ends
+coffee_in_the_jungle_act1 (m-car-coffee_in_the_jungle_act1.json): n=195
+  turns: median 3, mean 3.18 ±0.12; % at 1/2/3/4/5/6/7+: 2/19/45/28/6/0/0
+  HP lost: clean(0-1) 78%, median 0, mean 0.9 ±0.2, P90 4, 11+ 0%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 73/6/9/11/2/0/0/0
+  by source (HP a fight): Pickpocket: Jostle 1.1, Jungle Buzzard: Bottle 0.3, Sewer Rat: Bite 0.2; from later waves 0.2
+  cracked 172, passed 23; last wave came in 34% (turn 26, cleared 40); lethal left standing at 15% of turn ends
+dips_on_the_trolley_act1 (m-car-dips_on_the_trolley_act1.json): n=195
+  turns: median 3, mean 3.11 ±0.13; % at 1/2/3/4/5/6/7+: 2/22/52/15/8/2/0
+  HP lost: clean(0-1) 31%, median 3, mean 3.6 ±0.5, P90 8, 11+ 3%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 27/4/27/17/22/3/1/0
+  by source (HP a fight): Pickpocket: Jostle 3.3, Goon: Punch 0.2, Goon: Grab 0.0; from later waves 0.2
+  cracked 174, passed 21; last wave came in 31% (turn 28, cleared 32); lethal left standing at 11% of turn ends
+
+## probe only: the tough-C size (every regular Act 1 enemy's HP and hits doubled, TOUGH=2), expert, street cases
+shell_game_act1 (m-tough-shell_game_act1.json): n=200
+  turns: median 3, mean 3.38 ±0.09; % at 1/2/3/4/5/6/7+: 1/6/52/38/4/0/0
+  HP lost: clean(0-1) 42%, median 2, mean 3.9 ±0.6, P90 10, 11+ 8%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 35/7/11/18/22/8/1/0
+  by source (HP a fight): Mugger: Swing 2.3, Pickpocket: Jostle 1.5, Yard Bull: Club 0.1; from later waves 0.1
+  cracked 195, passed 5; last wave came in 30% (cleared 50, turn 10); lethal left standing at 27% of turn ends
+rats_in_the_coal_cellar_act1 (m-tough-rats_in_the_coal_cellar_act1.json): n=200
+  turns: median 4, mean 3.77 ±0.12; % at 1/2/3/4/5/6/7+: 0/3/37/44/14/3/0
+  HP lost: clean(0-1) 10%, median 6, mean 6.8 ±0.7, P90 13, 11+ 16%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 5/5/15/26/34/11/4/2
+  by source (HP a fight): Sewer Rat: Bite 6.8; from later waves 1.0
+  cracked 199, passed 1; last wave came in 38% (cleared 25, turn 50); lethal left standing at 18% of turn ends
+two_drunks_swinging_act1 (m-tough-two_drunks_swinging_act1.json): n=200
+  turns: median 4, mean 3.67 ±0.11; % at 1/2/3/4/5/6/7+: 0/8/29/53/10/1/0
+  HP lost: clean(0-1) 21%, median 4, mean 5.0 ±0.6, P90 11, 11+ 12%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 10/11/28/17/24/11/1/0
+  by source (HP a fight): Pickpocket: Jostle 3.2, Mugger: Swing 1.5, Goon: Punch 0.3, Goon: Grab 0.0; from later waves 0.3
+  cracked 186, passed 14; last wave came in 41% (turn 54, cleared 27); lethal left standing at 13% of turn ends
+the_paddy_wagon_act1 (m-tough-the_paddy_wagon_act1.json): n=200
+  turns: median 3, mean 3.14 ±0.10; % at 1/2/3/4/5/6/7+: 1/16/55/28/2/0/0
+  HP lost: clean(0-1) 13%, median 8, mean 8.0 ±0.8, P90 16, 11+ 35%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 11/2/19/12/22/22/12/1
+  by source (HP a fight): Yard Bull: Club 5.4, Pickpocket: Jostle 2.6, Mugger: Swing 0.0; from later waves 0.1
+  cracked 200, passed 0; last wave came in 17% (turn 21, cleared 12); lethal left standing at 10% of turn ends
+the_ragmans_cart_act1 (m-tough-the_ragmans_cart_act1.json): n=200
+  turns: median 3, mean 3.40 ±0.11; % at 1/2/3/4/5/6/7+: 1/6/55/32/6/1/1
+  HP lost: clean(0-1) 18%, median 5, mean 5.6 ±0.6, P90 10, 11+ 9%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 13/5/8/38/27/7/2/1
+  by source (HP a fight): Ragpicker: Hook 3.5, Debtor: Shove 1.8, Yard Bull: Club 0.3; from later waves 0.3
+  cracked 195, passed 5; last wave came in 46% (turn 4, cleared 87); lethal left standing at 30% of turn ends
+coffee_in_the_jungle_act1 (m-tough-coffee_in_the_jungle_act1.json): n=200
+  turns: median 4, mean 3.61 ±0.12; % at 1/2/3/4/5/6/7+: 0/12/32/41/16/0/0
+  HP lost: clean(0-1) 39%, median 2, mean 3.1 ±0.4, P90 8, 11+ 3%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 30/9/28/13/18/3/0/0
+  by source (HP a fight): Pickpocket: Jostle 3.0, Sewer Rat: Bite 0.5, Jungle Buzzard: Bottle 0.2; from later waves 0.5
+  cracked 184, passed 16; last wave came in 42% (cleared 47, turn 37); lethal left standing at 18% of turn ends
+dips_on_the_trolley_act1 (m-tough-dips_on_the_trolley_act1.json): n=200
+  turns: median 3, mean 3.37 ±0.14; % at 1/2/3/4/5/6/7+: 1/16/49/16/18/1/0
+  HP lost: clean(0-1) 5%, median 10, mean 9.4 ±0.7, P90 16, 11+ 39%, deaths 0; % in 0/1/2-3/4-6/7-10/11-15/16-20/21+: 4/1/10/10/37/25/12/2
+  by source (HP a fight): Pickpocket: Jostle 8.6, Goon: Punch 0.7, Goon: Grab 0.1; from later waves 0.8
+  cracked 185, passed 15; last wave came in 30% (turn 12, cleared 48); lethal left standing at 17% of turn ends

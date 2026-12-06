@@ -16,12 +16,16 @@ import { noir } from "@yard/content-noir";
 import { examplePlay } from "../src/shared/hooks/fixtures.ts";
 import { waitIdle } from "./drive.ts";
 import { hooks, watchErrors } from "./helpers.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
+import { MAX_AT_REST, atRest, countWords } from "./words.ts";
 
 test.describe.configure({ mode: "serial" });
 
 const OUT = new URL("../shots/acceptance/", import.meta.url).pathname;
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
 const CELLAR = { cellar: { shuffles: 1, emptyTurns: 2 } } as const;
+/** The cellar's first turn, whose hand the bible's stated first shuffle deals with Snoop in it (S5's scry). */
+const CELLAR_TURN_1 = { cellar: { shuffles: 1, emptyTurns: 0 } } as const;
 type Size = { readonly width: number; readonly height: number };
 const WIDE: Size = { width: 1440, height: 900 };
 const NARROW: Size = { width: 1024, height: 768 };
@@ -63,13 +67,24 @@ async function obs(page: Page): Promise<Observation> {
   return hooks(page, (y) => y.observation());
 }
 
+/** The one Ragpicker's plate numbers ("18/18") and his Hook's hit, as the observation has them. */
+function pickerOf(o: Observation): { readonly hp: string; readonly hook: string } {
+  const p = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === "ragpicker") : undefined;
+  const hit = p?.intent?.parts.find((x) => x.part === "hit");
+  if (p === undefined || hit === undefined || hit.part !== "hit") throw new Error("no Ragpicker hooking");
+  return { hp: `${p.hp}/${p.maxHp}`, hook: String(hit.perHit) };
+}
+
 async function text(page: Page, css: string): Promise<string> {
   const l = page.locator(css).first();
   return (await l.count()) === 0 ? "" : ((await l.innerText()).replace(/\s+/g, " ").trim());
 }
 
-/** The four "every shot" lines a page can answer, then the shot. */
-async function shoot(page: Page, name: string): Promise<void> {
+/**
+ * The "every shot" lines a page can answer, then the shot. An encounter's shot also measures the interface's colours
+ * with the pictures on grey, and one at rest (`rest`: settled, nothing pointed at, no choice open) counts its words.
+ */
+async function shoot(page: Page, name: string, opts: { readonly rest?: boolean } = {}): Promise<void> {
   const size = page.viewportSize()!;
   const id = `${name} ${size.width}x${size.height}`;
   mkdirSync(OUT, { recursive: true });
@@ -114,16 +129,54 @@ async function shoot(page: Page, name: string): Promise<void> {
           const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           if (w > 1 && h > 1) overlaps.push(`${g[i]} and ${g[j]} (${Math.round(w)} by ${Math.round(h)})`);
         }
-    return { scroll, small, lower, overlaps };
+    // Text cut off: an element with text of its own whose overflow hides what does not fit, or that runs off the screen
+    // (screen look 1's cut(), notes/screen-look-1-tools/look.js).
+    const cut: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (![...el.childNodes].some((c) => c.nodeType === 3 && (c.textContent ?? "").trim() !== "")) continue;
+      // A 1 by 1 box is text for a screen reader only, drawn nowhere.
+      if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
+      const s = getComputedStyle(el);
+      const hides = s.overflowX !== "visible" || s.overflowY !== "visible" || s.textOverflow === "ellipsis";
+      const b = el.getBoundingClientRect();
+      // Past the screen's edge inside a row that scrolls (the board's leads at 1024) is reached by scrolling, not cut.
+      let scrolls = false;
+      for (let a = el.parentElement; a !== null && !scrolls; a = a.parentElement) scrolls = /auto|scroll/.test(getComputedStyle(a).overflowX + getComputedStyle(a).overflowY);
+      const off = !scrolls && (b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1);
+      if ((hides && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) || off) cut.push(`${(el.textContent ?? "").trim().slice(0, 40)} (${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight})`);
+    }
+    return { scroll, small, lower, overlaps, cut };
   });
   check(id, "No horizontal or vertical scrollbar on the page", !r.scroll);
   check(id, "No two regions overlap", r.overlaps.length === 0, r.overlaps.join("; "));
+  check(id, "No text is cut off by its box or the screen's edge", r.cut.length === 0, r.cut.slice(0, 6).join("; "));
   check(id, "No text is clipped mid-glyph", "look");
   check(id, "No text is smaller than 11 px", r.small.length === 0, r.small.slice(0, 6).join("; "));
-  // The maintainer's ruling (2026-12-03) puts style B's painted picture behind the whole encounter screen, so the line
-  // is about the interface drawn over it.
-  check(id, "The interface draws only in ink, paper and the act's spot colour, over style B's picture", "look");
   check(id, "HYPERDRAFT, where it appears, is in capitals", r.lower.length === 0, r.lower.join(" "));
+  // The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." Screen look 1 found "Turn 6." in the LOG and "CLOSED ON
+  // TURN 6" on the receipt, which no line here asked about.
+  const words = await countWords(page);
+  check(id, "No turn number, Heat or timer", words.clock.length === 0, words.clock.join("; "));
+  if ((await page.locator("body").getAttribute("data-screen")) !== "encounter") {
+    check(id, "The interface draws only in its skin's colours, over style B's picture, and not in orange and black", "look");
+    return;
+  }
+  // The maintainer's ruling (2026-12-03) puts style B's painted picture behind the whole encounter screen, so the line is
+  // about the interface drawn over it; the owner (2026-12-03): "all of your designs are primarily orange/black". Every
+  // colour is a skin token (test/shared/theme.test.ts); this measures what they add up to, as table.spec does.
+  const grey = await page.addStyleTag({ content: GREY_PICTURES });
+  await page.waitForTimeout(100);
+  const m = await measure(page, null);
+  await grey.evaluate((el) => (el as Element).remove());
+  // Skin A is the first ink-and-paper look: ink, paper and the act's spot colour only, so its saturated pixels are one hue.
+  if ((await skinOf(page)) === "A") check(id, "Skin A: the interface draws only in ink, paper and the act's spot colour, its saturated pixels one hue", oneHue(m), `${JSON.stringify(m.byHue)}; near-black ${m.nearBlack}%`);
+  else check(id, "With the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels", m.byHue["orange"]! < 3 && m.nearBlack < 12, `${JSON.stringify(m.byHue)}; near-black ${m.nearBlack}%`);
+  // The owner, 2026-12-04: "there are way too many words ... I don't want to read a bunch of language if I don't have to".
+  if (opts.rest === true) {
+    check(id, `At most ${MAX_AT_REST} words at rest, the screen's and the cards' names and types (card rules text beside it)`, atRest(words) <= MAX_AT_REST, `${atRest(words)} = screen ${words.words.screen.length} + cards ${words.words.cards.length}; rules ${words.words.rules.length}; line ${words.words.line.length}: ${words.words.screen.join(" ")}`);
+    check(id, "No block of five words or more but a line, card rules text, a prompt or an open tooltip", words.long.length === 0, words.long.map((b) => b.text).join(" | "));
+  }
 }
 
 /** The number of an example's actions after which `when` holds, in Node. */
@@ -154,26 +207,58 @@ for (const size of [WIDE, NARROW]) {
       const e = enc(o);
       const id = `S1 ${size.width}`;
       const bar = await text(page, "[data-region=run-bar]");
-      check(id, "The run bar reads ACT 1, THE PRUITT GIRL (1440 only), day 1 lit, GOLD and DECK equal to the observation's", bar.includes("ACT 1") && bar.includes("THE PRUITT GIRL") && bar.includes(`GOLD ${o.run.gold}`) && bar.includes(`DECK ${o.run.deck.length}`) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, bar);
-      const band = await text(page, "[data-region=title]");
-      check(id, "The case band's title reads SOMEBODY'S BEEN IN HER ROOM, with TURN 1 and the fuse's H on box 5", /SOMEBODY'S BEEN IN HER ROOM/i.test(band) && (await page.locator("[data-turn]").getAttribute("data-turn")) === "1", band.slice(0, 120));
-      const steps = await page.locator("[data-step-key]").allInnerTexts();
-      const rings = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring]").length));
-      check(id, "Three step cards in order, with 1, 2 and 3 empty rings", steps.length === 3 && /THE LANDLADY/i.test(steps[0]!) && /LOOSE FLOORBOARD/i.test(steps[1]!) && /DOWN THE STAIRS/i.test(steps[2]!) && JSON.stringify(rings) === "[1,2,3]", JSON.stringify(rings));
-      check(id, "Augie at the left facing right, one Ragpicker right of centre facing left", "look");
-      const bubble = await text(page, "[data-bubble]");
+      // Screen look 3, defect 6 (2026-12-05): on the encounter the act's name is the bar's tooltip, not three of the owner's 30 words.
+      const actTip = await page.locator("[data-region=run-bar] [title]").first().getAttribute("title");
+      // Screen R4 (2026-12-05): gold and the deck are a coin and the deck's glyph with their numbers, their words the tooltips.
+      const goldShown = await page.locator("[data-region=run-bar] [data-gold]").innerText();
+      const deckShown = await page.locator("[data-region=run-bar] [data-control=deck]").innerText();
+      check(id, "The run bar reads ACT 1 (its name THE PRUITT GIRL the tooltip), day 1 lit, the gold and the deck equal to the observation's", bar.includes("ACT 1") && !bar.includes("THE PRUITT GIRL") && actTip === "The Pruitt Girl" && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
+      // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
+      // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
+      const band = page.locator("[data-band]");
+      const bandWords = await text(page, "[data-band]");
+      check(id, "The case band names SOMEBODY'S BEEN IN HER ROOM only in its tooltip and accessible name, and shows no turn and no Heat", (await band.getAttribute("aria-label")) === e.case.name && (await band.getAttribute("data-tip")) === e.case.name && (await page.locator("[data-turn]").count()) === 0 && !/\bturn\b|\bheat\b/i.test(bandWords), bandWords);
+      const tiles = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((t) => ({ lit: (t as HTMLElement).dataset["current"] === "true", words: (t as HTMLElement).innerText.replace(/\s+/g, " ").trim(), pips: t.querySelector<HTMLElement>("[data-pips]")?.dataset["pips"] ?? "" })));
+      // B1 staged the first case (encounter v2 6.2): the landlady's step is the opening line, and Who sent you and the loose
+      // floorboard are open together before the stairs.
+      check(id, "Two tiles open together, joined by +: WHO SENT YOU with 1 empty pip and THE LOOSE FLOORBOARD with 2, both lit and named; then a chevron and a slate tile with no name and 3", tiles.length === 3 && tiles[0]!.lit && tiles[1]!.lit && /WHO SENT YOU/i.test(tiles[0]!.words) && /THE LOOSE FLOORBOARD/i.test(tiles[1]!.words) && !tiles[2]!.lit && tiles[2]!.words === "" && JSON.stringify(tiles.map((t) => t.pips)) === '["0/1","0/2","0/3"]' && (await page.locator("[data-band] [data-join=plus]").count()) === 1 && (await page.locator("[data-band] [data-join=chevron]").count()) === 1, JSON.stringify(tiles));
+      // The owner, 2026-12-04: "someone's mentioned in the background ... not interactable with"; "start the confrontation
+      // afterwards ... sweet-talk her". The landlady stands at the left edge with no plate (ruling 2), her line over her.
+      const figs = await page.evaluate(() => (window as unknown as { __yardStage: { probe(): { figures: { who: unknown; kind: string; id: string; x: number }[] } } }).__yardStage.probe().figures.map((f) => ({ who: f.who, kind: f.kind, id: f.id, x: f.x })));
+      const augieX = figs.find((f) => f.who === "augie")?.x ?? NaN;
+      const fighters = figs.filter((f) => f.who !== "augie" && f.kind === "fighter");
+      const people = figs.filter((f) => f.kind === "person");
+      const stander = page.locator("[data-stander=person]");
+      const speaker = await page.locator("[data-line=true]").getAttribute("data-speaker");
+      const said = (await stander.count()) === 1 ? `${await stander.getAttribute("data-stander-id")} | ${await stander.getAttribute("aria-label")}` : "";
+      check(id, "Augie stands left of the one Ragpicker; the landlady stands left of Augie with no plate and no chip, Not in the fight. on pointing, her line a bubble over her", fighters.length === 1 && augieX < fighters[0]!.x && people.length === 1 && people[0]!.x < augieX && (await page.locator("[data-enemy-uid]").count()) === 1 && (await stander.count()) === 1 && said.endsWith("Not in the fight.") && speaker !== null && said.startsWith(`${speaker} |`), `${JSON.stringify(figs)} | line by ${speaker} | ${said}`);
+      check(id, "Augie faces the Ragpicker, and the Ragpicker faces Augie", "look");
+      // Audit 5.3 C1 (the owner, 2026-12-04: "way too many words"): an intent is a chip, a plate has no name.
+      // His numbers read from the game (the retuning, 2026-12-05, made him 18 HP and his Hook 6).
+      const picker = pickerOf(await obs(page));
+      const hook = await page.locator(`[data-intent-of] [data-chip-sym=hook][data-chip-n="${picker.hook}"]`).count();
       const plate = await text(page, "[data-enemy-uid]");
-      check(id, 'The bubble "Hook 5" with the fist icon, and the plate "RAGPICKER 14/14"', bubble.includes("Hook 5") && /RAGPICKER/i.test(plate) && plate.includes("14/14"), `${bubble} | ${plate}`);
-      const scene = await text(page, "[data-region=scene]");
-      check(id, 'The Scene plaque reads "DOT\'S ROOM" and "1 Ragpicker arrives"', /DOT'S ROOM/i.test(scene) && scene.includes("1 Ragpicker arrives"), scene);
+      check(id, `The Ragpicker's chip is the hook and ${picker.hook}, with no words; its plate reads ${picker.hp} and no name`, hook === 1 && (await text(page, "[data-intent-of]")).trim() === picker.hook && plate.includes(picker.hp) && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
+      // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2): the door chip
+      // with his face and 1, its words the tooltip (ui-v2 D12; audit 5.3 C2 deleted the Scene plaque), standing where he
+      // comes in (audit 5.3 C3: the picture's right edge, as this case has no way in yet).
+      const tell = page.locator('[data-tell] [data-chip-sym=arrive][data-chip-n="1"]');
+      check(id, "The tell is the door chip with the Ragpicker's face and 1, with no words, where he comes in; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-tell]")), await text(page, "[data-tell]"));
       const pp = await text(page, "[data-region=player-plate]");
-      check(id, 'The player plate reads HP 70/70 and "INCOMING 5 · 5 PAST BLOCK"', pp.includes("HP 70/70") && pp.includes("INCOMING 5 · 5 PAST BLOCK"), pp);
+      // The heart tag is the Hook past no Block, read from the game (the retuning, 2026-12-05: the Hook is 6).
+      const s1 = await obs(page);
+      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.afterBlock : -1;
+      check(id, `Augie's plate reads 70/70 and the heart tag −${blow}, the Ragpicker's Hook, with no words`, blow === Number(picker.hook) && pp.includes("70/70") && (await page.locator(`[data-region=player-plate] [data-heart-tag="${blow}"]`).count()) === 1 && !/[A-Z]/i.test(pp), pp);
+      // Audit 5.3 C4 (ui-v2 D19): the burst alone, the piles as a glyph and a count, no window while it is empty, no word.
       const left = await text(page, "[data-region=left-column]");
-      check(id, 'The left column shows energy 3, an empty window, "DRAW 5 UNSEEN" and "DISCARD 0", and no EXHAUSTED line', left.includes("3") && left.includes("DRAW 5 UNSEEN") && left.includes("DISCARD 0") && !left.includes("EXHAUSTED"), left);
-      check(id, "The hand holds Jab, Shot of Rye, Case File, Duck, Jab in that order, with costs 1, 0, 1, 1, 1", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Case File", 1], ["Duck", 1], ["Jab", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))));
-      const clip = await text(page, "[data-region=clip]");
-      check(id, 'The clip shows "SPEND AT END OF TURN", two empty slots, four empty glasses and END TURN', clip.includes("SPEND AT END OF TURN") && (await page.locator("[data-region=drunk] [data-glass]").count()) === 4 && (await text(page, "[data-region=end-turn]")).includes("END TURN"), clip);
-      await shoot(page, "S1-encounter-first");
+      check(id, "The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words", (await page.locator("[data-energy='3']").count()) === 1 && (await page.locator("[data-pile=draw][data-pile-count='5']").count()) === 1 && (await page.locator("[data-pile=discard][data-pile-count='0']").count()) === 1 && (await page.locator("[data-pile=exhausted], [data-region=window]").count()) === 0 && !/[A-Z]/i.test(left), left);
+      // Seed 1's cold open as core2 deals it (notes/screen-c1.notes.md, checked in Node).
+      const bands = await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => (x.querySelector("[data-spend] .symbols")?.getAttribute("aria-label") ?? "").split(" ").filter((s) => s !== "")));
+      check(id, "The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1 and spend bands [boot], [lips], [boot], [key], [lens][book]", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Jab", 1], ["Duck", 1], ["Case File", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))) && JSON.stringify(bands) === JSON.stringify([["boot"], ["lips"], ["boot"], ["key"], ["lens", "book"]]), JSON.stringify(bands));
+      // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks. The
+      // clip's words went with audit 5.3 C4 (ui-v2 D19): the spend limit is the number of dashed slots.
+      check(id, "The clip shows two empty spend slots and END TURN with nothing under it; no Drunk chip yet", (await page.locator("button.enc-clip-slot").count()) === 2 && (await page.locator("[data-region=end-turn-line]").count()) === 0 && (await page.locator("[data-region=drunk]").count()) === 0 && (await text(page, "[data-region=end-turn]")).includes("END TURN"));
+      await shoot(page, "S1-encounter-first", { rest: true });
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
   );
@@ -188,17 +273,22 @@ test("S2 encounter-staged", async ({ page }) =>
     await page.evaluate((u) => (window as unknown as { __yard: { stage(x: number[]): void } }).__yard.stage(u), [rye, file]);
     await page.waitForTimeout(100);
     const id = "S2 1440";
-    const clip = await text(page, "[data-region=clip]");
-    const inClip = (await page.locator("[data-staged=true]").allInnerTexts()).join(" | ");
-    check(id, "The clip's slots show SHOT OF RYE and CASE FILE", /SHOT OF RYE/i.test(inClip) && /CASE FILE/i.test(inClip), inClip);
-    check(id, "The hand shows Jab, Duck, Jab", (await page.locator("[data-hand-uid]").count()) === 3, "staged cards keep an empty slot in the hand (a recorded departure)");
-    const dotted = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring=ghost]").length));
-    check(id, "The Landlady and The Loose Floorboard show every ring dotted and a dotted DONE; Down the Stairs nothing", JSON.stringify(dotted) === "[1,2,0]", JSON.stringify(dotted));
-    const hunch = await text(page, "[data-hunch]");
-    check(id, "The HUNCH line names lens, lips and book, with no +1 WILD; no FLOOR line, no LOST", !clip.includes("+1 WILD") && !clip.includes("FLOOR") && !clip.includes("LOST"), hunch);
-    const line = await text(page, "[data-region=end-turn-line]");
-    check(id, 'END TURN\'s line reads "fills 2 steps · -5 HP"', line === "fills 2 steps · -5 HP", line);
-    await shoot(page, "S2-encounter-staged");
+    check(id, "The clip's slots show Shot of Rye and Case File as small cards with their symbols", (await page.locator(`[data-staged=true][data-card-uid='${rye}'] [data-sym=lips]`).count()) === 1 && (await page.locator(`[data-staged=true][data-card-uid='${file}'] [data-sym=lens]`).count()) === 1);
+    // A staged card leaves an empty dashed outline in its place (a README departure from ui-v2 D19: hand order decides Pairs).
+    const handNames = await page.locator("[data-hand-uid] [data-card-name]").allInnerTexts();
+    check(id, "The hand shows Jab, Jab and Duck, and an empty dashed outline in each staged card's place", JSON.stringify(handNames.map((n) => n.trim().toUpperCase())) === '["JAB","JAB","DUCK"]' && JSON.stringify(await page.locator("[data-ghost-uid]").evaluateAll((els) => els.map((g) => g.getAttribute("data-ghost-uid")))) === JSON.stringify([String(rye), String(file)]), handNames.join(", "));
+    const ghosts = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((s) => [s.querySelectorAll("[data-pip=ghost]").length, (s as HTMLElement).dataset["ghostDone"] === "true"]));
+    check(id, "WHO SENT YOU and THE LOOSE FLOORBOARD show every pip a ghost and are marked filled by the spend; the stairs' tile nothing", JSON.stringify(ghosts) === "[[1,true],[2,true],[0,false]]", JSON.stringify(ghosts));
+    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-lost]").count()) === 0);
+    // The heart tag is the plan after the staged spend (core's endTurnPlan): the case stays open, so the hook still lands.
+    check(id, "The heart tag still reads −5: the spend leaves the case open and the hook still lands", (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1);
+    check(id, "Nothing stands under END TURN; its forecast says what the end of the turn does to the hand", (await page.locator("[data-region=end-turn-line]").count()) === 0);
+    await page.locator("[data-region=end-turn] button").hover();
+    check(id, "The forecast's HAND row reads Jab, Jab, Duck to the discard pile", (await text(page, "[data-receipt-row=HAND]")).includes("Jab, Jab, Duck to the discard pile"), await text(page, "[data-receipt-row=HAND]"));
+    // The shot is the staged table at rest: the forecast closed, the pointer off every part.
+    await page.mouse.move(760, 160);
+    await page.locator("[data-region=end-turn-forecast]").waitFor({ state: "detached" });
+    await shoot(page, "S2-encounter-staged", { rest: true });
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
 );
@@ -211,9 +301,13 @@ test("S3 encounter-aim", async ({ page }) =>
     await page.locator("[data-enemy-uid]").first().hover();
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
-    check(id, "PLAY ON RAGPICKER and SPEND stand above the lifted Jab", controls.join(" ").includes("PLAY ON RAGPICKER") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
+    check(id, "PLAY ON RAGPICKER and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ON RAGPICKER") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
+    // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
+    const rag = e.enemies[0]!.uid;
+    check(id, "A solid ring at the Ragpicker's feet and a dashed line from the Jab to him", (await page.locator(`[data-aim-ring="${rag}"][data-aim-solid=true]`).count()) === 1 && (await page.locator("[data-region=aim-line]").count()) === 1);
     await shoot(page, "S3-encounter-aim");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -226,23 +320,28 @@ for (const size of [NARROW, WIDE]) {
       const e = enc(await obs(page));
       const id = `S4 ${size.width}`;
       const plates = await page.locator("[data-enemy-uid]").allInnerTexts();
-      const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => ({ t: b.textContent ?? "", r: b.getBoundingClientRect().toJSON() as DOMRect })));
-      const sceneBox = await page.locator("[data-region=scene]").boundingBox();
-      const tops = new Set(bubbles.map((b) => Math.round(b.r.top)));
-      // The plaque stands left of the lane on the whole-picture stage (the maintainer's ruling, 2026-12-03), so a bubble
-      // touches it only by overlapping it on both axes.
-      const touch = bubbles.some((a, i) => bubbles.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && bubbles.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
-      check(id, 'Six Sewer Rats in one row, each "SEWER RAT 5/5" with "Bite 2", bubbles at one height, none touching another or the Scene plaque', plates.length === 6 && plates.every((p) => /SEWER RAT/i.test(p) && p.includes("5/5")) && bubbles.length === 6 && bubbles.every((b) => b.t.includes("Bite 2")) && tops.size === 1 && !touch, `${plates.length} plates, ${bubbles.length} bubbles, tops ${[...tops].join(",")}`);
-      const scene = await text(page, "[data-region=scene]");
-      check(id, 'The Scene plaque reads "THE CELLAR" with no intent line', /THE CELLAR/i.test(scene) && e.scene.intent === null, scene);
+      const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => ({ bite: b.querySelectorAll('[data-chip-sym=bite][data-chip-n="2"]').length, r: b.getBoundingClientRect().toJSON() as DOMRect })));
+      const sceneBox = await page.locator("[data-scene-chips]").boundingBox();
+      const tops = new Set(rows.map((b) => Math.round(b.r.top)));
+      // The Scene's chips stand left of the row on the whole-picture stage, so a row of chips touches them only by
+      // overlapping them on both axes.
+      const touch = rows.some((a, i) => rows.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && rows.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
+      check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene's chips", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
+      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so, its door dashed with 0 (ui-v2 r-crowded).
+      const drain = page.locator('[data-scene-chips] [data-chip=none][data-chip-sym=arrive][data-chip-n="0"]');
+      // Screen look 1, defect 10: the dashed 0 read as "empty", so a does-nothing chip has its glyph and face struck out.
+      check(id, "The drain's arrival is its door chip dashed with 0, its door and the rat's face struck out, with no words", (await drain.count()) === 1 && (await drain.locator("[data-struck=true] [data-face=sewer_rat]").count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
       const pp = await text(page, "[data-region=player-plate]");
-      check(id, 'The player plate reads HP 56/70 and "INCOMING 12 · 12 PAST BLOCK"', pp.includes("HP 56/70") && pp.includes("INCOMING 12 · 12 PAST BLOCK"), pp);
+      check(id, "Augie's plate reads 56/70 and the heart tag −12, with no words", pp.includes("56/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="12"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");
-      check(id, 'Four step cards, "1 CALM HER" lit. TURN 3', (await page.locator("[data-step-key]").count()) === 4 && /CALM HER/i.test(lit) && (await page.locator("[data-turn]").getAttribute("data-turn")) === "3", lit);
-      await shoot(page, "S4-encounter-crowded");
+      const named = await page.locator("[data-band] .enc-tile-name").allInnerTexts();
+      check(id, "Four tiles one after another, CALM HER lit and the only name on the band", (await page.locator("[data-band] [data-step-key]").count()) === 4 && (await page.locator("[data-band] [data-join=chevron]").count()) === 3 && /CALM HER/i.test(lit) && named.length === 1, `${lit} | ${named.join(", ")}`);
+      await shoot(page, "S4-encounter-crowded", { rest: true });
       if (size === WIDE) {
-        // S5: Snoop scries.
-        const snoop = e.hand.find((h) => h.name === "Snoop")!;
+        // S5: Snoop scries. Core2's keyed reshuffle no longer deals Snoop on the crowded turn, so the scry is the cellar's
+        // first turn, whose hand the bible's stated first shuffle deals.
+        await open(page, size, CELLAR_TURN_1);
+        const snoop = enc(await obs(page)).hand.find((h) => h.name === "Snoop")!;
         const key = (await obs(page)).legal.find((l) => l.action.t === "play" && l.action.card === snoop.uid)!.key;
         await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), key);
         await waitIdle(page);
@@ -254,9 +353,9 @@ for (const size of [NARROW, WIDE]) {
         check(s5, "The scry tray covers the left column and the hand, with the revealed card at reading size", tray !== null && lc !== null && hand !== null && tray.x <= lc.x + 1 && tray.x + tray.width >= hand.x + hand.width - 1, JSON.stringify(tray));
         const remaining = await page.locator("[data-remaining]").getAttribute("data-remaining");
         check(s5, "Its count equals the observation's pending.remaining", o5.pending?.choice === "scryPlace" && remaining === String(o5.pending.remaining), `${remaining}`);
-        check(s5, "Gaps before, between and after the window's cards, with a DISCARD bin at the end", (await text(page, "[data-region=scry-tray]")).includes("DISCARD"));
+        check(s5, "Gaps before, between and after the window's cards, with the discard pile's glyph at the end", (await page.locator("[data-region=scry-tray] [data-scry-at=discard] button [data-sym=discard], [data-region=scry-tray] [data-scry-at=discard] button svg").count()) > 0 && (await page.locator("[data-region=scry-tray] [data-scry-at]").count()) === enc(await obs(page)).window.length + 2);
         const endTurn = page.locator("[data-region=end-turn] button").first();
-        check(s5, 'END TURN is disabled and reads "Finish the choice first."', (await endTurn.isDisabled()) && (await text(page, "[data-region=end-turn-line]")).includes("Finish the choice first."));
+        check(s5, 'END TURN is disabled and its title says "Finish the choice first."', (await endTurn.isDisabled()) && (await endTurn.getAttribute("title")) === "Finish the choice first.");
         await shoot(page, "S5-encounter-scry");
       }
       check("console", "No console error", errors.length === 0, errors.join("; "));
@@ -284,40 +383,30 @@ for (const size of [WIDE, NARROW]) {
   );
 }
 
-test("S7 encounter-stalling, S8 encounter-long-fight, S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
-  guard("S7 encounter-stalling, S8 encounter-long-fight, S9 encounter-plays, S11 encounter-drunk", async () => {
-    const at7 = exampleAt("stalling", (o) => o.screen.view === "encounter" && o.screen.stalling?.why === "noEnemy");
-    let errors = await open(page, WIDE, { example: "stalling", at: at7 });
-    let e = enc(await obs(page));
-    check("S7 1440", "No enemy stands on the stage", (await page.locator("[data-enemy-uid]").count()) === 0 && e.enemies.length === 0);
-    check("S7 1440", "The Scene plaque's second line shows the clock glyph and text equal to stalling.text", (await text(page, "[data-stalling]")) === e.stalling?.text, await text(page, "[data-stalling]"));
-    check("S7 1440", "INCOMING equals incoming.total", (await page.locator("[data-incoming]").getAttribute("data-incoming")) === String(e.incoming.total));
-    await shoot(page, "S7-encounter-stalling");
-    check("console", "No console error", errors.length === 0, errors.join("; "));
-
-    const at8 = exampleAt("stalling-in-a-long-fight", (o) => o.screen.view === "encounter" && o.screen.stalling?.why === "longFight");
-    errors = await open(page, WIDE, { example: "stalling-in-a-long-fight", at: at8 });
-    e = enc(await obs(page));
-    check("S8 1440", "At least one enemy stands on the stage and the Scene plaque still shows the Stalling line", (await page.locator("[data-enemy-uid]").count()) > 0 && (await text(page, "[data-stalling]")) === e.stalling?.text);
-    await shoot(page, "S8-encounter-long-fight");
-    check("console", "No console error", errors.length === 0, errors.join("; "));
-
+test("S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
+  guard("S9 encounter-plays, S11 encounter-drunk", async () => {
+    // S7 encounter-stalling and S8 encounter-long-fight went with Stalling (encounter v2, 2026-12-04; audit 5.3).
+    let errors: string[];
+    let e: ReturnType<typeof enc>;
     const at9 = exampleAt("thirty-plays", (o) => o.screen.view === "encounter" && o.screen.plays !== null);
     errors = await open(page, WIDE, { example: "thirty-plays", at: at9 });
     e = enc(await obs(page));
-    check("S9 1440", "A line under the energy disc reads exactly plays.text", (await text(page, "[data-plays]")) === e.plays?.text, await text(page, "[data-plays]"));
+    // Audit 5.3 C4: the plays beside the burst as two numbers, plays.text in its tooltip and accessible name.
+    check("S9 1440", "Beside the burst, the plays as played/limit, plays.text in its words", (await text(page, "[data-plays]")).replace(/\s+/g, "") === `${e.plays?.played}/${e.plays?.limit}` && ((await page.locator("[data-plays]").getAttribute("aria-label")) ?? "").includes(e.plays?.text ?? "?"), await text(page, "[data-plays]"));
+    // Not at rest by the word count's measure: ten cards in hand put their names over it by themselves (ui-v2 D19 keeps
+    // card names and types; the count of 30 was set on hands of five).
     await shoot(page, "S9-encounter-plays");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, { example: "drunk-cap", at: "end" });
     e = enc(await obs(page));
-    const filled = await page.locator("[data-region=drunk] [data-glass=full]").count();
+    const filled = Number(await page.locator("[data-region=drunk]").getAttribute("data-drunk"));
     // The slots stand beside the clip's panel, not inside it: this counted "[data-region=clip] [data-slot]", which is never
     // more than 0, and passed only while drunk-cap's end left a spend limit of 0. Since the bill (the yard-drunk merge)
     // Drunk no longer cuts the limit, so the line failed though the screen was right (2026-12-03).
     const slots = await page.locator('[data-slot]:not([data-preview="true"])').count();
-    check("S11 1440", "The glasses filled equal drunk, and the open slots equal spendLimit", filled === e.drunk && slots === e.spendLimit, `glasses ${filled} of drunk ${e.drunk}; slots ${slots} of limit ${e.spendLimit}`);
-    await shoot(page, "S11-encounter-drunk");
+    check("S11 1440", "The Drunk chip's count equals drunk, and the open slots equal spendLimit", filled === e.drunk && slots === e.spendLimit, `Drunk chip ${filled} of drunk ${e.drunk}; slots ${slots} of limit ${e.spendLimit}`);
+    await shoot(page, "S11-encounter-drunk", { rest: true });
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
 );
@@ -329,13 +418,23 @@ for (const size of [WIDE, NARROW]) {
       const o = await obs(page);
       const e = enc(o);
       const id = `S10 ${size.width}`;
-      const side = await page.locator("[data-region=side]").innerText();
-      check(id, 'The side column shows the optional card (name, text, rings, "IF FILLED:" and the reward) above the rival strip (name, boxes, "WHEN FULL:" and the result)', e.optional !== null && e.meter !== null && side.toUpperCase().includes(e.optional.name.toUpperCase()) && side.includes("IF FILLED:") && side.toUpperCase().includes(e.meter.name.toUpperCase()) && side.includes("WHEN FULL:"), side.replace(/\s+/g, " "));
+      // Audit 5.3 C2: the side column went into the band's end; the optional step is a dashed tile with its pips and the
+      // rival's meter its boxes, their words their tooltips.
+      const opt = page.locator("[data-band] [data-optional=true]");
+      const meter = page.locator("[data-band] [data-region=rival]");
+      // Screen T0 (core asks 1 and 3): the optional's reward after its tile as a glyph and a number (rewardParts), and the
+      // meter's face (meter.by) and, after its chevron, the glyph of what a full meter does (resultParts).
+      const reward = e.optional?.rewardParts[0];
+      const rewardShown = page.locator("[data-band] [data-reward]");
+      const rewardN = reward === undefined ? null : reward.part === "reward" && reward.grant.grant === "gold" ? `+${reward.grant.amount}` : reward.part === "heal" ? `+${reward.amount}` : null;
+      const face = await meter.getAttribute("data-meter-face");
+      check(id, "The band ends in the optional step's dashed tile (its pips, its name in its tooltip) with its reward after it as a glyph and a number, and the rival's meter (the face of whoever fills it, its boxes, the glyph of what a full meter does, its name in its tooltip)", e.optional !== null && e.meter !== null && (await opt.getAttribute("data-tip")) === `${e.optional.name} · optional` && (await opt.locator(`[data-pips="${e.optional.placed}/${e.optional.size}"]`).count()) === 1 && reward !== undefined && (await rewardShown.count()) === 1 && (await rewardShown.getAttribute("data-reward-n")) === rewardN && (await meter.getAttribute("data-meter")) === `${e.meter.filled}/${e.meter.size}` && face !== null && e.meter.by.includes(face as never) && (await meter.getAttribute("data-meter-end")) !== null && e.meter.resultParts.length > 0 && (await meter.getAttribute("data-tip"))!.startsWith(e.meter.name), `${await opt.getAttribute("data-tip")} | reward ${await rewardShown.getAttribute("data-reward")} ${await rewardShown.getAttribute("data-reward-n")} of ${JSON.stringify(reward)} | ${await meter.getAttribute("data-tip")} face ${face} of ${JSON.stringify(e.meter?.by)} end ${await meter.getAttribute("data-meter-end")}`);
       const first = o.legal.find((l) => l.action.t === "endTurn" && l.action.optionalFirst && l.action.spend.length === 1);
       if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), first.action.spend);
       await page.waitForTimeout(100);
-      check(id, "With a card staged that a legal optionalFirst spend allows, the TAKE SYMBOLS FIRST toggle shows", first !== undefined && (await page.locator("[data-control=optional-first]").count()) === 1);
-      await shoot(page, "S10-encounter-side");
+      const toggle = page.locator("[data-control=optional-first]");
+      check(id, 'With a card staged that a legal optionalFirst spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip', first !== undefined && (await toggle.count()) === 1 && (await toggle.locator("[data-sym=first]").count()) === 1 && (await toggle.innerText()).trim() === "" && (await toggle.getAttribute("data-tip")) === "Fill this first", (await toggle.count()) === 1 ? `${await toggle.getAttribute("data-tip")} | ${await toggle.getAttribute("aria-label")}` : "no toggle");
+      await shoot(page, "S10-encounter-side", { rest: true });
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
   );
@@ -380,19 +479,31 @@ for (const size of [WIDE, NARROW]) {
       let o = await obs(page);
       const id = `S13 ${size.width}`;
       if (o.screen.view !== "board") throw new Error("not a board");
-      const days = await page.locator("[data-region=calendar] [data-day]").evaluateAll((els) => els.map((d) => d.textContent ?? ""));
-      check(id, "The calendar shows 12 cells with today lit and day 12 reading BOSS", days.length === 12 && (await page.locator("[data-region=calendar] [data-today=true]").count()) === 1 && /BOSS/.test(days[11]!), days.join("|"));
-      const leads = await page.locator("[data-lead-id]").allInnerTexts();
-      const whole = leads.every((t) => t.includes("OPEN TO") && t.includes("PAYS") && t.includes("IF COLD") && (t.includes("FOLLOW") || /ROUTE|BY /i.test(t)));
-      check(id, "Every lead card shows its letter, title, hint glyph, whole text, OPEN TO DAY, PAYS, IF COLD, and FOLLOW or one button per route", leads.length === o.screen.leads.length && whole, `${leads.length} leads`);
+      // Read by eye (screen R4, 2026-12-05): the calendar has no words; a lead is its case's picture, its name and a hook,
+      // its facts symbols with tooltips, FOLLOW or one FOLLOW per route; an elite is ringed in red pencil and pays a relic.
+      const days = await page.locator("[data-region=calendar] [data-day]").count();
+      check(id, "The calendar shows 12 cells with today lit and day 12 the boss's burst", days === 12 && (await page.locator("[data-region=calendar] [data-today=true]").count()) === 1 && (await page.locator('[data-region=calendar] [data-day="12"] [data-what=boss]').count()) === 1, `${days} cells`);
+      const whole = await Promise.all(
+        o.screen.leads.map(async (l) => {
+          const card = page.locator(`[data-lead-id="${l.lead}"]`);
+          return (
+            (await card.locator(".lead-pic img").count()) >= 1 &&
+            (await card.locator("[data-hook]").count()) === 1 &&
+            (await card.locator("[data-pays]").getAttribute("data-pays")) === l.reward &&
+            (await card.locator("[data-lead-days]").count()) === 1 &&
+            (await card.locator("button[data-action-key], button:disabled").count()) === Math.max(1, l.routes.length)
+          );
+        }),
+      );
+      check(id, "Every lead shows its case's picture, its name, its hook, its days left, what it pays, and FOLLOW or one FOLLOW per route", whole.every(Boolean), `${whole.filter(Boolean).length} of ${o.screen.leads.length}`);
       const red = o.screen.leads.filter((l) => l.redPencil);
-      check(id, "A lead with redPencil shows the ring and ELITE", red.length === 0 ? "look" : (await Promise.all(red.map(async (l) => (await text(page, `[data-lead-id="${l.lead}"]`)).includes("ELITE")))).every(Boolean), `${red.length} red-pencil leads`);
+      check(id, "A lead with redPencil shows the ring and a relic", red.length === 0 ? "look" : (await Promise.all(red.map(async (l) => (await page.locator(`[data-lead-id="${l.lead}"] .pencil`).count()) === 1 && (await page.locator(`[data-lead-id="${l.lead}"] [data-pay-relic]`).count()) >= 1))).every(Boolean), `${red.length} red-pencil leads`);
       const counts = await page.locator("[data-region=deck-strip] [data-count]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-count"), (e.getAttribute("aria-label") ?? "").split(" ").pop()])));
       const want: Record<string, number> = {};
       for (const c of o.run.deck) for (const s of c.symbols) want[s] = (want[s] ?? 0) + 1;
       check(id, "The deck strip's counts equal the printed symbols of the observation's deck", Object.entries(want).every(([s, n]) => counts[s] === String(n)), JSON.stringify(counts));
       check(id, "The REST tile's heal equals the first heal of a Rest step on that state", "look");
-      if (size === NARROW) check(id, 'At 1024 with more than 4 leads, "+N LEADS" shows at the row\'s right edge', o.screen.leads.length <= 4 ? "look" : (await page.locator("[data-control=more-leads]").isVisible()), `${o.screen.leads.length} leads`);
+      if (size === NARROW) check(id, 'At 1024 with more than 4 leads, "+N" shows at the row\'s right edge', o.screen.leads.length <= 4 ? "look" : (await page.locator("[data-control=more-leads]").isVisible()), `${o.screen.leads.length} leads`);
       await shoot(page, "S13-board");
       check("console", "No console error", errors.length === 0, errors.join("; "));
 
@@ -402,9 +513,10 @@ for (const size of [WIDE, NARROW]) {
       const f = o.screen;
       const s16 = `S16 ${size.width}`;
       const struck = await page.locator("[data-region=fence-cards] s").count();
-      check(s16, "Six card slots with prices, a struck-through list price on the half-price card, three relic tiles, REMOVE A CARD, and LEAVE with \"This ends the day.\"", f.cards.length === 6 && (await page.locator("[data-offer]").count()) === 6 && struck >= 1 && (await page.locator("[data-region=fence-relics] [data-relic-id]").count()) === f.relics.length && (await page.getByText("REMOVE A CARD").count()) > 0 && (await page.getByText("This ends the day.").count()) > 0, `${struck} struck prices`);
+      // Read by eye (screen R4): each ware is its own button with a coin and its price; LEAVE's "This ends the day." is its tooltip.
+      check(s16, "Six card slots with coin prices, a struck-through list price on the half-price card, three relic tiles, the removal tile, and LEAVE", f.cards.length === 6 && (await page.locator("[data-offer]").count()) === 6 && struck >= 1 && (await page.locator("[data-region=fence-relics] [data-relic-id]").count()) === f.relics.length && (await page.locator(".ware-remove").count()) === 1 && (await page.locator('[data-region=fence] button[data-tip="Leave"]').count()) === 1, `${struck} struck prices`);
       const short = f.cards.find((c) => !c.sold && c.price > o.run.gold) ?? null;
-      check(s16, 'An unaffordable item reads "NEED n MORE" with n equal to its price minus gold', short === null ? "look" : (await page.getByText(`NEED ${short.price - o.run.gold} MORE`).count()) > 0, short === null ? "everything affordable" : `${short.card.name} ${short.price}`);
+      check(s16, "An unaffordable item is drawn dim with its price in the hot red, and what it needs (its price minus gold) in its tooltip", short === null ? "look" : (await page.locator(`[data-offer="${short.card.card}"] [data-short="${short.price - o.run.gold}"]`).count()) > 0 && (await page.locator(`[data-offer="${short.card.card}"] [data-cannot]`).count()) === 1, short === null ? "everything affordable" : `${short.card.name} ${short.price}`);
       await shoot(page, "S16-fence");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -419,8 +531,10 @@ for (const size of [WIDE, NARROW]) {
       const o = await obs(page);
       const id = `S14 ${size.width}`;
       const receipt = await text(page, "[data-region=receipt]");
-      check(id, 'The receipt shows the case name, "CLOSED ON TURN n", the heal and the gold of the encounterEnd block', /SOMEBODY'S BEEN IN HER ROOM/i.test(receipt) && /CLOSED ON TURN \d/i.test(receipt) && /HEALED/i.test(receipt) && /GOLD/i.test(receipt), receipt);
-      check(id, "Each offered card shows its whole face and TAKE. SKIP shows", o.screen.view === "reward" && o.screen.choice.choice === "card" && (await page.locator("[data-offer]").count()) === o.screen.choice.options.length && (await page.getByText("SKIP", { exact: true }).count()) > 0);
+      // Screen look 1, defect 8: the receipt says how the case ended, never on which turn (the owner: "I don't want a timer").
+      // Read by eye (screen R4): the heal and the gold are a heart and a coin with their numbers; each card is its own button.
+      check(id, "The receipt shows the case name, how it ended (CASE CLOSED or CASE PASSED) and no turn, the heal and the gold of the encounterEnd block", /SOMEBODY'S BEEN IN HER ROOM/i.test(receipt) && /CASE (CLOSED|PASSED)/i.test(receipt) && !/\bturns?\s*\d/i.test(receipt) && (await page.locator("[data-region=receipt] [data-healed]").count()) === 1 && (await page.locator("[data-region=receipt] [data-paid-gold]").count()) === 1, receipt);
+      check(id, "Each offered card shows its whole face and is the button that takes it. SKIP shows", o.screen.view === "reward" && o.screen.choice.choice === "card" && (await page.locator("[data-offer] button[data-action-key]").count()) === new Set(o.screen.choice.options.map((c) => c.card)).size && (await page.getByText("SKIP", { exact: true }).count()) > 0);
       await shoot(page, "S14-reward");
       await page.reload();
       await hooks(page, (y) => y.ready());
@@ -437,14 +551,16 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     const at15 = exampleAt("the-boss", (o) => o.screen.view === "reward" && o.screen.choice.choice === "bossRelic");
     let errors = await open(page, WIDE, { example: "the-boss", at: at15 });
     let o = await obs(page);
-    check("S15 1440", "Three relic tiles show their whole text and TAKE. No SKIP", o.screen.view === "reward" && (await page.locator(".relic-offer[data-relic-id]").count()) === 3 && (await page.getByText("SKIP", { exact: true }).count()) === 0);
+    check("S15 1440", "Three relic tiles show their whole text, each the button that takes it. No SKIP", o.screen.view === "reward" && (await page.locator(".relic-offer[data-relic-id] button[data-action-key]").count()) === 3 && (await page.getByText("SKIP", { exact: true }).count()) === 0);
     await shoot(page, "S15-boss-relic");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    check("S17 1440", 'Each pair shows the current face and the upgraded face with changed words underlined, and "UPGRADES LEFT" equals left', (await text(page, "[data-region=study], .run-screen")).includes(`${left} UPGRADE`), `left ${left}`);
+    // Read by eye (screen R4): each card once, its upgraded face with the changes marked; the upgrades left as pips.
+    const marked = o.screen.view === "study" ? (await Promise.all(o.screen.upgrades.map(async (u) => (await page.locator(`.study-slot[data-card-uid="${u.uid}"] [data-up]`).count()) > 0))).filter(Boolean).length : 0;
+    check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
@@ -458,7 +574,8 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     await shoot(page, "S18-room9");
     await page.locator("[data-control=room9-next]").click();
     const over = await text(page, "[data-region=over], .run-screen");
-    check("S19 1440", "The summary shows the act and day reached, the cases closed, the seed with COPY, and AGAIN, FROM THE FOUR DOLLARS", /ACT 1/i.test(over) && /DAY \d/i.test(over) && /SEED/i.test(over) && over.includes("COPY") && /AGAIN, FROM THE FOUR DOLLARS/i.test(over), over.slice(0, 200));
+    // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
+    check("S19 1440", "The summary shows the act and the day he went down, each case worked as a day, the seed with COPY, and AGAIN, FROM THE FOUR DOLLARS", /ACT 1/i.test(over) && /day \d/i.test(over) && (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && /SEED/i.test(over) && over.includes("COPY") && /AGAIN, FROM THE FOUR DOLLARS/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -472,7 +589,9 @@ for (const size of [WIDE, NARROW]) {
       const title = await text(page, "[data-region=title]");
       check(id, '"HYPERDRAFT YARD" in capitals over "Four Dollars" and "Harrow, 1931"', title.includes("HYPERDRAFT YARD") && /FOUR DOLLARS/i.test(title) && title.includes("Harrow, 1931"), title.slice(0, 80));
       const first = await page.locator("[data-region=title] button").first().innerText();
-      check(id, "THE WINE CELLAR, GUIDED is the first button", /THE WINE CELLAR, GUIDED/i.test(first), first);
+      // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
+      const second = await page.locator("[data-region=title] button").nth(1).innerText();
+      check(id, "NEW RUN is the first button and THE WINE CELLAR, GUIDED the second", /NEW RUN/i.test(first) && /THE WINE CELLAR, GUIDED/i.test(second), `${first} | ${second}`);
       await shoot(page, "S20-title");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -492,12 +611,13 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
       await waitIdle(page);
     }
     const spends = await page.locator('[data-guide="spend"]').evaluateAll((els) => els.map((e) => e.querySelector("[data-card-name]")?.textContent ?? ""));
-    const caption = await text(page, "[data-guide-caption]");
+    // Screen R4 (2026-12-05): the panel says the next move and what the screen cannot show, not the example's checks.
+    const guide = await text(page, "[data-region=guide]");
     check(
       "S21 1440",
-      "Shot of Rye and Snoop pulse with an arrow to the clip, and a caption from the example's checks shows",
-      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && caption.includes("You have 0 energy."),
-      `${spends.join(", ")} | ${caption.slice(0, 120)}`,
+      "Shot of Rye and Snoop pulse with an arrow to the clip, and the panel says to spend them",
+      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && /Spend .*then end the turn/i.test(guide),
+      `${spends.join(", ")} | ${guide.slice(0, 120)}`,
     );
     await shoot(page, "S21-guided");
     check("console", "No console error", errors.length === 0, errors.join("; "));
@@ -505,7 +625,9 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     errors = await open(page, WIDE, S1);
     await page.locator("[data-enemy-uid]").first().click({ button: "right" });
     const panel = await text(page, "[data-region=inspect]");
-    check("S22 1440", 'The panel shows RAGPICKER, 14/14, the intent\'s name and text, "5 damage, 1 hit, before Block", and a wiki link', /RAGPICKER/.test(panel) && panel.includes("14/14") && panel.includes("Hook") && panel.includes("5 damage, 1 hit, before Block") && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
+    // Screen look 1, defect 7 (audit 5.3 C4): what it does now is its chip, count first, and its pattern follows as chips.
+    const inspected = pickerOf(await obs(page));
+    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a wiki link`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
     await shoot(page, "S22-inspect-enemy");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -518,8 +640,8 @@ test("S23 no-webgl", async ({ page }) =>
     await hooks(page, (y) => y.ready());
     await page.evaluate((s) => (window as unknown as { __yard: { load(a: unknown): Promise<void> } }).__yard.load(s), S1);
     await hooks(page, (y) => y.settle());
-    check("S23 1440", "The plate, Augie and the Ragpicker still show, and every S1 line holds", (await page.locator("[data-stage=fallback]").isVisible()) && (await text(page, "[data-region=player-plate]")).includes("HP 70/70"));
-    await shoot(page, "S23-no-webgl");
+    check("S23 1440", "The plate, Augie and the Ragpicker still show, and every S1 line holds", (await page.locator("[data-stage=fallback]").isVisible()) && (await text(page, "[data-region=player-plate]")).includes("70/70"));
+    await shoot(page, "S23-no-webgl", { rest: true });
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
 );

@@ -1,38 +1,329 @@
-// The cheap run scorer against what P4's lookahead found (balance-bots notes,
-// 2026-12-03): the first RUN_WEIGHTS followed a lead on nearly every board day
-// and lost the act's four off-duty days (rule 109), while P4, which rests,
-// studies and visits the Fence, won 100 of 100 paired runs to T2's 86. The
-// fitted weights must keep going off duty.
+// The run policy (blind spot 4, 2026-12-03). The scorer it replaced priced
+// every relic the same, studied whenever a card could be upgraded, went to the
+// Fence only above a fixed 150 gold and refused an elite under 91.4% HP by a
+// fixed line. Each test here shows a decision the policy now makes from what
+// the content's data says a thing does, and the refit (src/fit.ts) that sets
+// its weights from lookahead labels.
 
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { newRun, observe, seed, step } from "@yard/core";
-import type { GameState } from "@yard/core";
+import { actionKey, newRun, observe, seed, step } from "@yard/core";
+import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { RunWeights } from "../src/index.ts";
-import { BOT_DEFAULTS, RUN_WEIGHTS, SearchBot, publicModel, seedsOf } from "../src/index.ts";
+import type { FitLabel, RunPolicy } from "../src/index.ts";
+import {
+  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
+  deckShares, dot, eliteRisk, fitPicks, fitWeights,
+  makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
+} from "../src/index.ts";
 
-/** Off-duty days greedy (which uses the run scorer outside fights) takes per run. */
-function offDutyPerRun(run: RunWeights, runs: number): number {
-  const bot = new SearchBot(noir, { ...BOT_DEFAULTS, run }, true);
-  let taken = 0;
-  for (const s of seedsOf("dev", runs, 5000)) {
-    let state: GameState = newRun(noir, { seed: seed(s), difficulty: "regular" });
-    bot.reset();
-    for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
-      const obs = observe(noir, state);
-      const d = bot.decide(obs, publicModel(noir, state));
-      const action = obs.legal.find((l) => l.key === d.key)!.action;
-      if (action.t === "offDuty") taken++;
-      const r = step(noir, state, action, { events: false });
-      if (!r.ok) throw new Error("rejected");
-      state = r.state;
-    }
+/** Plays greedy (G1) from a dev seed and returns every state on which `want` holds. */
+function statesWhere(s: number, want: (obs: Observation) => boolean, game: Game = noir): GameState[] {
+  const bot = new SearchBot(game, BOT_DEFAULTS, true);
+  let state: GameState = newRun(game, { seed: seed(s), difficulty: "regular" });
+  const out: GameState[] = [];
+  for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
+    const obs = observe(game, state);
+    if (want(obs)) out.push(state);
+    const d = bot.decide(obs, publicModel(game, state));
+    const r = step(game, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+    if (!r.ok) throw new Error("rejected");
+    state = r.state;
   }
-  return taken / runs;
+  return out;
 }
 
-describe("the run scorer", () => {
-  it("goes off duty on most of the act's off-duty days", () => {
-    expect(offDutyPerRun(RUN_WEIGHTS, 8)).toBeGreaterThanOrEqual(2.5);
+const SEED = seedsOf("dev", 1, 4000)[0]!;
+// A board that offers the off-duty actions (since ruling 22, 2026-12-04, not every day with some left: rule 109).
+const offDutyBoard = (obs: Observation) => obs.screen.view === "board" && obs.legal.some((l) => l.action.t === "offDuty") && obs.screen.mustFollow === null;
+const board = statesWhere(SEED, offDutyBoard)[0]!;
+const boardObs = observe(noir, board);
+
+function scoreOf(game: Game, obs: Observation, a: Action, p: RunPolicy = RUN_POLICY): number {
+  const key = actionKey(a);
+  const s = scoreRunActions(game, obs, p).find((x) => x.legal.key === key);
+  if (s === undefined) throw new Error(`${key} is not scored`);
+  return s.score;
+}
+
+/** The board as it would be with other HP, gold or deck (the observation only; the policy reads nothing else). */
+function withRun(obs: Observation, run: Partial<Observation["run"]>): Observation {
+  return { ...obs, run: { ...obs.run, ...run } };
+}
+
+const relicBuy = (relic: string): LegalAction => {
+  const action: Action = { t: "buyRelic", relic: relic as RelicId };
+  return { key: actionKey(action), action };
+};
+
+/** A Fence screen showing exactly these relics at one price. */
+function fenceWith(relics: readonly string[], game: Game): Observation {
+  const view = { view: "fence" as const, cards: [], relics: relics.map((r) => ({ relic: r as RelicId, name: r, text: "", price: 150, sold: false })), removalPrice: 75, removalUsed: false };
+  const leave: Action = { t: "leaveFence" };
+  return { ...withRun(observe(game, board), { gold: 500 }), screen: view, legal: [...relics.map(relicBuy), { key: actionKey(leave), action: leave }] };
+}
+
+describe("the run policy reads what things do", () => {
+  it("buys a relic by what it does: never one that does nothing over Umbrella, and a stronger Umbrella over the real one", () => {
+    const dead = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "pawn_ticket", "passives"], value: { triggers: [], statics: [] } }] });
+    for (const order of [["umbrella", "pawn_ticket"], ["pawn_ticket", "umbrella"]]) {
+      const pick = runChoice(dead, fenceWith(order, dead))[0]!.legal.action;
+      expect(pick, order.join(" then ")).toEqual({ t: "buyRelic", relic: "umbrella" });
+    }
+    const strong = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "umbrella", "passives", "triggers", "0", "effect", "0", "amount"], value: 16 }] });
+    const buy = { t: "buyRelic", relic: "umbrella" } as Action;
+    expect(scoreOf(strong, fenceWith(["umbrella"], strong), buy)).toBeGreaterThan(scoreOf(noir, fenceWith(["umbrella"], noir), buy));
+  });
+
+  it("prices a card from what it does, so a card nobody fitted on gets a score: a Jab that hits three times as hard is taken over Haymaker", () => {
+    const reward = statesWhere(SEED, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card")[0]!;
+    const obs = observe(noir, reward);
+    const offer = (cards: readonly string[]): Observation => ({
+      ...obs,
+      screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "" })) } },
+      legal: cards.map((c) => ({ t: "takeCard", card: c }) as Action).map((action) => ({ key: actionKey(action), action })),
+    });
+    const hard = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", "jab", "base", "effect", "0", "amount"], value: 18 }] });
+    expect(runChoice(noir, offer(["jab", "haymaker"]))[0]!.legal.action).toEqual({ t: "takeCard", card: "haymaker" });
+    expect(runChoice(hard, offer(["jab", "haymaker"]))[0]!.legal.action).toEqual({ t: "takeCard", card: "jab" });
+  });
+
+  it("values Study by the upgrades it would make: less once most of the deck is upgraded, never when nothing can be", () => {
+    const study: Action = { t: "offDuty", what: "study" };
+    const fresh = scoreOf(noir, boardObs, study);
+    const deck = boardObs.run.deck;
+    const mostly = withRun(boardObs, { deck: deck.map((c, i) => ({ ...c, upgraded: i > 0 })) });
+    const all = withRun(boardObs, { deck: deck.map((c) => ({ ...c, upgraded: true })) });
+    expect(scoreOf(noir, mostly, study)).toBeLessThan(fresh);
+    expect(runChoice(noir, all)[0]!.legal.action).not.toEqual(study);
+  });
+
+  it("values the Fence by what the gold buys, with no gold line: with nothing worth buying it is the bare day, and it grows with gold when buying pays", () => {
+    const fence: Action = { t: "offDuty", what: "fence" };
+    // A table under which every card is worth buying for what it does (damage), so more gold buys more of the shelf's best.
+    const buying: RunPolicy = { weights: { ...PRIOR_WEIGHTS, dmg: 2, buyCard: 0, price: -1, fence: 0 }, rates: RUN_POLICY.rates };
+    const at = (gold: number, p: RunPolicy) => scoreOf(noir, withRun(boardObs, { gold }), fence, p);
+    expect(at(0, buying)).toBe(0);
+    expect(at(60, buying)).toBeGreaterThan(0);
+    expect(at(160, buying)).toBeGreaterThan(at(60, buying));
+    // A table under which nothing is worth buying: the Fence is worth only its own term at any gold.
+    const never: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: -1000, fence: 0 }, rates: RUN_POLICY.rates };
+    expect(at(1000, never)).toBe(0);
+  });
+
+  // Elites as chosen risk (act1-rulings item 10; game2-players, 2026-12-04): no fixed HP line. An elite lead is worth its
+  // relic to the build against what its fight risks at the HP the run has, read from the census's elite fights.
+  describe("takes an elite as a chosen risk", () => {
+    const elite = boardObs.screen.view === "board" ? boardObs.screen.leads.find((l) => l.redPencil) : undefined;
+    const obs: Observation =
+      elite !== undefined || boardObs.screen.view !== "board"
+        ? boardObs
+        : { ...boardObs, screen: { ...boardObs.screen, leads: boardObs.screen.leads.map((l, i) => (i === 0 ? { ...l, redPencil: true } : l)) } };
+    const lead = obs.screen.view === "board" ? obs.screen.leads.find((l) => l.redPencil)! : null;
+    const follow = obs.legal.find((l) => l.action.t === "follow" && l.action.lead === lead!.lead)!.action;
+    // Elite fights that cost 8 to 27 HP, as the census reads them; and the prior's weights.
+    const rates = { ...RUN_POLICY.rates, loss: { elite: [8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 17, 18, 19, 20, 22, 24, 27] } };
+    const p: RunPolicy = { weights: PRIOR_WEIGHTS, rates };
+    const at = (hp: number, q: RunPolicy = p, game: Game = noir) => scoreOf(game, withRun(obs, { hp }), follow, q);
+
+    it("loses little for each HP while the fight cannot kill, and much for each HP once it can", () => {
+      const safe = at(70) - at(60);
+      const risky = at(25) - at(15);
+      expect(risky).toBeGreaterThan(3 * safe);
+      // No line: the score falls a little for each HP lost, never all at once.
+      for (let hp = 70; hp > 10; hp--) expect(at(hp) - at(hp - 1)).toBeLessThan(15);
+    });
+
+    it("is worth more when the relic it pays is worth more to the build", () => {
+      // Every relic an elite can pay blocks twice as much at the start of each encounter as Umbrella does.
+      const better = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "umbrella", "passives", "triggers", "0", "effect", "0", "amount"], value: 40 }] });
+      expect(at(70, p, better)).toBeGreaterThan(at(70));
+    });
+
+    // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two ... not one at random." The lead is
+    // priced at the relic the policy would take of the choice, which is worth more the more there are to choose from.
+    it("is worth more the more relics its choice offers (ruling 23), and a choice of one is the mean relic", () => {
+      const offering = (n: number) => applyOverrides(noir, { tuning: [], content: [{ path: ["economy", "eliteRelicOffer"], value: n }] });
+      expect(at(70, p, offering(2))).toBeGreaterThan(at(70, p, offering(1)));
+      expect(at(70, p, offering(3))).toBeGreaterThan(at(70, p, offering(2)));
+    });
+  });
+
+  it("chooses an elite's relic by the weights that score every relic (ruling 23): the one that scores higher is taken", () => {
+    const relics = ["umbrella", "matchbook"] as RelicId[];
+    const view = { view: "reward" as const, choice: { choice: "eliteRelic" as const, options: relics.map((r) => ({ relic: r, name: r, text: "" })) } };
+    const take = (r: RelicId): LegalAction => {
+      const action: Action = { t: "takeRelic", relic: r };
+      return { key: actionKey(action), action };
+    };
+    const obs: Observation = { ...boardObs, screen: view, legal: relics.map(take) };
+    const scores = relics.map((r) => dot(RUN_POLICY.weights, runFeatures(noir, obs).find((f) => f.key === take(r).key)!.x));
+    const best = relics[scores[0]! >= scores[1]! ? 0 : 1]!;
+    expect(runChoice(noir, obs)[0]!.legal.key).toBe(take(best).key);
+    expect(scores[0]).not.toBe(scores[1]);
+  });
+});
+
+// The table the expert plays by is the refit's (bots-check's test gap: swapping in another table failed no run-policy
+// test). Each test reads a behaviour the refit owes: a free benefit never lowers a card's score (D1), and an elite lead
+// is read against its fight's measured risk.
+describe("the shipped table", () => {
+  const FREE: readonly [string, unknown][] = [
+    ["scry 1", { op: "scry", n: 1 }],
+    ["topdeck 1", { op: "topdeck", n: 1 }],
+  ];
+  const cards = Object.values(noir.content.cards).flatMap((c) => (c.type === "junk" || c.rarity === "starter" || c.rarity === "special" ? [] : [c]));
+  const shares = deckShares(boardObs);
+  const score = (game: Game, id: string) => dot(RUN_POLICY.weights, cardFeatures(game, id, false, RUN_POLICY.rates, shares));
+
+  it("never scores a reward card lower for a free scry, topdeck or the pocket keyword on it", () => {
+    for (const c of cards) {
+      const base = score(noir, c.id);
+      for (const [name, op] of FREE) {
+        const more = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", c.id, "base", "effect"], value: [...c.base.effect, op] }] });
+        expect(score(more, c.id), `${c.id} with ${name}`).toBeGreaterThanOrEqual(base - 1e-9);
+      }
+      const pocket = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", c.id, "base", "keywords"], value: [...c.base.keywords, "pocket"] }] });
+      expect(score(pocket, c.id), `${c.id} with pocket`).toBeGreaterThanOrEqual(base - 1e-9);
+    }
+  });
+
+  it("reads an elite's risk from the census's elite fights: a fight that cannot kill at full HP can at a low one", () => {
+    expect(RUN_POLICY.rates.loss?.["elite"]?.length).toBeGreaterThan(0);
+    expect(eliteRisk(70, RUN_POLICY.rates).death).toBe(0);
+    expect(eliteRisk(12, RUN_POLICY.rates).death).toBeGreaterThan(0);
+  });
+});
+
+describe("sim:fit", () => {
+  it("fits to its labels: where the labels say only Block matters, the fitted policy takes the option with the most Block", () => {
+    // Five runs: today's T2 dies in Big Sal's office on two of the first three (it will not fill Talk terms, which calls
+    // Sal; encounter v2 B1, 2026-12-04), so three gave 10 card rewards, too few to fit on, and four 17.
+    const rewards = [...seedsOf("dev", 5, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
+    const labels: FitLabel[] = rewards.map((state, i) => {
+      const obs = observe(noir, state);
+      const block = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x["block"] ?? 0]));
+      // The truth: a card's value is its Block less 6, a skip 0; two samples with noise either way.
+      return { seed: i, act: 1, day: obs.run.day, kind: "card", obs, options: obs.legal.map((l) => {
+        const v = l.action.t === "skipCard" ? 0 : block.get(l.key)! - 6;
+        return { key: l.key, values: [v + 1, v - 1], deaths: 0 };
+      }) };
+    });
+    expect(labels.length).toBeGreaterThan(15);
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1, minPresent: 0 });
+    const fitted: RunPolicy = { weights: fit.weights, rates: RUN_POLICY.rates };
+    let right = 0;
+    for (const l of labels) {
+      const best = l.options.reduce((a, b) => (b.values[0]! > a.values[0]! ? b : a)).key;
+      if (runChoice(noir, l.obs, fitted)[0]!.legal.key === best) right++;
+    }
+    expect(right / labels.length).toBeGreaterThan(0.9);
+    // And the fit says how well it predicts the decisions it held out.
+    expect(fit.heldOut["all"]!.fitted.lost).toBeLessThan(fit.heldOut["all"]!.start.lost);
+  });
+
+  it("counts what an act leaves on the stand-in bench: an option whose build does better there outranks one with the same act damage", () => {
+    // Act 1 is the run's last act, so a policy fitted to act damage alone left both elites to go cold (they cost HP and pay in relics).
+    const [a, b] = boardObs.legal;
+    const label: FitLabel = {
+      seed: 1, act: 1, day: boardObs.run.day, kind: "board", obs: boardObs,
+      options: [{ key: a!.key, values: [-5, -5], deaths: 0, bench: [-20, -22] }, { key: b!.key, values: [-5, -5], deaths: 0, bench: [-12, -14] }],
+    };
+    const [benched] = decisionsOf(noir, [label], RUN_POLICY, 1);
+    expect(benched!.rows[1]!.y).toBeGreaterThan(benched!.rows[0]!.y);
+    // One act of bench fights: eight of them at the bench's value of a fight.
+    expect(benched!.rows[1]!.y - benched!.rows[0]!.y).toBeCloseTo(8 * 8, 9);
+    const [plain] = decisionsOf(noir, [label], RUN_POLICY, 0);
+    expect(plain!.rows[1]!.y).toBe(plain!.rows[0]!.y);
+  });
+
+  it("values a build on the bench as the mean of its fights, and a dead run as every bench fight lost", () => {
+    const bench = benchGame(noir);
+    const build = { deck: noir.content.starterDeck.map((c) => [c, false] as const), relics: [] };
+    const results = benchBuild(bench, build, new SearchBot(bench, BOT_DEFAULTS, true), 0, BENCH.slice(0, 2));
+    expect(results.map((r) => r.fight)).toEqual(BENCH.slice(0, 2).map((f) => f.key));
+    expect(benchMean(results)).toBeCloseTo(results.reduce((a, r) => a - r.hpLost - (r.died ? BENCH_DEATH : 0), 0) / 2, 9);
+    expect(benchMean(null)).toBe(-(BENCH_HP + BENCH_DEATH));
   }, 60_000);
+
+  // Bots-check D1 and D2 (2026-12-04): fitted with free signs, a free scry lowered every reward card's score, and a lead
+  // scored higher the more enemy HP its case held. The fit holds each such weight's sign.
+  it("never fits a benefit below zero or a lead's enemy HP above it, whatever its labels say", () => {
+    const rewards = [...seedsOf("dev", 3, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
+    // Labels in which the cards that scry did worst: a free fit would weigh scry below zero.
+    const labels: FitLabel[] = rewards.map((state, i) => {
+      const obs = observe(noir, state);
+      const x = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x]));
+      return { seed: i, act: 1, day: obs.run.day, kind: "card", obs, options: obs.legal.map((l) => {
+        const v = l.action.t === "skipCard" ? 0 : -10 * (x.get(l.key)!["scry"] ?? 0) + (x.get(l.key)!["block"] ?? 0);
+        return { key: l.key, values: [v, v], deaths: 0 };
+      }) };
+    });
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, () => false, { lambdas: [0.01], passes: 1, minPresent: 0 });
+    expect(fit.weights["scry"]).toBe(0);
+    expect(fit.weights["block"]!).toBeGreaterThan(0);
+    for (const [k, sign] of Object.entries(SIGNS)) expect(sign * (fit.weights[k] ?? 0), k).toBeGreaterThanOrEqual(0);
+  }, 60_000);
+
+  it("fits the players' picks with the same signs: a benefit the picks shun is held at zero", () => {
+    // Options with Block or a scry; the picks always take the option without the scry.
+    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ block: 3 + (i % 3), scry: 2 }, { block: 2 + (i % 2) }, {}], chosen: 1 }));
+    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["block", "scry"]);
+    expect(w["scry"]).toBe(0);
+  });
+
+  // game2-check (2026-12-04): a break that made a case's enemy HP a benefit (SIGNS caseHp +1) passed every test, since the
+  // test above reads each weight against SIGNS itself. Bots-check D2: a lead must never score higher for the enemy HP it holds.
+  it("holds a lead's enemy HP at zero or below though the picks chase it", () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ caseHp: 40 + (i % 5) }, { caseHp: 20 }, {}], chosen: 0 }));
+    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["caseHp"]);
+    expect(w["caseHp"] ?? 0).toBeLessThanOrEqual(0);
+  });
+
+  it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
+    // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.
+    const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === "somebodys_been_in_her_room");
+    if (lead !== undefined) expect(caseHp(noir, lead.id, null)).toBe(14 + 14 + 14 + 26);
+    const anyLead = Object.values(noir.content.leads).find((l) => l.target.kind === "case")!;
+    const c = noir.content.cases[(anyLead.target as { case: string }).case as keyof typeof noir.content.cases]!;
+    const hp = (slots: readonly { enemy: string }[]) => slots.reduce((a, e) => a + noir.content.enemies[e.enemy as keyof typeof noir.content.enemies]!.hp, 0);
+    expect(caseHp(noir, anyLead.id, null)).toBe(hp(c.enemies) + c.waves.reduce((a, w) => a + hp(w.enemies), 0));
+  });
+
+  it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {
+    const game = noir;
+    const s = seedsOf("dev", 1, 4200)[0]!;
+    const spec = parseFlags(splitFlags("--bot greedy")).spec;
+    const start = newRun(game, { seed: seed(s), difficulty: "regular" });
+    const bot = makeBot(game, spec);
+    const first = observe(game, start);
+    const firstKey = bot.decide(first, publicModel(game, start)).key;
+    const r = rollout(game, start, first.legal.find((l) => l.key === firstKey)!.action, makeBot(game, spec));
+    const log = new FightLog(game);
+    log.begin();
+    const row = log.finish(playMeasuredRun(game, s, makeBot(game, spec), newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep }));
+    expect(r.lost).toBe(row.fights.reduce((a, f) => a + Math.max(0, f.hpStart - f.hpEnd), 0));
+    expect(r.died).toBe(row.result === "lost");
+    // And it keeps the build the act left, for the bench.
+    expect(r.end === null).toBe(r.died);
+  }, 30_000);
+
+  it("plays by a table given with --policy", () => {
+    const dir = mkdtempSync(join(tmpdir(), "policy-"));
+    const path = join(dir, "never-takes.json");
+    // A card that costs nothing and draws pays no `take` (policy.ts takeFeatures), so the table that never takes a card
+    // also prices drawing far below nothing.
+    writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
+    const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
+    expect(botOptions(spec).run.weights["take"]).toBe(-1000);
+    // A name reads a table in policy/: the prior table the newcomer plays by.
+    expect(botOptions(parseFlags(["--policy", "prior"]).spec).run.weights).toEqual(PRIOR_WEIGHTS);
+    let takes = 0;
+    playMeasuredRun(noir, seedsOf("dev", 1, 4300)[0]!, makeBot(noir, spec), newStats(), {
+      difficulty: "regular", cap: 20_000, tier0: "off", onStep: (st) => void (takes += st.action.t === "takeCard" ? 1 : 0),
+    });
+    expect(takes).toBe(0);
+  }, 30_000);
 });

@@ -37,10 +37,14 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
   return ROOM9_SCENES.find((s) => s.eligible(p) && !p.room9Seen.includes(s.id)) ?? null;
 }
 
-/** Story section 12's hint when no scene is left: Strand reads back a true line from the dead run, its last case and turn. */
-export function readBack(caseName: string | null, turn: number | null): string {
+/**
+ * Story section 12's hint when no scene is left: Strand reads back a true line from the dead run, its last case. Not its
+ * turn (screen look 3, defect 5, 2026-12-05): the owner, 2026-12-04 (BRIEF 5.4), "I don't want a timer", and no turn
+ * number stands anywhere a player looks.
+ */
+export function readBack(caseName: string | null): string {
   if (caseName === null) return "From the top, Mr. Sloane. Slower this time.";
-  return `You say you went down in ${caseName}${turn === null ? "" : ` on turn ${turn}`}, Mr. Sloane. From the top. Slower this time.`;
+  return `You say you went down in ${caseName}, Mr. Sloane. From the top. Slower this time.`;
 }
 
 /** The room drawn in code: wall seams as paper lines on ink, the bulb, the desk. Real art (`panel/room9`) replaces it by file name. */
@@ -84,7 +88,7 @@ export function Room9() {
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
   const fatal = [...runAccount(snap.journal, { startHp: 0, lost: true })].reverse().find((l) => l.kind === "case");
-  const line = scene?.line ?? readBack(fatal?.kind === "case" ? fatal.name : null, fatal?.kind === "case" ? fatal.turn : null);
+  const line = scene?.line ?? readBack(fatal?.kind === "case" ? fatal.name : null);
   const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
   const drawn = panel === null || panel.status === "drawn";
   return (

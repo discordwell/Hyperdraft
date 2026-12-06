@@ -3,16 +3,21 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, cloneState, observe, runRunExample, step } from "@yard/core";
+import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
+import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import { hashOf } from "../session/save.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 // Request K9 (SPEC §13) asks the wiki to export its examples; until then the client reads them by path, as
 // encounter/card/keywords.ts reads the wiki's rules.
 import { wikiExamples } from "../../../../wiki/src/examples/index.ts";
 import { clientExamples } from "./scenarios.ts";
+import type { ReferenceId } from "./reference.ts";
+import { REFERENCES, STAGE_STATES, referenceGame, referenceState } from "./reference.ts";
+
+const REFERENCE_IDS: readonly ReferenceId[] = [...REFERENCES, ...STAGE_STATES].map((r) => r.id);
 
 export type FixtureSpec =
   | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
@@ -25,7 +30,11 @@ export type FixtureSpec =
        */
       readonly order?: readonly number[];
     }
-  | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } };
+  | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
+  /** An Act 1 case on its first turn (firstTurnSession): screen M3's picture of every case. */
+  | { readonly firstTurn: string }
+  /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
+  | { readonly reference: ReferenceId };
 
 function act(s: Session, key: string): void {
   const r = s.act(key);
@@ -86,23 +95,69 @@ export function examplePlay(game: Game, id: string): ExamplePlay {
 
 /** An executable example after `at` of its actions, content's or the wiki's; with `order`, its enemies then stand in that order. */
 export function exampleSession(game: Game, id: string, at: "start" | "end" | number, order?: readonly number[]): Session {
-  const play = examplePlay(game, id);
-  const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
   if (order === undefined) {
+    const play = examplePlay(game, id);
+    const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
     const s = new Session(game, play.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
     for (const a of play.actions.slice(0, n)) act(s, actionKey(a));
     return s;
   }
+  return new Session(game, exampleState(game, id, at, order), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** The state exampleSession opens on (the graphics loop's frames record it). */
+export function exampleState(game: Game, id: string, at: "start" | "end" | number, order?: readonly number[]): GameState {
+  const play = examplePlay(game, id);
+  const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
   let state = play.state;
   for (const a of play.actions.slice(0, n)) {
     const r = step(game, state, a, { events: false });
     if (!r.ok) throw new Error(`fixture action ${actionKey(a)} refused`);
     state = r.state;
   }
+  if (order === undefined) return state;
   const moved = cloneState(state);
   if (moved.screen.screen !== "encounter") throw new Error(`example ${id} is not in an encounter at ${at}`);
   const enc = moved.screen.enc;
   if (order.length !== enc.enemies.length || !order.every((uid) => enc.enemies.some((e) => e.uid === uid))) throw new Error(`order ${order.join(",")} does not name the enemies on the board`);
   enc.enemies = order.map((uid) => enc.enemies.find((e) => e.uid === uid)!);
-  return new Session(game, moved, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+  return moved;
+}
+
+/**
+ * An Act 1 case on its first turn as a run meets it: the starter deck at full HP, a street case on day 2, and Night
+ * Court closed, so the Ragman's Debtors wear faces the run has met (rule 146) as a run that reaches him has. Built by
+ * the engine's own run and encounter start, so everything on the screen is the engine's (screen M3's pictures).
+ */
+export function firstTurnSession(game: Game, id: string, seedValue = 1): Session {
+  return new Session(game, firstTurnState(game, id, seedValue), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** The state firstTurnSession opens on. */
+export function firstTurnState(game: Game, id: string, seedValue = 1): GameState {
+  const caseId = id as CaseId;
+  const run = initialRun(game, { seed: seed(seedValue), difficulty: "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
+  run.closed = [NIGHT_COURT];
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
+  finishEndedEncounters(sim);
+  return state;
+}
+
+const NIGHT_COURT = "night_court" as CaseId;
+
+/**
+ * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on
+ * the game whose content it was written from: the page's, or a reference state's staged game.
+ */
+export function saveSession(game: Game, save: GameState): Session {
+  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => hashOf(g) === save.contentHash);
+  if (on === undefined) throw new Error(`the save is from other content (${save.contentHash})`);
+  return new Session(on, save, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** A reference state (reference.ts) as a fixture session, on the staged game, so the screen reads the staged cases. */
+export function referenceSession(id: ReferenceId): Session {
+  return new Session(referenceGame(id), referenceState(id), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }

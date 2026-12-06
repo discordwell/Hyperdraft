@@ -3,6 +3,7 @@
 // Text, for example: rewrite step 2 to 3 of lens
 
 import type { OpModule, StepKey, TextCtx } from "@yard/core";
+import { caseSteps, progressSteps } from "@yard/core";
 import { rewriteStep as rewrite } from "../progress.ts";
 import { describeStep } from "../text.ts";
 
@@ -17,17 +18,17 @@ export const rewriteStep: OpModule<"rewriteStep"> = {
 };
 
 /**
- * The step's position, counted from 1. In an encounter it comes from the case
+ * The step's position, counted from 1 along the case, beat after beat. In an encounter it comes from the case
  * being played; outside one (the wiki), from the first case that has a step
  * with this key, since a step key is unique only within its case.
  */
 function stepNumber(tc: TextCtx, key: StepKey): string {
   if (tc.combat !== null) {
-    const i = tc.combat.es.enc.progress.steps.findIndex((s) => s.key === key);
+    const i = progressSteps(tc.combat.es.enc.progress).findIndex((s) => s.key === key);
     if (i !== -1) return String(i + 1);
   }
   for (const c of Object.values(tc.game.content.cases)) {
-    const i = c.steps.findIndex((s) => s.key === key);
+    const i = caseSteps(c).findIndex((s) => s.key === key);
     if (i !== -1) return String(i + 1);
   }
   return key;

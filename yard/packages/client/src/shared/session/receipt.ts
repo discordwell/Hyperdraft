@@ -2,11 +2,12 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EventBlock, LogEntry, Observation, RelicId } from "@yard/core";
+import type { EncounterWay, EventBlock, LogEntry, Observation, RelicId } from "@yard/core";
 
 export type CaseReceipt = {
   readonly caseName: string;
-  readonly turn: number;
+  /** How the case ended: every step filled ("cracked"), or everyone beaten with a step left ("passed", rule 181); never when. */
+  readonly way: EncounterWay;
   /** HP healed by the case's rewards, and HP after. Zero heal at full HP. */
   readonly heal: number;
   readonly hpAfter: number;
@@ -36,7 +37,7 @@ function* walk(entries: readonly LogEntry[]): Generator<LogEntry> {
 export function receiptOf(events: readonly EventBlock[], before: Observation, after: Observation): CaseReceipt | null {
   const end = find(events, "encounterEnd");
   if (end === null) return null;
-  let turn = 0;
+  let way: EncounterWay = "cracked";
   let victory = false;
   let heal = 0;
   let gold = 0;
@@ -44,7 +45,7 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   for (const x of walk(end.children)) {
     if ("block" in x) continue;
     if (x.e === "encounterEnded") {
-      turn = x.turn;
+      way = x.way ?? "cracked";
       victory = x.result === "victory";
     } else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "heal") heal += x.delta;
     else if (x.e === "gold" && x.delta > 0) gold += x.delta;
@@ -52,5 +53,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   }
   if (!victory) return null;
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
-  return { caseName, turn, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics };
 }

@@ -1,17 +1,17 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { CaseId, CardUid, EnemyId, EnemyUid, StepKey } from "../ids.ts";
+import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef } from "../content.ts";
+import type { ActNo, CardFace, CastRef, Mark } from "../content.ts";
 import type { EncSim, Sim } from "../rules.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
-import { rollIndex } from "../rng.ts";
+import { rollFrom } from "../rng.ts";
 import { noStatuses } from "../statuses.ts";
-import { caseDef, defOf, enemyDef, encSim, faceOf } from "./lookup.ts";
+import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand } from "./zones.ts";
@@ -20,8 +20,9 @@ import { fireHook } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
-import { meterView, stepViews } from "../view.ts";
-import { blurPlayExtra, isBlurred, playCost } from "./bill.ts";
+import { meterView, trackBeats } from "../view.ts";
+import { playCost, willMiss } from "./drunk.ts";
+import { checkCleared, initWaves, wayOf } from "./waves.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -34,14 +35,19 @@ export type EncounterStart = {
 /**
  * Rule 146: a fixed name, or one chosen from the closed cases it lists, with a
  * fallback. A case's enemy rolls on its slot's key; an arrival that names a
- * cast (SummonOp.cast) rolls on its own uid's key.
+ * cast (SummonOp.cast) rolls on its own origin's key. A person is one person:
+ * a name an enemy standing already shows is not chosen again (screen M3,
+ * 2026-12-04: Sorkin's Vault opened on two Debtors both shown as June Lacey).
  */
 export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string | null {
   if (cast === null) return null;
   if (cast.cast === "fixed") return cast.name;
-  const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case));
+  const screen = sim.state.screen;
+  const shown = screen.screen === "encounter" ? screen.enc.enemies.flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
+  const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case) && !shown.includes(c.name));
   if (closed.length === 0) return cast.fallback;
-  const chosen = closed[rollIndex(sim.state.run, roll, closed.length)];
+  // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
+  const chosen = rollFrom(sim.state.run, roll, closed, (c) => `${c.case}/${c.name}`);
   if (chosen === undefined) throw new Error("unreachable: cast roll out of range");
   return chosen.name;
 }
@@ -63,13 +69,14 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
   return out;
 }
 
-/** A new enemy at full HP with no intent yet. */
+/** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
-  const uid = enemyUid(es.enc.nextEnemyUid);
-  es.enc.nextEnemyUid += 1;
+  es.enc.arrived.push(arrival.origin);
+  const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
     uid,
+    origin: arrival.origin,
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
@@ -81,7 +88,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     intent: null,
   };
   es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
   return state;
 }
 
@@ -102,7 +109,6 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     caseId: start.caseId,
     tier: def.tier,
     soured: start.soured,
-    heatTurn: def.heatTurn,
     turn: 0,
     phase: "player",
     outcome: null,
@@ -110,9 +116,13 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
-    nextEnemyUid: 1,
+    arrived: [],
+    defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+    waves: initWaves(def),
     progress: game.rules.caseTrack.init(game, def, run),
+    // Rule 175: the opening line shows until your first action; Augie stands at the open beat's first step.
+    stage: { augie: def.beats[0].steps[0].key, line: def.opening === null ? null : "opening" },
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
@@ -125,16 +135,18 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   const es = encSim(sim);
 
   log.open("encounterStart", def.name);
-  log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
+  // Rule 95: the opening line, if any, is said first.
+  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
-    newEnemy(es, slot.enemy, { cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep });
+    // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null });
   });
   formDrawPile(es);
   fireHook(es, { on: "encounterStart" });
   drive(es);
-  // Rules 35 and 141: a current step that is already complete at the start (a
-  // Defeat with no such enemy, or starting progress that fills it) fills now.
+  // Rules 35 and 141: a step of the open beat that is already complete at the
+  // start (starting progress that fills it) fills now.
   settle(es);
   if (enc.outcome === null) showIntents(es, 1);
   log.close();
@@ -152,9 +164,10 @@ export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
   const result = enc.outcome;
   if (result === null) throw new Error("finishEncounter before the encounter ended");
+  const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, turn: enc.turn });
-  run.lastEncounter = { case: enc.caseId, result, turns: enc.turn };
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
   for (const card of Object.values(run.deck)) {
@@ -192,13 +205,13 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return "Junk cannot be played (rule 9)";
-  // Rule 167, with Iron Liver's price (V34d): the screen and the legal actions both read this reason.
-  const blurred = isBlurred(es, uid);
-  if (blurred && blurPlayExtra(es) === null) return "it is Blurred this turn (rule 167)";
+  // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
   const cost = playCost(es, uid, face);
-  if (cost > enc.player.energy) return `it costs ${cost} energy${blurred ? " while Blurred" : ""} and you have ${enc.player.energy} (rule 15)`;
+  const paid = cost !== face.cost;
+  if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy} (rule 15)`;
   if (needsTarget(face) && enc.enemies.length === 0) return "it targets an enemy and none is on the board (rule 71)";
-  if (!es.game.rules.drink.canPlay(es, face)) return `it would take your Drunk above ${es.game.content.tuning.drunkCap} (rule 81)`;
+  // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten."
+  if (!es.game.rules.drink.canPlay(es, face)) return `you refuse another drink at Drunk ${es.game.content.tuning.drunkCap} (rule 81)`;
   return null;
 }
 
@@ -217,12 +230,14 @@ export function needsTarget(face: CardFace): boolean {
 }
 
 /**
- * Rules 15-16, 7, 170: the card leaves the hand at once (into `piles.resolving`),
- * energy is paid (V34d's extra for a Blurred card), an Attack card played
- * while Reeling misses and ends the Reeling (its ctx carries `misses`), a Both card (or the card V16's marker gives Both, which
- * uses the marker up) is recorded in `turnState.bothPlayed` with whether it
- * was Paired (V19), and its effect runs with ctx { source: card, target,
- * paired as it left the hand }. The frame's `done` moves it on via finishCardPlay.
+ * Rules 15-16, 7, 167: the card leaves the hand at once (into `piles.resolving`),
+ * energy is paid (V34d's extra for an Attack card marked to miss), an Attack
+ * card marked to miss misses unless that extra was paid (its ctx carries
+ * `misses`), a Both card (or the card V16's marker gives Both, which uses the
+ * marker up) is recorded in `turnState.bothPlayed` with whether it was Paired
+ * (V19) and whether its symbols were dead (rule 168), and its effect runs with
+ * ctx { source: card, target, paired as it left the hand }. The frame's `done`
+ * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): void {
   const { face, ctx } = startCardPlay(es, uid, target);
@@ -231,10 +246,10 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
 
 /**
  * playCard up to its effect: the card leaves the hand, energy is paid, a miss
- * is decided and Both is recorded. Returns the face and the context its
- * effect runs with, so the screen can show a hand card's numbers, and its
+ * is read off the card and Both is recorded. Returns the face and the context
+ * its effect runs with, so the screen can show a hand card's numbers, and its
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
- * rolled here (rule 171): Reeling was rolled as the turn started.
+ * rolled here (rule 170): the marks were rolled as the card was drawn.
  */
 export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null): { readonly face: CardFace; readonly ctx: EffectCtx } {
   const { enc, log } = es;
@@ -244,23 +259,22 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null)
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
   const held = enc.piles.hand[at];
   if (held === undefined) throw new Error(`card ${uid} is not in the hand`);
-  // Rule 94: Paired is read as the card leaves the hand.
+  // Rule 94: Paired is read as the card leaves the hand, and so are its marks (rules 167, 168), which end as it leaves.
   const paired = held.paired;
-  // Read before the card leaves the hand, which ends its Blur (rule 167).
+  const dead = held.dead === true;
+  const misses = def.type === "attack" && willMiss(es, uid);
   const cost = playCost(es, uid, face);
   removeFromHand(es, uid);
   if (cost !== 0) {
     enc.player.energy -= cost;
     log.emit({ e: "energy", delta: -cost, after: enc.player.energy });
   }
-  // Rules 169-170 (2026-12-03): the first Attack card played while Reeling misses, and the miss ends the Reeling.
-  const misses = def.type === "attack" && enc.turnState.reeling;
-  if (misses) enc.turnState.reeling = false;
   const marked = enc.turnState.nextPlayHasBoth;
   enc.turnState.nextPlayHasBoth = false;
   if (face.keywords.includes("both") || marked) {
     enc.turnState.bothPlayed.push(uid);
     if (paired) enc.turnState.bothPaired.push(uid);
+    if (dead) enc.turnState.bothDead.push(uid);
   }
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired };
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
@@ -306,7 +320,8 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 /**
  * Rule 69 after each hit: a player at 0 HP sets outcome "loss" (checked
  * first); enemies at 0 HP are removed (rule 58); then caseTrack.settle fills
- * Defeat steps and checks victory (rule 40). Then, on your turn and unless the
+ * Defeat steps and checks victory (rule 40); then whether the room is cleared
+ * (rules 180-182, engine/waves.ts). Then, on your turn and unless the
  * encounter was won, `enemyDefeated` fires once for each enemy removed here
  * and each in `fled` (V25); the running loop picks the triggers up.
  */
@@ -323,6 +338,7 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
     gone.push(dead.uid);
   }
   es.game.rules.caseTrack.settle(es);
+  checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
   // Pushed in reverse, so the first defeated enemy's triggers run first.
   for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });
@@ -332,11 +348,25 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
 export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
-  es.enc.enemies.splice(at, 1);
+  const [gone] = es.enc.enemies.splice(at, 1);
+  es.enc.defeated.push({ enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit({ e: "defeated", enemy: uid, how });
 }
 
-export type Arrival = { readonly cast: string | null; readonly ownStep: StepKey | null };
+/** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null };
+
+/**
+ * Rule 129: the origin of an enemy of this type arriving now: the moment
+ * (lookup.ts momentOf), its type, and how many of that type arrived at that
+ * moment before it, the defeated included. So no earlier kill or arrival
+ * moves a later arrival's rolls; two of one type at one moment are told
+ * apart in the order they arrive.
+ */
+export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
+  const stem = `${momentOf(es.enc)}/${enemy}#`;
+  return `${stem}${es.enc.arrived.filter((o) => o.startsWith(stem)).length}` as EnemyOrigin;
+}
 
 /**
  * Rule 54: joins the right end of the row with full HP (run/difficulty.ts

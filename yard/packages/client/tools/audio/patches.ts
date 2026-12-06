@@ -309,31 +309,6 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
   }, 1),
   "pen.scratch": fx(150, -9, (s) => scratch(s, 0.11, 8, 2200, 0.05)),
   "pencil.scratch": fx(150, -13, (s) => scratch(s, 0.11, 7, 1600, 0)),
-  "clock.tick": fx(70, -8, (s) => {
-    const n = s.noise(0, 0.003);
-    s.chain(n, s.filter("bandpass", s.vary(1200, 0.02), 9), s.env(0, 0.0004, 0.044, 4));
-    s.burst({ at: 0, dur: 0.006, type: "highpass", freq: 3000, attack: 0.0004, peak: 0.25 });
-  }),
-  "clock.toll": fx(420, -3, (s) => {
-    s.modal(0, [
-      { f: 123, decay: 0.24, amp: 0.8 },
-      { f: 185, decay: 0.22, amp: 0.6 },
-      { f: 123 * 2.76, decay: 0.08, amp: 0.15 },
-    ]);
-    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 800, attack: 0.001, peak: 0.4 });
-  }),
-  "heat.whistle": fx(620, -4, (s) => {
-    // A police whistle rising, its pea fluttering.
-    const o = s.osc("sine", 1100, 0, 0.5, 1900);
-    const flutter = s.ctx.createGain();
-    flutter.gain.value = 0.7;
-    const lfo = s.osc("sine", 24, 0, 0.5);
-    const depth = s.ctx.createGain();
-    depth.gain.value = 0.3;
-    lfo.connect(depth).connect(flutter.gain);
-    s.chain(o, flutter, s.swell(0, 0.06, 0.36, 0.08, 0.7));
-    s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 1500, to: 2400, q: 4, attack: 0.06, peak: 0.2 });
-  }, 1),
   coins: fx(200, -5, (s) => {
     for (const at of [0, s.vary(0.045, 0.2)]) {
       s.modal(at, [

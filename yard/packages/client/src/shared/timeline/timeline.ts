@@ -78,14 +78,12 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   s.afterHit = e.e === "hit" || (attach && s.afterHit);
   s.prev = e;
   if (e.e === "cardMoved") {
-    const blur = e.to === "hand" && within.includes("turnStart") ? s.marks.findIndex((m) => m.mark === "blurred" && m.card === e.card) : -1;
-    const miss = e.from === "hand" && e.to === "resolving" ? s.marks.findIndex((m) => m.mark === "missed" && m.card === e.card) : -1;
-    const k = blur >= 0 ? blur : miss;
+    const k = e.from === "hand" && e.to === "resolving" ? s.marks.findIndex((m) => m.mark === "missed" && m.card === e.card) : -1;
     if (k >= 0) layoutMark(s.marks.splice(k, 1)[0]!, within, s, at);
   }
 }
 
-/** A mark after the event it follows: attached to it (a Blur) or after it (a miss), or at a block's end (Reeling). */
+/** A mark after the event it follows (a miss). */
 function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, eventAt: number): void {
   const tm = markTimings[m.mark];
   const at = tm.attach === true ? eventAt : s.t;
@@ -124,12 +122,6 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   }
   end = Math.max(end + bt.tail, start + bt.min);
   s.t = end;
-  // Reeling is rolled after the turn's draw (rule 13); its stamp lands as the turn start ends.
-  const reel = b.block === "turnStart" ? s.marks.findIndex((m) => m.mark === "reeling") : -1;
-  if (reel >= 0) {
-    layoutMark(s.marks.splice(reel, 1)[0]!, [...within, b.block], s, s.t);
-    end = s.t;
-  }
   s.busyUntil = Math.max(outerBusy, end);
   s.prev = null;
   s.afterHit = false;

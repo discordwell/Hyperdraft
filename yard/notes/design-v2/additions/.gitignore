@@ -1,0 +1,3 @@
+# Built by tools/build.mjs: the pages name this machine's art path, and the PNGs are large; the 1440 shots are committed as WebP.
+*.html
+*.png

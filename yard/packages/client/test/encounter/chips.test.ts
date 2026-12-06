@@ -1,0 +1,233 @@
+// The chips and plates read the observation into glyphs, numbers and the
+// tooltip's words (ui-v2 D1 to D8; audit 5.3 C1). Each case is a real
+// engine state, one of the reference states (hooks/reference.ts); the cast
+// face lays a cast name over the boss's Debtor. What the owner asked for, 2026-12-04
+// (BRIEF 5.4): an intent is a symbol and a number ("2x10"), the status it
+// inflicts rides on it, statuses sit under every character with a count, a
+// slight tooltip says the rest, and nothing on a plate is a word.
+
+import { describe, expect, it } from "vitest";
+import type { EncounterView, GameState } from "@yard/core";
+import { endTurnPlan, observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { referenceState } from "../../src/shared/hooks/reference.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import type { Chip } from "../../src/encounter/chips.ts";
+import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.ts";
+import { heartOf } from "../../src/encounter/plan.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { assets, frameAt, render, tagsWith } from "./helpers.ts";
+
+function encOf(state: GameState, game = noir): EncounterView {
+  const o = observe(game, state);
+  if (o.screen.view !== "encounter") throw new Error("not an encounter");
+  return o.screen;
+}
+
+const ref = (id: ReferenceId) => encOf(referenceState(id));
+
+function chipsOf(e: EncounterView, name: string, nth = 0): Chip[] {
+  const x = e.enemies.filter((y) => y.name === name)[nth]!;
+  return intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] });
+}
+
+/** What a chip draws, as a player reads it: family, glyph, "2×", number, riders, the by-then mark, faces. */
+const look = (c: Chip) => ({ family: c.family, sym: c.sym, times: c.times, n: c.n, riders: c.riders.map((r) => `${r.status} ${r.stacks}`), byThen: c.byThen, faces: c.faces });
+
+describe("an intent's chips", () => {
+  it("draws the Peacoat's two swings as 2×n, the Goon's Grab with its Exposed riding, and the next Goon's Punch marked by then", () => {
+    const e = ref("v2-elite");
+    const swings = chipsOf(e, "The Peacoat");
+    expect(swings.map(look)).toEqual([{ family: "harm", sym: "fist", times: 2, n: String(swings[0]!.hit!.perHit), riders: [], byThen: null, faces: [] }]);
+    expect(swings[0]!.tip.title).toBe(`Two Swings 2×${swings[0]!.hit!.perHit}`);
+    expect(swings[0]!.tip.line).toMatch(/^2 hits of \d+, \d+ in all, each before your Block\.$/);
+    expect(swings[0]!.tip.math).toMatch(/^Counts its Grit \d+ \(\+\d+ a hit\)/);
+    const grab = chipsOf(e, "Goon", 0);
+    const g = String(grab[0]!.hit!.perHit);
+    expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: g, riders: ["exposed 2"], byThen: null, faces: [] }]);
+    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, before your Block, then 2 Exposed on you.` });
+    const punch = chipsOf(e, "Goon", 1);
+    // The by-then mark carries the count the status will have by then (screen look 1, defect 10): the Grab's Exposed 2.
+    expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", { status: "exposed", stacks: 2 }]]);
+    expect(punch[0]!.tip.math).toContain("your Exposed 2 by then (50% more)");
+    // A Pickpocket ducking: slate, the shield and its Block, no harm.
+    expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
+  });
+
+  it("draws a Grit gain as slate +n and a Junk card as red 1", () => {
+    const e = ref("v2-tell-after");
+    // The Mugger's Swing (tune-attrition, 2026-12-05: Size Up is gone): his club, then the Grit he gains, slate.
+    const swing = chipsOf(e, "Mugger");
+    const grit = e.enemies.find((x) => x.name === "Mugger")!.intent!.parts.find((p) => p.part === "status" && p.status === "grit");
+    expect(grit?.part === "status" && grit.on).toBe("self");
+    expect(swing.map(look)).toEqual([
+      { family: "harm", sym: "club", times: null, n: String(swing[0]!.hit!.perHit), riders: [], byThen: null, faces: [] },
+      { family: "self", sym: "grit", times: null, n: `+${grit?.part === "status" ? grit.stacks : 0}`, riders: [], byThen: null, faces: [] },
+    ]);
+    const rags = e.enemies.filter((x) => x.name === "Ragpicker").map((x) => intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] })).find((cs) => cs[0]!.sym === "junk")!;
+    expect(rags.map(look)).toEqual([{ family: "harm", sym: "junk", times: null, n: "1", riders: [], byThen: null, faces: [] }]);
+    expect(rags[0]!.tip.line).toBe("Puts a Bruise into your discard pile. It can't be played or spent.");
+  });
+
+  it("draws an arrival as the door, the faces of who comes and how many; at its cap dashed with 0 and why", () => {
+    const boss = ref("v2-boss");
+    const ledger = chipsOf(boss, "The Ragman");
+    expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
+    // The crowded cellar: six rats stand, so the drain's pick would bring no one (rule 155, decision 1).
+    const cellar = ref("v2-cellar");
+    const drain = cellar.scene.intent!;
+    expect(drain.nothing).toBe("noEffect");
+    const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, steps: [] });
+    expect(pick.map(look)).toEqual([{ family: "none", sym: "arrive", times: null, n: "0", riders: [], byThen: null, faces: ["sewer_rat"] }]);
+    expect(pick[0]!.tip.line).toBe(`${drain.text}. Nothing this turn.`);
+    // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
+    expect(pick[0]!.nothing).toBe(true);
+    expect(chipsOf(cellar, "Sewer Rat").every((c) => !c.nothing)).toBe(true);
+  });
+
+  // Screen look 1, defect 10: the by-then mark was the status's bare glyph, about 7 px, and did not say which way the
+  // status had moved; two Grabs wore the same mark for "your Exposed will be gone" and "will be 2". It is now a small
+  // status chip carrying the count by then, struck out when the status will be gone.
+  it("draws the by-then mark as the status with its count by then, and struck out when it will be gone", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(new Session(noir, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const markup = render(t.store);
+    const e = ref("v2-elite");
+    const marked = e.enemies.flatMap((x) => (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && p.byThen.length > 0 ? [p.byThen.find((b) => b.stacks > 0) ?? p.byThen[0]!] : [])));
+    expect(marked.length).toBeGreaterThan(0);
+    for (const b of marked) expect(tagsWith(markup, { "data-by-then": b.status, "data-by-then-n": String(b.stacks) }).length, `${b.status} ${b.stacks}`).toBeGreaterThan(0);
+    const t2 = testStore();
+    t2.store.load(new Session(noir, referenceState("v2-cellar"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t2.clock.advance(400);
+    expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
+  });
+
+  // Screen look 2, defect 11: with one Goon left the heart tag's words said "Goon: 7", while the log said "Goon 2"; the
+  // client numbered a name only while another on the board shared it.
+  it("names an enemy in the heart tag's words as the log does, with its number, the last of its kind too", async () => {
+    await assets();
+    const s = structuredClone(referenceState("v2-sal"));
+    if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+    s.screen.enc.enemies = s.screen.enc.enemies.slice(0, 1);
+    const goon = s.screen.enc.enemies[0]!;
+    const t = testStore();
+    t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    const tag = heartOf(endTurnPlan(noir, s, [], false)!, encOf(s), model.enemyName)!;
+    expect(tag.tip.line).toMatch(new RegExp(`^Goon ${goon.uid}: `));
+    expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon ${goon.uid}"`);
+  });
+
+  it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
+    const e = ref("v2-cellar");
+    for (let k = 0; k < 6; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
+    expect(heart.loss).toBe(12);
+    expect(heart.tip.title).toBe("−12 if you end now");
+    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){4}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
+  });
+});
+
+describe("a body's status row", () => {
+  it("gives each status its count and its words: what it does and how long", () => {
+    const e = ref("v2-elite");
+    const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
+    const row = statusChips(peacoat.statuses);
+    expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
+    const grit = row.find((s) => s.status === "grit")!;
+    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `+${grit.n} damage on each hit of its attacks. Lasts the whole fight.` });
+  });
+});
+
+describe("the plates", () => {
+  it("carry no name: an enemy's plate is its HP, its bar, its Block and its statuses; its name is its tooltip", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(new Session(noir, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const markup = render(t.store);
+    const e = ref("v2-elite");
+    for (const x of e.enemies) {
+      const plate = tagsWith(markup, { "data-enemy-uid": String(x.uid) })[0]!;
+      expect(plate, x.name).toMatch(/data-tip="[^"]+"/);
+    }
+    const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
+    expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat 3"');
+    expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
+    // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
+    expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
+  });
+
+  it("puts a cast enemy's person on its plate as a face, a picture and not a name (rule 146)", async () => {
+    await assets();
+    const state = referenceState("v2-boss");
+    if (state.screen.screen !== "encounter") throw new Error("not an encounter");
+    // The Ledger Cage's Debtor as June Lacey, the person the run met at Night Court (ui-v2-additions section 4).
+    const enc = state.screen.enc;
+    const debtor = enc.enemies.find((x) => x.enemy === "debtor")!;
+    const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "June Lacey" } : x)) } } };
+    const t = testStore();
+    t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const markup = render(t.store);
+    const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);
+    const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
+    // The plate's own markup and its chips, up to the next enemy's plate.
+    const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
+    expect(tag).toContain('data-tip="June Lacey 1 · Debtor"');
+    expect(plate).toContain('data-face="june"');
+    expect(plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ")).not.toMatch(/[A-Za-z]{2,}/);
+  });
+});
+
+// Screen look 3, defect 9 (2026-12-05): Dips on the Trolley's car barn rewrites Before the next stop (4 of key or book)
+// into Off at the car barn (5); its chip was a bare pencil, with no number and nothing to say what changed. Ruling 27
+// (2026-12-04, built in the retuning's engine): nothing in a case moves on a turn number alone, so the car barn is the
+// motorman's friend's wave's own, as he boards, not the Scene's third turn: the tell's row draws it beside the door.
+describe("a Rewrite a wave brings as it comes in", () => {
+  it("draws on the tell's row how many more symbols the step will take, and on the step's own tile, while the Scene shows nothing", async () => {
+    await assets();
+    const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
+    const { comingRewrites } = await import("../../src/encounter/band.ts");
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(store.game, "dips_on_the_trolley_act1"));
+    const told = (): EncounterView | null => {
+      const e = store.getSnapshot().obs!.screen as EncounterView;
+      return e.scene.tell?.onIn.some((p) => p.part === "rewrite") === true ? e : null;
+    };
+    for (let i = 0; i < 8 && told() === null; i++) {
+      store.timeline.finish();
+      clock.advance(400);
+      expect((store.getSnapshot().obs!.screen as EncounterView).scene.intent, "the Scene moves nothing").toBeNull();
+      store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key);
+    }
+    store.timeline.finish();
+    clock.advance(400);
+    const e = told()!;
+    expect(e, "the motorman's friend's tell, the car barn with it").not.toBeNull();
+    const steps = e.beats.flatMap((b) => b.steps);
+    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
+    const tell = e.scene.tell!;
+    expect(tell.text).toContain("; then Rewrite");
+    const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
+    expect(chips.map(look)).toEqual([
+      { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
+      { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
+    ]);
+    expect(chips[1]!.tip.line).toContain("It will take 5, where it takes 4 now.");
+    expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
+    // The tell's row's first two chips: the door, then the pencil and its "+1".
+    const row = markup.slice(markup.indexOf(`data-tell-wave="${tell.wave}"`));
+    const drawn = [...row.matchAll(/data-chip-sym="([a-z]+)"(?: data-chip-n="([^"]*)")?/g)].slice(0, 2).map((x) => [x[1], x[2] ?? null]);
+    expect(drawn).toEqual([["arrive", String(tell.arrivals.reduce((n, a) => n + a.count, 0))], ["rewrite", "+1"]]);
+  });
+});

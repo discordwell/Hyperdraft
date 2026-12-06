@@ -2,8 +2,8 @@
 // (content-noir) builds one `Content` value; the engine never mutates it and
 // state refers to it by id. Rule numbers are bible part 1.
 
-import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
-import type { ActorRef, Condition, Effect, Passives, Trigger } from "./ops.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
@@ -84,11 +84,21 @@ export type RelicDef = {
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
 
+/**
+ * How a hit is done, drawn on its intent (ui-v2 D2): seven weapons and the
+ * room's two hazards. The owner, 2026-12-04: "Probably bullets, probably just a
+ * bullet and fist symbol, maybe a knife ... decide whether to make them unified
+ * or significant later." No rule reads it; the data keeps the kinds apart.
+ */
+export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water";
+
 /** One action of a pattern. Its text and its shown intent are rendered from `effect`. */
 export type ActionDef = {
   readonly id: ActionId;
   readonly name: string;
   readonly effect: Effect;
+  /** How its hits are done; every action that hits you has one, and no other (content lint). */
+  readonly how?: HowDone;
 };
 
 export type PickOption = {
@@ -135,32 +145,32 @@ export type EnemyDef = {
 export type SceneDef = {
   readonly name: string;
   readonly pattern: PatternDef | null;
+  /**
+   * Where in the picture the room itself acts (the cellar's drain, Pier Nine's cold water, Tar Street's fire), as a
+   * spot of the picture as shown: its chips stand there, and what it brings in comes from there. Absent, the room acts
+   * nowhere in particular (a Rewrite, a quiet room).
+   */
+  readonly at?: Mark;
 };
 
 // ---------------------------------------------------------------------------
-// Cases (rules 30-45, 60-62, 138-142)
+// Cases (rules 30-45, 60-62, 138-142, 183)
 
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
 /**
- * Rule 35: every enemy (`all`), every enemy of one type, or the one enemy shown
- * under a fixed cast name (rule 146), as "Defeat Haller" names one Goon of three.
+ * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
+ * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
+ * Bull of two.
  */
-export type DefeatTarget = EnemyId | "all" | { readonly cast: string };
+export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
-/** Rule 36. */
-export type SurviveGoal = { readonly goal: "survive"; readonly turns: number };
-export type Goal = SymbolsGoal | DefeatGoal | SurviveGoal;
+export type Goal = SymbolsGoal | DefeatGoal;
 
 /**
- * Rule 37: one goal, or two ways of which either fills the step. At most one
- * way takes symbols, so a step's symbol progress is one number.
+ * Rule 37: one goal, or a Defeat way beside a symbol way, either of which
+ * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals =
-  | readonly [Goal]
-  | readonly [SymbolsGoal, DefeatGoal | SurviveGoal]
-  | readonly [DefeatGoal | SurviveGoal, SymbolsGoal]
-  | readonly [DefeatGoal, SurviveGoal]
-  | readonly [SurviveGoal, DefeatGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
 
 export type StepDef = {
   readonly name: string;
@@ -171,7 +181,114 @@ export type StepDef = {
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
 };
 
-export type CaseStepDef = StepDef & { readonly key: StepKey };
+// ---------------------------------------------------------------------------
+// Staging (rules 175, 184; encounter v2 2.6). The owner, 2026-12-04: "the
+// characters will need to change their positions relative to what they're
+// doing", and "it should still make sense". No rule reads staging but these
+// two: it says where the picture puts people, and the screen draws it.
+
+/**
+ * A spot on the picture: x as a share of the plate's width (Augie stood at
+ * 0.17 before staging); `lift` raises it, as a share of the plate's height,
+ * for stairs and sills.
+ */
+export type Mark = number | { readonly x: number; readonly lift: number };
+
+/** A plate in the art catalog: a case's own background or a district's. */
+export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
+
+/** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
+export type Way = { readonly id: WayId; readonly at: Mark };
+
+/**
+ * The picture an encounter is played on. `mirror` is the reverse shot: the
+ * plate drawn flipped left to right, read as the camera turning round. The
+ * owner, 2026-12-04: "often this might mean changing the background."
+ */
+export type Place = { readonly plate: PlateKey; readonly mirror: boolean; readonly ways: readonly Way[] };
+
+/**
+ * Augie's poses as the art manifest lists them, and the ninth, `force`, his
+ * shoulder to a door, for a boot step on an object (the maintainer's ruling
+ * 4, 2026-12-04); the jab (`boot`) stays for a step on a person. The tenth,
+ * `look`, stands and watches across the room, hand at his chin (art top-up 3,
+ * 2026-12-05): a lens step that watches people or reads a room, where `lens`,
+ * the crouch, searches something low.
+ */
+export type AugiePose = "idle" | "boot" | "force" | "lens" | "look" | "lips" | "key" | "book" | "drink" | "hurt";
+
+/**
+ * Someone drawn in the picture who is never in the fight (rule 184): the
+ * landlady, Bridget, June Lacey; or a voice that speaks a line from out of
+ * the picture (the desk sergeant).
+ */
+export type PersonDef = { readonly id: PersonId; readonly name: string };
+
+/**
+ * A bystander where the picture puts them (rule 184). The owner, 2026-12-04:
+ * "If someone's mentioned in the background, like the maid or the landlady,
+ * they should have slight animation ... while still being clear that they're
+ * not interactable with."
+ */
+export type Person = { readonly who: PersonId; readonly at: Mark };
+
+/**
+ * Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). An enemy of a type a case
+ * holds more than one of, or one shown under a fixed cast name (rule 146), is named by `cast`: Fritz Haller is a Goon.
+ */
+export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId; readonly cast?: string };
+
+/** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
+export type Line = { readonly who: Speaker; readonly says: string };
+
+/** Which way Augie faces as he works a step. */
+export type Facing = "left" | "right";
+
+/**
+ * What a step is worked on, which its pose faces (encounter v2 2.6; ui-v2 D14): a person of the picture (rule 184), or a
+ * thing the plate paints, named, at its spot (the chute's mouth, the cab door, the door off the left edge at x 0). A
+ * step worked with an enemy says so in `names`; enemies stand at his right (lint 20).
+ */
+export type StepSubject = { readonly person: PersonId } | { readonly thing: string; readonly at: Mark };
+
+export type CaseStepDef = StepDef & {
+  readonly key: StepKey;
+  /** Where Augie works it, and how he stands there (encounter v2 2.6); a Rewrite keeps both, as it keeps the key. */
+  readonly at: Mark;
+  readonly pose: AugiePose;
+  /**
+   * The way he faces there, toward the step's subject: right when left out. Every pose is painted facing right, and
+   * nothing is mirrored (the maintainer's ruling, 2026-12-03), so the screen turns him only where the art paints the
+   * pose facing left (screen-core-asks item 7; the owner, 2026-12-04: "it should still make sense").
+   */
+  readonly faces?: Facing;
+  /** What he works there, which `faces` faces (lint 20's facing clause); every step on a person and every force step says it. */
+  readonly subject?: StepSubject;
+  /**
+   * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
+   * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the
+   * lint holds that the step also has a Defeat way naming that enemy, so it never waits on someone who is gone.
+   */
+  readonly names?: DefeatTarget;
+};
+
+/**
+ * Rule 183: steps open together. Every step of the open beat takes progress in
+ * any order, and the next beat opens when all of them have filled, so a case
+ * whose steps go in order is one step per beat. The owner, 2026-12-04 (BRIEF
+ * 5.4): "For each case you have to decide also whether the actions need to be
+ * done concurrently or they can be done in parallel."
+ *
+ * A beat is also the unit of staging: as it opens it may change the picture,
+ * who stands where, and say a line. Each omitted field keeps the one before.
+ */
+export type BeatDef = {
+  readonly steps: NonEmpty<CaseStepDef>;
+  readonly place?: Place;
+  readonly people?: readonly Person[];
+  /** Said as the beat opens; play does not stop. */
+  readonly line?: Line;
+};
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
 export type OptionalStepDef = {
@@ -185,7 +302,8 @@ export type OptionalStepDef = {
 export type RivalDef = {
   readonly name: string;
   readonly meter: number;
-  readonly advancedBy: NonEmpty<ActorRef>;
+  /** Rule 60: the enemies whose Advance intents fill it. */
+  readonly advancedBy: NonEmpty<EnemyId>;
   /** Happens once when the meter fills (rule 61). */
   readonly result: Effect;
 };
@@ -200,11 +318,37 @@ export type EnemySlot = {
   readonly cast: CastRef | null;
   /** Rule 142: the step "its case's step" means for this enemy. */
   readonly ownStep: StepKey | null;
-  /** The enemy is there only if this flag is set when the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
+  /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
+
+/**
+ * Rules 176-178: a set turn ("turn 2"), the two turns a coin chooses between
+ * ("turn 4 or 5", rule 178), or null when only a step's call or a cleared
+ * room brings the wave.
+ */
+export type WaveTurn = number | readonly [number, number] | null;
+
+/** Rules 176-182: a later wave of a case's enemies. */
+export type WaveDef = {
+  readonly enemies: NonEmpty<EnemySlot>;
+  /** Rule 177: the first turn it is in the room. */
+  readonly turn: WaveTurn;
+  /** Rule 55 for its enemies: none comes once this many of its type stand. */
+  readonly upTo?: number;
+  /** Rule 184: where its enemies stand as waiting figures until it comes in (Sal behind his desk); absent, they wait out of sight. */
+  readonly waits?: Mark;
+  /** The way into the picture it comes in by, where its tell stands (rule 179); absent, they come in from the right edge. */
+  readonly via?: WayId;
+  /**
+   * Rule 176: what happens the first time it comes in, after its enemies arrive, as the case's own (the trolley at the car
+   * barn as the motorman's friend boards). The maintainer's ruling 27, 2026-12-04: "Nothing in a case moves on a turn
+   * number alone." Its tell and the cleared room's preview say it.
+   */
+  readonly onIn?: Effect;
+};
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -214,11 +358,23 @@ export type CaseDef = {
   readonly tier: CaseTier;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
+  /** The picture as the encounter opens; a beat may change it. */
+  readonly place: Place;
+  /**
+   * Rule 175: the line said over the first picture before your first turn. The
+   * owner, 2026-12-04: "it might make sense to simply start the confrontation
+   * afterwards."
+   */
+  readonly opening: Line | null;
+  /** Rule 184: the bystanders as the encounter opens; a beat may move them. */
+  readonly people: readonly Person[];
+  /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
+  /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
+  readonly waves: readonly WaveDef[];
   readonly scene: SceneDef;
-  /** Rule 50, on Regular. Hard subtracts 1 (rule 134). */
-  readonly heatTurn: number;
-  readonly steps: NonEmpty<CaseStepDef>;
+  /** Rules 30, 183: the case's steps in beats that open one after another. */
+  readonly beats: NonEmpty<BeatDef>;
   readonly optional: OptionalStepDef | null;
   readonly rival: RivalDef | null;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
@@ -232,7 +388,7 @@ export type CaseDef = {
 
 export type ColdOutcome =
   | { readonly cold: "vanish" }
-  /** Rule 148: the case with Heat 1 turn earlier and its largest symbol step +1, open 2 days, gold but no card. */
+  /** Rule 148: the case with its largest symbol step +1, open 2 days, gold but no card. */
   | { readonly cold: "sour" }
   | { readonly cold: "consequence"; readonly flag: FlagId; readonly says: string };
 
@@ -280,6 +436,12 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
+  /**
+   * Rule 185, word gets around: flags the act sets as a day starts, from that day on (rule 115's order). Ordinary
+   * cases read them to bring harder people later in the act (the maintainer's ruling 22, 2026-12-04: "a deck that
+   * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
+   */
+  readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
 };
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };
@@ -296,15 +458,6 @@ export type Economy = {
   readonly handCap: number; // 10 (rule 18)
   /** Rule 160: cards you can play in one turn, and the play from which the screen shows the count. */
   readonly playsPerTurn: { readonly limit: number; readonly shownFrom: number }; // 30, 20
-  /**
-   * Retired: the engine reads `tuning.drunkCap` (rules 81, 143). Kept, equal
-   * to it, only because packages/client still reads this one; it goes when
-   * the client reads the tuning's (2026-12-03).
-   */
-  readonly drunkCap: number;
-  readonly heatGrit: number; // 1 (rule 51)
-  /** Rule 159: from this Heat turn on (counted as rule 153 counts them), Stalling is paid every enemy turn, enemies on the board or not. */
-  readonly stallingEveryTurnFrom: number; // 12
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
@@ -317,18 +470,27 @@ export type Economy = {
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
   readonly offerSize: number; // 3
+  /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
+  readonly eliteRelicOffer: number; // 2
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
+  /**
+   * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front ... a player may not take
+   * the act's growth before its first fights"): when an off-duty action may be taken, the cap kept. `afterLead`, the
+   * rule: once a lead has been followed this act, and never on the day after another. `any`: on any free day, as before
+   * the ruling, kept to measure against.
+   */
+  readonly offDutyWhen: "any" | "afterLead";
   readonly leadsOnDay2: number; // 3 (rule 114)
   readonly leadCap: number; // 4 (rule 116)
   readonly studyUpgrades: number; // 2 (rule 110)
   readonly hard: {
     readonly leadLifespan: number; // -1 (rule 131)
-    readonly heatTurn: number; // -1 (rule 134)
     readonly eliteBossHp: Bps; // 11000 (rule 137)
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
     readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+    readonly waveEarlier: number; // 1 (rule 134)
   };
 };
 
@@ -350,19 +512,16 @@ export type Tuning = {
    * much energy left as the turn ends, and takes it.
    */
   readonly floor: { readonly minSpent: number; readonly wilds: number; readonly energy?: number } | null;
-  // The bill (rules 165-172, Fork 3), the owner's "play now, pay later" (2026-12-03): starting values, measured by the bots.
-  /** Rule 165: the free line, 2. Each point of Drunk above it, read as your turn starts, is a point of bill. */
-  readonly drunkFree: number;
-  /** Rules 81, 143: the cap, 4. No Drink card takes Drunk above it, nor any enemy. */
+  // Drinking's third design (rules 81, 143, 165-174), the owner's numbers (BRIEF 5.3, 2026-12-04).
+  /** Rules 81, 143: at this Drunk you refuse another drink, and nothing takes Drunk above it: 10. */
   readonly drunkCap: number;
-  /** Rule 166: each card of rule 13's draw comes up Blurred on this chance (basis points) per point of bill, 2000; never above 10000. */
-  readonly blurPerPoint: Bps;
-  /** Rule 169: you are Reeling on this chance (basis points) per point of bill, 2500; never above 10000. */
-  readonly reelPerPoint: Bps;
-  /** Rule 167 (Fork 3's alternative): whether a Blurred card can still be spent, false. */
-  readonly blurSpendable: boolean;
-  /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
-  readonly heatTurnOffset: number;
+  /**
+   * Rule 165: the chance, in basis points, that each Attack card of rule 13's draw misses, by the Drunk read as
+   * the turn starts (index 0 to drunkCap); never above 10000.
+   */
+  readonly missByDrunk: readonly Bps[];
+  /** Rule 165: the chance, in basis points, that each card of rule 13's draw has dead symbols, by the Drunk read. */
+  readonly deadByDrunk: readonly Bps[];
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**
@@ -372,11 +531,13 @@ export type Tuning = {
   readonly margin?: { readonly kinds: number; readonly scry: number; readonly draw: number } | null;
   /**
    * Fork 4's alternative, draft A's substitution: after the turn's symbols are placed, every `n`
-   * symbols the case could not use stand in for 1 wild on the current symbol step. Null is off.
+   * symbols the case could not use stand in for 1 wild, placed while a symbol step is open. Null is off.
    */
   readonly substitution?: number | null;
   /** Fork 8: false turns pairs off (rule 91 never pairs a drawn card, and nothing makes a card Paired). */
   readonly pairs?: boolean;
+  /** Fork 6's alternative: every wave's turn this many turns later (negative: earlier), never before turn 2 (rules 134, 177). Absent is 0. */
+  readonly waveOffset?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -389,6 +550,8 @@ export type Content = {
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
+  /** Rule 184: the people a picture may show who are never in the fight. */
+  readonly people: Readonly<Record<PersonId, PersonDef>>;
   readonly leads: Readonly<Record<LeadId, LeadDef>>;
   readonly flags: Readonly<Record<FlagId, FlagDef>>;
   /** In order; the run is won by closing the last act's boss case (rule 102). */

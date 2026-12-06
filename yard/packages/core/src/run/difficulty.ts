@@ -1,11 +1,12 @@
 // Per-encounter numbers that depend on difficulty and souring (rules 131,
-// 133-137, 148). Unit: run layer (U5).
+// 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
+import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
+import { caseSteps } from "../query.ts";
 import { mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 
@@ -15,7 +16,7 @@ export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   return null;
 }
 
-/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie; -1 if none. */
+/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none. */
 export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   let best = -1;
   let bestCount = 0;
@@ -35,21 +36,36 @@ function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
 }
 
 /**
- * The case as played: Heat moved by tuning.heatTurnOffset (Fork 6), then 1
- * earlier on Hard (134) and when soured (148); the largest symbol step +1 on
- * Hard in Acts 2 and 3 (136) and when soured (148). "Largest" ties go to the
- * earliest step. The changes add up, and Heat never comes before turn 1.
+ * Rules 134, 148 and Fork 6's offset: a wave's turn `by` turns later
+ * (negative: earlier), never before turn 2; a coin's two turns that meet
+ * become one.
+ */
+export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
+  if (turn === null) return null;
+  const at = (n: number) => Math.max(2, n + by);
+  if (typeof turn === "number") return at(turn);
+  const first = at(turn[0]);
+  const second = at(turn[1]);
+  return first === second ? first : [first, second];
+}
+
+/**
+ * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
+ * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; and
+ * the largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured
+ * (148), the two adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
-  const hard = game.content.economy.hard;
-  const isHard = run.difficulty === "hard";
-  const heatEarlier = (isHard ? hard.heatTurn : 0) + (soured ? 1 : 0) - game.content.tuning.heatTurnOffset;
-  const extra = (isHard && run.act >= 2 ? hard.largestStepExtra : 0) + (soured ? 1 : 0);
-  if (heatEarlier === 0 && extra === 0) return def;
-  const largest = extra === 0 ? -1 : largestSymbolStep(def.steps);
-  const [first, ...rest] = def.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
-  return { ...def, heatTurn: Math.max(1, def.heatTurn - heatEarlier), steps: [first!, ...rest] };
+  const { economy, tuning } = game.content;
+  const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
+  const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
+  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  if (extra === 0) return moved;
+  const largest = caseSteps(moved)[largestSymbolStep(caseSteps(moved))]?.key;
+  const grown = (step: CaseStepDef): CaseStepDef => (step.key === largest ? withExtraSymbols(step, extra) : step);
+  const [first, ...rest] = moved.beats.map((b) => ({ ...b, steps: [grown(b.steps[0]), ...b.steps.slice(1).map(grown)] as const }));
+  return { ...moved, beats: [first!, ...rest] };
 }
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */

@@ -1,0 +1,143 @@
+// The trace gate (loops-game, 2026-12-05). A speed-up must not change the game or how the bots play it, so a
+// fixed set of seeds is played by every named skill (cli.ts SKILLS): whole runs through the harness the sims
+// measure with, sampled single encounters over every case, and one build on the STAND-IN bench. Each item gives
+// one line: a digest of every action taken, every decision's search result, every event, the final state, and
+// the run's measured row and stats (timings left out). The lines recorded at a commit are the gate
+// (test/trace/digest.txt); bin/trace.ts checks or records them, and test/trace.soak.test.ts checks them.
+
+import { createHash } from "node:crypto";
+import type { Difficulty, Game, GameState } from "@yard/core";
+import { observe, step } from "@yard/core";
+import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
+import { benchBuild, benchGame, buildOf } from "./bench.ts";
+import type { Stats } from "./metrics.ts";
+import { newStats } from "./metrics.ts";
+import { playMeasuredRun } from "./harness.ts";
+import { publicModel } from "./model.ts";
+import type { SkillName } from "./cli.ts";
+import { SKILLS, parseFlags, splitFlags } from "./cli.ts";
+import type { GameRef } from "./task.ts";
+import { loadGame, makeBot } from "./task.ts";
+
+/** One item of the gate: a whole run, a sampled encounter, or the bench for the build an expert run leaves. */
+export type TraceItem =
+  | { readonly kind: "run"; readonly skill: SkillName; readonly seed: number; readonly difficulty: Difficulty }
+  | { readonly kind: "encounter"; readonly skill: SkillName; readonly seed: number }
+  | { readonly kind: "bench"; readonly seed: number };
+
+export type TraceJob = { readonly game: GameRef; readonly items: readonly TraceItem[] };
+
+export const TRACE_SKILLS = Object.keys(SKILLS) as SkillName[];
+
+/**
+ * The gate's items: for every skill, 6 Regular and 2 Hard runs of dev seeds far from the ones tuning reads
+ * (dev[9000..)), and 12 sampled encounters (random decks, relics and flags over every case, as the fire census
+ * draws them); and the bench for the first expert run's build, played by G1 as the refit's labels play it.
+ */
+export function traceItems(): TraceItem[] {
+  const items: TraceItem[] = [];
+  const dev = (i: number) => 1_000_000 + (9000 + i) * 7 + 3;
+  for (const skill of TRACE_SKILLS) {
+    for (let i = 0; i < 8; i++) items.push({ kind: "run", skill, seed: dev(i), difficulty: i < 6 ? "regular" : "hard" });
+    for (let i = 0; i < 12; i++) items.push({ kind: "encounter", skill, seed: 7_300_001 + i });
+  }
+  items.push({ kind: "bench", seed: dev(0) });
+  return items;
+}
+
+export function traceLabel(it: TraceItem): string {
+  if (it.kind === "bench") return `bench expert-build ${it.seed}`;
+  return it.kind === "run" ? `run ${it.skill} ${it.difficulty} ${it.seed}` : `encounter ${it.skill} ${it.seed}`;
+}
+
+const specOf = (skill: SkillName) => parseFlags(splitFlags(SKILLS[skill].flags)).spec;
+
+/** The stats without what the clock measures. */
+function statsResult(s: Stats): unknown {
+  const { cost, seconds, botSeconds, ...rest } = s;
+  return { ...rest, cost: { decisions: cost.decisions, searches: cost.searches } };
+}
+
+type Digest = { update(s: string): void; done(): string };
+
+function digest(): Digest {
+  const h = createHash("sha256");
+  return { update: (s) => void h.update(s), done: () => h.digest("hex").slice(0, 24) };
+}
+
+function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Difficulty): string {
+  const d = digest();
+  const stats = newStats();
+  let actions = 0;
+  const last: { state: GameState | null } = { state: null };
+  const row = playMeasuredRun(game, seed, makeBot(game, specOf(skill)), stats, {
+    difficulty,
+    cap: 20_000,
+    tier0: "off",
+    onStep: (seen) => {
+      actions++;
+      last.state = seen.after;
+      const s = seen.decision.search;
+      d.update(`${seen.decision.key}|${s === null ? "-" : `${s.plans},${s.best},${s.second},${s.greedy},${s.capHit},${s.turnStart}`}|${JSON.stringify(seen.events)}\n`);
+    },
+  });
+  const { seconds, botSeconds, ...result } = row;
+  d.update(JSON.stringify(last.state));
+  d.update(JSON.stringify(result));
+  d.update(JSON.stringify(statsResult(stats)));
+  return `${row.result} act ${row.act} day ${row.day} actions ${actions} ${d.done()}`;
+}
+
+function traceEncounter(game: Game, skill: SkillName, seed: number): string {
+  const d = digest();
+  let state = encounterState(game, randomEncounterSetup(game, rand(seed)), seed);
+  const bot = makeBot(game, specOf(skill));
+  bot.reset();
+  let actions = 0;
+  for (; actions < 3000 && state.screen.screen === "encounter"; actions++) {
+    const obs = observe(game, state);
+    const decision = bot.decide(obs, publicModel(game, state));
+    const legal = obs.legal.find((l) => l.key === decision.key);
+    if (legal === undefined) throw new Error(`trace: ${skill} chose ${decision.key}, which is not legal`);
+    const r = step(game, state, legal.action, { events: true });
+    if (!r.ok) throw new Error("trace: a legal action was rejected");
+    const s = decision.search;
+    d.update(`${decision.key}|${s === null ? "-" : `${s.plans},${s.best},${s.second},${s.greedy},${s.capHit},${s.turnStart}`}|${JSON.stringify(r.events)}\n`);
+    state = r.state;
+  }
+  d.update(JSON.stringify(state));
+  const result = state.screen.screen === "encounter" ? "capped" : (state.run.lastEncounter?.result ?? "none");
+  return `${result} actions ${actions} ${d.done()}`;
+}
+
+function traceBench(game: Game, seed: number): string {
+  // The build the expert's run on `seed` leaves, played on the bench by G1 on one sample.
+  const bot = makeBot(game, specOf("expert"));
+  const last: { state: GameState | null } = { state: null };
+  playMeasuredRun(game, seed, bot, newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (seen) => void (last.state = seen.after) });
+  if (last.state === null) throw new Error("trace: the bench's run took no step");
+  const bench = benchGame(game);
+  const results = benchBuild(bench, buildOf(last.state), makeBot(bench, { bot: "greedy" }), 0);
+  const d = digest();
+  d.update(JSON.stringify(results));
+  return `fights ${results.length} lost ${results.reduce((a, r) => a + r.hpLost, 0)} ${d.done()}`;
+}
+
+/** One line per item: its label, then what it played to and its digest. */
+export function traceLine(game: Game, it: TraceItem): string {
+  const body = it.kind === "run" ? traceRun(game, it.skill, it.seed, it.difficulty) : it.kind === "encounter" ? traceEncounter(game, it.skill, it.seed) : traceBench(game, it.seed);
+  return `${traceLabel(it)}: ${body}`;
+}
+
+export async function traceJob(job: TraceJob): Promise<string[]> {
+  const game = await loadGame(job.game);
+  return job.items.map((it) => traceLine(game, it));
+}
+
+/** Where the gate's lines are recorded. */
+export const TRACE_FILE = new URL("../test/trace/digest.txt", import.meta.url);
+
+/** The recorded lines, without the file's comment lines. */
+export function traceLines(text: string): string[] {
+  return text.split("\n").filter((l) => l.length > 0 && !l.startsWith("#"));
+}

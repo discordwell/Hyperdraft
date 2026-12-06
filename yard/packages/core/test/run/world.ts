@@ -21,8 +21,9 @@ import type {
   Rules,
   StepGoals,
   Sym,
+  WaveTurn,
 } from "../../src/index.ts";
-import { caseId, cardId, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
+import { caseId, cardId, enemyId, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import { SCHEMA } from "../../src/state.ts";
 import { encSim } from "../../src/engine/lookup.ts";
 import { initialRun } from "../../src/run/new-run.ts";
@@ -36,9 +37,6 @@ export const economy: Economy = {
   startGold: 99,
   energy: 3,
   handCap: 10,
-  drunkCap: 4,
-  heatGrit: 1,
-  stallingEveryTurnFrom: 12,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -55,12 +53,14 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+    eliteRelicOffer: 2,
+    offDutyWhen: "any",
   daysPerAct: 12,
   offDutyPerAct: 4,
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 const face = { cost: 1, keywords: [], effect: [] };
@@ -101,28 +101,30 @@ export type CaseOpts = {
   readonly tier?: CaseTier;
   readonly act?: 1 | 2 | 3;
   readonly street?: boolean;
-  readonly heat?: number;
   readonly steps?: readonly StepGoals[];
   readonly onClose?: Effect;
   readonly followUps?: readonly string[];
   /** Flags the case reads: its first step starts with 1 for each (rule 141). */
   readonly reads?: readonly string[];
+  /** Rules 176-178: the later waves' turns, each a wave of one Goon. */
+  readonly waves?: readonly WaveTurn[];
 };
 
 export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
   const goals = o.steps ?? [[sym(2, "boot")]];
   const startProgress = (o.reads ?? []).map((f) => ({ flag: flagId(f), amount: 1 }));
-  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: i === 0 ? startProgress : [] }));
+  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: i === 0 ? startProgress : [], at: 0.17, pose: "boot" }));
   return {
     id: caseId(id),
     name: id,
     act: o.act ?? 1,
     tier: o.tier ?? "normal",
-    street: o.street ?? false,
-    enemies: [],
+    street: o.street ?? false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
+    enemies: o.waves === undefined ? [] : [{ enemy: enemyId("goon"), cast: null, ownStep: null }],
+    waves: (o.waves ?? []).map((turn) => ({ enemies: [{ enemy: enemyId("goon"), cast: null, ownStep: null }], turn })),
     scene: { name: "none", pattern: null },
-    heatTurn: o.heat ?? 5,
-    steps: [steps[0]!, ...steps.slice(1)],
+    // Each step its own beat (rule 183).
+    beats: [{ steps: [steps[0]!] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))],
     optional: null,
     rival: null,
     onClose: o.onClose ?? [],
@@ -211,7 +213,7 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
   const content = {
     name: "test",
     economy,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
     cards: list(cards),
     relics: list(relics),
     enemies: {},

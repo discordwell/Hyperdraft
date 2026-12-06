@@ -11,8 +11,9 @@ import { noir } from "@yard/content-noir";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
-import { personBustSvg } from "../../src/assets/busts.ts";
-import { CAST, PEOPLE } from "../../src/assets/cast.ts";
+import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
+import { CAST, CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
 import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
@@ -74,6 +75,44 @@ describe("content names no character the catalog lacks", () => {
     for (const p of PEOPLE) expect(keys.has(`bust/${p}`), p).toBe(true);
   });
 
+  it("has a figure for every person content stands in a picture, and knows every voice that has none", () => {
+    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES] as string[], `content names the person "${p}"`).toContain(p);
+    for (const p of FIGURES) {
+      expect(content.people[p as keyof typeof content.people], p).toBeDefined();
+      expect(keys.has(`person/${p}`), p).toBe(true);
+    }
+    // Every figure is painted now (art top-up 2): none stands as another figure's art.
+    for (const p of FIGURES) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBeNull();
+  });
+
+  it("has a bust for everyone who speaks a line, so a line shows its speaker's face (art top-up 2)", () => {
+    const speakers = new Set<string>();
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (v === null || typeof v !== "object") return;
+      const o = v as Record<string, unknown>;
+      if (o["by"] === "person" && typeof o["person"] === "string") speakers.add(o["person"]);
+      Object.values(o).forEach(walk);
+    };
+    walk(content.cases);
+    expect(speakers.size).toBeGreaterThan(5);
+    for (const p of speakers) expect(keys.has(`bust/${p}`), p).toBe(true);
+    for (const p of SPEAKERS) expect(PEOPLE as readonly string[], p).not.toContain(p);
+  });
+
+  it("has the Debtor's own figures (art top-up 3), each with every enemy pose, after the Debtor's rows", () => {
+    const at = rows.map((r) => r.key);
+    const last = at.lastIndexOf("char/debtor/hit");
+    expect(at.slice(last + 1, last + 1 + CAST_FIGURES.length * 3)).toEqual(CAST_FIGURES.flatMap((f) => ["idle", "attack", "hit"].map((p) => `char/${f}/${p}`)));
+    expect(keys.has("duty/study")).toBe(true);
+  });
+
+  it("has every pose core gives the detective, the ninth (force) and the tenth (look) included", () => {
+    for (const pose of AUGIE_POSES) expect(keys.has(`char/augie/${pose}`), pose).toBe(true);
+    expect(AUGIE_POSES).toContain("force");
+    expect(AUGIE_POSES).toContain("look");
+  });
+
   it("stages every case, with a plate for it and for its district", () => {
     for (const c of Object.values(content.cases)) {
       expect(CASE_SETTINGS[c.id], `${c.id} has no setting in src/assets/settings.ts`).toBeDefined();
@@ -91,16 +130,27 @@ describe("the drawn stand-ins", () => {
       const h = hashId(idle);
       expect(seen.get(h), `${id} draws like ${seen.get(h)}`).toBeUndefined();
       seen.set(h, id);
-      const poses = id === "augie" ? ["boot", "lens", "lips", "key", "book", "drink", "hurt"] : id === "ragman" ? ["attack1", "attack2", "hit", "defeat"] : ["attack", "hit"];
+      const poses = id === "augie" ? AUGIE_POSES.filter((p) => p !== "idle") : id === "ragman" ? ["attack1", "attack2", "hit", "defeat"] : ["attack", "hit"];
       for (const pose of poses) expect(figureSvg(id, "minion", pose, 1), `${id} ${pose}`).not.toBe(idle);
     }
   });
 
   it("draws a different bust for every person", () => {
     const seen = new Map<number, string>();
-    for (const p of PEOPLE) {
+    for (const p of [...PEOPLE, ...SPEAKERS]) {
       const h = hashId(personBustSvg(p, 1));
       expect(seen.get(h), `${p} draws like ${seen.get(h)}`).toBeUndefined();
+      seen.set(h, p);
+    }
+  });
+
+  it("draws a different figure for every bystander, none of them a fighter's", () => {
+    const seen = new Map<number, string>();
+    const fighters = new Set(DRAWN_CHARACTERS.map((id) => hashId(figureSvg(id, "minion", "idle", 1))));
+    for (const p of FIGURES) {
+      const h = hashId(personFigureSvg(p, "right", 1));
+      expect(seen.get(h), `${p} draws like ${seen.get(h)}`).toBeUndefined();
+      expect(fighters.has(h), p).toBe(false);
       seen.set(h, p);
     }
   });
@@ -128,7 +178,8 @@ describe("the image jobs", () => {
       expect(new Set(all.map((j) => j.out)).size, skin).toBe(all.length);
       for (const j of all) expect(j.prompt, `${skin} ${j.key}`).toContain(marks[skin]);
       for (const def of Object.values(content.enemies)) {
-        if (def.id === "debtor") continue;
+        // A derived enemy wears another's art (the Debtor the Mugger's, the runner the Pickpocket's).
+        if (def.id === "debtor" || def.id === "runner") continue;
         const idle = cat.jobs.find((j) => j.key === `char/${def.id}/idle`);
         expect(idle, `${skin} ${def.id}`).toBeDefined();
         expect(idle!.prompt.toLowerCase()).toContain(story.enemyLook(def.name).toLowerCase());
@@ -164,11 +215,17 @@ describe("the image jobs", () => {
 });
 
 describe("the resolver", () => {
-  it("shows a district's real art for a case staged on it, and draws a room until its own exists", async () => {
-    await initAssets(content, () => Promise.resolve({ style: "B", source: null, real: { "bg.district.flats": "bg.district.flats.webp" }, standins: { bg_alley: "bg_alley.png" } }), async () => null);
-    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)).toMatchObject({ status: "real", url: "art/B/bg.district.flats.webp" });
+  it("shows a key's own real art, else its parent's, else its stand-in, else a drawing", async () => {
+    const real = { "bg.case.chalk_on_the_water_tower": "bg.case.chalk_on_the_water_tower.webp", "char.mugger.idle": "char.mugger.idle.webp" };
+    await initAssets(content, () => Promise.resolve({ style: "B", source: null, real, standins: { bg_alley: "bg_alley.png" } }), async () => null);
+    // Since the art top-up (2026-12-04) the Water Tower has its own picture, no longer the Flats plate.
+    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)).toMatchObject({ status: "real", url: "art/B/bg.case.chalk_on_the_water_tower.webp" });
+    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)?.row.parent).toBeNull();
+    // The Debtor wears the Mugger's art (story §10).
+    expect(resolveAsset("char/debtor/idle", 1)).toMatchObject({ status: "real", url: "art/B/char.mugger.idle.webp" });
     expect(resolveAsset("bg/case/wine_cellar", 1)?.status).toBe("drawn");
     expect(resolveAsset("bg/case/fulton_street_at_dawn", 1)).toMatchObject({ status: "standin", url: "art/B/standin/bg_alley.png" });
     expect(resolveAsset("char/goon/idle", 1)?.status).toBe("drawn");
+    expect(resolveAsset("person/landlady", 1)?.status).toBe("drawn");
   });
 });

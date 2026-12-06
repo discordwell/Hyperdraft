@@ -10,6 +10,7 @@
 
 import type { CardUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
+import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -46,24 +47,56 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
   return { x: (clientX - a.left) / scale, y: (clientY - a.top) / scale };
 }
 
-/** What lies under a point while dragging: a target enemy (its plate, sprite slot or bubble, with slop), the stage, or the case. */
+/**
+ * What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with
+ * slop), someone in the picture who is not in the fight, the stage, or the case. An aimed card dropped on a bystander
+ * or a waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when it
+ * has one target it would otherwise play on. A card with no target plays wherever it is dropped on the stage, whoever
+ * stands under the pointer (screen look 1, defect 5: Case File dropped over waiting Big Sal sprang back).
+ */
 export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   for (let i = 0; i < m.pv.enemies.length; i++) {
     const uid = m.pv.enemies[i]!.uid;
     if (!targets.has(uid)) continue;
-    for (const r of [l.enemyPlates[i], l.enemySlots[i], l.bubbles[i]]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
+    const c = l.chips[i];
+    const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
+    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
   }
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
+  if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
   if (inside(l.stage, x, y)) return { zone: "play", target: null };
   return { zone: null, target: null };
 }
 
+/** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
+export const AIM_LIFT = 16;
+
+/**
+ * Where a dragged card stands while it is aimed over the stage (ui-v2-additions section 1; screen look 1, defect 6):
+ * lifted out of its own place, the aim line running from it to the pointer or the target, so the card never stands
+ * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
+ * the case or the clip. `home` is the card's place in the hand, or its spend slot.
+ */
+export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[]): Rect | null {
+  if (s.zone === "spend" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
+  const home = s.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === s.uid)] : m.layout.clipSlots[spend.indexOf(s.uid)];
+  return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
+}
+
+/** A card dropped where nothing takes it, flying back from where it was let go (ui-v2 D15: "a card dropped on them springs back"). */
+export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number };
+
+/** How long a card takes to spring back. */
+export const BACK_MS = 180;
+
 /** The drag in progress, as a tiny store React reads. */
 export class DragStore {
   private state: DragState | null = null;
+  private back: DragBack | null = null;
+  private backs = 0;
   private readonly listeners = new Set<() => void>();
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
@@ -77,9 +110,23 @@ export class DragStore {
 
   get = (): DragState | null => this.state;
 
+  getBack = (): DragBack | null => this.back;
+
   set(s: DragState | null): void {
     this.state = s;
     for (const fn of this.listeners) fn();
+  }
+
+  /** The card let go at `s` springs back to its place, and is gone when it lands. */
+  springBack(s: DragState): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs };
+    this.back = back;
+    for (const fn of this.listeners) fn();
+    setTimeout(() => {
+      if (this.back?.id !== back.id) return;
+      this.back = null;
+      for (const fn of this.listeners) fn();
+    }, BACK_MS + 40);
   }
 }
 
@@ -155,7 +202,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     setTimeout(() => (dragStore.swallowClick = false), 0);
     dragStore.lastDropAt = store.clock.now();
     const m = model();
-    if (m !== null) drop(store, m, s);
+    if (m !== null && drop(store, m, s) === "none") dragStore.springBack(s);
   };
   const cancel = () => {
     window.removeEventListener("pointermove", move);

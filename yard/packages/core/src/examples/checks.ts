@@ -7,7 +7,7 @@ import type { GameState } from "../state.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import type { View } from "../view.ts";
-import type { Observation } from "../observe.ts";
+import type { HandCardView, Observation } from "../observe.ts";
 import type { CardLabel, Check, EnemyLabel, ExampleSetup, StepCheck } from "./types.ts";
 import { OBSERVED_CHECKS } from "./types.ts";
 
@@ -69,6 +69,7 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`gold ${view.gold}`, `gold ${check.is}`);
     case "ended":
       if (state.screen.screen === "encounter" || ended === null) return "the encounter has not ended";
+      if (check.way !== undefined) return differs(`ended ${ended.result} ${ended.way ?? "-"}`, `ended ${check.result} ${check.way}`);
       return differs(`ended ${ended.result}`, `ended ${check.result}`);
     case "turn":
       if (enc !== null) return differs(`turn ${enc.turn}`, `turn ${check.is}`);
@@ -87,7 +88,9 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`incoming ${seen!.incoming.total}`, `incoming ${check.is}`);
     case "intent": {
       const shown = check.actor === "scene" ? seen!.scene.intent : seen!.enemies.find((e) => e.uid === enemyLabel(labels, check.actor))?.intent;
-      return differs(`intent ${shown?.text ?? "none"}`, `intent ${check.is}`);
+      // Rule 155: an action that would do nothing now shows, with 0, and says so.
+      const text = shown === null || shown === undefined ? "none" : shown.nothing === null ? shown.text : `${shown.text} (does nothing now)`;
+      return differs(`intent ${text}`, `intent ${check.is}`);
     }
     case "canPlay": {
       const uid = cardLabel(labels, check.card);
@@ -99,28 +102,34 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       const spendable = obs!.legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(uid));
       return differs(`canSpend ${check.card} ${spendable}`, `canSpend ${check.card} ${check.is}`);
     }
-    case "heatTurn":
-      return differs(`heatTurn ${seen!.heatTurn}`, `heatTurn ${check.is}`);
     case "cast": {
       const e = seen!.enemies.find((x) => x.uid === enemyLabel(labels, check.enemy));
       if (e === undefined) return `${check.enemy} is not on the board`;
       return differs(`${check.enemy} cast ${e.cast ?? "none"}`, `${check.enemy} cast ${check.is ?? "none"}`);
     }
-    case "stalling":
-      return differs(`stalling ${seen!.stalling?.loss ?? 0}`, `stalling ${check.is}`);
     case "nextTurn":
       return differs(`nextTurn [${seen!.nextTurn.join("; ")}]`, `nextTurn [${check.are.join("; ")}]`);
     case "spendLimit":
       return differs(`spendLimit ${seen!.spendLimit}`, `spendLimit ${check.is}`);
-    case "blurred": {
-      const found = seen!.hand.filter((h) => h.blurred).map((h) => h.uid).sort((a, b) => a - b);
+    case "misses":
+    case "dead": {
+      const marked = (h: HandCardView) => (check.check === "misses" ? h.miss === "misses" : h.deadSymbols.length > 0);
+      const found = seen!.hand.filter(marked).map((h) => h.uid).sort((a, b) => a - b);
       const want = check.are.map((l) => cardLabel(labels, l)).sort((a, b) => a - b);
-      return differs(`blurred {${cardNames(found)}}`, `blurred {${cardNames(want)}}`);
+      return differs(`${check.check} {${cardNames(found)}}`, `${check.check} {${cardNames(want)}}`);
     }
-    case "reeling":
-      return differs(`reeling ${seen!.bill.reeling}`, `reeling ${check.is}`);
-    case "nextBill":
-      return differs(`nextBill ${seen!.bill.next?.text ?? "none"}`, `nextBill ${check.is ?? "none"}`);
+    case "debuff":
+      return differs(`debuff ${seen!.drinking.debuff ?? "none"}`, `debuff ${check.is ?? "none"}`);
+    case "nextDrunk":
+      return differs(`nextDrunk ${seen!.drinking.next?.text ?? "none"}`, `nextDrunk ${check.is ?? "none"}`);
+    case "tell":
+      return differs(`tell ${seen!.scene.tell?.text ?? "none"}`, `tell ${check.is ?? "none"}`);
+    case "line": {
+      const line = seen!.stage.line;
+      return differs(`line ${line === null ? "none" : `${line.name}: ${line.says}`}`, `line ${check.is ?? "none"}`);
+    }
+    case "people":
+      return differs(`people [${seen!.stage.people.map((p) => p.name).join(", ")}]`, `people [${check.are.join(", ")}]`);
     case "optional": {
       const o = seen!.optional;
       if (o === null) return "no optional step";
@@ -153,13 +162,9 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`energy ${enc.energy}`, `energy ${check.is}`);
     case "case": {
       // An "open" check matches any unfilled step; the others match its progress.
-      const found = enc.steps.map((s, i) => (s.filled ? "done" : check.steps[i] === "open" ? "open" : `${s.placed}/${s.size ?? "-"}`)).join(", ");
+      // The steps in the case's order, beat after beat (rule 183).
+      const found = enc.beats.flatMap((b) => b.steps).map((s, i) => (s.filled ? "done" : check.steps[i] === "open" ? "open" : `${s.placed}/${s.size ?? "-"}`)).join(", ");
       return differs(`case [${found}]`, `case [${check.steps.map(showStep).join(", ")}]`);
-    }
-    case "survived": {
-      const s = enc.steps[check.step - 1];
-      if (s === undefined) return `the case has no step ${check.step}`;
-      return differs(`step ${check.step} survived ${s.survived}`, `step ${check.step} survived ${check.is}`);
     }
     case "enemies": {
       const found = enc.enemies.map((e) => labels.enemyOf.get(e.uid) ?? `e${e.uid}`).join(", ");

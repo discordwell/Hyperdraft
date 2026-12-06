@@ -22,6 +22,11 @@ export const ENCOUNTER_CSS = `
   font-family: var(--font-display); font-size: var(--fs-xs); line-height: 16px; text-align: center; pointer-events: none;
   background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
 }
+/* A line of story over its speaker (ui-v2 D16): italic serif on paper, its tail at the speaker's head. */
+.enc-say {
+  position: relative; padding: 0.4em 0.75em 0.45em; background: var(--paper); color: var(--on-paper); font-family: var(--font-body);
+  font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
+}
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
@@ -36,21 +41,62 @@ export const ENCOUNTER_CSS = `
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
   border: var(--stroke) solid var(--paper);
 }
-.enc-zone[data-hot="true"] .enc-zone-label { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
-.enc-step { border: var(--stroke) solid var(--line); border-radius: var(--radius); }
-.enc-step[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); }
-.enc-step[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border-color: var(--step-ring); box-shadow: 0 0 0 var(--stroke) var(--step-halo); }
-.enc-step[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); }
-/* Skin B's band behind the row of steps, and the line that joins them (B3's case track). */
-.enc-step-band { position: absolute; pointer-events: none; background: var(--step-band); border-radius: calc(var(--radius) + 4px); box-shadow: inset 0 0 0 6px var(--step-band), inset 0 0 0 8px var(--line); }
-.enc-step-link { position: absolute; pointer-events: none; height: 5px; background: var(--step-link); }
-.enc-step-link[data-done="true"] { background: var(--step-link-done); }
-.enc-ring { display: inline-block; border-radius: 50%; border: var(--stroke-hair) solid currentColor; flex: none; }
-.enc-ring[data-ring="filled"] { background: currentColor; }
-.enc-ring[data-ring="ghost"] { border-style: dotted; border-width: 2px; }
-.enc-glass { flex: none; }
-.enc-clip-slot { border: var(--stroke-hair) dashed var(--paper); display: flex; align-items: center; justify-content: center; }
-.enc-clip-card { border: var(--stroke) solid var(--ink); background: var(--paper); color: var(--on-paper); text-transform: none; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 0; min-width: 0; }
+.enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
+/* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
+   size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
+.enc-case { display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: var(--step-band); border-radius: calc(8 * var(--u)); box-shadow: var(--shadow-hard); white-space: nowrap; color: var(--on-step-wait); }
+.enc-case:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
+.enc-tray { padding: calc(4 * var(--u)); border: 2px solid var(--step-tray); border-radius: calc(8 * var(--u)); }
+.enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
+.enc-join[data-done="true"] { color: var(--step-join-done); }
+.enc-tile {
+  position: relative; box-sizing: border-box; min-width: calc(64 * var(--u)); height: calc(68 * var(--u));
+  padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(7 * var(--u)); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u));
+}
+.enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
+.enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
+.enc-tile[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); border: 2px solid var(--on-step-done); --cut: var(--step-done); }
+.enc-tile[data-tone="optional"] { background: none; color: var(--step-join); border: 2px dashed var(--step-join); --cut: var(--step-band); }
+.enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+.enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-ways { display: flex; align-items: center; }
+.enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
+.enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.enc-slash { width: 2px; height: calc(20 * var(--u)); background: currentColor; transform: skewX(-18deg); margin: 0 calc(3 * var(--u)); opacity: 0.75; }
+/* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the burst's colour, so it
+   is never taken for the thin slash between two symbols. */
+.enc-way-or { align-self: stretch; width: calc(4 * var(--u)); margin: 0 calc(7 * var(--u)); background: var(--step-mark); transform: skewX(-18deg); }
+.enc-ko { position: relative; display: inline-flex; color: var(--step-mark); }
+.enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
+.enc-ko-face { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; }
+.enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
+/* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
+.enc-tab {
+  position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 2px;
+  height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
+  border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
+}
+.enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-10 * var(--u)); right: calc(-6 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+.enc-gap { width: calc(6 * var(--u)); }
+.enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
+button.enc-first { align-self: center; min-height: 0; width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+button.enc-first[data-selected="true"] { background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
+.enc-meter {
+  align-self: center; display: flex; align-items: center; gap: calc(6 * var(--u)); height: calc(50 * var(--u)); padding: 0 calc(8 * var(--u));
+  border-radius: calc(7 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); border: 2px solid var(--chip-case-rim); --cut: var(--chip-case);
+}
+.enc-boxes { display: flex; gap: calc(3 * var(--u)); }
+/* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); }
+.enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
+.enc-box[data-box="filled"] { background: currentColor; }
+.enc-box[data-box="next"] { border-style: dashed; }
+/* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
+button.enc-clip-slot { background: none; color: var(--paper); border: var(--stroke) dashed var(--paper); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }

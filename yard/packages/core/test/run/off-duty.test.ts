@@ -132,6 +132,20 @@ describe("the Fence (rules 126, 127, 135)", () => {
     expect(() => fenceAction(s, { t: "removeCard", card: cardUid(2) })).toThrow();
   });
 
+  // Ruling 11 (2026-12-04): "no beat that only a kill can pass for a deck that may hold no Attack".
+  it("rule 126: the Fence never removes your last Attack card; with two, either may go", () => {
+    const base = world();
+    const hook = { id: cardId("hook"), name: "Hook", rarity: "common", archetype: "neutral", symbols: ["boot"], type: "attack", base: { cost: 1, keywords: [], effect: [] }, upgraded: { cost: 1, keywords: [], effect: [] } } as const;
+    const game = { ...base, content: { ...base.content, cards: { ...base.content.cards, [hook.id]: hook } } } as typeof base;
+    const removals = (d: string[]) => {
+      const s = onBoard(sim(game, { deck: deck(...d), gold: 500 }));
+      boardAction(s, { t: "offDuty", what: "fence" });
+      return fenceActions(s.game, s.state).filter((a) => a.t === "removeCard");
+    };
+    expect(removals(["hook", "jab", "duck"])).toEqual([{ t: "removeCard", card: cardUid(2) }, { t: "removeCard", card: cardUid(3) }]);
+    expect(removals(["hook", "hook", "jab"])).toEqual([1, 2, 3].map((n) => ({ t: "removeCard", card: cardUid(n) })));
+  });
+
   it("offers only what the player can afford, and a purchase pays and adds the card or relic", () => {
     const s = onBoard(sim(world(), { gold: 60 }));
     boardAction(s, { t: "offDuty", what: "fence" });

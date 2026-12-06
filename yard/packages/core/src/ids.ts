@@ -15,11 +15,24 @@ export type FlagId = Brand<string, "FlagId">;
 export type StepKey = Brand<string, "StepKey">;
 /** An action in an enemy or Scene pattern, unique within the pattern. */
 export type ActionId = Brand<string, "ActionId">;
+/** A bystander or a voice (rule 184), such as `landlady`. */
+export type PersonId = Brand<string, "PersonId">;
+/** A way into a picture (a window, a door), unique within its place. */
+export type WayId = Brand<string, "WayId">;
 
 /** One card in the player's deck. Unique for the whole run. */
 export type CardUid = Brand<number, "CardUid">;
 /** One enemy on the board. Unique within an encounter, 1 for the first to appear. */
 export type EnemyUid = Brand<number, "EnemyUid">;
+
+/**
+ * Rule 129: where a card came from, the name its shuffle rolls read
+ * (engine/lookup.ts createCard). A uid counts every card made before it, so
+ * an unrelated gain or skip earlier would move it; this does not.
+ */
+export type CardOrigin = Brand<string, "CardOrigin">;
+/** Rule 129: where an enemy came from, the name its intent and cast rolls read (engine/encounter.ts newEnemy). */
+export type EnemyOrigin = Brand<string, "EnemyOrigin">;
 
 /** The run seed, an unsigned 32-bit integer. */
 export type Seed = Brand<number, "Seed">;
@@ -59,6 +72,8 @@ export const leadId = contentId("LeadId");
 export const flagId = contentId("FlagId");
 export const stepKey = contentId("StepKey");
 export const actionId = contentId("ActionId");
+export const personId = contentId("PersonId");
+export const wayId = contentId("WayId");
 
 export const cardUid = uint("CardUid", 1);
 export const enemyUid = uint("EnemyUid", 1);

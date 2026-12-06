@@ -13,10 +13,13 @@
 // `if`s read. Days are not modelled, so the model allows more orders than a
 // real run does: a read it calls dead is dead, a read it calls live may still
 // need a lucky calendar. Cases and leads that neither touch a flag nor lead to
-// one that does are left out, which keeps the search small.
+// one that does are left out, which keeps the search small. The act's calendar
+// (rule 185) sets its flags by the day alone, so its reads and writes are
+// judged apart from the search: each read is live, and each write is read when
+// some case reads its flag.
 
 import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId, PatternSwap } from "@yard/core";
-import { caseEffects, enemiesOfCase, opsIn } from "@yard/core";
+import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "@yard/core";
 
 /** Where a read or a write is, as the lint names it. */
 type Site = string;
@@ -37,17 +40,24 @@ const flagConditions = (conds: readonly (Condition | null)[]): FlagId[] => conds
 const effectReads = (effect: Effect): FlagId[] => flagConditions(opsIn(effect).flatMap((op) => (op.op === "if" ? [op.cond] : [])));
 const effectWritesAny = (effect: Effect): boolean => opsIn(effect).some((op) => op.op === "setFlag");
 
-/** A case's flag reads and writes, by stage. */
-function caseFlags(content: Content, def: CaseDef): CaseFlags {
+/** The flags an act's calendar sets (rule 185). */
+const calendarFlags = (content: Content): ReadonlySet<FlagId> => new Set(content.acts.flatMap((a) => (a.calendar ?? []).map((c) => c.flag)));
+
+/**
+ * A case's flag reads and writes, by stage. Reads of the calendar's flags (rule 185) are left out of the search and kept
+ * apart: the calendar sets them by the day, which the model does not play, so they would only multiply its states.
+ */
+function caseFlags(content: Content, def: CaseDef, calendar: ReadonlySet<FlagId> = new Set(), byCalendar: Located[] = []): CaseFlags {
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   const starts: Located[] = [];
+  const start = (r: Located) => (calendar.has(r.flag) ? byCalendar : starts).push(r);
   const swaps = (site: Site, swapsOf: readonly PatternSwap[]) => {
-    for (const s of swapsOf) if (s.when.swap === "flag") starts.push({ flag: s.when.flag, site });
+    for (const s of swapsOf) if (s.when.swap === "flag") start({ flag: s.when.flag, site });
   };
   swaps(`case ${def.id} scene swap`, def.scene.pattern?.swaps ?? []);
   for (const e of enemies) swaps(`enemy ${e.id} swap`, e.pattern.swaps);
-  for (const slot of def.enemies) if (slot.ifFlag !== undefined) starts.push({ flag: slot.ifFlag, site: `case ${def.id} enemy ${slot.enemy} if` });
-  for (const s of def.steps) for (const sp of s.startProgress) starts.push({ flag: sp.flag, site: `case ${def.id} step ${s.key} start` });
+  for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) start({ flag: slot.ifFlag, site: `case ${def.id} enemy ${slot.enemy} if` });
+  for (const s of caseSteps(def)) for (const sp of s.startProgress) start({ flag: sp.flag, site: `case ${def.id} step ${s.key} start` });
   const maybe: { site: Site; effect: Effect }[] = [];
   const add = (site: Site, effect: Effect) => {
     if (effectWritesAny(effect) || effectReads(effect).length > 0) maybe.push({ site, effect });
@@ -61,15 +71,15 @@ function caseFlags(content: Content, def: CaseDef): CaseFlags {
       for (const flag of flagConditions([t.when])) maybe.push({ site: `enemy ${e.id} ${t.on} when`, effect: [{ op: "if", cond: { cond: "flag", flag, set: true }, then: [], else: [] }] });
     }
   }
-  for (const s of def.steps) add(`case ${def.id} step ${s.key} onFill`, s.onFill);
+  for (const s of caseSteps(def)) add(`case ${def.id} step ${s.key} onFill`, s.onFill);
   if (def.optional !== null) add(`case ${def.id} optional`, def.optional.reward);
   if (def.rival !== null) add(`case ${def.id} rival`, def.rival.result);
   return { starts, maybe, onClose: def.onClose };
 }
 
-/** Every flag a case reads, at any stage (the run layer's caseReads, rule 118). */
-function caseReads(content: Content, def: CaseDef): Set<FlagId> {
-  const f = caseFlags(content, def);
+/** Every flag a case reads, at any stage (the run layer's caseReads, rule 118), the calendar's left out as caseFlags leaves them. */
+function caseReads(content: Content, def: CaseDef, calendar: ReadonlySet<FlagId>): Set<FlagId> {
+  const f = caseFlags(content, def, calendar);
   return new Set([...f.starts.map((s) => s.flag), ...f.maybe.flatMap((m) => effectReads(m.effect)), ...effectReads(f.onClose)]);
 }
 
@@ -143,8 +153,10 @@ const routeCases = (l: LeadDef): CaseId[] => (l.target.kind === "case" ? [l.targ
 export function flagRuns(content: Content): FlagRuns {
   const cases = Object.values(content.cases);
   const leads = Object.values(content.leads);
-  const flagsOf = new Map(cases.map((c) => [c.id, caseFlags(content, c)]));
-  const readsOf = new Map(cases.map((c) => [c.id, caseReads(content, c)]));
+  const calendar = calendarFlags(content);
+  const byCalendar: Located[] = [];
+  const flagsOf = new Map(cases.map((c) => [c.id, caseFlags(content, c, calendar, byCalendar)]));
+  const readsOf = new Map(cases.map((c) => [c.id, caseReads(content, c, calendar)]));
   const consequences = leads.filter((l) => l.cold.cold === "consequence");
 
   // Cases and leads that matter: those touching flags, the targets of consequence leads, and what leads to them.
@@ -260,5 +272,9 @@ export function flagRuns(content: Content): FlagRuns {
     return out;
   };
   readLater({ act: content.acts[0].act, phase: "open", flags: new Set(), closed: new Set(), used: new Set() });
+  // Rule 185: a case that reads a calendar flag is seen with it set whenever it is played on or after the flag's day, and
+  // the calendar's write is read whenever some case reads its flag.
+  for (const r of byCalendar) reads.set(at(r), true);
+  for (const act of content.acts) for (const c of act.calendar ?? []) writes.set(at({ flag: c.flag, site: `act ${act.act} calendar day ${c.from}` }), byCalendar.some((r) => r.flag === c.flag));
   return { reads, writes, bosses };
 }

@@ -6,8 +6,8 @@
 // sentence is written from a typed check, so the words under an example are
 // exactly what the build verified.
 
-import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, caseDef, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
+import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
+import { actionText as renderAction, buildExampleState, caseDef, caseSteps, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -182,13 +182,9 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
   const who = (unit: string) => (unit === "player" ? "You have" : `${unit} has`);
   switch (check.check) {
     case "case": {
-      const steps = caseId === null ? [] : caseDef(game.content, caseId).steps;
+      const steps = caseId === null ? [] : caseSteps(caseDef(game.content, caseId));
       const parts = check.steps.map((c, i) => `${steps[i]?.name ?? `step ${i + 1}`} ${stepCheckText(c)}`);
       return `The case reads: ${parts.join("; ")}.`;
-    }
-    case "survived": {
-      const name = caseId === null ? `step ${check.step}` : (caseDef(game.content, caseId).steps[check.step - 1]?.name ?? `step ${check.step}`);
-      return `${name} has counted ${check.is} enemy ${check.is === 1 ? "turn" : "turns"} survived.`;
     }
     case "hp":
       return `You have ${check.is} HP.`;
@@ -207,7 +203,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "hand":
       return check.is.length === 0 ? "Your hand is empty." : `Your hand, left to right: ${check.is.map(names).join(", ")}.`;
     case "ended":
-      return check.result === "victory" ? "The encounter ends in victory." : "The encounter ends in a loss.";
+      if (check.result === "loss") return "The encounter ends in a loss.";
+      return check.way === undefined ? "The encounter ends in victory." : check.way === "cracked" ? "The case is cracked: the encounter ends in victory." : "The case is passed by fighting: the encounter ends in victory, with the same rewards.";
     case "turn":
       return `It is turn ${check.is}.`;
     case "status":
@@ -230,22 +227,29 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `${names(check.card)} ${check.is ? "can" : "cannot"} be spent.`;
     case "spendLimit":
       return `You may spend ${check.is} ${check.is === 1 ? "card" : "cards"} this turn.`;
-    case "blurred":
-      return check.are.length === 0 ? "No card in your hand is Blurred." : `${list(check.are.map(names))} ${check.are.length === 1 ? "is" : "are"} Blurred this turn.`;
-    case "reeling":
-      return check.is ? "You are Reeling: your first Attack card this turn misses." : "You are not Reeling.";
-    case "nextBill":
-      return check.is === null ? "The screen shows no bill for next turn." : `The screen shows “${check.is}”.`;
+    case "misses":
+      return check.are.length === 0 ? "No card in your hand will miss." : `${list(check.are.map(names))} ${check.are.length === 1 ? "misses" : "miss"} if played this turn.`;
+    case "dead":
+      return check.are.length === 0 ? "No card in your hand has dead symbols." : `${list(check.are.map(names))} ${check.are.length === 1 ? "has" : "have"} dead symbols this turn.`;
+    case "debuff":
+      return check.is === null ? "No Drunk debuff shows under you." : `Under you the debuff reads “${check.is}”.`;
+    case "nextDrunk":
+      return check.is === null ? "The screen says nothing of next turn's Drunk." : `The screen shows “${check.is}”.`;
+    case "tell":
+      return check.is === null ? "No wave comes in at the end of this enemy turn." : `The Scene's tell: “${check.is}” at the end of this enemy turn.`;
+    case "line": {
+      if (check.is === null) return "No line of story is on the screen.";
+      const at = check.is.indexOf(": ");
+      return at < 0 ? `The screen says “${check.is}”.` : `${check.is.slice(0, at)} says “${check.is.slice(at + 2)}”.`;
+    }
+    case "people":
+      return check.are.length === 0 ? "No one stands in the picture outside the fight." : `In the picture and out of the fight: ${list(check.are)}.`;
     case "meter":
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":
       return `The optional step is ${check.is === "done" ? "filled" : check.is === "open" ? "not filled" : `at ${check.is[0]} of ${check.is[1]}`}.`;
-    case "heatTurn":
-      return `The case shows Heat on turn ${check.is}.`;
     case "cast":
       return check.is === null ? `${check.enemy} shows no character's name.` : `${check.enemy} is shown as ${check.is}.`;
-    case "stalling":
-      return check.is === 0 ? "The screen shows no Stalling." : `The screen shows Stalling: you will lose ${check.is} HP.`;
     case "nextTurn":
       return check.are.length === 0 ? "The screen shows nothing waiting for next turn." : `The screen shows ${check.are.map((x) => `“${x}”`).join(" and ")}.`;
     case "day":
@@ -332,10 +336,16 @@ function pickedText(game: Game, caseId: CaseId, actor: string, action: string): 
   return action;
 }
 
-function rollLines(game: Game, caseId: CaseId, shuffles: readonly (readonly string[])[], picks: readonly StatedPick[]): string[] {
+function rollLines(game: Game, caseId: CaseId, shuffles: readonly (readonly string[])[], picks: readonly StatedPick[], coins: readonly StatedCoin[] = []): string[] {
   const lines: string[] = [];
   shuffles.forEach((order, i) => lines.push(`Shuffle ${i + 1}, top card first: ${order.join(", ")}.`));
   for (const p of picks) lines.push(`${p.actor === "scene" ? "The Scene" : p.actor} picks “${pickedText(game, caseId, p.actor, p.action)}” for turn ${p.turn}.`);
+  // Rule 178: a coin names the turn its wave falls on.
+  for (const c of coins) {
+    const turn = caseDef(game.content, caseId).waves[c.wave]?.turn;
+    const on = Array.isArray(turn) ? `turn ${c.later ? turn[1] : turn[0]}` : c.later ? "its later turn" : "its earlier turn";
+    lines.push(`The coin for wave ${c.wave + 2} falls on ${on}.`);
+  }
   return lines;
 }
 
@@ -353,7 +363,7 @@ function encounterSetupLines(game: Game, names: CardNames, ex: Example): string[
   lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
   if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
-  lines.push(...rollLines(game, s.case, s.shuffles, s.picks));
+  lines.push(...rollLines(game, s.case, s.shuffles, s.picks, s.coins));
   return lines;
 }
 
@@ -450,7 +460,7 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
   if (setup.offDutyLeft !== undefined) lines.push(`Off-duty actions left this act: ${setup.offDutyLeft}.`);
   if ((setup.removals ?? 0) > 0) lines.push(`Removals bought this run: ${setup.removals}.`);
   for (const e of setup.encounters ?? []) {
-    const rolls = rollLines(game, e.case, e.shuffles, e.picks);
+    const rolls = rollLines(game, e.case, e.shuffles, e.picks, e.coins);
     if (rolls.length > 0) lines.push(`In ${caseName(game, e.case)}${e.day === null ? "" : ` on day ${e.day}`}: ${rolls.map((r) => r.replace(/\.$/, "")).join("; ")}.`);
   }
   lines.push(`Rolls not stated come from seed ${setup.seed}.`);

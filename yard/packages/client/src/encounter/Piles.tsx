@@ -1,53 +1,60 @@
-// The piles (SPEC §4.2): DRAW n UNSEEN, DISCARD n, and EXHAUSTED n when there
-// is one. Each opens its drawer; the draw pile never shows its order. Effects
-// fly to and from these buttons by their data-pile.
+// The piles (SPEC §4.2; ui-v2 D19): a glyph and a count for the draw pile and
+// the discard pile, and for the exhausted cards when there are any. No words:
+// what each is, and its key, is its tooltip (the owner, 2026-12-04, BRIEF 5.4:
+// "I don't want to read a bunch of language if I don't have to"). Each opens
+// its drawer; the draw pile never shows its order. Effects fly to and from
+// these buttons by their data-pile.
 
 import { useStore } from "../shared/app/context.tsx";
-import { skin } from "../shared/theme/skin.ts";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { words } from "../shared/theme/symbols.ts";
+import { Sym } from "../shared/ui/Sym.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 
-/** Skin B's piles show a small stack of card backs, as B3's screens draw the draw and discard piles. */
-function Stack() {
-  if (skin.parts.cardFrame !== "bar") return null;
+type PileKind = "draw" | "discard" | "exhausted";
+
+const PILE: { readonly [K in PileKind]: { readonly sym: SymbolName; readonly key: string | null } } = {
+  draw: { sym: "deck", key: "D" },
+  discard: { sym: "discard", key: "X" },
+  exhausted: { sym: "exhaust", key: null },
+};
+
+function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: number; readonly reduced: boolean }) {
+  const store = useStore();
+  const p = PILE[props.kind];
+  const w = words(p.sym, { n: props.n });
+  const tip = useTip(w, { reduced: props.reduced });
+  const u = props.u;
   return (
-    <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden="true" style={{ flex: "none", marginRight: 6 }}>
-      {[4, 2, 0].map((o) => (
-        <g key={o} transform={`translate(${o + 3} ${4 - o})`}>
-          <rect x={0.75} y={0.75} width={12} height={16} rx={2} style={{ fill: "var(--back)", stroke: "var(--paper)", strokeWidth: 1.5 }} />
-          {o === 0 && <path d="M6.75 5L9.25 8.75L6.75 12.5L4.25 8.75Z" style={{ fill: "var(--on-back)" }} />}
-        </g>
-      ))}
-    </svg>
+    <button
+      type="button"
+      {...tip}
+      data-pile={props.kind}
+      data-pile-count={props.n}
+      onClick={() => store.openDrawer(props.kind)}
+      aria-label={`${w.title}. ${w.line}`}
+      style={{ position: "relative", minHeight: 0, minWidth: 0, height: 34 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, display: "inline-flex", alignItems: "center", gap: 4 * u, fontSize: Math.max(12, 22 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}
+    >
+      <Sym name={p.sym} size={Math.max(12, 22 * u)} />
+      {props.n}
+      {p.key !== null && (
+        <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+          {p.key}
+        </span>
+      )}
+    </button>
   );
 }
 
-export function Piles(props: { readonly m: EncounterModel; readonly narrow?: boolean }) {
-  const store = useStore();
+export function Piles(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const pv = props.m.pv;
-  // At 1024 and 1280 three piles, the window's front row and the burst share 194 px, so the buttons are 26 px there.
-  const h = props.narrow === true ? 26 : 28;
-  const style = { minHeight: h, height: h, padding: "0 8px", fontSize: "var(--fs-md)", display: "flex", justifyContent: "space-between", alignItems: "center" } as const;
+  const u = props.m.layout.u;
   return (
-    <div data-region="piles" className="col" style={{ gap: props.narrow === true ? 3 : 4, flex: "none" }}>
-      <button type="button" data-pile="draw" onClick={() => store.openDrawer("draw")} style={style} aria-label={`Draw pile: ${pv.unseen.length} unseen cards, order unknown. Key D.`}>
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
-          <Stack />
-          DRAW {pv.unseen.length} UNSEEN
-        </span>
-        <span className="small">D</span>
-      </button>
-      <button type="button" data-pile="discard" onClick={() => store.openDrawer("discard")} style={style} aria-label={`Discard pile: ${pv.discard.length} cards. Key X.`}>
-        <span style={{ display: "inline-flex", alignItems: "center" }}>
-          <Stack />
-          DISCARD {pv.discard.length}
-        </span>
-        <span className="small">X</span>
-      </button>
-      {pv.exhausted.length > 0 && (
-        <button type="button" data-pile="exhausted" onClick={() => store.openDrawer("exhausted")} style={style}>
-          <span>EXHAUSTED {pv.exhausted.length}</span>
-        </button>
-      )}
+    <div data-region="piles" style={{ display: "flex", gap: 6 * u, flex: "none", flexWrap: "wrap" }}>
+      <Pile kind="draw" n={pv.unseen.length} u={u} reduced={props.reduced} />
+      <Pile kind="discard" n={pv.discard.length} u={u} reduced={props.reduced} />
+      {pv.exhausted.length > 0 && <Pile kind="exhausted" n={pv.exhausted.length} u={u} reduced={props.reduced} />}
     </div>
   );
 }

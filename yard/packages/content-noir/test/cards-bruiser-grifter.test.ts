@@ -31,7 +31,7 @@ const G = gameWith({
     caseOf("bg_dummy", { enemies: [DUMMY, POST], steps: [big] }),
     caseOf("bg_dummies", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
     caseOf("bg_grab", { enemies: [GRABBER], steps: [big] }),
-    caseOf("bg_rival", { enemies: [ADVANCER, POST], steps: [big], rival: { name: "R", meter: 4, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+    caseOf("bg_rival", { enemies: [ADVANCER, POST], steps: [big], rival: { name: "R", meter: 4, advancedBy: [ADVANCER], result: [] } }),
     caseOf("bg_biters", { enemies: [BITER, BITER], steps: [big], scene: { name: "Smoke", pattern: pattern("Smoke", [{ op: "damage", amount: 1, times: 1, target: { sel: "player" } }]) } }),
   ],
 });
@@ -69,10 +69,10 @@ const table: Row[] = [
   { id: "sucker_punch", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "lens"], text: "Apply 1 Exposed. Deal 3 damage twice.", upgraded: "Apply 2 Exposed. Deal 3 damage twice." },
   { id: "combination", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 4 damage once for each card you played this turn.", upgraded: "Deal 5 damage once for each card you played this turn." },
   { id: "iron_jaw", rarity: "uncommon", cost: 1, type: "skill", symbols: ["key"], text: "Gain 4 Block, plus 2 for each Grit you have.", upgraded: "Gain 6 Block, plus 3 for each Grit you have." },
-  { id: "mean_drunk", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Whenever you play a Drink card, gain 1 Grit.", upgraded: "Costs 0. Whenever you play a Drink card, gain 1 Grit." },
+  { id: "mean_drunk", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Whenever you play a Drink card, if you have 3 or fewer Grit, gain 1 Grit.", upgraded: "Costs 0. Whenever you play a Drink card, if you have 3 or fewer Grit, gain 1 Grit." },
   { id: "low_blow", rarity: "uncommon", cost: 1, type: "attack", symbols: ["lens", "lips"], text: "Deal 4 damage. Apply Exposed equal to your Grit.", upgraded: "Deal 7 damage. Apply Exposed equal to your Grit." },
   { id: "throw_him_out", rarity: "uncommon", cost: 2, type: "attack", symbols: ["boot", "wild"], text: "Deal 12 damage. If this defeats the target, Fill 1.", upgraded: "Deal 16 damage. If this defeats the target, Fill 2." },
-  { id: "bad_temper", rarity: "rare", cost: 1, type: "habit", symbols: ["boot", "key"], text: "Whenever an enemy applies a status to you, gain 1 Grit.", upgraded: "Costs 0. Whenever an enemy applies a status to you, gain 1 Grit." },
+  { id: "bad_temper", rarity: "rare", cost: 1, type: "habit", symbols: ["boot", "key"], text: "Whenever an enemy applies a status to you, if you have 4 or fewer Grit, gain 1 Grit.", upgraded: "Costs 0. Whenever an enemy applies a status to you, if you have 4 or fewer Grit, gain 1 Grit." },
   {
     id: "back_alley_rules", rarity: "rare", cost: 1, type: "habit", symbols: ["book"],
     text: "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card.",
@@ -187,6 +187,20 @@ describe("Bruiser", () => {
     expect(me(s).statuses.grit).toBe(1);
     s = play(G, s, 3);
     expect([me(s).statuses.grit, me(s).drunk]).toEqual([2, 2]);
+  });
+
+  // The maintainer's ruling 13 (2026-12-04): "Nothing grows the player without bound inside a fight."
+  it("Mean Drunk stops at 4 Grit: a drink at 4 gains none, at 3 one", () => {
+    const at = (grit: number) => {
+      const s = edit(play(G, begin("bg_arena", ["mean_drunk", "shot_of_rye"]), 1), (c) => void (enc(c).player.statuses.grit = grit));
+      return me(play(G, s, 2)).statuses.grit;
+    };
+    expect([at(3), at(4)]).toEqual([4, 4]);
+  });
+
+  it("Bad Temper stops at 5 Grit: an enemy's status at 5 gains none, at 4 one", () => {
+    const at = (grit: number) => me(end(G, edit(play(G, begin("bg_grab", ["bad_temper"]), 1), (c) => void (enc(c).player.statuses.grit = grit)))).statuses.grit;
+    expect([at(4), at(5)]).toEqual([5, 5]);
   });
 
   it.each([[false, 4], [true, 7]])("Low Blow (upgraded %s) deals %i, then applies Exposed equal to your Grit", (u, n) => {

@@ -1,0 +1,95 @@
+# Ruling 8's gate under scripted players (core2-check.md section 3; check/gate.ts in the session scratchpad)
+# Each ordinary case with enemies, seeds 1001..1030. killall attacks the weakest with every Attack; keepone never attacks the last one standing; both play every skill card and spend the two cards that fill or place the most.
+# 'one-standing' is the share of turn ends with exactly one enemy on the board; 'held-with-lethal' the share where the Attacks in hand would have put the last one down.
+
+policy killall, starter deck, seeds 1001..1030
+case                             fights  one-standing  (wave left)  cracked passed lost open  turns(median)  HP(mean)
+somebodys_been_in_her_room           30           45%          45%       30      0    0    0              4       0.5 held-with-lethal 0% last-wave-met 16/30
+night_court                          30           13%          13%       30      0    0    0              5       1.3 held-with-lethal 0% last-wave-met 21/30
+fulton_street_at_dawn                30           20%          20%       30      0    0    0              6       0.8 held-with-lethal 0% last-wave-met 24/30
+the_jungle_under_the_viaduct         30           23%          22%       30      0    0    0              6       6.9 held-with-lethal 0% last-wave-met 30/30
+wine_cellar                          30            4%           4%       30      0    0    0              6       3.5 held-with-lethal 0% last-wave-met 30/30
+closing_time_at_the_anchor           30           55%          55%       30      0    0    0              4       2.2 held-with-lethal 0% last-wave-met 24/30
+ashworth_study                       30           44%          20%       23      7    0    0              7       0.3 held-with-lethal 0% last-wave-met 30/30
+chalk_on_the_water_tower             30           27%          27%       30      0    0    0              5       2.2 held-with-lethal 0% last-wave-met 22/30
+the_gray_homburg                     30           15%          14%       30      0    0    0              6       0.0 held-with-lethal 0% last-wave-met 29/30
+a_clean_pair_of_hands                30           56%          40%       25      5    0    0              6       0.6 held-with-lethal 0% last-wave-met 24/30
+ninth_street_shakedown               30           11%          11%       30      0    0    0              3       0.1 held-with-lethal 0% last-wave-met 5/30
+sorkin_writes_everything_down        30            7%           2%       26      4    0    0              7       1.1 held-with-lethal 0% last-wave-met 30/30
+shell_game_act1                      30           45%          45%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 14/30
+rats_in_the_coal_cellar_act1         30            3%           3%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 8/30
+two_drunks_swinging_act1             30            4%           4%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 8/30
+the_paddy_wagon_act1                 30           23%          22%       30      0    0    0              4       0.2 held-with-lethal 0% last-wave-met 10/30
+the_ragmans_cart_act1                30           16%          16%       30      0    0    0              4       0.3 held-with-lethal 0% last-wave-met 15/30
+coffee_in_the_jungle_act1            30           18%          18%       30      0    0    0              4       0.2 held-with-lethal 0% last-wave-met 16/30
+dips_on_the_trolley_act1             30           17%          17%       30      0    0    0              5       0.8 held-with-lethal 0% last-wave-met 22/30
+ALL: one standing at 24% of 2833 turn ends (21% with a wave still to come); held one up with lethal in hand at 0%; last wave met in 378 of 570 fights
+
+policy killall, upgraded deck, seeds 1001..1030
+case                             fights  one-standing  (wave left)  cracked passed lost open  turns(median)  HP(mean)
+somebodys_been_in_her_room           30           67%          60%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 20/30
+night_court                          30           40%          31%       30      0    0    0              4       0.1 held-with-lethal 0% last-wave-met 21/30
+fulton_street_at_dawn                30           52%          50%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 24/30
+the_jungle_under_the_viaduct         30           34%          27%       30      0    0    0              5       0.7 held-with-lethal 0% last-wave-met 30/30
+wine_cellar                          30           11%          11%       30      0    0    0              6       0.0 held-with-lethal 0% last-wave-met 28/30
+closing_time_at_the_anchor           30           52%          43%       29      1    0    0              3       0.0 held-with-lethal 0% last-wave-met 21/30
+ashworth_study                       30           70%          39%       19     11    0    0              6       0.0 held-with-lethal 0% last-wave-met 26/30
+chalk_on_the_water_tower             30           45%          44%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 19/30
+the_gray_homburg                     30           31%          28%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 30/30
+a_clean_pair_of_hands                30           87%          59%       16     14    0    0              5       0.0 held-with-lethal 0% last-wave-met 23/30
+ninth_street_shakedown               30           44%          44%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 0/30
+sorkin_writes_everything_down        30           23%          13%       29      1    0    0              5       0.0 held-with-lethal 0% last-wave-met 30/30
+shell_game_act1                      30           60%          60%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 12/30
+rats_in_the_coal_cellar_act1         30           23%          23%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 3/30
+two_drunks_swinging_act1             30           14%          14%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 5/30
+the_paddy_wagon_act1                 30           46%          46%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 5/30
+the_ragmans_cart_act1                30           45%          45%       30      0    0    0              2       0.0 held-with-lethal 0% last-wave-met 0/30
+coffee_in_the_jungle_act1            30           53%          52%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 12/30
+dips_on_the_trolley_act1             30           48%          43%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 21/30
+ALL: one standing at 44% of 2394 turn ends (37% with a wave still to come); held one up with lethal in hand at 0%; last wave met in 330 of 570 fights
+
+policy keepone, starter deck, seeds 1001..1030
+case                             fights  one-standing  (wave left)  cracked passed lost open  turns(median)  HP(mean)
+somebodys_been_in_her_room           30           29%          29%       30      0    0    0              4       1.0 held-with-lethal 0% last-wave-met 12/30
+night_court                          30           14%          14%       30      0    0    0              5       1.2 held-with-lethal 0% last-wave-met 18/30
+fulton_street_at_dawn                30           20%          20%       30      0    0    0              5       0.8 held-with-lethal 0% last-wave-met 24/30
+the_jungle_under_the_viaduct         30           20%          20%       30      0    0    0              5       6.3 held-with-lethal 1% last-wave-met 30/30
+wine_cellar                          30            4%           4%       30      0    0    0              6       3.4 held-with-lethal 0% last-wave-met 30/30
+closing_time_at_the_anchor           30           48%          48%       30      0    0    0              7      16.7 held-with-lethal 1% last-wave-met 30/30
+ashworth_study                       30           41%          21%       30      0    0    0              7       0.2 held-with-lethal 0% last-wave-met 27/30
+chalk_on_the_water_tower             30           22%          22%       30      0    0    0              4       2.3 held-with-lethal 1% last-wave-met 18/30
+the_gray_homburg                     30           17%          16%       30      0    0    0              6       0.0 held-with-lethal 2% last-wave-met 29/30
+a_clean_pair_of_hands                30           40%          31%       30      0    0    0              5       0.2 held-with-lethal 1% last-wave-met 20/30
+ninth_street_shakedown               30           11%          11%       30      0    0    0              3       0.1 held-with-lethal 0% last-wave-met 4/30
+sorkin_writes_everything_down        30            7%           2%       30      0    0    0              7       1.1 held-with-lethal 0% last-wave-met 30/30
+shell_game_act1                      30           48%          48%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 8/30
+rats_in_the_coal_cellar_act1         30            3%           3%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 8/30
+two_drunks_swinging_act1             30            4%           4%       30      0    0    0              4       0.0 held-with-lethal 0% last-wave-met 8/30
+the_paddy_wagon_act1                 30           23%          23%       30      0    0    0              4       0.2 held-with-lethal 0% last-wave-met 8/30
+the_ragmans_cart_act1                30           15%          15%       30      0    0    0              4       0.3 held-with-lethal 0% last-wave-met 15/30
+coffee_in_the_jungle_act1            30           18%          18%       30      0    0    0              4       0.2 held-with-lethal 0% last-wave-met 14/30
+dips_on_the_trolley_act1             30           17%          17%       30      0    0    0              5       0.8 held-with-lethal 1% last-wave-met 20/30
+ALL: one standing at 22% of 2817 turn ends (20% with a wave still to come); held one up with lethal in hand at 0%; last wave met in 353 of 570 fights
+
+policy keepone, upgraded deck, seeds 1001..1030
+case                             fights  one-standing  (wave left)  cracked passed lost open  turns(median)  HP(mean)
+somebodys_been_in_her_room           30           65%          65%       30      0    0    0              4       0.0 held-with-lethal 10% last-wave-met 11/30
+night_court                          30           57%          57%       30      0    0    0              3       0.0 held-with-lethal 8% last-wave-met 8/30
+fulton_street_at_dawn                30           55%          55%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 21/30
+the_jungle_under_the_viaduct         30           27%          22%       30      0    0    0              5       0.7 held-with-lethal 2% last-wave-met 30/30
+wine_cellar                          30           12%          12%       30      0    0    0              5       0.0 held-with-lethal 1% last-wave-met 26/30
+closing_time_at_the_anchor           30           60%          58%       30      0    0    0              6       0.8 held-with-lethal 12% last-wave-met 30/30
+ashworth_study                       30           61%          43%       30      0    0    0              6       0.0 held-with-lethal 1% last-wave-met 24/30
+chalk_on_the_water_tower             30           27%          27%       30      0    0    0              4       0.0 held-with-lethal 2% last-wave-met 19/30
+the_gray_homburg                     30           45%          45%       30      0    0    0              5       0.0 held-with-lethal 9% last-wave-met 26/30
+a_clean_pair_of_hands                30           70%          61%       30      0    0    0              4       0.0 held-with-lethal 8% last-wave-met 17/30
+ninth_street_shakedown               30           44%          44%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 0/30
+sorkin_writes_everything_down        30           22%          14%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 30/30
+shell_game_act1                      30           67%          67%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 4/30
+rats_in_the_coal_cellar_act1         30           31%          31%       30      0    0    0              3       0.0 held-with-lethal 4% last-wave-met 1/30
+two_drunks_swinging_act1             30           14%          14%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 5/30
+the_paddy_wagon_act1                 30           46%          46%       30      0    0    0              3       0.0 held-with-lethal 0% last-wave-met 3/30
+the_ragmans_cart_act1                30           44%          44%       30      0    0    0              2       0.0 held-with-lethal 0% last-wave-met 0/30
+coffee_in_the_jungle_act1            30           53%          53%       30      0    0    0              4       0.0 held-with-lethal 2% last-wave-met 10/30
+dips_on_the_trolley_act1             30           49%          46%       30      0    0    0              5       0.0 held-with-lethal 0% last-wave-met 21/30
+ALL: one standing at 44% of 2410 turn ends (41% with a wave still to come); held one up with lethal in hand at 3%; last wave met in 286 of 570 fights

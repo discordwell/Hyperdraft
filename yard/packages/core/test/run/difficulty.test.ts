@@ -6,6 +6,8 @@ import type { CaseDef, EnemyDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
+import { caseSteps } from "../../src/query.ts";
+import { withTuning } from "../../src/rules.ts";
 import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
 import { resetFakes, rolls, script, started } from "./fakes.ts";
 import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
@@ -19,12 +21,13 @@ vi.mock("../../src/engine/interpreter.ts", async (orig) => ({ ...(await orig<obj
 beforeEach(resetFakes);
 
 /** Symbol counts of each step's symbol way, 0 for a step without one. */
-const sizes = (def: CaseDef) => def.steps.map((s) => symbolsWay(s.goals)?.count ?? 0);
+const sizes = (def: CaseDef) => caseSteps(def).map((s) => symbolsWay(s.goals)?.count ?? 0);
 
 const cases = [
-  mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]], heat: 6 }),
-  mkCase("run_off", { steps: [[{ goal: "defeat", enemy: "all" }, sym(5, "boot", "lips")]], heat: 5 }),
-  mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]], heat: 7 }),
+  mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
+  mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]] }),
+  mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]] }),
+  mkCase("waves", { waves: [2, [3, 4], [4, 5], null] }),
 ];
 const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
 
@@ -53,11 +56,6 @@ describe("Hard (rules 131-137)", () => {
     expect([healAfterBoss(game, regular), healAfterBoss(game, hard)]).toEqual([29, 19]);
   });
 
-  it("rule 134: on Hard every Heat turn comes 1 turn earlier", () => {
-    expect(effectiveCase(game, runAt("regular"), C("sal"), false).heatTurn).toBe(7);
-    expect(effectiveCase(game, runAt("hard"), C("sal"), false).heatTurn).toBe(6);
-  });
-
   it("rule 135: on Hard the starting deck holds Hangover", () => {
     const deck = (d: "regular" | "hard") => Object.values(initialRun(game, { seed: seed(1), difficulty: d }).deck).map((c) => `${c.uid}:${c.card}:${c.lifetime}`);
     expect(deck("regular")).toEqual(["1:jab:run", "2:jab:run", "3:duck:run"]);
@@ -73,7 +71,7 @@ describe("Hard (rules 131-137)", () => {
 
   it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
-    expect(def.steps[0].goals).toEqual([{ goal: "defeat", enemy: "all" }, sym(6, "boot", "lips")]);
+    expect(def.beats[0].steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
   });
 
   it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {
@@ -94,14 +92,35 @@ describe("Hard (rules 131-137)", () => {
 });
 
 describe("souring (rule 148)", () => {
-  it("rule 148: a soured case has Heat 1 turn earlier and its largest symbol step asks for 1 more", () => {
+  it("rule 148: a soured case's largest symbol step asks for 1 more", () => {
     const def = effectiveCase(game, runAt("regular"), C("street3"), true);
-    expect([def.heatTurn, ...sizes(def)]).toEqual([5, 2, 4, 3, 1]);
+    expect(sizes(def)).toEqual([2, 4, 3, 1]);
   });
 
-  it("rules 134, 136 and 148 add up on a soured Hard case in Act 2", () => {
+  it("rules 136 and 148 add up on a soured Hard case in Act 2", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("street3"), true);
-    expect([def.heatTurn, ...sizes(def)]).toEqual([4, 2, 5, 3, 1]);
+    expect(sizes(def)).toEqual([2, 5, 3, 1]);
+  });
+
+  it("a case on Regular and not soured is the content's own", () => {
+    expect(effectiveCase(game, runAt("regular", 1), C("sal"), false)).toBe(game.content.cases[C("sal")]);
+  });
+
+  const turns = (def: CaseDef) => def.waves.map((w) => w.turn);
+
+  it("rule 134: on Hard every wave's turn comes 1 turn earlier, never before turn 2", () => {
+    expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), false))).toEqual([2, [2, 3], [3, 4], null]);
+  });
+
+  it("rule 148: a soured case's waves come 1 turn earlier on top of Hard's, never before turn 2, and a coin whose two turns meet is one turn", () => {
+    expect(turns(effectiveCase(game, runAt("regular", 1), C("waves"), true))).toEqual([2, [2, 3], [3, 4], null]);
+    expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), true))).toEqual([2, 2, [2, 3], null]);
+  });
+
+  it("Fork 6's waveOffset moves every wave later, before Hard takes its turn off", () => {
+    const later = withTuning(game, { waveOffset: 1 });
+    expect(turns(effectiveCase(later, runAt("regular", 1), C("waves"), false))).toEqual([3, [4, 5], [5, 6], null]);
+    expect(turns(effectiveCase(later, runAt("hard", 1), C("waves"), false))).toEqual([2, [3, 4], [4, 5], null]);
   });
 
   it("leaves the content's case untouched", () => {
@@ -126,8 +145,8 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
       flags: [F("cufflink")],
     });
     expect(Object.values(run.deck)).toEqual([
-      { uid: 1, card: "duck", upgraded: true, lifetime: "run" },
-      { uid: 2, card: "jab", upgraded: false, lifetime: "run" },
+      { uid: 1, card: "duck", upgraded: true, lifetime: "run", origin: "1" },
+      { uid: 2, card: "jab", upgraded: false, lifetime: "run", origin: "2" },
     ]);
     expect(run).toMatchObject({ hp: 50, gold: 10, relics: ["rc1"], flags: ["cufflink"], nextCardUid: 3 });
   });

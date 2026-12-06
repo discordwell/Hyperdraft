@@ -13,15 +13,21 @@
 // symbols; a few premium cards do both.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView } from "@yard/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
+import type { SymbolName } from "../../theme/symbols.ts";
+import { words } from "../../theme/symbols.ts";
+import { Sym, chipColours } from "../Sym.tsx";
+import type { TipWords } from "../Tip.tsx";
+import { useTip } from "../Tip.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
+import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -42,14 +48,82 @@ export type CardProps = {
   readonly tips?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
+  /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
+  readonly marks?: CardMarks | undefined;
   /**
-   * Rule 166: the card came up Blurred this turn. Its picture smears and a BLURRED stamp says what the rules leave it
-   * (rule 167 with the relics in force: "CAN'T PLAY OR SPEND THIS TURN", "PLAYS FOR +1 · CAN'T SPEND").
+   * The card as it is now, when this face is its upgrade (Study, screen R4): what the upgrade changes is marked on the
+   * face itself, the old words and cost struck beside the new.
    */
-  readonly blurred?: string | undefined;
-  /** Rules 169-170: you are Reeling and this is an Attack card, so playing it now misses. */
-  readonly misses?: boolean | undefined;
+  readonly was?: CardFaceView | undefined;
 };
+
+/** The upgraded text with the old words struck and the new marked (Study, screen R4). */
+function DiffText(props: { readonly was: string; readonly text: string; readonly onTip?: ((k: Keyword | null) => void) | undefined }) {
+  return (
+    <>
+      {wordDiff(props.was, props.text).map((p, i) => (
+        <span key={i}>
+          {i > 0 ? " " : ""}
+          {p.kind === "same" ? (
+            <RulesText text={p.text} onTip={props.onTip} />
+          ) : p.kind === "old" ? (
+            <s className="up-old" data-up="old">
+              <RulesText text={p.text} />
+            </s>
+          ) : (
+            <mark className="up-new" data-up="new">
+              <RulesText text={p.text} onTip={props.onTip} />
+            </mark>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * What drinking put on a hand card (rules 166-170, 81; BRIEF 5.3, 2026-12-04): `miss` "misses" when this turn's draw
+ * marked this Attack to deal no damage, "paid" when Iron Liver's `missPaid` extra energy (in its cost) makes it hit;
+ * `dead` the symbols this turn's draw struck (it cannot be spent, or is spent as 1 wild under Rosa's Tab); `refused` a
+ * Drink card at the cap of 10.
+ */
+export type CardMarks = {
+  readonly miss: "misses" | "paid" | null;
+  readonly missPaid: number | null;
+  readonly dead: readonly CardSymbol[];
+  readonly deadSpendsWild: boolean;
+  readonly refused: boolean;
+};
+
+/** A stamp on a card's picture (ui-v2 D18): a round mark with its glyph, its words in a tooltip. */
+function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; readonly children?: ReactNode }) {
+  const tip = useTip(props.tip);
+  const s = props.size;
+  return (
+    <span
+      {...tip}
+      {...props.attrs}
+      role="img"
+      aria-label={`${props.tip.title}. ${props.tip.line}`}
+      className="enc-card-stamp"
+      style={{ ...chipColours(props.kind), width: s, height: s }}
+    >
+      <Sym name={props.sym} size={Math.max(12, s * 0.62)} style={{ color: "var(--glyph)" }} />
+      {props.children}
+    </span>
+  );
+}
+
+/** The PAIRED tab as the chain link (ui-v2's element table: "Paired is a chain link"), its words in a tooltip. */
+function PairedTab(props: { readonly bottom: number; readonly size: number }) {
+  const w = words("link");
+  const tip = useTip(w, { focusable: false });
+  return (
+    <span {...tip} className="enc-paired" data-paired-tab="true" role="img" aria-label={`${w.title}. ${w.line}`} style={{ bottom: props.bottom, ...({ "--cut": "var(--band)" } as object) }}>
+      <Sym name="link" size={props.size} />
+    </span>
+  );
+}
 
 /** Skin B's name bar and type tag colours, by card type. */
 export const BAR: { readonly [T in CardFaceView["type"]]: { readonly background: string; readonly color: string } } = {
@@ -125,24 +199,6 @@ export function RulesText(props: { readonly text: string; readonly onTip?: ((k: 
   return <>{out}</>;
 }
 
-/** Rule 166's Blur over a card's picture: three dragged strokes of ink across it, roughened like a wet thumb's smear. */
-function BlurSmear(props: { readonly w: number; readonly h: number }) {
-  const id = `sm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const { w, h } = props;
-  return (
-    <svg data-blur-smear="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-      <filter id={id} x="-10%" y="-20%" width="120%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.25" numOctaves={2} seed={7} result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale={9} xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <g filter={`url(#${id})`} style={{ fill: "var(--ink)" }}>
-        <path d={`M${-0.05 * w} ${0.2 * h}L${1.05 * w} ${0.02 * h}L${1.05 * w} ${0.3 * h}L${-0.05 * w} ${0.46 * h}Z`} style={{ opacity: 0.55 }} />
-        <path d={`M${-0.05 * w} ${0.58 * h}L${1.05 * w} ${0.38 * h}L${1.05 * w} ${0.62 * h}L${-0.05 * w} ${0.8 * h}Z`} style={{ opacity: 0.45 }} />
-        <path d={`M${0.1 * w} ${1.02 * h}L${1.05 * w} ${0.72 * h}L${1.05 * w} ${0.9 * h}L${0.3 * w} ${1.05 * h}Z`} style={{ opacity: 0.4 }} />
-      </g>
-    </svg>
-  );
-}
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const bar = skin.parts.cardFrame === "bar";
@@ -175,6 +231,22 @@ const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 
 type Fit = { readonly name: number; readonly wrap: boolean; readonly text: number; readonly art: number };
 
+/**
+ * Whether the text's ink (its glyph boxes and its keywords' dotted underlines) runs under the card's PAIRED tab. The
+ * text's overflow cannot see it: the tab stands in the text's foot padding and a pixel above it, and the overflow is
+ * rounded to whole pixels. Regression (2026-12-04, screen E2E): in skin A at 1280 by 720 Mutual Friend's last line box
+ * stood 0.3 px into the foot, so its text kept 12 px and "BLEEDING."'s underline ran under the tab (VERIFY-client-b
+ * defect 4's class, which skin B's smaller text had kept clear of).
+ */
+function underPairedTab(text: HTMLElement): boolean {
+  const tab = text.closest(".enc-card")?.querySelector("[data-paired-tab]")?.getBoundingClientRect();
+  if (tab === undefined) return false;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const ink = [...range.getClientRects(), ...[...text.querySelectorAll(".kw")].flatMap((e) => [...e.getClientRects()])];
+  return ink.some((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom);
+}
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
@@ -190,7 +262,7 @@ export function Card(props: CardProps) {
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
-  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${w}|${h}|${paired}|${fonts}`;
+  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${props.was?.text ?? ""}|${w}|${h}|${paired}|${fonts}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -206,7 +278,7 @@ export function Card(props: CardProps) {
       if (now.name < names.length - 1) next = { ...next, name: now.name + 1 };
       else if (!now.wrap) next = { ...next, wrap: true };
     }
-    if (text.scrollHeight > text.clientHeight + 1) {
+    if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
       if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
     }
@@ -227,6 +299,9 @@ export function Card(props: CardProps) {
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
   const knocked = props.playable === false;
+  const marks = props.marks;
+  const dead = marks !== undefined && marks.dead.length > 0;
+  const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
   const typeTag = (
     <>
@@ -258,14 +333,22 @@ export function Card(props: CardProps) {
               <path d="M5 5L19 19M19 5L5 19" style={{ stroke: "currentColor", strokeWidth: 3, strokeLinecap: "square" }} />
             </svg>
           ) : (
+            <>
             <span
               className="enc-cost display"
+              data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
               data-playable={knocked ? "false" : "true"}
               aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`}
               style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}
             >
               {f.cost}
             </span>
+            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
+              <s className="up-old display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ fontSize: narrow ? 14 : 16, flex: "none" }}>
+                {props.was.cost}
+              </s>
+            )}
+            </>
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: now.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: "anywhere" }}>
@@ -301,22 +384,16 @@ export function Card(props: CardProps) {
         )}
         <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? 6 : 0 }}>
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
-            <div style={{ position: "absolute", inset: 0, filter: props.blurred === undefined ? undefined : "blur(2.5px) grayscale(0.7)" }}>
+            <div style={{ position: "absolute", inset: 0 }}>
               <Art assetKey={`card/${f.card}`} act={props.act} />
             </div>
-            {props.blurred !== undefined && <BlurSmear w={w - 2 * pad} h={artH} />}
           </div>
-          {props.blurred !== undefined ? (
-            <span className="display enc-card-stamp" data-blurred-stamp="true" style={{ fontSize: narrow ? 10 : 11 }}>
-              <span style={{ fontSize: narrow ? 15 : 18 }}>BLURRED</span>
-              {props.blurred}
-            </span>
-          ) : props.misses === true ? (
-            <span className="display enc-card-stamp" data-misses-stamp="true" style={{ fontSize: narrow ? 10 : 11 }}>
-              <span style={{ fontSize: narrow ? 15 : 18 }}>REELING</span>
-              THIS MISSES
-            </span>
+          {marks?.miss === "misses" ? (
+            <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
+          ) : marks?.miss === "paid" ? (
+            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw marked it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
+          {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
             <span className="display enc-type-tag" style={BAR[f.type]}>
@@ -327,34 +404,32 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
-          <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
+          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} onTip={props.tips === true ? setTip : undefined} /> : <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />}
         </div>
       </div>
-      {paired && (
-        <span className="enc-paired display" data-paired-tab="true" style={{ bottom: band + 6 }}>
-          PAIRED
-        </span>
-      )}
+      {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button
             type="button"
             className="enc-band"
             data-spend={props.uid}
-            aria-label={`Spend ${f.name}: ${f.symbols.join(" ")}`}
+            aria-label={`Spend ${f.name}: ${f.symbols.join(" ") || "1 wild"}`}
             onClick={(e) => {
               e.stopPropagation();
               props.onSpend?.();
             }}
             style={{ height: band }}
           >
-            <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />
-            <span className="enc-band-say">SPEND ▸</span>
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
+              <Sym name="spend" size={narrow ? 15 : 17} />
+            </span>
           </button>
         ))}
       {tip !== null && <KeywordTip k={tip} />}
@@ -363,16 +438,40 @@ export function Card(props: CardProps) {
 }
 
 /**
+ * Rule 168's dead symbols on the band (ui-v2 D18): the symbols this turn's draw struck, faded, a red stroke through
+ * each and the struck socket after them; under Rosa's Tab the wild it is spent as. Its words in a tooltip.
+ */
+function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
+  const m = props.marks;
+  const w = words("dead");
+  const tip = useTip(m.deadSpendsWild ? { title: w.title, line: "Its symbols are dead this turn. Rosa's Tab: spent, it is 1 wild. You can still play it." } : w);
+  const s = props.size;
+  return (
+    <span {...tip} data-dead-symbols={m.dead.join(" ")} role="img" aria-label={`${w.title}: ${m.dead.join(" ")}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+      {m.dead.map((x, i) => (
+        <span key={i} data-dead-symbol={x} style={{ position: "relative", display: "inline-flex", opacity: 0.45 }}>
+          <Glyph glyph={{ set: "symbol", name: x }} size={s} />
+        </span>
+      ))}
+      <span style={{ display: "inline-flex", color: "var(--hot)" }}>
+        <Sym name="dead" size={s} />
+      </span>
+      {m.deadSpendsWild && <Glyph glyph={{ set: "symbol", name: "wild" }} size={s} />}
+    </span>
+  );
+}
+
+/**
  * A card on a run screen (a reward, the Fence): the face the hand draws, at the
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean }) {
   const { w, h } = skin.card.wide;
   return (
     <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} />
       </div>
     </div>
   );

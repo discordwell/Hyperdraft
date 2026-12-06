@@ -6,23 +6,36 @@
 
 import type { CaseId, Content, EnemyId } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
-import { artManifest } from "../assets/resolve.ts";
+import { artManifest, personEntry } from "../assets/resolve.ts";
 import { STAGE } from "./encounter.ts";
 
 /**
- * A figure's idle height as a share of the detective's: the manifest's when the finals have one, else a rat is small
- * and everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as
- * the detective unless the story makes it small (a rat) or big").
+ * A small animal's size when the finals have no figure for it: knee-high. 2026-12-04 (the task after screen look 1): "a
+ * sewer rat stands as high as the detective's hip in the cellar ... a big rat is knee-high at most"; the finals' rat
+ * says so since art top-up 2 (`characters.sewer_rat.height` 0.105, a quarter of the detective's 0.42).
+ */
+const SWARM = 0.25;
+
+/**
+ * A figure's idle height as a share of the detective's: the manifest's when the finals have one, else a rat is small and
+ * everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as the
+ * detective unless the story makes it small (a rat) or big").
  */
 function heightShare(id: string, role: string): number {
   const h = artManifest()?.characters[id]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);
-  return role === "swarm" ? 0.4 : 1;
+  return role === "swarm" ? SWARM : 1;
 }
 
 /** An enemy kind's height share, its role read from content. */
-function enemyShare(content: Content, id: string): number {
+export function enemyShare(content: Content, id: string): number {
   return heightShare(id, content.enemies[id as EnemyId]?.role ?? "minion");
+}
+
+/** A bystander's height share (rule 184): the manifest's figure where the finals have one, else a little under the detective. */
+export function personShare(who: string): number {
+  const h = personEntry(who)?.height;
+  return h === undefined ? 0.93 : h / (STAGE.feet - STAGE.head);
 }
 
 /** What the encounter layout reads of the figures: each enemy's share by its kind (null, unknown, stands as the detective), and the case's tallest. */

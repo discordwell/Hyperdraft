@@ -7,13 +7,13 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, Game, GameState, LogEntry, Observation, View } from "@yard/core";
-import { actionKey, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
-import type { Preview, SpendSummary } from "../preview/preview.ts";
-import { previewAction, restHeal, summarizeSpend } from "../preview/preview.ts";
+import type { Preview } from "../preview/preview.ts";
+import { previewAction, restHeal } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { afterRunEnded } from "./profile.ts";
@@ -176,7 +176,8 @@ export class Session {
     if (!r.ok) return { ok: false, reason: NO_LONGER_POSSIBLE };
     const after = observe(this.game, r.state);
     const events = playerEvents(r.events, before, after);
-    const lines = narrate(r.events, before, after);
+    // The log a player looks at says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
+    const lines = narrate(r.events, before, after, { turns: "rule" });
     const receipt = receiptOf(r.events, before, after);
     const entry: JournalEntry = {
       key,
@@ -253,15 +254,20 @@ export class Session {
     return this.isLegal(key) ? key : null;
   }
 
-  previewSpend(spend: readonly CardUid[], optionalFirst: boolean): (SpendSummary & { readonly preview: Preview }) | null {
-    const key = this.endTurnKey(spend, optionalFirst);
-    if (key === null) return null;
-    const legal = this.observation.legal.find((l) => l.key === key)!;
-    const hidden = this.observation.screen.view === "encounter" && this.observation.screen.intentsHidden;
-    return this.cached(`spend|${key}`, () => {
-      const p = previewAction(this.game, this.state, legal.action);
-      return p === null ? null : { ...summarizeSpend(p, hidden), preview: p };
-    });
+  /**
+   * What ending the turn now with this spend does (core's endTurnPlan, run on a public sample): where its symbols land,
+   * whether the case closes first, each actor's move as it lands and the total past Block. The chips, the heart tag,
+   * the hatch, the ghost pips and END TURN all read this one call. Null when a spend's end of turn is not legal; with no
+   * spend it is the observation's own plan, there with a choice pending too.
+   */
+  plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
+    const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
+    return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
+  }
+
+  /** Rule 48: an enemy's pattern as the rules let a player know it (core's enemyPattern): the inspect panel's. */
+  pattern(uid: EnemyUid): PatternView | null {
+    return this.cached(`pattern|${uid}`, () => enemyPattern(this.game, this.state, uid));
   }
 
   previewRest(): { readonly heal: number; readonly after: number } | null {

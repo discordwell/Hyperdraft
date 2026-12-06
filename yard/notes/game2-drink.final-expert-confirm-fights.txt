@@ -1,0 +1,165 @@
+1/2 tasks2/2 tasks
+expert: t2 on confirm[0..200)
+runs 200: won 200 (100%); 8.00 fights a run
+act damage (HP lost over the act's fights, a death counting the HP going in): act 1 37.3 [35.6, 39.0]
+HP as the boss starts 66.7 (200 runs); as the boss fight ends, before its heal (0 if it killed) 51.3
+a run: leads followed 6.00; off duty: Study 3.00, Rest 0.00, Fence 1.00
+time a run on its thread: mean 1.57 s, P90 2.47, slowest 10.24; 20 of 200 over 2.5 s
+
+By kind (HP lost per fight; turns as played; shares of turns played):
+        fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step  spend lost
+normal    1134       0             -      0.8     0.0   4.0             3.0      4%           1%         8%    98%           0%              0%         18%
+elite      266       0             -     13.2    13.0  24.0             5.0      0%          31%        43%    51%          50%             37%         14%
+boss       200       0             -     15.4    15.0  27.0             7.0      0%          34%        36%    75%          61%             45%         23%
+
+By case:
+                               fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step  spend lost
+the_ledger_cage                    42       0             -     18.2    19.5  29.0             7.0      0%          36%        39%    75%          62%             48%         18%
+twelve_dollars_and_a_watch        200       0             -     14.8    14.0  26.0             5.0      0%          23%        33%    53%          66%             48%         14%
+sorkins_vault                     158       0             -     14.6    14.0  27.0             7.0      0%          33%        36%    75%          61%             44%         24%
+big_sals_back_office               66       0             -      8.2     7.0  15.0             9.0      0%          46%        62%    48%          19%             17%         15%
+dips_on_the_trolley_act1           16       0             -      2.3     3.0   4.0             2.0     13%           0%         0%   100%           0%              0%         14%
+night_court                        74       0             -      1.9     0.0   4.0             3.0      0%           0%         0%   100%           0%              0%          6%
+smoke_over_tar_street              19       0             -      1.7     1.0   6.0             3.0      0%           2%         2%   100%           0%              0%         11%
+fulton_street_at_dawn              60       0             -      1.4     0.0   4.0             3.0      0%           0%         0%   100%           0%              0%          4%
+wine_cellar                        94       0             -      1.3     1.0   3.0             2.5      1%           0%         5%    99%           0%              0%          7%
+somebodys_been_in_her_room         66       0             -      1.1     0.0   5.0             3.0      0%           0%         1%   100%           0%              0%          4%
+shell_game_act1                    12       0             -      1.1     0.0   3.0             2.0      8%           0%         0%   100%           0%              0%         22%
+two_drunks_swinging_act1           18       0             -      1.1     0.0   4.0             2.5      0%           0%         0%   100%           0%              0%         16%
+the_gray_homburg                   36       0             -      0.8     1.0   2.0             2.0      8%           0%         2%    95%           0%              0%         27%
+rats_in_the_coal_cellar_act1        8       0             -      0.6     0.5   2.0             2.5      0%           0%         0%   100%           0%              0%         10%
+sorkin_writes_everything_down     158       0             -      0.6     0.0   4.0             3.0      4%           0%         2%    95%           0%              0%         39%
+the_jungle_under_the_viaduct      200       0             -      0.5     0.0   0.0             3.0      1%           3%        25%    98%           0%              0%         25%
+the_paddy_wagon_act1               23       0             -      0.5     0.0   3.0             2.0     13%           0%         2%    98%           0%              0%          7%
+ninth_street_shakedown            148       0             -      0.4     0.0   3.0             3.0      1%           1%         4%    96%           0%              0%         20%
+chalk_on_the_water_tower          111       0             -      0.3     0.0   1.0             2.0      6%           3%        13%    99%           0%              0%          2%
+the_ragmans_cart_act1              19       0             -      0.3     0.0   0.0             1.0     53%           0%         0%    97%           0%              0%         28%
+ashworth_study                     54       0             -      0.3     0.0   1.0             3.0      2%           0%         1%    93%           0%              0%         22%
+coffee_in_the_jungle_act1          14       0             -      0.0     0.0   0.0             2.0     29%           0%         7%   100%           0%              0%         11%
+a_clean_pair_of_hands               1       0             -      0.0     0.0   0.0             1.0    100%           0%         0%   100%           0%              0%          0%
+a_truck_off_pier_nine_act1          3       0             -      0.0     0.0   0.0             2.0      0%           0%         0%   100%           0%              0%          0%
+
+Damage by source, HP per fight (self: your own cards):
+  normal: Pickpocket: Jostle 0.3, Sewer Rat: Bite 0.1, Ragpicker: Hook 0.1, Mugger: Swing 0.1, Yard Bull: Club 0.1, Scene: Fire 0.0, Goon: Punch 0.0, Jungle Buzzard: Bottle 0.0; healed 0.1
+  elite: The Peacoat: Two Swings 9.0, Pickpocket: Jostle 2.2, Goon: Punch 0.9, Big Sal: Shakedown 0.8, Goon: Grab 0.2, Mugger: Swing 0.1
+  boss: The Ragman: Hooked Pole 9.8, The Ragman: Count It Twice 5.3, Debtor: Shove 0.3, Ragpicker: Hook 0.1
+  the_ledger_cage: The Ragman: Hooked Pole 11.7, The Ragman: Count It Twice 6.1, Ragpicker: Hook 0.4, Debtor: Shove 0.1
+  twelve_dollars_and_a_watch: The Peacoat: Two Swings 11.9, Pickpocket: Jostle 2.9
+  sorkins_vault: The Ragman: Hooked Pole 9.2, The Ragman: Count It Twice 5.0, Debtor: Shove 0.4
+  big_sals_back_office: Goon: Punch 3.6, Big Sal: Shakedown 3.1, Goon: Grab 1.0, Mugger: Swing 0.6
+  dips_on_the_trolley_act1: Pickpocket: Jostle 2.3
+  night_court: Pickpocket: Jostle 1.8, Bleeding 0.1, Mack: Razor 0.0
+  smoke_over_tar_street: Scene: Fire 1.7
+  fulton_street_at_dawn: Mugger: Swing 1.1, Pickpocket: Jostle 0.3
+  wine_cellar: Sewer Rat: Bite 1.3
+  somebodys_been_in_her_room: Ragpicker: Hook 1.1
+  shell_game_act1: Mugger: Swing 0.8, Pickpocket: Jostle 0.3
+  two_drunks_swinging_act1: Mugger: Swing 1.1
+  the_gray_homburg: Sewer Rat: Bite 0.8
+  rats_in_the_coal_cellar_act1: Sewer Rat: Bite 0.6
+  sorkin_writes_everything_down: Pickpocket: Jostle 0.3, Ragpicker: Hook 0.3
+  the_jungle_under_the_viaduct: Yard Bull: Club 0.4, Jungle Buzzard: Bottle 0.1, Goon: Punch 0.1, Goon: Grab 0.0; healed 0.1
+  the_paddy_wagon_act1: Pickpocket: Jostle 0.5
+  ninth_street_shakedown: Pickpocket: Jostle 0.2, Mugger: Swing 0.2
+  chalk_on_the_water_tower: Yard Bull: Club 0.3
+  the_ragmans_cart_act1: Ragpicker: Hook 0.3, Yard Bull: Club 0.1
+  ashworth_study: Goon: Grab 0.2, Goon: Punch 0.1; healed 0.1
+  coffee_in_the_jungle_act1: Pickpocket: Jostle 0.3; healed 2.4
+  a_clean_pair_of_hands: none
+  a_truck_off_pier_nine_act1: none
+
+Steps, the mean turn each filled (+ mean turns since the step before it):
+  the_ledger_cage: read_the_debts turn 1.9 (+1.9); the_wire_cage turn 2.5 (+0.6); dots_page turn 3.4 (+0.9); defeat_the_ragman turn 6.5 (+3.1); out_the_rag_chute turn 6.6 (+0.1)
+  twelve_dollars_and_a_watch: through_the_payday_crowd turn 1.6 (+1.6); defeat_the_peacoat turn 4.9 (+3.3); who_paid_him turn 2.6 (+-2.4)
+  sorkins_vault: the_vault_door turn 1.3 (+1.3); the_tickets turn 2.6 (+1.3); read_the_debts turn 3.7 (+1.2); defeat_the_ragman turn 6.8 (+3.0); the_loft_stairs turn 6.9 (+0.1)
+  big_sals_back_office: talk_terms turn 6.4 (+6.4); the_ledger turn 6.6 (+0.2); defeat_big_sal turn 7.9 (+1.3)
+  dips_on_the_trolley_act1: spot_the_dips turn 1.0 (+1.0); before_the_next_stop turn 2.2 (+1.2)
+  night_court: the_desk_sergeant turn 1.0 (+1.0); junes_story turn 2.0 (+1.0); out_before_the_ragmans_lawyer turn 2.7 (+0.7)
+  smoke_over_tar_street: find_her turn 1.2 (+1.2); the_jammed_door turn 1.9 (+0.8); out_the_window turn 2.9 (+0.9)
+  fulton_street_at_dawn: spot_the_crew turn 1.1 (+1.1); corner_them turn 2.5 (+1.3); what_dot_took turn 3.4 (+1.0)
+  wine_cellar: calm_her turn 1.0 (+1.0); find_the_bottle turn 2.2 (+1.2), unfilled 1; the_locked_door turn 2.6 (+0.4), unfilled 1; get_her_out turn 2.7 (+0.1), unfilled 1
+  somebodys_been_in_her_room: who_sent_you turn 1.0 (+1.0); the_loose_floorboard turn 1.5 (+0.5); down_the_stairs turn 2.9 (+1.5)
+  shell_game_act1: watch_his_hands turn 1.2 (+1.2); the_muscle turn 2.3 (+1.1)
+  two_drunks_swinging_act1: get_between_them turn 1.1 (+1.1); break_it_up turn 2.5 (+1.4)
+  the_gray_homburg: the_new_padlock turn 1.3 (+1.3), unfilled 2; the_crates turn 1.9 (+0.6), unfilled 4; the_bill_of_lading turn 2.4 (+0.5), unfilled 4
+  rats_in_the_coal_cellar_act1: the_furnace turn 1.0 (+1.0); clear_the_cellar turn 2.5 (+1.5)
+  sorkin_writes_everything_down: past_the_denial turn 1.0 (+1.0); twenty_eight_years_of_tickets turn 2.2 (+1.2), unfilled 13; the_silver_buyer turn 2.6 (+0.5), unfilled 16
+  the_jungle_under_the_viaduct: not_a_bull turn 2.6 (+2.6), unfilled 2; dots_bedroll turn 2.8 (+0.2), unfilled 4; out_before_dark turn 3.1 (+0.3), unfilled 5
+  the_paddy_wagon_act1: the_drifters_story turn 1.2 (+1.2), unfilled 1; out_past_the_boxcars turn 2.0 (+0.7), unfilled 1
+  ninth_street_shakedown: run_them_off turn 2.8 (+2.8), unfilled 2
+  chalk_on_the_water_tower: the_mark_by_matchlight turn 1.5 (+1.5), unfilled 1; the_brakeman turn 1.6 (+0.2), unfilled 1; over_the_fence turn 2.2 (+0.6), unfilled 1
+  the_ragmans_cart_act1: which_cart turn 1.4 (+1.4); the_good_coat turn 1.5 (+0.2)
+  ashworth_study: past_the_housekeeper turn 1.0 (+1.0); search_the_study turn 2.0 (+1.0), unfilled 8; the_writing_desk turn 2.6 (+0.6), unfilled 10
+  coffee_in_the_jungle_act1: ask_after_the_new_man turn 1.2 (+1.2); off_his_bindle turn 1.9 (+0.7)
+  a_clean_pair_of_hands: the_coal_door turn 1.0 (+1.0); the_coat_lining turn 1.0 (+0.0); who_he_was turn 1.0 (+0.0)
+  a_truck_off_pier_nine_act1: the_cab_door turn 1.0 (+1.0); the_drivers_belt turn 1.7 (+0.7); up_the_ladder turn 2.0 (+0.3)
+
+Drinking (rules 165-172), per turn by the Drunk it read: enemy HP dealt and symbols placed, misses and the enemy HP they cost, cards with dead symbols as it started:
+  normal: turns read at 3+ 2% (58 of 3098); in 4% of fights; turns that drank past 2 2%; won unpaid 21; lost on a turn read at 3+ 0
+    Drunk read: 0: 76%, 1: 17%, 2: 6%, 3: 2%, 4: 0%, 5: 0%
+    HP lost in the fights with a turn read at 3+: mean 0.6, median 0.0, P90 2.0; in the others: mean 0.8, median 0.0, P90 4.0
+    a turn read at 0-2: dealt 8.4, placed 2.2
+    at 3 (47 turns): dealt 3.6, placed 2.7; misses 0.0 losing 0.2 enemy HP; dead cards 0.0 with 0.0 symbols
+    at 4 (9 turns): dealt 4.3, placed 1.1; misses 0.0 losing 0.0 enemy HP; dead cards 1.0 with 1.0 symbols
+    at 5 (2 turns): dealt 2.5, placed 1.0; misses 0.0 losing 0.0 enemy HP; dead cards 1.0 with 1.5 symbols
+  elite: turns read at 3+ 2% (38 of 1521); in 9% of fights; turns that drank past 2 3%; won unpaid 15; lost on a turn read at 3+ 0
+    Drunk read: 0: 59%, 1: 29%, 2: 10%, 3: 2%, 4: 0%, 5: 0%, 6: 0%
+    HP lost in the fights with a turn read at 3+: mean 12.6, median 12.0, P90 21.0; in the others: mean 13.3, median 13.0, P90 24.0
+    a turn read at 0-2: dealt 14.6, placed 1.1
+    at 3 (33 turns): dealt 12.2, placed 0.8; misses 0.1 losing 0.5 enemy HP; dead cards 0.0 with 0.0 symbols
+    at 4 (3 turns): dealt 8.0, placed 0.3; misses 0.0 losing 0.0 enemy HP; dead cards 1.0 with 2.0 symbols
+    at 5 (1 turns): dealt 13.0, placed 0.0; misses 0.0 losing 0.0 enemy HP; dead cards 0.0 with 0.0 symbols
+    at 6 (1 turns): dealt 16.0, placed 0.0; misses 0.0 losing 0.0 enemy HP; dead cards 3.0 with 3.0 symbols
+  boss: turns read at 3+ 7% (93 of 1370); in 21% of fights; turns that drank past 2 6%; won unpaid 13; lost on a turn read at 3+ 0
+    Drunk read: 0: 53%, 1: 28%, 2: 12%, 3: 5%, 4: 1%, 5: 0%, 7: 0%, 8: 0%, 9: 0%, 10: 0%
+    HP lost in the fights with a turn read at 3+: mean 13.6, median 13.0, P90 21.0; in the others: mean 15.8, median 15.0, P90 27.0
+    a turn read at 0-2: dealt 21.5, placed 1.8
+    at 3 (65 turns): dealt 23.4, placed 1.3; misses 0.0 losing 0.2 enemy HP; dead cards 0.0 with 0.0 symbols
+    at 4 (17 turns): dealt 23.5, placed 1.8; misses 0.1 losing 0.9 enemy HP; dead cards 0.9 with 1.4 symbols
+    at 5 (5 turns): dealt 21.6, placed 2.4; misses 0.0 losing 0.0 enemy HP; dead cards 1.6 with 2.2 symbols
+    at 7 (1 turns): dealt 7.0, placed 4.0; misses 0.0 losing 0.0 enemy HP; dead cards 2.0 with 3.0 symbols
+    at 8 (2 turns): dealt 19.0, placed 0.0; misses 0.0 losing 0.0 enemy HP; dead cards 3.5 with 4.5 symbols
+    at 9 (2 turns): dealt 0.0, placed 0.0; misses 1.0 losing 8.5 enemy HP; dead cards 3.0 with 4.0 symbols
+    at 10 (1 turns): dealt 0.0, placed 0.0; misses 0.0 losing 0.0 enemy HP; dead cards 4.0 with 6.0 symbols
+
+Waves (rules 176-182): cracked against passed, turns ending with one enemy standing and those where the hand could have killed it (ruling 9: look again past 15%), HP to wave enemies, the last wave:
+  normal: passed 40 of 1134 won (4%); one enemy standing at 84% of 1928 turn ends (81% with a wave still to come), lethal left standing at 46%; HP to wave enemies 0.2 a fight; last wave in 296 of 1134, first on turn 2.6 (cleared 283, turn 13)
+  elite: passed 0 of 266 won (0%); one enemy standing at 75% of 1284 turn ends (68% with a wave still to come), lethal left standing at 14%; HP to wave enemies 10.5 a fight; last wave in 147 of 266, first on turn 4.3 (turn 115, called 22, cleared 10)
+  boss: passed 0 of 200 won (0%); one enemy standing at 95% of 1191 turn ends (93% with a wave still to come), lethal left standing at 4%; HP to wave enemies 0.1 a fight; last wave in 68 of 200, first on turn 5.9 (cleared 68)
+  the_ledger_cage: passed 0 of 42 won (0%); one enemy standing at 95% of 241 turn ends (94% with a wave still to come), lethal left standing at 1%; HP to wave enemies 0.4 a fight; last wave in 11 of 42, first on turn 5.7 (cleared 11)
+  twelve_dollars_and_a_watch: passed 0 of 200 won (0%); one enemy standing at 70% of 817 turn ends (67% with a wave still to come), lethal left standing at 2%; HP to wave enemies 12.4 a fight; last wave in 82 of 200, first on turn 4.2 (turn 72, cleared 10)
+  sorkins_vault: passed 0 of 158 won (0%); one enemy standing at 95% of 950 turn ends (93% with a wave still to come), lethal left standing at 5%; HP to wave enemies 0.1 a fight; last wave in 57 of 158, first on turn 5.9 (cleared 57)
+  big_sals_back_office: passed 0 of 66 won (0%); one enemy standing at 83% of 467 turn ends (69% with a wave still to come), lethal left standing at 34%; HP to wave enemies 4.7 a fight; last wave in 65 of 66, first on turn 4.4 (turn 43, called 22)
+  dips_on_the_trolley_act1: passed 0 of 16 won (0%); one enemy standing at 74% of 19 turn ends (74% with a wave still to come), lethal left standing at 68%; HP to wave enemies 0.0 a fight; last wave in 0 of 16
+  night_court: passed 0 of 74 won (0%); one enemy standing at 93% of 127 turn ends (93% with a wave still to come), lethal left standing at 40%; HP to wave enemies 0.0 a fight; last wave in 0 of 74
+  smoke_over_tar_street: passed 0 of 19 won (0%); one enemy standing at 0% of 0 turn ends (0% with a wave still to come), lethal left standing at 0%; HP to wave enemies 0.0 a fight; last wave in 0 of 19
+  fulton_street_at_dawn: passed 0 of 60 won (0%); one enemy standing at 72% of 145 turn ends (72% with a wave still to come), lethal left standing at 12%; HP to wave enemies 0.2 a fight; last wave in 12 of 60, first on turn 3.1 (cleared 5, turn 7)
+  wine_cellar: passed 1 of 94 won (1%); one enemy standing at 77% of 155 turn ends (77% with a wave still to come), lethal left standing at 23%; HP to wave enemies 0.0 a fight; last wave in 9 of 94, first on turn 2.6 (cleared 5, turn 4)
+  somebodys_been_in_her_room: passed 0 of 66 won (0%); one enemy standing at 99% of 127 turn ends (99% with a wave still to come), lethal left standing at 44%; HP to wave enemies 0.9 a fight; last wave in 0 of 66
+  shell_game_act1: passed 0 of 12 won (0%); one enemy standing at 87% of 15 turn ends (87% with a wave still to come), lethal left standing at 53%; HP to wave enemies 0.0 a fight; last wave in 1 of 12, first on turn 2.0 (cleared 1)
+  two_drunks_swinging_act1: passed 0 of 18 won (0%); one enemy standing at 44% of 27 turn ends (44% with a wave still to come), lethal left standing at 26%; HP to wave enemies 0.0 a fight; last wave in 1 of 18, first on turn 2.0 (cleared 1)
+  the_gray_homburg: passed 4 of 36 won (11%); one enemy standing at 100% of 47 turn ends (91% with a wave still to come), lethal left standing at 51%; HP to wave enemies 0.1 a fight; last wave in 8 of 36, first on turn 1.5 (cleared 8)
+  rats_in_the_coal_cellar_act1: passed 0 of 8 won (0%); one enemy standing at 75% of 12 turn ends (75% with a wave still to come), lethal left standing at 42%; HP to wave enemies 0.0 a fight; last wave in 0 of 8
+  sorkin_writes_everything_down: passed 16 of 158 won (10%); one enemy standing at 83% of 267 turn ends (80% with a wave still to come), lethal left standing at 31%; HP to wave enemies 0.4 a fight; last wave in 24 of 158, first on turn 2.9 (cleared 24)
+  the_jungle_under_the_viaduct: passed 5 of 200 won (3%); one enemy standing at 79% of 441 turn ends (72% with a wave still to come), lethal left standing at 69%; HP to wave enemies 0.5 a fight; last wave in 200 of 200, first on turn 2.6 (cleared 200)
+  the_paddy_wagon_act1: passed 1 of 23 won (4%); one enemy standing at 71% of 21 turn ends (71% with a wave still to come), lethal left standing at 52%; HP to wave enemies 0.0 a fight; last wave in 1 of 23, first on turn 1.0 (cleared 1)
+  ninth_street_shakedown: passed 2 of 148 won (1%); one enemy standing at 84% of 274 turn ends (81% with a wave still to come), lethal left standing at 47%; HP to wave enemies 0.0 a fight; last wave in 20 of 148, first on turn 3.0 (cleared 18, turn 2)
+  chalk_on_the_water_tower: passed 1 of 111 won (1%); one enemy standing at 99% of 138 turn ends (98% with a wave still to come), lethal left standing at 52%; HP to wave enemies 0.3 a fight; last wave in 5 of 111, first on turn 2.4 (cleared 5)
+  the_ragmans_cart_act1: passed 0 of 19 won (0%); one enemy standing at 50% of 12 turn ends (50% with a wave still to come), lethal left standing at 25%; HP to wave enemies 0.0 a fight; last wave in 3 of 19, first on turn 2.0 (cleared 3)
+  ashworth_study: passed 10 of 54 won (19%); one enemy standing at 90% of 88 turn ends (85% with a wave still to come), lethal left standing at 63%; HP to wave enemies 0.1 a fight; last wave in 12 of 54, first on turn 2.6 (cleared 12)
+  coffee_in_the_jungle_act1: passed 0 of 14 won (0%); one enemy standing at 92% of 13 turn ends (92% with a wave still to come), lethal left standing at 100%; HP to wave enemies 0.0 a fight; last wave in 0 of 14
+  a_clean_pair_of_hands: passed 0 of 1 won (0%); one enemy standing at 0% of 0 turn ends (0% with a wave still to come), lethal left standing at 0%; HP to wave enemies 0.0 a fight; last wave in 0 of 1
+  a_truck_off_pier_nine_act1: passed 0 of 3 won (0%); one enemy standing at 0% of 0 turn ends (0% with a wave still to come), lethal left standing at 0%; HP to wave enemies 0.0 a fight; last wave in 0 of 3
+
+Habits, played of drawn (a card drawn again after a reshuffle counts again):
+  mean_drunk: played 74 of 136 drawn (54%)
+  filing_system: played 31 of 75 drawn (41%)
+  rainy_day_fund: played 23 of 53 drawn (43%)
+  back_alley_rules: played 4 of 9 drawn (44%)
+  long_way_round: played 0 of 8 drawn (0%)
+  night_shift: played 5 of 7 drawn (71%)
+  train_of_thought: played 1 of 5 drawn (20%)
+  eureka: played 0 of 3 drawn (0%)
+
+wall 164.3 s on 2 threads; 1.64 s per run per thread
+JSON: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard/packages/sim/out/fights-confirm-0-200.json

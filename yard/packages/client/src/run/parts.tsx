@@ -12,7 +12,56 @@ import { hashId, pick } from "../shared/assets/draw/seed.ts";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import "./style.ts";
+
+/**
+ * A fact of the rules drawn as a symbol and its number, its words a tooltip (screen R4, 2026-12-05; ui-v2 D20's slight
+ * tooltip): hover, a long-press or the keyboard's focus opens it, and a screen reader reads its title and line. `tone`
+ * colours it: ink on paper, the hot red for a loss or a warning, the spot for what helps, dim for what cannot be had.
+ */
+export function Fact(props: {
+  readonly sym: SymbolName;
+  readonly n?: number | string | null | undefined;
+  readonly tip: TipWords;
+  readonly size?: number;
+  readonly tone?: "ink" | "hot" | "spot" | "dim" | "paper";
+  readonly focusable?: boolean;
+  readonly data?: Record<string, string | number>;
+  readonly children?: ReactNode;
+}) {
+  const tip = useTip(props.tip, { focusable: props.focusable ?? true });
+  const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  const size = props.size ?? 20;
+  return (
+    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+      <Sym name={props.sym} size={size} />
+      {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
+      {props.children}
+    </span>
+  );
+}
+
+/** Pips for a count of `of`, `on` of them filled (the days off left, Study's upgrades left), their words a tooltip. */
+/**
+ * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
+ * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
+ */
+export function CountPips(props: { readonly on: number; readonly of: number; readonly usable?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+  const tip = useTip(props.tip);
+  const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  const usable = Math.min(props.on, props.usable ?? props.on);
+  return (
+    <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+      {Array.from({ length: props.of }, (_, i) => (
+        <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
+      ))}
+    </span>
+  );
+}
 
 /** Symbols in rule order (rule 1), wilds last: the deck strip's order. */
 export const SYMBOL_ORDER: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book", "wild"];
@@ -43,13 +92,13 @@ export function RunScreen(props: { readonly region: string; readonly barHeight?:
   );
 }
 
-/** "YOUR DECK" and each symbol's count; `ghost` adds an offer's symbols, drawn dotted (SPEC §7.3). */
+/** The deck's symbol and each symbol's count; `ghost` adds an offer's symbols, drawn dotted (SPEC §7.3). */
 export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbols">[]; readonly ghost?: readonly CardSymbol[] | null; readonly style?: CSSProperties }) {
   const counts = symbolCounts(props.deck);
   const extra = symbolCounts(props.ghost === undefined || props.ghost === null ? [] : [{ symbols: props.ghost }]);
   return (
     <div data-region="deck-strip" className="deck-strip" style={props.style}>
-      <span>YOUR DECK</span>
+      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "How many of each symbol your cards carry." }} />
       {SYMBOL_ORDER.map((s) => {
         const n = counts.get(s) ?? 0;
         const plus = extra.get(s) ?? 0;

@@ -8,7 +8,7 @@
 import { freshTurnState } from "../src/index.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardDef, Content, EncSim, Frame, GameEvent, GameState, Keyword, RelicDef, RngKey, Symbols, Effect, CardUid, Choice, EffectSource, Passives } from "../src/index.ts";
-import { caseId, cardId, relicId, seed } from "../src/ids.ts";
+import { caseId, cardId, relicId, seed, stepKey } from "../src/ids.ts";
 import { encounterKey } from "../src/rng-keys.ts";
 import { noStatuses } from "../src/statuses.ts";
 import { createCard } from "../src/engine/lookup.ts";
@@ -148,7 +148,7 @@ const RELICS: RelicDef[] = [
 const CONTENT = {
   name: "test",
   economy: { handCap: 10, drunkCap: 4 },
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
   cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
   relics: Object.fromEntries(RELICS.map((r) => [r.id, r])),
 } as unknown as Content;
@@ -158,27 +158,27 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 1,
+    schema: 9,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
-      deck: {}, nextCardUid: 1, relics: relics.map(relicId), flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4,
+      deck: {}, nextCardUid: 1, relics: relics.map(relicId), flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 },
       removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
     },
     screen: {
       screen: "encounter",
       enc: {
-        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, heatTurn: 5, turn: 1, phase: "player", outcome: null,
+        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, turn: 1, phase: "player", outcome: null,
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
-        enemies: [], nextEnemyUid: 1, scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
-        progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: freshTurnState(),
+        enemies: [], arrived: [], defeated: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null }, waves: [],
+        progress: { beats: [], optional: null, meter: null, held: { symbols: [], wilds: 0 } }, stage: { augie: stepKey("none"), line: null }, swaps: [], turnState: freshTurnState(),
         encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };
   const labels = new Map<string, CardUid>();
-  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run"));
+  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run", "start"));
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");

@@ -9,13 +9,6 @@ export const economy: Economy = {
   handCap: 10,
   // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Retired: the engine reads tuning.drunkCap; this mirror stays for packages/client until it reads the tuning's (2026-12-03).
-  drunkCap: 4,
-  heatGrit: 1,
-  // 2026-12-03 maintainer's ruling on fights that cannot end: Stalling every enemy turn from the 6th Heat turn,
-  // or, if more than 1 encounter in 200 reaches it under T2, the smallest Heat turn that stays under that.
-  // Measured (1,000 T2 dev runs, 10,898 encounters): 433 reach a 6th Heat turn, 75 an 11th, 50 a 12th (1 in 218).
-  stallingEveryTurnFrom: 12,
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
   restHeal: 3000,
@@ -31,12 +24,17 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+  // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
+  eliteRelicOffer: 2,
   daysPerAct: 12,
   offDutyPerAct: 4,
+  // The maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front." Chosen by measurement over one off
+  // duty earned by every two cases closed, which leaves no room for a 4th day off in Act 1 (tune-rules notes).
+  offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */
@@ -45,17 +43,17 @@ export const tuning: Tuning = {
   draw: 5,
   hunch: { threshold: 4, wilds: 1, allFive: 2 },
   floor: { minSpent: 2, wilds: 1 },
-  // 2026-12-03, the owner's drinking direction as the maintainer ruled it: "play now, pay later". Drunk above the
-  // free line, read as your next turn starts, gives each drawn card 20% Blur and you 25% Reeling per point
-  // (rules 165-172). Starting values for measurement (Fork 3).
-  drunkFree: 2,
-  drunkCap: 4,
-  blurPerPoint: 2000,
-  reelPerPoint: 2500,
-  blurSpendable: false,
-  heatTurnOffset: 0,
+  // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten."
+  drunkCap: 10,
+  // 2026-12-04, the owner (BRIEF 5.3): "a percentage chance for any attack to miss and for symbols to be dead ... At 3
+  // drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5
+  // drinks it's a 40/20, etc." Up to 2 nothing happens; from 3 the two rise 20 points in turn, the miss first, to 80/80
+  // at 10 (rule 165). Indexed by the Drunk read as the turn starts, 0 to 10.
+  missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000],
+  deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000],
   // Fork alternatives, stated at their defaults so `pnpm sim:forks` can override them.
   margin: null,
   substitution: null,
   pairs: true,
+  waveOffset: 0,
 };

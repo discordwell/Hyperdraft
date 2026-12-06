@@ -89,7 +89,7 @@ describe("settling after a hit (rules 58, 69)", () => {
     const es = sim({ caseId: K.fight, enemies: [{ enemy: E.dummy, hp: 5 }, { enemy: E.rat }] });
     es.enc.enemies[1]!.hp = 0;
     const events = labels(capture(es, () => dealHit(es, jabSource, player, e1, 6, true)));
-    // The case track saw an empty board, so "Defeat all enemies" filled and the case closed.
+    // The case track saw the dummy defeated, so its Defeat step filled and the case closed.
     expect(calls).toEqual(["settle:"]);
     expect(events).toEqual(["[play]", "hit:e1:6", "hp:e1:-5", "defeated:1", "defeated:2", "stepFilled"]);
     expect(es.enc.outcome).toBe("victory");
@@ -147,13 +147,6 @@ describe("statuses (rules 76-79)", () => {
     runEnemyTurn(es);
     expect(es.enc.player.statuses.exposed).toBe(1);
     expect(es.enc.player.block).toBe(7);
-  });
-
-  it("rule 51: Heat Grit is not applied by an effect, so it triggers nothing", () => {
-    const es = sim({ deck: [C.conArtist], habits: [1], turn: 5, heatTurn: 5, enemies: [{ enemy: E.dummy, intent: A.guard }] });
-    runEnemyTurn(es);
-    expect(es.enc.enemies[0]!.statuses.grit).toBe(1);
-    expect(es.enc.enemies[0]!.hp).toBe(20);
   });
 
   it("rule 76: Exposed and Shaken each lose 1 stack; Grit and Bleeding do not", () => {

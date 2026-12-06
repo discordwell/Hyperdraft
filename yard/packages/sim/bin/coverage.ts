@@ -2,11 +2,16 @@
 // decks and relics, random and greedy whole runs, and turn-search (T2) whole
 // runs on the worker pool, every step under the Tier 0 checks. Prints every
 // crash or stuck state with its seed, then everything the content holds that
-// never fired: cards never played, relics and Habits whose trigger never fired
+// no run fired: cards never played, relics and Habits whose trigger never fired
 // (static relics: never held), enemy and Scene actions never shown, leads never
 // offered, cases never started, flags never set and mechanic counters at zero.
-// Exits 1 on any crash, broken invariant or run that never ends; lists random-deck
-// encounters that never end (a deck that can neither close the case nor lose) apart.
+// Only whole runs count there: a sampled encounter starts any case with any
+// relics and flags, boss relics included, so what it fires says nothing about
+// what a run can reach. What the sampled encounters fire that no run did is
+// listed after, apart (bible part 3 section 4 asks every relic to fire in a
+// scripted fight). Exits 1 on any crash, broken invariant or run that never
+// ends; lists random-deck encounters that never end (a deck that can neither
+// close the case nor lose) apart.
 //
 //   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH]
 //
@@ -57,8 +62,11 @@ type Problem = { readonly what: string; readonly seed: number; readonly message:
 const problems: Problem[] = [];
 /** Random-deck encounters that never end: the deck can neither close the case nor lose (no rule ends such a fight). */
 const stalemates: Problem[] = [];
-const cov: Coverage = newCoverage();
-const counters: Counters = newCounters();
+/** What whole runs fired, and what sampled encounters fired. */
+const runCov: Coverage = newCoverage();
+const sampledCov: Coverage = newCoverage();
+const runCounters: Counters = newCounters();
+const sampledCounters: Counters = newCounters();
 const policies: readonly [string, Policy][] = [
   ["random", (r, legal) => randomPolicy(r, legal)],
   ["greedy", greedyPolicy],
@@ -74,9 +82,9 @@ for (const [name, policy] of policies) {
     try {
       const log = createLog(true);
       const start = encounterState(noir, setup, s, log);
-      recordStart(cov, start, log.take());
-      const played = playEncounter(noir, start, r, { cap: 3000, deep: true, policy, cov });
-      addCounters(counters, played.counters);
+      recordStart(sampledCov, start, log.take());
+      const played = playEncounter(noir, start, r, { cap: 3000, deep: true, policy, cov: sampledCov });
+      addCounters(sampledCounters, played.counters);
       if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions" });
     } catch (err) {
       problems.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: why(err) });
@@ -85,8 +93,8 @@ for (const [name, policy] of policies) {
   for (let i = 0; i < RUNS; i++) {
     const s = 8_000_003 + i;
     try {
-      const run = playRun(noir, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov });
-      addCounters(counters, run.counters);
+      const run = playRun(noir, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov: runCov });
+      addCounters(runCounters, run.counters);
       if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day})` });
     } catch (err) {
       problems.push({ what: `${name} run`, seed: s, message: why(err) });
@@ -105,17 +113,28 @@ try {
   problems.push({ what: "t2 run", seed: -1, message: why(err) });
 }
 if (t2.capped > 0) problems.push({ what: "t2 runs", seed: -1, message: `${t2.capped} runs never ended` });
-mergeCoverage(cov, t2.coverage);
-addCounters(counters, t2.counters);
+mergeCoverage(runCov, t2.coverage);
+addCounters(runCounters, t2.counters);
 const wall = (performance.now() - t0) / 1000;
 
-const report = neverFired(noir, cov);
+const report = neverFired(noir, runCov);
+// Sampled encounters on top of the runs: what still never fired, and so what only a sampled encounter fired.
+const allCov = newCoverage();
+mergeCoverage(allCov, runCov);
+mergeCoverage(allCov, sampledCov);
+const withSampled = neverFired(noir, allCov);
+const sampledOnly = Object.fromEntries(Object.entries(report).map(([k, v]) => [k, v.filter((id) => !(withSampled[k as keyof typeof withSampled] as string[]).includes(id))]));
 console.log(`fire census: ${ENCOUNTERS} encounters and ${RUNS} runs for each of random and greedy, ${t2.runs} T2 runs (${t2.won} won, ${t2.capped} capped); Tier 0 deep on every step; ${wall.toFixed(0)} s`);
+console.log("\nIn whole runs (random, greedy and T2):");
 for (const [k, v] of Object.entries(report)) console.log(`\n${k} (${v.length}):${v.length === 0 ? " none" : `\n  ${v.join("\n  ")}`}`);
-const zero = Object.entries(counters).filter(([, v]) => v === 0).map(([k]) => k);
+const zero = Object.entries(runCounters).filter(([, v]) => v === 0).map(([k]) => k);
 console.log(`\ncountersAtZero (${zero.length}): ${zero.length === 0 ? "none" : zero.join(", ")}`);
-console.log("\ncounters:");
-for (const [k, v] of Object.entries(counters)) console.log(`  ${k.padEnd(16)} ${v}`);
+console.log("\ncounters in whole runs:");
+for (const [k, v] of Object.entries(runCounters)) console.log(`  ${k.padEnd(16)} ${v}`);
+console.log("\nOf those never fired in a run, fired in a sampled encounter (any case, any relics and flags; not reachability):");
+for (const [k, v] of Object.entries(sampledOnly)) if (v.length > 0) console.log(`  ${k} (${v.length}): ${v.join(", ")}`);
+const sampledZero = zero.filter((k) => sampledCounters[k as keyof Counters] > 0);
+console.log(`  countersAtZero (${sampledZero.length}): ${sampledZero.length === 0 ? "none" : sampledZero.join(", ")}`);
 console.log(`\nstalemates (random decks that can neither close the case nor lose): ${stalemates.length}`);
 for (const p of stalemates) console.log(`  ${p.what} (seed ${p.seed})`);
 console.log(`\nproblems: ${problems.length}`);
@@ -123,6 +142,9 @@ for (const p of problems.slice(0, 40)) console.log(`  ${p.what} (seed ${p.seed})
 
 const out = outFlag !== undefined ? resolve(outFlag) : fileURLToPath(new URL("../out/coverage.json", import.meta.url));
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ encounters: ENCOUNTERS, runs: RUNS, t2Runs: t2.runs, coverage: cov, counters, report, stalemates, problems }, null, 1));
+writeFileSync(
+  out,
+  JSON.stringify({ encounters: ENCOUNTERS, runs: RUNS, t2Runs: t2.runs, coverage: runCov, counters: runCounters, report, sampled: { coverage: sampledCov, counters: sampledCounters, firedOnlyHere: sampledOnly }, stalemates, problems }, null, 1),
+);
 console.log(`JSON: ${out}`);
 process.exit(problems.length === 0 ? 0 : 1);

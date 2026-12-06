@@ -84,7 +84,7 @@ describe("rule 13: the screen's energy per turn is what the next turn starts wit
     const deck = ["jab", "duck", "snoop", "duck", "jab", "duck", "jab", "duck", "jab", "duck"];
     const plain = start(noir, { case: "ninth_street_shakedown", deck });
     expect([screen(noir, plain).energy, screen(noir, plain).energyPerTurn]).toEqual([3, 3]);
-    expect(renderObservation(observe(noir, plain)).split("\n")).toContain("You: Energy 3/3, Block 0, Drunk 0 (free to 2, cap 4), Spend limit 2");
+    expect(renderObservation(observe(noir, plain)).split("\n")).toContain("You: Energy 3/3, Block 0, Drunk 0, Spend limit 2");
     const jabbed = act(noir, plain, { t: "play", card: enc(plain).piles.hand[0]!.uid, target: enc(plain).enemies[0]!.uid }).state;
     expect([screen(noir, jabbed).energy, screen(noir, jabbed).energyPerTurn]).toEqual([2, 3]);
     const mill = start(noir, { case: "ninth_street_shakedown", deck, relics: ["gin_mill"] });

@@ -28,6 +28,9 @@ export type SpotSet = {
 /** A fill and the text that stands on it. */
 export type Fill = { readonly fill: string; readonly text: string };
 
+/** A chip's fill, its number's colour, its rim, and its glyph's colour. */
+export type SymbolChip = Fill & { readonly rim: string; readonly glyph: string };
+
 /** How a part of the interface is built: skin A's ink-and-paper shapes, or skin B's painted pulp parts. */
 export type Parts = {
   /** END TURN: A's ruled box, or B's slanted pennant with a painted texture. */
@@ -36,18 +39,16 @@ export type Parts = {
   readonly energy: "ring" | "burst";
   /** A card's frame: A says the type by its outline's shape; B by a coloured name bar on cream paper. */
   readonly cardFrame: "shape" | "bar";
-  /** The case band's steps: A's separate cards, or B's row standing alone in one band, joined by a line. */
-  readonly steps: "cards" | "row";
   /**
    * A run screen's picture: A's act plate drawn in code and cropped to the pane, or B's district plate shown whole by
    * the stage's rule (the maintainer's ruling, 2026-12-03), raining only where the art's manifest says.
    */
   readonly backdrop: "drawn" | "whole";
   /**
-   * Block held on the stage: A's tall paper crescent with an ink seam, or B's shield, the mark B's screens give Block.
-   * Regression (2026-12-03, VERIFY-client-b defect 7): B drew A's crescent, a white blade on the painted stage.
+   * The plates under the figures (ui-v2 D6 to D8): A's paper panel, or B's bare plate, the numbers and the bar on the
+   * picture with no box, as ui-v2's mocks draw them.
    */
-  readonly guard: "crescent" | "shield";
+  readonly plates: "panel" | "bare";
 };
 
 export type Skin = {
@@ -87,7 +88,11 @@ export type Skin = {
     readonly key: string;
     readonly acts: { readonly [A in SpotAct]: SpotSet };
     /** A plate under a figure (name, HP, Block, statuses), its frame, and the HP bar's fill and trough. */
-    readonly plate: Fill & { readonly frame: string; readonly hp: string; readonly trough: string };
+    /**
+     * A plate: its fill and text, frame, the HP bar's fill and trough, and `back`, what a bare plate's HP numbers stand
+     * on so they read on any picture (screen look 1, defect 12: bare numbers fell to 2.3:1 over a light floor).
+     */
+    readonly plate: Fill & { readonly frame: string; readonly hp: string; readonly trough: string; readonly back: string };
     /** A plain button: fill, text and frame. */
     readonly button: Fill & { readonly frame: string };
     /** A card: its paper and text, the frame round it, the cost disc, the spend band and the back. */
@@ -99,19 +104,56 @@ export type Skin = {
       /** The name bar of each card type (B), and the text on it. */
       readonly bar: { readonly attack: Fill; readonly skill: Fill; readonly habit: Fill; readonly junk: Fill };
     };
-    /** A step in the case band: done, the current one with its ring, waiting, and the line that joins the row. */
+    /**
+     * The case band (ui-v2 D9): a tile done, open (cream in its ring with the halo) or waiting; the panel the tiles
+     * stand on, a tray's rim, and the chevron and "+" that join them (`joinDone`: a chevron after a beat that is done);
+     * `mark` is a Defeat's burst and the two-way step's heavy "or" (ui-v2-additions section 2).
+     */
     readonly step: {
       readonly done: Fill;
       readonly now: Fill & { readonly ring: string; readonly halo: string };
       readonly wait: Fill;
       readonly band: string;
-      readonly link: string;
-      readonly linkDone: string;
+      readonly tray: string;
+      readonly join: string;
+      readonly joinDone: string;
+      readonly mark: string;
     };
     /** B's energy starburst: the star, its ring, its offset shadow, the numerals, their outline and offset. */
     readonly burst: { readonly fill: string; readonly ring: string; readonly shadow: string; readonly numeral: string; readonly outline: string; readonly numeralShadow: string; readonly light: string; readonly shade: string };
     /** B's END TURN pennant: the cloth, its letters, its offset shadow, and the light and shade its paint takes. */
     readonly pennant: { readonly fill: string; readonly text: string; readonly shadow: string; readonly light: string; readonly shade: string; readonly hot: string; readonly onHot: string; readonly off: string; readonly onOff: string };
+    /**
+     * The combat screen's symbols and chips (ui-v2 D1, D6, D7, section 4; theme/symbols.ts draws the shapes). A chip's
+     * fill says whom it touches: `harm` costs you HP, a card or a drink; `self` makes the enemy harder; `board` brings
+     * someone in or sends someone out; `case` changes the case; `none` does nothing now (rule 155), its rim dashed. A
+     * status chip is `hurt` (Exposed, Shaken, Bleeding: bad for its owner) or `help` (Grit). `offset` is the colour of
+     * the pulp copy drawn under each symbol, or null for none.
+     */
+    readonly symbol: {
+      readonly offset: string | null;
+      readonly harm: SymbolChip;
+      readonly self: SymbolChip;
+      readonly board: SymbolChip;
+      readonly case: SymbolChip;
+      readonly none: SymbolChip;
+      readonly hurt: SymbolChip;
+      readonly help: SymbolChip;
+      /** A step's pips: a placed one's fill, a ghost's (the staged spend's), and the ring of one still to place. */
+      readonly pip: { readonly on: string; readonly ghost: string; readonly ring: string };
+      /**
+       * The aim (ui-v2-additions section 1; screen look 1, defect 6): the ring at the feet of each enemy a card can reach
+       * and the line from the aimed card to its target, and the rim of the tag that says what a killing blow brings, in
+       * a colour no tell wears, so it never reads as one more tell.
+       */
+      readonly aim: { readonly ring: string; readonly line: string; readonly tag: string; readonly halo: string };
+      /**
+       * The thin dark ring round every chip, outside its rim. With the chip's light tone it keeps the chip's edge 3:1
+       * or more against any picture, dark, light or between (screen look 1, defect 12): a light and a dark tone whose
+       * luminance ratio is 9 or more leave every background at least 3:1 from one of them.
+       */
+      readonly ring: string;
+    };
   };
   /**
    * Every colour the stage draws over the picture (the maintainer's ruling, 2026-12-03: the background is shown whole
@@ -134,13 +176,21 @@ export type Skin = {
     readonly poolAlpha: number;
     /** The backing behind interface text that used to stand on flat ink (CSS colour; may carry alpha). */
     readonly panel: string;
-    /** The Block guard's face and its rim (`parts.guard`). */
-    readonly guard: { readonly fill: string; readonly rim: string };
     /**
      * How far a hit's flash turns a figure to paper, 0 to 1: A's flat paper silhouette at 1; below 1 the painting
      * shows through, lit (VERIFY-client-b: A's full flash made a painted figure a flat cream cut-out).
      */
     readonly flash: number;
+    /**
+     * Who is in the picture but not in the fight (rule 184; encounter v2 2.6; ui-v2 D12, D15): a bystander's value
+     * against the fighters' (D15: "14% darker"), a waiting figure's (D12: "darkened to a fifth of their value"), the
+     * thin rim a waiting figure's outline lights in when its wave's tell shows, and the colour a cut dips to when a beat
+     * moves the picture (ui-v2 section 9).
+     */
+    readonly bystander: number;
+    readonly waiting: number;
+    readonly rim: string;
+    readonly dip: string;
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {

@@ -1,0 +1,45 @@
+1: Whiskey tumbler with an ice cube. A "Drunk" or "had a drink" status on the character.
+2: Arrow pushing up to a bar. The enemy is powering up, maybe to a maximum (or a card goes to the top of the deck).
+3: Bust of a person. A suspect or witness for a case step; on an enemy, it could mean calling in another goon.
+4: Clenched fist. Punch attack: the enemy will hit you in melee.
+5: Two blocks struck through with a slash. Defence broken: can't gain block, or guard is down.
+6: A single slash stroke, like a tally mark. A progress tick or counter in the case, or possibly a light slash.
+7: Two circling arrows. Reshuffle or repeat: cards go back into the deck, or the enemy repeats its move.
+8: Fanged jaws. Bite or savage attack (a guard dog?), possibly draining health.
+9: Pencil. Take notes: write down a clue or record a case step.
+10: 2×2 grid with one tile hollow. Evidence board with a piece missing; putting clues together.
+11: U-turn arrow. Return or undo: a card goes back to your hand, or a retreat.
+12: Glass struck through. Sober or dry: can't drink, or the drink buff has worn off (hangover).
+13: Comic-style starburst. Big impact or critical hit; or dazed. On yellow, maybe a breakthrough in the case.
+14: Arrow reaching a finish flag. Advance to the objective: the next or final step of the case.
+15: Dagger. Stab attack, sharp melee damage, maybe causes bleed.
+16: Double chevron (fast-forward). Quick or multiple strikes, or acts first.
+17: Bullseye. Marked or targeted: takes extra damage or will be focused.
+18: Arrow leaving through a doorway. Exits: the enemy leaves the fight, or a card is removed for the rest of the fight.
+19: Arrow rising out of a tray. Pull a card out (draw, or take one back from the discard pile).
+20: Glass with a plus. Pour a drink: gain a drink stack, or the enemy takes a drink to buff.
+21: File folder with a tick. Case step done: evidence filed or lead closed.
+22: Playing card with a flame on it. A card that burns up when played, or a junk "burn" card added to your deck.
+23: Flame. Burning: fire damage over time, or the enemy sets something alight.
+24: Baseball bat mid-swing. Heavy blunt attack, maybe stuns.
+25: Clipboard with lines. Case notes or checklist: the list of case steps or evidence.
+26: Liquor bottle. The enemy swigs (heals or buffs), or smashes or throws the bottle as an attack.
+27: Dollar coin. Cash: a reward or bribe, or the enemy steals money.
+28: Card with a big X. Forced discard or destroyed card, or an unplayable junk card added.
+29: Two linked rings (chain or handcuffs). Linked or combo; or cuffed and restrained.
+30: Heart with a plus. Heal: restore health.
+31: Two fanned cards. Draw cards, or your hand.
+32: Shocked, frightened face. Scared or shaken: weaker, may lose actions.
+33: Fishhook. A hook (the punch, as a pun), or pulls or grabs you; could also mean stealing a card.
+34: Running figure. Flee or run away, or dodge.
+35: Stack of cards with a diamond. Your deck or draw pile, or add cards to it.
+36: Card with a sparkle. Create a new or special card in hand, or an upgraded card.
+37: Pause bars. Stunned or skipping its turn: the enemy does nothing this turn.
+38: Flexed bicep. Strength: deals more damage.
+39: Eye. Watch or inspect: peek at upcoming cards or an enemy's plan, or "being watched".
+40: Two wavy lines. Dizzy or confused, or smoke or gas; possibly an attack that hits everything.
+41: Bullet with speed lines. Gunshot: ranged attack.
+42: Question mark. Unknown intent: the enemy's next move is hidden.
+43: Two opposing arrows. Swap: trade cards or switch places; on yellow, maybe a twist in the case.
+44: Fist struck through. Weak or disarmed: can't attack, or deals less damage.
+45: Droplet. Bleed: loses health each turn.

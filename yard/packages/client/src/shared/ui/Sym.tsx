@@ -1,0 +1,222 @@
+// The combat screen's symbols and the small parts built from them (ui-v2
+// section 4, D1, D6, D7, D9, D11), drawn from theme/symbols.ts in the skin's
+// colours: a symbol, a chip of a family, a status chip, the heart tag, a pip
+// and the fist. Every part carries its accessible name; its tooltip words come
+// from the same table (`words`), so what the eye reads and what a screen
+// reader or a long-press reads cannot drift apart.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { SymbolName } from "../theme/symbols.ts";
+import { SYMBOLS } from "../theme/symbols.ts";
+import { skin } from "../theme/skin.ts";
+import type { TipProps } from "./Tip.tsx";
+
+/** What a part may carry beyond its look: a tooltip's handlers (Tip.tsx `useTip`) and data attributes for the tests. */
+export type PartAttrs = Partial<TipProps> & { readonly [data: `data-${string}`]: string | number | undefined };
+
+/** The pulp offset of each symbol's copy (ui-v2 section 4: 1.2 by 1.4 at 24), in the symbol's own units. */
+const OFFSET = { x: 1.2, y: 1.4 } as const;
+
+/**
+ * One symbol at `size` pixels in the current colour, its cut lines in `--cut` (set by what it sits on). With `label` it
+ * is an image with that accessible name; without, decoration whose meaning the part around it carries.
+ */
+export function Sym(props: { readonly name: SymbolName; readonly size: number; readonly label?: string; readonly style?: CSSProperties }) {
+  const svg = SYMBOLS[props.name].svg;
+  return (
+    <svg
+      data-sym={props.name}
+      width={props.size}
+      height={props.size}
+      viewBox="0 0 24 24"
+      role={props.label === undefined ? "presentation" : "img"}
+      aria-label={props.label}
+      aria-hidden={props.label === undefined ? true : undefined}
+      style={{ flex: "none", overflow: "visible", ...props.style }}
+    >
+      {skin.color.symbol.offset !== null && <g transform={`translate(${OFFSET.x} ${OFFSET.y})`} style={{ color: "var(--sym-offset)" }} fill="currentColor" dangerouslySetInnerHTML={{ __html: svg }} />}
+      <g fill="currentColor" dangerouslySetInnerHTML={{ __html: svg }} />
+    </svg>
+  );
+}
+
+/** A chip's family (skin.ts `symbol`): whom it touches, read by colour before the glyph is (ui-v2 D1). */
+export type ChipFamily = "harm" | "self" | "board" | "case" | "none";
+
+/** Each family's colours, every one a skin token (skin.ts `symbol`); `--cut` is the fill, so a cut reads as a gap. */
+const FAMILY: { readonly [K in ChipFamily | "hurt" | "help"]: CSSProperties } = {
+  harm: { background: "var(--chip-harm)", color: "var(--on-chip-harm)", border: "2px solid var(--chip-harm-rim)", ...({ "--cut": "var(--chip-harm)", "--glyph": "var(--chip-harm-glyph)" } as CSSProperties) },
+  self: { background: "var(--chip-self)", color: "var(--on-chip-self)", border: "2px solid var(--chip-self-rim)", ...({ "--cut": "var(--chip-self)", "--glyph": "var(--chip-self-glyph)" } as CSSProperties) },
+  board: { background: "var(--chip-board)", color: "var(--on-chip-board)", border: "2px solid var(--chip-board-rim)", ...({ "--cut": "var(--chip-board)", "--glyph": "var(--chip-board-glyph)" } as CSSProperties) },
+  case: { background: "var(--chip-case)", color: "var(--on-chip-case)", border: "2px solid var(--chip-case-rim)", ...({ "--cut": "var(--chip-case)", "--glyph": "var(--chip-case-glyph)" } as CSSProperties) },
+  none: { background: "var(--chip-none)", color: "var(--on-chip-none)", border: "2px dashed var(--chip-none-rim)", ...({ "--cut": "var(--ink)", "--glyph": "var(--chip-none-glyph)" } as CSSProperties) },
+  hurt: { background: "var(--chip-hurt)", color: "var(--on-chip-hurt)", border: "2px solid var(--chip-hurt-rim)", ...({ "--cut": "var(--chip-hurt)", "--glyph": "var(--chip-hurt-glyph)" } as CSSProperties) },
+  help: { background: "var(--chip-help)", color: "var(--on-chip-help)", border: "2px solid var(--chip-help-rim)", ...({ "--cut": "var(--chip-help)", "--glyph": "var(--chip-help-glyph)" } as CSSProperties) },
+};
+
+/** A family's fill, text, rim, glyph and cut colours, for a part drawn outside this file (the symbol sheet). */
+export const chipColours = (k: ChipFamily | "hurt" | "help"): CSSProperties => FAMILY[k];
+
+/** The dark ring every chip wears outside its rim (skin `symbol.ring`; screen look 1, defect 12), and its pulp offset. */
+const RING = "0 0 0 1.5px var(--chip-ring)";
+const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[k], boxShadow: k === "none" ? RING : `${RING}, var(--shadow-hard)` });
+
+const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1 };
+
+/**
+ * A chip: its symbol, faces (who comes in), a hit count ("2×", small, ui-v2 D3), its number (big) with the by-then
+ * mark high after it as its small print (ui-v2 D5), and riders after that. `scale` is the screen's `u` (1 at 1440 by 900). Its accessible
+ * name is `label`, the engine's words for what it shows.
+ */
+export function SymChip(props: {
+  readonly family: ChipFamily;
+  readonly sym: SymbolName;
+  readonly n?: number | string | null;
+  readonly times?: number | null;
+  readonly label: string;
+  readonly scale?: number;
+  /** Drawn between the symbol and the number: the faces of who comes in. */
+  readonly faces?: ReactNode;
+  /**
+   * A status, not as the screen shows it now, that the number counts: its glyph and its count by then, high after the
+   * number in a dashed rim, struck out when it will be gone (ui-v2 D5; screen look 1, defect 10; screen look 2, defect 6).
+   */
+  readonly mark?: { readonly sym: SymbolName; readonly n: number } | null;
+  /** Rule 155: the action would do nothing now; its glyph and faces are struck out. */
+  readonly struck?: boolean;
+  readonly attrs?: PartAttrs;
+  readonly children?: ReactNode;
+}) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap" }}>
+      {props.struck === true ? (
+        <span data-struck="true" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
+          {props.faces}
+          <Strike />
+        </span>
+      ) : (
+        <>
+          <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
+          {props.faces}
+        </>
+      )}
+      {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
+      {props.n != null && (
+        <span data-chip-number="true" style={{ ...NUMBER, fontSize: 34 * u }}>
+          {props.n}
+        </span>
+      )}
+      {props.n != null && props.mark != null && (
+        // 2026-12-04 (screen look 2, defect 6): the by-then mark stands in the chip, high after its number, as the number's
+        // own small print: the status it counts and its count by then, in the chip's own colours inside a dashed rim. It sat
+        // on the number's corner as a status chip, over the rider, the very chip it looked like ("Exposed 2" beside "Exposed 2").
+        <span data-by-then={props.mark.sym} data-by-then-n={props.mark.n} style={{ alignSelf: "flex-start", marginTop: 3 * u, marginLeft: -1 * u, height: Math.max(21, 22 * u), padding: `0 ${3 * u}px 0 ${2 * u}px`, borderRadius: 4 * u, border: `${Math.max(1, 1.5 * u)}px dashed currentColor`, display: "inline-flex", alignItems: "center", gap: 1 * u, whiteSpace: "nowrap" }}>
+          <span style={{ position: "relative", display: "inline-flex" }}>
+            <Sym name={props.mark.sym} size={Math.max(14, 16 * u)} style={{ color: "currentColor" }} />
+            {props.mark.n === 0 && <Strike />}
+          </span>
+          {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: Math.max(15, 17 * u) }}>{props.mark.n}</span>}
+        </span>
+      )}
+      {props.children}
+    </span>
+  );
+}
+
+/** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
+function Strike() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" preserveAspectRatio="none" style={{ position: "absolute", inset: "-6%", width: "112%", height: "112%", overflow: "visible", pointerEvents: "none" }}>
+      <path d="M2 22 22 2" stroke="var(--cut)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d="M2 22 22 2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** A status chip under a body (ui-v2 D6): `hurt` for one bad for its owner, `help` for one good for it. */
+export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help" | "board"; readonly label: string; readonly scale?: number; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}) }}>
+      <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
+      {props.children}
+    </span>
+  );
+}
+
+/**
+ * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
+ * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
+ * cause (`causes`: the face of an arriver whose move is not picked yet, the hidden glyph, the draw pile's), never a
+ * bare "?"; the tooltip says what is not known and why.
+ */
+export function HeartTag(props: { readonly loss: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+  const u = props.scale ?? 1;
+  const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
+  const blocked = props.loss === 0 && !floor;
+  return (
+    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
+      <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+      {floor && (
+        <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          {props.causes}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * A step's pips (ui-v2 D9): placed, the ghosts the staged spend will place after them, and those still to place. A
+ * placed pip is the pip colour in a ring of the pip ring's colour, a ghost the empty ring with a smaller disc in it, one still
+ * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
+ * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
+ */
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
+  const u = props.scale ?? 1;
+  // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
+  const px = Math.max(12, 14 * u);
+  return (
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+      {Array.from({ length: props.count }, (_, i) => {
+        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : "empty";
+        return (
+          <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+            {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
+            {kind === "ghost" && (
+              // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the staged disc coming into it; a dashed ring
+              // round a disc read as a gear, and a smaller disc alone as a placed pip.
+              <>
+                <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />
+                <circle cx="12" cy="12" r="4.8" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.6 }} />
+              </>
+            )}
+            {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
+ * The fist (ui-v2 D11; the maintainer's decision 5: drawn only once the last wave is in, lit): the way through by
+ * fighting is open, with a hat for each enemy standing.
+ */
+export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-fist={props.standing} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("case"), display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
+      <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ display: "inline-flex", gap: 1 * u }}>
+        {Array.from({ length: props.standing }, (_, i) => (
+          <Sym key={i} name="hat" size={13 * u} />
+        ))}
+      </span>
+    </span>
+  );
+}

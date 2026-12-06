@@ -1,0 +1,86 @@
+# Fixes triage: which open review-4a findings still reproduce (2026-12-03)
+
+Task: for R3, R42, R10, R17, R23/R39, R24, R25/R43, R26/R40, R27, R29 and the
+two END TURN forecast readings (rule 154 "current Block", rule 47/154 fleeing
+enemy), decide still present / already fixed / not a defect at the head of
+`yard-fixes`, write the failing tests (`it.fails`, marked with the finding's
+number), and size each defect against the numbers balance work reads. No fixes.
+
+Head at start: 16582ba1. Labels: measured, inferred, guess.
+
+## Progress log
+
+### 12:45 code read at head (16582ba1)
+- R3: `zones.ts shuffleDiscardIntoDraw` still passes `piles.discard` unsorted to `rollShuffle`. Present (read from code).
+- R42: `leads.ts drawLead` still `pool[roll(pool.length)]`; `rewards.ts rollRelics` and `fence.ts rollFenceStock` still splice at `rollBelow(.., pool.length)` from `relicPool` (owned relics removed). Present (read from code).
+- R10: 1ca345ca fixed the day-12 souring half (a lead that would sour on the boss's day vanishes; board-truth.test.ts covers it). harness.ts:190-196 still counts every `leadArrived` as offered and every non-followed `leadGone` as cold, so a soured re-add still counts twice. Present in part (read from code).
+- R17: bin/coverage.ts still merges sampled-encounter coverage into the run coverage (`cov` shared). Present (read from code).
+- R23/R39: harness.ts:203 and :230 unchanged in logic. New shape since e352b4cd: `bossHp` is set only in `startEncounter`, so a chained boss leaves `row.bossHp` null; `bossReached`, mean HP at the boss, and the fork matrix's `bossHpDiff` (fork-matrix.ts:214) all drop that run. fork-meter.ts keys on `enc.key` and handles the chain itself. Present (read from code).
+- R24: ab.ts accept still `log((1-beta)/alpha)` per side. Present (read from code).
+- R25/R43: bots.ts:144 and encounter-search.ts:93 still compare full nodeKey incl. unseen order. Present (read from code).
+- R26/R40: ab.ts finalHp still last hpCurve point (post heal). e352b4cd added a separate "HP as the boss starts" line (bossDiff), which the fork matrix reads instead; "final HP B - A" is still printed and still post-heal. Present (read from code).
+- R27: harness addRun still credits every relic in the final state; run-policy relicScore still flat (relicValue 14 for every relic). Present (read from code).
+- R29: encounter-search.ts playPlan/rollout unchanged. Present (read from code).
+
+### 12:50 forecast readings (measured with review-4a/triage/forecast-readings.ts, forecast-mouthguard.ts)
+- Rule 154 "after your current Block absorbs what it can": the screen uses Block as it stands when each hit lands. Rainy Day Fund (end-of-turn Block): Block now 0, Incoming {3, 0 after Block}, 0 lands. Mouthguard (Block gained mid enemy turn): Block now 0, Incoming {4, 1 after Block}, 1 lands. Measured. The screen is right about what happens; the sentence's "current" is not what it computes (observe.ts:214's doc says "current Block" too). Not a behaviour defect; the sentence needs making exact.
+- Fleeing enemy: two Biters that flee when the end-of-turn Both spend fills step 1. Screen shows each "Bite 3" (text screen: "intends Bite 3" twice), Incoming {0, 0}, and nothing lands. Measured. Incoming follows rule 154 ("every enemy that will live to act"). The intents do not follow rule 47 ("the number in a shown intent is the hit as it will land if you end your turn now"): 3 is shown and nothing lands; the shown hits (6) do not add up to Incoming (0). forecast.ts reads an actor that never comes to act "as it stands now" by design.
+- Side observation (measured, latent): an intent whose own first part applies Exposed to you shows its pre-Exposed number (test enemy: "1 Exposed on you and 3 damage", 4 lands; Incoming 4). Rule 47 only counts earlier intents' statuses. No noir action applies a status before an attack in the same action (scan: none), so latent.
+
+### 13:05 tests written (each shown failing at head with it.fails -> it, and passing under a throwaway candidate fix applied with git apply and reversed; patches in the session scratchpad)
+- R3: packages/core/test/engine/reshuffle-129.test.ts. Fails at head: seed 1, discard [1..6] deals [3,1,6,5,2,4], [2,1,..] deals [3,2,6,5,1,4]. Passes with the discard sorted by uid before rollShuffle. Measured.
+- R42: packages/core/test/run/pool-draws-129.test.ts (lead, Fence, elite relic, bonus relic; real rng, small test world). All four fail at head (e.g. seed 2: p1 offered before turns day 3's p3 into p6; seed 1 holding ru1 turns the Fence's [rf1,rc2,rc1] into [rf1,rc1,rr1]). All four pass with a keyed per-item priority draw (lowest priority still in the pool wins). Measured.
+- R10, R23/R39, R26/R40, R27 (two tests): packages/sim/test/harness-books.test.ts, real noir runs through playMeasuredRun (greedy; a SteerBot that lets elites sour and follows an elite on day 11).
+  - R23/R39 at head: dev seed 1000010 (steer) closes soured twelve_dollars_and_a_watch on day 11 and starts sorkins_vault in the same step: row.encounters 11 for 12 fights, the boss has no row, row.bossHp null. Measured.
+  - R10 at head: seed 1000003 a1_9_big_sal offered 2, cold 2. Measured.
+  - R26/R40 at head: seed 1000003 greedy won, boss fight ended on 48 HP, A/B final HP reads 65. Measured.
+  - R27 at head: late_hours taken after the last fight shows runs 1 / won 1; reversing the boss relic offer flips the pick from late_hours to blank_check. Measured.
+  - All five pass with a candidate harness (close on enc.key change, open when no encounter is tracked, count unsoured leadArrived, cold once per lead, lastFightHp on the row, relics credited when held at an encounter start, ties broken by action key). Measured.
+- R24: packages/sim/test/sprt.test.ts, exact chance under H0 with summarise() deciding each state, checked after every discordant pair, up to 400. At head: a winner is declared 9.07% of the time (each side 4.5%). With accept at log((1-beta)/(alpha/2)): 4.5% in all, passes. Measured.
+- R25/R43: packages/sim/test/plan-cache.test.ts, cold opens of dev runs, true state, counts searches right after a play that met no chance (unseen size, shuffles, nextEnemyUid unchanged). At head T2: 25 of 37 such decisions searched again; C3: 13 of 19. With the cache comparing field 10 as a multiset: 0, passes. Measured.
+- R29: packages/sim/test/c3-horizon.test.ts, a spy PublicModel keeps C3's rollout samples (played in place). At head (horizon 2): seed 1000003 decision 1 has in-fight rollouts ending on turns 4 and 3. With a chance candidate's rollout playing horizon + 1 turns: all equal, passes. Measured.
+- R17: packages/sim/test/census-reach.test.ts runs `bin/coverage.ts 150 2 0` (3 s). At head all 10 boss relics count as fired (from sampled encounters). With a separate run coverage feeding the report: all 10 listed never fired, passes. Measured.
+- Rule 47 reading (fleeing enemy): packages/protocol/test/truth/forecast-readings.test.ts. At head the shown hits are 6, Incoming 0, nothing lands. With forecast.ts not showing an enemy that never comes to act in the copy's enemy turn: passes, and forecast.test.ts still passes. Measured. Rule 154 reading (Block): the same file pins Mouthguard (passing), next to forecast.test.ts's Rainy Day Fund.
+- Typecheck of tests (tsconfig.test.json) clean; the 8 new files: 3 passed, 16 expected fail.
+
+### 13:10 sizing sweep started
+- review-4a/triage/sweep.ts: dev[0..500), T2, Regular, real playMeasuredRun, 4 processes of 125 seeds (the workers cap). Per run: chained steps and what the harness booked; T2 decisions searched vs cached, and searches right after a play that met no chance; won runs' A/B final HP vs HP when the last fight ended; lead rows over 1; boss relics credited; each rule 19 reshuffle's discard order recovered from the event (Fisher-Yates is input-order times a key-fixed permutation) and dealt again with its two oldest cards swapped and in uid order.
+- Interim at 51 runs (measured): T2 cached plan used on 11.7% of encounter decisions; after a play that met no chance it searched again 77.4%. Won-run final HP mean 69.0 (sd 1.3) vs 63.1 (sd 5.4) when the last fight ended; slope 0.23. Swapping two cards in the discard changes the next hand on 49% of reshuffles (the order on 100%).
+
+### 13:45 sizing results (all measured unless labelled)
+T2, dev[0..500), Regular (review-4a/triage/t2-*.jsonl; 493 won):
+- R23/R39: 0 of 500 runs chain a day-11 case into the boss; booking exact (3994 started = ended = booked).
+- R25/R43: of 58,116 encounter decisions with no choice pending, 51,481 searched (88.6%) and the cached plan was used on 6,635 (11.4%). Right after a play that met no chance, T2 searched again 23,240 of 29,870 times (77.8%).
+- R26/R40: won runs' A/B final HP mean 69.1 (sd 1.4, 54..70); HP when the last fight ended mean 63.6 (sd 6.3, 4..70); final minus last-fight mean 5.4 (sd 4.9, max 50); least-squares slope of final on last-fight HP 0.224 (a 10 HP difference in the boss fight reads as about 2).
+- R10: 19 soured re-adds in 500 runs; elite rows as booked offered 1018 / followed 842 (82.7%) / cold 176 (17.3%) against once per lead 999 / 842 (84.3%) / 159 (15.9%).
+- R27: every won run (493 of 493) credits one boss relic held in no fight.
+- R3: 6,357 rule 19 reshuffles (discard mean 10.2 cards, about 13 a run). With the discard's two oldest cards swapped the dealt order differs on 100% (inferred also from the shuffle: the deal is the input order times a key-fixed permutation) and the next hand differs on 49.5%.
+Greedy (G1), dev[0..1000), Regular and Hard (g-r*, g-h*):
+- R23/R39: Regular 9 of 1000 runs chain (all twelve_dollars_and_a_watch -> the_ledger_cage), 1 of them lost at the boss: the harness shows 7 boss deaths for 8 (one booked to the day-11 elite). Hard 17 of 1000 chain, 1 of 41 boss deaths misbooked. row.bossHp null in every chained run (9 and 17), so "reached the boss" and "HP as the boss starts" drop them.
+- R10: Regular 116 soured re-adds; elite offered 2099 booked vs 1983 once, followed 74.9% vs 79.3%, cold 25.1% vs 22.3%. Hard 801 re-adds; offered 3653 vs 2852, followed 45.9% vs 58.8%, cold 52.0% vs 40.0%.
+T2, dev[0..200), Hard (t2h-*): R23/R39 6 of 200 runs chain (3.0%), none lost; R10 elite offered 670 vs 600 once, cold 25.1% vs 18.0%; R26 final HP mean 61.9 vs 51.3 at the last fight's end (difference mean 10.6, max 34).
+R42 on noir content, dev[0..300) (r42-bound.ts, the engine's own draws): removing one pool lead other than the drawn one changes the arriving lead in 1427 of 1608 day-3/5..10 draws (89%); owning one relic the Fence did not stock changes the Fence's relics on 300 of 300 seeds (879 of 900 slots); owning one relic other than an elite's changes the elite's relic on 293 of 300.
+R17 at 1000 encounters / 150 runs per policy / 100 T2 runs: sampled encounters hide from the never-fired lists 9 cards, 18 relics (all 10 boss relics plus 8 others), 2 Habits; casesNeverStarted is empty in runs too (the_roofs is reached since 5561fdfe). Default scale running.
+R17 at the census's default scale (3000 encounters and 300 runs per policy, 500 T2 runs; census-split.ts, a copy of bin/coverage.ts with run coverage kept apart; 225 s on 4 workers): sampled encounters hide 3 cards (ahead_of_the_story, double_dealing, the_fix_is_in), 15 relics (the 10 boss relics, loaded_dice, pawnbrokers_loupe, forged_library_card, wanted_poster, shoeshine_kit) and 1 Habit (double_dealing). Cases, leads, flags and actions hide nothing; the_roofs is started in runs.
+R25/R43 on the forks' second policy (T2 fallible 10), dev[0..100), head vs the candidate cache (field 10 compared as a multiset): won 92 vs 91 (6 and 5 discordant), searches per run 124 vs 60, HP as the boss starts +1.77 +- 3.35 over 86 pairs. No measurable change in what the forks read at n=100; the cost halves.
+Rule 47 reading, random noir encounters, random play, 15,271 player-phase states (shown-vs-incoming.ts): the shown attack hits exceed Incoming in 97 (0.6%): 63 because the case closes at the end of the turn (no enemy turn at all), 34 because an enemy leaves first (flees or falls). Both are the same class: intents shown for an enemy turn that will not come.
+Full suite at head plus these tests: 139 files, 2630 passed, 16 expected fail (vitest --maxWorkers 4). Hidden-state tests pass.
+
+## Verdicts and sizes
+
+| Finding | Verdict at 57d02c4c | Test | What it bends, and by how much |
+|---|---|---|---|
+| R3 | Still present | core/test/engine/reshuffle-129.test.ts | No bias. Paired seeds (sim:ab, forks) stop pairing deals once two arms play the same cards in another order: a two-card swap in the discard changes the next hand on 49.5% of reshuffles, about 13 reshuffles a run (measured). Wider paired intervals, no wrong mean (inferred). |
+| R42 | Still present | core/test/run/pool-draws-129.test.ts (lead, Fence, elite relic, bonus relic) | No bias. Once arms close different cases or hold different relics, later leads (89% change), Fence relics (100%) and elite relics (98%) stop pairing (measured, noir, one unrelated pool member removed). Same cost as R3: variance, not mean (inferred). |
+| R10 | Partly fixed: day-12 souring and the board's 'sours' by 1ca345ca (board-truth.test.ts "whose last day is 11 would sour on the boss's day..."; calendar.test.ts:235). Double counting still present | sim/test/harness-books.test.ts | Lead table elite rows. T2 Regular: offered +1.9%, followed 82.7% shown vs 84.3%, cold 17.3% vs 15.9%. Greedy Hard: offered +28%, followed 45.9% vs 58.8%, cold 52.0% vs 40.0% (measured). |
+| R17 | Still present | sim/test/census-reach.test.ts | The census's never-fired lists: 15 relics, 3 cards and 1 Habit never reached by any run are shown as fired (measured, default scale). No win-rate number. |
+| R23/R39 | Still present, larger reach since e352b4cd (row.bossHp null on a chained run) | sim/test/harness-books.test.ts | T2 Regular: 0 of 500 runs (measured). T2 Hard 6 of 200 (3%). Greedy Regular 9 of 1000, Hard 17 of 1000; 1 of 8 and 1 of 41 boss deaths booked to the day-11 elite. Each chained run drops out of "reached the boss", "HP as the boss starts" and the forks' bossHpDiff pairs (measured). |
+| R24 | Still present | sim/test/sprt.test.ts | sim:ab's stop rule: a winner either way 9.07% under H0, not 5%; "b-better" alone 4.5%, within alpha (measured exactly). Forks do not use the SPRT; sim:ab at default flags rarely stops early (review). Small. |
+| R25/R43 | Still present | sim/test/plan-cache.test.ts (T2 and C3) | Cost numbers: T2 used its cached plan on 11.4% of decisions and searched again after 77.8% of plays that met no chance; searches per run halve with the fix (124 -> 60 under fallible 10). Win rate and HP at the boss unchanged within noise (92 vs 91 of 100; +1.8 +- 3.4) (measured). Turn classes come from turn-start searches only, so unaffected (inferred from harness.ts:94). |
+| R26/R40 | Still present (mitigated: e352b4cd added "HP as the boss starts", which the forks read) | sim/test/harness-books.test.ts | sim:ab's "final HP", still quoted in drunk-build notes: T2 Regular winners 69.1 +- 1.4 against 63.6 +- 6.3 when the last fight ended, slope 0.22, gap up to 50 HP; T2 Hard gap mean 10.6 (measured). A paired final-HP difference reads about a fifth of the HP-kept difference (inferred from the slope). |
+| R27 | Still present | sim/test/harness-books.test.ts (two tests) | Relic table: 493 of 493 won T2 runs credit a boss relic never held in a fight, so all 10 show about 100% "won when held"; the boss relic "picked" column is the rolled offer order (measured). Gameplay unaffected. |
+| R29 | Still present | sim/test/c3-horizon.test.ts | C3 only, an audit bot no fork uses. At horizon 2, rollouts end one turn apart in 3 of the decisions checked (measured); at the default 12 the review saw 0-1 changed choices in 60-80 (not re-measured). Negligible for balance numbers. |
+| Rule 154 "current Block" | Not a defect in behaviour; the sentence is inexact | protocol/test/truth/forecast-readings.test.ts pins Mouthguard (passing); forecast.test.ts pins Rainy Day Fund | Screen: Block as it stands when each hit lands, including Rainy Day Fund's end-of-turn Block and Mouthguard's mid-turn Block (Block 0 shown, "4, 1 after Block", 1 lands). A player is not misled about what happens; one reading the rule's "current Block" would expect 4 after Block. The sentence (and observe.ts:214's doc) should say Block as each hit lands. |
+| Rule 47 / fleeing enemy | Incoming is right (rule 154 says "every enemy that will live to act"); the intent is not (rule 47) | protocol/test/truth/forecast-readings.test.ts (it.fails) | Two Biters that flee at the end of the turn each show "Bite 3"; Incoming 0; nothing lands. A player reading the intents expects 6. In random play 0.6% of states show more hit than Incoming: 34 of 97 an enemy leaves first, 63 the case closes at the end of the turn (measured). Fix direction is the owner's call: hide or mark the intent, or make rule 47 say "if it acts". |
+
+Side observation (latent, measured on a test enemy): an intent whose own first part puts Exposed on you shows its number before that Exposed (shows 3, 4 lands); rule 47 counts only earlier intents' statuses. No noir action does this.

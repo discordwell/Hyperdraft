@@ -21,6 +21,7 @@ import type { Rect } from "../../shared/layout/screens.ts";
 import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
+import { stepsOf } from "../beats.ts";
 
 export type Point = { readonly x: number; readonly y: number };
 
@@ -105,6 +106,21 @@ export function domLocate(selector: string): Rect | null {
 
 const TOKEN = 26;
 
+type Pool = { readonly symbols: readonly CardSymbol[]; readonly wilds: number };
+
+/** The symbols of `a` not in `b`, one for one, then its extra wilds: the glyphs a `held` event moved. */
+function poolMinus(a: Pool, b: Pool): CardSymbol[] {
+  const rest = [...b.symbols];
+  const out: CardSymbol[] = [];
+  for (const sym of a.symbols) {
+    const i = rest.indexOf(sym);
+    if (i === -1) out.push(sym);
+    else rest.splice(i, 1);
+  }
+  for (let i = b.wilds; i < a.wilds; i++) out.push("wild");
+  return out;
+}
+
 /** The facts the encounter screen keeps from events it saw this session (SPEC §5.6, §5.7). */
 export type Seen = {
   /** Temporary cards from `cardGained` (request K6 covers a reload). */
@@ -134,6 +150,9 @@ export class EncounterFx {
   private readonly listeners = new Set<() => void>();
   /** The newest encounter observation, for names, step texts and faces. */
   private enc: EncounterView | null = null;
+  /** The held tray as the presented View has it (rule 28), and what its last `held` event moved in or out of it. */
+  private tray: Pool = { symbols: [], wilds: 0 };
+  private trayMoved: CardSymbol[] = [];
   private faceOf: (uid: number) => CardFaceView | null = () => null;
   private playPoint: Rect | null = null;
 
@@ -229,6 +248,9 @@ export class EncounterFx {
   private onCue(d: Delivered): void {
     if (d.replay !== this.replay) {
       this.replay = d.replay;
+      // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
+      const held = d.view.encounter?.held;
+      this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
       this.items = [];
       this.arrivals.clear();
       this.pool = [];
@@ -262,6 +284,12 @@ export class EncounterFx {
         this.seen.pairs.add(`${Math.min(x, y)}-${Math.max(x, y)}`);
       }
     } else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
+    else if (e.e === "held") {
+      // What went in (held now) or came out (placed as a beat opens): the difference between the tray and its new state.
+      const [more, less] = e.added > 0 ? [{ symbols: e.symbols, wilds: e.wilds }, this.tray] : [this.tray, { symbols: e.symbols, wilds: e.wilds }];
+      this.trayMoved = poolMinus(more, less);
+      this.tray = { symbols: [...e.symbols], wilds: e.wilds };
+    }
   }
 
   private apply(req: FxRequest, d: Delivered): void {
@@ -306,8 +334,8 @@ export class EncounterFx {
         return;
       }
       case "spent": {
-        // The step lit as the spend starts: the first one the presented View has not filled.
-        const shown = this.store.timeline.view().encounter?.steps ?? [];
+        // The step lit as the spend starts: the first one of the open beat the presented View has not filled.
+        const shown = stepsOf(this.store.timeline.view().encounter?.beats ?? []);
         const cur = shown.find((s) => !s.filled) ?? null;
         this.poolAt = cur === null ? null : this.locate(`[data-step-key="${cur.key}"]`);
         // The event's symbols are what the case reads (wilds already made wild); each flies from the card that
@@ -354,7 +382,7 @@ export class EncounterFx {
       }
       case "placed": {
         const ring = (i: number) => this.locate(`[data-step-key="${req.step}"] [data-ring-index="${i}"]`);
-        const steps = this.enc?.steps ?? [];
+        const steps = stepsOf(this.enc?.beats ?? []);
         const idx = steps.findIndex((s) => s.key === req.step);
         const text = idx === -1 ? (this.enc?.optional?.text ?? "") : steps[idx]!.text;
         const later = new Set<CardSymbol>();
@@ -393,6 +421,30 @@ export class EncounterFx {
           it.until = t0 + dur;
         }
         if (pop !== null) this.items.push({ kind: "pop", id: this.id("pop"), text: `${req.n} LOST`, at: { x: pop.x + pop.w / 2, y: pop.y + pop.h }, from: t0, until: t0 + dur * 2, dir: "down" });
+        return;
+      }
+      case "held": {
+        // The tray stands in the clip's rows; before its first symbol it is not drawn yet, so the rows' corner stands in.
+        const tray = this.locate("[data-held]") ?? this.locate("[data-region=clip-rows]");
+        if (tray === null) return;
+        const spot = (i: number) => around({ x: tray.x + 14 + (i % 6) * (TOKEN * 0.6), y: tray.y + tray.h / 2 }, TOKEN, TOKEN);
+        if (req.added > 0) {
+          // Held: each symbol leaves the pool for the tray, where the clip's held chip draws it from now on.
+          this.trayMoved.forEach((sym, k) => {
+            const i = this.pool.findIndex((p) => p.sym === sym);
+            if (i === -1) return;
+            const tok = this.pool.splice(i, 1)[0]!;
+            const it = this.items.find((x) => x.id === tok.id);
+            if (it === undefined || it.kind !== "token") return;
+            it.keys.push({ t: t0, r: poseAt(it.keys, t0).r }, { t: t0 + dur, r: spot(k) });
+            it.until = t0 + dur;
+          });
+          return;
+        }
+        // Taken out as a beat opens: each leaves the tray and waits in the pool for the `placed` that carries it to its step.
+        const opened = stepsOf(this.store.timeline.view().encounter?.beats ?? []).find((x) => !x.filled) ?? null;
+        this.poolAt = opened === null ? this.poolAt : this.locate(`[data-step-key="${opened.key}"]`);
+        this.trayMoved.forEach((sym, k) => this.addToken(sym, spot(k), t0, dur / 2));
         return;
       }
       case "stamp": {

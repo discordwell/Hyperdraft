@@ -50,7 +50,7 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
   if (trigger.on !== event.on) return false;
   if (trigger.on === "statusApplied" && event.on === "statusApplied") {
     if (trigger.to !== (event.subject.subj === "player" ? "player" : "enemy")) return false;
-    // "Whenever you apply a status to an enemy": not Heat, not an enemy buffing itself or its row.
+    // "Whenever you apply a status to an enemy": not an enemy buffing itself or its row.
     if (trigger.to === "enemy" && isPlayerSource(source) && !isPlayerSource(event.by)) return false;
     // V28: one status only; and "an enemy applies" (rule 156, unless it names an enemy).
     if (trigger.status !== undefined && trigger.status !== event.status) return false;
@@ -170,20 +170,33 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
   return total;
 }
 
+const NO_SYMBOLS: readonly Sym[] = [];
+
 /** Symbols that count as wild now (Little Black Book). */
-export function wildSymbols(es: EncSim): Sym[] {
+export function wildSymbols(es: EncSim): readonly Sym[] {
+  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force.
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return NO_SYMBOLS;
   const mods = staticsOf(es, "symbolIsWild");
-  if (mods.length === 0) return [];
+  if (mods.length === 0) return NO_SYMBOLS;
   const wild = new Set(mods.map((s) => s.symbol));
   return SYMBOLS.filter((s) => wild.has(s));
 }
 
-/** A card's symbols with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order. */
-export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+/** A card's symbols before this turn's marks: as printed, with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order; Junk shows none (rule 9). */
+export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   const def = defOf(es.game, es.run, uid);
   if (def.type === "junk") return [];
   const wild = wildSymbols(es);
-  return inSymbolOrder(def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+  return inSymbolOrder(wild.length === 0 ? def.symbols : def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+}
+
+/**
+ * A card's symbols as they count now: its printed ones, except that a hand card whose symbols are dead this turn
+ * shows none (rule 168), so it is not spent, pairs with nothing (rule 92) and adds no kind where symbols are counted.
+ */
+export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+  if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
+  return baseSymbols(es, uid);
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */

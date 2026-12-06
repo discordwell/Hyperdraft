@@ -41,7 +41,7 @@ describe("publicSample redraws every pick the screen does not show", () => {
     }
   });
 
-  it("the wine cellar's Scene with 6 rats standing shows nothing: one_rat and two_rats sample the same", () => {
+  it("the wine cellar's Scene with 6 rats standing shows its pick with 0 (rule 155, decision 1 of 2026-12-04), so a sample keeps that pick", () => {
     let checked = 0;
     for (let i = 0; i < 20; i++) {
       let s = encounterOf(noir, { ...starter(noir, caseId("wine_cellar")), hp: 80 }, 43_000_000 + i);
@@ -53,35 +53,36 @@ describe("publicSample redraws every pick the screen does not show", () => {
       if (s.screen.screen !== "encounter" || enc(s).enemies.length !== 6 || enc(s).scene.intent === null) continue;
       const pick = enc(s).scene.intent!.action;
       const other = (pick === "one_rat" ? "two_rats" : "one_rat") as ActionId;
+      const v = observe(noir, s).screen;
+      expect(v.view === "encounter" && v.scene.intent).toMatchObject({ action: pick, nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ enemy: "sewer_rat", count: 0 }] }] });
+      // The other pick is another screen, so the two are no twins; the sample keeps the shown pick.
       const b = cloneState(s);
       enc(b).scene.intent = { action: other, hesitate: false };
-      if (enc(b).scene.cursor.lastPick === pick) enc(b).scene.cursor.lastPick = other;
-      expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, s)));
-      expect(samples(b)).toEqual(samples(s));
+      expect(JSON.stringify(observe(noir, b))).not.toBe(JSON.stringify(observe(noir, s)));
+      expect([1, 2, 3, 4, 5].map((k) => enc(publicSample(noir, s, seed(k))).scene.intent?.action)).toEqual(Array(5).fill(pick));
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
   });
 
-  // 2026-12-03, the bill (rules 129, 171): next turn's Blur and Reeling are rolled from the run seed as that turn
-  // starts, so a sample draws them again from its own seed and a bot cannot read them through it.
-  it("next turn's Blur and Reeling: twins that differ only in the hidden rolls sample the same, and each sample rolls its own", () => {
-    const a = edit(encounterOf(noir, { ...starter(noir, caseId("ninth_street_shakedown")), hp: 70 }, 5), (c) => void (enc(c).player.drunk = 4));
+  // 2026-12-04, drinking's third design (rules 129, 170): next turn's misses and dead symbols are rolled from the run
+  // seed as that turn's cards are drawn, so a sample draws them again from its own seed and a bot cannot read them.
+  it("next turn's misses and dead symbols: twins that differ only in the hidden rolls sample the same, and each sample rolls its own", () => {
+    const a = edit(encounterOf(noir, { ...starter(noir, caseId("ninth_street_shakedown")), hp: 70 }, 5), (c) => void (enc(c).player.drunk = 8));
     const next = enc(a).turn + 1;
     const b = edit(a, (c) => {
-      c.run = { ...c.run, seed: seed(77), forced: { [rngKeys.reeling(enc(c).key, next)]: { forced: "index", index: 0 }, [rngKeys.blur(enc(c).key, next, 0)]: { forced: "index", index: 0 } } };
+      c.run = { ...c.run, seed: seed(77), forced: { [rngKeys.miss(enc(c).key, next, 0)]: { forced: "index", index: 0 }, [rngKeys.dead(enc(c).key, next, 0)]: { forced: "index", index: 0 } } };
     });
     expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, a)));
     expect(samples(b)).toEqual(samples(a));
     // The twin's stated rolls happen in the real game, never in its samples.
     const ended = step(noir, b, { t: "endTurn", spend: [], optionalFirst: false });
     if (!ended.ok) throw new Error("rejected");
-    expect([enc(ended.state).turnState.reeling, enc(ended.state).piles.hand[0]!.blurred]).toEqual([true, true]);
+    expect(enc(ended.state).piles.hand[0]!.dead).toBe(true);
     const marks = (k: number) => {
       const r = step(noir, publicSample(noir, b, seed(k)), { t: "endTurn", spend: [], optionalFirst: false });
       if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the sample's turn did not end");
-      const e = r.state.screen.enc;
-      return JSON.stringify([e.turnState.reeling, e.piles.hand.map((h) => h.blurred === true)]);
+      return JSON.stringify(r.state.screen.enc.piles.hand.map((h) => [h.miss === true, h.dead === true]));
     };
     expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(marks)).size).toBeGreaterThan(1);
   });

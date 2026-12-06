@@ -7,7 +7,7 @@ import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
-import { checkClaim, simulateFights } from "../src/simulate.ts";
+import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
 const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set() });
@@ -20,7 +20,8 @@ const results = (b: Behaviour, tracks: readonly Track[]) => {
 
 describe("enemy sentences", () => {
   it("state fixed behaviour exactly", () => {
-    expect(text(MUGGER)).toBe("Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.");
+    // tune-attrition (2026-12-05): he swings from his first turn and grows (ruling 17).
+    expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 2 Goons, then Count the Money: gains 10 Block and 1 Grit, then Shakedown 8.",
     );
@@ -30,7 +31,7 @@ describe("enemy sentences", () => {
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
     expect(text(GOON)).toBe(
-      "On its first turn it picks at random: Punch 5 (about 50%) or Grab: 2 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 5 (about 65%) or Grab: 2 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
+      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 7 (about 65%) or Grab: 3 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
     );
   });
 
@@ -59,7 +60,9 @@ describe("enemy sentences", () => {
 
 describe("a first pick against the engine (review R37)", () => {
   const goonCases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(GOON)).map((c) => c.id);
-  const tracks = simulateFights(noir, 100, goonCases).enemies.get(GOON)!;
+  // The check's own seed count. At 100 seeds a fair first pick has a standard error of 1.9 points, so the
+  // 5-point band failed whenever the roll keys changed and the draw fell 2.8 errors off (55.2%; 49.8% over 1600 seeds).
+  const tracks = simulateFights(noir, SEEDS, goonCases).enemies.get(GOON)!;
   const goon = describeEnemy(noir, noir.content.enemies[GOON]!);
 
   it("holds as the page states it", () => {
@@ -175,8 +178,11 @@ describe("swap sentences against the engine (review R35)", () => {
 
   it("hold as the Ragman's page states them", () => {
     const real = described(ragman.pattern.swaps);
-    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: gains 12 Block and 1 Grit replaces Call in a Debt: 1 Debtor arrives, up to 2 Debtors.");
+    // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence.
+    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: 7 damage twice and gains 1 Grit replaces Call in a Debt, and Hooked Pole 10 replaces Foreclose.");
+    expect(real.sentences).toContain("If Augie pocketed the cufflink in the Ashworth study when the fight starts, Hesitate replaces Open the Ledger for the whole fight.");
     expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual([
+      [true, expect.any(String)],
       [true, expect.any(String)],
       [true, expect.any(String)],
     ]);

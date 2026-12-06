@@ -116,8 +116,6 @@ export type Counters = {
   arrivals: number;
   junkAdded: number;
   flagsSet: number;
-  /** Rule 153: enemy turns that ended in Stalling. */
-  stalling: number;
   /** Rules 47 and 154: ends of turn whose shown Incoming was checked against the hits that landed. */
   forecastChecked: number;
 };
@@ -126,7 +124,7 @@ export function newCounters(): Counters {
   return {
     actions: 0, turns: 0, stepsFilled: 0, optionalFilled: 0, hunch: 0, pairs: 0, drunk3: 0, scried: 0, maxWindow: 0,
     floor: 0, rewrite: 0, meterFull: 0, pocketKept: 0, bothSpent: 0, symbolsLost: 0, enemiesKilled: 0, enemiesFled: 0,
-    arrivals: 0, junkAdded: 0, flagsSet: 0, stalling: 0, forecastChecked: 0,
+    arrivals: 0, junkAdded: 0, flagsSet: 0, forecastChecked: 0,
   };
 }
 
@@ -181,9 +179,6 @@ export function countEvents(c: Counters, entries: readonly LogEntry[]): void {
         break;
       case "flag":
         c.flagsSet++;
-        break;
-      case "hp":
-        if (entry.cause === "stalling") c.stalling++;
         break;
       default:
         break;
@@ -249,7 +244,7 @@ function statusChangedAtEnd(end: readonly GameEvent[]): boolean {
 
 /**
  * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
- * did to you, hits before Block plus Stalling, whenever ending the turn changed
+ * did to you, hits before Block, whenever ending the turn changed
  * nothing about the enemies and the encounter went on. Hidden intents (V34f)
  * show no Incoming to check.
  */
@@ -262,9 +257,53 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
   let landed = 0;
   for (const e of enemy) {
     if (e.e === "hit" && e.target.unit === "player") landed += e.amount;
-    if (e.e === "hp" && e.cause === "stalling") landed -= e.delta;
   }
   return landed === shown;
+}
+
+/**
+ * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
+ * never starts on an empty board, since a cleared room brings the next wave,
+ * passes the case, or brings an elite's or boss's last wave back. Counts the
+ * board from `before` through the step's events up to the enemy turn's block.
+ */
+function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry[]): string | null {
+  if (before.screen.screen !== "encounter") return null;
+  const enc = before.screen.enc;
+  const def = game.content.cases[enc.caseId];
+  if (def === undefined || (def.enemies.length === 0 && def.waves.length === 0)) return null;
+  let board = enc.enemies.length;
+  const walk = (entries: readonly LogEntry[]): boolean => {
+    for (const entry of entries) {
+      if ("block" in entry) {
+        if (entry.block === "enemyTurn") return true;
+        if (walk(entry.children)) return true;
+      } else if (entry.e === "arrived") board += 1;
+      else if (entry.e === "defeated") board -= 1;
+    }
+    return false;
+  };
+  return walk(events) && board === 0 ? `an enemy turn of ${def.id} started with no enemy on the board` : null;
+}
+
+/**
+ * Rules 31 and 183 (encounter v2's A3, 2026-12-04): every symbol placed and
+ * every step filled is on a step of the beat open at that moment, so beats
+ * fill one after another. Follows the case from `before` through the step's
+ * events, an encounter that starts in them included.
+ */
+function outOfBeat(before: GameState, events: readonly LogEntry[]): string | null {
+  let beats: { key: string; filled: boolean }[][] =
+    before.screen.screen === "encounter" ? before.screen.enc.progress.beats.map((b) => b.steps.map((s) => ({ key: s.key as string, filled: s.filled }))) : [];
+  const open = (): { key: string; filled: boolean }[] => beats.find((b) => b.some((s) => !s.filled)) ?? [];
+  for (const e of flat(events)) {
+    if (e.e === "encounterStarted") beats = e.beats.map((b) => b.steps.map((s) => ({ key: s.key as string, filled: s.filled })));
+    if ((e.e !== "placed" && e.e !== "stepFilled") || e.optional) continue;
+    const s = open().find((x) => x.key === e.step && !x.filled);
+    if (s === undefined) return `${e.e} on ${e.step}, which is not a step of the open beat`;
+    if (e.e === "stepFilled") s.filled = true;
+  }
+  return null;
 }
 
 /** Rule 116: the board never holds more than the cap of leads that are not follow-ups. */
@@ -275,8 +314,10 @@ function overCap(game: Game, state: GameState): string | null {
 
 /**
  * One step with every Tier 0 check: legal, accepted, events fold to the new
- * view, no card lost, HP in bounds, JSON round trip, the lead cap, and
- * Incoming against what landed. Throws InvariantError on any failure.
+ * view, no card lost, HP in bounds, JSON round trip, the lead cap, no enemy
+ * turn on an empty board (rule 180), symbols only on the open beat (rules 31,
+ * 183), and Incoming against what landed.
+ * Throws InvariantError on any failure.
  */
 export function tier0Step(game: Game, state: GameState, chosen: LegalAction, deep: boolean): { readonly state: GameState; readonly events: readonly EventBlock[]; readonly forecastChecked: boolean } {
   const shown = chosen.action.t === "endTurn" && state.screen.screen === "encounter" ? observe(game, state).screen : null;
@@ -286,6 +327,10 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
   const over = overCap(game, next);
   if (over !== null) throw new InvariantError(over);
+  const empty = emptyEnemyTurn(game, state, result.events);
+  if (empty !== null) throw new InvariantError(empty);
+  const beat = outOfBeat(state, result.events);
+  if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
     const held = forecastHeld(shown.incoming.total, result.events, next);
@@ -304,8 +349,8 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   return { state: next, events: result.events, forecastChecked };
 }
 
-/** tier0Step, counting mechanics into `c` and what fired into `cov`. */
-function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): GameState {
+/** tier0Step, counting mechanics into `c` and what fired into `cov`; returns the next state and the step's events. */
+function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const result = tier0Step(game, state, chosen, deep);
   const next = result.state;
   if (cov !== null) recordStep(cov, state, chosen.action, next, result.events);
@@ -323,7 +368,7 @@ function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Count
     }
   }
   for (const e of flat(result.events)) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") c.junkAdded++;
-  return next;
+  return { state: next, events: result.events };
 }
 
 // ---------------------------------------------------------------------------
@@ -343,12 +388,16 @@ export type EncounterSetup = {
 export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
   const { content } = game;
   const cases = Object.values(content.cases);
-  const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+  // A card an enemy gives (rule 144: rarity "special", such as Sneaky Pete) never stays in a deck past its encounter.
+  const playable = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special");
   const junk = Object.values(content.cards).filter((c) => c.type === "junk");
   const relics = Object.values(content.relics);
   const size = 8 + r.below(8);
   const deck = Array.from({ length: size }, () => ({ card: playable[r.below(playable.length)]!.id, upgraded: r.chance(0.3) }));
   if (r.chance(0.3)) deck.push({ card: junk[r.below(junk.length)]!.id, upgraded: false });
+  // A deck a run can hold: the Fence never removes the last Attack card (rule 126), so every deck holds one. Added
+  // without a roll, so every other part of a seed's setup is as it was.
+  if (!deck.some((d) => content.cards[d.card]?.type === "attack")) deck.push({ card: content.starterDeck.find((c) => content.cards[c]?.type === "attack")!, upgraded: false });
   const pickedRelics = new Set<RelicId>();
   const n = r.below(4);
   for (let i = 0; i < n; i++) pickedRelics.add(relics[r.below(relics.length)]!.id);
@@ -397,7 +446,7 @@ export function playEncounter(game: Game, start: GameState, r: Rand, opts: { cap
   if (state.screen.screen !== "encounter") return { outcome: state.run.lastEncounter?.result ?? "loss", counters: c, final: state };
   for (let i = 0; i < opts.cap; i++) {
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, policy(r, legal, state, game), c, opts.deep, cov);
+    state = checkedStep(game, state, policy(r, legal, state, game), c, opts.deep, cov).state;
     if (state.screen.screen !== "encounter") {
       const ended = state.run.lastEncounter;
       if (ended === null) throw new InvariantError("an encounter ended with no result");
@@ -419,7 +468,7 @@ export type RunResult = {
   readonly cases: readonly CaseId[];
 };
 
-/** Plays a whole run from newRun to the `over` screen with the random policy. */
+/** Plays a whole run from newRun to the `over` screen with the random policy. Encounters are counted by their `encounterStarted` events, so a case and the boss started in one step count as two. */
 export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: Rand, opts: { cap: number; deep: boolean; policy: Policy; cov?: Coverage }): RunResult {
   const c = newCounters();
   const cov = opts.cov ?? null;
@@ -435,12 +484,13 @@ export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: 
     if (state.screen.screen === "over") {
       return { result: state.screen.result, counters: c, encounters, act: state.run.act, day: state.run.day, cases };
     }
-    const wasIn = state.screen.screen === "encounter";
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
-    if (!wasIn && state.screen.screen === "encounter") {
+    const next = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
+    state = next.state;
+    for (const e of flat(next.events)) {
+      if (e.e !== "encounterStarted") continue;
       encounters++;
-      cases.push(state.screen.enc.caseId);
+      cases.push(e.case);
     }
   }
   return { result: "capped", counters: c, encounters, act: state.run.act, day: state.run.day, cases };

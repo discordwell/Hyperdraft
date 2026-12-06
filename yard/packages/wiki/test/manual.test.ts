@@ -20,6 +20,17 @@ describe("the manual", () => {
     expect(listed).toEqual(model.book.rules.filter((r) => r.order).map((r) => r.n));
   });
 
+  // Encounter v2 (2026-12-04): the opening line, the waves, the cleared room, passing by fighting and the bystanders
+  // read as one chapter, and a retired rule, kept only for its number, is not printed.
+  it("reads the waves, passing by fighting and the bystanders as one chapter, and prints no retired rule", () => {
+    const waves = manual.sections.find((s) => s.id === "waves")!;
+    expect(waves.title).toBe("Waves, passing by fighting and bystanders");
+    expect(waves.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : []))).toEqual([175, 176, 177, 178, 179, 180, 181, 182, 184]);
+    expect(md).toContain("- **Bystanders:** Rule 184, under Waves, passing by fighting and bystanders.");
+    expect(md).not.toContain("(Retired");
+    for (const n of [36, 50, 84, 153, 159]) expect(md, `rule ${n}`).not.toContain(`- **${n}.** `);
+  });
+
   it("stays under 12,000 words (owner, 2026-12-03)", () => {
     expect(wordCount(md)).toBeLessThan(12000);
   });
@@ -50,7 +61,8 @@ describe("the manual", () => {
   // Tier 2 pilot 1, missing information 12: rule 48 puts each Scene's pattern on its wiki page, which a newcomer never sees.
   it("lists what every Act 1 Scene with a pattern does, beside its case", () => {
     const acting = model.cases.filter((c) => c.def.act === 1 && c.scene.behaviour !== null);
-    expect(acting.length).toBeGreaterThan(10);
+    // Eight since encounter v2's A2 (2026-12-04) turned the Scenes that staged arrivals into waves.
+    expect(acting.length).toBeGreaterThan(5);
     for (const c of acting) expect(md, c.def.name).toContain(`| ${c.scene.name} | ${c.def.name} | `);
   });
 

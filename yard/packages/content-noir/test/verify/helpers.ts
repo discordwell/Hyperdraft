@@ -20,7 +20,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, stepKey, step } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, step, stepKey } from "@yard/core";
 import { noir } from "../../src/index.ts";
 
 export { noir };
@@ -74,24 +74,31 @@ export function symbolsGoal(count: number, ...accepts: Sym[]): Goal {
 
 export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[]; startProgress?: { flag: string; amount: number }[] };
 
+/** The steps in order, each its own beat, unless `beats` groups them (rule 183): `[[0], [1, 2]]`. */
 export function caseOf(id: string, opts: {
   enemies?: EnemyDef["id"][];
   steps: StepSpec[];
+  beats?: number[][];
   scene?: CaseDef["scene"];
-  heatTurn?: number;
   optional?: CaseDef["optional"];
   rival?: CaseDef["rival"];
+  waves?: CaseDef["waves"];
 }): CaseDef {
   return {
     id: caseId(id),
     name: id,
     act: 1,
     tier: "normal",
-    street: false,
+    street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
+    waves: opts.waves ?? [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },
-    heatTurn: opts.heatTurn ?? 99,
-    steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never })) as never,
+    beats: (opts.beats ?? opts.steps.map((_, i) => [i])).map((g) => ({
+      steps: g.map((i) => {
+        const s = opts.steps[i]!;
+        return { key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never };
+      }),
+    })) as never,
     optional: opts.optional ?? null,
     rival: opts.rival ?? null,
     onClose: [],
@@ -135,6 +142,8 @@ export function start(game: Game, opts: {
   /** Later shuffles, as deck indices (0-based) in top-first order. */
   shuffles?: number[][];
   picks?: { actor: "scene" | number; turn: number; action: string }[];
+  /** Rule 178's coins, by the wave's place in its case's waves. */
+  coins?: { wave: number; later: boolean }[];
 }): GameState {
   const deck = opts.deck.map((d, i) => {
     const e = typeof d === "string" ? { card: d, upgraded: false } : d;
@@ -154,6 +163,7 @@ export function start(game: Game, opts: {
     flags: (opts.flags ?? []) as never,
     shuffles: [labels, ...(opts.shuffles ?? []).map((order) => order.map((i) => `c${i + 1}`))],
     picks: (opts.picks ?? []).map((p) => ({ actor: p.actor === "scene" ? "scene" : `e${p.actor}`, turn: p.turn, action: actionId(p.action) })),
+    ...(opts.coins === undefined ? {} : { coins: opts.coins }),
     enemies,
   });
 }
@@ -195,12 +205,10 @@ export function accepted(game: Game, s: GameState, action: Action): boolean {
 export function caseShape(s: GameState): string[] {
   const e = s.screen.screen === "encounter" ? s.screen.enc : null;
   if (e === null) return ["ended"];
-  return e.progress.steps.map((st) => {
+  return progressSteps(e.progress).map((st) => {
     if (st.filled) return "done";
     const g = st.def.goals.find((x) => x.goal === "symbols");
     if (g !== undefined && g.goal === "symbols") return `${st.placed}/${g.count}`;
-    const sv = st.def.goals.find((x) => x.goal === "survive");
-    if (sv !== undefined && sv.goal === "survive") return `s${st.survived}/${sv.turns}`;
     return "open";
   });
 }

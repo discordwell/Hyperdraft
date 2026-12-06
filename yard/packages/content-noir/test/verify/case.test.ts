@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op, Sym } from "@yard/core";
-import { cardUid, enemyId, flagId, legalActions, stepKey } from "@yard/core";
+import { cardUid, enemyId, flagId, legalActions, progressSteps, stepKey } from "@yard/core";
 import { act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, skill, start, sym, symbolsGoal } from "./helpers.ts";
 import { endOfTurn } from "./oracle.ts";
 import type { OStep, OSym } from "./oracle.ts";
@@ -16,6 +16,7 @@ const cards = [
   sym("v_bl", "boot", "lens"), sym("v_lk", "lips", "key"), sym("v_kb", "key", "book"), sym("v_lb", "lips", "book"), sym("v_none"),
   sym("v_lens2", "lens", "lens"), sym("v_key2", "key", "key"),
   skill("v_both_bl", ["boot", "lens"], [], 0, ["both"]),
+  skill("v_both_lens", ["lens"], [], 0, ["both"]),
   skill("v_fill1", ["boot"], [{ op: "fill", n: 1 }]),
   skill("v_fill3", ["boot"], [{ op: "fill", n: 3 }]),
   skill("v_kill", ["boot"], [{ op: "damage", amount: 50, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 7 }]),
@@ -30,9 +31,9 @@ const cases = [
   caseOf("c_key", { enemies: [POST], steps: [{ key: "a", goals: S(3, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_defeat_mid", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(2, "lens") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_pass", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips", "lens") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(1, "lens") }, { key: "z", goals: S(9, "boot") }] }),
-  caseOf("c_survive", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "s", goals: [{ goal: "survive", turns: 2 }] as never }, { key: "z", goals: S(9, "boot") }] }),
-  caseOf("c_twoway", { enemies: [DUMMY], steps: [{ key: "a", goals: [defeat("all"), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
-  caseOf("c_last_defeat", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [defeat("all")] as never }] }),
+  // The post stands so that defeating the dummy does not clear the room (rule 181 would pass the case).
+  caseOf("c_twoway", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: [defeat(DUMMY), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
+  caseOf("c_last_defeat", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [defeat(DUMMY)] as never }] }),
   caseOf("c_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "b", goals: S(1, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_last_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }] }),
   caseOf("c_opt", {
@@ -53,12 +54,12 @@ const cases = [
   caseOf("c_rival", {
     enemies: [ADVANCER, POST],
     steps: [{ key: "a", goals: S(3, "lips") }, { key: "b", goals: S(2, "key") }, { key: "z", goals: S(9, "boot") }],
-    rival: { name: "r", meter: 2, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [rewriteTo("b", 4, "book"), { op: "setFlag", flag: flagId("letter_burned") }] },
+    rival: { name: "r", meter: 2, advancedBy: [ADVANCER], result: [rewriteTo("b", 4, "book"), { op: "setFlag", flag: flagId("letter_burned") }] },
   }),
   caseOf("c_rival_other", {
     enemies: [ADVANCER],
     steps: [{ key: "a", goals: S(3, "lips") }],
-    rival: { name: "r", meter: 1, advancedBy: [{ actor: "enemy", enemy: enemyId("butler") }], result: [{ op: "setFlag", flag: flagId("letter_burned") }] },
+    rival: { name: "r", meter: 1, advancedBy: [enemyId("butler")], result: [{ op: "setFlag", flag: flagId("letter_burned") }] },
   }),
 ];
 const g = gameWith({ cases, cards });
@@ -122,30 +123,52 @@ describe("rule 27: placement finishes the most steps, then leaves the most progr
       const gt = gameWith({ cases: [c], cards: tc });
       const r = act(gt, start(gt, { case: `rc${t}`, deck: tc.map((d) => d.id) }), { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false }).state;
       const e = r.screen.screen === "encounter" ? r.screen.enc : null;
-      const got = e === null ? { filled: k, progress: 0 } : { filled: e.progress.steps.filter((q) => q.filled).length, progress: e.progress.steps.find((q) => !q.filled)?.placed ?? 0 };
+      const got = e === null ? { filled: k, progress: 0 } : { filled: progressSteps(e.progress).filter((q) => q.filled).length, progress: progressSteps(e.progress).find((q) => !q.filled)?.placed ?? 0 };
       const want = endOfTurn(steps, spend.map((i) => hand[i - 1]!));
       expect({ t, ...got }).toEqual({ t, filled: want.filled, progress: want.progress });
     }
   });
 });
 
-describe("rule 28: symbols the case cannot use this turn are lost", () => {
-  it("a boot on a key step is lost, and progress does not carry it", () => {
+// Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat has
+// only its Defeat left). On any other turn a symbol no open step takes is lost, as before ruling 10."
+describe("rule 28: symbols no open step takes are held for a later step only while the open beat has only a Defeat left, and lost otherwise", () => {
+  it("a boot on a key step is lost though the step after it takes boot; a lens no step takes is lost", () => {
     const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_key") }), [1, 2]);
     expect(caseShape(r.state)).toEqual(["1/3", "0/9"]);
     expect(r.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
+    expect(enc(r.state).progress.held).toEqual({ symbols: [], wilds: 0 });
+    const l = endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_key") }), [1, 2]);
+    expect(l.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
+    expect(enc(l.state).progress.held).toEqual({ symbols: [], wilds: 0 });
+  });
+  it("with only the Defeat open, a lens is held for the lens step after it", () => {
+    const s = edit(start(g, { case: "c_defeat_mid", deck: deck("v_lens", "v_boot") }), (c) => {
+      const a = progressSteps(enc(c).progress)[0]!;
+      a.placed = 1;
+      a.filled = true;
+    });
+    expect(caseShape(s)).toEqual(["done", "open", "0/2", "0/9"]);
+    const r = endEvents(s, [1, 2]);
+    expect(enc(r.state).progress.held).toEqual({ symbols: ["boot", "lens"], wilds: 0 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toBeUndefined();
   });
 });
 
 describe("rule 29: the Floor", () => {
   it("two spent cards that place nothing earn 1 wild, placed on the case", () => {
-    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_lips") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);
+    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_lips") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);
+  });
+  it("two spent cards whose symbols a later step would take, with a symbol step open, are lost and earn the Floor (rule 28, ruling 16)", () => {
+    const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_lips") }), [1, 2]);
+    expect(caseShape(r.state)).toEqual(["1/3", "0/9"]);
+    expect(r.ev.some((e) => e.e === "floor")).toBe(true);
   });
   it("one spent card earns no Floor", () => {
-    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_boot") }), [1]).state)).toEqual(["0/3", "0/9"]);
+    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens") }), [1]).state)).toEqual(["0/3", "0/9"]);
   });
   it("one spent card and one Both card make two", () => {
-    let s = start(g, { case: "c_key", deck: deck("v_both_bl", "v_lips") });
+    let s = start(g, { case: "c_key", deck: deck("v_both_lens", "v_lips") });
     s = play(g, s, 1);
     expect(caseShape(endEvents(s, [2]).state)).toEqual(["1/3", "0/9"]);
   });
@@ -160,9 +183,12 @@ describe("rule 29: the Floor", () => {
 });
 
 describe("rule 33: symbols left after a step fills move on, and stop at a step that is not a symbol step and does not fill at once", () => {
-  it("lips fills step 1; the lens is lost at the unfinished Defeat step", () => {
+  it("lips fills step 1; the lens stops at the unfinished Defeat step and is lost, since the spend began on a symbol step (rule 28, ruling 16)", () => {
     const s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens") });
-    expect(caseShape(endEvents(s, [1, 2]).state)).toEqual(["done", "open", "0/2", "0/9"]);
+    const r = endEvents(s, [1, 2]);
+    expect(caseShape(r.state)).toEqual(["done", "open", "0/2", "0/9"]);
+    expect(enc(r.state).progress.held).toEqual({ symbols: [], wilds: 0 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
   });
   it("with the Defeat already true, it fills at once and the lens moves on to step 3 (rule 35)", () => {
     let s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens", "jab") });
@@ -214,19 +240,6 @@ describe("rule 35: a Defeat step fills when its enemy is defeated", () => {
   });
 });
 
-describe("rule 36: Survive N gains 1 at the end of each enemy turn during which it is current", () => {
-  it("no gain while it is not current; then one per enemy turn", () => {
-    let s = start(g, { case: "c_survive", deck: deck("v_lips") });
-    s = end(g, s, []);
-    expect(caseShape(s)).toEqual(["0/1", "s0/2", "0/9"]);
-    let t = start(g, { case: "c_survive", deck: deck("v_lips") });
-    t = end(g, t, [1]);
-    expect(caseShape(t)).toEqual(["done", "s1/2", "0/9"]);
-    t = end(g, t, []);
-    expect(caseShape(t)).toEqual(["done", "done", "0/9"]);
-  });
-});
-
 describe("rule 37: a two-way step fills when either way is complete", () => {
   it("by symbols", () => {
     expect(caseShape(endEvents(start(g, { case: "c_twoway", deck: deck("v_boot", "v_lk", "v_lips") }), [1, 2]).state)).toEqual(["2/3", "0/9"]);
@@ -256,11 +269,11 @@ describe("rules 39 and 40: victory ends everything at once", () => {
     expect(r.state.run.lastEncounter?.result).toBe("victory");
     expect(flatEvents(r.events).some((e) => e.e === "block" && e["delta"] === 7)).toBe(false);
   });
-  it("Bar Brawl stops after the first pass once every enemy is defeated", () => {
+  it("Bar Brawl stops at the hit that defeats the Dummy the last step names", () => {
     const r = act(g, start(g, { case: "c_last_defeat", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
-    // Each Dummy has 5 HP: 4 + 4 kills each on the second pass; the encounter ends on the last kill.
+    // Each Dummy has 5 HP: 4 + 4 kills the first on the second pass, which fills Defeat the Dummy, so the second is never hit again.
     const hits = flatEvents(r.events).filter((e) => e.e === "hit");
-    expect(hits.length).toBe(4);
+    expect(hits.length).toBe(3);
     expect(r.state.run.lastEncounter?.result).toBe("victory");
   });
   it("a Fill that fills the last step wins at once", () => {
@@ -309,14 +322,14 @@ describe("rules 44-45: Rewrite", () => {
     expect(caseShape(s)).toEqual(["done", "1/3", "0/9"]);
     // Enemy turn 2 rewrites b to 2 of book, keeping 1.
     s = end(g, s, []);
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(2, "book"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(2, "book"));
     expect(caseShape(s)).toEqual(["done", "1/2", "0/9"]);
   });
   it("progress above the new size is cut to the new size", () => {
     let s = start(g, { case: "c_rewrite", deck: deck("v_lips", "v_lens2") });
     s = end(g, s, [1, 2]);
     expect(caseShape(s)).toEqual(["done", "2/3", "0/9"]);
-    s = edit(s, (c) => { enc(c).progress.steps[1]!.placed = 2; });
+    s = edit(s, (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
     s = end(g, s, []);
     // 2 of book with 2 kept is complete, and a complete current step fills.
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
@@ -327,7 +340,7 @@ describe("rules 44-45: Rewrite", () => {
     s = end(g, s, [1, 2, 3]);
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
     s = end(g, s, []);
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(3, "lens"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(3, "lens"));
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
   });
 });
@@ -340,7 +353,7 @@ describe("rules 60-62: rivals", () => {
     s = end(g, s, []);
     expect(enc(s).progress.meter).toMatchObject({ filled: 2, done: true });
     expect(s.run.flags).toContain("letter_burned");
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(4, "book"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(4, "book"));
     expect(s.screen.screen).toBe("encounter");
     s = edit(s, (c) => { c.run.flags = []; });
     s = end(g, s, []);

@@ -11,18 +11,19 @@ import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
-import { billChances, billOf, blurredSpendable, endBillMarks, rollReeling } from "./bill.ts";
+import { deadSpendable, drunkChances, endDrunkMarks } from "./drunk.ts";
 
 /**
- * Rule 13, in order: Block removed (not on turn 1); Bleeding; the bill read
- * from Drunk (rule 165, engine/bill.ts); Drunk drops (rules.drink.turnStart);
- * energy set to economy.energy plus energyPerTurn statics (added to the
- * carried energy under energyCarry, V34e); draw tuning.draw plus drawPerTurn
- * statics (zones.drawCards), each card that is not Junk rolled for Blur as it
- * joins the hand (rule 166); Reeling rolled (rule 169); then turnStart
- * triggers, relics in the order got and then Habits in the order played;
- * then the effects stored for this turn, in the order stored (V11). Cards
- * those last two draw are never Blurred (rule 168). Resets `turnState`.
+ * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
+ * this turn's chances (rule 165, engine/drunk.ts); Drunk drops
+ * (rules.drink.turnStart); energy set to economy.energy plus energyPerTurn
+ * statics (added to the carried energy under energyCarry, V34e); draw
+ * tuning.draw plus drawPerTurn statics (zones.drawCards), each card that is
+ * not Junk rolled for a miss and for dead symbols as it joins the hand (rule
+ * 166); then turnStart triggers, relics in the order got and then Habits in
+ * the order played; then the effects stored for this turn, in the order
+ * stored (V11). Cards those last two draw are never rolled (rule 169). Resets
+ * `turnState`.
  */
 export function startPlayerTurn(es: EncSim): void {
   const { enc, log } = es;
@@ -43,8 +44,10 @@ export function startPlayerTurn(es: EncSim): void {
   }
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {
-    // 2026-12-03, the owner's "play now, pay later": the bill reads Drunk before it drops (rules 13, 165).
-    const chances = billChances(billOf(player.drunk, tuning), tuning);
+    // 2026-12-04, the owner (BRIEF 5.3): "alcohol takes a turn to start affecting you": Drunk is read as the turn
+    // starts, before it drops (rules 13, 165), so a drink costs nothing on the turn it is taken.
+    enc.turnState.drunkRead = player.drunk;
+    const chances = drunkChances(player.drunk, tuning);
     es.game.rules.drink.turnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
@@ -53,11 +56,9 @@ export function startPlayerTurn(es: EncSim): void {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn")), chances.blur);
+    drawCards(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn")), chances);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
-    // Rules 13 and 169: Reeling is rolled after the draw, before start-of-turn effects, so a relic sees it.
-    if (enc.outcome === null) rollReeling(es, chances.reel);
   }
   if (enc.outcome === null) {
     fireHook(es, { on: "turnStart" });
@@ -81,7 +82,7 @@ export function startPlayerTurn(es: EncSim): void {
  * placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
- * Shaken drop by 1 (rule 76); then Blur and Reeling end (rules 167, 170);
+ * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);
  * then rule 17, with energyCarry's cap (V34e).
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
@@ -104,7 +105,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], o
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
-    endBillMarks(es);
+    endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.
     const kept = Math.min(enc.player.energy, energyCarryCap(es));
     if (enc.player.energy !== kept) {
@@ -126,14 +127,14 @@ export function energyCarryCap(es: EncSim): number {
 
 /**
  * The cards you may spend: the hand's, and the window's front card under
- * spendFromWindow (V34a). Junk never (rule 9); a Blurred card only under
- * Rosa's Tab (V34c) or Fork 3's blurSpendable (rule 167).
+ * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
+ * under Rosa's Tab (rule 168, V34c).
  */
 export function spendableCards(es: EncSim): CardUid[] {
   const { piles } = es.enc;
   const front = piles.window[0];
-  const blurredOk = blurredSpendable(es);
-  const cards = piles.hand.filter((h) => blurredOk || h.blurred !== true).map((h) => h.uid);
+  const deadOk = deadSpendable(es);
+  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
   if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
   return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }

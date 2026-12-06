@@ -4,15 +4,16 @@ import type { Action } from "../actions.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { FenceStock, GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { rollBelow } from "../rng.ts";
-import { cardDef, cardOf, createCard, deckCards, relicDef } from "../engine/lookup.ts";
+import { drawFrom, rollBelow } from "../rng.ts";
+import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { spendOffDuty } from "./off-duty.ts";
 import { gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
-// the half-price picks, then the relics.
+// the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
+// each candidate's own roll at that counter.
 const HALF_PRICE_ROLLS = 100;
 const RELIC_ROLLS = 200;
 
@@ -43,7 +44,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     const rarity = rollRarity(eco.offerOdds.normal, 0, rollBelow(run.seed, key, 2 * i, 10000));
     const ofRarity = left.filter((c) => c.rarity === rarity);
     const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = from[rollBelow(run.seed, key, 2 * i + 1, from.length)]!;
+    const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
     cards.push({ offer: { card: card.id, upgraded: false }, price: eco.cardPrice[card.rarity], sold: false });
   }
   const full = cards.map((_, i) => i);
@@ -54,11 +55,14 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   }
   const relics: FenceStock["relics"] = [];
   const relicChoices = relicPool(game, run, ["common", "uncommon", "rare", "fence"]);
-  for (let j = 0; j < eco.fence.relics && relicChoices.length > 0; j++) {
-    const [relic] = relicChoices.splice(rollBelow(run.seed, key, RELIC_ROLLS + j, relicChoices.length), 1);
-    const rarity = relicDef(game.content, relic!).rarity;
+  for (let j = 0; j < eco.fence.relics; j++) {
+    // Rule 129: an owned relic changes the stock only where it would have been drawn.
+    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
+    if (relic === undefined) break;
+    relicChoices.splice(relicChoices.indexOf(relic), 1);
+    const rarity = relicDef(game.content, relic).rarity;
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
-    relics.push({ relic: relic!, price: relicPrice(game, rarity), sold: false });
+    relics.push({ relic, price: relicPrice(game, rarity), sold: false });
   }
   return { cards, relics, removalPrice: removalPrice(game, run), removalUsed: false };
 }
@@ -72,9 +76,16 @@ export function openFence(sim: Sim): void {
 }
 
 /** Rule 135: a Junk card that never leaves cannot be removed. */
+/**
+ * Rule 126: any card but Junk that never leaves, and never your last Attack card, so every deck can still hurt an
+ * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
+ * Attack").
+ */
 function removable(game: Game, run: RunState) {
+  const attacks = deckCards(run).filter((c) => cardDef(game.content, c.card).type === "attack").length;
   return deckCards(run).filter((c) => {
     const def = cardDef(game.content, c.card);
+    if (def.type === "attack") return attacks > 1;
     return def.type !== "junk" || def.leaves !== "never";
   });
 }
@@ -112,7 +123,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;
-      const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run");
+      const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, upgraded: slot.offer.upgraded, lifetime: "run" });
       return;
     }

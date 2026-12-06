@@ -1,22 +1,30 @@
-// Flags shared by bin/sim-runs.ts and bin/sim-ab.ts.
+// Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
+//   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
+//   --relic id                  hold the relic from the run's start, repeatable
+//   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
+//   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
+//   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
+//   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
+//   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
-//   --run name=N                a RUN_WEIGHTS override, repeatable (skipBelow=3)
+//   --run name=N                a run policy weight override, repeatable (study=4)
+//   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
-//   --workers N                 threads (default: cores - 1; 0 runs on this thread)
-//   --task-size N               seeds per task (default 100)
+//   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
+//   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
 //   --out PATH                  where the JSON goes
 //   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
 
@@ -43,9 +51,47 @@ export type RunFlags = Config & {
   readonly taskSize: number;
   readonly out: string | null;
   readonly tier0: "off" | "on" | "deep";
+  /** The last `--skill` named, or null. */
+  readonly skill: SkillName | null;
 };
 
 const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
+
+/**
+ * The named skills every sim command reads with `--skill`, so a new
+ * calibration changes this table and nothing else. Each is fitted to what its
+ * comment says; the measurements behind them are in
+ * notes/bots-calibrate.notes.md (2026-12-04), with each preset's Act 1
+ * baseline on dev[0..500) and confirm[0..200).
+ */
+export const SKILLS = {
+  // The strongest bot: T2's turn search (EVAL_WEIGHTS tuned on fights) with the run policy `pnpm sim:fit` fitted
+  // to lookahead labels (policy/run-policy.json). The bible's expert targets read off it.
+  expert: { flags: "--bot t2" },
+  // The expert's run policy with the fight dial at 10: a near-best turn plan at random within 10 HP-equivalents.
+  // Fitted to nothing; the dial's middle, which the forks use as their second policy. It drafts and spends its
+  // days like the expert, so it plans well and fights loosely.
+  mid: { flags: "--bot t2 --fallible 10" },
+  // The model players of playtests/pilot-1 (14 counted runs, players/pilot-1.json): the run policy table and its
+  // spread fitted by conditional logit to their own card rewards and board days (pnpm sim:calibrate --fit), and the
+  // fight dial (fallible) and their rush at the case's named enemy (eval defeatTarget) fitted by playing their own
+  // seeds with many salts against their survival, HP and turns at each fight (pnpm sim:calibrate).
+  // UNCALIBRATED since encounter v2 (game2-players, 2026-12-04): the players played the old rules, and their dial and
+  // rush were never read again against them; its table is refit to their screens by its own command whenever the
+  // features change. A weaker player to read skill against, never a dial to tune to.
+  newcomer: { flags: "--bot t2 --fallible 7 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
+  // The newcomer's draft and days with twice its fight dial: a player who fights worse than the model players.
+  // Fitted to nothing; a floor below the newcomer.
+  careless: { flags: "--bot t2 --fallible 14 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
+  // G1: one play at a time by the same leaf, with the expert's run policy. The old newcomer proxy.
+  greedy: { flags: "--bot greedy" },
+} as const satisfies Record<string, { readonly flags: string }>;
+
+export type SkillName = keyof typeof SKILLS;
+
+function isSkill(s: string): s is SkillName {
+  return Object.hasOwn(SKILLS, s);
+}
 
 function int(flag: string, v: string | undefined): number {
   const n = Number(v);
@@ -54,26 +100,33 @@ function int(flag: string, v: string | undefined): number {
 }
 
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
-export function parseFlags(argv: readonly string[]): RunFlags {
+export function parseFlags(argv0: readonly string[]): RunFlags {
+  const argv = [...argv0];
+  let skill: SkillName | null = null;
   let bot: BotKind = "t2";
   let runs = 100;
   let pool: PoolName = "dev";
   let from = 0;
   let workers = defaultWorkers();
-  let taskSize = 100;
+  let taskSize: number | null = null;
   let out: string | null = null;
   let tier0: RunFlags["tier0"] = "off";
   let difficulty: Difficulty = "regular";
   const tuning: Override[] = [];
   const content: Override[] = [];
+  const relics: string[] = [];
+  const cards: string[] = [];
   const omit: string[] = [];
   const prefer: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean } = {};
+  let runTemp: number | undefined;
+  let salt = 17;
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
+  let policy: string | undefined;
   const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number } } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
@@ -83,6 +136,14 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       return v;
     };
     switch (flag) {
+      case "--skill": {
+        const v = next();
+        if (!isSkill(v)) throw new Error(`--skill must be one of ${Object.keys(SKILLS).join(", ")}`);
+        skill = v;
+        // Spelled out in place, so the flags after it win.
+        argv.splice(i + 1, 0, ...splitFlags(SKILLS[v].flags));
+        break;
+      }
       case "--bot": {
         const v = next();
         if (!(BOTS as readonly string[]).includes(v)) throw new Error(`--bot must be one of ${BOTS.join(", ")}`);
@@ -107,6 +168,12 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       case "--content":
         content.push(parseOverride(next()));
         break;
+      case "--relic":
+        relics.push(next());
+        break;
+      case "--card":
+        cards.push(next());
+        break;
       case "--archetype": {
         const v = next();
         if (!isArchetype(v)) throw new Error("--archetype must be boot, lens, lips, key or book");
@@ -122,6 +189,15 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       case "--fallible":
         fallible = { epsilon: Number(next()), salt: 17 };
         break;
+      case "--run-temp": {
+        const v = Number(next());
+        if (!Number.isFinite(v) || v < 0) throw new Error("--run-temp needs a number of 0 or more");
+        runTemp = v;
+        break;
+      }
+      case "--salt":
+        salt = int(flag, next());
+        break;
       case "--beam":
         t2.beam = int(flag, next());
         break;
@@ -133,6 +209,15 @@ export function parseFlags(argv: readonly string[]): RunFlags {
         break;
       case "--exact-scry":
         t2.exactScry = int(flag, next()) !== 0;
+        break;
+      case "--chance-shrink": {
+        const v = Number(next());
+        if (!Number.isFinite(v) || v < 0) throw new Error("--chance-shrink needs a number of 0 or more");
+        t2.chanceShrink = v;
+        break;
+      }
+      case "--habit-samples":
+        t2.habitSamples = int(flag, next());
         break;
       case "--rollouts":
         rollouts = int(flag, next());
@@ -147,6 +232,9 @@ export function parseFlags(argv: readonly string[]): RunFlags {
         runW[k] = v;
         break;
       }
+      case "--policy":
+        policy = next();
+        break;
       case "--la-samples":
         la.samples = Math.max(1, int(flag, next()));
         break;
@@ -189,14 +277,25 @@ export function parseFlags(argv: readonly string[]): RunFlags {
     ...(archetype === undefined ? {} : { archetype }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
-    ...(fallible === undefined ? {} : { fallible }),
+    ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
+    ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
+    ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0 };
+  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
+}
+
+/**
+ * Seeds a task when `--task-size` is not given: about four tasks a worker, so every worker has work to the end (loops-
+ * verify, 2026-12-05: at a fixed 100, 300 runs made 3 tasks and kept 3 of the default 8 workers busy, 153 s; at 10 a
+ * task, 66 s, every table the same), and at most 100.
+ */
+export function defaultTaskSize(runs: number, workers: number): number {
+  return Math.max(1, Math.min(100, Math.ceil(runs / (Math.max(1, workers) * 4))));
 }
 
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */
@@ -204,20 +303,28 @@ export function splitFlags(s: string): string[] {
   return s.trim().split(/\s+/).filter((x) => x.length > 0);
 }
 
-export function describeSpec(c: Config): string {
+export function describeSpec(c: Config & { readonly skill?: SkillName | null }): string {
   const s = c.spec;
-  const parts: string[] = [s.bot];
+  const parts: string[] = [];
+  if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
+  parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
+  if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
+  const salt = s.fallible?.salt ?? s.spread?.salt;
+  if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
+  if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
+  for (const r of c.overrides.relics ?? []) parts.push(`relic=${r}`);
+  for (const x of c.overrides.cards ?? []) parts.push(`card=${x}`);
   if (c.difficulty === "hard") parts.push("hard");
   return parts.join(" ");
 }

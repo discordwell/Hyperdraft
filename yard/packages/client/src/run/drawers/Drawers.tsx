@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView } from "@yard/core";
+import { TURN_RULE } from "@yard/protocol";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
@@ -78,6 +79,19 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     case "casebook":
       return (
         <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
+          {/* The open leads in full (screen R4, 2026-12-05): a lead's card shows its picture, name and hook; its whole text is here and a click on the card. */}
+          {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
+            <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
+              {obs.screen.leads.map((l) => (
+                <div key={l.lead} data-casebook-lead={l.lead} className="col" style={{ gap: 4 }}>
+                  <h3 style={{ fontSize: "var(--fs-lg)" }}>{l.title}</h3>
+                  <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+                    {l.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
           {obs.run.flags.length === 0 ? (
             <p className="serif">Nothing noted yet. What Augie learns that changes a later case is written here.</p>
           ) : (
@@ -122,7 +136,10 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   }
 }
 
-/** The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. */
+/**
+ * The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. A turn
+ * starts at a rule, with no number (screen look 1, defect 8; the owner: "I don't want a timer").
+ */
 function Log() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
@@ -139,6 +156,8 @@ function Log() {
             <div key={l.k} className="display" style={{ marginTop: 8, fontSize: "var(--fs-md)" }}>
               {l.text}
             </div>
+          ) : l.text === TURN_RULE ? (
+            <hr key={l.k} data-log-turn="true" aria-label="A new turn" style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
           ) : (
             <div key={l.k}>{l.text}</div>
           ),
@@ -157,6 +176,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["O", "take symbols first"],
   ["E", "end the turn"],
   ["Z", "undo"],
+  ["N", "names: print each symbol's name under it, or stop (also in the menu)"],
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],
   ["D X K C L", "draw pile, discard, deck, casebook, log"],

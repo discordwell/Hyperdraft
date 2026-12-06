@@ -4,6 +4,7 @@
 // labels and navigation are the only words written here.
 
 import type { PatternDef } from "@yard/core";
+import { caseSlots, drunkChances, drunkFree } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -251,7 +252,10 @@ function startsBeside(model: Model, from: string, e: EnemyFacts): string {
 function enemyPage(model: Model, e: EnemyFacts, claims: ClaimResults | null, seeds: number): string {
   const from = enemyPath(e);
   const d = e.def;
-  const views = model.examples.filter((v) => [...v.cases].some((id) => model.game.content.cases[id]?.enemies.some((s) => s.enemy === d.id) === true));
+  const views = model.examples.filter((v) => [...v.cases].some((id) => {
+    const c = model.game.content.cases[id];
+    return c !== undefined && caseSlots(c).some((s) => s.enemy === d.id);
+  }));
   const inner = `<dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, actPath(n), `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(cap(d.role))}</dd>
@@ -326,7 +330,7 @@ function actRoster(model: Model, act: number): string {
 
 /** The cases an enemy starts in, behind a spoiler fold: case pages hold what the lead board hides. */
 function metIn(model: Model, from: string, e: EnemyFacts): string {
-  const cases = model.cases.filter((c) => c.def.enemies.some((s) => s.enemy === e.def.id));
+  const cases = model.cases.filter((c) => caseSlots(c.def).some((s) => s.enemy === e.def.id));
   if (cases.length === 0) return "";
   const byAct = new Map<number, CaseFacts[]>();
   for (const c of cases) byAct.set(c.def.act, [...(byAct.get(c.def.act) ?? []), c]);
@@ -359,7 +363,7 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="on-fill">${flagLinks(model, from, s.onFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="on-fill">${flagLinks(model, from, s.onFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order (${a(from, rulePath(model.book, 183), "rule 183", "rule-ref")}).</span>`}</li>`,
     )
     .join("");
   const enemies =
@@ -377,18 +381,19 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
     scene === null
       ? '<p class="behaviour">It does nothing.</p>'
       : `${sentencesHtml(scene.sentences)}${claimLine(d.scene.pattern!, claims?.scenes.get(d.id), seeds)}`;
-  const hard = c.heat.hard === c.heat.regular ? "" : `, on Hard turn ${c.heat.hard}`;
   const facts = `<dl class="facts">
 <dt>Act</dt><dd>${d.act}</dd>
 <dt>Kind</dt><dd>${esc(tierText(d.tier, d.street))}</dd>
-<dt>Heat</dt><dd>turn ${c.heat.regular}${hard}; soured, turn ${c.heat.souredRegular} (${a(from, rulePath(model.book, 148), "rule 148", "rule-ref")})</dd>
 <dt>Hint symbol</dt><dd>${symbolTags([c.hint])} (${a(from, rulePath(model.book, 113), "rule 113", "rule-ref")})</dd>
 <dt>Pays</dt><dd>${esc(c.reward)}${d.tier === "boss" ? `, and after an Act 1 or Act 2 boss more besides (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")})` : ""}; you also heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})</dd>
 <dt>Starts with</dt><dd>${enemies}</dd>
 </dl>`;
+  // Rules 176-182: the later waves, each with when it comes in on its own.
+  const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${flagLinks(model, from, w)}</li>`).join("")}</ul>`;
   return `${facts}
 <h2>Steps</h2>
 <ol class="steps">${steps}</ol>
+${waves}
 ${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${esc(c.optional.text)}. When it fills: ${flagLinks(model, from, c.optional.reward)}.</p>`}
 ${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${flagLinks(model, from, c.rival.result)}.</p>`}
 <h2>The Scene: ${esc(c.scene.name)}</h2>
@@ -422,18 +427,17 @@ function casesIndex(model: Model): string {
       const rows = list.map((c) => [
         [a(from, casePath(c), esc(c.def.name)), c.def.name] as const,
         esc(tierText(c.def.tier, c.def.street)),
-        [String(c.heat.regular), c.heat.regular] as const,
         [String(c.steps.length), c.steps.length] as const,
         esc(c.enemies.map((e) => e.name).join(", ") || "none"),
       ]);
-      return spoiler(`Act ${act}: ${list.length} cases.`, table(`cases-act${act}`, ["Case", "Kind", "Heat turn", "Steps", "Starts with"], rows));
+      return spoiler(`Act ${act}: ${list.length} cases.`, table(`cases-act${act}`, ["Case", "Kind", "Steps", "Starts with"], rows));
     })
     .join("\n");
   return page({
     path: from,
     title: "Cases",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every case: its steps, enemies, Scene, Heat turn, rival, reward, and the leads that reach it. The game's lead board shows only a hint (${a(from, rulePath(model.book, 112), "rule 112", "rule-ref")}); this is where to read up. Each act is folded away.`,
+    lede: `Every case: its steps, enemies, Scene, rival, reward, and the leads that reach it. The game's lead board shows only a hint (${a(from, rulePath(model.book, 112), "rule 112", "rule-ref")}); this is where to read up. Each act is folded away.`,
     body: `${folds}\n<p class="muted small">See also ${a(from, flagsPath(), "Flags")}: what sets each flag and what it changes.</p>`,
   });
 }
@@ -580,33 +584,29 @@ ${ruleList(model, from, s.rules)}
 <h2>Worked examples</h2>
 ${exampleCards(model, from, examplesForRules(model, s.rules))}
 <nav class="pager">${prev === undefined ? "<span></span>" : a(from, sectionPath(model.book, prev.id), `← ${esc(prev.title)}`)}${next === undefined ? "<span></span>" : a(from, sectionPath(model.book, next.id), `${esc(next.title)} →`)}</nav>`;
-  const lede = s.rules.includes(BILL_RULE) ? billInWords(model) : undefined;
+  const lede = s.rules.includes(DRUNK_RULE) ? drunkInWords(model) : undefined;
   return page({ path: from, title: s.title, kind: `Mechanic · §${s.id}`, crumbs: [["index.html", "Wiki"], ["mechanics/index.html", "Mechanics"]], body, ...(lede === undefined ? {} : { lede }) });
 }
 
-/** Rule 165, which defines the bill: its section's page states the odds in plain words. */
-const BILL_RULE = 165;
-
-/** "1 in 5" for 2000 basis points: a chance as a reader counts it. */
-function oneIn(bps: number): string {
-  const gcd = (x: number, y: number): number => (y === 0 ? x : gcd(y, x % y));
-  const g = gcd(bps, 10000);
-  return `${bps / g} in ${10000 / g}`;
-}
+/** Rule 165, which gives Drunk its chances: its section's page states them in plain words. */
+const DRUNK_RULE = 165;
 
 /**
- * The bill in plain words (2026-12-03, the owner's "play now, pay later"),
- * worked out from the tuning the game runs on, so it cannot drift from the
- * rules quoted under it.
+ * Drinking in plain words (the owner's third design, BRIEF 5.3, 2026-12-04), worked out from the tuning the game runs
+ * on, so it cannot drift from the rules quoted under it.
  */
-function billInWords(model: Model): string {
+function drunkInWords(model: Model): string {
   const t = model.game.content.tuning;
-  const top = t.drunkCap - t.drunkFree;
+  const free = drunkFree(t);
+  const rows: string[] = [];
+  for (let d = free + 1; d <= t.drunkCap; d++) {
+    const c = drunkChances(d, t);
+    rows.push(`${d}: ${c.miss / 100}% and ${c.dead / 100}%`);
+  }
   return (
-    `In plain words: nothing is billed on the turn you drink. Each point of Drunk above ${t.drunkFree}, read as your next turn starts, ` +
-    `Blurs about ${oneIn(t.blurPerPoint)} cards of that turn's draw and makes you Reeling about ${oneIn(t.reelPerPoint)} turns. ` +
-    `At Drunk ${t.drunkCap}, the cap, that is ${oneIn(Math.min(10000, top * t.blurPerPoint))} cards and ${oneIn(Math.min(10000, top * t.reelPerPoint))} turns, ` +
-    `and since Drunk drops by 1 a turn, the turn after pays for ${top - 1 === 1 ? "1 point" : `${top - 1} points`}. A fight that ends first is never billed.`
+    `In plain words: a drink does nothing on the turn you take it. As your next turn starts your Drunk is read, and up to ${free} nothing happens. ` +
+    `From ${free + 1}, each Attack card you draw may miss and each card may lose its symbols, on these chances: ${rows.join("; ")}. ` +
+    `Then Drunk drops by 1. At ${t.drunkCap} you refuse another drink, and a fight that ends first is never read.`
   );
 }
 

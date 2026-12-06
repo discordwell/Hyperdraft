@@ -96,7 +96,7 @@ describe("starting an encounter", () => {
 
   it("rule 139: when a named step fills, a shown intent of the old action changes at once", () => {
     const { es } = start({}, K.study);
-    es.enc.progress.steps[0]!.filled = true;
+    es.enc.progress.beats[0]!.steps[0]!.filled = true;
     const events = labels(capture(es, () => refreshSwappedIntents(es)));
     expect(events).toEqual(["[play]", "intent:1:douse"]);
     expect(es.enc.enemies[0]!.intent).toEqual({ action: A.douse, hesitate: false });
@@ -198,12 +198,13 @@ describe("playing cards", () => {
 describe("ending an encounter (rules 97, 99)", () => {
   it("rule 97: victory records the result, temporary cards leave the deck, and the case closes", () => {
     const es = sim({ deck: [C.jab, C.bruise], hand: [1, 2], turn: 3 });
+    es.enc.progress.beats[0]!.steps[0]!.filled = true;
     es.enc.outcome = "victory";
     closed.length = 0;
     const events = labels(capture(es, () => finishEncounter(es)));
     expect(events).toEqual(["[play]", "[encounterEnd]", "encounterEnded", "cardRemoved"]);
     expect(Object.keys(es.run.deck)).toEqual(["1"]);
-    expect(es.run.lastEncounter).toEqual({ case: K.plain, result: "victory", turns: 3 });
+    expect(es.run.lastEncounter).toEqual({ case: K.plain, result: "victory", way: "cracked", turns: 3 });
     expect(closed).toEqual([K.plain]);
     expect(es.state.screen.screen).toBe("board");
   });

@@ -1,0 +1,100 @@
+
+> yard@ sim:fights /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard
+> node packages/sim/bin/fights.ts --skill expert --runs 200 --seeds dev --workers 4 --task-size 25 --out /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/base-fights.json
+
+1/8 tasks2/8 tasks3/8 tasks4/8 tasks5/8 tasks6/8 tasks7/8 tasks8/8 tasks
+expert: t2 on dev[0..200)
+runs 200: won 200 (100%); 8.00 fights a run
+act damage (HP lost over the act's fights, a death counting the HP going in): act 1 17.9 [16.7, 19.2]
+HP as the boss starts 69.5 (200 runs); as the boss fight ends, before its heal (0 if it killed) 65.6
+a run: leads followed 5.99; off duty: Study 4.00, Rest 0.01, Fence 0.00
+
+By kind (HP lost per fight; turns as played; shares of turns played):
+        fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  Defeat step  no-symbol step
+normal    1071       0             -      0.4     0.0   2.0             2.0     14%           0%           0%              0%
+elite      329       0             -      7.4     6.0  16.0             6.0      0%          21%          47%             57%
+boss       200       0             -      3.9     2.0  10.0             7.0      0%          29%          42%             42%
+
+By case:
+                               fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  Defeat step  no-symbol step
+twelve_dollars_and_a_watch        200       0             -      8.5     8.0  17.0             6.0      0%          20%          39%             57%
+the_roofs                           4       0             -      6.5     4.0  17.0             7.5      0%          10%          27%             27%
+big_sals_back_office              129       0             -      5.6     5.0  13.0             6.0      0%          24%          57%             57%
+sorkins_vault                      43       0             -      4.0     3.0   9.0             8.0      0%          29%          40%             40%
+the_ledger_cage                   153       0             -      3.7     2.0  10.0             7.0      0%          30%          43%             43%
+rats_in_the_coal_cellar_act1        1       0             -      2.0     2.0   2.0             2.0      0%           0%           0%              0%
+night_court                        67       0             -      1.8     0.0   4.0             2.0      0%           0%           0%              0%
+fulton_street_at_dawn              67       0             -      1.1     0.0   3.0             4.0      0%           0%           0%              0%
+somebodys_been_in_her_room         66       0             -      0.7     0.0   3.0             3.0     15%           0%           0%              0%
+smoke_over_tar_street              87       0             -      0.6     0.0   2.0             2.0      5%           0%           0%              0%
+wine_cellar                       131       0             -      0.4     0.0   2.0             2.0     11%           0%           0%              0%
+ninth_street_shakedown            163       0             -      0.1     0.0   0.0             2.0      2%           0%           0%              0%
+ashworth_study                     22       0             -      0.1     0.0   0.0             2.0      9%           0%           0%              0%
+sorkin_writes_everything_down      47       0             -      0.1     0.0   0.0             2.0     13%           0%           0%              0%
+closing_time_at_the_anchor         60       0             -      0.1     0.0   0.0             3.0      2%           1%           3%              3%
+the_jungle_under_the_viaduct      200       0             -      0.0     0.0   0.0             2.0     25%           0%           0%              0%
+chalk_on_the_water_tower          129       0             -      0.0     0.0   0.0             2.0     40%           0%           0%              0%
+the_gray_homburg                   25       0             -      0.0     0.0   0.0             2.0     16%           0%           0%              0%
+a_truck_off_pier_nine_act1          2       0             -      0.0     0.0   0.0             2.5      0%           0%           0%              0%
+a_clean_pair_of_hands               2       0             -      0.0     0.0   0.0             2.5      0%           0%           0%              0%
+the_ragmans_cart_act1               1       0             -      0.0     0.0   0.0             1.0    100%           0%           0%              0%
+shell_game_act1                     1       0             -      0.0     0.0   0.0             2.0      0%           0%           0%              0%
+
+Damage by source, HP per fight (Heat: what Heat's Grit added to enemy attacks; self: your own cards):
+  normal: Pickpocket: Jostle 0.1, Mugger: Swing 0.1, Sewer Rat: Bite 0.0, Scene: Fire 0.0, Ragpicker: Hook 0.0, Goon: Grab 0.0
+  elite: The Peacoat: Two Swings 4.6, Big Sal: Shakedown 1.2, Goon: Punch 0.8, Pickpocket: Jostle 0.6, Goon: Grab 0.2, Stalling 0.1, Heat 0.0
+  boss: The Ragman: Hooked Pole 3.5, Debtor: Shove 0.3, Stalling 0.0, The Ragman: Foreclose 0.0
+  twelve_dollars_and_a_watch: The Peacoat: Two Swings 7.6, Pickpocket: Jostle 0.9, Stalling 0.0
+  the_roofs: The Ragman: Hooked Pole 5.0, Debtor: Shove 1.5
+  big_sals_back_office: Big Sal: Shakedown 3.0, Goon: Punch 1.9, Goon: Grab 0.6, Stalling 0.1, Heat 0.0
+  sorkins_vault: The Ragman: Hooked Pole 3.7, Debtor: Shove 0.3, Stalling 0.0
+  the_ledger_cage: The Ragman: Hooked Pole 3.5, Debtor: Shove 0.2, The Ragman: Foreclose 0.0, Stalling 0.0
+  rats_in_the_coal_cellar_act1: Sewer Rat: Bite 2.0
+  night_court: Pickpocket: Jostle 1.8
+  fulton_street_at_dawn: Mugger: Swing 1.0, Pickpocket: Jostle 0.1
+  somebodys_been_in_her_room: Ragpicker: Hook 0.7
+  smoke_over_tar_street: Scene: Fire 0.6
+  wine_cellar: Sewer Rat: Bite 0.4
+  ninth_street_shakedown: Pickpocket: Jostle 0.1, Mugger: Swing 0.0
+  ashworth_study: Goon: Grab 0.1; healed 0.2
+  sorkin_writes_everything_down: Ragpicker: Hook 0.1
+  closing_time_at_the_anchor: Goon: Grab 0.1
+  the_jungle_under_the_viaduct: none
+  chalk_on_the_water_tower: none; healed 0.1
+  the_gray_homburg: none
+  a_truck_off_pier_nine_act1: none
+  a_clean_pair_of_hands: none
+  the_ragmans_cart_act1: none
+  shell_game_act1: none
+
+Steps, the mean turn each filled (+ mean turns since the step before it):
+  twelve_dollars_and_a_watch: the_payday_crowd turn 1.0 (+1.0); through_the_payday_crowd turn 2.6 (+1.6); defeat_the_peacoat turn 4.8 (+2.2); who_paid_him turn 5.7 (+0.9)
+  the_roofs: up_the_fire_escape turn 1.5 (+1.5); across_the_pigeon_lofts turn 3.5 (+2.0); defeat_the_ragman turn 5.5 (+2.0); read_the_debts turn 6.5 (+1.0); the_ledgers_last_page turn 7.5 (+1.0)
+  big_sals_back_office: past_the_door turn 2.0 (+2.0); defeat_big_sal turn 5.5 (+3.6); the_ledger turn 6.2 (+0.7)
+  sorkins_vault: the_vault_door turn 1.1 (+1.1); the_tickets turn 2.3 (+1.1); read_the_debts turn 3.6 (+1.3); defeat_the_ragman turn 6.6 (+3.1); the_loft_stairs turn 7.7 (+1.1)
+  the_ledger_cage: the_wire_cage turn 1.5 (+1.5); read_the_debts turn 2.8 (+1.3); defeat_the_ragman turn 5.9 (+3.1); dots_page turn 6.7 (+0.8); out_the_rag_chute turn 7.3 (+0.6)
+  rats_in_the_coal_cellar_act1: the_furnace turn 1.0 (+1.0); clear_the_cellar turn 2.0 (+1.0)
+  night_court: the_desk_sergeant turn 1.0 (+1.0); junes_story turn 2.0 (+1.0); out_before_the_ragmans_lawyer turn 2.3 (+0.3)
+  fulton_street_at_dawn: spot_the_crew turn 1.2 (+1.2); corner_them turn 2.6 (+1.5); what_dot_took turn 3.8 (+1.1)
+  somebodys_been_in_her_room: the_landlady turn 1.0 (+1.0); the_loose_floorboard turn 1.6 (+0.6); down_the_stairs turn 2.7 (+1.1)
+  smoke_over_tar_street: find_her turn 1.1 (+1.1); the_jammed_door turn 1.6 (+0.5); out_the_window turn 2.4 (+0.8)
+  wine_cellar: calm_her turn 1.0 (+1.0); find_the_bottle turn 1.6 (+0.6); the_locked_door turn 2.2 (+0.6); get_her_out turn 2.4 (+0.2)
+  ninth_street_shakedown: run_them_off turn 2.2 (+2.2)
+  ashworth_study: past_the_housekeeper turn 1.0 (+1.0); search_the_study turn 2.0 (+1.0); the_writing_desk turn 2.5 (+0.5)
+  sorkin_writes_everything_down: past_the_denial turn 0.9 (+0.9); twenty_eight_years_of_tickets turn 2.0 (+1.0); the_silver_buyer turn 2.6 (+0.6)
+  closing_time_at_the_anchor: through_his_friends turn 1.8 (+1.8); defeat_haller turn 1.8 (+0.1); who_wants_the_letter turn 2.5 (+0.7)
+  the_jungle_under_the_viaduct: not_a_bull turn 1.4 (+1.4); dots_bedroll turn 2.0 (+0.6); out_before_dark turn 2.0 (+0.0)
+  chalk_on_the_water_tower: the_mark_by_matchlight turn 1.2 (+1.2); the_brakeman turn 1.4 (+0.3); over_the_fence turn 1.7 (+0.3)
+  the_gray_homburg: the_new_padlock turn 1.0 (+1.0); the_crates turn 1.5 (+0.5); the_bill_of_lading turn 2.1 (+0.6)
+  a_truck_off_pier_nine_act1: the_cab_door turn 1.0 (+1.0); the_drivers_belt turn 2.0 (+1.0); up_the_ladder turn 2.5 (+0.5)
+  a_clean_pair_of_hands: the_coal_door turn 1.0 (+1.0); the_coat_lining turn 1.0 (+0.0); who_he_was turn 2.5 (+1.5)
+  the_ragmans_cart_act1: which_cart turn 1.0 (+1.0); the_good_coat turn 1.0 (+0.0)
+  shell_game_act1: watch_his_hands turn 1.0 (+1.0); the_muscle turn 2.0 (+1.0)
+
+The bill:
+  normal: bill turns 0%, Blurred 0.01 a turn, Reeling 0% of turns, misses 0
+  elite: bill turns 2%, Blurred 0.02 a turn, Reeling 1% of turns, misses 5 costing 4.6 enemy HP each
+  boss: bill turns 3%, Blurred 0.02 a turn, Reeling 1% of turns, misses 6 costing 7.3 enemy HP each
+
+wall 85.5 s on 4 threads; 1.71 s per run per thread
+JSON: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/base-fights.json

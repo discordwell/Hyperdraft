@@ -137,7 +137,7 @@ describe("amounts (section 8)", () => {
     es.enc.piles.window = [cardUid(9), cardUid(8)];
     es.enc.player.drunk = 3;
     es.enc.turn = 4;
-    es.enc.progress.steps[0]!.filled = true;
+    es.enc.progress.beats[0]!.steps[0]!.filled = true;
     // Hand: Jab [boot], Snoop [lens], Ledger [book, lens], Ace [wild]: boot, lens, book.
     es.enc.piles.hand = [1, 2, 3, 4].map((n) => ({ uid: cardUid(n), paired: false }));
     const ctx = cardCtx(1);
@@ -145,7 +145,6 @@ describe("amounts (section 8)", () => {
     expect(of(7)).toBe(7);
     expect(of({ base: 0, per: 3, of: { count: "windowSize" } })).toBe(6);
     expect(of({ base: 0, per: 1, of: { count: "drunk" } })).toBe(3);
-    expect(of({ base: 1, per: 2, of: { count: "turn" } })).toBe(9);
     expect(of({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })).toBe(9);
     expect(of({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })).toBe(12);
     expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(1);

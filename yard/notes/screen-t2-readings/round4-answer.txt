@@ -1,0 +1,51 @@
+I've looked at every icon at 3× zoom. I didn't open the other file in the folder (`answer.txt`). My reading of each icon:
+
+1: Drop of blood → Bleed: the character loses health each turn.
+2: Open eye → Watching or scouting: the enemy studies you, or something gets revealed (an intent, a card).
+3: Pause bars → Stunned: the character skips its next turn, or the enemy waits this turn.
+4: Glass of whiskey with an ice cube → Drunk: a status, probably worse aim or other side effects.
+5: Heart with a plus → Heal: the enemy plans to restore its own health (or an ally's).
+6: Double chevron → Rush: a fast or double attack, or acting first.
+7: Wave breaking over water → Sweep or knockback: an attack that hits everyone, or a "into the river" threat.
+8: Card with a flame on it → Burn a card: the card is used up, or the enemy destroys one of your cards.
+9: Clipboard with lines of text → Report or file: a case step, writing up evidence.
+10: Starburst → Impact or force: a "bang" symbol on a card, spent on a step that needs action.
+11: Two stacked diamond cards → Draw cards (deck or draw pile).
+12: Two opposite arrows → Swap or trade: exchange one thing for another.
+13: Rounded box with a window at the top and an X below (a pocket? a gadget?) → Hard to read, maybe "robbed / item disabled". I can't make it out at chip size.
+14: Single diagonal stroke → A tally mark or a cut. I can't tell; maybe a generic "one" symbol for a step.
+15: Fist crossed out → Disarmed: can't attack, or deals less damage.
+16: Question mark → Unknown intent: you can't see what the enemy will do.
+17: Flexed bicep → Strength: deals more damage.
+18: Four squares, one hollow → One missing piece: fill the last slot of a case step, or a "puzzle / assemble clues" symbol.
+19: Two circular arrows → Shuffle or cycle: reshuffle the discard pile, or repeat an action.
+20: Two chain links → Linked or bound: a combo between cards, or the character is restrained.
+21: Fanged jaws → Bite or snarl: a savage attack (a dog?), or a threat.
+22: Glass crossed out (greyed) → Dry or sober: can't drink, or the Drunk status ends. Very faint at chip size.
+23: Running figure → Flee: the enemy runs away, or you evade.
+24: Clenched fist → Punch: a basic melee attack.
+25: Arrow up out of a tray → Send out or discard: play or eject a card, or "leak / tip off".
+26: Fish hook → Hook: pull or grab, a hook punch, or "on the hook".
+27: Bullet in flight → Shoot: ranged damage.
+28: Arrow up to a bar → Raise to the cap: a buff, or "put a card on top of the deck".
+29: Person silhouette → A person (witness or suspect): a case step about talking to someone.
+30: Card with a sparkle → New or special card: create or upgrade a card.
+31: Card with an X → Cancelled or junk card: discard, a dead card, or no draw.
+32: Dagger → Stab: melee damage, maybe causing Bleed.
+33: Dollar coin → Money: a bribe or payment, a step paid with cash.
+34: Liquor bottle → Bottle: a smashed-bottle attack, or the enemy drinks.
+35: Arrow into a doorway → Enter: a reinforcement arrives, or a new enemy joins.
+36: Arrow to a flag → Reach the goal: move forward on the case, or reach a checkpoint.
+37: Glass with a plus → Pour a drink: gain a drink, or more Drunk.
+38: Two blank cards → Hand or pile: cards in hand, or the discard pile.
+39: Pencil with a line → Write or take notes: a case step for recording a clue.
+40: Ticked folder or card → Verified: the step is done, or the evidence is confirmed.
+41: Bullseye → Marked: takes extra damage, or is targeted next.
+42: U-turn arrow → Undo or return: a card goes back to your hand, or the character retreats.
+43: Baseball bat with motion lines → Bat swing: a heavy blunt attack.
+44: Shocked face → Frightened or shaken: weaker, or might flee.
+45: Flame → Burn: fire damage over time.
+
+From the chips, the colours seem to group like this. Solid red is an enemy's attack or action. Cream with a red rim is a harmful status. Yellow is a symbol on a card or a case step. A navy rim is a card or deck operation. A black rim is a special intent.
+
+Three icons are hard to read: 13 and 14 even large, and 22 at chip size.

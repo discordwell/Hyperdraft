@@ -1,9 +1,12 @@
-// The end of a run (SPEC §7.8): the result, then a short account from the
-// journal: the act and day reached and, for a loss, the case and turn that
-// ended it; each day's case with the turn it closed on and the HP it was
-// entered and left with, and each off-duty day; the deck and the relics as
-// they stood; the seed with COPY. AGAIN, FROM THE FOUR DOLLARS starts a new
-// run at the same difficulty; a won run offers NEW RUN.
+// The end of a run (SPEC §7.8), read by eye (screen R4, 2026-12-05): the
+// result and one line of story (the Ragman's last words on a win, where Augie
+// went down on a loss); the run as a row of days, each case its picture with
+// what it cost in HP (the heart and a minus) and what its close healed, a lost
+// one struck, each day off its symbol, every word of it in the tooltips; the
+// deck as its cards' names and symbols; the relics as emblems; the seed with
+// COPY. AGAIN, FROM THE FOUR DOLLARS starts a new run at the same difficulty;
+// a won run offers NEW RUN. The old account was a table of 164 to 170 words
+// (screen look 3).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
@@ -13,32 +16,61 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import type { AccountLine } from "./account.ts";
+import { useTip } from "../shared/ui/Tip.tsx";
+import type { AccountLine, CaseLine } from "./account.ts";
 import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
-import { RunScreen } from "./parts.tsx";
+import { OFF_DUTY_SYM } from "./Calendar.tsx";
+import { CasePicture } from "./LeadCard.tsx";
+import { Fact, RunScreen } from "./parts.tsx";
 
 /** Story bible part 2 §5, Act 1's twist: Silas Fenn's last words, the Act 1 win's closing line. */
 const FENN = "That book ain't worth what they paid. Somebody up the Hill wants it back bad.";
 
-/** HP in and out: a case's out is the HP it closed with, before its rewards' heal. */
-function hpText(l: AccountLine): string {
-  const out = l.kind === "case" ? l.hpClose : l.hpOut;
-  if (l.hpIn === null || out === null) return "";
-  return l.hpIn === out ? `HP ${out}` : `HP ${l.hpIn} to ${out}`;
+/** HP a case cost: what it was entered with, less what it closed with (before its rewards' heal); null in an old save. */
+export function caseCost(l: CaseLine): number | null {
+  return l.hpIn === null || l.hpClose === null ? null : Math.max(0, l.hpIn - l.hpClose);
 }
 
-function whatText(l: AccountLine): { readonly name: string; readonly result: string } {
+/** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
+function dayWords(l: AccountLine): { readonly title: string; readonly line: string } {
   if (l.kind === "case") {
-    const turn = l.turn === null ? "" : ` on turn ${l.turn}`;
-    const healed = l.healed > 0 ? `, healed ${l.healed}` : "";
-    return { name: `${l.beat ? "On the beat: " : ""}${l.name}`, result: l.result === "lost" ? `went down${turn}` : `closed${turn}${healed}` };
+    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` HP ${l.hpClose}.` : ` HP ${l.hpIn} to ${l.hpClose}.`;
+    const how = l.result === "lost" ? "Augie went down." : `Closed${l.healed > 0 ? `, healed ${l.healed}` : ""}.`;
+    return { title: `Day ${l.day}: ${l.beat ? "on the beat, " : ""}${l.name}`, line: `${how}${hp}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
   if (l.bought > 0) parts.push(`${l.bought} bought`);
   if (l.removed > 0) parts.push(`${l.removed} removed`);
   const name = OFF_DUTY_LABEL[l.kind];
-  return { name: name.charAt(0) + name.slice(1).toLowerCase(), result: parts.join(", ") };
+  const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
+  return { title: `Day ${l.day}: ${name.charAt(0)}${name.slice(1).toLowerCase()}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") || "A day off." };
+}
+
+/** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
+function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; readonly act: number }) {
+  const store = useStore();
+  const l = props.l;
+  const w = dayWords(l);
+  const tip = useTip(w);
+  if (l.kind !== "case") {
+    return (
+      <span {...tip} className="day-tile day-off" data-day-tile={l.day} data-what={l.kind} role="img" aria-label={`${w.title}. ${w.line}`}>
+        <Fact sym={OFF_DUTY_SYM[l.kind]} tone="paper" size={26} focusable={false} tip={w} />
+      </span>
+    );
+  }
+  const id = Object.values(store.game.content.cases).find((c) => c.name === l.name)?.id ?? null;
+  const cost = caseCost(l);
+  return (
+    <span {...tip} className="day-tile day-case" data-day-tile={l.day} data-fatal={props.fatal ? "true" : undefined} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>
+      <span className="day-pic">{id !== null && <CasePicture content={store.game.content} caseId={id} act={props.act} />}</span>
+      <span className="day-hp">
+        <Fact sym="heart" n={cost === null ? "" : cost === 0 ? "0" : `−${cost}`} tone={cost !== null && cost > 0 ? "hot" : "paper"} size={16} focusable={false} tip={w} />
+        {l.healed > 0 && <Fact sym="heal" n={`+${l.healed}`} tone="spot" size={16} focusable={false} tip={w} />}
+      </span>
+    </span>
+  );
 }
 
 /** The deck as it stood: one row per card and upgrade, with a count. */
@@ -53,6 +85,16 @@ function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly
   return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : a.card.name < b.card.name ? -1 : 1));
 }
 
+/** A relic as its emblem, its name and text the tooltip. */
+function Emblem(props: { readonly relic: string; readonly name: string; readonly text: string; readonly act: number }) {
+  const tip = useTip({ title: props.name, line: props.text });
+  return (
+    <span {...tip} className="over-relic" data-relic-id={props.relic} role="img" aria-label={`${props.name}: ${props.text}`}>
+      <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
 export function Over() {
   const store = useStore();
   const snap = useSnap();
@@ -64,7 +106,6 @@ export function Over() {
   const account = runAccount(snap.journal, { startHp: store.game.content.economy.maxHp, lost: !won });
   const fatal = won ? null : ([...account].reverse().find((l) => l.kind === "case") ?? null);
   const cases = account.filter((l) => l.kind === "case" && l.result === "closed").length;
-  const actName = store.game.content.acts.find((a) => a.act === run.act)?.name ?? "";
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
   return (
@@ -82,13 +123,9 @@ export function Over() {
             </span>
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "The run is won." : "The run is lost."}</h1>
-          <div className="num" style={{ fontSize: "var(--fs-xl)" }}>
-            {won ? `ACT ${run.act} COMPLETE.` : `ACT ${run.act}, ${actName.toUpperCase()}. DAY ${run.day}.`}
-          </div>
           {fatal !== null && fatal.kind === "case" && (
             <p className="serif" data-region="fatal" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.35 }}>
-              Augie went down in {fatal.name}
-              {fatal.turn === null ? "" : `, on turn ${fatal.turn}`}.
+              Augie went down in {fatal.name} on day {fatal.day}.
             </p>
           )}
           {won && run.act === 1 && (
@@ -99,9 +136,6 @@ export function Over() {
               </footer>
             </blockquote>
           )}
-          <div className="kicker">
-            {cases} {cases === 1 ? "CASE" : "CASES"} CLOSED · {run.difficulty === "hard" ? "HARD" : "REGULAR"}
-          </div>
           <div className="col" style={{ gap: 10, marginTop: "auto" }}>
             {snap.seed !== null && (
               <div className="row" style={{ alignItems: "center", gap: 10 }}>
@@ -127,63 +161,32 @@ export function Over() {
             </button>
           </div>
         </section>
-        <section className="col" style={{ gap: 16, minHeight: 0 }}>
-          <div className="report" data-region="account" style={{ flex: "0 1 auto", overflowY: "auto" }}>
-            <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ fontSize: "var(--fs-xl)" }}>THE ACCOUNT</h2>
-              <span className="kicker">AS AUGIE TELLS IT</span>
-            </div>
-            <table>
-              <tbody>
-                {account.map((l, i) => {
-                  const w = whatText(l);
-                  return (
-                    <tr key={i} data-fatal={l === fatal ? "true" : undefined}>
-                      <td className="k">DAY {l.day}</td>
-                      <td>{w.name}</td>
-                      <td>{w.result}</td>
-                      <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>{hpText(l)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <section className="col over-right" style={{ gap: 18, minHeight: 0 }}>
+          <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
+            {account.map((l, i) => (
+              <DayTile key={i} l={l} fatal={l === fatal} act={run.act} />
+            ))}
           </div>
-          <div className="over-bottom">
-            <div className="col" style={{ gap: 6, minWidth: 0 }}>
-              <h3>
-                DECK {run.deck.length}
-              </h3>
-              <ul className="deck-list" style={{ margin: 0, padding: 0 }}>
-                {grouped(run.deck).map((g) => (
-                  <li key={`${g.card.card}${g.card.upgraded}`}>
-                    <span>
-                      {g.card.name}
-                      {g.card.upgraded ? "+" : ""}
-                      {g.n > 1 ? ` ×${g.n}` : ""}
-                    </span>
-                    <Symbols symbols={g.card.symbols} size={14} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="col" style={{ gap: 6, minWidth: 0 }}>
-              <h3>RELICS {run.relics.length}</h3>
-              {run.relics.length === 0 ? (
-                <span className="serif">None.</span>
-              ) : (
-                run.relics.map((r) => (
-                  <div key={r.relic} className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }} data-relic-id={r.relic}>
-                    <span style={{ width: 28, height: 28, flex: "none" }}>
-                      <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
-                    </span>
-                    <span className="serif" style={{ fontSize: "var(--fs-sm)" }}>
-                      <b>{r.name}.</b> {r.text}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="over-deck" data-region="over-deck">
+            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "As it stood at the end." }} />
+            <ul className="deck-list">
+              {grouped(run.deck).map((g) => (
+                <li key={`${g.card.card}${g.card.upgraded}`} data-card={g.card.card}>
+                  <span>
+                    {g.card.name}
+                    {g.card.upgraded ? "+" : ""}
+                    {g.n > 1 ? ` ×${g.n}` : ""}
+                  </span>
+                  <Symbols symbols={g.card.symbols} size={14} />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="over-relics" data-region="over-relics">
+            <Fact sym="relic" n={run.relics.length} tone="paper" size={22} tip={{ title: `${run.relics.length} ${run.relics.length === 1 ? "relic" : "relics"}`, line: "Point at one for what it does." }} />
+            {run.relics.map((r) => (
+              <Emblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
+            ))}
           </div>
         </section>
       </div>

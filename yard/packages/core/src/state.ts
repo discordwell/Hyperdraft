@@ -5,15 +5,23 @@
 // `step` clones the state once and mutates the clone (tech-core rec 6), so the
 // fields below are mutable; a returned state is never mutated again.
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
 import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
-import type { TriggerSource } from "./events.ts";
+import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
-export const SCHEMA = 1;
+/**
+ * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
+ * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
+ * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
+ * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
+ * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
+ * the enemies a told wave brings (rule 179, ruling 24).
+ */
+export const SCHEMA = 9;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -32,6 +40,8 @@ export type CardInstance = {
   /** Rule 11: once. */
   readonly upgraded: boolean;
   readonly lifetime: CardLifetime;
+  /** Rule 129: the card's name in every shuffle (engine/lookup.ts createCard). An upgrade keeps it. */
+  readonly origin: CardOrigin;
 };
 
 // ---------------------------------------------------------------------------
@@ -64,9 +74,14 @@ export type OpenLead = {
 export type EncounterResult = {
   readonly case: CaseId;
   readonly result: "victory" | "loss";
+  /** A victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
+  readonly way: EncounterWay | null;
   /** The turn number the encounter ended on. */
   readonly turns: number;
 };
+
+/** Rule 109 (ruling 22): this act's leads followed, and the day of its last off-duty action (0 for none). */
+export type ActLog = { followed: number; lastOffDuty: number };
 
 export type RunState = {
   readonly seed: Seed;
@@ -95,6 +110,11 @@ export type RunState = {
   closed: CaseId[];
   /** Rule 109. */
   offDutyLeft: number;
+  /**
+   * Rule 109 (ruling 22): what this act has done that decides when an off-duty action may be taken: leads followed, and
+   * the day of its last off-duty action (0 for none). Reset as an act starts.
+   */
+  actLog: ActLog;
   /** Rule 127: removals bought this run. */
   removals: number;
   /** Rule 124, in basis points. */
@@ -110,11 +130,12 @@ export type RunState = {
 
 /**
  * Rule 14: the hand is a row; rule 93: Paired lasts until the card leaves the
- * hand. Rule 166: `blurred` is set on a card of rule 13's draw whose Blur roll
- * landed, and absent otherwise; it goes when the card leaves the hand or the
- * turn ends (rule 167). Not a status (rule 78).
+ * hand. Rule 166: `miss` is set on an Attack card of rule 13's draw whose miss
+ * roll landed (rule 167), `dead` on a card whose dead-symbols roll landed (rule
+ * 168), each absent otherwise; both go when the card leaves the hand or the
+ * turn ends (rule 171). Not statuses (rule 78).
  */
-export type HandCard = { readonly uid: CardUid; paired: boolean; blurred?: true };
+export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true };
 
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
@@ -168,6 +189,8 @@ export type ShownIntent = {
 
 export type EnemyState = {
   readonly uid: EnemyUid;
+  /** Rule 129: the name its intent and cast rolls read: its case slot, or where it arrived (engine/encounter.ts). */
+  readonly origin: EnemyOrigin;
   readonly enemy: EnemyId;
   /** Rule 146: a character's name over the enemy, or null. */
   readonly cast: string | null;
@@ -194,8 +217,6 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
-  /** Enemy turns survived while current (rule 36). */
-  survived: number;
   filled: boolean;
 };
 
@@ -212,11 +233,58 @@ export type MeterState = {
   done: boolean;
 };
 
-/** Rule 30: the current step is the leftmost unfilled one, so it is derived, not stored. */
+/** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
+export type BeatState = { readonly steps: StepState[] };
+
+/** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
-  steps: StepState[];
+  beats: BeatState[];
   optional: OptionalState | null;
   meter: MeterState | null;
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): symbols and wilds no open step took that
+   * a later step still needs, held to be placed when the next beat opens.
+   */
+  held: HeldSymbols;
+};
+
+/** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */
+export type HeldSymbols = { symbols: Sym[]; wilds: number };
+
+/**
+ * Rules 176-182: one of the case's later waves (CaseDef.waves, same index).
+ * The first wave still to come is the first with `came` 0.
+ */
+/**
+ * Staging the screen draws that no rule reads (rules 175, 184; encounter v2
+ * 2.6). The picture and the bystanders follow the open beat, so only these two
+ * are kept.
+ */
+export type StageState = {
+  /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened after that. */
+  augie: StepKey;
+  /** The line on screen until your next action: rule 175's opening, or the line of the beat that opened (its index); null when none shows. */
+  line: "opening" | number | null;
+};
+
+export type WaveState = {
+  /**
+   * The turn it comes in on its own (rule 177), after Hard, souring and the
+   * tuning (rules 134, 148): one turn, the two turns its coin chooses between
+   * until the coin is tossed as the intents of the turn before the first are
+   * shown (rule 178), or null when only a step's call or a cleared room
+   * brings it.
+   */
+  due: number | readonly [number, number] | null;
+  /** How many times it has come in: an elite's or boss's last wave comes in again each time its room is cleared (rule 182). */
+  came: number;
+  /**
+   * Rule 179 (ruling 24, 2026-12-04: "Who a wave brings is fixed when its tell first shows; what a later fill changes
+   * applies from the next wave on"): the places in its CaseDef wave of the enemies it brings, fixed as its tell first
+   * shows (the slots its flags let in then); absent until then, and for a wave that comes in untold. Rule 55's cap
+   * still applies as it comes in.
+   */
+  brings?: readonly number[];
 };
 
 /** Rule 139, from a `swapAction` operation. Pattern-declared swaps are derived from state instead. */
@@ -230,6 +298,8 @@ export type TurnState = {
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */
   bothPaired: CardUid[];
+  /** Rule 168: the Both cards whose symbols were dead as they left the hand to be played, so they spend nothing. */
+  bothDead: CardUid[];
   /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
@@ -240,19 +310,15 @@ export type TurnState = {
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
   drinksPlayed: number;
-  /**
-   * Rule 169: rolled as the turn starts; while true, the next Attack card
-   * played misses. Ends when a card has missed, an effect ends it (V36), or
-   * the turn has ended (rule 170). Not a status (rule 78).
-   */
-  reeling: boolean;
+  /** Rule 165: the Drunk read as this turn started, before it dropped, which gave this turn's draw its chances. */
+  drunkRead: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
   margin?: readonly Sym[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
 export function freshTurnState(): TurnState {
-  return { spendDelta: 0, bothPlayed: [], bothPaired: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null, drinksPlayed: 0, reeling: false };
+  return { spendDelta: 0, bothPlayed: [], bothPaired: [], bothDead: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null, drinksPlayed: 0, drunkRead: 0 };
 }
 
 // Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
@@ -282,7 +348,7 @@ export type EffectCtx = {
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;
-  /** Rule 170: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
+  /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
 };
 
@@ -324,8 +390,6 @@ export type EncounterState = {
   readonly tier: CaseTier;
   /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
   readonly soured: boolean;
-  /** After difficulty (rule 134) and souring (rule 148). */
-  readonly heatTurn: number;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
@@ -335,9 +399,15 @@ export type EncounterState = {
   piles: Piles;
   /** Rule 46: the row, left to right. */
   enemies: EnemyState[];
-  nextEnemyUid: number;
+  /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
+  arrived: EnemyOrigin[];
+  /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null }[];
   scene: SceneState;
+  /** Rules 176-182: the case's later waves, in the case's order. */
+  waves: WaveState[];
   progress: CaseProgress;
+  stage: StageState;
   swaps: ActiveSwap[];
   turnState: TurnState;
   /** Spend limit changes that last the encounter (`spendLimit` with lasts: "encounter"). */
@@ -359,6 +429,8 @@ export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   | { readonly choice: "card"; readonly options: readonly CardOffer[] }
+  /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
+  | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
 
 /**
@@ -368,6 +440,7 @@ export type RewardChoice =
  */
 export type RewardRoll =
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" }
+  | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey };
 
 export type FenceStock = {

@@ -36,15 +36,10 @@ export type BlockCue = {
 export type BeatCue = { readonly t: "beat"; readonly beat: BeatKind; readonly edge: "start" | "end" };
 
 /**
- * A moment of the bill (rules 166-170) that core's events do not name, which the session reads from a step's events
- * and the observations either side of it (session/marks.ts): a card of the turn's draw came up Blurred (after its
- * `cardMoved` into the hand), the turn started Reeling (at its `turnStart` block's end), a played Attack card missed
- * (after its `cardMoved` to `resolving`).
+ * A moment of drinking (rule 167) that core's events do not name, which the session reads from a step's action and
+ * the observation before it (session/marks.ts): a played Attack card missed (after its `cardMoved` to `resolving`).
  */
-export type Mark =
-  | { readonly mark: "blurred"; readonly card: CardUid }
-  | { readonly mark: "reeling" }
-  | { readonly mark: "missed"; readonly card: CardUid; readonly target: EnemyUid | null };
+export type Mark = { readonly mark: "missed"; readonly card: CardUid; readonly target: EnemyUid | null };
 export type MarkKind = Mark["mark"];
 export type MarkOf<K extends MarkKind> = Extract<Mark, { readonly mark: K }>;
 export type MarkCue = { readonly t: "mark"; readonly mark: Mark; readonly within: readonly BlockKind[] };

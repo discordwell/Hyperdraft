@@ -13,9 +13,17 @@
       "kind": "definition",
       "why": "It names the four card types."
     },
+    "36": {
+      "kind": "retired",
+      "why": "Survive steps went with encounter v2 on 2026-12-04, since a step that fills by waiting is a timer; the number stays so later numbers do not move."
+    },
+    "50": {
+      "kind": "retired",
+      "why": "There is no Heat turn to show: encounter v2 (2026-12-04) took the clock out of encounters, and the number stays so later numbers do not move."
+    },
     "84": {
       "kind": "retired",
-      "why": "Drunk no longer lowers the spend limit: the bill (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."
+      "why": "Drunk no longer lowers the spend limit: its costs on the next turn (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."
     },
     "125": {
       "kind": "content",
@@ -53,9 +61,17 @@
       "kind": "content",
       "why": "Only Act 1 exists, and closing its boss case wins the run, so no act ends with such a card still in the deck."
     },
+    "153": {
+      "kind": "retired",
+      "why": "Stalling went with encounter v2 (2026-12-04): an empty board costs nothing, and the number stays so later numbers do not move."
+    },
     "158": {
       "kind": "content",
       "why": "Only Act 1 exists, and its boss case ends the run, so no act ends with leads still open."
+    },
+    "159": {
+      "kind": "retired",
+      "why": "Late Stalling went with Stalling (encounter v2, 2026-12-04); the number stays so later numbers do not move."
     }
   }
 }

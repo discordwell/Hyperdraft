@@ -28,6 +28,7 @@ import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
 import { studyAction, studyActions } from "../run/off-duty.ts";
+import { clearLine } from "./staging.ts";
 
 export type StepOptions = {
   /** Build the event log (default true). The simulator turns it off; the state must be identical either way. */
@@ -45,6 +46,8 @@ function inBlock(sim: Sim, block: BlockKind, label: string, body: () => void): v
 }
 
 function encounterAction(es: EncSim, action: Action): void {
+  // Rule 175: a line shows until your next action.
+  clearLine(es.enc);
   switch (action.t) {
     case "play": {
       const name = defOf(es.game, es.run, action.card).name;

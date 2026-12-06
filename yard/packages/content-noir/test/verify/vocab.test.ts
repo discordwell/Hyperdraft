@@ -229,7 +229,7 @@ describe("Spent: text and its hook, V18-V19", () => {
 
   it("V18 (order): Spent: texts run after the Floor, so a Spent: Fill does not cancel it", () => {
     // Two boots on "1 of lips": nothing placed, the Floor's wild fills it, then the Spent: Fill goes on.
-    const s = end(G, setHand(begin("x_lipsbig", ["x_spentfill", "x_boot"]), [1, 2]), [1, 2]);
+    const s = end(G, setHand(begin("x_lipsfloor", ["x_spentfill", "x_boot"]), [1, 2]), [1, 2]);
     expect(caseShape(s)).toEqual(["done", "1/40"]);
   });
 
@@ -274,7 +274,7 @@ describe("hooks V20-V28", () => {
   });
 
   it("V22 (order): floor triggers run right after the Floor's wild is placed", () => {
-    const { events } = act(G, setHand(begin("x_lipsbig", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), {
+    const { events } = act(G, setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), {
       t: "endTurn",
       spend: [cardUid(1), cardUid(2)],
       optionalFirst: false,
@@ -395,9 +395,9 @@ describe("statics V29-V34", () => {
   });
 
   it("V30: the Floor needs only 1 spent card, and gives 2 wilds only when 2 or more were spent", () => {
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot"], ["x_dice"]), [1]), [1]))).toBe(1);
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot"], ["x_dice", "x_stamp"]), [1]), [1]))).toBe(1);
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot", "x_boot"], ["x_stamp"]), [1, 2]), [1, 2]))).toBe(2);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot"], ["x_dice"]), [1]), [1]))).toBe(1);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot"], ["x_dice", "x_stamp"]), [1]), [1]))).toBe(1);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_stamp"]), [1, 2]), [1, 2]))).toBe(2);
   });
 
   it("V31: leftmost skips Junk and stays in place; Pocket cards are not candidates", () => {
@@ -472,13 +472,14 @@ describe("statics V29-V34", () => {
     expect(enc(drops).enemies[0]!.statuses.exposed).toBe(0);
   });
 
-  // 2026-12-03: V34c and V34d were rewritten for the bill (Rosa's Tab and Iron Liver).
-  const blurFirst = (s: GameState): GameState => edit(s, (c) => void (enc(c).piles.hand[0]!.blurred = true));
+  // 2026-12-04: V34c and V34d were rewritten for drinking's third design (Rosa's Tab and Iron Liver).
+  const deadFirst = (s: GameState): GameState => edit(s, (c) => void (enc(c).piles.hand[0]!.dead = true));
+  const missFirst = (s: GameState): GameState => edit(s, (c) => void (enc(c).piles.hand[0]!.miss = true));
 
-  it("V34c: a Blurred card is spendable only under blurredSpendWild, and is spent as 1 wild, so Hunch reads no kind from it", () => {
+  it("V34c: a card with dead symbols is spendable only under deadSpendWild, and is spent as 1 wild, so Hunch reads no kind from it", () => {
     const keys = (s: GameState) => legalActions(G, s).map((l) => l.key);
-    expect(keys(blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key"])))).not.toContain("endTurn:1,2");
-    const s = blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key"], ["x_rosa"]));
+    expect(keys(deadFirst(begin("x_post", ["x_lens", "x_lips", "x_key"])))).not.toContain("endTurn:1,2");
+    const s = deadFirst(begin("x_post", ["x_lens", "x_lips", "x_key"], ["x_rosa"]));
     expect(keys(s)).toContain("endTurn:1,2");
     const r = act(G, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
     const spent = flatEvents(r.events).find((e) => e.e === "spent");
@@ -486,13 +487,14 @@ describe("statics V29-V34", () => {
     expect(caseShape(r.state)).toEqual(["2/40"]);
   });
 
-  it("V34d: a Blurred card is playable only under blurPlayable, for its cost plus the extra", () => {
-    const plain = blurFirst(begin("x_post", ["x_energy2"]));
-    expect(legalActions(G, plain).some((l) => l.key === "play:1")).toBe(false);
-    const s = blurFirst(begin("x_post", ["x_energy2"], ["x_liver"]));
+  it("V34d: an Attack card marked to miss costs its cost plus the extra under missPaid, and hits", () => {
+    const plain = play(G, missFirst(begin("x_post", ["x_throw"])), 1, 1);
+    expect(enc(plain).enemies[0]!.hp).toBe(200);
+    const s = missFirst(begin("x_post", ["x_throw"], ["x_liver"]));
     const v = observe(G, s).screen;
-    expect(v.view === "encounter" && v.hand[0]).toMatchObject({ blurred: true, cost: 1, playable: true, why: null });
-    expect(enc(play(G, s, 1)).player.energy).toBe(3 - 1 + 2);
+    expect(v.view === "encounter" && v.hand[0]).toMatchObject({ miss: "paid", cost: 1, playable: true, why: null });
+    const after = play(G, s, 1, 1);
+    expect([enc(after).player.energy, enc(after).enemies[0]!.hp]).toEqual([3 - 1, 200 - 12]);
   });
 
   it("V34e: unused energy carries over up to the cap, and rule 13 adds to it", () => {
@@ -525,7 +527,7 @@ describe("Act 1 additions", () => {
   it("an attack's hits may count: Foreclose hits once for each Debtor, shown and dealt alike (rule 47)", () => {
     const s = begin("x_foreclose", ["x_boot"]);
     const v = observe(G, s).screen;
-    expect(v.view === "encounter" && v.enemies[0]?.intent?.attack).toEqual({ perHit: 4, hits: 2 });
+    expect(v.view === "encounter" && v.enemies[0]?.intent?.parts).toEqual([{ part: "hit", how: null, hits: 2, perHit: 4, byThen: [] }]);
     expect(end(G, s).run.hp).toBe(70 - 8);
   });
 });

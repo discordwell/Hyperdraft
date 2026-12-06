@@ -7,6 +7,7 @@ import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
 import { junkCards, HANGOVER } from "./cards/junk.ts";
+import { givenCards } from "./cards/given.ts";
 import { relics } from "./relics/index.ts";
 import { act1Enemies } from "./act1/enemies.ts";
 import { act1Elites } from "./act1/elites.ts";
@@ -18,6 +19,7 @@ import { act1SpineCases } from "./act1/spine.ts";
 import { streetCases, streetLeads } from "./act1/street.ts";
 import { act1Leads } from "./act1/leads.ts";
 import { flags } from "./flags.ts";
+import { people } from "./people.ts";
 import { acts } from "./acts.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
 
@@ -25,10 +27,11 @@ export const content: Content = {
   name: "noir",
   economy,
   tuning,
-  cards: indexById([...starterCards, ...rewardCards, ...junkCards]),
+  cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...givenCards]),
   relics: indexById(relics),
   enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act3Enemies]),
   cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases]),
+  people: indexById(people),
   leads: indexById([...act1Leads, ...streetLeads]),
   flags: indexById(flags),
   acts,
@@ -55,4 +58,6 @@ export * from "./act1/spine.ts";
 export * from "./act1/street.ts";
 export * from "./act1/leads.ts";
 export * from "./flags.ts";
+export * from "./people.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
+export * from "./act1/hooks.ts";

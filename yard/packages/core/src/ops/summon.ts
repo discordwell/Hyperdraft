@@ -10,20 +10,24 @@
 // is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
 
 import type { OpModule } from "../rules.ts";
-import { addEnemy, castName } from "../engine/encounter.ts";
+import { addEnemy, arrivalOrigin, castName } from "../engine/encounter.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
 
 export const summon: OpModule<"summon"> = {
-  execute(op, _ctx, es) {
-    const slot = caseDef(es.game.content, es.enc.caseId).enemies.find((s) => s.enemy === op.enemy);
+  execute(op, ctx, es) {
+    const kase = caseDef(es.game.content, es.enc.caseId);
+    const slot = kase.enemies.find((s) => s.enemy === op.enemy);
     const ownStep = slot?.ownStep ?? null;
+    // What the room brings comes from where the room acts (the cellar's drain); an enemy's call comes in at the edge.
+    const from = ctx.source.src === "scene" ? (kase.scene.at ?? null) : null;
     for (let i = 0; i < op.count; i++) {
       if (arriving(es, op) === 0) return;
-      const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, es.enc.nextEnemyUid), op.cast);
-      addEnemy(es, op.enemy, { cast, ownStep });
+      const origin = arrivalOrigin(es, op.enemy);
+      const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, origin), op.cast);
+      addEnemy(es, op.enemy, { origin, cast, ownStep, from });
     }
   },
   text(op, tc) {

@@ -1,6 +1,6 @@
 // The maintainer's rulings of 2026-12-02 on what the encounter screen promises:
-// rule 47 (a shown intent is the hit as it will land), rule 153 (Stalling) and
-// rule 154 (Incoming). Each check reads the screen, ends the turn, and compares
+// rule 47 (a shown intent is the hit as it will land) and rule 154
+// (Incoming); and encounter v2's (2026-12-04) no timer. Each check reads the screen, ends the turn, and compares
 // the promise with what the enemy turn did.
 
 import { describe, expect, it } from "vitest";
@@ -24,22 +24,14 @@ const big = [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key"
 const DUCKS = Array<string>(10).fill("duck");
 
 function game(): Game {
-  const summonDummy = { id: actionId("call"), name: "Call", effect: [{ op: "summon", enemy: DUMMY, count: 1, upTo: null }] as Op[] };
   return gameWith({
     enemies: [grabber, counter],
     cases: [
       caseOf("f_biter", { enemies: [BITER], steps: big }),
-      caseOf("f_heat", { enemies: [BITER], steps: big, heatTurn: 1 }),
       caseOf("f_grab_then_bite", { enemies: [GRABBER, BITER], steps: big }),
       caseOf("f_bite_then_grab", { enemies: [BITER, GRABBER], steps: big }),
-      caseOf("f_empty", { steps: big, heatTurn: 2 }),
+      caseOf("f_empty", { steps: big }),
       caseOf("f_bleed_then_count", { enemies: [DUMMY, COUNTER], steps: big }),
-      caseOf("f_dummy", { enemies: [DUMMY], steps: big, heatTurn: 1 }),
-      caseOf("f_arrivals", {
-        steps: big,
-        heatTurn: 1,
-        scene: { name: "Door", pattern: { actions: [summonDummy], opener: [], then: { kind: "cycle", order: [summonDummy.id] }, swaps: [] } },
-      }),
     ],
   });
 }
@@ -48,20 +40,19 @@ const g = game();
 const screen = (s: GameState) => observe(g, s).screen as EncounterView;
 const intents = (s: GameState) => screen(s).enemies.map((e) => e.intent?.text);
 
-/** Ends the turn with no spend and returns what the enemy turn did to you: hits before Block, and Stalling. */
-function endTurn(s: GameState): { state: GameState; hits: number[]; stalling: number } {
+/** Ends the turn with no spend and returns what the enemy turn did to you: hits before Block, and HP lost to anything. */
+function endTurn(s: GameState): { state: GameState; hits: number[]; lost: number } {
   const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
   const events = flatEvents(r.events);
   const hits = events.filter((e) => e.e === "hit" && (e["target"] as { unit: string }).unit === "player").map((e) => e["amount"] as number);
-  const stalling = events.filter((e) => e.e === "hp" && e["cause"] === "stalling").reduce((n, e) => n - (e["delta"] as number), 0);
-  return { state: r.state, hits, stalling };
+  return { state: r.state, hits, lost: s.run.hp - r.state.run.hp };
 }
 
 describe("rule 47: a shown intent is the hit as it will land", () => {
   it("counts your Exposed after it drops at the end of your turn: 1 stack is gone before the enemy acts", () => {
     const s = edit(start(g, { case: "f_biter", deck: DUCKS }), (x) => { enc(x).player.statuses.exposed = 1; });
     expect(intents(s)).toEqual(["Bite 3"]);
-    expect(screen(s).incoming).toEqual({ total: 3, afterBlock: 3 });
+    expect(screen(s).incoming).toMatchObject({ total: 3, afterBlock: 3 });
     expect(endTurn(s).hits).toEqual([3]);
   });
 
@@ -80,16 +71,6 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     expect(endTurn(alive).hits).toEqual([4]);
   });
 
-  it("counts the Grit Heat adds at the start of the enemy turn", () => {
-    let s = start(g, { case: "f_heat", deck: DUCKS });
-    expect(intents(s)).toEqual(["Bite 4"]);
-    const t1 = endTurn(s);
-    expect(t1.hits).toEqual([4]);
-    s = t1.state;
-    expect(intents(s)).toEqual(["Bite 5"]);
-    expect(endTurn(s).hits).toEqual([5]);
-  });
-
   it("counts what the intents before it apply in the same enemy turn: a Grab's Exposed lands on the Bite after it", () => {
     const s = start(g, { case: "f_grab_then_bite", deck: DUCKS });
     expect(intents(s)).toEqual(["Grab: 2 damage and 2 Exposed on you", "Bite 4"]);
@@ -103,105 +84,41 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     expect(endTurn(s).hits).toEqual([3, 2]);
   });
 
-  it("rule 154: Incoming leaves out an enemy that Bleeding will kill before it acts", () => {
+  it("rule 154: Incoming leaves out an enemy that Bleeding will kill before it acts, and rule 155 shows its Bite with 0 and why", () => {
     const s = edit(start(g, { case: "f_biter", deck: DUCKS }), (x) => {
       const e = enc(x).enemies[0]!;
       e.hp = 3;
       e.statuses.bleeding = 3;
     });
-    expect(intents(s)).toEqual(["Bite 3"]);
+    // It will not live to act, so its Bite would do nothing if you end your turn now (rules 47, 155): shown with 0, and why.
+    expect(screen(s).enemies[0]!.intent).toMatchObject({ text: "Bite 3", nothing: "falls", parts: [{ part: "hit", hits: 0, perHit: 0 }] });
     expect(screen(s).incoming.total).toBe(0);
     expect(endTurn(s).hits).toEqual([]);
   });
 });
 
-describe("rule 153: Stalling", () => {
-  it("from the Heat turn on, an enemy turn with no enemy on the board costs HP equal to the Heat turns so far, and the screen shows it", () => {
+// Encounter v2 (2026-12-04). The owner: "I don't want a timer." Heat and Stalling are gone: a turn's number costs
+// nothing, so an empty board is free and an enemy that does nothing never grows, however long the fight runs.
+describe("no timer: nothing in an encounter counts turns toward a penalty", () => {
+  it("an empty board costs no HP and shows no Incoming, turn after turn", () => {
     let s = start(g, { case: "f_empty", deck: DUCKS });
-    expect(screen(s).stalling).toBeNull();
-    let r = endTurn(s);
-    expect(r.stalling).toBe(0);
-    s = r.state;
-    expect(screen(s).stalling).toEqual({ loss: 1, text: "Stalling: you lose 1 HP", why: "noEnemy" });
-    expect(screen(s).incoming).toEqual({ total: 1, afterBlock: 1 });
-    r = endTurn(s);
-    expect(r.stalling).toBe(1);
-    expect(r.state.run.hp).toBe(69);
-    s = r.state;
-    expect(screen(s).stalling?.loss).toBe(2);
-  });
-
-  it("is HP lost, so Block does not stop it", () => {
-    let s = start(g, { case: "f_empty", deck: DUCKS });
-    s = endTurn(s).state;
-    s = edit(s, (x) => { enc(x).player.block = 10; });
-    expect(screen(s).incoming).toEqual({ total: 1, afterBlock: 1 });
-    const r = endTurn(s);
-    expect(r.state.run.hp).toBe(69);
-  });
-
-  it("does not happen when the Scene brings an enemy in that enemy turn", () => {
-    const s = start(g, { case: "f_arrivals", deck: DUCKS });
-    expect(screen(s).stalling).toBeNull();
-    const r = endTurn(s);
-    expect(r.stalling).toBe(0);
-    expect(enc(r.state).enemies).toHaveLength(1);
-  });
-
-  it("does not happen when an enemy was on the board as the enemy turn began, even if Bleeding kills it", () => {
-    const s = edit(start(g, { case: "f_dummy", deck: DUCKS }), (x) => {
-      const e = enc(x).enemies[0]!;
-      e.hp = 2;
-      e.statuses.bleeding = 5;
-    });
-    expect(screen(s).stalling).toBeNull();
-    const r = endTurn(s);
-    expect(r.stalling).toBe(0);
-  });
-});
-
-describe("rule 159: from the 12th Heat turn on, Stalling is paid every enemy turn", () => {
-  const FROM = g.content.economy.stallingEveryTurnFrom;
-  /** Ends turns with a Dummy on the board (it does nothing) until the coming enemy turn is the nth Heat turn. */
-  function toHeatTurn(n: number): GameState {
-    let s = start(g, { case: "f_dummy", deck: DUCKS });
-    for (let t = 1; t < n; t++) s = endTurn(s).state;
-    return s;
-  }
-
-  it("is the 12th Heat turn in the noir game", () => {
-    expect(FROM).toBe(12);
-  });
-
-  it("costs nothing with an enemy on the board before that Heat turn", () => {
-    let s = start(g, { case: "f_dummy", deck: DUCKS });
-    for (let t = 1; t < FROM; t++) {
-      expect(screen(s).stalling).toBeNull();
+    for (let t = 1; t <= 20; t++) {
+      expect(screen(s).incoming).toMatchObject({ total: 0, afterBlock: 0 });
       const r = endTurn(s);
-      expect(r.stalling).toBe(0);
+      expect(r.lost).toBe(0);
       s = r.state;
     }
+    expect(enc(s).turn).toBe(21);
     expect(s.run.hp).toBe(70);
   });
 
-  it("from it on, costs the Heat turns so far with an enemy on the board, past Block, and the screen shows it", () => {
-    let s = toHeatTurn(FROM);
-    expect(enc(s).enemies).toHaveLength(1);
-    s = edit(s, (x) => { enc(x).player.block = 30; });
-    expect(screen(s).stalling).toEqual({ loss: FROM, text: `Stalling: you lose ${FROM} HP`, why: "longFight" });
-    expect(screen(s).incoming).toEqual({ total: FROM, afterBlock: FROM });
-    let r = endTurn(s);
-    expect(r.stalling).toBe(FROM);
-    expect(r.state.run.hp).toBe(70 - FROM);
-    expect(screen(r.state).stalling?.loss).toBe(FROM + 1);
-    r = endTurn(r.state);
-    expect(r.stalling).toBe(FROM + 1);
-  });
-
-  it("is paid even when the Scene brings an enemy in", () => {
-    let s = start(g, { case: "f_arrivals", deck: DUCKS });
-    for (let t = 1; t < FROM; t++) s = endTurn(s).state;
-    expect(screen(s).stalling?.loss).toBe(FROM);
-    expect(endTurn(s).stalling).toBe(FROM);
+  it("an enemy gains no Grit from the turn's number: a Biter bites 3 on turn 1 and on turn 12", () => {
+    let s = start(g, { case: "f_biter", deck: DUCKS });
+    expect(intents(s)).toEqual(["Bite 3"]);
+    for (let t = 1; t < 12; t++) s = endTurn(s).state;
+    expect(enc(s).turn).toBe(12);
+    expect(intents(s)).toEqual(["Bite 3"]);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(0);
+    expect(endTurn(s).hits).toEqual([3]);
   });
 });

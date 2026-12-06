@@ -32,7 +32,7 @@ export const habitAndEnergy: RunExample = {
     after({ check: "turn", is: 1 }),
     expect({ check: "turn", is: 2 }, { check: "pile", pile: "habits", is: ["Filing"] }, { check: "hand", is: ["Duck", "RoughUp", "Jab", "SweetTalk"] }),
     endTurn("Jab", "SweetTalk"),
-    after({ check: "hp", is: 70 }, { check: "block", is: 0 }),
+    after({ check: "hp", is: 69 }, { check: "block", is: 0 }),
   ],
 };
 
@@ -123,7 +123,7 @@ export const greasePalm: RunExample = {
     play("Grease"),
     expect({ check: "spendLimit", is: 3 }),
     endTurn("JabA", "SweetTalk", "JabB"),
-    after({ check: "case", steps: [[3, 5]] }),
+    after({ check: "case", steps: ["done", [1, 5]] }),
     expect({ check: "turn", is: 2 }, { check: "spendLimit", is: 2 }),
   ],
 };
@@ -142,9 +142,10 @@ export const fillAndWildBooks: RunExample = {
   }),
   script: [
     play("Deduce"),
-    expect({ check: "case", steps: [[1, 5]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    expect({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    // Case File's lens finishes What they took; its book, made wild, goes on Run them off, which takes no book.
     endTurn("CaseFile", "Snoop"),
-    after({ check: "case", steps: [[2, 5]] }),
+    after({ check: "case", steps: ["done", [1, 5]] }),
   ],
 };
 
@@ -229,35 +230,52 @@ export const conArtist: RunExample = {
   script: [
     play("ConArtist"),
     play("MutualFriend", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "status", unit: "Mugger", status: "exposed", is: 1 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 23 }, { check: "status", unit: "Mugger", status: "exposed", is: 1 }),
     play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 14 }, { check: "enemyHp", enemy: "Pickpocket", is: 11 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 20 }, { check: "enemyHp", enemy: "Pickpocket", is: 15 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 8 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 14 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
   ],
 };
 
-/** A Drink that would take Drunk above 4 cannot be played; one that adds no Drunk can. */
+/** At 10 Drunk he refuses another drink: no Drink card can be played, and what a drink adds past 10 is lost. */
 export const drunkCap: RunExample = {
   kind: "run",
   id: "drunk-cap",
-  title: "Drunk can go no higher than 4",
+  title: "At 10 drinks he refuses another",
   teaches: [81],
   setup: inCase(NINTH, {
-    relics: [relicId("gin_mill"), relicId("hip_flask")],
-    deck: [card("Gin", "bathtub_gin"), card("Absinthe", "absinthe"), card("Bourbon", "bourbon"), card("Jab", "jab"), card("Duck", "duck")],
-    shuffles: [["Gin", "Absinthe", "Bourbon", "Jab", "Duck"]],
+    relics: [relicId("gin_mill")],
+    deck: [
+      card("GinA", "bathtub_gin"),
+      card("GinB", "bathtub_gin"),
+      card("Bourbon", "bourbon"),
+      card("Absinthe", "absinthe"),
+      card("Jab", "jab"),
+      card("Shot", "shot_of_rye"),
+      card("Rotgut", "rotgut"),
+      card("Duck", "duck"),
+    ],
+    shuffles: [["GinA", "GinB", "Bourbon", "Absinthe", "Jab", "Shot", "Rotgut", "Duck"]],
     enemies: ninthFoes,
-    // Turn 1 reads Gin Mill's Drunk 4, a bill of 2 (rule 165); on this seed only Jab comes up Blurred, so the drinks are clear (2026-12-03).
-    seed: 4,
   }),
   script: [
-    // Gin Mill made Drunk 4 as the encounter started; turn 1 took it to 3 (rule 13). Whichever Drink is played first adds none (Hip Flask).
-    expect({ check: "drunk", is: 3 }, { check: "blurred", are: ["Jab"] }, { check: "canPlay", card: "Gin", is: true }, { check: "canPlay", card: "Absinthe", is: true }),
-    play("Gin"),
-    expect({ check: "drunk", is: 3 }, { check: "canPlay", card: "Absinthe", is: false }, { check: "canPlay", card: "Bourbon", is: true }),
-    play("Bourbon"),
+    // Gin Mill made Drunk 5 as the encounter started; turn 1 read it and dropped it to 4 (rule 13).
     expect({ check: "drunk", is: 4 }),
+    play("GinA"),
+    play("GinB"),
+    play("Bourbon"),
+    expect({ check: "drunk", is: 9 }, { check: "canPlay", card: "Absinthe", is: true }),
+    // Drink 2 at 9: Drunk stops at 10, and Absinthe still draws its 3 cards.
+    play("Absinthe"),
+    expect(
+      { check: "drunk", is: 10 },
+      { check: "hand", is: ["Jab", "Shot", "Rotgut", "Duck"] },
+      { check: "canPlay", card: "Shot", is: false },
+      { check: "canPlay", card: "Rotgut", is: false },
+      { check: "canPlay", card: "Duck", is: true },
+      { check: "debuff", is: "Drunk 10: 80% miss, 80% dead symbols" },
+    ),
   ],
 };
 
@@ -276,11 +294,12 @@ export const bluff: RunExample = {
     enemies: ninthFoes,
   }),
   script: [
-    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 4" }),
+    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 5" }),
     play("Bluff", "Pickpocket"),
-    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 0 }),
+    // The Mugger still swings for 3 (tune-attrition, 2026-12-05: he swings from his first turn).
+    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 3 }),
     endTurn(),
-    after({ check: "hp", is: 70 }),
+    after({ check: "hp", is: 67 }),
     expect({ check: "turn", is: 2 }, { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" }),
   ],
 };
@@ -324,7 +343,7 @@ export const spentPaired: RunExample = {
     expect({ check: "paired", are: ["DoubleDealing", "JabA", "JabB"] }),
     play("DoubleDealing"),
     endTurn("JabA", "JabB"),
-    after({ check: "case", steps: [[4, 5]] }),
+    after({ check: "case", steps: ["done", [2, 5]] }),
   ],
 };
 
@@ -342,7 +361,7 @@ export const playedThisTurn: RunExample = {
   script: [
     play("Jab", "Mugger"),
     play("Combination", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 16 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 22 }),
   ],
 };
 

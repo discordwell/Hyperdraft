@@ -1,26 +1,14 @@
 // A code-drawn glyph from the skin's tables (SPEC §9.5), in the current colour.
 
-import type { CardSymbol, StatusId } from "@yard/core";
-import type { GlyphPath, IntentGlyph, UiGlyph } from "../theme/glyphs.ts";
-import { intentGlyphs, statusGlyphs, symbolGlyphs, uiGlyphs } from "../theme/glyphs.ts";
+import type { CardSymbol } from "@yard/core";
+import type { GlyphPath, UiGlyph } from "../theme/glyphs.ts";
+import { symbolGlyphs, uiGlyphs } from "../theme/glyphs.ts";
 
-export type GlyphName =
-  | { readonly set: "symbol"; readonly name: CardSymbol }
-  | { readonly set: "status"; readonly name: StatusId }
-  | { readonly set: "intent"; readonly name: IntentGlyph }
-  | { readonly set: "ui"; readonly name: UiGlyph };
+// The combat screen's intents and statuses are drawn from its one symbol table (theme/symbols.ts, ui/Sym.tsx).
+export type GlyphName = { readonly set: "symbol"; readonly name: CardSymbol } | { readonly set: "ui"; readonly name: UiGlyph };
 
 function pathOf(g: GlyphName): GlyphPath {
-  switch (g.set) {
-    case "symbol":
-      return symbolGlyphs[g.name];
-    case "status":
-      return statusGlyphs[g.name];
-    case "intent":
-      return intentGlyphs[g.name];
-    case "ui":
-      return uiGlyphs[g.name];
-  }
+  return g.set === "symbol" ? symbolGlyphs[g.name] : uiGlyphs[g.name];
 }
 
 export function Glyph(props: { readonly glyph: GlyphName; readonly size?: number; readonly title?: string }) {

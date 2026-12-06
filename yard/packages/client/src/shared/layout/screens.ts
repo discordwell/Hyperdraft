@@ -73,3 +73,35 @@ export function bottom(r: Rect): number {
 export function right(r: Rect): number {
   return r.x + r.w;
 }
+
+type Pt = { readonly x: number; readonly y: number };
+
+const cross2 = (o: Pt, a: Pt, b: Pt): number => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+/** Whether segments ab and cd cross or touch. */
+function segmentsMeet(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const d1 = cross2(c, d, a);
+  const d2 = cross2(c, d, b);
+  const d3 = cross2(a, b, c);
+  const d4 = cross2(a, b, d);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  const on = (p: Pt, q: Pt, r: Pt) => Math.min(p.x, q.x) <= r.x && r.x <= Math.max(p.x, q.x) && Math.min(p.y, q.y) <= r.y && r.y <= Math.max(p.y, q.y);
+  return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b)) || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
+}
+
+/** Whether a triangle and a rectangle share any point: a corner of one inside the other, or two edges crossing. */
+export function triangleMeetsRect(tri: readonly Pt[], r: Rect): boolean {
+  const inRect = (p: Pt) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  if (tri.some(inRect)) return true;
+  const corners = [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x + r.w, y: r.y + r.h }, { x: r.x, y: r.y + r.h }];
+  const [a, b, c] = tri as [Pt, Pt, Pt];
+  const inTri = (p: Pt) => {
+    const s1 = cross2(a, b, p);
+    const s2 = cross2(b, c, p);
+    const s3 = cross2(c, a, p);
+    return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+  };
+  if (corners.some(inTri)) return true;
+  const edges = [[a, b], [b, c], [c, a]] as const;
+  return edges.some(([p, q]) => corners.some((k, i) => segmentsMeet(p, q, k, corners[(i + 1) % 4]!)));
+}

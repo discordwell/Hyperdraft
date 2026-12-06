@@ -1,0 +1,77 @@
+I read all 59 icons from `sheet.png` at the size shown, without cropping or zooming. Where I wasn't sure what an icon shows, I've added "(unsure)".
+
+1. Two arrows chasing each other in a circle: reshuffle the discard pile into the deck, or redraw.
+2. A thin diagonal stroke: a slash or cut attack. It reads as just a line, so it's hard to place (unsure).
+3. Two fanned blank cards: draw cards, or your hand.
+4. A fishhook: pull an enemy in, a lure, or a "hook" punch.
+5. Head and shoulders of a person: a single target, or an ally or contact.
+6. A starburst: impact, a critical hit or a stun.
+7. A card with an X: discard or exhaust a card.
+8. A card with a check mark: keep the card, or a card counts as played.
+9. Chain links: bound or restrained, or a combo link.
+10. An hourglass or lidded jar with an X: time runs out or an effect expires, or possibly "no drink" (unsure).
+11. Double chevron: haste, an extra action, or act twice.
+12. A tumbler with liquid: a drink (whiskey), or the drunk status.
+13. A tumbler with a plus: pour or gain a drink.
+14. Magnifying glass: investigate, find a clue, or look at upcoming cards.
+15. An empty ring: an empty slot, or energy that's spent.
+16. A heart: health.
+17. A clenched fist: a punch, or strength.
+18. A knife blade or quill, held diagonally: stab or bleed attack (unsure: could be a pen).
+19. A check mark: success, or done.
+20. A diamond with four rays, like a crosshair: aim, focus or precision.
+21. A breaking wave over a base (maybe a hat): sweep all enemies, or knockdown (unsure).
+22. A filled dot: a filled slot, or one energy or counter.
+23. A plus sign: gain, add or buff.
+24. A card with a diamond and a sparkle-plus: add or create a card, or an upgraded card.
+25. A flame: fire or burn damage.
+26. A bullseye: marked or targeted (takes extra damage).
+27. A key: unlock, or a key piece of evidence.
+28. A clipboard: case file, notes or objective.
+29. A pause symbol: stunned or skip a turn.
+30. A prohibition circle over a small symbol: blocked, immune, disarmed, or can't act (unsure what's inside).
+31. Two opposed arrows: swap, trade, or switch target or position.
+32. A figure with both arms raised, either flexing or hands up: enraged or strength up, or surrender (unsure).
+33. A struck-through box or camera: blinded, hidden or disabled (unsure).
+34. A club or drumstick shape with a dot: a cosh or blackjack hit, or a match (unsure).
+35. A drop: bleed, or blood.
+36. A U-turn arrow back: return a card to hand, undo, or retreat.
+37. An arrow up out of a tray: play out, discard or eject.
+38. An open book: notes, knowledge or study.
+39. A boot: kick or stomp.
+40. A question mark: unknown or hidden enemy intent, or random.
+41. A liquor bottle: booze, or getting drunk.
+42. An eye: reveal, watch, or see intent.
+43. A single chevron: next, advance, or end turn.
+44. Two overlapping cards, the front one with a diamond: draw pile, or the deck.
+45. A ringed circle like a gear, sun or lifebuoy: dizzy, charge or focus (unsure).
+46. A vertical pen or stake pointing down onto a line: sign, pin down, or a trap (unsure).
+47. A card with a drop or flame on it: a burn or bleed status card.
+48. A running figure: flee, escape or dodge.
+49. A dollar coin: money, a bribe or a payout.
+50. A bullet with speed lines: a gunshot.
+51. An arrow into a door: enter, an enemy arrives, or leave the fight (the direction is ambiguous).
+52. Lips: kiss, charm, or sweet-talk.
+53. An arrow toward a flag: move toward the objective, or progress.
+54. A round face with eyes, like a skull: fear, poison or deadly (unsure).
+55. An up arrow to a bar: put a card on top of the deck, or raise to maximum.
+56. A 2×2 grid with one round cell: inventory, slots, or choose an option.
+57. Open jaws with fangs: a bite (rat), or a bear trap.
+58. A shield: block or defense.
+59. A heart with a plus: heal.
+
+**Icons that look alike to me:**
+- **25 and 35 (flame and drop):** this is the worst pair. On red chips at 15 px both read as a teardrop.
+- **Cards:** 3, 44, 24 and 47 are all cards. 7 and 8 are the same card shape, told apart only by the X or the check.
+- **15 and 22:** an empty ring and a filled dot.
+- **11 and 43:** a double chevron and a single chevron.
+- **16 and 59:** heart and heart-plus. The same goes for 12 and 13 (glass and glass-plus), and the plus marks on 23, 13 and 24 blur together.
+- **20, 26 and 45:** crosshair, bullseye and ringed circle.
+- **30 and 33:** both are crossed-out symbols on red chips, and I can't tell what is under either strike.
+- **14 and 42:** both mean "look".
+- **51 and 53:** both an arrow pointing at a target on the right.
+- **37 and 55:** both an up arrow tied to a line.
+- **1 and 36:** both curved arrows.
+- **People:** 5, 32 and 48 are all human figures, and 17 and 32 both read as arms or fists on red chips.
+- **2, 18 and 34:** all thin diagonal objects that could each be a weapon.
+- **12 and 41:** glass and bottle, both meaning a drink.

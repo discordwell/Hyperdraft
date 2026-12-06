@@ -1,6 +1,6 @@
 // The case track against small hand-built encounters: spending, the Floor,
 // Hunch, the spend limit, steps filling, on-fill order, optional steps,
-// Rewrites, Survive, rivals and Fill. Unit: case track (U3).
+// Rewrites, rivals and Fill. Unit: case track (U3).
 //
 // The engine functions the case track calls (the interpreter, triggers,
 // zones, grammar) belong to other units. They are replaced here by small
@@ -12,7 +12,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CardDef,
   DefeatGoal,
-  SurviveGoal,
   SymbolsGoal,
   CardUid,
   CaseDef,
@@ -41,8 +40,8 @@ import type {
   Symbols,
   Trigger,
 } from "@yard/core";
-import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, relicId, seed, stepKey } from "@yard/core";
-import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, afterEnemyTurn, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
+import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, progressSteps, relicId, seed, stepKey } from "@yard/core";
+import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
 import { fillWilds } from "../src/case/spend.ts";
 
 const fake = vi.hoisted(() => ({ trace: [] as string[] }));
@@ -127,12 +126,11 @@ const BUTLER = enemyId("butler");
 const CASE = caseId("test_case");
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
-const defeat = (enemy: EnemyId | "all"): DefeatGoal => ({ goal: "defeat", enemy });
-const survive = (turns: number): SurviveGoal => ({ goal: "survive", turns });
+const defeat = (enemy: EnemyId): DefeatGoal => ({ goal: "defeat", enemy });
 const setFlag = (name: string): Effect[number] => ({ op: "setFlag", flag: flagId(name) });
 
 function step(key: string, goals: StepGoals, extra: { onFill?: Effect; startProgress?: CaseStepDef["startProgress"] } = {}): CaseStepDef {
-  return { key: k(key), name: key, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [] };
+  return { key: k(key), name: key, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [], at: 0.17, pose: "boot" };
 }
 
 function stepDef(goals: StepGoals): StepDef {
@@ -174,9 +172,6 @@ const ECONOMY: Content["economy"] = {
   startGold: 99,
   energy: 3,
   handCap: 10,
-  drunkCap: 4,
-  heatGrit: 1,
-  stallingEveryTurnFrom: 12,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -190,12 +185,14 @@ const ECONOMY: Content["economy"] = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+    eliteRelicOffer: 2,
+    offDutyWhen: "any",
   daysPerAct: 12,
   offDutyPerAct: 4,
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 /** A card that would add Drunk and energy if its text ran (rule 10 checks it never does when spent). */
@@ -205,7 +202,10 @@ function card(n: number, symbols: Symbols, both = false): CardDef {
 }
 
 type Spec = {
+  /** In order, each its own beat, unless `beats` groups them (rule 183). */
   steps: [CaseStepDef, ...CaseStepDef[]];
+  /** The steps' beats as indices into `steps`, such as [[0], [1, 2]]. */
+  beats?: number[][];
   hand?: Symbols[];
   /** Both cards played this turn (in the discard pile). */
   both?: Symbols[];
@@ -228,13 +228,19 @@ const OPS = {
   },
   summon: {
     execute: (op: { enemy: EnemyId; count: number }, _ctx: EffectCtx, es: EncSim) => {
-      for (let i = 0; i < op.count; i++) es.enc.enemies.push(enemyState(es.enc.nextEnemyUid++, op.enemy));
+      for (let i = 0; i < op.count; i++) {
+        es.enc.arrived.push(`arrival${es.enc.arrived.length}` as never);
+        es.enc.enemies.push(enemyState(es.enc.arrived.length, op.enemy));
+      }
     },
     text: () => "summon",
   },
   flee: {
     execute: (op: { target: { sel: string; enemy?: EnemyId } }, _ctx: EffectCtx, es: EncSim) => {
-      es.enc.enemies = es.enc.enemies.filter((e) => op.target.sel !== "allEnemies" && e.enemy !== op.target.enemy);
+      const flees = (e: EnemyState) => op.target.sel === "allEnemies" || e.enemy === op.target.enemy;
+      // Rule 58: fleeing counts as defeated, as core's defeatEnemy records it.
+      for (const e of es.enc.enemies.filter(flees)) es.enc.defeated.push({ enemy: e.enemy, cast: e.cast });
+      es.enc.enemies = es.enc.enemies.filter((e) => !flees(e));
       es.game.rules.caseTrack.settle(es);
     },
     text: () => "flee",
@@ -244,6 +250,7 @@ const OPS = {
 function enemyState(uid: number, id: EnemyId, ownStep: string | null = null): EnemyState {
   return {
     uid: enemyUid(uid),
+    origin: `s${uid - 1}` as never,
     enemy: id,
     cast: null,
     ownStep: ownStep === null ? null : k(ownStep),
@@ -275,6 +282,15 @@ function recordingLog(): EventLog & { events: GameEvent[] } {
   };
 }
 
+function beatsOf(spec: Spec): CaseDef["beats"] {
+  const groups = spec.beats ?? spec.steps.map((_, i) => [i]);
+  const [first, ...rest] = groups.map((g) => {
+    const [a, ...more] = g.map((i) => spec.steps[i]!);
+    return { steps: [a!, ...more] as const };
+  });
+  return [first!, ...rest];
+}
+
 function setup(spec: Spec) {
   const hand = spec.hand ?? [];
   const both = spec.both ?? [];
@@ -285,11 +301,11 @@ function setup(spec: Spec) {
     name: "Test Case",
     act: 1,
     tier: "normal",
-    street: false,
+    street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: [],
+    waves: [],
     scene: { name: "Scene", pattern: null },
-    heatTurn: 5,
-    steps: spec.steps,
+    beats: beatsOf(spec),
     optional: spec.optional ?? null,
     rival: spec.rival ?? null,
     onClose: [],
@@ -298,7 +314,7 @@ function setup(spec: Spec) {
   const content = {
     name: "test",
     economy: ECONOMY,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
     cards: Object.fromEntries(cards.map((c) => [c.id, c])),
     relics: Object.fromEntries(relics.map((r) => [r.id, r])),
     enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
@@ -331,14 +347,14 @@ function setup(spec: Spec) {
     hp: 70,
     maxHp: 70,
     gold: 99,
-    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, upgraded: false, lifetime: "run" }])) as RunState["deck"],
+    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, upgraded: false, lifetime: "run", origin: `${i + 1}` }])) as RunState["deck"],
     nextCardUid: cards.length + 1,
     relics: relics.map((r) => r.id),
     flags: (spec.flags ?? []).map(flagId),
     leads: [],
     offered: [],
     closed: [],
-    offDutyLeft: 4,
+    offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 },
     removals: 0,
     rarePity: -500,
     fenceVisits: 0,
@@ -349,7 +365,6 @@ function setup(spec: Spec) {
     key: encounterKey(CASE, null),
     caseId: CASE,
     tier: "normal", soured: false,
-    heatTurn: 5,
     turn: 1,
     phase: "player",
     outcome: null,
@@ -364,9 +379,12 @@ function setup(spec: Spec) {
       resolving: null,
     },
     enemies,
-    nextEnemyUid: enemies.length + 1,
+    arrived: enemies.map((e) => e.origin),
+    defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+    waves: [],
     progress: initCase(game, caseDef, run),
+    stage: { augie: caseDef.beats[0].steps[0].key, line: null },
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
     encounterSpendDelta: 0,
@@ -376,18 +394,18 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 1, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 9, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,
     /** The n-th card dealt, counting hand then Both cards from 1. */
     uid: (n: number): CardUid => cardUid(n),
     step: (key: string) => {
-      const s = enc.progress.steps.find((x) => x.key === key);
+      const s = progressSteps(enc.progress).find((x) => x.key === key);
       if (s === undefined) throw new Error(`no step ${key}`);
       return s;
     },
-    progressOf: () => enc.progress.steps.map((s) => (s.filled ? "done" : `${s.placed}`)),
+    progressOf: () => progressSteps(enc.progress).map((s) => (s.filled ? "done" : `${s.placed}`)),
     eventsOf: <E extends GameEvent["e"]>(e: E) => log.events.filter((x): x is Extract<GameEvent, { e: E }> => x.e === e),
     blocksClosed: () => log.take(),
   };
@@ -430,22 +448,55 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     expect(t.es.enc.piles.discard).toEqual([t.uid(1), t.uid(2)]);
   });
 
-  it("rules 28, 31: cellar line A, a lens cannot go on the lips step and is lost", () => {
-    const t = setup({ steps: cellarSteps(), hand: [["lens"]] });
+  // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
+  // has only its Defeat left). On any other turn a symbol no open step takes is lost, as before ruling 10."
+  it("rules 28, 31: cellar line A, a lens cannot go on the lips step, and with the lips step open it is lost, not held for the bottle", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["lens"], ["lips"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.progressOf()).toEqual(["0", "0", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["lens"], wilds: 0 }]);
+    expect(t.eventsOf("held")).toEqual([]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(t.es, [t.uid(2)], false);
+    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
-  it("rule 33: symbols stop at a Defeat step that is not yet true, and are lost", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat("all")]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
+  // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
+  // only when the case has no later step that takes them)", kept by ruling 16 while only a Defeat is open.
+  it("rule 28: a symbol no step of the case takes is lost, and later steps hold no more than they still need", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["lens", "book"], ["book", "lens"]] });
+    t.step("calm").filled = true;
+    t.step("calm").placed = 1;
+    t.step("bottle").filled = true;
+    t.step("bottle").placed = 2;
+    t.step("door").placed = 1;
+    // Three kinds, so no Hunch (rule 26): with only the fight open the bottle holds 3 of the 4, and the boot is lost with the fourth.
+    const u = setup({ steps: [step("fight", [defeat(RAT)]), step("bottle", [sym(3, "lens", "book")])], hand: [["boot"], ["lens", "lens"], ["book", "book"]], enemies: [RAT] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 4, symbols: ["lens", "lens", "book", "book"], wilds: 0 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2), u.uid(3)], false);
+    expect(u.es.enc.progress.held).toEqual({ symbols: ["lens", "lens", "book"], wilds: 0 });
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "book"], wilds: 0 }]);
+  });
+
+  it("rules 28, 33: symbols stop at a Defeat step that is not yet true; a spend that began on a symbol step loses them, and one made with only the Defeat open holds them for the step after it, placed when the defeat opens its beat", () => {
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(2, "key")])], hand: [["key"], ["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["key"], wilds: 0 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(t.es, [t.uid(3)], false);
+    expect(t.es.enc.progress.held).toEqual({ symbols: ["key"], wilds: 0 });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: RAT } }, ctx(), t.es);
+    expect(t.progressOf()).toEqual(["done", "done", "1"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
   });
 
-  it("rules 33, 35: a Defeat step already true fills at once and the symbols move past it", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(SAL)]), step("c", [sym(1, "key")]), step("d", [sym(1, "boot")])], hand: [["key"], ["key"]], enemies: [RAT] });
+  it("rules 33, 35: a Defeat step whose enemy was defeated before it became current fills at once and the symbols move past it", () => {
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(SAL)]), step("c", [sym(1, "key")]), step("d", [sym(1, "boot")])], hand: [["key"], ["key"]], enemies: [SAL, RAT] });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
+    expect(t.progressOf()).toEqual(["0", "0", "0", "0"]);
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "done", "done", "0"]);
     expect(t.eventsOf("stepFilled").map((e) => e.step)).toEqual([k("a"), k("fight"), k("c")]);
@@ -478,18 +529,35 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
 });
 
 describe("the Floor (rule 29)", () => {
-  it("rule 29: two spent cards that put nothing on the case give 1 wild, placed on the case (cellar turn 2, Duck B and Sweet Talk)", () => {
+  it("rule 29: two spent cards that put nothing on the case give 1 wild, placed on the case", () => {
+    const t = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(2, "lens", "book")])], hand: [["key"], ["boot"]] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2, symbols: ["boot", "key"], wilds: 0 });
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "0"]);
+    // The Floor comes after placement: the lost symbols are reported before the Floor's wild.
+    const order = t.events.map((e) => e.e).filter((e) => e === "symbolsLost" || e === "floor" || e === "placed");
+    expect(order).toEqual(["symbolsLost", "floor", "placed"]);
+  });
+
+  it("rule 29: with a symbol step open, symbols it does not take are lost and the Floor fills in (cellar turn 2, Duck B and Sweet Talk)", () => {
     const t = setup({ steps: cellarSteps(), hand: [["key"], ["lips"]] });
     t.step("calm").filled = true;
     t.step("calm").placed = 1;
     t.step("bottle").placed = 1;
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2 });
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["lips", "key"], wilds: 0 }]);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
     expect(t.progressOf()).toEqual(["done", "done", "0", "0"]);
-    // The Floor comes after placement: the lost symbols are reported before the Floor's wild.
-    const order = t.events.map((e) => e.e).filter((e) => e === "symbolsLost" || e === "floor" || e === "placed");
-    expect(order).toEqual(["symbolsLost", "floor", "placed"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+  });
+
+  it("rule 29: symbols held for a later step while only a Defeat is open went onto the case, so no Floor", () => {
+    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("door", [sym(2, "key", "lips")])], hand: [["key"], ["lips"]], enemies: [RAT] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("floor")).toEqual([]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: ["lips", "key"], wilds: 0 });
   });
 
   it("rule 29: one spent card never triggers the Floor (cellar line A)", () => {
@@ -499,10 +567,10 @@ describe("the Floor (rule 29)", () => {
   });
 
   it("rule 29: a Both card counts toward the 2 cards", () => {
-    const t = setup({ steps: cellarSteps(), hand: [["key"]], both: [["boot"]] });
+    const t = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(2, "lens", "book")])], hand: [["key"]], both: [["boot"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
+    expect(t.progressOf()).toEqual(["done", "0"]);
   });
 
   it("rule 29: no Floor when anything went onto a step", () => {
@@ -520,12 +588,16 @@ describe("the Floor (rule 29)", () => {
     expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
-  it("rule 29: the Floor's wild is lost when the current step takes no symbols", () => {
-    const t = setup({ steps: [step("fight", [defeat("all")]), step("b", [sym(1, "key")])], hand: [["key"], ["lens"]], enemies: [RAT] });
+  it("rules 28, 29: when the open beat takes no symbols the Floor's wild is held for a later step, and lost with none", () => {
+    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("b", [sym(1, "key")])], hand: [["boot"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }, { e: "symbolsLost", n: 1 }]);
-    expect(t.progressOf()).toEqual(["0", "0"]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "lens"], wilds: 0 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 1 });
+    const u = setup({ steps: [step("fight", [defeat(RAT)])], hand: [["boot"], ["lens"]], enemies: [RAT] });
+    caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2)], false);
+    expect(u.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "lens"], wilds: 0 }, { e: "symbolsLost", n: 1, symbols: [], wilds: 1 }]);
   });
 });
 
@@ -611,10 +683,24 @@ describe("the spend limit (rules 23, 24, 84)", () => {
     expect(spendLimit(t.es)).toBe(expected);
   });
 
-  it("rule 23: never below 0", () => {
+  // Ruling 11 (2026-12-04): "Every fight can end, with no clock ... the spend limit is never below 1 and one spend
+  // always makes progress (the Floor)."
+  it("rule 23: never below 1", () => {
     const t = setup({ steps: cellarSteps(), drunk: 4 });
     caseOps.spendLimit.execute({ op: "spendLimit", delta: -3, lasts: "turn" }, ctx(), t.es);
-    expect(spendLimit(t.es)).toBe(0);
+    expect(spendLimit(t.es)).toBe(1);
+  });
+
+  it("rule 29: at a spend limit of 1, one spent card that puts nothing on the case earns the Floor's wild", () => {
+    const t = setup({ steps: [step("calm", [sym(1, "lips")])], hand: [["boot"], ["key"]] });
+    caseOps.spendLimit.execute({ op: "spendLimit", delta: -1, lasts: "turn" }, ctx(), t.es);
+    caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done"]);
+    // At the usual limit of 2, one card is not enough.
+    const u = setup({ steps: [step("calm", [sym(1, "lips")])], hand: [["boot"], ["key"]] });
+    caseTrack.endTurnSpend(u.es, [u.uid(1)], false);
+    expect(u.eventsOf("floor")).toEqual([]);
   });
 });
 
@@ -628,12 +714,12 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
     expect(t.eventsOf("symbolsLost")).toEqual([]);
   });
 
-  it("rule 138 (order): an on-fill summon stops symbols at a Defeat step that was true before it", () => {
-    const onFill: Effect = [{ op: "summon", enemy: RAT, count: 1, upTo: null }];
-    const t = setup({ steps: [step("a", [sym(1, "key")], { onFill }), step("fight", [defeat("all")]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]] });
+  it("rule 138 (order): an on-fill that sends off the enemy the next Defeat step names lets the symbols move past it", () => {
+    const onFill: Effect = [{ op: "flee", target: { sel: "named", enemy: RAT } }];
+    const t = setup({ steps: [step("a", [sym(1, "key")], { onFill }), step("fight", [defeat(RAT)]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.progressOf()).toEqual(["done", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "done", "done"]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
   });
 
   it("rules 138, 140 (order): stepFilled, then the step's on-fill, then 'when any step fills' reactions, then pattern swaps", () => {
@@ -660,33 +746,52 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
     expect(t.eventsOf("floor")).toEqual([]);
   });
 
-  it("rule 35: settle fills a current Defeat step once its named enemy is gone", () => {
+  it("rule 35: a current Defeat step fills once its named enemy has been defeated", () => {
     const t = setup({ steps: [step("sal", [defeat(SAL)]), step("ledger", [sym(3, "lens", "book")])], enemies: [SAL, RAT] });
     settle(t.es);
     expect(t.progressOf()).toEqual(["0", "0"]);
-    t.es.enc.enemies = t.es.enc.enemies.filter((e) => e.enemy !== SAL);
-    settle(t.es);
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
     expect(t.es.enc.outcome).toBe(null);
   });
 
-  it("rule 31: a later Defeat step does not fill while an earlier step is current, and fills at once when it becomes current (rule 35)", () => {
+  // Found by the check (core2-check.md): a Defeat way naming a cast filled on any defeat and no test failed.
+  it("rule 35: a Defeat step that names one enemy by its cast fills when that one is defeated, not another of its kind", () => {
+    const t = setup({ steps: [step("haller", [{ goal: "defeat", enemy: { cast: "Fritz Haller" } }]), step("c", [sym(1, "key")])], enemies: [RAT] });
+    t.es.enc.defeated.push({ enemy: RAT, cast: null });
+    settle(t.es);
+    expect(t.progressOf()).toEqual(["0", "0"]);
+    t.es.enc.defeated.push({ enemy: RAT, cast: "Fritz Haller" });
+    settle(t.es);
+    expect(t.progressOf()).toEqual(["done", "0"]);
+  });
+
+  // Encounter v2's A1 (2026-12-04): with Survive steps gone, rule 35 is what keeps Twelve Dollars' Defeat the Peacoat open before he comes.
+  it("rule 35: a Defeat step whose enemy has not come yet does not fill, current or not", () => {
     const t = setup({ steps: [step("door", [sym(1, "key")]), step("sal", [defeat(SAL)]), step("ledger", [sym(1, "lens")])], enemies: [RAT] });
     settle(t.es);
+    expect(t.progressOf()).toEqual(["0", "0", "0"]);
+    fillStep(t.es, k("door"), false);
+    expect(t.progressOf()).toEqual(["done", "0", "0"]);
+  });
+
+  it("rule 31: a later Defeat step does not fill while an earlier step is current, and fills at once when it becomes current (rule 35)", () => {
+    const t = setup({ steps: [step("door", [sym(1, "key")]), step("sal", [defeat(SAL)]), step("ledger", [sym(1, "lens")])], enemies: [SAL, RAT] });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["0", "0", "0"]);
     fillStep(t.es, k("door"), false);
     expect(t.progressOf()).toEqual(["done", "done", "0"]);
   });
 
   it("rule 37: a two-way step fills by its Defeat way", () => {
-    const t = setup({ steps: [step("run", [defeat("all"), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT] });
+    const t = setup({ steps: [step("run", [defeat(RAT), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT] });
     t.step("run").placed = 3;
     OPS.flee.execute({ op: "flee", target: { sel: "allEnemies" } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
   });
 
   it("rule 37: a two-way step fills by its symbol way", () => {
-    const t = setup({ steps: [step("run", [defeat("all"), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT], hand: [["boot", "lips"], ["boot", "lips"]] });
+    const t = setup({ steps: [step("run", [defeat(RAT), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT], hand: [["boot", "lips"], ["boot", "lips"]] });
     t.step("run").placed = 1;
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0"]);
@@ -710,38 +815,6 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
   });
 });
 
-describe("Survive (rules 36, 53)", () => {
-  it("rules 36, 53: the current Survive step gains 1 after each enemy turn and fills at its count", () => {
-    const t = setup({ steps: [step("hold", [survive(2)]), step("b", [sym(1, "key")])] });
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").survived).toBe(1);
-    expect(t.step("hold").filled).toBe(false);
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").filled).toBe(true);
-    expect(t.eventsOf("survived").map((e) => e.after)).toEqual([1, 2]);
-  });
-
-  it("rule 36: a Survive step that is not current gains nothing", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("hold", [survive(1)])] });
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").survived).toBe(0);
-    expect(t.events).toEqual([]);
-  });
-
-  it("rule 39: a last Survive step that fills wins the encounter", () => {
-    const t = setup({ steps: [step("hold", [survive(1)])] });
-    afterEnemyTurn(t.es);
-    expect(t.es.enc.outcome).toBe("victory");
-  });
-
-  it("rule 33: symbols stop at a Survive step", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("hold", [survive(2)])], hand: [["key"], ["key"]] });
-    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.progressOf()).toEqual(["done", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
-  });
-});
-
 describe("the optional step (rules 41-43)", () => {
   const cufflink: OptionalStepDef = { key: k("cufflink"), name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [setFlag("cufflink")] };
 
@@ -757,10 +830,10 @@ describe("the optional step (rules 41-43)", () => {
 
   it("rules 28, 41: not chosen first, it takes nothing, and symbols the case cannot use are lost", () => {
     const t = setup({ steps: [step("desk", [sym(1, "key")])], optional: cufflink, hand: [["key"], ["key"]], enemies: [RAT] });
-    t.es.enc.progress.steps.push({ key: k("guard"), def: stepDef([defeat("all")]), placed: 0, survived: 0, filled: false });
+    t.es.enc.progress.beats.push({ steps: [{ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false }] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.es.enc.progress.optional).toMatchObject({ placed: 0, filled: false });
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["key"], wilds: 0 }]);
   });
 
   it("rule 42: the optional step takes the symbols that leave the most for the case", () => {
@@ -803,7 +876,7 @@ describe("Rewrites (rules 44, 45, 142)", () => {
     t.step("study").placed = 2;
     rewriteStep(t.es, { step: "key", key: k("study") }, stepDef([sym(1, "book")]), null);
     expect(t.step("study").placed).toBe(1);
-    rewriteStep(t.es, { step: "key", key: k("desk") }, stepDef([defeat("all")]), null);
+    rewriteStep(t.es, { step: "key", key: k("desk") }, stepDef([defeat(SAL)]), null);
     expect(t.step("desk").placed).toBe(0);
   });
 
@@ -847,7 +920,7 @@ describe("rivals (rules 60-62)", () => {
   const letterBurns: RivalDef = {
     name: "The Butler",
     meter: 4,
-    advancedBy: [{ actor: "enemy", enemy: BUTLER }],
+    advancedBy: [BUTLER],
     result: [{ op: "rewriteStep", step: { step: "key", key: k("desk") }, to: stepDef([sym(3, "book")]) }, setFlag("letter_burned")],
   };
   const ashworth = () => [step("past", [sym(1, "lips", "key")]), step("study", [sym(3, "lens", "book")]), step("desk", [sym(2, "key")])] as [CaseStepDef, ...CaseStepDef[]];
@@ -863,14 +936,14 @@ describe("rivals (rules 60-62)", () => {
   it("rule 60: an actor the rival does not name advances nothing", () => {
     const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER, RAT] });
     caseOps.advance.execute(advanceOp, ctx({ src: "enemy", enemy: enemyUid(2) }), t.es);
-    caseOps.advance.execute(advanceOp, ctx({ src: "scene" }), t.es);
     expect(t.es.enc.progress.meter?.filled).toBe(0);
   });
 
-  it("rule 60: the Scene advances a meter its case names", () => {
-    const t = setup({ steps: ashworth(), rival: { ...letterBurns, advancedBy: [{ actor: "scene" }] } });
+  // Encounter v2's A1 (2026-12-04): a meter the room fills is a fuse, so only enemies fill one (lint 18).
+  it("rule 60: the Scene advances no meter", () => {
+    const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER] });
     caseOps.advance.execute(advanceOp, ctx({ src: "scene" }), t.es);
-    expect(t.es.enc.progress.meter?.filled).toBe(1);
+    expect(t.es.enc.progress.meter?.filled).toBe(0);
   });
 
   it("rule 62: an enemy stops advancing when it is defeated", () => {
@@ -896,7 +969,7 @@ describe("rivals (rules 60-62)", () => {
 
   it("rule 60: a meter never goes past its size", () => {
     const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER] });
-    advanceMeter(t.es, { actor: "enemy", enemy: BUTLER }, 6);
+    advanceMeter(t.es, BUTLER, 6);
     expect(t.es.enc.progress.meter?.filled).toBe(4);
     expect(t.eventsOf("meter")).toEqual([{ e: "meter", delta: 4, after: 4 }]);
   });
@@ -910,10 +983,10 @@ describe("Fill (rule 38)", () => {
   });
 
   it("rule 38: wilds the case cannot use are lost", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat("all")])], enemies: [RAT] });
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)])], enemies: [RAT] });
     caseOps.fill.execute({ op: "fill", n: 2 }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: [], wilds: 1 }]);
   });
 });
 
@@ -924,20 +997,20 @@ describe("initCase (rules 30, 41, 60, 141)", () => {
       steps: [
         step("a", [sym(3, "lens")], { startProgress: [sp("x", 1), sp("y", 1), sp("unset", 1)] }),
         step("b", [sym(2, "key")], { startProgress: [sp("x", 5)] }),
-        step("c", [survive(3)], { startProgress: [sp("x", 1)] }),
+        step("c", [defeat(SAL)], { startProgress: [sp("x", 1)] }),
       ],
       flags: ["x", "y"],
     });
-    expect(t.es.enc.progress.steps.map((s) => [s.placed, s.survived, s.filled])).toEqual([
-      [2, 0, false],
-      [2, 0, false],
-      [0, 1, false],
+    expect(progressSteps(t.es.enc.progress).map((s) => [s.placed, s.filled])).toEqual([
+      [2, false],
+      [2, false],
+      [0, false],
     ]);
   });
 
   it("rules 41, 60: the optional step and the rival meter start empty", () => {
     const opt: OptionalStepDef = { key: k("o"), name: "o", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [] };
-    const rival: RivalDef = { name: "r", meter: 4, advancedBy: [{ actor: "scene" }], result: [] };
+    const rival: RivalDef = { name: "r", meter: 4, advancedBy: [BUTLER], result: [] };
     const t = setup({ steps: cellarSteps(), optional: opt, rival });
     expect(t.es.enc.progress.optional).toEqual({ def: opt, placed: 0, filled: false });
     expect(t.es.enc.progress.meter).toEqual({ size: 4, filled: 0, done: false });
@@ -953,15 +1026,12 @@ describe("text (rule 32)", () => {
     [sym(2, "book", "lens"), "2 of lens or book"],
     [sym(1, "lips"), "1 of lips"],
     [defeat(SAL), "Defeat Big Sal"],
-    [defeat("all"), "Defeat all enemies"],
-    [survive(2), "Survive 2 enemy turns"],
-    [survive(1), "Survive 1 enemy turn"],
   ])("describeGoal(%j) is %s", (goal, text) => {
     expect(describeGoal(game(), goal)).toBe(text);
   });
 
   it("describeStep joins two ways with ', or '", () => {
-    expect(describeStep(game(), stepDef([defeat("all"), sym(5, "boot", "lips")]))).toBe("Defeat all enemies, or 5 of boot or lips");
+    expect(describeStep(game(), stepDef([defeat(SAL), sym(5, "boot", "lips")]))).toBe("Defeat Big Sal, or 5 of boot or lips");
   });
 
   it("operation clauses", () => {

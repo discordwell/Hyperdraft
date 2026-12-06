@@ -4,6 +4,7 @@
 // land. Pixi runs only on the encounter screen; without WebGL the DOM fallback
 // draws.
 
+import { hitOf } from "../encounter/intent.ts";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardId } from "@yard/core";
 import { needsTarget } from "@yard/core";
@@ -11,10 +12,11 @@ import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
-import { playPose, spendPose } from "../shared/theme/poses.ts";
+import { playPose } from "../shared/theme/poses.ts";
 import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
+import { stageFit } from "./fit.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -38,23 +40,31 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
       const aimed = def.type !== "junk" && needsTarget(face?.upgraded === true ? def.upgraded : def.base);
       return playPose(def, aimed);
     },
-    spendPose(card): AugiePose {
-      return spendPose(faceOf(store, card)?.symbols[0]);
+    playTarget(card): number | null {
+      return store.replayTarget(card);
     },
     attacks(uid): boolean | null {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;
-      return intent.attack !== null && !intent.hesitate;
+      return hitOf(intent) !== null && !intent.hesitate && intent.nothing === null;
     },
   };
 }
 
-/** Under the test hooks, `window.__yardStage.probe()` reads what the stage shows (stage/app.ts StageProbe). */
-const hooks = globalThis as { __yardStage?: { readonly probe: () => unknown } };
+/**
+ * Under the test hooks, `window.__yardStage`: `probe()` reads what the stage shows (stage/app.ts StageProbe), `ready()`
+ * waits for its images and the frame after them, `draw()` renders one frame now.
+ */
+const hooks = globalThis as { __yardStage?: { readonly session: number; readonly probe: () => unknown; readonly ready: () => Promise<void>; readonly draw: () => void; readonly covers: (points: readonly { readonly x: number; readonly y: number }[]) => Record<string, readonly boolean[]> } };
 
 /** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+}
+
+/** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
+function frozenPage(): boolean {
+  return hooked() && new URLSearchParams(location.search).has("frozen");
 }
 
 export function StageCanvas(props: { readonly rect: Rect; readonly scale: number; readonly scene: StageScene }) {
@@ -68,9 +78,11 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
+    // The session this stage draws (the canvas is keyed by it): the hooks wait for the stage of the session loaded.
+    const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage() }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -80,7 +92,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
-      if (hooked()) hooks.__yardStage = { probe: () => a.probe() };
+      if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       a.update(scene.current);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
     });
@@ -89,7 +101,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       unsubscribe();
       app.current?.destroy();
       app.current = null;
-      if (hooked()) delete hooks.__yardStage;
+      stageFit(store).set(1);
+      if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through resize below.
   }, [failed]);

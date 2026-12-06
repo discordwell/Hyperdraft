@@ -1,0 +1,98 @@
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+## Icons
+
+1. Boot standing on a line: a kick or stomp attack.
+2. Key: unlock something, or a key item.
+3. Arrow running into a flag on a pole: advance to the objective, or end the turn.
+4. Curved arrow arching over a dot: dodge, deflect or ricochet.
+5. Heart with a plus: heal, or gain health.
+6. Tilted card with a check mark: the card can be played, or keep it in hand.
+7. Check mark: confirm, success, or a hit lands.
+8. Single chevron pointing right: next, or continue.
+9. Magnifying glass: investigate, find a clue, or inspect an enemy.
+10. Bullet with speed lines: shoot, or ranged damage.
+11. Running figure: flee, escape or evade.
+12. Eye: watch, perception, or reveal what the enemy plans to do.
+13. Heart: health.
+14. Two arrows pointing opposite ways: swap places, or exchange a card.
+15. Ball on a diagonal stick: a blackjack or club for a melee hit. It could also be a match.
+16. Ring with a centre dot: target, or a marked enemy.
+17. Two chain links: a combo, or bound and restrained.
+18. Tilted card with an X: exhaust or discard the card, or it can't be played.
+19. Arrow pointing up to a bar: put a card on top of the deck, or raise to the maximum.
+20. Pause bars: stunned, or skip a turn.
+21. Bottle: whiskey, or take a drink.
+22. Lips: kiss, charm or sweet-talk.
+23. Grid of four squares, one different: view the deck or all cards, or the inventory.
+24. Round face with eyes and a mouth (a skull or a dazed face): fear, curse, knockout or death.
+25. Arrow going into a doorway: an enemy enters, reinforcements arrive, or go inside.
+26. Card with a flame on it: burn the card.
+27. Tumbler glass: a drink.
+28. Plus sign: add, gain or buff.
+29. Double chevron: fast-forward, a double move, or extra speed.
+30. Hollow circle: an empty pip or slot, such as unspent energy.
+31. Two arrows in a circle: reshuffle, redraw or reroll.
+32. Wave crashing over a figure: a sweep attack, or being washed into the river or drowned.
+33. Glass with a plus: refill, or gain a drink.
+34. Coin with a dollar sign: money, a bribe or a reward.
+35. Large filled circle: a filled pip, or an action point.
+36. Circle with a slash through it (a "no" sign): forbidden, silenced or disabled.
+37. Crosshair with a diamond centre: aim, focus, or precision.
+38. Strongman flexing: strength buff, or a brute or thug.
+39. Fish hook: a hook punch, or pull and grapple.
+40. Starburst: impact, a critical hit or an explosion.
+41. Head and shoulders of a person: self, an ally, or a single target.
+42. Flame: fire damage, or burning.
+43. Drop on a red chip: bleeding.
+44. Stack of cards: deck or draw pile.
+45. Open book: the case file, notes or lore.
+46. Diagonal blade or syringe: a stab, or poison.
+47. Pen nib pointing down onto a line: write a note or mark something. It could also be a spike in the ground, meaning a trap.
+48. Two fanned cards: your hand, or draw cards.
+49. Fist: punch.
+50. Question mark: unknown, or the enemy's plan is hidden.
+51. Mouth with fangs: bite, such as a rat bite.
+52. Clipboard: case notes, objectives, or a list.
+53. Card with a plus: add a card, or draw an extra card.
+54. Box or hourglass with an X: time runs out, or destroy or trash something.
+55. Shield: block, or defence.
+56. Small filled dot: a minor pip, or a value of one.
+57. Single diagonal stroke: a slash or cut, or a nightstick.
+58. Tray with an arrow pointing out: give, pass or throw.
+59. Arrow curving back: undo, retreat, or return a card to hand.
+
+## Icons you could mix up at 15 px (strongest first)
+
+1. **35 / 56**: the filled circle and the small dot are both a white dot on a chip, and only their size differs.
+2. **42 / 43**: the flame and the drop are both teardrop shapes on red chips.
+3. **9 / 15**: the magnifier and the ball on a stick have the same silhouette. One is hollow and the other solid.
+4. **44 / 53**: both are a card with something small at its upper right corner.
+5. **6 / 18**: both are a tilted card. Only the check or X inside differs.
+6. **27 / 33**: the glass and the glass with a plus.
+7. **5 / 13**: the heart with a plus and the plain heart.
+8. **16 / 30**: the ring with a dot and the plain ring.
+9. **3 / 25**: both are an arrow running into a vertical post or doorway.
+10. **22 / 51**: the lips and the fanged mouth are both horizontal mouth shapes.
+11. **8 / 29**: the single and double chevron.
+12. **44 / 48**: the stacked cards and the fanned cards.
+13. **7 / 8**: the check and the chevron are both thin strokes on yellow chips.
+14. **24 / 36**: both are round with detail inside, on red chips.
+15. **34 / 35**: the coin and the filled circle are both solid discs.
+16. **16 / 37**: the target and the crosshair.
+17. **46 / 57**: both are diagonal strokes.
+18. **18 / 54**: both are a box shape with an X, on red or white chips.
+19. **26 / 53** (and **26 / 44**): all are small cards with a mark on them.
+20. **20 / 45**: on a white chip, the pause bars and the open book both read as two dark blocks.
+21. **14 / 31**: the swap arrows and the circular arrows.
+22. **4 / 31 / 59**: all three are curved arrows.
+23. **19 / 58**: both are an upward arrow with a bar or tray.
+24. **19 / 47**: both are a vertical stroke meeting a horizontal line.
+25. **38 / 41** and **38 / 49**: the strongman against the person, and against the fist (both are blocky red shapes).
+26. **21 / 52**: the bottle and the clipboard are both tall rectangles with a nub on top.
+27. **13 / 55**: the heart and the shield are both rounded filled shapes.
+28. **10 / 29**: both are horizontal motion marks on red chips.
+29. **17 / 22**: the chain links and the lips are both horizontal ovals.
+30. **28 / 37**: the plus and the crosshair.
+31. **2 / 17**: both are horizontal shapes with a ring.
+
+The icons I'm least sure of at this size are 4, 15, 24, 32, 47, 54 and 57.

@@ -2,7 +2,7 @@
 // run example that starts inside a case. Nothing here decides an outcome; the
 // checks in each example are what the build verifies.
 
-import type { CardId, CaseId, Check, DeckEntry, Difficulty, ExampleAction, FlagId, RelicId, RunAction, RunCheck, RunExampleSetup, RunExampleStep, StatedPick } from "@yard/core";
+import type { CardId, CaseId, Check, DeckEntry, Difficulty, ExampleAction, FlagId, RelicId, RunAction, RunCheck, RunExampleSetup, RunExampleStep, StatedCoin, StatedPick } from "@yard/core";
 import { cardId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
@@ -21,6 +21,7 @@ export type InCase = {
   readonly deck: readonly DeckEntry[];
   readonly shuffles: readonly (readonly string[])[];
   readonly picks?: readonly StatedPick[];
+  readonly coins?: readonly StatedCoin[];
   readonly enemies?: Readonly<Record<string, number>>;
   readonly relics?: readonly RelicId[];
   readonly flags?: readonly FlagId[];
@@ -48,6 +49,6 @@ export function inCase(c: string, o: InCase): RunExampleSetup {
     deck: o.deck,
     relics: o.relics ?? [],
     flags: o.flags ?? [],
-    encounters: [{ case: id, day: def.street ? day : null, shuffles: o.shuffles, picks: o.picks ?? [], enemies: o.enemies ?? {} }],
+    encounters: [{ case: id, day: def.street ? day : null, shuffles: o.shuffles, picks: o.picks ?? [], coins: o.coins ?? [], enemies: o.enemies ?? {} }],
   };
 }

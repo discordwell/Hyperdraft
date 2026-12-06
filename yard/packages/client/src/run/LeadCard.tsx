@@ -1,29 +1,44 @@
-// A lead as a case folder (SPEC §7.1, §4.2 `LeadView`): the letter on its
-// tab, the title, the hint glyph, the text typed on the folder, then the
-// facts in one order on every card (OPEN TO DAY, PAYS, IF COLD), so a player
-// compares down a column, and FOLLOW or one button per route.
+// A lead on the board (SPEC §7.1, §4.2 `LeadView`), read by eye (screen R4,
+// 2026-12-05): a crop of its case's picture, its name, and one hook line in the
+// story's voice; its facts as symbols with tooltips, no labels: the hint
+// symbol, the days it is still open as pips, what it pays (the coin and its
+// gold, a card, a relic), what going cold does (vanishes, sours, or a
+// consequence naming the later case), a link when another lead goes to the
+// same case, a runner when tomorrow's lead pushes it off; then FOLLOW, or one
+// FOLLOW under each route's picture. A click on the card, or the keyboard's
+// focus, turns it over to the lead's whole text (the Casebook lists it too).
+// The owner, 2026-12-04 (BRIEF 5.4): "there are way too many words ... I don't
+// want to read a bunch of language if I don't have to"; the old card printed the
+// text, OPEN TO, PAYS and IF COLD as sentences, 50 to 80 words a lead.
 //
 // owner 2026-12-02, BRIEF §1.4: the map shows whether an encounter is elite
-// (the red pencil ring and ELITE); a lead does not show its encounter type
-// outright, its text hints at what it needs (the hint glyph, never a lineup).
+// (the red pencil ring); a lead does not show its encounter type outright, its
+// hint symbol hints at what it needs (never a lineup).
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { LeadView, Observation } from "@yard/core";
+import type { CaseId, Content, LeadDef, LeadView, Observation, Sym } from "@yard/core";
+import { leadHooks } from "@yard/content-noir";
 import { keyOf } from "../shared/app/legal.ts";
+import { plateKeyOf } from "../shared/assets/resolve.ts";
+import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { Fact } from "./parts.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
-  readonly letter: string;
   readonly obs: Observation;
+  readonly content: Content;
   /** This lead must be followed today (rules 120, 132). */
   readonly must: boolean;
   readonly arrived: boolean;
   readonly lifting: boolean;
   readonly onFollow: () => void;
   readonly style: CSSProperties;
+  /** Starts turned over to the whole text (the gallery's measure, `__yard.gallery`). */
+  readonly opened?: boolean;
 };
 
 /** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
@@ -50,7 +65,7 @@ export function pencilPath(w: number, h: number): string {
   ].join(" ");
 }
 
-/** The red pencil: a hand-drawn ring around the title, in the spot, sized to the title as it lays out. */
+/** The red pencil: a hand-drawn ring around the title, in the mark's red (BRIEF §1.4: "the red pencil"), sized to the title as it lays out. */
 function Pencil() {
   const ref = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<{ readonly w: number; readonly h: number } | null>(null);
@@ -66,15 +81,15 @@ function Pencil() {
   }, []);
   return (
     <svg ref={ref} className="pencil" viewBox={box === null ? undefined : `0 0 ${box.w} ${box.h}`} aria-hidden="true">
-      {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--spot)" strokeWidth={3} strokeLinecap="round" />}
+      {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" />}
     </svg>
   );
 }
 
 /**
- * The lead text's sizes and leading, largest first: the whole text always shows (SPEC §7.1), so a long text on a
- * narrow card steps down to 11 px, then closes its leading. Regression (2026-12-03, VERIFY-client defect 14): on a
- * six-lead board at 1440 (221 px cards) seven texts overflowed even at 11 px.
+ * The full text's sizes and leading, largest first: the whole text shows when the card is turned over (SPEC §7.1), so a
+ * long text on a narrow card steps down to 11 px, then closes its leading. Regression (2026-12-03, VERIFY-client
+ * defect 14): on a six-lead board at 1440 (221 px cards) seven texts overflowed even at 11 px.
  */
 const FIT_SIZES = [
   ["var(--fs-md)", ""],
@@ -102,76 +117,166 @@ function useFitText(ref: RefObject<HTMLElement | null>, key: string): void {
   }, [ref, key]);
 }
 
+/** The cases a lead's routes go to, in route order (rule 147). */
+export function leadCases(def: LeadDef): readonly CaseId[] {
+  return def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
+}
+
+/**
+ * Where a case's picture is cropped: across at the spot of its first step, where Augie first works, on the picture as
+ * the encounter opens (a reverse shot shows its plate flipped, so the spot is read from the other side of the plate).
+ */
+export function cropX(content: Content, c: CaseId): number {
+  const def = content.cases[c];
+  const at = def?.beats[0]?.steps[0]?.at;
+  const x = at === undefined ? 0.5 : typeof at === "number" ? at : at.x;
+  return Math.max(0.15, Math.min(0.85, def?.place.mirror === true ? 1 - x : x));
+}
+
+/** A case's picture as the encounter opens (its place's plate, unflipped), cropped to the box at its first step. */
+export function CasePicture(props: { readonly content: Content; readonly caseId: CaseId; readonly act: number }) {
+  const plate = props.content.cases[props.caseId]?.place.plate ?? plateKeyOf(props.caseId, props.act);
+  return <Art assetKey={plate} act={props.act} fit="cover" style={{ objectPosition: `${Math.round(cropX(props.content, props.caseId) * 100)}% 58%` }} />;
+}
+
+/** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
+function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
+  const tip = useTip(props.tip);
+  return (
+    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+      {Array.from({ length: Math.max(1, props.left) }, (_, i) => (
+        <span key={i} className="day-pip" />
+      ))}
+    </span>
+  );
+}
+
+/** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
+function Facts(props: { readonly lead: LeadView; readonly day: number }) {
+  const l = props.lead;
+  const left = l.lastDay - props.day + 1;
+  const c = l.goesCold;
+  const daysTip =
+    c.cold === "never"
+      ? { title: `To day ${l.lastDay}`, line: `It never goes cold, but on day ${l.lastDay} it must be followed.` }
+      : left <= 1
+        ? { title: "Last day", line: "Today is the last day it is open." }
+        : { title: `To day ${l.lastDay}`, line: `Open ${left} days, today included.` };
+  return (
+    <div className="lead-facts" data-region="lead-facts">
+      {l.routes.length === 0 &&
+        l.hints.map((h, i) => (
+          <span key={i} className="hint-disc">
+            <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
+          </span>
+        ))}
+      <DayPips left={left} tip={daysTip} />
+      <span className="lead-pays" data-pays={l.reward}>
+        {l.pays.map((p, i) => (
+          <span key={i} className="pay">
+            {i > 0 && <span className="pay-or" aria-hidden="true" />}
+            <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
+            {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick one of three for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
+            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
+          </span>
+        ))}
+      </span>
+      <span style={{ flex: 1 }} />
+      {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} there too. A case is played once.` }} data={{ "same-case": l.sameCase.join("|") }} />}
+      {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the board tomorrow", line: "Tomorrow's new lead pushes it off if the board is still full." }} data={{ "pushed-out": "true" }} />}
+      {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} data={{ cold: "vanishes" }} />}
+      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it stays ${c.days} more days, harder, and pays no card.` }} data={{ cold: "sours" }} />}
+      {c.cold === "consequence" && (
+        <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
+      )}
+    </div>
+  );
+}
+
+/** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
+function NewPin() {
+  const tip = useTip({ title: "New today", line: "This lead came in this morning." }, { focusable: false });
+  return <span {...tip} className="lead-pin" role="img" aria-label="New today" />;
+}
+
+/** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
+function RouteButton(props: { readonly name: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
+  const tip = useTip({ title: props.name, line: props.hint === null ? "Follow it this way; the other way closes." : `Its case asks most for ${props.hint}. Follow it this way; the other way closes.` });
+  return (
+    <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip}>
+      {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
+      FOLLOW
+    </ActionButton>
+  );
+}
+
 export function LeadCard(props: LeadCardProps) {
   const l = props.lead;
   const obs = props.obs;
-  const last = l.lastDay === obs.run.day;
-  const text = useRef<HTMLDivElement>(null);
-  useFitText(text, `${l.text}|${String(props.style.width)}|${String(props.style.height)}|${l.sameCase.length}|${String(l.pushedOutNext)}|${String(props.must)}`);
+  const act = obs.run.act;
+  const def = props.content.leads[l.lead];
+  const cases = def === undefined ? [] : leadCases(def);
+  const hook = leadHooks[l.lead] ?? null;
+  const [clicked, setClicked] = useState(props.opened === true);
+  const [focused, setFocused] = useState(false);
+  const open = clicked || focused;
+  const text = useRef<HTMLSpanElement>(null);
+  useFitText(text, `${l.text}|${String(props.style.width)}|${String(props.style.height)}|${String(open)}`);
+  const split = l.routes.length > 0;
   return (
     <article
       className="lead"
       data-lead-id={l.lead}
       data-arrived={props.arrived ? "true" : undefined}
       data-lifting={props.lifting ? "true" : undefined}
-      aria-label={`Lead ${props.letter}: ${l.title}`}
+      data-open={open ? "true" : undefined}
+      data-must={props.must ? "true" : undefined}
+      aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
-      <div className="lead-tab" aria-hidden="true">
-        {props.letter}
-      </div>
+      {props.arrived && <NewPin />}
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
-        <div className="lead-head">
-          <h3 className="lead-title" data-pencil={l.redPencil ? "true" : undefined}>
-            {l.redPencil && <Pencil />}
-            {l.title}
-          </h3>
-          {l.routes.length === 0 && (
-            <span className="hint">
-              {l.hints.map((h, i) => (
-                <span key={i} className="hint-disc" title={`Hint: ${h}`}>
-                  <Glyph glyph={{ set: "symbol", name: h }} size={20} title={h} />
+        <button
+          type="button"
+          className="lead-face"
+          data-control="lead-face"
+          aria-expanded={open}
+          onClick={() => setClicked((c) => !c)}
+          onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
+          onBlur={() => setFocused(false)}
+        >
+          {open ? (
+            <span className="lead-text typed" ref={text} data-lead-text="true">
+              {l.text}
+            </span>
+          ) : (
+            <span className="lead-pics" data-split={split ? "true" : undefined}>
+              {cases.map((c) => (
+                <span key={c} className="lead-pic" data-case={c}>
+                  <CasePicture content={props.content} caseId={c} act={act} />
                 </span>
               ))}
             </span>
           )}
-        </div>
-        {(l.redPencil || props.must) && (
-          <div className="lead-marks">
-            {l.redPencil && (
-              <span className="tag-elite" data-elite="true">
-                ELITE
-              </span>
-            )}
-            {props.must && <span className="tag-must">MUST BE FOLLOWED TODAY</span>}
-          </div>
-        )}
-        {l.soured && <span className="soured-stamp">SOURED</span>}
-        <div className="lead-text" ref={text}>
-          {l.text}
-        </div>
-        {l.sameCase.length > 0 && <div className="lead-warn">Leads to the same case as {l.sameCase.join(" and ")}. A case is played once.</div>}
-        {l.pushedOutNext && <div className="lead-warn">Pushed off the board tomorrow if the board is still full.</div>}
-        <dl className="facts">
-          <dt>{last ? "OPEN" : "OPEN TO"}</dt>
-          <dd className="last">{last ? <span className="last-day">LAST DAY</span> : `DAY ${l.lastDay}`}</dd>
-          <dt>PAYS</dt>
-          <dd>{l.reward}</dd>
-          <dt>IF COLD</dt>
-          <dd>{l.cold}</dd>
-        </dl>
-        <div className="lead-go">
-          {l.routes.length === 0 ? (
-            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} onPressed={props.onFollow}>
-              {props.must ? "FOLLOW TODAY" : "FOLLOW"}
+          <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
+            {l.redPencil && <Pencil />}
+            {l.title}
+          </span>
+          {!open && hook !== null && (
+            <span className="lead-hook typed" data-hook="true">
+              {hook}
+            </span>
+          )}
+        </button>
+        <Facts lead={l} day={obs.run.day} />
+        <div className="lead-go" data-split={split ? "true" : undefined}>
+          {!split ? (
+            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."}>
+              FOLLOW
             </ActionButton>
           ) : (
-            l.routes.map((r, i) => (
-              <ActionButton key={r} actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i)} onPressed={props.onFollow}>
-                {l.hints[i] !== undefined && <Glyph glyph={{ set: "symbol", name: l.hints[i] }} size={20} title={l.hints[i]} />}
-                {r}
-              </ActionButton>
-            ))
+            l.routes.map((r, i) => <RouteButton key={r} name={r} hint={l.hints[i] ?? null} actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i)} onPressed={props.onFollow} />)
           )}
         </div>
       </div>

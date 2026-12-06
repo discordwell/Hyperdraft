@@ -4,16 +4,18 @@
 // Ninth Street, Tar Street, Big Sal's office and the Ashworth study are part 1
 // section 6.5's samples.
 //
-// Enemy lineups and Scene openers are tuned so the first three turns sit in
-// part 1 section 3.3's Act 1 band (lint 8): where the story's lineup attacks
-// all at once, the Scene brings the same enemies in one at a time. Each case
-// notes how it differs from the story.
+// Enemy lineups and waves are tuned so the first three turns sit in part 1
+// section 3.3's Act 1 band (lint 8): where the story's lineup attacks all at
+// once, later waves bring the same enemies in one at a time (they were the
+// Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
+// Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
-import { caseId, leadId, stepKey } from "@yard/core";
-import { action, advance, always, cycle, damage, defeat, player, rewrite, rewritten, setFlag, step, summon, symbols } from "../dsl.ts";
-import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
-import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
+import type { CaseDef, EnemyId, EnemySlot, Mark, Place } from "@yard/core";
+import { caseId, leadId, stepKey, wayId } from "@yard/core";
+import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
+import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
 /** Act 1's enemy ids by story name, for the cases here and in street.ts. */
@@ -41,9 +43,6 @@ export const A1_4 = leadId("a1_4_gray_homburg");
 export const A1_5 = leadId("a1_5_clean_pair_of_hands");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const quiet = action("quiet", "Quiet", []);
-const bullOut = action("bull_out", "Another bull", [summon(E.yardBull, 1)]);
-const pickers = action("pickers", "The Ragman's people", [summon(E.ragpicker, 1)]);
 
 export const NINTH_STREET = caseId("ninth_street_shakedown");
 export const TAR_STREET = caseId("smoke_over_tar_street");
@@ -51,226 +50,532 @@ export const BIG_SAL_OFFICE = caseId("big_sals_back_office");
 export const ASHWORTH_STUDY = caseId("ashworth_study");
 export const ANCHOR = caseId("closing_time_at_the_anchor");
 
+/**
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the newsstand on
+ * Ninth on a Friday. No step names the vendor, so he is not drawn. Two hoods, a
+ * Mugger and a Pickpocket, lean on the stand; their collector waits across the
+ * street by the telephone pole, a waiting figure (rule 184), and comes over with
+ * his muscle as the last wave on turn 4 or 5 or the moment the hoods are down: a
+ * Mack shown as their collector, whose razor bleeds you, and a Mugger. Encounter
+ * v2 named a Goon and a Pickpocket; a Goon beside a Pickpocket reaches 13 after
+ * a Grab, over lint 8's 12 for a wave alone. What they took asks lens or boot,
+ * not encounter v2's lens or lips, so the lead's hint stays boot (rule 113: the
+ * case is the combat lead). The way through by fighting is all four.
+ */
+const ninthStreetPlate: Place = { plate: "bg/case/ninth_street_shakedown", mirror: false, ways: [] };
+
+/** By the telephone pole at the right, a step back so the pair stands side by side inside the picture (at 0.93 the second was cut by its edge). */
+const BY_THE_POLE: Mark = { x: 0.9, lift: 0.08 };
+
 export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
-  enemies: [slot(MUGGER), slot(PICKPOCKET)],
-  scene: { name: "Ninth Street", pattern: null },
-  heatTurn: 5,
-  steps: [step("run_them_off", "Run them off", [defeat("all"), symbols(5, "boot", "lips")])],
-  optional: null, rival: null, onClose: [], followUps: [],
-};
-
-/** "Fire: 2 damage to you" on turn 1, and 2 more each turn after: 2 × the turn number. */
-export const tarStreet: CaseDef = {
-  id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
-  enemies: [],
-  scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
-  heatTurn: 5,
-  steps: [
-    step("find_her", "Find her", [symbols(2, "lens", "lips")]),
-    step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
-    step("out_the_window", "Out the window", [symbols(2, "boot", "key")]),
+  place: ninthStreetPlate, opening: null, people: [],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a corner boy leans on the stand with them and another comes with
+  // the collector; from day 9 the collector's runner crosses over on turn 2, shown a turn ahead.
+  enemies: [slot(MUGGER), slot(PICKPOCKET), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, PICKPOCKET)], 2),
+    wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: BY_THE_POLE }),
   ],
+  scene: { name: "Ninth Street", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: find what they took off the vendor before you run them
+  // off, or the money leaves with them.
+  beats: inOrder(
+    // In the room: the hoods lean on the stand, and Augie spots the vendor's Friday money on one of them: he stands and
+    // watches them (screen A4, 2026-12-05: `look`, art top-up 3; the crouch searched the pavement).
+    step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "look" }),
+    // In the room: Augie runs them off the corner, by talk or by boot, while their collector watches from the pole.
+    // tune-attrition (2026-12-05): 5 (was 4): the expert closed it in two turns in 20% of its fights.
+    step("run_them_off", "Run them off", [symbols(5, "boot", "lips")], { at: 0.34, pose: "boot" }),
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
 /**
- * Part 1 section 6.5: Big Sal and a Goon. Tuned for lint 8 (elite 9 to 14):
- * with one Goon turns 1 to 3 averaged 8.45, so a second of his boys comes in
- * from the door at the end of enemy turn 1 (Call the Boys then adds none
- * while two stand).
+ * Encounter v2 6.3, staged by hand (2026-12-04): the third-floor hall of 112 Tar Street, stairs at the left, fire
+ * across the wall, the broken window over the fire escape and Lottie's door at the right. No enemies, so no waves
+ * (lint 19), and cards that target an enemy cannot be played (rule 71). The owner, 2026-12-02 (BRIEF 1.4):
+ * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
+ * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
+ * changes only when something happens in the picture: 5, then 8 from the moment the door is open, since the open
+ * door draws the fire (rule 139). It no longer grows with the turn's number.
  */
-export const bigSalOffice: CaseDef = {
-  id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
-  enemies: [slot(BIG_SAL), slot(GOON)],
-  scene: { name: "The Back Office", pattern: cycle([action("from_the_door", "Another of his boys", [summon(GOON, 1)])], [quiet]) },
-  heatTurn: 7,
-  steps: [
-    step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
-    step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
-    step("the_ledger", "The ledger", [symbols(3, "lens", "book")]),
+// tune-attrition (2026-12-05): 5, then 8 through the door (were 4 and 6), so a hand without Block pays; no person in it,
+// so the calendar (rule 185) does not size it.
+const fire = action("fire", "Fire", [damage(5, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Fire", [damage(8, { target: player })], "flame");
+
+export const tarStreet: CaseDef = {
+  id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
+  place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
+  opening: null,
+  people: [],
+  enemies: [],
+  waves: [],
+  // The fire burns through the ceiling at the left, over the stairs.
+  // The fire at the burnt wall under the burning ceiling, below the case band's strip, so its chip stands on it
+  // (screen M3: at lift 0.58 the spot was behind the band and the chip hung from it by its tail).
+  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]), at: { x: 0.3, lift: 0.5 } },
+  // In order: he must find her before the door, and get the door open before the window. With no enemies he uses the
+  // whole hall.
+  beats: [
+    together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
+    // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
+    // step on an object (the maintainer's ruling 4).
+    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
+    // Lottie in the doorway, coughing; Augie under the window calls her to it and out (screen look 3, defect 7,
+    // 2026-12-05: his force pose at 0.7 shoved at Lottie, not at the window high over his head).
+    // tune-attrition (2026-12-05): 3 (was 2), so the fire burns a turn longer.
+    { steps: [step("out_the_window", "Out the window", [symbols(3, "boot", "key")], { at: 0.62, pose: "lips", subject: { person: LOTTIE } })], people: [{ who: LOTTIE, at: 0.86 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+/** The office behind the storefront: the desk across the middle, with Sal behind it and the ledger on it. */
+const salsOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] };
+const goon = slot(GOON);
+
+/**
+ * Encounter v2 6.4, staged by hand (2026-12-04), with the maintainer's ruling 3 (36 HP, the first step 2 symbols,
+ * Shakedown 8). The door is the opening: Augie stands inside, two Goons at the right, and Sal waits behind his desk
+ * (the maintainer's ruling 2), a waiting figure until his wave comes in (rule 184). Talking terms across the desk
+ * while his boys lean on you is the talk that happens in a fight; when it fills Sal stands (the call, rule 176), or
+ * the moment both Goons are down (rule 180). Then the camera turns round (the reverse shot) so the desk and its
+ * ledger are on Augie's side, and Sal and the ledger are done together. His collectors, a Goon and a Mugger, are the
+ * last wave on turn 5 or 6, and they come back each time the room is cleared until the ledger is read (rule 182): an
+ * elite is never passed.
+ */
+export const bigSalOffice: CaseDef = {
+  id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
+  place: salsOffice,
+  opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
+  people: [],
+  enemies: [goon, goon],
+  waves: [
+    wave([slot(BIG_SAL)], null, undefined, { waits: { x: 0.5, lift: 0.1 } }),
+    wave([goon, slot(MUGGER)], LAST_WAVE_TURN.elite),
+  ],
+  scene: { name: "The Back Office", pattern: null },
+  beats: [
+    // The maintainer's ruling 12, 2026-12-04: "Talk terms, or put Sal down." A talk with Sal fills only while Sal is
+    // there, so the step also fills when he is defeated, and its call then brings his collectors.
+    together(step("talk_terms", "Talk terms", [defeat(BIG_SAL), symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [call], names: BIG_SAL })),
+    // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Together:
+    // the ledger is read while Sal still swings, or Sal put down first.
+    {
+      steps: [
+        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" }),
+        // 0.38: clear of the five the office can hold by Augie's width (lint 20).
+        step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
+      ],
+      place: { ...salsOffice, mirror: true },
+      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
+    },
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** The Alderman's study: a curtained window at the left, the fireplace at the centre, the bookcase at the right. */
+const study: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [] };
+
+/**
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the house route of
+ * A1-2. Getting past the housekeeper happened in the kitchen passage, so her
+ * warning is the opening line, a voice. The Butler feeds the Alderman's papers
+ * to the fire (a rival: his Feeds the Fire fills the meter, lint 18), and on his
+ * second action he turns the lamps down, so Search the study asks for lens
+ * alone, feeding the fire as he does (enemies.ts; it was the room's own act on
+ * turn 2, a turn count with no one doing it). Stop him and you save the light
+ * and the letter; race him and the meter of 4 fills on enemy turn 4. A footman (a Goon) stands with him. The Alderman's driver (a Mugger) is
+ * the last wave on turn 4 or 5, harder than the footman; encounter v2's Goon
+ * would match the first wave, not exceed it. The plate has no writing desk, so
+ * the letter is in the bookcase's locked cabinet, reached by the reverse shot.
+ * The way through by fighting kills the Butler, which also saves the letter.
+ */
 export const ashworthStudy: CaseDef = {
   id: ASHWORTH_STUDY, name: "The Ashworth Study", act: 1, tier: "normal", street: false,
-  enemies: [slot(BUTLER), slot(GOON)],
-  scene: {
-    name: "The Study",
-    // On turn 2 the lights go out; otherwise nothing.
-    pattern: cycle([quiet, action("lights_out", "The lights go out", [rewrite("search_the_study", rewritten("Search the study", [symbols(3, "lens")]))])], [quiet]),
-  },
-  heatTurn: 5,
-  steps: [
-    step("past_the_housekeeper", "Past the housekeeper", [symbols(1, "lips", "key")]),
-    step("search_the_study", "Search the study", [symbols(3, "lens", "book")]),
-    step("the_writing_desk", "The writing desk", [symbols(2, "key")]),
+  place: study,
+  opening: { who: { by: "person", person: HOUSEKEEPER }, says: "Mr. Ashworth dines out Thursdays. You were never here." },
+  people: [],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the second footman is in the study too, and the boot boy comes
+  // up with the driver; from day 9 the houseman comes up on turn 2. The driver brings the Alderman's man, so the last
+  // wave is more than the first (ruling 25).
+  enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, GOON)], 2),
+    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Alderman's driver" }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
+  ],
+  scene: { name: "The Study", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: the search finds where the letter is kept, and then the
+  // lock on it.
+  beats: [
+    // In the room: the Butler feeds papers to the fire while Augie goes through the study, the footman on him.
+    together(step("search_the_study", "Search the study", [symbols(4, "lens", "key")], { at: 0.26, pose: "lens" })),
+    // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
+    { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(2, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },
   ],
   optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
   rival: {
     name: "The letter burns",
     meter: 4,
-    advancedBy: [{ actor: "enemy", enemy: BUTLER }],
-    result: [rewrite("the_writing_desk", rewritten("The writing desk", [symbols(3, "book")])), setFlag(LETTER_BURNED)],
+    advancedBy: [BUTLER],
+    // With the letter in the fire, what it said is pieced together from the Alderman's other papers in the cabinet.
+    result: [rewrite("the_locked_cabinet", rewritten("The locked cabinet", [symbols(3, "book")])), setFlag(LETTER_BURNED)],
   },
   onClose: [{ op: "if", cond: { cond: "flag", flag: LETTER_BURNED, set: false }, then: [setFlag(LETTER_FOUND)], else: [] }],
   followUps: [],
 };
 
-/** The docks route of A1-2. "Defeat Haller" names the one Goon shown as Fritz Haller (rules 35, 146). */
+/** The docks route of A1-2: Fritz Haller is the one Goon shown under his name (rules 35, 146). */
 const HALLER = "Fritz Haller";
 
 /**
- * Story: 3 Goons, the first shown as Fritz Haller. Tuned for lint 8 (normal 4
- * to 8): any two Goons in step show 10 or more, and 3 showed 15 to 21, so
- * Haller drinks alone and his two friends come back to the bar at closing
- * time, at the end of enemy turn 3.
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the docks route of
+ * A1-2, the owner's "go to the docks and beat it out of him" (BRIEF 1.4). The
+ * bar, its counter along the left and the wheel and anchor on the wall. Haller
+ * drinks alone at the end of the bar and opens it with his line. His two friends
+ * come back at closing time as the last wave on turn 4 or 5: two stevedores
+ * (Muggers), the Anchor's regulars of Two Drunks Swinging. Encounter v2 named two
+ * Goons, whose punches after a Grab show 14, over lint 8's 12 for a wave alone.
+ * The old Defeat Haller step goes (lint 15); the pass is the owner's "beat it out
+ * of him", and Corner Haller also fills when Haller is put down (lint 21,
+ * ruling 12), which clears the room and brings his friends at once, so whoever
+ * is asked who wants the letter is someone standing there. Passing by fighting
+ * sets letter_found as cracking does: Haller had already lifted it.
  */
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
-  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
-  scene: { name: "The Anchor", pattern: cycle([quiet, quiet, action("closing_time", "Closing time", [summon(GOON, 2)])], [quiet]) },
-  heatTurn: 5,
-  steps: [
-    step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
-    step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
-    step("who_wants_the_letter", "Who wants the letter", [symbols(2, "boot", "lips")]),
+  place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
+  opening: { who: { by: "enemy", enemy: MUGGER, cast: HALLER }, says: "Bridget sent you? She owes me eleven." },
+  people: [],
+  // tune-attrition (2026-12-05): Haller drinks "with two friends until they close the place around him" (the lead), so
+  // one sits with him from the start and, from day 5 (rule 185), the other; from day 9 the barman comes over the bar on
+  // turn 2. At closing the dockers come in. Haller alone closed in one turn in 11% of the expert's fights.
+  // Haller is a Mugger (he was a Goon): 32 HP, so the Defeat way is a fight and not a turn's work.
+  enemies: [{ enemy: MUGGER, cast: { cast: "fixed", name: HALLER }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([slot(MUGGER), slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
   ],
+  scene: { name: "The Anchor", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: he is cornered before anyone says who wants the letter.
+  beats: inOrder(
+    // In the room: Augie backs Haller into the end of the bar, by talk or by fist, or puts him down.
+    // tune-attrition (2026-12-05): his friends stand with him, so Augie works it at 0.34 (was 0.46), clear of a row of four (lint 20).
+    step("corner_haller", "Corner Haller", [defeat({ cast: HALLER }), symbols(3, "boot", "lips")], { at: 0.34, pose: "boot", names: { cast: HALLER } }),
+    // In the room: Haller, or the friends back at closing time, are made to say who wants the Alderman's letter.
+    // 4, not encounter v2's 3: with 3, Haller put down on turn 1 and his friends asked in the same spend closed the case in
+    // one turn in 21% of the expert's fights, before his friends had acted (measured, game2-b2 notes).
+    // tune-attrition (2026-12-05): 5 (was 4), so the case is not cracked in two turns.
+    step("who_wants_the_letter", "Who wants the letter", [symbols(5, "boot", "lips")], { at: 0.32, pose: "lips" }),
+  ),
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
   followUps: [],
 };
 
+/** The Kessler yards at night: the water tower with the chalk mark on a leg at the left, the yard office and the fence at the right. */
+const YARD_OFFICE = wayId("yard_office");
+const yards: Place = { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] };
+/** The bull on the yard gate, whom the fence step names (rules 35, 37, 146). */
+const GATE_BULL = "the gate bull";
+
 /**
- * A1-3, chain 1 of 3. Story: 2 Yard Bulls, and 1 more on turn 3. Two bulls in
- * step club together (0, 16, 0), so one starts on the board and the Scene
- * sends the second out of the yard office on turn 1 and the third on turn 3:
- * incoming 0, 8, 8.
+ * A1-3, chain 1 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04),
+ * on its own plate (painted since encounter v2 asked for it). The brakeman's
+ * talk happened at the bar, so his line is the opening voice. The gate bull (a
+ * Yard Bull) lanterns up at the stranger by the tower, and a Ragpicker going
+ * through the boots the vanished men left hooks first (lint 16: a bull opens
+ * with Lantern Up); their hits alternate, 5, 8, 5. The fence is through the gate
+ * bull or over it, the maintainer's ruling 5 ("The Water Tower asks for kills"):
+ * Defeat the gate bull, or 3 of boot or key. The bulls turn out of the yard
+ * office as the last wave on turn 4 or 5: a Yard Bull and the yard boss (a
+ * Mugger), whose club and swing line up for 12 on their second turn. The mark
+ * asks 4, so putting the gate bull down on turn 1 does not also read it. Encounter
+ * v2 named a Goon beside the bull, 13 after a Grab, over lint 8's 12 for a wave
+ * alone. The way through by fighting is all four.
  */
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
-  enemies: [slot(E.yardBull)],
-  scene: {
-    name: "The Yard Office",
-    pattern: cycle([bullOut, quiet, bullOut], [quiet]),
-  },
-  heatTurn: 5,
-  steps: [
-    step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(2, "lens", "book")]),
-    step("the_brakeman", "The brakeman", [symbols(1, "lips")]),
-    step("over_the_fence", "Over the fence", [defeat("all"), symbols(3, "boot", "key")]),
+  place: yards,
+  opening: { who: { by: "person", person: BRAKEMAN }, says: "Didn't see nothing. A gentleman. Buy me another." },
+  people: [],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a yard man is at the fence and another comes with the boss; from
+  // day 9 the Ragman's picker comes along the tracks on turn 2.
+  enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, RAGPICKER)], 2),
+    wave([slot(YARD_BULL), { enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE }),
+  ],
+  scene: { name: "The Yard Office", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: the mark is what he came to read, and the fence is the
+  // way out once he has it.
+  beats: [
+    // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him. The chalk
+    // is at eye height on the left leg, so he stands and reads it, turned to it (screen A4, 2026-12-05: `look`, painted
+    // facing left by art top-up 3; the crouch read the ground under it).
+    // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
+    // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
+    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } } })),
+    // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
+    // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
+    { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
   ],
   optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
 };
 
-/** A1-4, chain 2 of 3, as the story writes it: 2 Sewer Rats, and 1 a turn up to 4 (incoming 4, 6, 8). */
+/** The Narrows' pier wall with the warehouse door in it, mirrored so the door is on Augie's side. */
+const pierWall: Place = { plate: "bg/district/narrows", mirror: true, ways: [] };
+/** Inside: the crates, and the open crate of hand mirrors on the stack, mirrored so it is on Augie's side and the padlocked door at the right. */
+const WAREHOUSE_DOOR = wayId("warehouse_door");
+const warehouse: Place = { plate: "bg/case/the_gray_homburg", mirror: true, ways: [{ id: WAREHOUSE_DOOR, at: 0.87 }] };
+
+/**
+ * A1-4, chain 2 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04).
+ * Beat 1 is outside, at the warehouse door in the pier wall, rats coming out
+ * from under the pier; when the padlock gives, the picture changes to the
+ * warehouse and the rats are inside with him. The Scene's rats come one a turn,
+ * up to 4, the case's own pressure, a swarm that grows. The Packard's driver, a
+ * big man (a Mugger), comes back for the crates as the last wave on turn 4 or 5,
+ * in by the door. The crates ask 3 (story 2): the case was 6 symbols that closed in one
+ * turn 18% of the time (core2-check). The bill of lading asks book alone, not
+ * book or lips: nobody in the warehouse can be talked to, and the lead's hint
+ * stays book (rule 113). The way through by fighting is every rat standing and
+ * the driver at once.
+ */
 export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
-  enemies: [slot(E.sewerRat), slot(E.sewerRat)],
-  scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
-  heatTurn: 5,
-  steps: [
-    step("the_new_padlock", "The new padlock", [symbols(2, "key")]),
-    step("the_crates", "The crates", [symbols(2, "lens", "book")]),
-    step("the_bill_of_lading", "The bill of lading", [symbols(2, "lips", "book")]),
+  place: pierWall, opening: null, people: [],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the Packard's lookout is under the pier and his partner comes with
+  // the driver; from day 9 a dock walloper comes down on turn 2.
+  enemies: [slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)],
+  // A Mugger, not encounter v2's Goon: with two rats and a 14-HP Goon to beat, the expert passed it by fighting on turn 1,
+  // before the Scene's rats had come (measured, game2-b2 notes).
+  waves: [
+    wave([later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }, later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR }),
+  ],
+  // Where the room acts, one spot that holds on both pictures: outside, the foot of the pier wall right of the door;
+  // inside, under the crates stacked along the back wall. The rats come out there, clear of the rats' own slots.
+  scene: { name: "Under the Pier", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]), at: { x: 0.52, lift: 0.04 } },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: the door before the room behind it, and the bill of
+  // lading is in the crate with the mirrors.
+  beats: [
+    // In the room: rats boil out from under the pier while Augie works the new padlock on the old door.
+    together(step("the_new_padlock", "The new padlock", [symbols(2, "key")], { at: 0.36, pose: "key" })),
+    // In the room: inside the warehouse, Augie prises the crates open and finds silver plate and hand mirrors: the crates
+    // are stacked at his left, under the crate of mirrors (screen A4, 2026-12-05: `lens.left`, art top-up 3).
+    { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens", faces: "left", subject: { thing: "the crates", at: 0.06 } })], place: warehouse },
+    // In the room: in the crate with the mirrors he reads the bill of lading: "C.I.L., by hand".
+    together(step("the_bill_of_lading", "The bill of lading", [symbols(2, "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the crate of mirrors", at: { x: 0.12, lift: 0.4 } } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [A1_5],
 };
 
+/** The morgue, mirrored so the slab with the dead man's coat is on Augie's side and the coal hatch at the right. */
+const COAL_HATCH = wayId("coal_hatch");
+const morgue: Place = { plate: "bg/case/a_clean_pair_of_hands", mirror: true, ways: [{ id: COAL_HATCH, at: { x: 0.93, lift: 0.05 } }] };
+
 /**
- * A1-5, chain 3 of 3. Story: 2 Ragpickers, and 1 more on turn 3. Two in step
- * hook for 10 at once, so one starts on the board and the second arrives on
- * turn 1, the third on turn 3: incoming 5, 5, 5. Closing it names the dead man.
+ * A1-5, chain 3 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04).
+ * The coal door happened on the way in, so Doc's line opens it, a voice with
+ * his bust. A Ragpicker is at the coat; a second comes in by the coal hatch on
+ * turn 2, so their hooks alternate (5, 5, 5), and the last wave is two more
+ * back for the coat on turn 4 or 5, whose hooks land together for 10 and whose
+ * Rags put two Bruises in your discard. The lead's hint becomes lens by rule
+ * 113 with the coal door gone from the track. Closing it names the dead man;
+ * the way through by fighting is all four pickers.
  */
 export const cleanHands: CaseDef = {
   id: CLEAN_HANDS, name: "A Clean Pair of Hands", act: 1, tier: "normal", street: false,
-  enemies: [slot(E.ragpicker)],
-  scene: { name: "The Morgue", pattern: cycle([pickers, quiet, pickers], [quiet]) },
-  heatTurn: 5,
-  steps: [
-    step("the_coal_door", "The coal door", [symbols(1, "key")]),
-    step("the_coat_lining", "The coat lining", [symbols(2, "lens")]),
-    step("who_he_was", "Who he was", [symbols(2, "lips", "book")]),
+  place: morgue,
+  opening: { who: { by: "person", person: DOC }, says: "Coal door's open. You didn't get it from me." },
+  people: [],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a body snatcher is already in the morgue and another comes down the
+  // hatch with the last pickers; from day 9 the Ragman's man comes down with the second picker.
+  enemies: [slot(E.ragpicker), later(WORD_OUT, GOON)],
+  waves: [
+    wave([slot(E.ragpicker), later(RAGMAN_PAYING, MUGGER)], 2, undefined, { via: COAL_HATCH }),
+    wave([slot(E.ragpicker), slot(E.ragpicker), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { via: COAL_HATCH }),
   ],
+  scene: { name: "The Morgue", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: what is sewn into the lining is what tells him who the
+  // man was.
+  beats: inOrder(
+    // In the room: Augie slits the dead man's coat lining at the slab while a picker hooks at him for it.
+    step("the_coat_lining", "The coat lining", [symbols(2, "lens")], { at: 0.3, pose: "lens" }),
+    // In the room: under the drawers, Augie puts the lining's scrap, the chalked palms and the clean nails to a name.
+    step("who_he_was", "Who he was", [symbols(4, "lips", "book")], { at: 0.2, pose: "book" }),
+  ),
   optional: null, rival: null,
   onClose: [setFlag(JOE_NAMED)],
   followUps: [],
 };
 
-const runner = action("runner", "The runner", [advance(1)]);
+/** The pawnshop's back room, mirrored so the brass-labelled ticket drawers are on Augie's side and Sorkin's desk at the right. */
+const backRoom: Place = { plate: "bg/case/sorkin_writes_everything_down", mirror: true, ways: [] };
 
 /**
- * A1-8. The Scene runs the Ragman's runner (Advance 1 each turn, meter 3), so
- * a deck that closes by turn 3 beats him. Story: 2 Ragpickers and a
- * Pickpocket from the start (14, 0, 14); here a Ragpicker starts, the
- * Pickpocket comes in the back on turn 1 and the second Ragpicker on turn 3:
- * incoming 5, 4, 5.
+ * A1-8. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04). Sorkin stands
+ * behind his desk, out of the fight (rule 184), and his denial is the opening
+ * line. A Ragpicker and the Ragman's runner are in the back room; the runner
+ * slips for the door (Advance 1, meter 3, result ragman_warned), a person you
+ * can stop, and a Pickpocket comes in the back on turn 2 (incoming 5, 4, 5).
+ * Two Ragpickers come back from their rounds as the last wave on turn 4 or 5,
+ * hooks together for 10. A reader who closes by turn 3 still beats the runner.
+ * Passing by fighting sets sorkin_tickets as cracking does and stops the runner
+ * on the way, but a brawl in the back room is heard uptown, and the Ragman is
+ * warned all the same (the maintainer's ruling 18, 2026-12-04, his own choice,
+ * marked for the owner: "a consequence of the loud way, not a reward for it";
+ * the owner, BRIEF 5.4: "If you beat them you don't get anything extra"). Before
+ * it, only losing the runner race warned him, and the Roofs were met in 0 to
+ * 1.5% of runs.
  */
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
-  enemies: [slot(E.ragpicker)],
-  scene: {
-    name: "The Back Room",
-    pattern: cycle([
-      action("in_the_back", "The runner", [summon(E.pickpocket, 1), advance(1)]),
-      runner,
-      action("pickers_back", "The runner", [summon(E.ragpicker, 1), advance(1)]),
-    ], [runner]),
-  },
-  heatTurn: 5,
-  steps: [
-    step("past_the_denial", "Past the denial", [symbols(1, "lips", "book")]),
-    step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(2, "book")]),
-    step("the_silver_buyer", "The silver buyer", [symbols(2, "lens", "book")]),
+  place: backRoom,
+  opening: { who: { by: "person", person: SORKIN_PERSON }, says: "Never heard of her. Never heard of him." },
+  // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
+  // animation ... while still being clear that they're not interactable with."
+  // At his desk's end beside the drawers, left of the fight's row: at 0.54 the Ragpicker stood in front of him.
+  people: [{ who: SORKIN_PERSON, at: 0.47 }],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a picker's muscle is in the back room and another comes with the
+  // last pickers; from day 9 the Ragman's collector comes in with the Pickpocket on turn 2.
+  enemies: [slot(E.ragpicker), slot(RUNNER), later(WORD_OUT, GOON)],
+  waves: [
+    wave([slot(E.pickpocket), later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([slot(E.ragpicker), slot(E.ragpicker), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal),
   ],
+  scene: { name: "The Back Room", pattern: null },
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: the silver buyer's name is in the tickets.
+  beats: inOrder(
+    // In the room: Augie pulls drawer after drawer of tickets while the runner edges for the door.
+    step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(3, "book")], { at: 0.3, pose: "book" }),
+    // In the room: Augie finds who buys the Ragman's silver: "A charity. Melts it down for soup kitchens." He reads it
+    // off a ticket from the drawers over the counter (screen A4, 2026-12-05: `book`; the crouch searched the floor).
+    step("the_silver_buyer", "The silver buyer", [symbols(3, "lens", "book")], { at: 0.36, pose: "book" }),
+  ),
   optional: null,
-  rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [{ actor: "scene" }], result: [setFlag(RAGMAN_WARNED)] },
-  onClose: [setFlag(SORKIN_TICKETS)],
+  rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
+  // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): passed by fighting, the Ragman hears of it.
+  onClose: [setFlag(SORKIN_TICKETS), { op: "if", cond: { cond: "passed" }, then: [setFlag(RAGMAN_WARNED)], else: [] }],
   followUps: [],
 };
 
+/** Under the Kessler Viaduct: the lamp at the left, shuttered arches, and the iron steps up to the viaduct at the right. */
+const viaduct: Place = { plate: "bg/case/twelve_dollars_and_a_watch", mirror: false, ways: [] };
+/** Where the Peacoat laughs on the viaduct steps until he comes down (rule 184). */
+// At the top of the lower flight by the steel tower, right of the crowd's row: halfway up at 0.76 he stood behind the
+// second dip, his tell over the dip's chip (screen M3).
+const ON_THE_STEPS = { x: 0.9, lift: 0.15 };
+
 /**
- * A1-10, the late elite. Story: the Peacoat and 2 Goons, whose turn 1 is 24
- * against the elite top of 14. The Peacoat's Two Swings after Laugh It Off is
- * 18 alone, so he can act at most twice in the first three turns: he comes
- * down at the end of enemy turn 1, and the payday crowd is 2 Pickpockets
- * (8, 14, 8). A Defeat step current before he arrives would fill at once
- * (rule 35), so the case opens with the crowd as a Survive step.
+ * A1-10, the late elite. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). Payday under the viaduct: two dips work the payday crowd, and
+ * the Peacoat, who opened the Harrow Ledger's night clerk for twelve dollars and
+ * a watch, laughs on the viaduct steps, a waiting figure (rule 184), and says the
+ * opening line from there. He comes down on turn 2, told on turn 1, or at once if
+ * the crowd is cleared (rule 180); called by the crowd step on turn 1 his Two
+ * Swings would land beside both Jostles, over the elite band. The Peacoat is the
+ * fight's question: he swings twice and then laughs it off, each laugh 2 Grit, so
+ * his swings grow every other turn and his Block comes on the turns he does not
+ * swing. His shipmates off the boat, two Goons, are the last wave on turn 5 or 6,
+ * and they come back each time the room is cleared until who paid him is out
+ * (rule 182): an elite is never passed.
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
+  place: viaduct,
+  opening: { who: { by: "enemy", enemy: PEACOAT }, says: "Twelve bucks and a watch, flatfoot. Want the time?" },
+  people: [],
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
-  scene: {
-    name: "Under the Viaduct",
-    pattern: cycle([action("the_peacoat", "The Peacoat comes down laughing", [summon(E.peacoat, 1)])], [quiet]),
-  },
-  heatTurn: 7,
-  steps: [
-    step("the_payday_crowd", "The payday crowd", [{ goal: "survive", turns: 1 }]),
-    step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")]),
-    step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]),
-    step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")]),
+  waves: [wave([slot(E.peacoat)], 2, undefined, { waits: ON_THE_STEPS }), wave([goon, goon], LAST_WAVE_TURN.elite)],
+  scene: { name: "Under the Viaduct", pattern: null },
+  beats: [
+    // In the room: the payday crowd presses round the steps, two dips working it, and Augie shoves through toward the
+    // Peacoat. In order: he has to be through the crowd before he can get at the man on the steps. He stands and reads
+    // the crowd (screen A4, 2026-12-05: `look`, art top-up 3).
+    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")], { at: 0.24, pose: "look" })),
+    // In the room: Augie and the Peacoat at the foot of the steps, the dips still working the crowd. Together, the
+    // owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Who paid him is
+    // beaten or talked out of him while he swings, or, once he is down, out of the shipmates who come back each time the
+    // room is cleared (rule 182), so the question always has someone to be put to.
+    {
+      steps: [
+        step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")], { at: 0.34, pose: "boot" }),
+        // 0.38: clear of the five the viaduct can hold by Augie's width (lint 20).
+        step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)], { at: 0.38, pose: "boot" }),
+      ],
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+/** Stanley Kowalczyk, the Pickpocket the School on Cable Street's step names (rule 146's fixed cast). */
+const STANLEY = "Stanley Kowalczyk";
 /**
- * A1-11, the Hard-only elite. Story: the Professor and 2 Pickpockets, 8 a
- * turn against the elite bottom of 9. A Sewer Rat in the cellar adds 2 a
- * turn: incoming 10, 10, 10.
+ * Cable Street in the Flats, mirrored: the brick front with the area steps down to the school's cellar door at the right,
+ * behind the lookouts who keep it, so the Professor comes up behind his class and never crosses Augie (game2-check: at
+ * 0.08 on the unmirrored plate he came in at the left edge and walked across him).
+ */
+const CELLAR_DOOR = wayId("cellar_door");
+const cableStreet: Place = { plate: "bg/district/flats", mirror: true, ways: [{ id: CELLAR_DOOR, at: 0.9 }] };
+/** The school: the barred window and the lamp at the left, the coat hung with bells over the bench, the blackboard at the right. */
+const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] };
+
+/**
+ * A1-11, the Hard-only elite. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). Augie has trailed the pack from the fish market to Cable
+ * Street; the trailing happened before the confrontation, so it is his opening
+ * line, and the fight starts at the area steps (the owner, 2026-12-04: "it might
+ * make sense to simply start the confrontation afterwards"). Three of the
+ * Professor's pack keep watch, one of them Stanley Kowalczyk; the Professor
+ * comes up the area steps on turn 2, told on turn 1, or at once if his lookouts
+ * are down (rule 180), and he rotates his class (Class Is in Session brings a
+ * Pickpocket while fewer than 2 stand), so a dip put down is a dip replaced.
+ * Through the cellar door the picture changes to the school, and the boy and the
+ * teacher are done together. The class letting in, two Pickpockets up to 3, are
+ * the last wave on turn 5 or 6, back each time the room is cleared (rule 182).
+ * Encounter v2's Trail the pack (2 of lens or lips) and The cellar door (2 of key)
+ * are the opening and one step, Past the lookouts, 3 of lips or key, so the lead's
+ * hint stays lips (rule 113); Talk Stanley out asks 3, not 2, so the case keeps
+ * section 3.3's 6 to 8 symbols. Encounter v2 had the Professor wait below until the
+ * door opened; three lookouts alone show 12, 0, 12, under the elite band's
+ * average of 9, and with him up the steps on turn 2 they show 12, 8, 12.
  */
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
-  enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
+  place: cableStreet,
+  opening: { who: { by: "augie" }, says: "Bantamweight, glass jaw. That's Stanley, keeping the Professor's door." },
+  people: [],
+  enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
+  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
   scene: { name: "The Cellar School", pattern: null },
-  heatTurn: 7,
-  steps: [
-    step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")]),
-    step("the_cellar_door", "The cellar door", [symbols(2, "key")]),
-    step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]),
-    step("talk_stanley_out", "Talk Stanley out", [symbols(2, "lips")]),
+  beats: [
+    // In the room: the lookouts between Augie and the area steps go for him, and he talks his way past them or slips the
+    // cellar door's lock. In order: the boy and the teacher are below, through that door.
+    together(step("past_the_lookouts", "Past the lookouts", [symbols(3, "lips", "key")], { at: 0.2, pose: "lips" })),
+    // In the room: the cellar school, the coat hung with bells over the bench, the Professor at his blackboard and the
+    // boy among his class. Together, the owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also
+    // resolve the symbols." The maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that
+    // person is there, or has a second way. Applies to Talk Stanley out." Talked out, the boy walks; put down, the talk is
+    // over too.
+    {
+      steps: [
+        step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(3, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
+        step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)], { at: 0.36, pose: "boot" }),
+      ],
+      place: school,
+      line: { who: { by: "enemy", enemy: E.professor }, says: "Class, we have a visitor. Pockets, please." },
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

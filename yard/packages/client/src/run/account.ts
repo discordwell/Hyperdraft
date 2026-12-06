@@ -59,44 +59,44 @@ export function healOf(events: readonly LogEntry[]): number {
   return heal;
 }
 
+/** A lead that left the board this morning, as the day line draws it: its title struck, the mark of why, the words a tooltip. */
+export type DayNews = { readonly title: string; readonly why: "vanish" | "sour" | "consequence" | "pushedOut" | "closedRoute"; readonly line: string };
+
 /**
  * The board's day line (SPEC §7.1): what changed this morning, from the step's
- * leadGone events by title, in log order, then the leads that came in. A
- * followed lead is not listed.
+ * leadGone events, in log order: each lead that left, by title, with why. A
+ * followed lead is not listed, and neither are the leads that came in: each is
+ * pinned on its card. Read by eye (screen R4, 2026-12-05): "New leads: Big Sal's
+ * Back Office, Down in the Wine Cellar, Chalk on the Water Tower." was 15 words
+ * the cards themselves showed, and "went sour", "was taken off the board" are
+ * now each a mark beside the struck title, their sentence its tooltip.
  */
-export function dayLine(events: readonly LogEntry[], content: Content): string[] {
-  const out: string[] = [];
-  const arrived: string[] = [];
+export function dayLine(events: readonly LogEntry[], content: Content): DayNews[] {
+  const out: DayNews[] = [];
   for (const x of eventsOf(events)) {
-    if (x.e === "leadArrived") {
-      const title = content.leads[x.lead as LeadId]?.title;
-      if (title !== undefined) arrived.push(title);
-      continue;
-    }
     if (x.e !== "leadGone") continue;
     switch (x.why) {
       case "vanish":
-        out.push(`${x.title} went cold.`);
+        out.push({ title: x.title, why: "vanish", line: "went cold." });
         break;
       case "sour":
-        out.push(`${x.title} went sour.`);
+        out.push({ title: x.title, why: "sour", line: "went sour: it is back, harder, and pays no card." });
         break;
       case "consequence": {
         const cold = content.leads[x.lead as LeadId]?.cold;
-        out.push(cold !== undefined && cold.cold === "consequence" ? `${x.title} went cold: ${cold.says}.` : `${x.title} went cold.`);
+        out.push({ title: x.title, why: "consequence", line: cold !== undefined && cold.cold === "consequence" ? `went cold: ${cold.says.replace(/\.$/, "")}.` : "went cold." });
         break;
       }
       case "pushedOut":
-        out.push(`${x.title} was taken off the board.`);
+        out.push({ title: x.title, why: "pushedOut", line: "was taken off the board." });
         break;
       case "closedRoute":
-        out.push(`${x.title} has no case left to lead to.`);
+        out.push({ title: x.title, why: "closedRoute", line: "has no case left to lead to." });
         break;
       case "followed":
         break;
     }
   }
-  if (arrived.length > 0) out.push(`New ${arrived.length === 1 ? "lead" : "leads"}: ${arrived.join(", ")}.`);
   return out;
 }
 
@@ -107,7 +107,6 @@ export type CaseLine = {
   readonly day: number;
   readonly name: string;
   readonly result: "closed" | "lost";
-  readonly turn: number | null;
   /** HP entering the case, HP when it closed (or ended the run), and HP after its rewards healed `healed`. */
   readonly hpIn: number | null;
   readonly hpClose: number | null;
@@ -134,8 +133,8 @@ type MutCase = { -readonly [K in keyof CaseLine]: CaseLine[K] };
 type MutOff = { -readonly [K in keyof OffLine]: OffLine[K] };
 
 /**
- * The run as days: each case worked, in order, with the turn it ended on, the
- * HP it was entered and closed with, and what its rewards healed; and each
+ * The run as days: each case worked, in order (never the turn it ended on: the
+ * owner, 2026-12-04, "I don't want a timer"), the HP it was entered and closed with, and what its rewards healed; and each
  * off-duty day with what it bought. The last case of a lost run is
  * the one that ended it.
  */
@@ -148,12 +147,11 @@ export function runAccount(journal: readonly JournalEntry[], opts: { readonly st
   for (const e of journal) {
     if (e.caseName !== null) {
       if (open === null || open.name !== e.caseName) {
-        open = { kind: "case", act: e.act, day: e.day, name: e.caseName, result: "closed", turn: null, hpIn: hp, hpClose: null, healed: 0, hpOut: null, beat };
+        open = { kind: "case", act: e.act, day: e.day, name: e.caseName, result: "closed", hpIn: hp, hpClose: null, healed: 0, hpOut: null, beat };
         out.push(open);
         off = null;
         beat = false;
       }
-      open.turn = e.turn ?? open.turn;
       open.hpOut = e.hp ?? null;
       open.healed = e.closeHeal ?? 0;
       open.hpClose = e.hp === undefined ? null : e.hp - open.healed;
@@ -173,29 +171,5 @@ export function runAccount(journal: readonly JournalEntry[], opts: { readonly st
   }
   const last = [...out].reverse().find((l): l is MutCase => l.kind === "case");
   if (opts.lost && last !== undefined) last.result = "lost";
-  return out;
-}
-
-/** Study's diff (SPEC §7.5): the upgraded text's words, each marked when the old text lacks it there. A longest-common-subsequence word diff. */
-export function changedWords(before: string, after: string): readonly { readonly word: string; readonly changed: boolean }[] {
-  const a = before.split(/\s+/).filter((w) => w !== "");
-  const b = after.split(/\s+/).filter((w) => w !== "");
-  // lcs[i][j]: the common subsequence length of a[i..] and b[j..].
-  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
-  const out: { word: string; changed: boolean }[] = [];
-  let i = 0;
-  let j = 0;
-  while (j < b.length) {
-    if (i < a.length && a[i] === b[j]) {
-      out.push({ word: b[j]!, changed: false });
-      i++;
-      j++;
-    } else if (i < a.length && lcs[i + 1]![j]! >= lcs[i]![j + 1]!) i++;
-    else {
-      out.push({ word: b[j]!, changed: true });
-      j++;
-    }
-  }
   return out;
 }

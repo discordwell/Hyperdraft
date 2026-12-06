@@ -122,7 +122,7 @@ describe("step", () => {
     const result = step(game, s, { t: "play", card: uid(1), target: e(1) });
     if (!result.ok) throw new Error("rejected");
     expect(result.state.screen.screen).toBe("board");
-    expect(result.state.run.lastEncounter).toEqual({ case: K.fight, result: "victory", turns: 1 });
+    expect(result.state.run.lastEncounter).toEqual({ case: K.fight, result: "victory", way: "cracked", turns: 1 });
     expect(result.events.map((b) => b.block)).toEqual(["play", "encounterEnd"]);
   });
 
@@ -134,10 +134,10 @@ describe("step", () => {
     copy.screen.enc.enemies[0]!.statuses.grit = 5;
     copy.screen.enc.piles.hand[0]!.paired = true;
     copy.run.deck[uid(1)] = { ...copy.run.deck[uid(1)]!, upgraded: true };
-    copy.screen.enc.progress.steps[0]!.placed = 2;
+    copy.screen.enc.progress.beats[0]!.steps[0]!.placed = 2;
     expect(s.screen.enc.enemies[0]!.statuses.grit).toBe(0);
     expect(s.screen.enc.piles.hand[0]!.paired).toBe(false);
     expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
-    expect(s.screen.enc.progress.steps[0]!.placed).toBe(0);
+    expect(s.screen.enc.progress.beats[0]!.steps[0]!.placed).toBe(0);
   });
 });

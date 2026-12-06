@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { buildExampleState, cardId, caseId, leadId, observe, relicId } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { buildExampleState, cardId, caseId, leadId, observe, relicId, step } from "@yard/core";
+import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
 
@@ -38,6 +38,8 @@ describe("action names", () => {
       screen: {
         view: "board",
         offDutyLeft: 4,
+        offDutyNot: null,
+        offDutyUsable: 4,
         mustFollow: null,
         leads: [
           {
@@ -48,7 +50,9 @@ describe("action names", () => {
             routes: ["the docks", "the house"],
             lastDay: 5,
             reward: "15 gold and a card",
+            pays: [{ gold: 15, relic: false, card: true }],
             cold: "the letter burns",
+            goesCold: { cold: "consequence", says: "the letter burns", cases: [] },
             redPencil: false,
             soured: false,
             sameCase: [],
@@ -63,6 +67,9 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(board).map((n) => n.name)).toEqual(["follow Her Employer's Letter by the docks", "follow Her Employer's Letter by the house", "rest"]);
+    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
+    const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 off-duty actions left; the days left allow 2):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       run: base.run,
@@ -130,15 +137,10 @@ describe("the text screen", () => {
     expect(lines).toContain("Incoming: 3, 3 after Block");
   });
 
-  it("rule 153: shows Stalling like an intent when it will happen", () => {
-    const obs = encounterObservation();
-    const stalled = { ...obs, screen: { ...obs.screen, stalling: { loss: 2, text: "Stalling: you lose 2 HP" } } } as typeof obs;
-    // Rule 153's "ever", which two pilot 1 players could not place: the whole enemy turn, not the encounter.
-    expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy will be on the board at any point in that enemy turn)");
-    // Rule 159: from the 12th Heat turn Stalling comes with enemies on the board, so the screen gives that reason.
-    const late = { ...obs, screen: { ...obs.screen, stalling: { loss: 12, text: "Stalling: you lose 12 HP", why: "longFight" } } } as typeof obs;
-    expect(renderObservation(late).split("\n")).toContain("Stalling: you lose 12 HP at the end of the enemy turn (the fight has gone on too long)");
-    expect(lines.some((l) => l.startsWith("Stalling"))).toBe(false);
+  // Encounter v2 (2026-12-04; the owner: "I don't want a timer."): the screen names the turn and counts toward nothing.
+  it("the encounter's heading is its case and turn, with no Heat turn, and no line speaks of Stalling", () => {
+    expect(lines.some((l) => /^.+, turn \d+$/.test(l))).toBe(true);
+    expect(lines.some((l) => /Heat|Stalling/.test(l))).toBe(false);
   });
 
   it("shows the hand left to right with Paired marks", () => {
@@ -147,7 +149,7 @@ describe("the text screen", () => {
       "  Jab #1 (1) [boot]: Deal 6 damage.",
       "  Snoop #2 (1) [lens]: Scry 3.",
       // A card that cannot be played says why (tier 2 pilot 1, wording 5).
-      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play: it would take your Drunk above 4 (rule 81)]",
+      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play: you refuse another drink at Drunk 10 (rule 81)]",
     ]);
   });
 
@@ -177,6 +179,13 @@ describe("the text screen", () => {
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }],
     });
     expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
+    // Ruling 23 (2026-12-04): an elite's relic is chosen of two, on the same screen.
+    const elite = renderObservation({
+      run: base.run,
+      screen: { view: "reward", choice: { choice: "eliteRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }, { relic: relicId("umbrella"), name: "Umbrella", text: "Rain." }] } },
+      legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }, { key: key("takeRelic:umbrella"), action: { t: "takeRelic", relic: relicId("umbrella") } }],
+    });
+    expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
     const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
   });
@@ -194,7 +203,7 @@ describe("the Ashworth Study screen", () => {
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
-    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
+    expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 
   it("shows the Scene doing nothing on turn 1", () => {
@@ -210,5 +219,46 @@ describe("narration", () => {
       { block: "endTurn" as const, label: "", children: [{ e: "status" as const, unit: { unit: "player" as const }, status: "exposed" as const, delta: -2, after: 0 }] },
     ];
     expect(narrate(events, obs, obs)).toEqual(["Goon 2: you have 2 Exposed.", "You have no Exposed."]);
+  });
+
+  // Regression (game2-b2, 2026-12-04, found playing Night Court in the text game): an enemy shown under a cast name acted
+  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Mugger
+  // (tune-attrition, 2026-12-05), who swings for 3 on his first turn.
+  it("names an acting enemy as the screen does, by its cast name", () => {
+    const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("sweet_talk"), upgraded: false }));
+    const state = buildExampleState(noir, {
+      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 }, picks: [],
+    });
+    const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
+    if (!r.ok) throw new Error("rejected");
+    const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
+    expect(lines).toContain("Fritz Haller: you take 3.");
+    expect(lines.some((l) => l.startsWith("Mugger:"))).toBe(false);
+  });
+});
+
+// Regression (B1, 2026-12-04, found playing the Ledger Cage in the text game): a spend that filled a beat's last step and
+// then the whole next beat, closing the case, narrated "Next: ." since the screen after it holds no case.
+describe("narrating a beat that opens and fills in the spend that closes the case", () => {
+  it("names the beat's steps", () => {
+    let state = buildExampleState(noir, wineCellarExample.setup);
+    const actions = wineCellarExample.script.flatMap((s) => ("act" in s ? [s.act] : []));
+    const labels = wineCellarExample.setup.deck.map((d) => d.label);
+    const uid = (label: string) => (labels.indexOf(label) + 1) as never;
+    for (const a of actions) {
+      const before = observe(noir, state);
+      const action =
+        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, spend: a.spend.map(uid).sort((x, y) => x - y), optionalFirst: a.optionalFirst } : null;
+      if (action === null) throw new Error("the cellar's script holds no scry");
+      const r = step(noir, state, action);
+      if (!r.ok) throw new Error("rejected");
+      state = r.state;
+      if (a === actions.at(-1)) {
+        // The cellar's last spend: the key fills The locked door, and the boot moves on and fills Get her out.
+        const lines = narrate(r.events, before, observe(noir, state));
+        expect(lines).toContain("Next: Get her out.");
+        expect(lines).not.toContain("Next: .");
+      }
+    }
   });
 });

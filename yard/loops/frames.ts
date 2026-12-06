@@ -1,0 +1,243 @@
+// `pnpm game:frames`: records the frames the graphics loop draws (BRIEF 5.6). Owned by the gameplay side (README.md).
+//
+// It plays headless and writes loops/frames.jsonl: JSON lines, each {"id", "tags", "save"}, the save a GameState as
+// the engine writes it and the client's session loads it, the tags from README.md's vocabulary
+// (packages/sim/src/frames.ts frameTags settles each one). The states come from real play by the named skills, in
+// rounds until every needed item has one: each skill's whole runs, greedy's over many more seeds (cheap, and they
+// reach the rare cases), and sampled encounters played by greedy (random decks, as the fire census draws them) for
+// what whole runs seldom show (a hand of 10). Of every state played, a small set is kept that covers the coverage
+// list below, runs' states before sampled encounters' and the first skill's (the expert's) on a tie, and beside them
+// every state of one whole fight of the first case, the wine cellar and Big Sal's office; the report lists
+// what each item got and fails (exit 1) when a tag value the vocabulary names is missing, or an Act 1 case's beat has
+// no frame. Items real play never showed (a later turn of a beat that always fills on its first) are listed apart.
+//
+// The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
+// unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
+//
+//   pnpm game:frames [--workers N] [--force]
+//   pnpm game:frames --seed N --every K [--skill expert] [--hard] [--out PATH]
+//       one whole run, every K-th state and the last, to draw whatever real play reaches (written to --out, by
+//       default loops/.cache/run-<skill>-<seed>-every-<K>.jsonl)
+
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { noir } from "../packages/content-noir/src/index.ts";
+import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
+import { NOIR, SKILLS, TRACE_SKILLS, everyFrames, frameId, runJobs, seedsOf } from "../packages/sim/src/index.ts";
+import { workersOf } from "./steps.ts";
+
+const YARD = fileURLToPath(new URL("..", import.meta.url));
+const CACHE = join(YARD, "loops/.cache");
+const OUT = join(YARD, "loops/frames.jsonl");
+const CACHE_KEEP = 5;
+
+const argv = process.argv.slice(2);
+const flag = (name: string): string | undefined => {
+  const i = argv.indexOf(name);
+  return i < 0 ? undefined : argv[i + 1];
+};
+const workers = workersOf(argv);
+const t0 = performance.now();
+const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
+
+/** A hash of everything that decides what the frames hold: the engine, the content, the bots and their tables, this file. */
+function gameHash(): string {
+  const h = createHash("sha256");
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|json)$/.test(name)) h.update(`${relative(YARD, p)}\n`).update(readFileSync(p));
+    }
+  };
+  for (const d of ["packages/core/src", "packages/mechanics/src", "packages/content-noir/src", "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
+  h.update(readFileSync(fileURLToPath(import.meta.url)));
+  return h.digest("hex").slice(0, 16);
+}
+
+function writeFrames(path: string, frames: readonly Frame[]): void {
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, frames.map((f) => JSON.stringify(f)).join("\n") + "\n");
+}
+
+// ---------------------------------------------------------------------------
+// --seed N --every K
+
+const every = flag("--every");
+if (every !== undefined) {
+  const skill = (flag("--skill") ?? "expert") as SkillName;
+  if (!Object.hasOwn(SKILLS, skill)) throw new Error(`--skill must be one of ${Object.keys(SKILLS).join(", ")}`);
+  const seedText = flag("--seed");
+  if (seedText === undefined) throw new Error("--every needs --seed N");
+  const k = Number(every);
+  if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
+  const difficulty = argv.includes("--hard") ? "hard" : "regular";
+  const frames = everyFrames(noir, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
+  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
+  writeFrames(out, frames);
+  console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------------------
+// The covering set
+
+const key = gameHash();
+const cached = join(CACHE, `frames-${key}.jsonl`);
+if (existsSync(cached) && !argv.includes("--force")) {
+  copyFileSync(cached, OUT);
+  console.log(`game:frames: unchanged game (${key}); ${OUT} from the cache in ${secs()} s`);
+  process.exit(0);
+}
+
+/** What the frames must cover: a name, and whether a state's tags satisfy it. `need`: the report fails without it. */
+type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean };
+
+const content = noir.content;
+const act1 = Object.values(content.cases).filter((c) => c.act === 1);
+const days = content.economy.daysPerAct;
+const third = (d: number): "early" | "middle" | "late" => (d <= Math.ceil(days / 3) ? "early" : d <= Math.ceil((2 * days) / 3) ? "middle" : "late");
+const has = (t: Tagged, ...tags: string[]) => tags.every((x) => t.tags.includes(x));
+const dayOf = (t: Tagged): number => Number(t.tags.find((x) => x.startsWith("day:"))!.slice(4));
+
+const targets: Target[] = [];
+const tag = (x: string) => targets.push({ name: x, need: true, test: (t) => has(t, x) });
+// The vocabulary, every value the coverage list names.
+for (const c of act1) tag(`case:${c.id}`);
+for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
+for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "dying"]) tag(x);
+for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
+for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
+for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
+for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
+for (const x of ["board", "study", "fence", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
+for (let n = 2; n <= 5; n++) targets.push({ name: `screen:board leads:${n}`, need: true, test: (t) => has(t, "screen:board", `leads:${n}`) });
+// Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
+for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
+// Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.
+for (const c of act1) {
+  for (let b = 1; b <= c.beats.length; b++) {
+    const at = [`case:${c.id}`, `beat:${b}`];
+    targets.push({ name: `${c.id} beat ${b}`, need: true, test: (t) => has(t, ...at) });
+    targets.push({ name: `${c.id} beat ${b} first turn`, need: false, test: (t) => t.first && has(t, ...at, "turn-start") });
+    targets.push({ name: `${c.id} beat ${b} later turn`, need: false, test: (t) => !t.first && has(t, ...at, "turn-start") });
+  }
+  if (c.waves.length === 0) continue;
+  targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
+  targets.push({ name: `${c.id} wave in`, need: false, test: (t) => has(t, `case:${c.id}`, "wave-in") });
+}
+// Every screen between fights on an early, a middle and a late day.
+for (const x of ["board", "study", "fence", "reward", "rest", "relic", "lost"])
+  for (const when of ["early", "middle", "late"] as const) targets.push({ name: `screen:${x} ${when}`, need: false, test: (t) => has(t, `screen:${x}`) && third(dayOf(t)) === when });
+// The boss's relic comes on the act's last day only.
+for (const when of ["early", "middle", "late"] as const) targets.push({ name: `choice:eliteRelic ${when}`, need: false, test: (t) => has(t, "choice:eliteRelic") && third(dayOf(t)) === when });
+
+// The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
+// whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
+// round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
+const ROUNDS = 5;
+const states: Tagged[] = [];
+const needed = targets.filter((t) => t.need);
+let played = 0;
+for (let r = 0; r < ROUNDS; r++) {
+  const batch: Where[] = [];
+  for (const skill of TRACE_SKILLS) {
+    if (skill !== "greedy" && r % 2 === 1) continue;
+    const n = skill === "greedy" ? 200 : 16;
+    const from = skill === "greedy" ? r * n : (r / 2) * n;
+    for (const [i, s] of seedsOf("dev", n, 8000 + from).entries()) batch.push({ kind: "run", skill, seed: s, difficulty: (from + i) % 4 === 3 ? "hard" : "regular", at: 0 });
+  }
+  for (let i = 0; i < 50; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 50 + i, difficulty: "regular", at: 0 });
+  // Long jobs first, so the pool ends together; the results back in play order.
+  const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
+  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);
+  const byIndex: Tagged[][] = [];
+  jobs.forEach(({ i }, j) => (byIndex[i] = scanned[j] ?? []));
+  states.push(...byIndex.flat());
+  played += batch.length;
+  const lacking = needed.filter((t) => !states.some(t.test));
+  console.log(`game:frames: round ${r + 1}: ${played} runs and encounters played, ${states.length} states, ${lacking.length} needed items without one${lacking.length === 0 ? "" : ` (${lacking.map((t) => t.name).join(", ")})`} (${secs()} s on ${workers} workers)`);
+  if (lacking.length === 0) break;
+}
+
+/** Greedy set cover: the state that covers the most targets still open, first in play order on a tie; runs' states before sampled encounters'. */
+function cover(pool: readonly Tagged[], open: Set<number>): Tagged[] {
+  const covers = pool.map((t) => [...open].filter((i) => targets[i]!.test(t)));
+  const chosen: Tagged[] = [];
+  for (;;) {
+    let best = -1;
+    let bestN = 0;
+    covers.forEach((c, j) => {
+      let n = 0;
+      for (const i of c) if (open.has(i)) n++;
+      if (n > bestN) [best, bestN] = [j, n];
+    });
+    if (best < 0) return chosen;
+    chosen.push(pool[best]!);
+    for (const i of covers[best]!) open.delete(i);
+  }
+}
+const open = new Set(targets.map((_, i) => i));
+const chosen = [...cover(states.filter((t) => t.where.kind === "run"), open), ...cover(states.filter((t) => t.where.kind === "encounter"), open)];
+
+// Whole fights, every state between actions (the graphics side's ask: cards played, energy spent, a choice open, the
+// states no tag tells apart) of the first case, the wine cellar and Big Sal's office: of each, the first fight in play
+// order that lasts three turns or more, else its longest.
+const WHOLE_FIGHTS = ["somebodys_been_in_her_room", "wine_cellar", "big_sals_back_office"];
+const runKey = (w: Where) => frameId({ ...w, at: -1 });
+for (const id of WHOLE_FIGHTS) {
+  const fights: Tagged[][] = [];
+  for (let i = 0; i < states.length; i++) {
+    const t = states[i]!;
+    if (t.where.kind !== "run" || !t.first || !has(t, `case:${id}`, "beat:1", "turn-start")) continue;
+    const fight: Tagged[] = [];
+    for (let j = i; j < states.length && runKey(states[j]!.where) === runKey(t.where) && has(states[j]!, `case:${id}`); j++) fight.push(states[j]!);
+    fights.push(fight);
+    i += fight.length - 1;
+  }
+  const turns = (f: readonly Tagged[]) => f.filter((t) => t.tags.includes("turn-start")).length;
+  const fight = fights.find((f) => turns(f) >= 3) ?? fights.reduce<Tagged[] | null>((a, b) => (a === null || b.length > a.length ? b : a), null);
+  if (fight === null) throw new Error(`game:frames: no run met ${id}`);
+  for (const t of fight) if (!chosen.some((c) => frameId(c.where) === frameId(t.where))) chosen.push(t);
+  targets.push({ name: `${id}: a whole fight, its ${fight.length} states over ${turns(fight)} turns`, need: true, test: (t) => fight.includes(t) });
+}
+
+// Take the chosen states: each run or encounter played again to its last chosen state.
+const groups = new Map<string, Where[]>();
+for (const t of chosen) {
+  const k = frameId({ ...t.where, at: -1 });
+  groups.set(k, [...(groups.get(k) ?? []), t.where].sort((a, b) => a.at - b.at));
+}
+const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: NOIR, wanted })), workers)).flatMap((r) => r ?? []);
+const order = new Map(chosen.map((t, i) => [frameId(t.where), i]));
+taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+
+// The report: each target, the frame that covers it.
+const report: string[] = [];
+let missingNeeded = 0;
+const chosenBy = new Map(chosen.map((t) => [frameId(t.where), t]));
+for (const t of targets) {
+  const by = taken.find((f) => t.test(chosenBy.get(f.id)!));
+  if (by === undefined) {
+    if (t.need) missingNeeded++;
+    report.push(`${t.need ? "MISSING" : "none   "} ${t.name}${t.need ? "" : " (real play showed none)"}`);
+  } else report.push(`ok      ${t.name}: ${by.id}`);
+}
+mkdirSync(CACHE, { recursive: true });
+const reportPath = join(CACHE, `frames-${key}.report.txt`);
+writeFileSync(reportPath, report.join("\n") + "\n");
+const none = report.filter((l) => l.startsWith("none")).length;
+console.log(`game:frames: ${taken.length} frames cover ${targets.length - missingNeeded - none} of ${targets.length} items; ${none} items real play never showed; ${missingNeeded} needed items missing (report: ${relative(YARD, reportPath)})`);
+for (const l of report.filter((x) => !x.startsWith("ok"))) console.log(`  ${l}`);
+if (missingNeeded > 0) {
+  console.log("game:frames: FAILED: a tag value the vocabulary names, or a beat of an Act 1 case, has no frame");
+  process.exit(1);
+}
+writeFrames(cached, taken);
+copyFileSync(cached, OUT);
+// The cache keeps the last few games' frames (a branch switched back costs nothing), oldest dropped first.
+const kept = readdirSync(CACHE).filter((n) => /^frames-[0-9a-f]+\.jsonl$/.test(n)).sort((a, b) => statSync(join(CACHE, b)).mtimeMs - statSync(join(CACHE, a)).mtimeMs);
+for (const n of kept.slice(CACHE_KEEP)) for (const f of [n, n.replace(/\.jsonl$/, ".report.txt")]) rmSync(join(CACHE, f), { force: true });
+console.log(`game:frames: ok in ${secs()} s: ${OUT}`);

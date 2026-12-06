@@ -1,0 +1,53 @@
+// A face in a disc: who comes in on an arrival chip (ui-v2 D12), and a cast
+// enemy's person on its plate (ui-v2-additions section 4, rule 146). A face is
+// a picture, not a name (ui-v2 D8: plates carry no names). An enemy's face is
+// cut from its idle painting; a person's is their bust. Until the art is there
+// the disc holds the hat glyph, so nothing is guessed from a drawing.
+
+import type { CSSProperties } from "react";
+import { HEADS } from "../assets/heads.ts";
+import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
+import { Sym } from "./Sym.tsx";
+
+
+const disc = (size: number, ring: string): CSSProperties => ({ width: size, height: size, flex: "none", borderRadius: "50%", border: `2px solid ${ring}`, background: "var(--paper)", overflow: "hidden", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--on-paper)" });
+
+/**
+ * An enemy kind's face, or a cast figure's (`char/debtor_june`), `size` pixels across, ringed in `ring` (a token). A kind
+ * drawn as the people it is cast as (the Debtor, art top-up 3) has no face of its own until one of them comes in: its
+ * disc holds the hat glyph, a person not yet known, never the Mugger whose art it wore before.
+ */
+export function EnemyFace(props: { readonly enemy: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
+  const ring = props.ring ?? "var(--ink)";
+  const key = `char/${props.enemy}/idle`;
+  const r = catalogRow(key) === null || castsFigures(props.enemy) ? null : resolveAsset(key, props.act);
+  // A derived enemy (the Debtor) wears its parent's painting, so its canvas is the parent's.
+  const kind = r?.status === "real" && r.row.parent !== null ? (catalogRow(r.row.parent)?.contentId ?? props.enemy) : props.enemy;
+  const art = artManifest()?.characters[kind];
+  if (r === null || r.status !== "real" || r.url === null || art === undefined)
+    return (
+      <span data-face={props.enemy} aria-hidden="true" style={{ ...disc(props.size, ring), ...props.style }}>
+        <Sym name="hat" size={props.size * 0.7} />
+      </span>
+    );
+  const [cw, ch] = art.canvas;
+  const [hx, hy, hr] = HEADS[kind] ?? [art.anchor / cw, 0.11, 0.08];
+  const k = props.size / (2 * hr * ch);
+  return (
+    <span
+      data-face={props.enemy}
+      aria-hidden="true"
+      style={{ ...disc(props.size, ring), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+    />
+  );
+}
+
+/** A person's bust in a disc, its top third (the face), ringed in `ring`. */
+export function PersonFace(props: { readonly person: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
+  const r = catalogRow(`bust/${props.person}`) === null ? null : resolveAsset(`bust/${props.person}`, props.act);
+  return (
+    <span data-face={props.person} aria-hidden="true" style={{ ...disc(props.size, props.ring ?? "var(--paper)"), ...props.style }}>
+      {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+    </span>
+  );
+}

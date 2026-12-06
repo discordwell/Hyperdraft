@@ -1,0 +1,535 @@
+// The screen tells the truth (audit 5.6 item 7; ui-v2 D21): ending the turn
+// costs exactly the heart tag's HP, and each hit deals its chip's number, with
+// any spend staged. The owner will not playtest, so what the screen shows must
+// be what the rules do. Each reference state (hooks/reference.ts) is drawn as
+// the page draws it, with nothing staged and with each legal spend staged, its
+// chips and tag read back from the markup; then the same state ends its turn
+// through core's own `step`, and every hit on Augie and every HP he loses in
+// the enemy turn is compared with what was drawn. Played runs do the same at
+// every legal spend of every end of turn, through the model the screen draws
+// from (plan.ts on core's endTurnPlan).
+//
+// Why the old test missed the look's defects 1 to 3 (screen look 1,
+// 2026-12-04): it checked the tag only at the spend the search player chose,
+// and the chips only with nothing staged; the search player never fills "Talk
+// terms", so a staged step that calls Big Sal in, a closing spend, and the
+// "?" its forecast put on a certain number were never drawn. Now every legal
+// spend is staged, a scripted player that fills steps plays the encounters
+// (Talk terms among them), and the three cases are named below.
+
+import { describe, expect, it } from "vitest";
+import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import { actionId, enemyId, newRun, seed, step } from "@yard/core";
+import { noir, wineCellarExample } from "@yard/content-noir";
+import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
+import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
+import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import type { Store } from "../../src/shared/app/store.ts";
+import { intentChips } from "../../src/encounter/chips.ts";
+import type { ScreenPlan } from "../../src/encounter/plan.ts";
+import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
+import { assets, frameAt, render, tagsWith } from "./helpers.ts";
+
+/** What the enemy turn did to Augie: every hit on him (before Block) in order, and the HP he lost. */
+type Landed = { readonly hits: readonly number[]; readonly lost: number };
+
+const isBlock = (x: LogEntry): x is EventBlock => "block" in x && "children" in x;
+
+function landed(events: readonly EventBlock[]): Landed {
+  const hits: number[] = [];
+  let lost = 0;
+  const walk = (entries: readonly LogEntry[], inTurn: boolean): void => {
+    for (const x of entries) {
+      if (isBlock(x)) walk(x.children, inTurn || x.block === "enemyTurn");
+      else if (inTurn) visit(x);
+    }
+  };
+  const visit = (e: GameEvent): void => {
+    if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
+    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
+  };
+  walk(events, false);
+  return { hits, lost };
+}
+
+/** The hits the page's chip rows draw, read from its markup in the order the rows stand: each row's chips, 2×n as n twice. */
+function drawnHits(markup: string): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  let row: number | null = null;
+  for (const m of markup.matchAll(/<[a-z]+\s[^>]*>/g)) {
+    const tag = m[0];
+    const of = tag.match(/data-intent-of="(\d+)"/);
+    if (of !== null) {
+      row = Number(of[1]);
+      out.set(row, []);
+    }
+    const hit = tag.match(/data-chip-hit="(\d+)"/);
+    const hits = tag.match(/data-chip-hits="(\d+)"/);
+    if (hit !== null && hits !== null && row !== null) for (let k = 0; k < Number(hits[1]); k++) out.get(row)!.push(Number(hit[1]));
+  }
+  return out;
+}
+
+/** The tag the page draws, 0 for none, and whether it is a floor. */
+function drawnTag(markup: string): { readonly loss: number; readonly floor: boolean; readonly unknown: string | null } {
+  const tag = tagsWith(markup, {}).find((t) => t.includes("data-heart-tag="));
+  if (tag === undefined) return { loss: 0, floor: false, unknown: null };
+  return { loss: Number(tag.match(/data-heart-tag="(\d+)"/)![1]), floor: tag.includes('data-heart-floor="true"'), unknown: tag.match(/data-heart-unknown="([^"]+)"/)?.[1] ?? null };
+}
+
+/** The inner markup of the first element whose opening tag carries `attr`, or null. */
+function innerOf(markup: string, attr: string): string | null {
+  const at = markup.indexOf(attr);
+  if (at < 0) return null;
+  const open = markup.lastIndexOf("<", at);
+  const tag = markup.slice(open + 1).match(/^[a-z]+/)![0];
+  const start = markup.indexOf(">", at) + 1;
+  let depth = 1;
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "g");
+  re.lastIndex = start;
+  for (let m = re.exec(markup); m !== null; m = re.exec(markup)) {
+    depth += m[1] === "/" ? -1 : 1;
+    if (depth === 0) return markup.slice(start, m.index);
+  }
+  return markup.slice(start);
+}
+
+/** The symbols the clip draws as held for a later beat and as lost, each as the page draws it ("wild" for a wild). */
+function drawnPools(markup: string): { readonly held: readonly string[]; readonly lost: readonly string[] } {
+  const syms = (inner: string | null): string[] => (inner === null ? [] : [...inner.matchAll(/data-pool-symbol="([a-z]+)"/g)].map((m) => m[1]!));
+  return { held: syms(innerOf(markup, "data-held=")), lost: syms(innerOf(markup, "data-lost=")) };
+}
+
+/** What the end of turn held for a later beat and lost (rule 28), as the events of the player's end of turn say. */
+function landedPools(events: readonly EventBlock[], heldBefore: { readonly symbols: readonly string[]; readonly wilds: number }): { readonly held: readonly string[]; readonly lost: readonly string[] } {
+  let held: readonly string[] = [...heldBefore.symbols, ...Array.from({ length: heldBefore.wilds }, () => "wild")];
+  const lost: string[] = [];
+  const walk = (entries: readonly LogEntry[]): void => {
+    for (const x of entries) {
+      if (isBlock(x)) {
+        if (x.block !== "enemyTurn") walk(x.children);
+      } else if (x.e === "held") held = [...x.symbols, ...Array.from({ length: x.wilds }, () => "wild")];
+      else if (x.e === "symbolsLost") lost.push(...x.symbols, ...Array.from({ length: x.wilds }, () => "wild"));
+    }
+  };
+  walk(events);
+  const order = ["boot", "lens", "lips", "key", "book", "wild"];
+  return { held, lost: lost.sort((a, b) => order.indexOf(a) - order.indexOf(b)) };
+}
+
+/** The heart tag's visible text, or "" for none. */
+function tagText(markup: string): string {
+  const at = markup.indexOf("data-heart-tag=");
+  if (at < 0) return "";
+  const open = markup.lastIndexOf("<", at);
+  let depth = 0;
+  for (const m of markup.slice(open).matchAll(/<(\/?)span\b[^>]*>/g)) {
+    depth += m[1] === "/" ? -1 : 1;
+    if (depth === 0) return markup.slice(open, open + m.index!).replace(/<[^>]+>/g, "");
+  }
+  return markup.slice(open).replace(/<[^>]+>/g, "");
+}
+
+const endTurns = (o: Observation): LegalAction[] => o.legal.filter((l) => l.action.t === "endTurn");
+
+/** The hits the screen's model draws for a plan, in the order the actors act (plan.ts plannedIntent, chips.ts). */
+function modelHits(sp: ScreenPlan, enc: EncounterView): number[] {
+  return sp.plan.actors.flatMap((a) => {
+    const intent = a.unknown ? null : plannedIntent(sp, a);
+    if (intent === null) return [];
+    return intentChips(intent, { actor: a.statuses, you: enc.statuses, meter: enc.meter, steps: [] }).flatMap((c) => (c.hit === null ? [] : Array.from({ length: c.hit.hits }, () => c.hit!.perHit)));
+  });
+}
+
+/**
+ * Every legal spend of this end of turn, staged as the screen stages it and planned as the screen plans it, against
+ * the real step on `state`: the tag is the HP lost (all of it when it is a floor), and the chips' hits, in the order the
+ * actors act, are the hits that land. Returns how many spends it checked and how many brought someone in.
+ */
+function checkEveryEnd(game: Game, state: GameState, session: Session, at: string): { readonly ends: number; readonly arrivals: number; readonly closing: number } {
+  const o = session.obs();
+  if (o.screen.view !== "encounter") return { ends: 0, arrivals: 0, closing: 0 };
+  const enc = o.screen;
+  let ends = 0;
+  let arrivals = 0;
+  let closing = 0;
+  for (const l of endTurns(o)) {
+    if (l.action.t !== "endTurn") continue;
+    const plan = session.plan(l.action.spend, l.action.optionalFirst);
+    expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
+    const sp: ScreenPlan = { plan: plan!, staged: l.action.spend.length > 0 };
+    const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
+    const r = step(game, state, l.action);
+    if (!r.ok) throw new Error("the real step refused a legal end of turn");
+    const got = landed(r.events);
+    const where = `${at} ${l.key}`;
+    if (plan!.closes) {
+      closing++;
+      expect(heart, `${where}: a closing spend shows a tag`).toBeNull();
+      expect(modelHits(sp, enc), `${where}: a closing spend shows hits`).toEqual([]);
+      expect(got.hits, where).toEqual([]);
+      continue;
+    }
+    arrivals += plan!.actors.filter((a) => a.arrival !== null).length;
+    const loss = heart?.loss ?? 0;
+    if (plan!.unknown.length > 0) {
+      // A pick not yet rolled or a hidden intent is left out and named: what lands is at least the tag.
+      expect(heart?.unknown.length, where).toBe(plan!.unknown.length);
+      if (plan!.unknown.every((u) => u.why !== "unseenCard")) expect(got.lost, `${where}: under the tag's floor`).toBeGreaterThanOrEqual(Math.min(o.run.hp, loss));
+    } else {
+      // A tag past his HP kills him: he loses what he has (the end of turn arms in two presses, SPEC §6.8).
+      expect(got.lost, `${where}: HP lost against the tag`).toBe(Math.min(o.run.hp, loss));
+      if (got.lost < o.run.hp) expect(got.hits, `${where}: hits against the chips`).toEqual(modelHits(sp, enc));
+    }
+    ends++;
+  }
+  return { ends, arrivals, closing };
+}
+
+/** A player that fills steps: it ends the turn with the spend that fills the most (Talk terms among them), and otherwise plays every card that spend does not need, attacks at the weakest enemy first. */
+function filler(session: Session): string {
+  const o = session.obs();
+  if (o.screen.view !== "encounter") throw new Error("the filler plays encounters only");
+  if (o.screen.pending !== null) return o.legal[0]!.key;
+  const score = (l: LegalAction): [number, number] => {
+    if (l.action.t !== "endTurn") return [-1, -1];
+    const p = session.plan(l.action.spend, l.action.optionalFirst)!;
+    return [p.landing.filled.filter((f) => !f.optional).length, p.landing.steps.reduce((n, s) => n + s.adds, 0)];
+  };
+  let best = endTurns(o)[0]!;
+  let top = score(best);
+  for (const l of endTurns(o)) {
+    const s = score(l);
+    if (s[0] > top[0] || (s[0] === top[0] && s[1] > top[1])) [best, top] = [l, s];
+  }
+  if (top[0] > 0 || best.action.t !== "endTurn") return best.key;
+  const keep = new Set<number>(best.action.spend);
+  const weakest = [...o.screen.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
+  const plays = o.legal.filter((l) => l.action.t === "play" && !keep.has(l.action.card));
+  const pick = plays.find((l) => l.action.t === "play" && l.action.target === weakest) ?? plays.find((l) => l.action.t === "play" && l.action.target === null) ?? plays[0];
+  return (pick ?? best).key;
+}
+
+/**
+ * A player that kills first: every play at the weakest enemy, then any play with no target, then the end of turn that
+ * places the most. It finds the look's defect 3 again (a Goon down when Big Sal calls the boys) since the regulars'
+ * hallway numbers (tune-attrition, 2026-12-05) left the filler two Goons standing at every call.
+ */
+function killer(session: Session): string {
+  const o = session.obs();
+  if (o.screen.view !== "encounter") throw new Error("the killer plays encounters only");
+  if (o.screen.pending !== null) return o.legal[0]!.key;
+  const weakest = [...o.screen.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
+  const plays = o.legal.filter((l) => l.action.t === "play");
+  const pick = plays.find((l) => l.action.t === "play" && l.action.target === weakest) ?? plays.find((l) => l.action.t === "play" && l.action.target === null);
+  if (pick !== undefined) return pick.key;
+  let best = endTurns(o)[0]!;
+  let top = -1;
+  for (const l of endTurns(o)) {
+    if (l.action.t !== "endTurn") continue;
+    const n = session.plan(l.action.spend, l.action.optionalFirst)!.landing.steps.reduce((k, x) => k + x.adds, 0);
+    if (n > top) [best, top] = [l, n];
+  }
+  return best.key;
+}
+
+/** A store showing a session, settled. */
+function shown(session: Session): Store {
+  const t = testStore();
+  t.store.load(session);
+  t.clock.advance(400);
+  return t.store;
+}
+
+let heldSeen = 0;
+let lostSeen = 0;
+
+/**
+ * With nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the
+ * heart tag's HP, and the symbols drawn held and lost are the ones held and lost.
+ */
+async function holdsAtEverySpend(label: string, game: Game, state: GameState): Promise<void> {
+  await assets();
+  const store = shown(new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  const o = store.getSnapshot().obs!;
+  if (o.screen.view !== "encounter") throw new Error("not an encounter");
+  let staged = 0;
+  for (const l of endTurns(o)) {
+    if (l.action.t !== "endTurn") continue;
+    store.setStaging(l.action.spend, l.action.optionalFirst);
+    const sizes = l.action.spend.length === 0 ? ([[1440, 900], [1024, 768]] as const) : ([[1440, 900]] as const);
+    for (const [w, h] of sizes) {
+      const markup = render(store, frameAt(w, h));
+      const drawn = drawnHits(markup);
+      const tag = drawnTag(markup);
+      const r = step(game, state, l.action);
+      if (!r.ok) throw new Error("refused");
+      const after = landed(r.events);
+      // No reference state hides an intent or brings in a pick, so every number is the whole truth.
+      expect(tag.floor, `${label} ${l.key}`).toBe(false);
+      expect(after.lost, `${label} ${l.key}: HP lost against the heart tag`).toBe(Math.min(o.run.hp, tag.loss));
+      // Every row's hits in the order the rows act are the hits that land: the enemies left to right, then any arrival.
+      expect(after.hits, `${label} ${l.key}: hits against the chips`).toEqual([...drawn.values()].flat());
+      // Screen T1 (C4, 2026-12-04): what the staged spend will not place, drawn as symbols under the slots, is what
+      // the end of turn holds for a later beat and loses (rule 28, ruling 10); with nothing staged, what is held now.
+      const pools = drawnPools(markup);
+      const real = landedPools(r.events, o.screen.held);
+      if (l.action.spend.length > 0) {
+        expect(pools.held, `${label} ${l.key}: held symbols drawn`).toEqual(real.held);
+        expect(pools.lost, `${label} ${l.key}: lost symbols drawn`).toEqual(real.lost);
+        heldSeen += pools.held.length;
+        lostSeen += pools.lost.length;
+      } else {
+        expect(pools.lost, `${label}: nothing staged, nothing said of a loss`).toEqual([]);
+        expect(pools.held, `${label}: nothing staged, what is held now`).toEqual([...o.screen.held.symbols, ...Array.from({ length: o.screen.held.wilds }, () => "wild")]);
+      }
+    }
+    staged += l.action.spend.length > 0 ? 1 : 0;
+  }
+  expect(staged).toBeGreaterThan(0);
+}
+
+/**
+ * The Ledger Cage with the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
+ * its boots and keys for the rag chute (rule 28, ruling 16, 2026-12-04: held only behind a Defeat). No reference state
+ * has such a beat open, so held symbols are drawn here.
+ */
+function cageBehindTheDefeat(): GameState {
+  return edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
+    const e = c.screen.screen === "encounter" ? c.screen.enc : null;
+    if (e === null) throw new Error("not an encounter");
+    for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
+    Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
+    e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
+  });
+}
+
+describe("the screen tells the truth (audit 5.6 item 7)", () => {
+  for (const ref of REFERENCES) {
+    it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the heart tag's HP, and the symbols drawn held and lost are the ones held and lost`, async () => {
+      await holdsAtEverySpend(ref.id, referenceGame(ref.id), referenceState(ref.id));
+    });
+  }
+
+  it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
+    await holdsAtEverySpend("the cage behind the Defeat", noir, cageBehindTheDefeat());
+  });
+
+  it("draws held and lost symbols somewhere among those states' spends", () => {
+    expect(heldSeen, "held symbols drawn").toBeGreaterThan(0);
+    expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
+  });
+
+  it("holds at every legal spend of every end of turn of played runs and encounters, with a player that fills steps", () => {
+    let ends = 0;
+    let arrivals = 0;
+    let closing = 0;
+    const add = (c: { readonly ends: number; readonly arrivals: number; readonly closing: number }) => {
+      ends += c.ends;
+      arrivals += c.arrivals;
+      closing += c.closing;
+    };
+    // Whole runs: the search player on the board, the filler in each encounter.
+    for (const runSeed of [3, 11, 17, 29]) {
+      const session = Session.newRun(noir, { seed: runSeed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+      let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
+      const bot = new SearchBot(noir, BOT_DEFAULTS, true);
+      for (let i = 0; i < 700; i++) {
+        const obs = session.obs();
+        if (obs.screen.view === "over") break;
+        if (obs.screen.view === "encounter" && obs.screen.pending === null) add(checkEveryEnd(noir, mirror, session, `seed ${runSeed} turn ${obs.screen.turn} (${obs.screen.case.name})`));
+        const key = obs.screen.view === "encounter" ? filler(session) : bot.decide(obs, publicModel(noir, mirror)).key;
+        const c = session.act(key);
+        if (!c.ok) throw new Error(`seed ${runSeed}: ${key} refused`);
+        const m = step(noir, mirror, c.action, { events: false });
+        if (!m.ok) throw new Error("mirror refused");
+        mirror = m.state;
+      }
+    }
+    // The cases a run seldom reaches, from their first turn to their end: Big Sal's office (Talk terms calls him in),
+    // the Ledger Cage (Read the debts sends the Debtors out) and the wine cellar (the drain).
+    for (const id of ["v2-sal", "v2-boss", "v2-cellar-open"] as const) add(playEncounter(id));
+    expect(ends).toBeGreaterThan(400);
+    expect(closing).toBeGreaterThan(5);
+    // A spend that brings someone in who acts: the case the old screen missed.
+    expect(arrivals).toBeGreaterThan(0);
+  }, 300_000);
+});
+
+describe("the heart tag with a choice pending", () => {
+  // Regression (act1.spec's won run, step 61, 2026-12-04): with a scry's placement pending no end of turn is legal, so
+  // the plan was null and the tag went, while the observation's Incoming still said what the enemy turn takes.
+  it("still says what the observation's Incoming says, from the plan with no spend", async () => {
+    await assets();
+    const session = cellarSession(noir, { shuffles: 1, emptyTurns: 0 });
+    const o = session.obs();
+    if (o.screen.view !== "encounter") throw new Error("not in the cellar");
+    const hand = o.screen.hand;
+    const snoop = o.legal.find((l) => l.action.t === "play" && hand.find((h) => h.uid === (l.action as { card: number }).card)?.name === "Snoop");
+    expect(snoop, "Snoop in the cellar's first hand").toBeDefined();
+    if (!session.act(snoop!.key).ok) throw new Error("refused");
+    const after = session.obs();
+    if (after.screen.view !== "encounter" || after.screen.pending === null) throw new Error("no choice pending");
+    expect(after.legal.some((l) => l.action.t === "endTurn")).toBe(false);
+    const store = shown(session);
+    const tag = drawnTag(render(store));
+    expect(tag.loss).toBe(after.screen.incoming.afterBlock);
+    expect(tag.loss).toBeGreaterThan(0);
+  });
+});
+
+/** Plays a reference state's encounter to its end with the filler, checking every legal spend of every end of turn. */
+function playEncounter(id: ReferenceId): { readonly ends: number; readonly arrivals: number; readonly closing: number } {
+  const game = referenceGame(id);
+  const session = referenceSession(id);
+  let mirror = referenceState(id);
+  const out = { ends: 0, arrivals: 0, closing: 0 };
+  for (let i = 0; i < 400; i++) {
+    const o = session.obs();
+    if (o.screen.view !== "encounter") break;
+    if (o.screen.pending === null) {
+      const c = checkEveryEnd(game, mirror, session, `${id} turn ${o.screen.turn}`);
+      out.ends += c.ends;
+      out.arrivals += c.arrivals;
+      out.closing += c.closing;
+    }
+    const c = session.act(filler(session));
+    if (!c.ok) throw new Error(`${id}: refused`);
+    const m = step(game, mirror, c.action, { events: false });
+    if (!m.ok) throw new Error("mirror refused");
+    mirror = m.state;
+  }
+  return out;
+}
+
+/** Big Sal's office (the real case, ruling 12's "Talk terms, or put Sal down"), played by the filler from its first turn. */
+function salOffice(): { readonly session: Session; mirror: GameState } {
+  return { session: referenceSession("v2-sal"), mirror: referenceState("v2-sal") };
+}
+
+describe("the look's three cases (screen look 1, 2026-12-04)", () => {
+  // Defect 1: with Talk terms staged the tag read −3 and the end of turn took 15, because the step's on-fill calls Big
+  // Sal in and he acts, with his pattern's fixed opener.
+  it("defect 1: Talk terms staged shows Big Sal's chip over his waiting figure, and the tag counts his Shakedown", async () => {
+    await assets();
+    const { session, mirror } = salOffice();
+    const store = shown(session);
+    const o = store.getSnapshot().obs!;
+    const talk = endTurns(o).find((l) => l.action.t === "endTurn" && session.plan(l.action.spend, false)!.landing.filled.some((f) => f.step === "talk_terms"));
+    expect(talk, "a spend that fills Talk terms on turn 1").toBeDefined();
+    if (talk === undefined || talk.action.t !== "endTurn") return;
+    store.setStaging(talk.action.spend, false);
+    const markup = render(store);
+    const arrival = tagsWith(markup, { "data-arrival-of": "big_sal" });
+    expect(arrival).toHaveLength(1);
+    const tag = drawnTag(markup);
+    expect(tag.floor).toBe(false);
+    const r = step(noir, mirror, talk.action);
+    if (!r.ok) throw new Error("refused");
+    const after = landed(r.events);
+    expect(after.lost).toBe(tag.loss);
+    expect(after.hits).toEqual([...drawnHits(markup).values()].flat());
+    // Sal's Shakedown is among them: his opener, 8 before statuses.
+    const sal = Number(arrival[0]!.match(/data-intent-of="(\d+)"/)![1]);
+    expect(drawnHits(markup).get(sal)!.length).toBe(1);
+  });
+
+  // Defect 2: with a closing spend staged every chip still showed a hit that would not land.
+  it("defect 2: a closing spend staged clears every chip, the tag, the hatch and the tell", async () => {
+    await assets();
+    // The wine cellar's executable example before its last action, which closes the case (SPEC §11.1 beat 10).
+    const t = testStore();
+    const before = exampleSession(noir, "wine-cellar", wineCellarExample.script.filter((st) => "act" in st).length - 1);
+    t.store.load(before);
+    t.clock.advance(400);
+    const closing = endTurns(t.store.getSnapshot().obs!).find((l) => l.action.t === "endTurn" && before.plan(l.action.spend, l.action.optionalFirst)?.closes === true);
+    expect(closing).toBeDefined();
+    if (closing === undefined || closing.action.t !== "endTurn") return;
+    let markup = render(t.store);
+    expect([...drawnHits(markup).values()].flat().length).toBeGreaterThan(0);
+    t.store.setStaging(closing.action.spend, closing.action.optionalFirst);
+    markup = render(t.store);
+    expect([...drawnHits(markup).values()].flat()).toEqual([]);
+    // No chip over a head or in the room: nothing acts after the case closes (rule 39).
+    expect(markup).not.toContain("data-intent-of=");
+    expect(markup).not.toContain("data-scene-chips=");
+    expect(drawnTag(markup).loss).toBe(0);
+    expect(markup).not.toContain("data-hp-loss=");
+    expect(markup).not.toContain("data-tell=");
+    expect(markup).toContain("CLOSE THE CASE");
+  });
+
+  // Defect 3: after a kill made Sal's Call the Boys do something, the tag read −2? and took exactly 2: the forecast cut at
+  // the arrival in the enemy turn, who acts only next turn. A "?" may stand only where a part truly cannot be known.
+  it("defect 3: an arrival in the enemy turn, who acts only next turn, puts no unknown on the tag", async () => {
+    await assets();
+    const start = salOffice();
+    const session = start.session;
+    let mirror = start.mirror;
+    let calls = 0;
+    for (let i = 0; i < 400 && session.obs().screen.view === "encounter"; i++) {
+      const o = session.obs();
+      if (o.screen.view !== "encounter") break;
+      const summons = [...o.screen.enemies.map((e) => e.intent), o.screen.scene.intent].some((x) => x?.parts.some((p) => p.part === "arrives" && p.arrivals.some((a) => a.count > 0)) === true);
+      if (o.screen.pending === null && summons) {
+        for (const l of endTurns(o)) {
+          if (l.action.t !== "endTurn") continue;
+          const plan: EndTurnPlan = session.plan(l.action.spend, l.action.optionalFirst)!;
+          if (plan.closes || plan.actors.some((a) => a.arrival !== null)) continue;
+          calls++;
+          expect(plan.unknown, `turn ${o.screen.turn} ${l.key}`).toEqual([]);
+          const store = shown(session);
+          store.setStaging(l.action.spend, l.action.optionalFirst);
+          const markup = render(store);
+          expect(drawnTag(markup).floor, `turn ${o.screen.turn} ${l.key}: the tag marked as a floor`).toBe(false);
+          // What a player sees: no "?" on the tag (the old screen drew "−2?" here on 19 of 22 such tags, measured).
+          expect(tagText(markup), `turn ${o.screen.turn} ${l.key}`).not.toContain("?");
+        }
+        checkEveryEnd(noir, mirror, session, `Big Sal turn ${o.screen.turn}`);
+      }
+      const c = session.act(killer(session));
+      if (!c.ok) throw new Error("refused");
+      const m = step(noir, mirror, c.action, { events: false });
+      if (!m.ok) throw new Error("mirror refused");
+      mirror = m.state;
+    }
+    expect(calls, "Call the Boys bringing a Goon in the enemy turn").toBeGreaterThan(0);
+  });
+
+  it("a move the spend's arrival picks as it comes in is the one unknown: the tag is the known part, then his face, and says why", async () => {
+    await assets();
+    const g = pickGame();
+    const state = start(g, { case: "truth_call_picks", deck: ["truth_talk", ...Array<string>(9).fill("duck")] });
+    const store = shown(new Session(g, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.setStaging([1 as never], false);
+    const markup = render(store);
+    const tag = drawnTag(markup);
+    // The Biter's 3 is known; the Swinger's move is a pick not yet rolled.
+    expect(tag).toEqual({ loss: 3, floor: true, unknown: "hiddenPick" });
+    const el = tagsWith(markup, { "data-heart-floor": "true" })[0]!;
+    expect(el).toContain("At least −3 if you end now");
+    expect(el).toContain("Swinger comes in and acts too, with a move picked as he comes in, so it is not counted.");
+    // The arrival's chip over his waiting figure is his face and the hidden glyph, with no number.
+    const row = tagsWith(markup, { "data-arrival-of": "truth_swinger" });
+    expect(row).toHaveLength(1);
+    expect(markup).toContain('data-chip-sym="hidden"');
+    expect(markup).not.toMatch(/data-heart-tag="\d+"[^>]*>[^<]*\?/);
+  });
+});
+
+/** A case whose step's on-fill calls in one enemy whose move is a pick (rule 48), beside a Biter. */
+function pickGame(): Game {
+  const swing = { id: actionId("truth_swing"), name: "Swing", effect: [{ op: "attack", amount: 6, times: 1 }] } as const;
+  const jab = { id: actionId("truth_jab"), name: "Jab", effect: [{ op: "attack", amount: 2, times: 1 }] } as const;
+  const swinger = { ...enemy("truth_swinger", "Swinger", 30, []), pattern: { actions: [swing, jab], opener: [], then: { kind: "pick", options: [{ action: swing.id, weight: 1, notTwice: false }, { action: jab.id, weight: 1, notTwice: false }] }, swaps: [] } };
+  const kase = {
+    ...caseOf("truth_call_picks", { enemies: [BITER], steps: [{ key: "talk", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }] as never, onFill: [{ op: "call" }] }, bigStep()] }),
+    waves: [{ enemies: [{ enemy: enemyId("truth_swinger"), cast: null, ownStep: null }], turn: null, waits: { x: 0.6, lift: 0.1 } }],
+  };
+  return gameWith({ cards: [skill("truth_talk", ["lips"], [])], enemies: [swinger as never], cases: [kase as never] });
+}

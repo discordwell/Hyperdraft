@@ -26,6 +26,7 @@ function cloneRun(r: RunState): RunState {
     leads: r.leads.map((l): OpenLead => ({ ...l })),
     offered: [...r.offered],
     closed: [...r.closed],
+    actLog: { ...r.actLog },
   };
 }
 
@@ -54,12 +55,17 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       habits: [...p.habits],
     },
     enemies: enc.enemies.map(cloneEnemy),
+    arrived: [...enc.arrived],
+    defeated: [...enc.defeated],
     scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },
+    waves: enc.waves.map((w) => ({ ...w })),
+    stage: { ...enc.stage },
     progress: {
       ...pr,
-      steps: pr.steps.map((s) => ({ ...s })),
+      beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
       optional: pr.optional === null ? null : { ...pr.optional },
       meter: pr.meter === null ? null : { ...pr.meter },
+      held: { symbols: [...pr.held.symbols], wilds: pr.held.wilds },
     },
     swaps: [...enc.swaps],
     turnState: { ...enc.turnState, bothPlayed: [...enc.turnState.bothPlayed], bothPaired: [...enc.turnState.bothPaired] },

@@ -5,13 +5,17 @@
 // owner 2026-12-02, BRIEF §1.6: playing a card shows the character acting;
 // enemies have a couple of attack frames.
 
-import type { CardDef, CardSymbol } from "@yard/core";
+import type { AugiePose, CardDef } from "@yard/core";
 
-export const AUGIE_POSES = ["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt"] as const;
-export type AugiePose = (typeof AUGIE_POSES)[number];
+export type { AugiePose };
 
-export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
-export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
+/**
+ * Every pose core names (content.ts `AugiePose`), the ninth, `force`, his shoulder to a door for a boot step on an
+ * object (the maintainer's ruling 4, 2026-12-04), the tenth, `look`, standing and watching (art top-up 3). The record
+ * makes a pose core adds fail the typecheck here.
+ */
+const POSE_ORDER: { readonly [P in AugiePose]: number } = { idle: 0, boot: 1, lens: 2, lips: 3, key: 4, book: 5, drink: 6, hurt: 7, force: 8, look: 9 };
+export const AUGIE_POSES: readonly AugiePose[] = (Object.keys(POSE_ORDER) as AugiePose[]).sort((a, b) => POSE_ORDER[a] - POSE_ORDER[b]);
 
 /** The pose a played card shows (SPEC §8.2's first five rows). */
 export function playPose(def: CardDef, aimed: boolean): AugiePose {
@@ -22,10 +26,4 @@ export function playPose(def: CardDef, aimed: boolean): AugiePose {
   if (aimed) return "lips";
   if (ops[0]?.op === "scry") return "lens";
   return "book";
-}
-
-/** The pose a spent card shows as it lifts from the clip: its first symbol's, a wild's is book. */
-export function spendPose(first: CardSymbol | undefined): AugiePose {
-  if (first === undefined || first === "wild") return "book";
-  return first;
 }

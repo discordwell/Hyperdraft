@@ -1,9 +1,17 @@
-// The left column (SPEC §5.2): the energy disc with KEEPS and the plays line,
-// the window (always shown, rule 85), and the piles at the foot. A play
-// preview shows the energy the card would leave as a dotted second number.
+// The left column (SPEC §5.2; ui-v2 D19): the energy burst alone ("3/3", no
+// word: owner 2026-12-03, "I like the more stylised End Turn banner and 3/3"),
+// the window's eye and its cards when it holds any, and the piles as a glyph
+// and a count at the foot. A play preview shows the energy the card would
+// leave as a dashed "→ n" beside the burst; what energy rule 17 keeps (V34e)
+// and the plays limit (rule 160) are a glyph and numbers. Every word each part
+// used to print is its tooltip.
 
+import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { EnergyBurst, energyFigures } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -11,31 +19,42 @@ import { Piles } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
 import { WindowList } from "./WindowList.tsx";
 
-export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null }) {
+/** A small number beside the burst, with its words in a tooltip. */
+function Aside(props: { readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly dashed?: boolean; readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, { reduced: props.reduced });
+  const u = props.u;
+  return (
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+      {props.children}
+    </span>
+  );
+}
+
+export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const { enc, pv, layout } = props.m;
+  const u = layout.u;
   // Compact where the column is narrow (1024) or short (1280 by 720's 194 px, as tall as 1024's).
   const narrow = layout.leftColumn.w < 190 || layout.leftColumn.h < 210;
   const disc = narrow ? 50 : 62;
   // The starburst's points reach past the disc's square, into the column's padding. B's mock draws it about 112 px
-  // across at 1440; the column holds the window and three piles under it, which leaves room for 92 there and 66 at
-  // 1024 and 1280 (VERIFY-client-b: 82 read small beside B's).
-  const burst = layout.leftColumn.w < 190 ? 66 : narrow ? 74 : 92;
+  // across at 1440 (VERIFY-client-b: 82 read small beside B's); with the words gone it has the column's width.
+  const burst = layout.leftColumn.w < 190 ? 84 : narrow ? 92 : 112;
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
   const label = `Energy ${pv.energy} of ${per}${next === null ? "" : `, ${next} after this card`}`;
-  // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": the energy large, "/3" small at its foot, in
-  // B's starburst (encounter/pulp.tsx) and in A's ringed disc.
+  // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
+  const burstTip = useTip({ title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per);
   return (
-    <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
+    <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 * u })}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
         {skin.parts.energy === "burst" ? (
-          <span data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: narrow ? "-6px 0 -6px -6px" : "-8px 0 -8px -8px" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
             <EnergyBurst size={burst} value={pv.energy} per={per} />
           </span>
         ) : (
-          <span data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
             {[f.now, f.per].map((p, i) => (
               <span key={i} data-burst-part={i === 0 ? "now" : "per"} style={{ position: "absolute", left: `${50 + p.dx * 100}%`, top: `${50 + p.dy * 100}%`, transform: "translate(-50%, -50%)", fontSize: p.fs * disc * 1.05, whiteSpace: "nowrap" }}>
                 {p.text}
@@ -46,24 +65,27 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
             </span>
           </span>
         )}
-        <div className="col" style={{ gap: 2, minWidth: 0 }}>
-          <span className="enc-line">ENERGY</span>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u, minWidth: 0 }}>
           {next !== null && (
-            <span className="enc-line" data-preview="true" data-energy-after={next} style={{ outline: "none" }}>
-              → {next} AFTER
-            </span>
+            <Aside tip={{ title: `Energy ${next} after this card`, line: `Playing it leaves ${next} of your ${pv.energy}.` }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+              → {next}
+            </Aside>
           )}
-          {enc.energyCarry !== null && <span className="enc-line">KEEPS {enc.energyCarry}</span>}
-          {/* The plays line stands beside the energy, in the burst's height, so the window and the piles keep theirs. */}
+          {enc.energyCarry !== null && (
+            <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
+              <Sym name="next" size={Math.max(12, 16 * u)} />
+              {enc.energyCarry}
+            </Aside>
+          )}
           {enc.plays !== null && (
-            <span className="small" data-plays={enc.plays.played} aria-label={`${enc.plays.played} of ${enc.plays.limit} plays this turn`} style={{ lineHeight: 1.15 }}>
-              {enc.plays.text}
-            </span>
+            <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
+              {enc.plays.played}/{enc.plays.limit}
+            </Aside>
           )}
         </div>
       </div>
-      <WindowList m={props.m} rows={narrow ? 4 : 5} />
-      <Piles m={props.m} narrow={narrow} />
+      <WindowList m={props.m} reduced={props.reduced} />
+      <Piles m={props.m} reduced={props.reduced} />
     </div>
   );
 }

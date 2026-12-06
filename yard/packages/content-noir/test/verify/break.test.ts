@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, step } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, progressSteps, step } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -18,7 +18,7 @@ const cards = [
 ];
 const cases = [
   caseOf("b_post", { enemies: [POST], steps: [big] }),
-  caseOf("b_rats", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: "all" }] as never }] }),
+  caseOf("b_rats", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: DUMMY }] as never }] }),
   caseOf("b_dummy_post", { enemies: [DUMMY, POST], steps: [big] }),
   caseOf("b_last", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }] }),
   caseOf("b_empty", { enemies: [], steps: [big] }),
@@ -54,7 +54,7 @@ describe("actions at the wrong time are rejected and change nothing", () => {
   });
   it("Junk can be neither played nor spent", () => {
     const j = setHand(edit(start(g, { case: "b_post", deck: deck("v_lips") }), (c) => {
-      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, upgraded: false, lifetime: "encounter" };
+      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, upgraded: false, lifetime: "encounter", origin: "2" as never };
     }), [1, 2]);
     expect(rejected(j, { t: "play", card: cardUid(2), target: null })).toBe(true);
     expect(rejected(j, { t: "endTurn", spend: [cardUid(2)], optionalFirst: false })).toBe(true);
@@ -151,28 +151,29 @@ describe("the last step filling mid-effect", () => {
 });
 
 describe("Drunk at the cap", () => {
-  // 2026-12-03: the bill replaced the spend penalty, so the cap stops drinks and nothing else.
-  it("at Drunk 4 no Drink can be played, yet every card can still be spent and the turn ends", () => {
-    let s = edit(start(g, { case: "b_post", deck: deck("shot_of_rye", "bathtub_gin", "v_lips") }), (c) => { enc(c).player.drunk = 4; });
+  // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten." The cap stops drinks and nothing else.
+  it("at Drunk 10 no Drink can be played, yet every card can still be spent and the turn ends", () => {
+    let s = edit(start(g, { case: "b_post", deck: deck("shot_of_rye", "bathtub_gin", "v_lips") }), (c) => { enc(c).player.drunk = 10; });
     const keys = legalActions(g, s).map((a) => a.key);
     expect(keys).not.toContain("play:1");
     expect(keys).not.toContain("play:2");
     expect(keys).toContain("endTurn:1,2");
     s = end(g, s, []);
-    expect(enc(s).player.drunk).toBe(3);
+    expect(enc(s).player.drunk).toBe(9);
   });
 });
 
 describe("a Rewrite on a filled step", () => {
-  it("the Ashworth Study's lights going out on turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
+  // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down on his second action (it was the room's, on turn 2).
+  it("the Butler's lamps going down on enemy turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
     let s = start(noir, { case: "ashworth_study", deck: ["sweet_talk", "snoop", "case_file", "gumshoe", "duck", "duck", "duck", "duck", "duck", "duck"] });
     s = edit(s, (c) => { enc(c).encounterSpendDelta = 1; });
-    // Sweet Talk's lips fills step 1; Snoop's lens and Case File's book and lens fill step 2 (3 kinds: no Hunch).
-    s = end(noir, s, [1, 2, 3]);
-    expect(caseShape(s).slice(0, 2)).toEqual(["done", "done"]);
-    const def = JSON.stringify(enc(s).progress.steps[1]!.def);
+    // Snoop's lens, Case File's lens and Gumshoe's lens and key fill step 1's 4 of lens or key (3 kinds: no Hunch).
+    s = end(noir, s, [2, 3, 4]);
+    expect(caseShape(s)[0]).toBe("done");
+    const def = JSON.stringify(progressSteps(enc(s).progress)[0]!.def);
     s = end(noir, s, []);
-    expect(JSON.stringify(enc(s).progress.steps[1]!.def)).toBe(def);
+    expect(JSON.stringify(progressSteps(enc(s).progress)[0]!.def)).toBe(def);
   });
 });
 

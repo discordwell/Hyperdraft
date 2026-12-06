@@ -12,7 +12,7 @@ import { at, circle, cut, ellipse, inksFor, limb, line, path, poly, rect, rot, s
 export type Drawn = { readonly w: number; readonly h: number; readonly body: string };
 
 export type Face = 1 | -1;
-type Pose = "idle" | "attack" | "hit" | "attack1" | "attack2" | "defeat" | "boot" | "lens" | "lips" | "key" | "book" | "drink" | "hurt";
+type Pose = "idle" | "attack" | "hit" | "attack1" | "attack2" | "defeat" | "boot" | "force" | "lens" | "look" | "lips" | "key" | "book" | "drink" | "hurt";
 
 // ---------------------------------------------------------------------------
 // Parts
@@ -428,6 +428,12 @@ const butler: Figure = (pose, k) => {
   return { w: 130, h: 200, body: legs(hip, [[52, 200], [76, 200]], 8, f, k) + lean(f, a ? 12 : h ? -12 : 2, hip, upper) };
 };
 
+/** The Ragman's runner in Sorkin's back room (encounter v2, 2026-12-04): a Pickpocket's build with the message he carries. */
+const runner: Figure = (pose, k) => {
+  const b = pickpocket(pose, k);
+  return { ...b, body: b.body + rect(96, 150, 14, 9, k.paper, ` stroke="${k.ink}" stroke-width="1" transform="rotate(12 103 154)"`) };
+};
+
 /** A gaunt, bareheaded man in a coat too big, shoving, a debt tag round his neck (story §10: Debtor). Accent: the tag. */
 const debtor: Figure = (pose, k) => {
   const f: Face = -1;
@@ -600,7 +606,7 @@ const augie: Figure = (pose, k) => {
   const crouch = p === "lens" || p === "key";
   const hurt = p === "hurt";
   const hip: Pt = [60, crouch ? 136 : 116];
-  const tilt = p === "boot" ? 16 : p === "lips" ? 14 : crouch ? 34 : p === "book" ? 10 : p === "drink" ? -10 : hurt ? 40 : 8;
+  const tilt = p === "boot" ? 16 : p === "force" ? 30 : p === "lips" ? 14 : crouch ? 34 : p === "book" ? 10 : p === "drink" ? -10 : hurt ? 40 : 8;
   const R = 11;
   const headC: Pt = [62, 40];
   // Arms: the near (left) arm carries the taped knuckles; the right throws the boot.
@@ -611,6 +617,11 @@ const augie: Figure = (pose, k) => {
     case "boot":
       right = arm([66, 62], fwd(f, 5), 32, fwd(f, 0), 30, 9, k, 6);
       left = arm([56, 62], fwd(f, 60), 22, fwd(f, -60), 22, 9, k, 5.5);
+      break;
+    case "force":
+      // His shoulder driven into a door (the maintainer's ruling 4, 2026-12-04): the near arm tucked, the far one braced.
+      right = arm([66, 62], fwd(f, 100), 20, fwd(f, 10), 22, 9, k, 5.5);
+      left = arm([56, 62], fwd(f, 30), 30, fwd(f, 20), 26, 9, k, 5.5);
       break;
     case "lens":
       left = arm([60, 62], fwd(f, 75), 30, fwd(f, 60), 26, 9, k, 5);
@@ -630,6 +641,11 @@ const augie: Figure = (pose, k) => {
       right = arm([66, 62], fwd(f, 70), 26, fwd(f, -40), 22, 9, k, 5);
       left = arm([56, 62], fwd(f, 80), 26, fwd(f, -30), 22, 9, k, 5);
       prop = rect(right.hand[0] - 6, right.hand[1] - 16, 15, 20, k.paper, ` stroke="${k.ink}" stroke-width="2" transform="rotate(-14 ${right.hand[0]} ${right.hand[1]})"`) + line([[right.hand[0] - 6, right.hand[1] - 8], [right.hand[0] + 9, right.hand[1] - 10]], 1.4, k.ink);
+      break;
+    case "look":
+      // Standing, watching across the room (art top-up 3): the near hand at his chin, the far one in his coat pocket.
+      right = arm([66, 62], fwd(f, 80), 26, fwd(f, -105), 22, 9, k, 5.5);
+      left = arm([56, 62], fwd(f, 95), 30, fwd(f, 80), 18, 9, k, 5.5);
       break;
     case "drink":
       right = arm([66, 62], -40, 24, fwd(f, 200), 22, 9, k, 5.5);
@@ -661,7 +677,7 @@ const augie: Figure = (pose, k) => {
     right.svg,
     prop,
   ].join("");
-  const feet: readonly [Pt, Pt] = p === "boot" ? [[40, 200], [96, 200]] : crouch ? [[44, 200], [92, 200]] : [[46, 200], [80, 200]];
+  const feet: readonly [Pt, Pt] = p === "boot" || p === "force" ? [[40, 200], [96, 200]] : crouch ? [[44, 200], [92, 200]] : [[46, 200], [80, 200]];
   return { w: 130, h: 200, body: legs(hip, feet, 10, f, k) + lean(f, tilt, hip, upper) };
 };
 
@@ -671,6 +687,7 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   augie,
   sewer_rat: sewerRat,
   pickpocket,
+  runner,
   mugger,
   goon,
   nightbird,

@@ -1,8 +1,8 @@
 // Tunes EVAL_WEIGHTS by self-play on fights (src/fights.ts), coordinate search.
 //
-//   node packages/sim/bin/tune-eval.ts harvest --runs 300 [--seeds dev] [--workers 6] --file PATH
-//   node packages/sim/bin/tune-eval.ts tune --file PATH [--workers 6] [--passes 2] [--step 0.5] [--z 2] [--death 100] [--eval k=v ...] [--log PATH]
-//   node packages/sim/bin/tune-eval.ts score --file PATH [--workers 6] [--eval k=v ...] [--death 100]
+//   node packages/sim/bin/tune-eval.ts harvest --runs 300 [--seeds dev] [--workers N] --file PATH
+//   node packages/sim/bin/tune-eval.ts tune --file PATH [--workers N] [--passes 2] [--step 0.5] [--z 2] [--death 100] [--eval k=v ...] [--log PATH]
+//   node packages/sim/bin/tune-eval.ts score --file PATH [--workers N] [--eval k=v ...] [--death 100]
 //
 // harvest: T2 plays whole runs on the seed pool and the state at the start of
 // every encounter is saved. tune: each weight in turn is multiplied by 1 +
@@ -14,7 +14,7 @@
 
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { EVAL_WEIGHTS, NOIR, NO_OVERRIDES, chunk, fightScore, isPoolName, parseNumber, runJobs, seedsOf } from "../src/index.ts";
+import { EVAL_WEIGHTS, NOIR, NO_OVERRIDES, chunk, defaultWorkers, fightScore, isPoolName, parseNumber, runJobs, seedsOf } from "../src/index.ts";
 import type { FightResult, FightStart, PoolName } from "../src/index.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
@@ -29,7 +29,7 @@ for (let i = 0; i < argv.length; i++) {
     evalW[k] = n;
   } else flags[f.replace(/^--/, "")] = v;
 }
-const workers = Math.min(6, Number(flags["workers"] ?? 6));
+const workers = flags["workers"] === undefined ? defaultWorkers() : Number(flags["workers"]);
 const file = resolve(flags["file"] ?? "packages/sim/out/fights.json");
 
 /** Every tunable weight as a dotted path. */

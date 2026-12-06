@@ -1,0 +1,74 @@
+// The stage as presented (rules 175, 179, 184; encounter v2 2.6; ui-v2 D12 to
+// D17): the picture, the bystanders, the waiting figures, the tell and the line
+// the screen shows now. Between replays it is the newest observation's. During
+// a replay it moves as the events land, as the intents do (store.ts
+// `intents`): the line goes with the action that started it (rule 175: "until
+// your next action"), a beat's picture, people and line come with
+// `beatOpened`, a wave's waiting figures and tell go with its `waveIn`, and the
+// next tell shows with the intents (rule 179). So the cut, the restaging and
+// the walk-in land on their own events, not at the replay's start.
+//
+// The owner, 2026-12-04 (BRIEF 5.4): "the characters will need to change their
+// positions relative to what they're doing", and "often this might mean
+// changing the background."
+
+import type { Content, EncounterView, GameEvent, Line, Observation, Person, PersonId, Place, StageView, TellView, WaitingView } from "@yard/core";
+
+export type StagePerson = { readonly who: PersonId; readonly name: string; readonly at: Person["at"] };
+
+export type PresentedStage = {
+  readonly place: Place;
+  readonly people: readonly StagePerson[];
+  readonly waiting: readonly WaitingView[];
+  readonly tell: TellView | null;
+  readonly line: StageView["line"];
+};
+
+const encOf = (obs: Observation | null): EncounterView | null => (obs !== null && obs.screen.view === "encounter" ? obs.screen : null);
+
+/** The stage an encounter observation shows, or null off the encounter. */
+export function stageOf(obs: Observation | null): PresentedStage | null {
+  const enc = encOf(obs);
+  if (enc === null) return null;
+  return { place: enc.stage.place, people: enc.stage.people, waiting: enc.stage.waiting, tell: enc.scene.tell, line: enc.stage.line };
+}
+
+/** The stage as a replay starts: the one before it, without its line, which the action that started the replay ends. */
+export function stageAtReplay(before: Observation | null): PresentedStage | null {
+  const s = stageOf(before);
+  return s === null ? null : { ...s, line: null };
+}
+
+function speakerName(content: Content, line: Line): string {
+  const w = line.who;
+  if (w.by === "augie") return "Augie";
+  if (w.by === "person") return content.people[w.person]?.name ?? w.person;
+  // Rule 146: an enemy shown under a fixed cast name speaks under it, as core's stage.line names him.
+  return w.cast ?? content.enemies[w.enemy]?.name ?? w.enemy;
+}
+
+/** The stage once event `e` has landed; `newest` is the observation the replay ends on. */
+export function stageOnEvent(s: PresentedStage | null, e: GameEvent, newest: Observation | null, content: Content): PresentedStage | null {
+  switch (e.e) {
+    case "encounterStarted":
+      // A new case: its picture, its people and its opening line (rule 175), as the observation it starts on has them.
+      return stageOf(newest);
+    case "beatOpened": {
+      if (s === null) return stageOf(newest);
+      const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at }));
+      return { ...s, place: e.place ?? s.place, people, line: e.line === null ? null : { who: e.line.who, name: speakerName(content, e.line), says: e.line.says } };
+    }
+    case "waveIn":
+      if (s === null) return null;
+      return { ...s, waiting: s.waiting.filter((w) => w.wave !== e.wave), tell: s.tell?.wave === e.wave ? null : s.tell };
+    case "intent": {
+      // Rule 179: the tell shows with the turn's intents, and the waiting figures' rims light with it. Who still waits
+      // is the waves' own business: only a wave's `waveIn` takes its figures off.
+      const enc = encOf(newest);
+      if (s === null || enc === null) return s;
+      return { ...s, tell: enc.scene.tell, waiting: s.waiting.map((w) => ({ ...w, due: enc.stage.waiting.some((x) => x.wave === w.wave && x.due) })) };
+    }
+    default:
+      return s;
+  }
+}

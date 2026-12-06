@@ -15,8 +15,10 @@ export type RunRow = {
   readonly act: number;
   readonly day: number;
   readonly encounters: number;
-  /** HP after each encounter, the start first. */
+  /** HP after each encounter once its case has closed (rule 96's heal and rule 101's included), the start first. */
   readonly hpCurve: readonly number[];
+  /** HP the moment each encounter ended, before any heal; 0 for a loss. */
+  readonly fightHp: readonly number[];
   /** HP as the act's boss case starts, or null when the run never reached it. */
   readonly bossHp: number | null;
   /** Seconds the bot spent deciding over the run, and in all (with stepping and metrics). */
@@ -35,12 +37,9 @@ export type EncounterStat = {
   /** How the won encounters closed: the last step by symbols, by kills or by surviving. */
   closedBySymbols: number;
   closedByKills: number;
-  closedBySurvive: number;
   closedOther: number;
-  /** Player turns in which the case took nothing (no symbol placed, no step filled, no enemy defeated, no turn survived). */
+  /** Player turns in which the case took nothing (no symbol placed, no step filled, no enemy defeated). */
   zeroProgressTurns: number;
-  /** Heat turns (rule 51) each encounter played reached: enemy turns from its Heat turn on. */
-  heatTurnsAll: number[];
 };
 
 export type CardStat = {
@@ -56,8 +55,25 @@ export type CardStat = {
   inLosses: number;
 };
 
-export type RelicStat = { offered: number; picked: number; bought: number; runs: number; won: number };
+/**
+ * What the relic table can know. `offered` and `taken` are relic choices (a
+ * reward screen's), `stocked` and `bought` the Fence's shelf at each visit.
+ * Per run: `held` counts runs that held the relic as at least one encounter
+ * started, `passed` runs that were offered it (at a choice or on the shelf)
+ * with an encounter still to come and never held it as one started; `wonHeld`
+ * and `wonPassed` are the won ones. A relic got only after the run's last
+ * fight (a boss relic while Act 1 is the last act) is in neither.
+ */
+export type RelicStat = { offered: number; taken: number; stocked: number; bought: number; held: number; wonHeld: number; passed: number; wonPassed: number };
 
+/**
+ * What became of each lead offered: `offered` counts its arrivals (a soured
+ * lead is the same lead again, rule 118, so not a new one), `followed` the
+ * times it was followed, soured or not, and `cold` the times it left unfollowed
+ * for good (went cold without souring, a soured version going cold, or pushed
+ * out, rule 116). A lead whose case closed through another lead (rule 122) is
+ * in neither.
+ */
 export type LeadStat = { offered: number; followed: number; cold: number };
 
 export type TurnStat = {
@@ -100,6 +116,9 @@ export type Stats = {
   /** Sum of HP after encounter i, and how many runs reached it, for the mean health curve. */
   hpCurveSum: number[];
   hpCurveN: number[];
+  /** The same for the HP as encounter i ended, before any heal. */
+  fightHpSum: number[];
+  fightHpN: number[];
   /** Runs that reached a boss case, and their HP as it started, summed. */
   bossReached: number;
   bossHpSum: number;
@@ -126,6 +145,8 @@ export function newStats(): Stats {
     daySum: 0,
     hpCurveSum: [],
     hpCurveN: [],
+    fightHpSum: [],
+    fightHpN: [],
     bossReached: 0,
     bossHpSum: 0,
     encounters: {},
@@ -144,14 +165,14 @@ export function newStats(): Stats {
 export function encounterStat(s: Stats, id: string): EncounterStat {
   return (s.encounters[id] ??= {
     played: 0, deaths: 0, hpLost: 0, hpLostAll: [], noDamage: 0, turns: 0,
-    closedBySymbols: 0, closedByKills: 0, closedBySurvive: 0, closedOther: 0, zeroProgressTurns: 0, heatTurnsAll: [],
+    closedBySymbols: 0, closedByKills: 0, closedOther: 0, zeroProgressTurns: 0,
   });
 }
 export function cardStat(s: Stats, id: string): CardStat {
   return (s.cards[id] ??= { offered: 0, picked: 0, bought: 0, drawn: 0, played: 0, held: 0, spent: 0, inLosses: 0 });
 }
 export function relicStat(s: Stats, id: string): RelicStat {
-  return (s.relics[id] ??= { offered: 0, picked: 0, bought: 0, runs: 0, won: 0 });
+  return (s.relics[id] ??= { offered: 0, taken: 0, stocked: 0, bought: 0, held: 0, wonHeld: 0, passed: 0, wonPassed: 0 });
 }
 export function leadStat(s: Stats, id: string): LeadStat {
   return (s.leads[id] ??= { offered: 0, followed: 0, cold: 0 });
@@ -181,6 +202,8 @@ export function mergeStats(into: Stats, from: Stats): void {
   into.bossHpSum += from.bossHpSum;
   from.hpCurveSum.forEach((v, i) => (into.hpCurveSum[i] = (into.hpCurveSum[i] ?? 0) + v));
   from.hpCurveN.forEach((v, i) => (into.hpCurveN[i] = (into.hpCurveN[i] ?? 0) + v));
+  from.fightHpSum.forEach((v, i) => (into.fightHpSum[i] = (into.fightHpSum[i] ?? 0) + v));
+  from.fightHpN.forEach((v, i) => (into.fightHpN[i] = (into.fightHpN[i] ?? 0) + v));
   mergeTable(into.encounters, from.encounters, (id) => encounterStat(into, id));
   mergeTable(into.cards, from.cards, (id) => cardStat(into, id));
   mergeTable(into.relics, from.relics, (id) => relicStat(into, id));
@@ -258,7 +281,9 @@ export function formatStats(s: Stats, label: string): string {
   const acts = Object.entries(s.actReached).sort().map(([a, n]) => `act ${a}: ${n}`).join(", ");
   line(`   ended in ${acts}; mean day ${(s.daySum / Math.max(1, s.runs)).toFixed(1)}`);
   const curve = s.hpCurveSum.map((v, i) => (v / Math.max(1, s.hpCurveN[i] ?? 1)).toFixed(0)).slice(0, 16);
-  line(`   mean HP after each encounter: ${curve.join(" ")}`);
+  line(`   mean HP after each encounter (its case's heals done; the start first): ${curve.join(" ")}`);
+  const fight = s.fightHpSum.map((v, i) => (v / Math.max(1, s.fightHpN[i] ?? 1)).toFixed(0)).slice(0, 15);
+  line(`   mean HP as each encounter ended (before any heal; 0 for a loss): ${fight.join(" ")}`);
   line(`   reached the boss: ${s.bossReached} (${pct(s.bossReached, s.runs).trim()}), mean HP as it started ${(s.bossHpSum / Math.max(1, s.bossReached)).toFixed(1)}`);
   const c = s.cost;
   line(
@@ -275,19 +300,14 @@ export function formatStats(s: Stats, label: string): string {
     );
   }
   line();
-  line("   encounter                            played  death  HP lost (mean p90)  no-dmg  turns  by symbols/kills/survive  zero-progress turns");
+  line("   encounter                            played  death  HP lost (mean p90)  no-dmg  turns  by symbols/kills  zero-progress turns");
   for (const [id, e] of Object.entries(s.encounters).sort((a, b) => a[0].localeCompare(b[0]))) {
     line(
       `   ${id.padEnd(36)} ${String(e.played).padStart(6)}  ${pct(e.deaths, e.played)}  ${(e.hpLost / Math.max(1, e.played)).toFixed(1).padStart(6)} ${String(p90(e.hpLostAll)).padStart(4)}` +
         `        ${pct(e.noDamage, e.played)}  ${(e.turns / Math.max(1, e.played)).toFixed(1).padStart(5)}  ` +
-        `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}/${e.closedBySurvive}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
+        `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
         `  ${pct(e.zeroProgressTurns, e.turns)}`,
     );
-  }
-  const heat = Object.values(s.encounters).flatMap((e) => e.heatTurnsAll);
-  if (heat.length > 0) {
-    const reaching = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `${k}: ${heat.filter((h) => h >= k).length}`);
-    line(`   encounters reaching each Heat turn (of ${heat.length}): ${reaching.join(", ")}; most ${Math.max(...heat)}`);
   }
   line();
   line("   card                        offered picked  bought  drawn  played/drawn  spent/held  played:spent");
@@ -298,9 +318,16 @@ export function formatStats(s: Stats, label: string): string {
   }
   if (Object.keys(s.relics).length > 0) {
     line();
-    line("   relic                       offered picked  bought  runs held  won when held");
+    line("   Relics. Offered and taken: at a relic choice. Stocked and bought: on the Fence's shelf. Held: runs that held it as an encounter");
+    line("   started. Passed up: runs offered it with an encounter still to come that never held it as one started. A relic got only after");
+    line("   the last fight (a boss relic while Act 1 is the last act) is in neither. The run policy scores a relic by what it does (policy.ts");
+    line("   relicFeatures), so 'taken' and 'bought' read its judgement; two relics that score alike go by a hash of the offer.");
+    line("   relic                       offered  taken  stocked  bought   held  won when held   passed up  won when passed up");
     for (const [id, r] of Object.entries(s.relics).sort((a, b) => a[0].localeCompare(b[0]))) {
-      line(`   ${id.padEnd(28)} ${String(r.offered).padStart(6)} ${pct(r.picked, r.offered)}  ${String(r.bought).padStart(6)}  ${String(r.runs).padStart(9)}  ${pct(r.won, r.runs).padStart(13)}`);
+      line(
+        `   ${id.padEnd(28)} ${String(r.offered).padStart(6)}  ${pct(r.taken, r.offered).padStart(5)}  ${String(r.stocked).padStart(7)}  ${String(r.bought).padStart(6)}` +
+          `  ${String(r.held).padStart(5)}  ${pct(r.wonHeld, r.held).padStart(13)}  ${String(r.passed).padStart(10)}  ${pct(r.wonPassed, r.passed).padStart(18)}`,
+      );
     }
   }
   if (Object.keys(s.leads).length > 0) {

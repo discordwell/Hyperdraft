@@ -8,6 +8,8 @@ export type Clock = {
   now(): number;
   /** Calls `frame` on every animation frame until it returns false. */
   loop(frame: () => boolean): void;
+  /** Whether time is held, so the loops run only when a test moves it. */
+  frozen(): boolean;
 };
 
 /** The browser's clock, which tests can freeze and step (SPEC §14.2 `clock`). */
@@ -44,12 +46,19 @@ export class BrowserClock implements Clock {
     this.schedule();
   }
 
+  /** Whether time is held (a test's `freeze`): the loops run only when `advance` moves it. */
+  frozen(): boolean {
+    return this.frozenAt !== null;
+  }
+
+  // A frozen clock asks for no animation frames: its loops run only from `advance`, and `release` starts them again.
   private schedule(): void {
-    if (this.scheduled || this.loops.size === 0) return;
+    if (this.scheduled || this.loops.size === 0 || this.frozenAt !== null) return;
     this.scheduled = true;
     requestAnimationFrame(() => {
       this.scheduled = false;
-      if (this.frozenAt === null) this.runLoops();
+      if (this.frozenAt !== null) return;
+      this.runLoops();
       this.schedule();
     });
   }
@@ -79,5 +88,10 @@ export class ManualClock implements Clock {
 
   pending(): number {
     return this.loops.size;
+  }
+
+  /** It moves only when told. */
+  frozen(): boolean {
+    return true;
   }
 }

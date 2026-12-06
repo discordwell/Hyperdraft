@@ -18,8 +18,6 @@ export type Count =
   /** Rule 85: cards in your window. */
   | { readonly count: "windowSize" }
   | { readonly count: "drunk" }
-  /** Rule 12: the current turn number. */
-  | { readonly count: "turn" }
   /**
    * Different symbols among cards (V6). `otherCards` and `hand` read the hand
    * as it is now: `otherCards` is the phrase for a card's own text, since the
@@ -47,7 +45,9 @@ export type Count =
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
-  | { readonly count: "enemiesNamed"; readonly enemy: EnemyId };
+  | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
+  /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
+  | { readonly count: "spendLimit" };
 
 /** A constant, or `base + per × count`. Integers only. */
 export type Amount = number | { readonly base: number; readonly per: number; readonly of: Count };
@@ -70,8 +70,8 @@ export type Sel =
   | { readonly sel: "leftOfSelf" }
   /** The unit the triggering event touched ("deal 3 damage to it"). */
   | { readonly sel: "subject" }
-  /** Every enemy of this type, left to right. */
-  | { readonly sel: "named"; readonly enemy: EnemyId };
+  /** Every enemy of this type, left to right; with `cast`, only the one shown under that fixed cast name (rule 146), as Stanley Kowalczyk is one Pickpocket of the School on Cable Street. */
+  | { readonly sel: "named"; readonly enemy: EnemyId; readonly cast?: string };
 
 export type SelKind = Sel["sel"];
 export type SelOf<K extends SelKind> = Extract<Sel, { readonly sel: K }>;
@@ -100,8 +100,11 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
-  /** V37 (2026-12-03, Hair of the Dog): you are Reeling (rule 169), read when it is reached. */
-  | { readonly cond: "reeling" };
+  /**
+   * Rule 181, read by a case's onClose effect: the case is closing passed by fighting, with a step left unfilled. The
+   * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
+   */
+  | { readonly cond: "passed" };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
@@ -178,8 +181,8 @@ export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
 export type AddDrunkOp = { readonly op: "addDrunk"; readonly n: number };
-/** V36 (2026-12-03, Hair of the Dog): your Reeling ends with no miss (rule 170), so nothing that watches for a miss happens. */
-export type EndReelingOp = { readonly op: "endReeling" };
+/** V36 (2026-12-04, Hair of the Dog): the leftmost card in your hand with dead symbols gets them back (rule 168). */
+export type RestoreSymbolsOp = { readonly op: "restoreSymbols" };
 /** Rule 144: to the hand, or the discard pile if the hand is full. */
 export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonly upgraded: boolean; readonly temporary: boolean };
 
@@ -189,6 +192,8 @@ export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 /** Rule 139. */
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rules 138, 176: the next wave still to come comes in now; nothing when none is left. */
+export type CallOp = { readonly op: "call" };
 
 /**
  * Structure. "Paired: draw 2 cards instead." is `if(paired, then: [draw 2], else: [draw 1])`;
@@ -223,12 +228,13 @@ export type Op =
   | RewriteStepOp
   | AdvanceOp
   | AddDrunkOp
-  | EndReelingOp
+  | RestoreSymbolsOp
   | AddCardOp
   | SetFlagOp
   | RewardOp
   | HealOp
   | SwapActionOp
+  | CallOp
   | IfOp;
 
 export type OpKind = Op["op"];
@@ -244,7 +250,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "endReeling",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -262,7 +268,7 @@ export const OPS_ALLOWED_IN = {
   passive: PASSIVE,
   spent: PASSIVE,
   intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "if"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "if"],
+  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 
@@ -314,9 +320,9 @@ export type Trigger =
   /** V23: after a played card with a `drink` operation has finished (rules 16, 173). Subject: the card. */
   | { readonly on: "drinkPlayed"; readonly when: Condition | null; readonly effect: Effect }
   /**
-   * V35 (2026-12-03, Bootlegger's Truck): after the card that missed has
-   * finished (rules 16, 170), so at most once a turn; never when V36 ends
-   * Reeling. Subject: the card; its chosen target is the target.
+   * V35 (Bootlegger's Truck): after an Attack card that missed has finished
+   * (rules 16, 167), once for each card that misses. Subject: the card; its
+   * chosen target is the target.
    */
   | { readonly on: "cardMissed"; readonly when: Condition | null; readonly effect: Effect }
   /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
@@ -356,10 +362,10 @@ export type StaticMod =
   | { readonly mod: "spendFromWindow" }
   /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
   | { readonly mod: "enemyStatusesStay" }
-  /** V34c (2026-12-03, Rosa's Tab): rule 167's "or spent" is off, and a Blurred card spent shows 1 wild in place of its symbols. */
-  | { readonly mod: "blurredSpendWild" }
-  /** V34d (2026-12-03, Iron Liver): rule 167's "played" is off; a Blurred card is played for `extraCost` more energy. */
-  | { readonly mod: "blurPlayable"; readonly extraCost: number }
+  /** V34c (2026-12-04, Rosa's Tab): a card with dead symbols can be spent (rule 168), and shows 1 wild in place of its symbols. */
+  | { readonly mod: "deadSpendWild" }
+  /** V34d (2026-12-04, Iron Liver): an Attack card marked to miss costs `extraCost` more energy and hits (rule 167). */
+  | { readonly mod: "missPaid"; readonly extraCost: number }
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */

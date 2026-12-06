@@ -1,0 +1,105 @@
+The 59 icons, read at the size shown:
+
+1. Two arrows pointing opposite ways (⇄). Swap or exchange: switch a card, a target or a position.
+2. Plus sign. Gain or add, such as +1 or a general buff.
+3. Two linked chain rings. A combo or chain bonus, or "bound/grappled".
+4. Double right chevron (»). Haste or an extra action, or a hit that lands more than once.
+5. Bullseye (a ring with a centre dot). The target is marked and takes extra damage, or "aim".
+6. Clenched fist. Punch, a melee attack.
+7. Two curved arrows in a circle. Reshuffle or cycle cards, redraw.
+8. Question mark. The enemy's intent is unknown or hidden.
+9. Liquor bottle with a label. Take a drink, giving a buff or a drunk status.
+10. A diagonal blade with a pointed tip (it could also be a pen nib or a brush). Knife or stab attack.
+11. An upright pointed tool (pen or spike) standing on a base line. Unclear: most likely "pinned/rooted", or "put on the bottom of the deck".
+12. Running figure. Flee or escape the fight, or dodge.
+13. Eye. Reveal: see the enemy's intent or look at cards.
+14. Lips. Talk: taunt, charm, persuade or intimidate.
+15. Circle with a slash through it (a "no" sign). Prevented, silenced or disabled; can't act.
+16. Card with a diamond and a small plus. Create or add a card, or draw one.
+17. Drop (blood). Bleed, damage over time.
+18. Single right chevron (›). Advance or step forward, or "next".
+19. Pause bars. Stunned, skips a turn.
+20. Curved back arrow (undo). Return a card to hand, retreat or undo.
+21. Shield. Block or armour.
+22. Up arrow pointing at a bar at the top. Put a card on top of the draw pile, or raise to the maximum.
+23. Two cards fanned out. Draw cards, or your hand.
+24. A club or cosh: rounded head, tapering handle, a small dot at the end (it could be a drumstick). Blunt hit or knockout.
+25. Small filled dot. A pip or single point, such as 1 energy or 1 bullet.
+26. Arrow going into a door. Exit or escape the fight, or reinforcements coming in.
+27. Hook. A hook punch, or grab and pull.
+28. Flame. Burn, fire damage.
+29. Empty ring. An empty slot or spent point, such as an empty chamber or no energy.
+30. Large filled circle. A filled slot or available point, such as a loaded chamber.
+31. Strongman with raised, flexed arms. Strength up or enrage.
+32. Arrow pointing at a flag. Reach the goal or advance the case objective.
+33. Head-and-shoulders silhouette. An ally, informant or contact, or "self".
+34. Diamond with four tick marks (a crosshair). Aim, focus or precision (crit chance).
+35. Boot. Kick or stomp.
+36. Clipboard with lines. Case notes or evidence; gain a clue.
+37. Coin with a $ sign. Money, a bribe or loot.
+38. A figure in waves (a swimmer). Water: thrown in the river, drowning or soaked. Uncertain.
+39. Round face with wide eyes and an open mouth (it could be a skull). Dazed or terrified (fear).
+40. Check mark. Success, done or confirmed.
+41. Card with a drop on it. A status card, such as a wound or bleed card, added to the deck.
+42. Magnifying glass. Investigate: find a weakness or a clue.
+43. Heart with a plus. Heal.
+44. Glass with a plus. Gain a drink or refill.
+45. Bared teeth or jaws. Bite (a rat attack).
+46. 2×2 grid of squares with one square different. Unclear: choose from options, "all targets", or arrange.
+47. Eye with a slash through it. Blinded, or hidden and stealthy.
+48. Tilted card with an X. Exhaust or remove a card; the card can't be played.
+49. Heart. Health (HP).
+50. A box or tin with a lid, marked with an X. Unclear: poison, or discard/trash.
+51. Arrow pointing up out of a tray. Put a card into the deck or back on top, or send it out.
+52. Tilted card or ticket with a check mark. The card is upgraded or approved, or the evidence is confirmed.
+53. A bullet with speed lines behind it. Gunshot, a ranged attack.
+54. Single diagonal stroke (/). Slash or cut.
+55. Key. Unlock, or key evidence.
+56. Starburst or explosion. Critical hit or big impact.
+57. Two stacked cards, the front one with a diamond. Copy or duplicate a card, or the draw pile.
+58. Tumbler glass. A drink of whiskey; drunk.
+59. Open book. Case file or journal.
+
+**Pairs I could take for one another at this size**
+
+Strong (almost the same shape at 15 px):
+- 25 / 30: filled dots that differ only in size
+- 29 / 30: hollow ring against filled circle on the same black chip
+- 5 / 29: bullseye against plain ring
+- 5 / 34: two target symbols
+- 5 / 13: at 15 px the eye reduces to a ring with a dot
+- 13 / 47: eye against eye with a slash
+- 15 / 47: both are red chips with a slashed circle
+- 4 / 18: double against single chevron
+- 14 / 45: lips against teeth, both mouths
+- 17 / 28: drop against flame, both red teardrop shapes
+- 22 / 51: two up arrows with a bar or tray
+- 26 / 32: arrow into a door against arrow to a flag
+- 43 / 49: the heart's plus nearly vanishes at 15 px
+- 16 / 44: an upright rectangle with a plus, card or glass
+- 44 / 58: glass with a plus against a plain glass
+- 16 / 41, 16 / 57 and 41 / 57: single cards with a small symbol in the middle
+- 23 / 57: two cards
+- 48 / 52: tilted cards, one with an X and one with a check
+- 40 / 52: a check on a yellow chip
+- 9 / 58, 9 / 50 and 50 / 58: red-chip containers (bottle, glass, box)
+- 10 / 24: red-chip diagonal objects with one thick end
+
+Possible (similar enough to fool a quick glance):
+- 10 / 54: diagonal strokes
+- 11 / 22: vertical shapes with a horizontal bar
+- 1 / 7 and 7 / 20: arrow icons
+- 8 / 27: a question mark and a hook have the same curve
+- 6 / 31 and 31 / 39: red-chip blobs
+- 34 / 56: spiky round shapes
+- 42 / 55 and 53 / 55: a ring or round end with a shaft
+- 28 / 38: red curls
+- 36 / 50: a rectangle with a tab on top
+
+These pairs look different but mean nearly the same thing, so a player could mix them up:
+- 13 / 42: look and investigate
+- 36 / 59: notes and case file
+- 9 / 58: two drinks
+- 1 / 7: swap and cycle
+
+The chip colour separates some of the strong pairs, such as 4 (red) against 18 (yellow), but most of them share a colour.

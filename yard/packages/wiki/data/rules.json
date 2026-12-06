@@ -59,6 +59,7 @@
       "title": "The case",
       "rules": [
         30,
+        183,
         31,
         32,
         33,
@@ -73,7 +74,9 @@
         42,
         43,
         44,
-        45
+        45,
+        181,
+        182
       ]
     },
     {
@@ -101,7 +104,13 @@
         153,
         154,
         155,
-        159
+        159,
+        176,
+        177,
+        178,
+        179,
+        180,
+        184
       ]
     },
     {
@@ -176,6 +185,7 @@
       "title": "Encounters and the run",
       "rules": [
         95,
+        175,
         96,
         97,
         98,
@@ -202,6 +212,7 @@
         113,
         114,
         115,
+        185,
         116,
         117,
         118,
@@ -374,13 +385,12 @@
     {
       "n": 13,
       "section": "2.2",
-      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read for your bill (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for Blur as it joins your hand (rule 166), you are rolled for Reeling (rule 169), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
+      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for a miss and for dead symbols as it joins your hand (rule 166), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
       "order": true,
       "terms": [],
       "cites": [
         165,
-        166,
-        169
+        166
       ]
     },
     {
@@ -458,7 +468,7 @@
     {
       "n": 23,
       "section": "2.3",
-      "text": "Your spend limit is 2, plus any increases and minus any decreases, and never below 0.",
+      "text": "Your spend limit is 2, plus any increases and minus any decreases, and never below 1.",
       "order": false,
       "terms": [],
       "cites": []
@@ -492,7 +502,7 @@
     {
       "n": 27,
       "section": "2.3",
-      "text": "The game places your spent symbols and wilds so as to finish the most steps, and then to leave the most progress on the step that ends up current, so the order you pick cards in never matters.",
+      "text": "The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
       "order": false,
       "terms": [],
       "cites": []
@@ -500,7 +510,7 @@
     {
       "n": 28,
       "section": "2.3",
-      "text": "Symbols the case cannot use this turn are lost.",
+      "text": "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.",
       "order": false,
       "terms": [],
       "cites": []
@@ -508,7 +518,7 @@
     {
       "n": 29,
       "section": "2.3",
-      "text": "**Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step this turn, you get 1 wild, which is placed on the case.",
+      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
       "order": false,
       "terms": [
         "Floor"
@@ -518,15 +528,17 @@
     {
       "n": 30,
       "section": "2.4",
-      "text": "Every encounter has a case: a row of steps that are filled in order, left to right.",
+      "text": "Every encounter has a case: its steps, in beats that open one after another (rule 183).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        183
+      ]
     },
     {
       "n": 31,
       "section": "2.4",
-      "text": "Only the current step, the leftmost unfilled one, can take progress.",
+      "text": "Only the steps of the open beat can take progress.",
       "order": false,
       "terms": [],
       "cites": []
@@ -542,7 +554,7 @@
     {
       "n": 33,
       "section": "2.4",
-      "text": "When a symbol step fills, your symbols left this turn move on to the next step, and they are lost if that step is not a symbol step and does not fill at once.",
+      "text": "When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.",
       "order": false,
       "terms": [],
       "cites": []
@@ -558,7 +570,7 @@
     {
       "n": 35,
       "section": "2.4",
-      "text": "A Defeat step fills whenever it is current and no enemy it names is on the board: no enemy at all for \"all enemies\", no enemy of that type for a type's name, and not the one enemy shown under a character's name for that name.",
+      "text": "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
       "order": false,
       "terms": [],
       "cites": []
@@ -566,7 +578,7 @@
     {
       "n": 36,
       "section": "2.4",
-      "text": "A \"Survive N enemy turns\" step gains 1 at the end of each enemy turn during which it is the current step.",
+      "text": "(Retired with Survive steps.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -574,7 +586,7 @@
     {
       "n": 37,
       "section": "2.4",
-      "text": "A step with two ways, such as \"Defeat all enemies, or 5 of boot or lips\", fills when either way is complete.",
+      "text": "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete, and one way is always symbols.",
       "order": false,
       "terms": [],
       "cites": []
@@ -594,20 +606,24 @@
     {
       "n": 39,
       "section": "2.4",
-      "text": "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, and nothing else happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
+      "text": "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
       "order": false,
       "terms": [
         "Victory"
       ],
-      "cites": []
+      "cites": [
+        181
+      ]
     },
     {
       "n": 40,
       "section": "2.4",
-      "text": "The game checks for victory after every hit, every step that fills and every enemy that is defeated.",
+      "text": "The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        180
+      ]
     },
     {
       "n": 41,
@@ -664,7 +680,7 @@
     {
       "n": 47,
       "section": "2.5",
-      "text": "The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit after Heat, and the statuses that the intents before it in that enemy turn apply.",
+      "text": "The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit, and the statuses that the intents before it in that enemy turn apply.",
       "order": false,
       "terms": [],
       "cites": []
@@ -680,7 +696,7 @@
     {
       "n": 49,
       "section": "2.5",
-      "text": "Every encounter has a Scene, which shows an intent each turn, such as \"1 or 2 Sewer Rats arrive\" or \"Fire: 3 damage to you\", and which cards cannot target.",
+      "text": "Every encounter has a Scene, which shows an intent each turn, such as \"1 Sewer Rat arrives\" or \"Fire: 4 damage to you\", and which cards cannot target.",
       "order": false,
       "terms": [],
       "cites": []
@@ -688,7 +704,7 @@
     {
       "n": 50,
       "section": "2.5",
-      "text": "Every encounter shows its Heat turn.",
+      "text": "(Retired with Heat.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -696,11 +712,11 @@
     {
       "n": 51,
       "section": "2.5",
-      "text": "The enemy turn goes in this order: from the Heat turn on, every enemy gains 1 Grit; each enemy acts, one at a time from left to right; the Scene acts; and then Stalling (rule 153) is checked.",
+      "text": "The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).",
       "order": true,
       "terms": [],
       "cites": [
-        153
+        177
       ]
     },
     {
@@ -714,7 +730,7 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After Stalling is checked, Survive steps gain 1, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
       "cites": []
@@ -722,7 +738,7 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -774,7 +790,7 @@
     {
       "n": 60,
       "section": "2.5",
-      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies or the Scene its case names fill those boxes.",
+      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies its case names fill those boxes.",
       "order": false,
       "terms": [
         "rival"
@@ -848,10 +864,12 @@
     {
       "n": 69,
       "section": "2.6",
-      "text": "After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, and then checks for victory.",
+      "text": "After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        180
+      ]
     },
     {
       "n": 70,
@@ -932,20 +950,20 @@
     {
       "n": 78,
       "section": "2.6",
-      "text": "The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72), Drunk (rule 80), Blurred (rule 166) and Reeling (rule 169) are not statuses.",
+      "text": "The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172), and a card's miss and dead symbols (rules 167, 168) are marks on the card.",
       "order": false,
       "terms": [],
       "cites": [
         72,
         80,
-        166,
-        169
+        167,
+        172
       ]
     },
     {
       "n": 79,
       "section": "2.6",
-      "text": "Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds, such as Heat's Grit, triggers nothing.",
+      "text": "Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds triggers nothing.",
       "order": false,
       "terms": [],
       "cites": []
@@ -963,7 +981,7 @@
     {
       "n": 81,
       "section": "2.7",
-      "text": "You cannot play a Drink card that would take your Drunk above 4, so a Drink card that adds no Drunk, such as the one Hip Flask makes free, can be played at any Drunk.",
+      "text": "At 10 Drunk you refuse another drink: you cannot play a Drink card, even one that adds no Drunk, such as the one Hip Flask makes free, and your Drunk never goes above 10.",
       "order": false,
       "terms": [],
       "cites": []
@@ -971,7 +989,7 @@
     {
       "n": 82,
       "section": "2.7",
-      "text": "Your Drunk drops by 1 at the start of your turn, just after your bill has read it (rule 13).",
+      "text": "Your Drunk drops by 1 at the start of your turn, just after it is read (rules 13, 165).",
       "order": false,
       "terms": [],
       "cites": [
@@ -981,7 +999,7 @@
     {
       "n": 83,
       "section": "2.7",
-      "text": "Your Drunk resets to 0 when an encounter ends, so Drunk you have not paid for by then is never paid.",
+      "text": "Your Drunk resets to 0 when an encounter ends, so Drunk no turn has read by then costs nothing.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1092,7 +1110,7 @@
     {
       "n": 95,
       "section": "2.10",
-      "text": "An encounter starts in this order: your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
+      "text": "An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1132,7 +1150,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold and a relic drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "text": "A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1168,10 +1186,12 @@
     {
       "n": 104,
       "section": "2.10",
-      "text": "Flags are set by closing a case, filling an optional step, a rival's result or a lead going cold, as each one says.",
+      "text": "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 105,
@@ -1210,7 +1230,7 @@
     {
       "n": 109,
       "section": "2.11",
-      "text": "You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.",
+      "text": "You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1230,7 +1250,7 @@
     {
       "n": 111,
       "section": "2.11",
-      "text": "If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.",
+      "text": "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1246,7 +1266,7 @@
     {
       "n": 113,
       "section": "2.11",
-      "text": "A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a case whose steps name nothing hints boot, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.",
+      "text": "A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1262,10 +1282,12 @@
     {
       "n": 115,
       "section": "2.11",
-      "text": "Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.",
+      "text": "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 116,
@@ -1358,7 +1380,7 @@
     {
       "n": 126,
       "section": "2.12",
-      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, with new stock on every visit.",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1384,7 +1406,7 @@
     {
       "n": 129,
       "section": "2.13",
-      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a miss and dead symbols each by encounter, turn and place in rule 13's draw, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1426,7 +1448,7 @@
     {
       "n": 134,
       "section": "2.14",
-      "text": "On Hard, every Heat turn comes 1 turn earlier.",
+      "text": "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1458,13 +1480,14 @@
     {
       "n": 138,
       "section": "2.15",
-      "text": "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
+      "text": "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
       "order": true,
       "terms": [
         "on-fill"
       ],
       "cites": [
-        139
+        139,
+        176
       ]
     },
     {
@@ -1486,7 +1509,7 @@
     {
       "n": 141,
       "section": "2.15",
-      "text": "A step can start the encounter with progress, up to its size, for each named flag that is set, counted in symbols on a symbol step and in turns survived on a Survive step.",
+      "text": "A step can start the encounter with symbols on it, up to its size, for each named flag that is set.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1502,7 +1525,7 @@
     {
       "n": 143,
       "section": "2.15",
-      "text": "Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.",
+      "text": "Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1530,7 +1553,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does.",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1550,7 +1573,7 @@
     {
       "n": 148,
       "section": "2.15",
-      "text": "The harder version of a soured lead is its case with the Heat turn 1 earlier and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
+      "text": "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1560,7 +1583,7 @@
     {
       "n": 149,
       "section": "2.15",
-      "text": "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left.",
+      "text": "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1594,17 +1617,15 @@
     {
       "n": 153,
       "section": "2.5",
-      "text": "**Stalling:** from the Heat turn on, at the end of an enemy turn in which no enemy was ever on the board, you lose HP equal to the number of Heat turns so far (1 on the Heat turn, 2 on the turn after, and so on), Block does not stop it, and the screen shows it beside the intents whenever it will happen.",
+      "text": "(Retired with Stalling.)",
       "order": false,
-      "terms": [
-        "Stalling"
-      ],
+      "terms": [],
       "cites": []
     },
     {
       "n": 154,
       "section": "2.5",
-      "text": "**Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, plus Stalling, given in all and after your current Block absorbs what it can of the hits.",
+      "text": "**Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.",
       "order": false,
       "terms": [
         "Incoming"
@@ -1614,7 +1635,7 @@
     {
       "n": 155,
       "section": "2.5",
-      "text": "An intent shows its action's name and what it does, such as \"Bite 2\" or \"Call the Boys: 1 Goon arrives\", except that a Scene's arrival shows only what arrives (\"1 Sewer Rat arrives\"), and an action that would do nothing shows no intent unless it is Hesitate: the screen names the action and says it does nothing now (\"Call the Boys: 1 Goon arrives, up to 2 Goons\" does nothing now), or, for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing.",
+      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1646,12 +1667,10 @@
     {
       "n": 159,
       "section": "2.5",
-      "text": "From the 12th Heat turn on, Stalling (rule 153) is paid at the end of every enemy turn, whether or not an enemy is on the board.",
+      "text": "(Retired with Stalling.)",
       "order": false,
       "terms": [],
-      "cites": [
-        153
-      ]
+      "cites": []
     },
     {
       "n": 160,
@@ -1696,10 +1715,11 @@
     {
       "n": 165,
       "section": "2.7",
-      "text": "**Bill:** your bill is your Drunk as your turn starts, read before it drops (rule 13), minus 2 and never below 0, so it is 1 at Drunk 3 and 2 at Drunk 4.",
+      "text": "As your turn starts your Drunk is read, before it drops (rule 13): up to 2 it does nothing, and from 3 it gives each Attack card of rule 13's draw a chance to **miss** and from 4 each card a chance that its symbols are **dead**, the two rising 20 points in turn, the miss first: 20% and 0% at 3, 20% and 20% at 4, 40% and 20% at 5, 40% and 40% at 6, and so on to 80% and 80% at 10.",
       "order": false,
       "terms": [
-        "Bill"
+        "miss",
+        "dead"
       ],
       "cites": [
         13
@@ -1708,19 +1728,58 @@
     {
       "n": 166,
       "section": "2.7",
-      "text": "**Blurred:** each card other than Junk that you draw in rule 13's draw comes up Blurred on a chance of 20% for each point of your bill, each card rolled on its own.",
+      "text": "Each card other than Junk that you draw in rule 13's draw is rolled as it joins your hand, an Attack card for a miss and every card for dead symbols, each by its own roll, before its pair is checked (rule 91).",
       "order": false,
-      "terms": [
-        "Blurred"
-      ],
+      "terms": [],
       "cites": [
-        13
+        13,
+        91
       ]
     },
     {
       "n": 167,
       "section": "2.7",
-      "text": "A Blurred card cannot be played or spent, and its Blur ends when your turn has ended (after rule 21) or when it leaves your hand.",
+      "text": "An Attack card marked to miss deals no damage when you play it, does the rest of its text and still counts as a played card, and it can still be spent.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 168,
+      "section": "2.7",
+      "text": "A card whose symbols are dead shows no symbols: it cannot be spent, it shares no symbol for a pair (rule 92) and adds no kind where symbols are counted, and a Both card played with dead symbols spends nothing at the end of the turn (rule 7); it can still be played, and an effect may give its symbols back.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        7,
+        92
+      ]
+    },
+    {
+      "n": 169,
+      "section": "2.7",
+      "text": "Only rule 13's draw is rolled, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn never miss and never have dead symbols.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 170,
+      "section": "2.7",
+      "text": "A card's two rolls are keyed by encounter, turn and its place in rule 13's draw (rule 129), made as it is drawn and never when it is played, and its marks show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
+      "order": true,
+      "terms": [],
+      "cites": [
+        13,
+        129
+      ]
+    },
+    {
+      "n": 171,
+      "section": "2.7",
+      "text": "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1728,48 +1787,9 @@
       ]
     },
     {
-      "n": 168,
-      "section": "2.7",
-      "text": "Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn are never Blurred.",
-      "order": false,
-      "terms": [],
-      "cites": [
-        13
-      ]
-    },
-    {
-      "n": 169,
-      "section": "2.7",
-      "text": "**Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.",
-      "order": false,
-      "terms": [
-        "Reeling",
-        "misses"
-      ],
-      "cites": []
-    },
-    {
-      "n": 170,
-      "section": "2.7",
-      "text": "A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed, an effect ends it, or your turn has ended.",
-      "order": false,
-      "terms": [],
-      "cites": []
-    },
-    {
-      "n": 171,
-      "section": "2.7",
-      "text": "Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, and while you are Reeling each Attack card in your hand says it will miss.",
-      "order": true,
-      "terms": [],
-      "cites": [
-        129
-      ]
-    },
-    {
       "n": 172,
       "section": "2.7",
-      "text": "Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as \"Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1\", adding \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.",
+      "text": "While your Drunk gives either chance, the screen shows under you a debuff with your Drunk and both its chances, such as \"Drunk 5: 40% miss, 20% dead symbols\"; and through your turn and the enemy turn after it, it shows the Drunk your next turn will read if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that Drunk's chances and the Drunk of the turn after it if you drink no more, such as \"Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols\", adding \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the encounter will end before your next turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1781,7 +1801,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk and, while you are Reeling, misses before Hair of the Dog can end your Reeling.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1791,12 +1811,108 @@
     {
       "n": 174,
       "section": "2.7",
-      "text": "A Blurred card is otherwise a card in your hand like any other: it keeps its symbols and its pair (rule 91), it counts wherever your hand is counted or read, such as by Theory, and an effect may move it out of your hand.",
+      "text": "A card marked to miss or with dead symbols is otherwise a card in your hand like any other: it counts wherever your hand's cards are counted, and an effect may move it out of your hand.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 175,
+      "section": "2.10",
+      "text": "A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 176,
+      "section": "2.5",
+      "text": "**Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
+      "order": false,
+      "terms": [
+        "Waves"
+      ],
+      "cites": []
+    },
+    {
+      "n": 177,
+      "section": "2.5",
+      "text": "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 178,
+      "section": "2.5",
+      "text": "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 179,
+      "section": "2.5",
+      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.",
       "order": false,
       "terms": [],
       "cites": [
-        91
+        55
       ]
+    },
+    {
+      "n": 180,
+      "section": "2.5",
+      "text": "The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 181,
+      "section": "2.4",
+      "text": "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
+      "order": false,
+      "terms": [
+        "Passing by fighting"
+      ],
+      "cites": []
+    },
+    {
+      "n": 182,
+      "section": "2.4",
+      "text": "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 183,
+      "section": "2.4",
+      "text": "**Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
+      "order": false,
+      "terms": [
+        "Beats"
+      ],
+      "cites": []
+    },
+    {
+      "n": 184,
+      "section": "2.5",
+      "text": "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.",
+      "order": false,
+      "terms": [
+        "Bystanders"
+      ],
+      "cites": []
+    },
+    {
+      "n": 185,
+      "section": "2.11",
+      "text": "Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.",
+      "order": false,
+      "terms": [],
+      "cites": []
     }
   ]
 }

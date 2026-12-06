@@ -24,7 +24,7 @@ export type Shown = {
     readonly exhausted: readonly number[];
     readonly habits: readonly number[];
     readonly enemies: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly statuses: Statuses }[];
-    readonly steps: readonly { readonly key: string; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean }[];
+    readonly steps: readonly { readonly key: string; readonly placed: number; readonly size: number | null; readonly filled: boolean }[];
     readonly meter: number | null;
   } | null;
 };
@@ -53,7 +53,7 @@ export function shownOfView(v: View): Shown {
             exhausted: [...e.exhausted],
             habits: [...e.habits],
             enemies: e.enemies.map((x) => ({ uid: x.uid, hp: x.hp, block: x.block, statuses: { ...x.statuses } })),
-            steps: e.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, survived: s.survived, filled: s.filled })),
+            steps: e.beats.flatMap((b) => b.steps).map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled })),
             meter: e.meter,
           },
   };
@@ -81,7 +81,7 @@ export function shownOfObservation(o: Observation): Shown {
             exhausted: s.exhausted.map((c) => c.uid),
             habits: s.habits.map((c) => c.uid),
             enemies: s.enemies.map((x) => ({ uid: x.uid, hp: x.hp, block: x.block, statuses: { ...x.statuses } })),
-            steps: s.steps.map((st) => ({ key: st.key, placed: st.placed, size: st.size, survived: st.survived, filled: st.filled })),
+            steps: s.beats.flatMap((b) => b.steps).map((st) => ({ key: st.key, placed: st.placed, size: st.size, filled: st.filled })),
             meter: s.meter === null ? null : s.meter.filled,
           },
   };

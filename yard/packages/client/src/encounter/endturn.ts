@@ -8,18 +8,23 @@
 
 import type { CardUid, EncounterView } from "@yard/core";
 import type { EndGuard, Snapshot, Store } from "../shared/app/store.ts";
+import { openSteps } from "./beats.ts";
+import { kills } from "./plan.ts";
 
 /** SPEC §6.8's teaching prompt runs only in the player's first encounter of their first run. */
 export function firstEncounter(snap: Snapshot): boolean {
   return snap.mode === "run" && snap.profile.runsPlayed === 0 && snap.obs?.run.day === 1;
 }
 
-/** Whether some card spent alone would place a symbol on the current step (one spend preview per spendable card). */
+/** Whether some card spent alone would place a symbol on an open step (rule 183; one spend preview per spendable card). */
 function oneCardWouldPlace(store: Store, enc: EncounterView): boolean {
-  const current = enc.steps.find((x) => x.current);
+  const open = openSteps(enc.beats);
   const session = store.currentSession();
-  if (current === undefined || session === null) return false;
-  return [...store.spendable()].some((u) => (session.previewSpend([u as CardUid], false)?.placed.get(current.key) ?? current.placed) > current.placed);
+  if (open.length === 0 || session === null) return false;
+  return [...store.spendable()].some((u) => {
+    const steps = session.plan([u as CardUid], false)?.landing.steps ?? [];
+    return open.some((s) => (steps.find((x) => x.step === s.key && !x.optional)?.after ?? s.placed) > s.placed);
+  });
 }
 
 /** Which guard the staged end of turn needs before it is sent, or null when one press sends it. */
@@ -29,8 +34,8 @@ export function endTurnGuard(store: Store, snap: Snapshot): EndGuard | null {
   const session = store.currentSession();
   const key = store.endTurnKey();
   if (session === null || key === null) return null;
-  const p = session.previewSpend(snap.staging.spend, snap.staging.optionalFirst);
-  if (p?.kills === true) return "kills";
+  const p = session.plan(snap.staging.spend, snap.staging.optionalFirst);
+  if (p !== null && kills(p, obs.run.hp)) return "kills";
   if (p !== null && snap.staging.spend.length === 0 && firstEncounter(snap) && oneCardWouldPlace(store, obs.screen)) return "ask";
   return null;
 }

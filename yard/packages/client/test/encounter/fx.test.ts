@@ -42,7 +42,7 @@ describe("the effects layer", () => {
       if (fx.incoming("the_loose_floorboard" as never) > 0) sawWaiting = true;
       for (const it of tokens()) if (it.kind === "token" && it.step !== null) landed.set(it.sym, [...(landed.get(it.sym) ?? []), it.sym]);
       const byStep = new Map(tokens().flatMap((it) => (it.kind === "token" && it.step !== null ? [[it.sym, it.step as string] as const] : [])));
-      if (byStep.has("lips")) expect(byStep.get("lips")).toBe("the_landlady");
+      if (byStep.has("lips")) expect(byStep.get("lips")).toBe("who_sent_you");
       if (byStep.has("lens")) expect(byStep.get("lens")).toBe("the_loose_floorboard");
       if (byStep.has("book")) expect(byStep.get("book")).toBe("the_loose_floorboard");
     }
@@ -52,7 +52,7 @@ describe("the effects layer", () => {
     store.timeline.finish();
     expect(fx.active()).toEqual([]);
     expect(fx.spending.size).toBe(0);
-    expect(fx.incoming("the_landlady" as never)).toBe(0);
+    expect(fx.incoming("who_sent_you" as never)).toBe(0);
   });
 
   it("draws nothing at Instant, where a replay folds at once", async () => {
@@ -84,7 +84,7 @@ describe("the effects layer", () => {
   });
 
   it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {
-    expect([...acceptsOf("Defeat all enemies, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
+    expect([...acceptsOf("Defeat the Ragpicker, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
     // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.
     expect(pickTokens(["book", "lens"], 1, new Set(["lens", "book"]), new Set(["book"]))).toEqual([1]);
     expect(pickTokens(["lips", "wild"], 1, new Set(["lens"]), new Set())).toEqual([1]);

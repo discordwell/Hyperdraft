@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, Observation, ScreenView, View } from "@yard/core";
+import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, View } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
@@ -16,6 +16,9 @@ import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } fr
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
 import { Timeline } from "../timeline/timeline.ts";
+import type { PresentedStage } from "./stage.ts";
+import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
+import { castFigure } from "../assets/resolve.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -27,11 +30,13 @@ export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFir
 export type EndGuard = "kills" | "ask";
 
 /** An enemy the session has shown: its plate's words and its max HP, kept while it dies off the newest observation. */
-/** `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string };
+/**
+ * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
+ * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
+ * in (resolve.ts `castFigure`), or null for its own kind's art.
+ */
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
-/** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
-export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string; readonly uid?: number } };
 
 /** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
 export const ARM_MS = 3000;
@@ -42,7 +47,7 @@ export type InspectTarget =
   | { readonly kind: "step"; readonly key: string };
 
 /** The intro card over the stage plate (SPEC §7.2). */
-export type Intro = { readonly caseName: string; readonly heatTurn: number; readonly day: number; readonly firstOfRun: boolean };
+export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
@@ -64,6 +69,8 @@ export type Snapshot = {
   readonly stillEncounter: NonNullable<View["encounter"]> | null;
   /** Each actor's intent as presented, by "e<uid>" or "scene"; flips as `intent` cues land. */
   readonly intents: ReadonlyMap<string, IntentView | null>;
+  /** The stage as presented (shared/app/stage.ts): its picture, people, waiting figures, tell and line move as their events land. */
+  readonly stage: PresentedStage | null;
   /** Every enemy this session has shown, by uid (a dying one is gone from the newest observation). */
   readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
@@ -94,9 +101,6 @@ export type Snapshot = {
   readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
-  /** The margin note showing, or null; and the turn the last one was shown in (one new note per turn). */
-  readonly note: ShownNote | null;
-  readonly noteTurn: string | null;
   readonly save: SaveLoad;
   readonly saveError: string | null;
   readonly profile: ClientProfile;
@@ -138,7 +142,6 @@ export type StoreDeps = {
 };
 
 export class Store {
-  readonly game: Game;
   readonly timeline: Timeline;
   private readonly deps: StoreDeps;
   private session: Session | null = null;
@@ -152,6 +155,9 @@ export class Store {
   private lastEncounterObs: EncounterView | null = null;
   private still: NonNullable<View["encounter"]> | null = null;
   private intents = new Map<string, IntentView | null>();
+  private scenery: PresentedStage | null = null;
+  /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
+  private replayAction: Action | null = null;
   private intro: Intro | null = null;
   private resting = false;
   private room9 = false;
@@ -159,8 +165,6 @@ export class Store {
   private stagedTurn = -1;
   private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
   private armTimer: ReturnType<typeof setTimeout> | null = null;
-  private note: ShownNote | null = null;
-  private noteTurn: string | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
   private enemies = new Map<number, KnownEnemy>();
   /** `enemies` as the snapshot hands it out, copied when it changes. */
@@ -184,7 +188,6 @@ export class Store {
 
   constructor(deps: StoreDeps) {
     this.deps = deps;
-    this.game = deps.game;
     this.settings = readSettings(deps.storage);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
@@ -192,6 +195,16 @@ export class Store {
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
     this.snap = this.build();
+  }
+
+  /** The game the screens read content from: the session's (a fixture may stage a case), else the page's. */
+  get game(): Game {
+    return this.session?.game ?? this.deps.game;
+  }
+
+  /** The game the page loaded, which every run, save and fixture but a staged one starts from. */
+  get pageGame(): Game {
+    return this.deps.game;
   }
 
   /** The client's one clock (SPEC §1 #18); the stage animates on it. */
@@ -227,6 +240,7 @@ export class Store {
       encounter,
       stillEncounter: presented?.encounter ?? this.still,
       intents: new Map(this.intents),
+      stage: this.scenery,
       knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
@@ -248,8 +262,6 @@ export class Store {
       guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
-      note: this.note,
-      noteTurn: this.noteTurn,
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
       profile: this.session?.profile ?? profileOf(this.saveLoad),
@@ -269,6 +281,12 @@ export class Store {
     return this.session;
   }
 
+  /** The enemy the running replay's play of `card` is aimed at, or null: the stage walks Augie's Attack to it (ui-v2 section 9). */
+  replayTarget(card: number): number | null {
+    const a = this.replayAction;
+    return a !== null && a.t === "play" && a.card === card ? a.target : null;
+  }
+
   /** An enemy as the log names it ("Sewer Rat 2"), one that has left the board included. */
   enemyName(uid: number): string {
     const e = this.enemies.get(uid);
@@ -278,12 +296,43 @@ export class Store {
   private learnEnemies(...obs: readonly Observation[]): void {
     let fresh = false;
     for (const o of obs)
-      if (o.screen.view === "encounter")
-        for (const e of o.screen.enemies)
-          if (!this.enemies.has(e.uid) || this.enemies.get(e.uid)!.maxHp !== e.maxHp) {
-            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy });
-            fresh = true;
-          }
+      if (o.screen.view === "encounter") {
+        const standing = o.screen.enemies.map((e) => e.uid);
+        // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
+        for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
+          const had = this.enemies.get(e.uid);
+          if (had !== undefined && had.maxHp === e.maxHp) continue;
+          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: had?.figure ?? castFigure(e.enemy, e.cast, this.figuresOf(standing, e.uid)) });
+          fresh = true;
+        }
+      }
+    if (fresh) this.known = new Map(this.enemies);
+  }
+
+  /** The figures the enemies `standing` are drawn as, `except` one of them. */
+  private figuresOf(standing: readonly number[], except: number): Set<string> {
+    return new Set(standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? []))));
+  }
+
+  /**
+   * An enemy no screen shows: one that comes in during a spend that also closes the case (held symbols filling the next
+   * beat as the Jungle's bull walks in). Its event says its kind, so it is named as the log names it ("Yard Bull 3"),
+   * never "Enemy 3" (game2-check, 2026-12-04).
+   */
+  private learnArrivals(events: readonly LogEntry[], after: Observation): void {
+    let fresh = false;
+    const standing = after.screen.view === "encounter" ? after.screen.enemies.map((e) => e.uid) : [];
+    const walk = (list: readonly LogEntry[]) => {
+      for (const x of list) {
+        if ("block" in x) walk(x.children);
+        else if (x.e === "arrived" && !this.enemies.has(x.enemy)) {
+          const name = this.game.content.enemies[x.def]?.name ?? x.def;
+          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, figure: castFigure(x.def, x.cast, this.figuresOf(standing, x.enemy)) });
+          fresh = true;
+        }
+      }
+    };
+    walk(events);
     if (fresh) this.known = new Map(this.enemies);
   }
 
@@ -320,12 +369,14 @@ export class Store {
     this.shownObs = session.obs();
     this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
     this.intents = intentsOf(session.obs());
+    this.scenery = stageOf(session.obs());
+    this.replayAction = null;
     this.presentedScreen = screenOf(session.obs().screen);
     this.timeline.reset(session.view());
     if (beats && session.obs().screen.view === "encounter") {
       // §3.3: newRun returns the cold open with no events; the intro card plays from the observation.
       const enc = session.obs().screen as EncounterView;
-      this.intro = { caseName: enc.case.name, heatTurn: enc.heatTurn, day: session.obs().run.day, firstOfRun: true };
+      this.intro = { caseName: enc.case.name, day: session.obs().run.day, firstOfRun: true };
       this.presentedScreen = "intro";
       this.lastKind = "other";
       this.timeline.play({ events: [], expected: session.view(), kind: "other", beats: ["intro"] });
@@ -338,7 +389,7 @@ export class Store {
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
     const session = SessionClass.newRun(
-      this.game,
+      this.deps.game,
       { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
       { mode, store: mode === "run" ? this.deps.storage : null, profile },
     );
@@ -348,7 +399,7 @@ export class Store {
 
   continueRun(): boolean {
     if (this.saveLoad.kind !== "ok") return false;
-    this.begin(SessionClass.resume(this.game, this.saveLoad.envelope, this.deps.storage), false);
+    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage), false);
     return true;
   }
 
@@ -360,7 +411,7 @@ export class Store {
   toTitle(): void {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
-    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.game);
+    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game);
     this.session = null;
     this.shownObs = null;
     this.clearUi();
@@ -410,6 +461,7 @@ export class Store {
 
   private afterCommit(r: Committed): void {
     this.learnEnemies(r.before, r.after);
+    this.learnArrivals(r.replay.events, r.after);
     this.before = r.before;
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
@@ -419,6 +471,8 @@ export class Store {
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
     this.intents = intentsOf(r.before);
+    this.scenery = stageAtReplay(r.before);
+    this.replayAction = r.action;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
     this.selected = null;
@@ -438,7 +492,7 @@ export class Store {
       if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
-      this.intro = { caseName: obs.screen.case.name, heatTurn: obs.screen.heatTurn, day: obs.run.day, firstOfRun: false };
+      this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
       // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
       // followed lead played over the previous encounter's end (its turn, energy and last hand) under the new band.
@@ -458,6 +512,7 @@ export class Store {
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
         this.intents.set(key, now);
       }
+      this.scenery = stageOnEvent(this.scenery, e, obs, this.game.content);
     }
     // Keep the last presented encounter for the still picture after encounterEnded.
     if (d.view.encounter !== null) this.still = d.view.encounter;
@@ -471,6 +526,8 @@ export class Store {
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
+    this.scenery = stageOf(obs) ?? this.scenery;
+    this.replayAction = null;
     this.intro = null;
     this.resting = false;
     this.presentedScreen = screenOf(obs.screen);
@@ -637,6 +694,7 @@ export class Store {
     this.shownObs = s.obs();
     this.timeline.reset(s.view());
     this.intents = intentsOf(s.obs());
+    this.scenery = stageOf(s.obs());
     this.presentedScreen = screenOf(s.obs().screen);
     this.selected = null;
     this.aiming = null;
@@ -673,30 +731,13 @@ export class Store {
     this.emit();
   }
 
-  /** Shows a margin note and marks it seen for good (SPEC §11.2). */
-  showNote(note: ShownNote): void {
-    this.note = note;
-    this.noteTurn = note.turn;
-    this.setSettings({ notesSeen: this.settings.notesSeen.includes(note.id) ? this.settings.notesSeen : [...this.settings.notesSeen, note.id] });
-  }
-
-  /** Marks notes seen without showing them: the guided cellar teaches spending itself. */
-  markNotesSeen(ids: readonly string[]): void {
-    const fresh = ids.filter((id) => !this.settings.notesSeen.includes(id));
-    if (fresh.length > 0) this.setSettings({ notesSeen: [...this.settings.notesSeen, ...fresh] });
-  }
-
-  closeNote(): void {
-    this.note = null;
-    this.emit();
-  }
-
   resetSettings(): void {
     this.setSettings(DEFAULT_SETTINGS);
   }
 
   markRoom9(scene: string): void {
     this.session?.markRoom9(scene);
+    this.emit();
   }
 
   private clearUi(): void {
@@ -712,8 +753,6 @@ export class Store {
     this.resting = false;
     this.still = null;
     this.lastEvents = [];
-    this.note = null;
-    this.noteTurn = null;
     this.endArm = null;
   }
 }

@@ -1,0 +1,155 @@
+play Rough Up #5 -> Pickpocket 1
+play Jab #1 -> Pickpocket 1
+spend Sweet Talk #7
+play Shot of Rye #8
+play Gumshoe #10 -> Mugger 2
+play Case File #9
+play Snoop #6
+scry: discard
+scry: discard
+scry: window 0
+play Duck #4
+spend Duck #3 + Gumshoe #10
+spend Sweet Talk #7 + Shot of Rye #8
+take Double Cross
+follow Smoke Over Tar Street
+spend Shot of Rye #8 + Gumshoe #10
+play Case File #9
+play Duck #4
+play Duck #3
+spend Rough Up #5 + Double Cross #11
+spend Jab #1 + Jab #2
+take Mark
+study
+upgrade Mark #12
+upgrade Rough Up #5
+follow The Cook Won't Go Down
+play Jab #1 -> Sewer Rat 1
+play Rough Up+ #5 -> Sewer Rat 2
+spend Case File #9 + Mark+ #12
+spend Double Cross #11
+take Bourbon
+study
+upgrade Gumshoe #10
+upgrade Case File #9
+follow Her Employer's Letter by The Ashworth Study
+play Rough Up+ #5 -> the footman 2
+play Jab #1 -> the footman 2
+play Bourbon #13
+play Sweet Talk #7 -> Pickpocket 3
+spend Mark+ #12
+play Shot of Rye #8
+play Snoop #6
+scry: window 0
+scry: window 0
+scry: window 1
+play Case File+ #9
+play Double Cross #11 -> The Butler 1
+play Jab #2 -> The Butler 1
+spend Duck #3 + Gumshoe+ #10
+spend Duck #4 + Double Cross #11
+skip the card
+fence
+remove Snoop #6 for 75
+buy Applejack for 25
+leave the fence
+follow Ninth Street Shakedown
+play Rough Up+ #5 -> Pickpocket 2
+play Mark+ #12 -> Mugger 1
+spend Duck #3 + Sweet Talk #7
+play Case File+ #9
+play Gumshoe+ #10 -> Pickpocket 2
+play Applejack #14
+play Duck #4
+play Jab #2 -> Goon 3
+spend Jab #1 + Bourbon #13
+play Double Cross #11 -> Mugger 1
+play Mark+ #12 -> Mugger 1
+play Duck #4
+spend Jab #2
+play Rough Up+ #5 -> their collector 4
+play Jab #1 -> their collector 4
+play Bourbon #13
+play Sweet Talk #7 -> Goon 3
+play Case File+ #9
+play Gumshoe+ #10 -> Goon 3
+play Applejack #14
+end turn
+play Shot of Rye #8
+play Case File+ #9
+play Rough Up+ #5 -> Goon 6
+play Jab #2 -> Goon 6
+play Duck #4
+play Bourbon #13
+play Duck #3
+end turn
+play Jab #1 -> Goon 3
+play Double Cross #11 -> Mugger 5
+play Applejack #14
+play Mark+ #12 -> Mugger 5
+end turn
+play Double Cross #11 -> Mugger 5
+take Mark
+follow Twelve Dollars and a Watch
+play Mark+ #12 -> Pickpocket 1
+play Duck #4
+play Mark #15 -> Pickpocket 2
+spend Shot of Rye #8 + Bourbon #13
+play Rough Up+ #5 -> Pickpocket 2
+play Applejack #14
+play Duck #3
+spend Jab #1 + Gumshoe+ #10
+play Rough Up+ #5 -> The Peacoat 3
+play Jab #2 -> The Peacoat 3
+play Case File+ #9
+play Shot of Rye #8
+play Mark+ #12 -> Pickpocket 1
+spend Sweet Talk #7 + Double Cross #11
+play Applejack #14
+play Gumshoe+ #10 -> The Peacoat 3
+play Duck #4
+play Jab #1 -> The Peacoat 3
+end turn
+play Rough Up+ #5 -> The Peacoat 3
+play Jab #1 -> The Peacoat 3
+take Thermos
+take Double Cross
+rest
+follow The Jungle Under the Viaduct
+play Gumshoe+ #10 -> Jungle Buzzard 1
+spend Shot of Rye #8 + Bourbon #13
+play Double Cross #16 -> Mack 4
+spend Duck #3 + Mark #15
+spend Case File+ #9 + Double Cross #11
+take Inside Job
+play Inside Job #17
+play Mark+ #12 -> The Ragman 2
+play Gumshoe+ #10 -> The Ragman 2
+spend Case File+ #9 + Double Cross #16
+play Rough Up+ #5 -> a yard man 3
+play Mark #15 -> The Ragman 2
+play Bourbon #13
+spend Duck #3 + Duck #4
+play Double Cross #11 -> The Ragman 2
+play Sweet Talk #7 -> The Ragman 2
+play Jab #1 -> The Ragman 2
+play Jab #2 -> The Ragman 2
+play Shot of Rye #8
+end turn
+play Jab #1 -> The Ragman 2
+play Mark+ #12 -> The Ragman 2
+play Case File+ #9
+play Duck #4
+play Bourbon #13
+play Jab #2 -> The Ragman 2
+end turn
+play Rough Up+ #5 -> The Ragman 2
+play Double Cross #11 -> The Ragman 2
+play Inside Job #17
+play Applejack #14
+play Duck #3
+play Mark #15 -> The Ragman 2
+end turn
+spend Double Cross #16
+take Late Hours
+take Smoking Gun

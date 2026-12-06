@@ -53,7 +53,7 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
       case "allEnemies":
         return words("every enemy gains", parts);
       case "named":
-        return words(`every ${enemyName(tc, target.enemy)} gains`, parts);
+        return words(target.cast === undefined ? `every ${enemyName(tc, target.enemy)} gains` : `${target.cast} gains`, parts);
       case "subject":
         return words("it gains", parts);
       case "chosen":
@@ -71,6 +71,6 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     case "subject":
       return words("apply", parts, "to it");
     case "named":
-      return words("apply", parts, `to each ${enemyName(tc, target.enemy)}`);
+      return words("apply", parts, target.cast === undefined ? `to each ${enemyName(tc, target.enemy)}` : `to ${target.cast}`);
   }
 }

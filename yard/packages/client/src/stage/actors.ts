@@ -12,15 +12,16 @@
 // mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the
 // upper left in screen space).
 
-import { Container, Graphics, Sprite, Texture } from "pixi.js";
-import { artManifest, catalogRow, resolveAsset } from "../shared/assets/resolve.ts";
-import type { ManifestCharacter } from "../shared/assets/catalog.ts";
+import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { artManifest, catalogRow, leftFacing, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
+import { towardMatrix } from "./effects.ts";
 import type { Sample } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
@@ -38,8 +39,10 @@ export type PoseArt = {
   readonly headRight: number;
   readonly width: number;
   readonly height: number;
+  /** The alpha at most 256 px on its long side (`scale` of the texture's pixels), for the test hooks' cover reads. */
+  readonly mask: { readonly w: number; readonly h: number; readonly scale: number; readonly solid: Uint8Array } | null;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
-  readonly placed: ManifestCharacter | null;
+  readonly placed: ManifestPerson | null;
   readonly poseScale: number;
   readonly status: "real" | "standin" | "drawn";
 };
@@ -75,11 +78,13 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h, mask: null };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
   const solid = (x: number, y: number) => a[(y * cw + x) * 4 + 3]! > 16;
+  const mask = new Uint8Array(cw * ch);
+  for (let i = 0; i < mask.length; i++) mask[i] = a[i * 4 + 3]! > 128 ? 1 : 0;
   let top = ch;
   let bottom = -1;
   let left = cw;
@@ -113,23 +118,29 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
         if (x < headLeft) headLeft = x;
         if (x > headRight) headRight = x;
       }
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h };
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
 }
 
-/** A pose's art for a figure, through the catalog: real art, then the stand-in, then the code drawing. */
-export function loadPose(id: string, pose: string, act: number): Promise<PoseArt | null> {
-  const key = catalogRow(`char/${id}/${pose}`) !== null ? `char/${id}/${pose}` : `char/${id}/idle`;
+/**
+ * A pose's art for a figure, through the catalog: real art, then the stand-in, then the code drawing. A bystander
+ * (`person`) has one figure, `person/<id>`, placed by the manifest's `people` (rule 184).
+ */
+export function loadPose(id: string, pose: string, act: number, kind: "char" | "person" = "char"): Promise<PoseArt | null> {
+  const key = kind === "person" ? `person/${id}` : catalogRow(`char/${id}/${pose}`) !== null || pose.endsWith(".left") ? `char/${id}/${pose}` : `char/${id}/idle`;
   const cacheKey = `${key}@${act}`;
   let p = cache.get(cacheKey);
   if (p === undefined) {
-    const r = resolveAsset(key, act);
+    // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
+    const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
+    const r = left !== null ? { status: "real" as const, url: left, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
     p =
       r === null || r.url === null
         ? Promise.resolve(null)
         : raster(r.url)
             .then((c) => {
               const m = measure(c);
-              const entry = r.status === "real" ? (artManifest()?.characters[id] ?? null) : null;
+              const manifest = artManifest();
+              const entry = r.status !== "real" || left !== null ? null : kind === "person" ? (personEntry(id) ?? null) : (manifest?.characters[id] ?? null);
               // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
               const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
               return { ...m, texture: Texture.from(c), placed, poseScale: r.status === "standin" ? r.row.poseScale : 1, status: r.status };
@@ -141,12 +152,15 @@ export function loadPose(id: string, pose: string, act: number): Promise<PoseArt
 }
 
 export function posesOf(id: string, role: string): readonly string[] {
-  if (id === "augie") return AUGIE_POSES;
+  if (role === "person") return ["idle"];
+  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`)];
   return role === "boss" ? BOSS_POSES : ENEMY_POSES;
 }
 
 const INK = pixiColor(skin.color.ink);
 const SHADOW = pixiColor(skin.stage.shadow);
+/** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
+const RIM_PX = 1.6;
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
 
@@ -158,6 +172,12 @@ export class ActorView {
   private readonly pool = new Graphics();
   private readonly shadow = new Graphics();
   private readonly drainMask = new Graphics();
+  /** The body and its rim, which an opening clips (ui-v2 D12: a figure at the glass of a window or a doorway). */
+  private readonly fig = new Container();
+  private readonly clipMask = new Graphics();
+  private clipKey = "";
+  /** A waiting figure's outline (ui-v2 D12): its silhouette in the rim colour at eight offsets, behind it. */
+  private rim: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
@@ -171,28 +191,32 @@ export class ActorView {
   destroyed = false;
 
   constructor() {
-    this.root.addChild(this.body);
+    this.fig.addChild(this.body);
+    this.root.addChild(this.fig);
     this.floor.addChild(this.pool, this.shadow);
     this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: SHADOW, alpha: skin.stage.shadowAlpha });
     this.body.visible = false;
   }
 
-  /** Loads every pose of the figure once, so a swap mid-move never waits. */
-  load(id: string, role: string, act: number): void {
+  /**
+   * Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure.
+   * Returns the loads it starts (none when the figure is already loading), so the stage draws again as each lands.
+   */
+  load(id: string, role: string, act: number): readonly Promise<void>[] {
     const want = `${id}@${act}`;
-    if (this.loading === want) return;
+    if (this.loading === want) return [];
     this.loading = want;
     this.id = id;
     this.act = act;
     this.arts.clear();
     this.idle = null;
-    for (const pose of posesOf(id, role)) {
-      void loadPose(id, pose, act).then((art) => {
+    return posesOf(id, role).map((pose) =>
+      loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
         if (art === null || this.destroyed || this.loading !== want) return;
         this.arts.set(pose, art);
         if (pose === "idle") this.idle = art;
-      });
-    }
+      }),
+    );
   }
 
   /** Whether the pose has its own art (not a stand-in or a drawing). */
@@ -225,7 +249,7 @@ export class ActorView {
 
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
   private scaleOf(r: Rig): number {
-    return this.naturalScale(r) * (r.who === "augie" ? 1 : this.rowK);
+    return this.naturalScale(r) * (r.who === "augie" || r.kind !== "fighter" ? 1 : this.rowK);
   }
 
   draw(r: Rig, s: Sample, filters: { readonly flash: unknown; readonly ink: unknown }, poolColor: number): void {
@@ -247,18 +271,30 @@ export class ActorView {
     const ks = k * art.poseScale;
     this.root.position.set(s.x, s.y);
     this.root.rotation = s.rotation;
+    this.root.alpha = s.alpha;
+    this.floor.alpha = s.alpha;
     this.body.scale.set(ks * s.sx, ks * s.sy);
+    // Value: a bystander a little darker than the fighters, a waiting figure a fifth (ui-v2 D12, D15), as a tint.
+    const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
+    this.body.tint = (v << 16) | (v << 8) | v;
+    this.drawRim(art, ks * s.sx, ks * s.sy, s.rim, r.kind === "waiting");
     const want = s.flash ? "flash" : s.ink ? "ink" : "none";
     if (want !== this.filter) {
       this.filter = want;
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : filters.ink) as never];
     }
     this.drawDrain(art, ks, s.drain);
+    this.drawClip(r.clip, s);
+    // Seen through an opening, it stands on no floor of the room: no shadow, no pool.
+    if (r.clip !== null) {
+      this.floor.visible = false;
+      return;
+    }
     // The floor: overhead light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
     const shadowW = w * 0.42 * (1 - s.drain * 0.6);
-    this.shadow.position.set(s.x, r.feetY);
+    this.shadow.position.set(s.x, s.ground);
     this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
       this.poolColor = poolColor;
@@ -268,16 +304,82 @@ export class ActorView {
     if (this.pool.visible) {
       // At rest a figure's pool reaches past its shadow; the lamp widens it.
       const pw = shadowW * (1 + 1.25 * s.pool);
-      this.pool.position.set(s.x, r.feetY);
+      this.pool.position.set(s.x, s.ground);
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
       this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
+    }
+  }
+
+  /**
+   * A waiting figure's rim (ui-v2 D12: "darkened ... with a thin yellow rim"): the silhouette in the skin's rim colour
+   * at eight offsets behind the figure, lit to `lit` (rule 179's tell lights it).
+   */
+  private drawRim(art: PoseArt, sx: number, sy: number, lit: number, waiting: boolean): void {
+    if (!waiting) {
+      if (this.rim !== null) this.rim.visible = false;
+      return;
+    }
+    if (this.rim === null) {
+      const f = new ColorMatrixFilter();
+      f.matrix = towardMatrix(skin.stage.rim, 1) as typeof f.matrix;
+      this.rim = new Container();
+      this.rim.filters = [f];
+      for (let i = 0; i < 8; i++) this.rim.addChild(new Sprite());
+      this.fig.addChildAt(this.rim, 0);
+    }
+    this.rim.visible = lit > 0.01;
+    if (!this.rim.visible) return;
+    this.rim.alpha = lit;
+    const d = RIM_PX;
+    this.rim.children.forEach((c, i) => {
+      const sp = c as Sprite;
+      const a = (i / 8) * Math.PI * 2;
+      sp.texture = art.texture;
+      sp.anchor.copyFrom(this.body.anchor);
+      sp.scale.set(sx, sy);
+      sp.position.set(Math.cos(a) * d, Math.sin(a) * d);
+    });
+  }
+
+  /**
+   * Whether the figure is drawn clipped to an opening now. Pixi's `mask` reads undefined, not null, with no mask set:
+   * comparing it with null kept every mask off (screen A4, 2026-12-05: a killed figure never drained, a figure at a
+   * window stood whole down the wall).
+   */
+  clipped(): boolean {
+    return this.fig.mask != null;
+  }
+
+  /** Whether a killed figure is drawn draining now: its body masked to the part still standing. */
+  draining(): boolean {
+    return this.body.mask != null;
+  }
+
+  /** Clips the figure and its rim to the opening it is seen through, drawn in the figure's own frame (it does not turn). */
+  private drawClip(clip: Rig["clip"], s: Sample): void {
+    if (clip === null) {
+      if (this.fig.mask != null) {
+        this.fig.mask = null;
+        this.root.removeChild(this.clipMask);
+        this.clipKey = "";
+      }
+      return;
+    }
+    const key = `${Math.round(s.x)},${Math.round(s.y)}:${clip.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(" ")}`;
+    if (key !== this.clipKey) {
+      this.clipKey = key;
+      this.clipMask.clear().poly(clip.flatMap((p) => [p.x - s.x, p.y - s.y])).fill({ color: INK });
+    }
+    if (this.fig.mask == null) {
+      this.root.addChild(this.clipMask);
+      this.fig.mask = this.clipMask;
     }
   }
 
   /** A killed figure drains into the floor from the top: a mask over the part still standing. */
   private drawDrain(art: PoseArt, ks: number, drain: number): void {
     if (drain <= 0) {
-      if (this.body.mask !== null) {
+      if (this.body.mask != null) {
         this.body.mask = null;
         this.root.removeChild(this.drainMask);
       }
@@ -286,7 +388,7 @@ export class ActorView {
     const h = (art.bottom - art.top) * ks;
     const keep = h * (1 - drain);
     this.drainMask.clear().rect(-art.width * ks, -keep, art.width * ks * 2, keep + 4).fill({ color: INK });
-    if (this.body.mask === null) {
+    if (this.body.mask == null) {
       this.root.addChild(this.drainMask);
       this.body.mask = this.drainMask;
     }
@@ -299,6 +401,37 @@ export class ActorView {
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };
+  }
+
+  /** The figure's alpha box as drawn this frame, in the canvas's pixels (rotation left out), or null until loaded. */
+  box(s: Sample, r: Rig): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k0 = this.scaleOf(r);
+    if (art === null || k0 === 0) return null;
+    const k = k0 * art.poseScale;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy, w: (art.right - art.left) * k * s.sx, h: (art.bottom - art.top) * k * s.sy };
+  }
+
+  /**
+   * Which of `points` (on the canvas) the figure's drawn pose covers with paint, as drawn at `s` (its turn left out):
+   * the test hooks' read of one figure standing over another's face.
+   */
+  solidAt(r: Rig, s: Sample, points: readonly { readonly x: number; readonly y: number }[]): boolean[] {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k0 = this.scaleOf(r);
+    const m = art?.mask ?? null;
+    if (art === null || m === null || k0 === 0 || !this.body.visible) return points.map(() => false);
+    const kx = k0 * art.poseScale * s.sx;
+    const ky = k0 * art.poseScale * s.sy;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    return points.map((p) => {
+      const tx = Math.floor((ax + (p.x - s.x) / kx) * m.scale);
+      const ty = Math.floor((ay + (p.y - s.y) / ky) * m.scale);
+      return tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && m.solid[ty * m.w + tx] === 1;
+    });
   }
 
   /** The idle's head at rest, in the canvas's pixels (its top 15%), or null until loaded: what no intent bubble may cover. */

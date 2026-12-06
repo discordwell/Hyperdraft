@@ -5,14 +5,15 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtManifest, ArtStatus, CatalogRow } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson, Polygon } from "./catalog.ts";
 import { parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
-import { panelSvg } from "./draw/plate.ts";
+import { dutySvg, panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
-import { personBustSvg } from "../../assets/busts.ts";
+import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
+import type { FIGURES } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -67,6 +68,28 @@ export function artManifest(): ArtManifest | null {
   return manifest;
 }
 
+/** A bystander's figure in the manifest (rule 184), placed and sized by its own entry. */
+export function personEntry(who: string): ManifestPerson | undefined {
+  return manifest?.people[who];
+}
+
+/**
+ * Augie's pose painted facing left, as the finals' manifest lists it (`characters.augie.poses` holds "lips.left") and
+ * its file is on disk (`char.augie.lips.left`): its URL, or null. Nothing is mirrored (the maintainer's ruling,
+ * 2026-12-03: B's light comes from the upper left), so a step that faces left (core `StepView.faces`) turns him only
+ * where this is painted, and draws the pose facing right as it always has where it is not (screen-core-asks item 7).
+ */
+export function leftFacing(pose: string): string | null {
+  if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
+  const file = status.real[`char.augie.${pose}.left`];
+  return file === undefined ? null : `${artBase()}${file}`;
+}
+
+/** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
+export function drawnPose(pose: string, faces: "left" | "right"): string {
+  return faces === "left" && leftFacing(pose) !== null ? `${pose}.left` : pose;
+}
+
 /** The background an encounter stands on: its case's own picture, or its act's. */
 export function plateKeyOf(caseId: string, act: number): string {
   return rows.has(`bg/case/${caseId}`) ? `bg/case/${caseId}` : `bg/act/${act}`;
@@ -79,6 +102,36 @@ export function plateKeyOf(caseId: string, act: number): string {
  */
 export function rainsOn(key: string): boolean {
   return manifest?.raining[key] === true;
+}
+
+/** A background's occluders (the finals' manifest), as shares of the unmirrored plate; none until the art cuts them. */
+export function occludersOf(key: string): readonly Polygon[] {
+  return manifest?.occluders[key] ?? [];
+}
+
+/** Every opening the art cut on a background (the finals' manifest `ways`), a content way's or not (the truck's cab window). */
+export function manifestOpenings(key: string): readonly Polygon[] {
+  return Object.values(manifest?.ways[key] ?? {});
+}
+
+/** A way's opening on a background (the finals' manifest `ways`), as shares of the unmirrored plate, or null. */
+export function wayOpening(key: string, way: string): Polygon | null {
+  return manifest?.ways[key]?.[way] ?? null;
+}
+
+/**
+ * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
+ * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
+ * and whose idle is on disk; null when there is none, and it is drawn as its own kind (the Debtor wears the Mugger's).
+ */
+export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
+  if (cast === null) return null;
+  return manifest?.casts[enemy]?.[cast]?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+}
+
+/** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
+export function castsFigures(enemy: string): boolean {
+  return manifest?.casts[enemy] !== undefined;
 }
 
 /** Where the real art came from (status.json `source`), for the test hooks. */
@@ -104,6 +157,9 @@ function drawing(row: CatalogRow, act: number): string | null {
   switch (row.kind) {
     case "char":
       svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
+      break;
+    case "person":
+      svg = personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
       break;
     case "bust":
       svg = personBustSvg(row.contentId, act);
@@ -133,6 +189,9 @@ function drawing(row: CatalogRow, act: number): string | null {
     }
     case "panel":
       svg = panelSvg(row.contentId);
+      break;
+    case "duty":
+      svg = dutySvg(row.contentId);
       break;
   }
   const url = svg === null ? null : svgUrl(svg);

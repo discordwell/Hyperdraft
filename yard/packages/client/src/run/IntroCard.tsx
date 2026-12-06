@@ -1,6 +1,6 @@
 // The intro card over the stage plate (SPEC §7.2, §7.7): the case name in
-// display type and "HEAT ON TURN n"; on a new run "HARROW, 1931" and "DAY 1"
-// above it; "ON THE BEAT" when the day was walked; on the boss's day its
+// display type ("HEAT ON TURN n" went with Heat, encounter v2, 2026-12-04);
+// on a new run "HARROW, 1931" and "DAY 1" above it; "ON THE BEAT" when the day was walked; on the boss's day its
 // name. It holds for the intro beat; a press skips it.
 
 import type { Intro } from "../shared/app/store.ts";
@@ -30,9 +30,6 @@ export function IntroCard(props: { readonly intro: Intro }) {
             {boss.cast ?? boss.name}
           </div>
         )}
-        <div className="display spot" style={{ fontSize: "var(--fs-xl)", letterSpacing: "0.12em" }}>
-          HEAT ON TURN {i.heatTurn}
-        </div>
       </div>
     </div>
   );

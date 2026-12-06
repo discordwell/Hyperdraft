@@ -17,6 +17,12 @@ export interface EventLog {
   /** False when the caller asked for no events (the simulator); emit is then a no-op. */
   readonly enabled: boolean;
   emit(event: GameEvent): void;
+  /**
+   * Takes back `event`, emitted earlier into the block still open (ruling 20, 2026-12-04: a trigger that changed
+   * nothing is not said to have fired). A log that keeps the record implements it; one that only reads events as they
+   * come, for a preview, may leave it out.
+   */
+  retract?(event: GameEvent): void;
   open(block: BlockKind, label: string): void;
   close(): void;
   /** The finished top-level blocks. Throws if a block is still open. */
@@ -81,7 +87,7 @@ export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
 export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
-export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "endReeling";
+export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
 export type CaseOps = { readonly [K in CaseOpKind]: OpModule<K> };
@@ -105,28 +111,26 @@ export type CaseTrack = {
    * spend is legal and runs the rest of rule 21.
    */
   readonly endTurnSpend: (es: EncSim, spend: readonly CardUid[], optionalFirst: boolean) => void;
-  /** Rule 53: Survive steps gain 1. Called after the Scene acts. */
-  readonly afterEnemyTurn: (es: EncSim) => void;
   /**
    * Rules 35, 40, 69: called by the engine after defeated enemies are removed.
    * Fills Defeat steps they complete (and a current Defeat step already true),
    * then checks for victory.
    */
   readonly settle: (es: EncSim) => void;
-  /** "2 of lens or book", "Defeat Big Sal", "Defeat all enemies, or 5 of boot or lips". */
+  /** "2 of lens or book", "Defeat Big Sal", "Defeat the Ragpicker, or 3 of lips or book". */
   readonly describeStep: (game: Game, def: StepDef) => string;
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };
 
 /**
- * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. The bill that
- * Drunk runs up (rules 165-172) is the engine's own (engine/bill.ts), as
- * Paired is: Blurred and Reeling are marks every play and spend reads.
+ * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. Drunk's two
+ * costs (rules 165-174) are the engine's own (engine/drunk.ts), as Paired is:
+ * a miss and dead symbols are marks every play and spend reads.
  */
 export type DrinkRules = {
-  /** Rule 81: false if playing this face would take Drunk above the cap. */
+  /** Rule 81: false for a Drink card while your Drunk is at the cap, where you refuse another drink. */
   readonly canPlay: (es: EncSim, face: CardFace) => boolean;
-  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after the bill has read it. */
+  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after it has been read (rule 165). */
   readonly turnStart: (es: EncSim) => void;
 };
 

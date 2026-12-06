@@ -6,7 +6,7 @@
 // on the confirm pool. The frozen pool is never used. Forks 9 and 10 are
 // bin/forks-search.ts.
 //
-//   pnpm sim:forks [--runs 200] [--confirm-runs N] [--forks 1,2,3,4,6,7,8] [--workers 6] [--task-size 20] [--no-confirm] [--fresh] [--cached]
+//   pnpm sim:forks [--runs 200] [--confirm-runs N] [--forks 1,2,3,4,6,7,8] [--workers N] [--task-size 20] [--no-confirm] [--fresh] [--cached]
 //
 // --cached builds the tables from the cached configurations alone, from
 // whatever source they were played with, playing nothing and writing nothing,
@@ -25,7 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contentHash } from "@yard/core";
 import type { ForkConfig, ForkDef, ForkRow, ForkTable, PoolName, Task } from "../src/index.ts";
-import { FORKS, NOIR, betterArms, chunk, configsOf, criteriaTable, forkTableOf, loadGame, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
+import { FORKS, NOIR, betterArms, chunk, configsOf, criteriaTable, defaultWorkers, forkTableOf, loadGame, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, "../out/forks");
@@ -35,7 +35,7 @@ const argv = process.argv.slice(2);
 let runs = 200;
 let confirmRuns: number | null = null;
 let forkNs: number[] = FORKS.map((f) => f.n);
-let workers = 6;
+let workers = defaultWorkers();
 let taskSize = 20;
 let confirm = true;
 let fresh = false;
@@ -56,7 +56,7 @@ for (let i = 0; i < argv.length; i++) {
   if (flag === "--runs") runs = whole(next());
   else if (flag === "--confirm-runs") confirmRuns = whole(next());
   else if (flag === "--forks") forkNs = next().split(",").map(Number);
-  else if (flag === "--workers") workers = Math.min(6, whole(next()));
+  else if (flag === "--workers") workers = whole(next());
   else if (flag === "--task-size") taskSize = whole(next());
   else if (flag === "--no-confirm") confirm = false;
   else if (flag === "--fresh") fresh = true;

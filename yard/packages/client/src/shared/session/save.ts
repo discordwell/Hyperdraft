@@ -122,22 +122,21 @@ export type Settings = {
   /** "system" follows prefers-reduced-motion (SPEC §6.13). */
   readonly motion: "system" | "reduced" | "full";
   readonly volumes: Volumes;
-  readonly marginNotes: boolean;
-  readonly notesSeen: readonly string[];
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
   /** The skin the page draws with from its next load (theme/skin.ts chooses it at start-up; `?skin=` overrides it). */
   readonly skin: SkinId;
+  /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
+  readonly labels: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   motion: "system",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
-  marginNotes: true,
-  notesSeen: [],
   playWhenMuted: false,
   skin: "B",
+  labels: false,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

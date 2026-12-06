@@ -24,6 +24,12 @@ export type FxRequest =
   | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** What the case could not take drops off and crumbles. */
   | { readonly fx: "lost"; readonly n: number }
+  /**
+   * Rule 28: symbols held for a later beat fly from the pool into the held tray (`added` > 0), or out of the tray into the
+   * pool as a beat takes them (`added` < 0), the `placed` after it carrying them to their step, at a spend or as a kill
+   * opens the beat mid-turn (game2-check: "Held: 3 on Out the rag chute").
+   */
+  | { readonly fx: "held"; readonly added: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" };
 
@@ -39,6 +45,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   },
   shuffled: null,
   paired: null,
+  marked: null,
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
   cardGained: null,
   cardRemoved: null,
@@ -49,8 +56,11 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
-  spendLimit: (e) => ({ fx: "pop", target: "[data-region=spend-limit]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
+  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
   arrived: null,
+  waveIn: null,
+  beatOpened: null,
+  stepWorked: null,
   defeated: null,
   triggered: null,
   intent: null,
@@ -59,16 +69,17 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
-  survived: null,
-  // The step card draws its own DONE; this stamp only times its slam (fx.stampOf).
+  held: (e) => ({ fx: "held", added: e.added }),
+  // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
   stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
   meter: null,
   meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE RIVAL MOVES", size: "lg" }),
   encounterStarted: null,
   turnStarted: null,
-  heat: () => ({ fx: "stamp", target: "[data-region=title]", text: "HEAT", size: "lg" }),
-  encounterEnded: (e) => (e.result === "victory" ? { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : null),
+  // Rule 181: a case passed by fighting is stamped PASSED over the case band, whose fist showed the way through; one whose
+  // last step filled is CASE CLOSED.
+  encounterEnded: (e) => (e.result !== "victory" ? null : e.way === "passed" ? { fx: "stamp", target: "[data-band]", text: "PASSED", size: "lg", hold: 1 } : { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 }),
   gold: null,
   flag: null,
   relic: null,
@@ -78,13 +89,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   runEnded: null,
 };
 
-/**
- * The bill's moments (rules 166-170), stamped where a player looks: BLURRED on the card as it lands in the hand,
- * REELING on Augie's plate as the turn starts, MISS on the enemy the Attack was played at (or over the intents when
- * it named none) as the card reaches the play point.
- */
+/** A miss (rule 167), stamped on the enemy the Attack was played at (or over the intents when it named none) as the card reaches the play point. */
 export const encounterMarkCues: MarkCueTable<FxRequest | null> = {
-  blurred: (m) => ({ fx: "stamp", target: `[data-hand-uid="${m.card}"]`, text: "BLURRED", size: "sm" }),
-  reeling: () => ({ fx: "stamp", target: "[data-region=player-plate]", text: "REELING", size: "lg" }),
   missed: (m) => ({ fx: "stamp", target: m.target === null ? "[data-region=intent-lane]" : `[data-enemy-uid="${m.target}"]`, text: "MISS", size: "lg" }),
 };

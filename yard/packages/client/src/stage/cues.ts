@@ -13,7 +13,7 @@ function unit(u: UnitRef): Who {
   return u.unit === "player" ? "augie" : u.uid;
 }
 
-/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger, Heat). */
+/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger). */
 function attackerOf(d: Delivered): Who | null {
   if (d.cue.t !== "event") return null;
   if (d.cue.within.includes("enemyAct")) return typeof d.cue.actor === "number" ? d.cue.actor : null;
@@ -26,18 +26,24 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
   shuffled: null,
   paired: null,
+  marked: null,
   handFull: null,
   cardGained: null,
   cardRemoved: null,
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
-  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.after, t),
+  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, t),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
   drunk: null,
   spendLimit: null,
-  arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.def, t),
+  // An enemy walks in from where it comes in: its wave's spot or way, the room's own spot (the drain), else the right edge.
+  arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.from, t),
+  // A wave walks in from where it waited or its way in (ui-v2 section 9); a beat that moves the picture cuts to it.
+  waveIn: (e) => (dir, t) => dir.waveIn(e.wave, t),
+  beatOpened: (e) => (dir, t) => dir.beatOpened(e.place, t),
+  stepWorked: null,
   defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t),
   // A relic or Habit flashes on the shelf or the rail; an enemy's trigger twitches its figure.
   triggered: (e) => {
@@ -51,14 +57,13 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   floor: null,
   placed: null,
   symbolsLost: null,
-  survived: null,
+  held: null,
   stepFilled: null,
   rewritten: null,
   meter: null,
   meterFull: null,
   encounterStarted: null,
   turnStarted: null,
-  heat: null,
   encounterEnded: (e) => (dir, t) => dir.encounterEnded(e.result, t),
   gold: null,
   flag: null,
@@ -93,9 +98,7 @@ export const stageBlockCues: BlockCueTable<StageCue | null> = {
   study: null,
 };
 
-/** The bill's moments (rules 166-170) are the interface's to show (encounter/cues.ts); a miss moves no figure: the hit never lands. */
+/** A miss (rule 167) is the interface's to show (encounter/cues.ts); it moves no figure: the hit never lands. */
 export const stageMarkCues: MarkCueTable<StageCue | null> = {
-  blurred: null,
-  reeling: null,
   missed: null,
 };

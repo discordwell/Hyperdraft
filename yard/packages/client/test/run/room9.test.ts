@@ -1,6 +1,10 @@
 // Regression (2026-12-03): Room 9 drew Strand's bust in Act 1's palette, so his
 // pencil printed in amber, where SPEC §7.8 and §15 S18 say Room 9 shows no spot
 // colour. Every image the panel draws must hold ink and paper only.
+//
+// Regression (2026-12-05, screen look 3, defect 5): Strand's read-back named the
+// turn the run ended on ("went down in Big Sal's Back Office on turn 8"), where
+// the owner said "I don't want a timer"; no turn number anywhere a player looks.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -9,6 +13,7 @@ import { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { ROOM9_SCENES } from "../../src/run/Room9.tsx";
 import { assets, render } from "../encounter/helpers.ts";
 
 describe("Room 9", () => {
@@ -33,5 +38,10 @@ describe("Room 9", () => {
     expect(images.length).toBeGreaterThan(0);
     const spots = [1, 2, 3].map((a) => skin.color.acts[a as 1 | 2 | 3].spot.toLowerCase());
     for (const svg of images) for (const spot of spots) expect(svg).not.toContain(spot);
+    // With every scene seen, Strand reads back the case the run went down in, and no turn.
+    for (const sc of ROOM9_SCENES) store.markRoom9(sc.id);
+    const text = render(store).replace(/<[^>]+>/g, " ");
+    expect(text).toMatch(/You say you went down in .+, Mr\. Sloane/);
+    expect(text).not.toMatch(/\bturns?\s*\d+\b/i);
   });
 });

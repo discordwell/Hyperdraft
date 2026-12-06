@@ -26,12 +26,15 @@ export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
   { on: "statusApplied", to: "player", by: "enemy", when: null, effect: [block(3)] },
 ]);
 
+// The maintainer's ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight. Per-kill relics (Lead
+// Pipe, Prize Belt) fed by an elite's returning wave reach Grit 17 by turn 12. Each gets a cap or a once-a-turn limit in
+// its words." Lead Pipe stops at 4 Grit; Prize Belt raises the spend limit to 3 at most, about once a turn.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
-  { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 1 }] },
+  { on: "enemyDefeated", when: { cond: "compare", of: { count: "statusStacks", status: "grit", target: { sel: "player" } }, atMost: 3 }, effect: [{ op: "gainGrit", n: 1 }] },
 ]);
 
 export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
-  { on: "enemyDefeated", when: null, effect: spendOneMore },
+  { on: "enemyDefeated", when: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, effect: spendOneMore },
 ]);
 
 // Legwork (lens)

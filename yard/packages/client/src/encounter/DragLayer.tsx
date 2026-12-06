@@ -1,53 +1,107 @@
 // While a card is dragged (SPEC §6.1 item 3): the two destinations light at
-// once, the stage labelled PLAY and the case band and clip labelled SPEND, and
-// the one under the card turns solid. A targeted card lights its legal
-// targets' plates instead of the whole stage. The card follows the pointer.
+// once, the stage labelled PLAY and the case band's panel and clip labelled
+// SPEND, and the one under the card turns solid. The card follows the
+// pointer, except a card that names a target over the stage: it stands lifted
+// in its place and the aim's rings and line (AimLayer) say where it goes, so
+// it never covers the target's plate, bar or chips (screen look 1, defect 6).
+// For such a card the rings are the play zone, so the stage gets no frame or
+// label; the band's frame is drawn round its panel as drawn, its label beside
+// it clear of any chip row: the frames and labels of the whole stage and the
+// band's strip ran through Big Sal's chips (screen look 2, defect 10).
 
-import { useSyncExternalStore } from "react";
-import { useStore } from "../shared/app/context.tsx";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Rect } from "../shared/layout/screens.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
-import { dragOf } from "./drag.ts";
+import type { DragBack } from "./drag.ts";
+import { BACK_MS, dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
-export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number> }) {
+/** The case band's panel and every chip row on the stage, as drawn, in design pixels (none outside a page). */
+function drawn(): { readonly panel: Rect | null; readonly rows: readonly Rect[] } {
+  if (typeof document === "undefined") return { panel: null, rows: [] };
+  const app = document.querySelector<HTMLElement>("[data-region=app]");
+  if (app === null) return { panel: null, rows: [] };
+  const a = app.getBoundingClientRect();
+  const k = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  const box = (e: Element): Rect => {
+    const r = e.getBoundingClientRect();
+    return { x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k };
+  };
+  const panel = document.querySelector("[data-band]");
+  return { panel: panel === null ? null : box(panel), rows: [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map(box) };
+}
+
+const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** A card springing back from where it was let go to its place in the hand or the clip. */
+function Back(props: { readonly m: EncounterModel; readonly back: DragBack; readonly home: Rect; readonly reduced: boolean }) {
+  const { m, back, home } = props;
+  const [landed, setLanded] = useState(props.reduced);
+  useLayoutEffect(() => {
+    const raf = requestAnimationFrame(() => setLanded(true));
+    return () => cancelAnimationFrame(raf);
+  }, [back.id]);
+  const face = m.faceOf(back.uid);
+  if (face === null) return null;
+  const p = landed ? { x: home.x, y: home.y } : { x: back.x, y: back.y };
+  return (
+    <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${p.x}px, ${p.y}px)`, transition: props.reduced ? undefined : `transform ${BACK_MS}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+      <Card face={face} act={m.act} w={home.w} h={home.h} />
+    </div>
+  );
+}
+
+export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly parked: Rect | null; readonly reduced: boolean }) {
   const store = useStore();
+  const snap = useSnap();
   const drag = dragOf(store);
   const d = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
-  if (d === null) return null;
+  const back = useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const { m } = props;
+  if (d === null) {
+    if (back === null) return null;
+    const slot = back.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === back.uid)] : m.layout.clipSlots[snap.staging.spend.indexOf(back.uid)];
+    return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
+  }
   const l = m.layout;
   const face = m.faceOf(d.uid);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
-  const playLabel = options.length === 0 ? "CANNOT BE PLAYED NOW" : targeted ? "PLAY ON A TARGET" : "PLAY";
+  const playLabel = options.length === 0 ? "CANNOT BE PLAYED NOW" : "PLAY";
+  const page = drawn();
+  const panel = page.panel ?? { x: l.band.x, y: l.band.y, w: l.band.h * 3, h: l.band.h };
+  const frame = { x: panel.x - 4, y: panel.y - 4, w: panel.w + 8, h: panel.h + 8 };
+  // SPEND beside the panel, past any chip row standing there.
+  const label = { x: frame.x + frame.w + 10, y: frame.y + frame.h / 2 - 20, w: 100 * l.u, h: 40 };
+  for (const r of [...page.rows].sort((a, b) => a.x - b.x)) if (meets(label, r)) label.x = r.x + r.w + 10;
   return (
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-      <div className="enc-zone" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-        <span className="enc-zone-label">{playLabel} ▲</span>
-      </div>
+      {!targeted && (
+        <div className="enc-zone" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
+          <span className="enc-zone-label">{playLabel} ▲</span>
+        </div>
+      )}
       {canSpend && (
         <>
-          <div className="enc-zone" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at({ x: l.caseBand.x + 4, y: l.caseBand.y + 4, w: l.caseBand.w - 8, h: l.caseBand.h - 8 })}>
-            <span className="enc-zone-label" style={{ marginTop: l.caseBand.h / 2 - 22 }}>
-              SPEND ON THE CASE ▸
-            </span>
-          </div>
+          <div className="enc-zone" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />
+          <span className="enc-zone-label" data-zone-label="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={{ position: "absolute", left: label.x, top: label.y, marginTop: 0, zIndex: "var(--z-preview)" }}>
+            SPEND ▸
+          </span>
           <div className="enc-zone" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at({ x: l.clip.x - 4, y: l.clip.y - 4, w: l.clip.w + 8, h: l.endTurn.y - l.clip.y })}>
             <span className="enc-zone-label">SPEND ▸</span>
           </div>
         </>
       )}
-      {targeted &&
-        m.pv.enemies.map((e, i) => {
-          const r = l.enemyPlates[i];
-          const legal = options.some((o) => o.target === e.uid);
-          if (r === undefined || !legal) return null;
-          return <div key={e.uid} className="enc-zone" data-zone="target" data-hot={d.target === e.uid ? "true" : undefined} style={at({ x: r.x - 6, y: (l.enemySlots[i]?.y ?? r.y) + 40, w: r.w + 12, h: r.y + r.h - (l.enemySlots[i]?.y ?? r.y) - 34 })} />;
-        })}
-      {face !== null && (
-        <div style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
+      {face !== null && props.parked !== null && (
+        <div data-dragged={d.uid} data-parked="true" style={{ position: "absolute", left: props.parked.x, top: props.parked.y, boxShadow: "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
+          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} />
+        </div>
+      )}
+      {face !== null && props.parked === null && (
+        <div data-dragged={d.uid} style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
           <Card face={face} act={m.act} w={l.card.w} h={l.card.h} />
         </div>
       )}

@@ -40,7 +40,7 @@ export type ExampleReport = {
 /**
  * The example's starting state: initialRun with the setup's deck, HP, gold,
  * relics and flags; forced rolls from `shuffles` (rngKeys.shuffle(enc, i+1))
- * and `picks` (rngKeys.intent); then encounter.startEncounter on the case.
+ * and `picks` (rngKeys.statedIntent); then encounter.startEncounter on the case.
  */
 export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   const labels = labelsOf(setup);
@@ -55,8 +55,9 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   });
   for (const pick of setup.picks) {
     const who = pick.actor === "scene" ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyLabel(labels, pick.actor) } as const);
-    forced[rngKeys.intent(enc, who, pick.turn)] = { forced: "pick", action: pick.action };
+    forced[rngKeys.statedIntent(enc, who, pick.turn)] = { forced: "pick", action: pick.action };
   }
+  for (const coin of setup.coins ?? []) forced[rngKeys.coin(enc, coin.wave)] = { forced: "index", index: coin.later ? 1 : 0 };
 
   const run = initialRun(game, {
     seed: seed(0),

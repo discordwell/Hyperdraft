@@ -2,7 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { BillView, Statuses } from "@yard/core";
+import type { DrinkingView, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import type { PlayOption } from "./model.ts";
@@ -40,6 +40,27 @@ export function statusGhosts(session: Session | null, options: readonly PlayOpti
   return out;
 }
 
+/**
+ * The aim preview's targets (ui-v2 D13; rules 39, 180 to 182): each target whose play, as the core's own step on a
+ * public sample has it, leaves no enemy of the board standing, with what that play then did: the case closed, or who
+ * came in (the preview's `cleared`). Screen look 2, defect 1 (2026-12-04): the tag read the observation's ifCleared,
+ * which read only the waves, so a kill that filled the case's last steps promised a wave. Nothing on a play that leaves
+ * anyone up (a kill that is not the last brings no one), or one that closes nothing and brings no one.
+ */
+export function clearTags(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[]): Map<number, IfClearedView> {
+  const out = new Map<number, IfClearedView>();
+  if (session === null || board.length === 0) return out;
+  for (const o of options) {
+    if (o.target === null) continue;
+    const p = session.previewPlay(o.key);
+    if (p === null || p.cleared === null) continue;
+    const down = new Set<number>();
+    for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
+    if (board.every((x) => down.has(x.uid))) out.set(o.target, p.cleared);
+  }
+  return out;
+}
+
 /** Each enemy's HP after the play, from the preview's kept events. */
 export function hpCuts(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
   const out = new Map<number, number>();
@@ -59,8 +80,8 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
  * also draws still warns when its Drink comes before the draw; `then` names
  * what the preview stopped at.
  */
-/** `nextBill`: the sampled result's next bill (rule 172), or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly nextBill: BillView["next"] | "unknown" };
+/** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
+export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -70,7 +91,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, nextBill: e.bill.next };
+    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
   }
   let { energy, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
@@ -78,7 +99,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
     else if (e.e === "drunk") drunk = e.after;
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
-  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", nextBill: "unknown" };
+  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", next: "unknown" };
 }
 
 /**

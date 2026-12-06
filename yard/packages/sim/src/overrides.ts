@@ -13,6 +13,10 @@ export type Overrides = {
   readonly tuning: readonly Override[];
   /** Paths inside `content`. */
   readonly content: readonly Override[];
+  /** Relics held from the run's start (newRun's setup), so a relic can be measured in an act that gives its relics at random. */
+  readonly relics?: readonly string[];
+  /** Cards added to the starting deck, after the starter cards, so a card is in every run's deck, not only where it is offered. */
+  readonly cards?: readonly string[];
 };
 
 export const NO_OVERRIDES: Overrides = { tuning: [], content: [] };
@@ -74,6 +78,11 @@ export function parseNumber(text: string): [string, number] {
 }
 
 export function describeOverrides(o: Overrides): string {
-  const parts = [...o.tuning.map((t) => `tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`), ...o.content.map((c) => `${c.path.join(".")}=${JSON.stringify(c.value)}`)];
+  const parts = [
+    ...o.tuning.map((t) => `tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`),
+    ...o.content.map((c) => `${c.path.join(".")}=${JSON.stringify(c.value)}`),
+    ...(o.relics ?? []).map((r) => `relic=${r}`),
+    ...(o.cards ?? []).map((c) => `card=${c}`),
+  ];
   return parts.length === 0 ? "defaults" : parts.join(" ");
 }

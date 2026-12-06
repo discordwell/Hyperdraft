@@ -4,6 +4,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
+import type { TipProps } from "./Tip.tsx";
 
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
@@ -17,6 +18,8 @@ export function ActionButton(props: {
   readonly style?: CSSProperties | undefined;
   readonly onPressed?: () => void | undefined;
   readonly onFocus?: (() => void) | undefined;
+  /** A tooltip's handlers (shared/ui/Tip.tsx), for a control drawn as a glyph whose words are its tooltip. */
+  readonly tip?: TipProps | undefined;
 }) {
   const store = useStore();
   const snap = useSnap();
@@ -26,6 +29,7 @@ export function ActionButton(props: {
   return (
     <button
       type="button"
+      {...props.tip}
       className={props.className}
       style={props.style}
       data-action-key={legal ? key : undefined}
@@ -35,7 +39,10 @@ export function ActionButton(props: {
       aria-label={name}
       disabled={!legal}
       title={!legal ? props.reason : undefined}
-      onFocus={props.onFocus}
+      onFocus={(e) => {
+        props.tip?.onFocus(e);
+        props.onFocus?.();
+      }}
       onClick={() => {
         if (key === null) return;
         props.onPressed?.();

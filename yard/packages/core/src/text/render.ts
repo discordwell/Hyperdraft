@@ -137,8 +137,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
-    case "reeling":
-      return "if you are Reeling";
+    case "passed":
+      return "if the case was passed by fighting";
   }
 }
 
@@ -293,10 +293,10 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "The front card of your window may be one of the cards you spend.";
     case "enemyStatusesStay":
       return "Exposed and Shaken on enemies do not drop.";
-    case "blurredSpendWild":
-      return "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols.";
-    case "blurPlayable":
-      return `You may play a Blurred card for ${mod.extraCost} more energy.`;
+    case "deadSpendWild":
+      return "Cards with dead symbols can be spent, and each shows 1 wild.";
+    case "missPaid":
+      return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
     case "energyCarry":
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":

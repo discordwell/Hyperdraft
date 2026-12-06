@@ -3,8 +3,9 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, LogEntry, Observation, TriggerSource, UnitRef } from "@yard/core";
+import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy } from "@yard/core";
 import { playerEvents, statusName } from "@yard/core";
+import { heldText } from "./text.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -12,6 +13,11 @@ type Names = {
   card(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
+  /**
+   * An enemy that arrives, by its uid and kind: as a screen names it, or by its kind and uid when no screen in the step
+   * shows it (a wave that comes in and a case that closes in one spend: "Yard Bull 3", not "enemy 3").
+   */
+  arrival(uid: number, def: string): string;
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
@@ -51,18 +57,23 @@ function namesOf(before: Observation, after: Observation): Names {
   const cases = new Map<string, string>();
   const leads = new Map<string, string>();
   const intents = new Map<number, string | null>();
+  // Each enemy kind's name, from every place a screen names one before it is on the board (game2-check, 2026-12-04).
+  const kinds = new Map<string, string>();
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""}`);
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
       cases.set(obs.screen.case.id, obs.screen.case.name);
+      for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);
+      for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
       for (const e of obs.screen.enemies) {
+        kinds.set(e.enemy, e.name);
         enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
-      for (const s of obs.screen.steps) {
+      for (const s of obs.screen.beats.flatMap((b) => b.steps)) {
         steps.set(s.key, s.name);
         goals.set(s.key, s.text);
       }
@@ -73,6 +84,11 @@ function namesOf(before: Observation, after: Observation): Names {
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
+    arrival: (uid, def) => {
+      const name = enemies.get(uid) ?? `${kinds.get(def) ?? "enemy"} ${uid}`;
+      enemies.set(uid, name);
+      return name;
+    },
     unit: (u) => (u.unit === "player" ? "you" : enemy(u.uid)),
     step: (key) => steps.get(key) ?? key,
     goals: (key) => goals.get(key) ?? null,
@@ -83,6 +99,30 @@ function namesOf(before: Observation, after: Observation): Names {
     flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
   };
 }
+
+/** Rules 175 and 183: a line as said, named as the screen names its speaker. */
+function said(line: Line, before: Observation, after: Observation): string {
+  let name: string | null = null;
+  for (const obs of [after, before]) {
+    if (obs.screen.view !== "encounter" || name !== null) continue;
+    const st = obs.screen.stage;
+    if (st.line !== null && st.line.says === line.says) name = st.line.name;
+    else if (line.who.by === "person") {
+      const who = line.who.person;
+      name = st.people.find((p) => p.who === who)?.name ?? null;
+    }
+  }
+  const who = line.who;
+  return `${name ?? (who.by === "augie" ? "Augie" : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
+}
+
+/** Rules 176, 180, 182: why a wave comes in, in a few words. */
+const WAVE_IN: Readonly<Record<WaveWhy, string>> = {
+  turn: "More come in.",
+  called: "More are called in.",
+  cleared: "The room is cleared: more come in.",
+  again: "The room is cleared: they come back.",
+};
 
 function triggerName(n: Names, by: TriggerSource): string {
   switch (by.src) {
@@ -97,8 +137,11 @@ function triggerName(n: Names, by: TriggerSource): string {
 
 type Flat = { readonly e: GameEvent; readonly actor: string; readonly within: readonly BlockKind[] };
 
-/** Where a pool of symbols and wilds being placed came from: spent cards (with Hunch's wilds or not), the Floor, or a Fill as a card or trigger runs (rule 38). */
-type PoolFrom = "spent" | "spentHunch" | "floor" | "fill";
+/**
+ * Where a pool of symbols and wilds being placed came from: spent cards (with Hunch's wilds or not), the Floor, a Fill
+ * as a card or trigger runs (rule 38), or the symbols held for a later step, placed as its beat opens (rule 28).
+ */
+type PoolFrom = "spent" | "spentHunch" | "floor" | "fill" | "held";
 
 /** Rule 28's loss, saying what was lost: a wild lost on a step that takes no symbols read as a spent symbol (tier 2 pilot 1, wording 8). */
 function lostLine(n: number, from: PoolFrom): string {
@@ -107,7 +150,9 @@ function lostLine(n: number, from: PoolFrom): string {
       ? `${n} spent ${n === 1 ? "symbol" : "symbols"}`
       : from === "spentHunch"
         ? `${n} of the spent symbols and Hunch's wilds`
-        : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
+        : from === "held"
+          ? `${n} held ${n === 1 ? "symbol" : "symbols"}`
+          : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
   return `${what} lost: no step could take ${n === 1 ? "it" : "them"}.`;
 }
 
@@ -126,63 +171,114 @@ function pileName(to: string): string | null {
   }
 }
 
-/** Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it, outermost first. */
-function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[]): Flat[] {
+/**
+ * Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it,
+ * outermost first. An enemy's block is labelled with its type, so `acting` names it as the screen does: the cast name
+ * of an enemy shown under one ("Fritz Haller: you take 5.", not "Goon: ...").
+ */
+function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[], acting: (label: string) => string): Flat[] {
   for (const e of entries) {
-    if ("block" in e) flatten(e.children, e.block === "enemyAct" || e.block === "sceneAct" ? e.label : actor, [...within, e.block], out);
+    if ("block" in e) flatten(e.children, e.block === "enemyAct" ? acting(e.label) : e.block === "sceneAct" ? e.label : actor, [...within, e.block], out, acting);
     else out.push({ e, actor, within });
   }
   return out;
 }
 
 /**
- * Rule 167 as the relics leave it: "no play or spend this turn" was said even
- * where Iron Liver lets a Blurred card be played or Rosa's Tab lets it be spent
- * (drunk verify, finding 1).
+ * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row,
+ * left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then whoever came in
+ * before the enemy turn at its right end (rule 54). Each block takes the next enemy of the row with its type.
  */
-function blurredMeans(b: EncounterView["bill"]["blurred"]): string {
-  const play = b.playExtra === null ? "no play" : `it costs ${b.playExtra} more to play`;
-  if (b.spend === "no") return b.playExtra === null ? "no play or spend this turn" : `${play} and cannot be spent this turn`;
-  return `${play} this turn, and it ${b.spend === "wild" ? "spends as a wild" : "can still be spent"}`;
+function actingNames(before: Observation, after: Observation): (label: string) => string {
+  const row: { readonly type: string; readonly shown: string }[] = [];
+  const seen = new Set<number>();
+  for (const obs of [before, after]) {
+    if (obs.screen.view !== "encounter") continue;
+    for (const e of obs.screen.enemies) {
+      if (seen.has(e.uid)) continue;
+      seen.add(e.uid);
+      row.push({ type: e.name, shown: e.cast ?? e.name });
+    }
+  }
+  let at = 0;
+  return (label) => {
+    while (at < row.length) {
+      const next = row[at++]!;
+      if (next.type === label) return next.shown;
+    }
+    return label;
+  };
 }
 
+/** "Jab", "Jab and Duck", "Jab, Duck and Snoop". */
+function names(list: readonly string[]): string {
+  return list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+/**
+ * Rules 166-168 as the relics leave them, said once a turn's draw has been rolled: which cards will miss (or, under
+ * Iron Liver, cost more to hit), and which have dead symbols (or, under Rosa's Tab, spend as a wild).
+ */
+function marksLines(screen: EncounterView, card: (uid: CardUid) => string): string[] {
+  const out: string[] = [];
+  const misses = screen.hand.filter((h) => h.miss === "misses").map((h) => card(h.uid));
+  const paid = screen.hand.filter((h) => h.miss === "paid").map((h) => card(h.uid));
+  const dead = screen.hand.filter((h) => h.deadSymbols.length > 0).map((h) => card(h.uid));
+  const each = (list: readonly string[], one: string, many: string) => (list.length === 1 ? one : many);
+  if (misses.length > 0) out.push(`${names(misses)} ${each(misses, "misses", "miss")} this turn: no damage, the rest of the text happens.`);
+  if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more energy to play, and ${each(paid, "it hits", "they hit")}.`);
+  if (dead.length > 0) {
+    const spend = screen.drinking.relief.deadSpendsWild ? `${each(dead, "it spends", "each spends")} as 1 wild` : `${each(dead, "it cannot", "they cannot")} be spent`;
+    out.push(`${names(dead)} ${each(dead, "has", "have")} dead symbols this turn: ${spend}.`);
+  }
+  return out;
+}
+
+/**
+ * The line a screen's log draws as a rule between turns (`narrate`'s `turns: "rule"`): the owner, 2026-12-04, "I don't
+ * want a timer", so a log a player looks at says when a turn starts without its number. The text game keeps "Turn 6.".
+ */
+export const TURN_RULE = "\u2014";
+
+/** How a turn's start and an encounter's end are said: with the turn's number (the text game), or as a rule with none (a screen's log). */
+export type NarrateOpts = { readonly turns?: "number" | "rule" };
+
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
-export function narrate(events: readonly EventBlock[], before: Observation, after: Observation): string[] {
+export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
+  const numbered = opts.turns !== "rule";
   const n = namesOf(before, after);
   const lines: string[] = [];
   let drawn: string[] = [];
-  // Rules 166-171 (2026-12-03): a turn start's bill is said once the turn has started, from the later screen.
-  let billDue = false;
-  const sayBill = () => {
-    billDue = false;
+  // Rules 166-168 (2026-12-04): a turn start's marks are said once the turn has started, from the later screen.
+  let marksDue = false;
+  const sayMarks = () => {
+    marksDue = false;
     if (after.screen.view !== "encounter") return;
-    const blurred = after.screen.hand.filter((h) => h.blurred).map((h) => n.card(h.uid));
-    if (blurred.length > 0) lines.push(`${blurred.join(" and ")} ${blurred.length === 1 ? "comes" : "come"} up Blurred: ${blurredMeans(after.screen.bill.blurred)}.`);
-    if (after.screen.bill.reeling) lines.push("You are Reeling: your first Attack card this turn misses.");
+    lines.push(...marksLines(after.screen, n.card));
   };
   const flushDraws = () => {
     if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
     drawn = [];
   };
-  // Rule 170: while Reeling, the first Attack card played misses; the earlier screen says which cards are Attacks.
-  const attacks = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.type === "attack").map((h) => h.uid as number) : []);
-  let reeling = before.screen.view === "encounter" && before.screen.bill.reeling;
-  // Rule 170's "an effect ends it": the line after the trigger whose text speaks of Reeling (Hair of the Dog), said
-  // once the step shows Reeling gone with no miss (drunk verify, finding 5).
-  let steadiedAt: number | null = null;
-  const speaksOfReeling = (by: TriggerSource) => by.src === "relic" && before.run.relics.some((r) => r.relic === by.relic && r.text.includes("Reeling"));
+  // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.
+  const missing = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.miss === "misses").map((h) => h.uid as number) : []);
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
   let pool: PoolFrom = "spent";
+  // Outside the spend a placing is a Fill's, unless it is the held symbols a kill's open beat takes (rule 28): from the
+  // `held` event that takes them out until the next card is played (game2-check, 2026-12-04).
+  let heldOut = false;
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
-  for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
+  const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
+  for (const [at, { e, actor, within }] of flat.entries()) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
-    if (billDue && !within.includes("turnStart")) sayBill();
+    if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;
     const inSpend = within.includes("spend");
     switch (e.e) {
       case "cardMoved": {
+        if (e.to === "resolving") heldOut = false;
         const join = joined.get(e.card);
         const pile = join === undefined || e.from !== "deck" ? null : pileName(e.to);
         if (join !== undefined && pile !== null) {
@@ -190,10 +286,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
-        else if (e.to === "resolving" && reeling && attacks.has(e.card)) {
-          reeling = false;
-          lines.push(`${n.card(e.card)} misses: you are Reeling.`);
-        }
+        else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
         break;
       }
@@ -202,6 +295,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "paired":
         lines.push(`${e.cards.map(n.card).join(" and ")} ${e.cards.length === 1 ? "is" : "are"} Paired.`);
+        break;
+      case "marked":
+        // Rule 168's "an effect may give them back" (Hair of the Dog); a turn start's marks are said by sayMarks, and
+        // marks that end with the turn are not news.
+        if (within.includes("play") && !e.dead) lines.push(`${n.card(e.card)} gets its symbols back.`);
         break;
       case "handFull":
         lines.push("Your hand is full.");
@@ -219,7 +317,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "hp":
         if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to Bleeding.`);
         if (e.cause === "heal") lines.push(`You heal ${e.delta}, to ${e.after}.`);
-        if (e.cause === "stalling") lines.push(`Stalling: you lose ${-e.delta}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
@@ -235,8 +332,24 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
         break;
       case "arrived":
-        lines.push(`${by}${e.cast ?? n.enemy(e.enemy)} arrives (HP ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (HP ${e.hp}).`);
         break;
+      case "waveIn":
+        // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
+        // the `arrived` events right after it (core waves.ts bringIn). The maintainer's ruling 20 (2026-12-04): "Words
+        // that say something happened when nothing did are a lie."
+        if (flat[at + 1]?.e.e === "arrived") lines.push(WAVE_IN[e.why]);
+        break;
+      case "beatOpened": {
+        // Rule 183: the next steps open; the picture or who is in it may change with them (encounter v2 2.6).
+        // A spend that opens the last beat can close the case in the same step, so the screen after it shows no beats: the
+        // names come from the screen before it then (a Rewrite in between would change only the steps' goals).
+        const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
+        const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
+        lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
+        if (e.line !== null) lines.push(said(e.line, before, after));
+        break;
+      }
       case "defeated":
         lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
         break;
@@ -253,14 +366,17 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`The Floor: ${e.wilds} wild.`);
         break;
       case "placed":
-        // Outside the spend, only a Fill places wilds (rule 38); a player could not tell whether a card's Fill had happened.
-        lines.push(`${inSpend ? "" : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
+        // Outside the spend a Fill places wilds (rule 38), or a beat a kill opened takes the held symbols (rule 28); a player
+        // could not tell whether a card's Fill had happened.
+        lines.push(`${inSpend ? "" : heldOut ? "Held: " : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
       case "symbolsLost":
-        lines.push(lostLine(e.n, inSpend ? pool : "fill"));
+        lines.push(lostLine(e.n, inSpend ? pool : heldOut ? "held" : "fill"));
         break;
-      case "survived":
-        lines.push(`${n.step(e.step)}: ${e.after} survived.`);
+      case "held":
+        // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
+        if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
+        else if (e.added < 0 && !inSpend) heldOut = true;
         break;
       case "stepFilled":
         lines.push(`${n.step(e.step)} is filled.`);
@@ -276,16 +392,16 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "turnStarted":
         triggeredThisTurnStart = false;
-        billDue = true;
-        reeling = false;
-        lines.push(`Turn ${e.turn}.`);
+        marksDue = true;
+        missing.clear();
+        lines.push(numbered ? `Turn ${e.turn}.` : TURN_RULE);
         break;
-      case "heat":
-        lines.push("Heat: every enemy gains Grit.");
+      case "encounterEnded": {
+        // Rule 181: a case passed by fighting closes too, for the same rewards.
+        const when = numbered ? ` on turn ${e.turn}` : "";
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `Case passed by fighting${when}.` : `Case closed${when}.`);
         break;
-      case "encounterEnded":
-        lines.push(e.result === "victory" ? `Case closed on turn ${e.turn}.` : `You go down on turn ${e.turn}.`);
-        break;
+      }
       case "gold":
         lines.push(`${e.delta >= 0 ? "+" : ""}${e.delta} gold, ${e.after} in all.`);
         break;
@@ -296,8 +412,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // Rule 100: a case's relic is drawn, not chosen; players read "a relic" on the lead as a choice (tier 2 pilot 1, wording 13).
-        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random (rule 100): ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
+        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random: ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
         break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
@@ -324,7 +441,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "triggered":
         triggeredThisTurnStart = true;
         lines.push(`${triggerName(n, e.by)} triggers.`);
-        if (reeling && steadiedAt === null && speaksOfReeling(e.by)) steadiedAt = lines.length;
         break;
       case "intent":
         // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
@@ -335,6 +451,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "encounterStarted":
         lines.push(`A case begins: ${n.caseName(e.case)}.`);
+        // Rule 175: the opening line, before your first turn.
+        if (e.opening !== null) lines.push(said(e.opening, before, after));
         break;
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
@@ -350,7 +468,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     }
   }
   flushDraws();
-  if (billDue) sayBill();
-  if (reeling && after.screen.view === "encounter" && !after.screen.bill.reeling) lines.splice(steadiedAt ?? lines.length, 0, "You are no longer Reeling.");
+  if (marksDue) sayMarks();
   return lines.map((l) => l.charAt(0).toUpperCase() + l.slice(1));
 }

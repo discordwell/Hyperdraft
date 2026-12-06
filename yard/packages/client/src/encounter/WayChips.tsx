@@ -1,0 +1,132 @@
+// The chips of what is off the fight line, placed together (ways.ts) so none
+// stands in a fighter's column or on another (screen look 3, defect 3):
+//
+// - The room's chips (rule 49; ui-v2 D1): what the room does this enemy turn,
+//   the cold water or the fire and the number that lands, the drain's arrival
+//   dashed with 0 when it would do nothing (rule 155), on the hazard where the
+//   room acts (`scene.at`), with a tail down to it when they stand off it. A
+//   room that acts nowhere in particular keeps its chips in the lane
+//   (SceneChips.tsx).
+// - A wave's tell where it will come in (rule 179; ui-v2 D12): the paper door
+//   with the faces of who comes in and how many, over the figures waiting for
+//   that wave (their rims lit, stage/actors.ts), else over the way in it comes
+//   by, else at the picture's right edge. No words and no count of turns; its
+//   tooltip and its accessible name say it.
+// - An enemy the staged spend brings in, who acts in the coming enemy turn
+//   (core's endTurnPlan): its chips over its waiting figure (Big Sal behind his
+//   desk while "Talk terms" is staged), else at the way it comes in by, else at
+//   the right edge, so the plan the heart tag counts is the plan the chips show.
+//   A move its pattern picks as it comes in (rule 48) is not known yet: its chip
+//   is its face and the hidden glyph. Regression (screen look 1, defect 1): with
+//   "Talk terms" staged the tag read −3 and Big Sal, called in by it, hit for 12
+//   more, drawn nowhere.
+//
+// Once settled each is the plan's (plan.ts): the room's move and the arrivals
+// as they land after the staged spend, and the tell the wave the spend leaves
+// due (the coal chute blocked brings 3 where nothing spent brings 2).
+
+import type { IntentView, PlanActor } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import { enemyShare } from "../shared/layout/figures.ts";
+import { stepsOf } from "./beats.ts";
+import type { Chip } from "./chips.ts";
+import { intentChips, tellChips } from "./chips.ts";
+import { ChipRow } from "./IntentChips.tsx";
+import type { EncounterModel } from "./model.ts";
+import type { ScreenPlan } from "./plan.ts";
+import { plannedIntent, sceneActor } from "./plan.ts";
+import type { WaySlot, WaySpec } from "./ways.ts";
+import { placeWays, roomSpec, standSpec } from "./ways.ts";
+
+/** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
+export function pickChip(a: PlanActor): Chip {
+  const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in and acts this turn, with a move picked as it comes in. It is not known yet." }, hit: null };
+}
+
+/** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
+export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents: ReadonlyMap<string, IntentView | null>): IntentView | null {
+  return plan !== null ? plannedIntent(plan, sceneActor(plan.plan)) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
+}
+
+export function sceneChips(m: EncounterModel, intent: IntentView | null): Chip[] {
+  const steps = stepsOf(m.enc.beats);
+  return intent === null ? [] : intentChips(intent, { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps });
+}
+
+/** A row's tail: from its foot down to the spot it is about, ending in a ring there. */
+function Tail(props: { readonly slot: WaySlot; readonly u: number; readonly of: string }) {
+  const { slot, u } = props;
+  if (!slot.tail) return null;
+  const to = slot.spot;
+  const line = `M${slot.over} ${slot.foot} L${to.x} ${to.y}`;
+  return (
+    <svg data-way-tail={props.of} data-room-tail={props.of === "room" ? `${Math.round(to.x)},${Math.round(to.y)}` : undefined} aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>
+      <path d={line} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 6 * u, strokeLinecap: "round", opacity: 0.7 }} />
+      <path d={line} style={{ fill: "none", stroke: "var(--chip-board-rim)", strokeWidth: 2.4 * u, strokeLinecap: "round", strokeDasharray: `${6 * u} ${4 * u}` }} />
+      <ellipse cx={to.x} cy={to.y} rx={10 * u} ry={4 * u} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 5 * u, opacity: 0.7 }} />
+      <ellipse cx={to.x} cy={to.y} rx={10 * u} ry={4 * u} style={{ fill: "none", stroke: "var(--chip-board-rim)", strokeWidth: 2.4 * u }} />
+    </svg>
+  );
+}
+
+type Row = { readonly key: string; readonly spec: WaySpec; readonly chips: readonly Chip[]; readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } };
+
+export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
+  const snap = useSnap();
+  const store = useStore();
+  const { m, plan } = props;
+  const { enc } = m;
+  const rows: Row[] = [];
+
+  const intent = sceneIntent(m, plan, snap.intents);
+  const room = enc.scene.at === null ? [] : sceneChips(m, intent);
+  if (enc.scene.at !== null && room.length > 0)
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined } });
+
+  // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
+  // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
+  // that wave in now (its chips then stand over its figures).
+  const shown = snap.stage !== null ? snap.stage.tell : enc.scene.tell;
+  const goneNow = shown !== null && plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null && a.arrival.wave === shown.wave));
+  const tell = goneNow ? null : shown;
+  if (tell !== null) {
+    const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
+    const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
+    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
+    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest), chips, row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
+  }
+
+  if (plan !== null) {
+    const waiting = m.extras.filter((e) => e.kind === "waiting");
+    const steps = stepsOf(enc.beats);
+    for (const a of plan.plan.actors) {
+      if (a.arrival === null) continue;
+      const planned = plannedIntent(plan, a);
+      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
+      if (drawn.length === 0) continue;
+      const figure = a.arrival.waiting === null ? undefined : waiting[a.arrival.waiting];
+      // With no figure to stand over, the row says who with the arriver's face on its first chip.
+      const chips = figure !== undefined || a.unknown ? drawn : drawn.map((c, i) => (i === 0 ? { ...c, faces: [a.arrival!.enemy, ...c.faces] } : c));
+      const name = a.arrival.cast ?? a.arrival.name;
+      rows.push({
+        key: `arrival:${a.uid}`,
+        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy)),
+        chips,
+        row: { "aria-label": a.unknown ? `${name} comes in and acts; its move is not picked yet` : `${name} comes in and intends: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
+      });
+    }
+  }
+
+  const slots = placeWays(m, rows.map((r) => r.spec));
+  return (
+    <>
+      {rows.map((r, i) => (
+        <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
+      ))}
+      {rows.map((r, i) => (
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} />
+      ))}
+    </>
+  );
+}

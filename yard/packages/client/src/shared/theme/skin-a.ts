@@ -16,7 +16,7 @@ export const skinA: Skin = {
   id: "A",
   // owner 2026-12-03: "I love the vibrancy of B I just wish it weren't so busy". The pictures are style B's.
   art: "B",
-  parts: { endTurn: "box", energy: "ring", cardFrame: "shape", steps: "cards", backdrop: "drawn", guard: "crescent" },
+  parts: { endTurn: "box", energy: "ring", cardFrame: "shape", backdrop: "drawn", plates: "panel" },
   // owner 2026-12-02, brand.md: HYPERDRAFT in capitals. Working title from the story bible (SPEC §1 #10).
   title: { brand: "HYPERDRAFT YARD", name: "Four Dollars", place: "Harrow, 1931" },
   wikiHref: "wiki/index.html",
@@ -37,7 +37,7 @@ export const skinA: Skin = {
       3: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
       none: { spot: PAPER, onSpot: INK, spotOnInk: PAPER },
     },
-    plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE },
+    plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE, back: "transparent" },
     button: { fill: INK, text: PAPER, frame: PAPER },
     card: {
       fill: PAPER,
@@ -53,13 +53,30 @@ export const skinA: Skin = {
       done: { fill: PAPER, text: INK },
       now: { fill: PAPER, text: INK, ring: PAPER, halo: SPOT },
       wait: { fill: INK, text: PAPER },
-      band: NONE,
-      link: NONE,
-      linkDone: NONE,
+      band: `${INK}E6`,
+      tray: PAPER,
+      join: PAPER,
+      joinDone: SPOT,
+      // Ink and paper: the burst takes the tile's own text colour, ink on a paper tile and paper on an ink one.
+      mark: "currentColor",
     },
     // Skin A draws neither B's starburst nor its pennant; these keep the type whole.
     burst: { fill: AMBER, ring: PAPER, shadow: INK, numeral: INK, outline: PAPER, numeralShadow: INK, light: PAPER, shade: INK },
     pennant: { fill: INK, text: PAPER, shadow: INK, light: PAPER, shade: INK, hot: PAPER, onHot: INK, off: INK, onOff: PAPER },
+    // Ink and paper, the act's spot on what changes the case and on a status that helps; no offset copy.
+    symbol: {
+      offset: null,
+      harm: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      self: { fill: INK, text: PAPER, rim: PAPER, glyph: PAPER },
+      board: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      case: { fill: SPOT, text: INK, rim: INK, glyph: INK },
+      none: { fill: NONE, text: PAPER, rim: PAPER, glyph: PAPER },
+      hurt: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      help: { fill: INK, text: PAPER, rim: SPOT, glyph: PAPER },
+      pip: { on: SPOT, ghost: SPOT, ring: INK },
+      aim: { ring: SPOT, line: SPOT, tag: SPOT, halo: PAPER },
+      ring: INK,
+    },
   },
   stage: {
     // B3's rain (art-runs/yard-noir/style/B3/scripts/compose.py RAIN_RGB): the new light's warm white.
@@ -71,8 +88,12 @@ export const skinA: Skin = {
     pool: PAPER,
     poolAlpha: 0.14,
     panel: `${INK}E6`,
-    guard: { fill: PAPER, rim: INK },
     flash: 1,
+    bystander: 0.86,
+    waiting: 0.2,
+    // A's one spot colour stands where B's yellow does; the cut dips to A's ink.
+    rim: AMBER,
+    dip: INK,
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,

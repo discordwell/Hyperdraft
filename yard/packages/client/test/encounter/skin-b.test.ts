@@ -1,8 +1,9 @@
 // Skin B's encounter parts (B is the skin a page draws with by default, and the
-// one Node renders): the case band's steps stand alone with no "THE CASE" on
+// one Node renders): the case band is one panel of tiles with no "THE CASE" on
 // it (owner 2026-12-03: "It doesn't need to say 'The CASE' in capital
-// letters"); END TURN is the painted pennant in each of its states; the energy
-// starburst still reads as the observation's number.
+// letters") and no word but the open steps' names (audit 5.3 C2); END TURN is
+// the painted pennant in each of its states; the energy starburst still reads
+// as the observation's number.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { cellarSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -29,10 +30,10 @@ function band(store: Store, w = 1440, h = 900): string {
 describe("skin B's encounter", () => {
   it("is the skin Node draws with", () => {
     expect(skin.id).toBe("B");
-    expect(skin.parts).toMatchObject({ endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row" });
+    expect(skin.parts).toMatchObject({ endTurn: "pennant", energy: "burst", cardFrame: "bar" });
   });
 
-  it("puts the row of steps on a band of its own, with no THE CASE anywhere on it", async () => {
+  it("puts the case's steps on one panel of tiles, with no THE CASE and no word but the open steps' names", async () => {
     await assets();
     for (const { store } of [s1(), cellar()]) {
       for (const [w, h] of [
@@ -40,11 +41,13 @@ describe("skin B's encounter", () => {
         [1024, 768],
       ] as const) {
         const markup = band(store, w, h);
-        expect(tagsWith(markup, { "data-step-band": "true" })).toHaveLength(1);
-        expect(tagsWith(markup, { class: "enc-step" })).toHaveLength(enc(store).steps.length);
-        // The case's own name is the observation's; strip it, and nothing on the band may still say THE CASE.
-        const words = text(markup).toUpperCase().replace(enc(store).case.name.toUpperCase(), "");
-        expect(words).not.toMatch(/\bTHE\s+CASE\b/);
+        const e = enc(store);
+        expect(tagsWith(markup, { "data-band": "true" })).toHaveLength(1);
+        expect(tagsWith(markup, { class: "enc-tile" })).toHaveLength(e.beats.flatMap((b) => b.steps).length);
+        const open = e.beats.find((b) => b.state === "open")!.steps.filter((s) => !s.filled);
+        // What a reader sees on the band: the open steps' names and nothing else (every other word is a tooltip).
+        expect(text(markup).trim().toUpperCase()).toBe(open.map((s) => s.name.toUpperCase()).join(" "));
+        expect(text(markup).toUpperCase()).not.toMatch(/\bTHE\s+CASE\b/);
       }
     }
   });
@@ -65,7 +68,13 @@ describe("skin B's encounter", () => {
     expect(text(armed)).toContain("THIS KILLS YOU. PRESS AGAIN");
 
     // A choice pending (Snoop's scry in the cellar) leaves END TURN with nothing legal to send: the flat slate cloth.
-    const c = cellar().store;
+    // Turn 1 of the cellar, whose hand the bible's stated first shuffle deals: turn 3's comes from a reshuffle
+    // rule 129 keys (2026-12-03), which no longer deals Snoop there.
+    const t1 = testStore();
+    t1.store.setSettings({ speed: "instant" });
+    t1.store.load(cellarSession(noir, { shuffles: 1, emptyTurns: 0 }));
+    t1.clock.advance(400);
+    const c = t1.store;
     const snoop = enc(c).hand.find((h) => h.name === "Snoop")!;
     const play = c.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === snoop.uid)!;
     expect(c.press(play.key)).toBeNull();
