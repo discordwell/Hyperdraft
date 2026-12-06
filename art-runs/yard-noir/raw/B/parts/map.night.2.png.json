@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/map.night.2.png",
+ "prompt": "The reference image is a painted pictorial city map at dusk. Paint the same map again at night from the same viewpoint, keeping every street, building, roof, tree, pier, trench and stretch of water exactly where it is, the same shape and size. The sky and the city go to a deep, clear night in their own colours, a Prussian-blue sky and each district's colours deeper and richer, never black, grey or slate. This is a new painting, not an edit of the reference.\nAt night only these lights are lit: Lantern Row's neon down the middle of the city, its signs and marquees lit along its one long street in rose-magenta, crimson and pale gold; strings of small white work lamps on wires along the whole length of the diagonal trench; and a pale cream light inside the tunnel mouth at the trench's top. Every other window and lamp in the city stays dark, and the hill at the upper right is dark.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. A map first and a painting second: each district one large, flat, simple mass of its own colour family, its streets and roofs laid in with broad strokes, so the eye tells the districts apart at a glance and small round markers laid over any part of it read clearly. No figure larger than a thumbnail, no border, frame, cartouche, compass rose, legend, labels or lettering of any kind.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/map.harrow.whole.png",
+   "sha256": "8702cc55a1aa4c8861e4494297f4f4f9ca4f9c2e8cc8e42e6dceed637762bd6d"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "b595a1dab575f5ad8b857cf378951d7055f898b5038ac0b1d45ba08c06eb0419",
+ "generation_id": "ddbd038f-98e7-4a84-a01d-13b96e76795c",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/06/rollout-2026-12-06T03-37-07-01a24ab6-dac1-7d60-b6b5-6c5f7e5a011f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24ab6-dac1-7d60-b6b5-6c5f7e5a011f/exec-43b51f90-8dba-45ff-b9a5-1c6c70cecf73.png",
+ "wall_seconds": 70.3,
+ "tool_seconds": 44.3
+}
