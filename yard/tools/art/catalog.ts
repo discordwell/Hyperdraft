@@ -31,6 +31,7 @@ import { buildArtCatalog } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
 import { readStory } from "./story.ts";
+import { hubSpec } from "./hubspots.ts";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -118,6 +119,8 @@ function main(argv: readonly string[]): number {
   mkdirSync(paths.jobsDir, { recursive: true });
   writeFileSync(join(paths.jobsDir, "sheets.json"), `${JSON.stringify(cat.sheets, null, 1)}\n`);
   writeFileSync(join(paths.jobsDir, "jobs.json"), `${JSON.stringify(jobs, null, 1)}\n`);
+  // What hub.py draws the guides from and builds the composites by (hub.ts, hubspots.ts): style B only.
+  if (skin === "B") writeFileSync(join(paths.jobsDir, "hub.json"), `${JSON.stringify(hubSpec(), null, 1)}\n`);
 
   const count = (list: readonly Job[]): string => {
     const by = new Map<string, Map<Status, number>>();

@@ -34,8 +34,11 @@ frontend/public/scp-art
 # Locally-built frontend output — stage-1 regenerates this inside the image
 frontend/dist
 
-# YARD: dependencies and everything its tools generate (yard/**/.gitignore).
-# The yard-builder stage installs and builds from the sources alone.
+# YARD: the image needs none of its sources; deploy.sh builds the games on the
+# deploying machine into roguelike/<game>/ (scripts/roguelike/build-yard.sh).
+yard
+docs/yard
+# (kept for a context made from a working tree)
 yard/**/node_modules
 yard/packages/client/dist
 yard/packages/client/public/art
@@ -54,7 +57,6 @@ yard/loops/.cache
 yard/review-4a
 yard/verify-client
 yard/verify-drunk
-roguelike
 
 # Local logs / state / ephemeral data
 logs

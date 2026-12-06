@@ -1,0 +1,86 @@
+{
+ "the map": {
+  "n": 1,
+  "red+orange": 17.8,
+  "red+orange anyL": 17.8,
+  "black": 4.1
+ },
+ "the office": {
+  "n": 1,
+  "red+orange": 30.2,
+  "red+orange anyL": 31.6,
+  "black": 16.6
+ },
+ "window views": {
+  "n": 3,
+  "red+orange": 7.1,
+  "red+orange anyL": 8.7,
+  "black": 31.9
+ },
+ "arrival props": {
+  "n": 5,
+  "red+orange": 37.3,
+  "red+orange anyL": 37.4,
+  "black": 0.3
+ },
+ "door-glass visitors": {
+  "n": 4,
+  "red+orange": 0.0,
+  "red+orange anyL": 0.0,
+  "black": 56.1
+ },
+ "intro panels": {
+  "n": 4,
+  "red+orange": 30.8,
+  "red+orange anyL": 31.4,
+  "black": 17.4
+ },
+ "shops": {
+  "n": 2,
+  "red+orange": 12.7,
+  "red+orange anyL": 22.2,
+  "black": 52.5
+ },
+ "library": {
+  "n": 1,
+  "red+orange": 7.9,
+  "red+orange anyL": 8.2,
+  "black": 33.1
+ },
+ "new people and bust": {
+  "n": 4,
+  "red+orange": 14.8,
+  "red+orange anyL": 15.2,
+  "black": 44.0
+ },
+ "set plates before": {
+  "n": 50,
+  "red+orange": 11.0,
+  "red+orange anyL": 16.8,
+  "black": 47.8
+ },
+ "set panels before": {
+  "n": 8,
+  "red+orange": 25.8,
+  "red+orange anyL": 27.4,
+  "black": 17.6
+ },
+ "set people before": {
+  "n": 21,
+  "red+orange": 21.4,
+  "red+orange anyL": 24.7,
+  "black": 23.3
+ },
+ "whole set before": {
+  "n": 430,
+  "red+orange": 29.5,
+  "red+orange anyL": 32.0,
+  "black": 23.6
+ },
+ "whole set after": {
+  "n": 455,
+  "red+orange": 28.9,
+  "red+orange anyL": 31.4,
+  "black": 23.9
+ }
+}

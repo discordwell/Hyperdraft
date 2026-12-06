@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hyperdraft production deploy: rsync source to ovh2 and (re)build/start
+# Hyperdraft production deploy: rsync source to the host (hetzner-gpu since
+# 2026-12-06; ovh2 before, whose disk was full) and (re)build/start
 # the docker-compose service. Replaces the previous systemd-based deploy;
 # the one-shot ``scripts/deploy/migrate_off_systemd.sh`` handles the cutover.
 #
@@ -11,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SSH_HOST="${DEPLOY_SSH_HOST:-ovh2}"
+SSH_HOST="${DEPLOY_SSH_HOST:-hetzner-gpu}"
 REMOTE_DIR="${DEPLOY_REMOTE_PATH:-/opt/hyperdraft}"
 SITE_NAME="hyperdraft.discordwell.com"
 REBOOT_SCRIPT="${HOME}/Projects/shared/reboot-vps.sh"
@@ -34,6 +35,10 @@ trap cleanup EXIT
 ensure_ssh() {
   if "${SSH[@]}" -o ConnectTimeout=10 -o BatchMode=yes "$SSH_HOST" "true" 2>/dev/null; then
     return 0
+  fi
+  if [[ "$SSH_HOST" != "ovh2" ]]; then
+    echo "ERROR: ${SSH_HOST} is unreachable over ssh" >&2
+    exit 1
   fi
   echo ">> SSH unreachable — kicking server via OVH API..."
   if [[ -x "$REBOOT_SCRIPT" ]]; then
@@ -73,7 +78,7 @@ fi
 
 # --- Step 2: ensure host directory + ownership ---
 echo ">> [2/6] Ensuring ${SSH_HOST}:${REMOTE_DIR} exists..."
-"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown ubuntu:ubuntu $REMOTE_DIR"
+"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p $REMOTE_DIR && sudo chown \$(id -un):\$(id -gn) $REMOTE_DIR"
 
 # --- Step 3: rsync source (excludes art; bind-mounted into container) ---
 #
@@ -107,6 +112,11 @@ if [ -n "${DEPLOY_REF}" ]; then
   echo "${EXPECT_SHA}" > "${STAGE}/DEPLOYED_SHA"   # traceability of what is live
   echo "  ✓ staged ${DEPLOY_REF} @ ${EXPECT_SHA:0:8} (guard passed)"
   SYNC_SRC="${STAGE}/"
+  # The roguelikes are built here, not on the host: its shared disk had no room
+  # for the build stage (2026-12-06). YARD_MUSIC=optional ships without a music
+  # bed that could not be downloaded.
+  echo ">> [3b/6] Building the roguelikes from ${DEPLOY_REF}..."
+  "${SCRIPT_DIR}/scripts/roguelike/build-yard.sh" "${DEPLOY_REF}" "${STAGE}/roguelike"
 else
   echo ">> [3/6] Syncing LIVE WORKING TREE (DEPLOY_REF unset) to ${SSH_HOST}:${REMOTE_DIR}..."
 fi
@@ -176,16 +186,12 @@ BUILD_FLAGS=""
 if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
   BUILD_FLAGS="--pull"
 fi
-# YARD_MUSIC=optional lets the build ship Four Dollars without a music bed it
-# could not download (Dockerfile, yard-builder stage); by default a missing
-# bed fails the build and the running container stays.
-YARD_MUSIC="${YARD_MUSIC:-required}"
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && YARD_MUSIC=${YARD_MUSIC} docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
 "${SCP[@]}" -q "${SCRIPT_DIR}/caddy.conf" "${SSH_HOST}:/tmp/${SITE_NAME}"
-"${SSH[@]}" "$SSH_HOST" "sudo mv /tmp/${SITE_NAME} /etc/caddy/sites/${SITE_NAME} && sudo systemctl reload caddy"
+"${SSH[@]}" "$SSH_HOST" "sudo mkdir -p /etc/caddy/sites && sudo mv /tmp/${SITE_NAME} /etc/caddy/sites/${SITE_NAME} && sudo systemctl reload caddy"
 
 echo ">> Waiting for service to start..."
 sleep 5

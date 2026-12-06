@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/office.window.3.png",
+ "prompt": "A tall portrait painting of the view through a window, taller than wide, filling the whole canvas: no window frame, sash bars, sill or curtain drawn, only what is seen through the glass.\nScene: a tenement street at night in 1931, dry: right outside the window, a gas lamp on a tall black iron post, its glass lantern lit a pale cream, the one light, new and out of place on the poor street; behind it the dark brick tenements across the street and a deep, clear night sky. The ground is the night sky, a deep bruised plum, never black.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Large, quiet areas of clear colour, simple and broadly painted, with the room's things each in its own colour; no steam, no mist, no glare and no small clutter beyond the things named.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "183ef4d96fabc7095b53f7f16db0bfb65a0f2a01229a0a803c9a3b57636926ac",
+ "generation_id": "c63effbf-921d-48b1-b622-3b7a0273246d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/06/rollout-2026-12-06T03-30-38-01a24ab0-ec84-7000-b9a8-d46b86dd6d4c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24ab0-ec84-7000-b9a8-d46b86dd6d4c/exec-2b042244-b886-4937-8a88-85fb111b50e5.png",
+ "wall_seconds": 44.5,
+ "tool_seconds": 18.5
+}

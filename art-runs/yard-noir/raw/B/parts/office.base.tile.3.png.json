@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/office.base.tile.3.png",
+ "prompt": "The reference image is one part of a painted room, enlarged from the whole picture. Paint this same part again at full size, as a section cut from a larger painting: keep every shape, edge and thing exactly where it is and the same size, in the same colours and the same light, and paint each thing with more detail, as the painter would up close, in broad, confident strokes. Things run off every edge of the picture as they do in the reference. This is a new painting, not an edit of the reference.\nPaint it as the same room: a 1931 detective's one-room office at dusk, with nobody in it. Any window pane in it stays a perfectly flat solid magenta (#FF00FF), one uniform colour with nothing seen through it.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Large, quiet areas of clear colour, simple and broadly painted, with the room's things each in its own colour; no steam, no mist, no glare and no small clutter beyond the things named.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/parts/office.base.tileref.3.png",
+   "sha256": "33fa442acca9fa0d679d75bb25a6112accb476acdcf4e9f14fc0e3f8b77ae32d"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "1f85777fd3dce466b2d46a7990f8575203def6ad19a56738e38fe0504a5b41a7",
+ "generation_id": "550164bd-1c9b-4767-b364-24098fe3bbb8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/06/rollout-2026-12-06T03-39-09-01a24ab8-b6f7-7d31-9adf-4fad29a6acd9.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24ab8-b6f7-7d31-9adf-4fad29a6acd9/exec-e8501140-d1e8-4144-b31d-bd4a71c7b043.png",
+ "wall_seconds": 48.7,
+ "tool_seconds": 24.5
+}

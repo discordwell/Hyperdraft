@@ -1,0 +1,326 @@
+[
+ {
+  "key": "bust/vendor",
+  "file": "art-runs/yard-noir/raw/B/bust.vendor.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "person/doc",
+  "file": "art-runs/yard-noir/raw/B/person.doc.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "person/ida",
+  "file": "art-runs/yard-noir/raw/B/person.ida.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "person/vendor",
+  "file": "art-runs/yard-noir/raw/B/person.vendor.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/harrow",
+  "file": "art-runs/yard-noir/raw/B/parts/map.harrow.whole.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made: the guide's layout kept (the Flats with the viaduct, water tower and gasholder, the Narrows' piers and freighter and the morgue, Lantern Row's bell and bank, the Cut's trench and tunnel mouth, the Hill's clock tower and the Athenaeum's grotesques), each district its own colour family, no lettering; the four tiles laid back with a median flow of 1.2 to 1.4 px and no ghosting at 1:1 (looks/hub/alone/map_detail_seam.png). In place with every Act 1 pin (sheets/hub-art-B 02).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/lights.1",
+  "file": "art-runs/yard-noir/raw/B/parts/map.night.1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed: the night repaint kept the map's geometry (median flow under 1.3 px on locally normalized grey). The first layers took the chimney smoke and white fronts for lights and, on plain grey, the flow ran 50 px astray; a light is now what the night lit or turned warm, inside the act's districts (sheets/hub-art-B 03).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/lights.2",
+  "file": "art-runs/yard-noir/raw/B/parts/map.night.2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed: the night repaint kept the map's geometry (median flow under 1.3 px on locally normalized grey). The first layers took the chimney smoke and white fronts for lights and, on plain grey, the flow ran 50 px astray; a light is now what the night lit or turned warm, inside the act's districts (sheets/hub-art-B 03).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/lights.3",
+  "file": "art-runs/yard-noir/raw/B/parts/map.night.3.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed: the night repaint kept the map's geometry (median flow under 1.3 px on locally normalized grey). The first layers took the chimney smoke and white fronts for lights and, on plain grey, the flow ran 50 px astray; a light is now what the night lit or turned warm, inside the act's districts (sheets/hub-art-B 03).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/base",
+  "file": "art-runs/yard-noir/raw/B/parts/office.base.whole.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made, every thing the design names, the wall map the painted map; panes keyed clean (7.8% of the picture). The first composite smeared the wall's strokes into ghost streaks where the tiles' flow ran 45 px on a plain wall: hub.py now smooths and caps the flow and trusts a tile's detail only where its blurred colour agrees with the whole (looks/hub/alone/office_top.png). In place by act with Augie, the window views, a visitor and the arrivals (sheets/hub-art-B 05, 06).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/window.1",
+  "file": "art-runs/yard-noir/raw/B/office.window.1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/window.2",
+  "file": "art-runs/yard-noir/raw/B/office.window.2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/window.3",
+  "file": "art-runs/yard-noir/raw/B/office.window.3.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/prop/note",
+  "file": "art-runs/yard-noir/raw/B/office.prop.note.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/prop/tag",
+  "file": "art-runs/yard-noir/raw/B/office.prop.tag.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/prop/paper",
+  "file": "art-runs/yard-noir/raw/B/office.prop.paper.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/prop/chalk",
+  "file": "art-runs/yard-noir/raw/B/office.prop.chalk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made; three matte components, the chalk's broken strokes as asked.",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/prop/dollars",
+  "file": "art-runs/yard-noir/raw/B/office.prop.dollars.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/glass/ida",
+  "file": "art-runs/yard-noir/raw/B/parts/office.glass.ida.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made (the figure); hub.py frosts it. Its first composite, fitted to the pane's width, stood the head in the pane's lower half and too sharp; now the head-to-waist fills the pane from 0.16 down, blurred at 3.5% of the pane's width (looks/hub/in_place/door_glass.png).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/glass/tuesday",
+  "file": "art-runs/yard-noir/raw/B/parts/office.glass.tuesday.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made (the figure); hub.py frosts it. Its first composite, fitted to the pane's width, stood the head in the pane's lower half and too sharp; now the head-to-waist fills the pane from 0.16 down, blurred at 3.5% of the pane's width (looks/hub/in_place/door_glass.png).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/glass/cobbler",
+  "file": "art-runs/yard-noir/raw/B/parts/office.glass.cobbler.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made (the figure); hub.py frosts it. Its first composite, fitted to the pane's width, stood the head in the pane's lower half and too sharp; now the head-to-waist fills the pane from 0.16 down, blurred at 3.5% of the pane's width (looks/hub/in_place/door_glass.png).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/glass/kowalczyk",
+  "file": "art-runs/yard-noir/raw/B/parts/office.glass.kowalczyk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made (the figure); hub.py frosts it. Its first composite, fitted to the pane's width, stood the head in the pane's lower half and too sharp; now the head-to-waist fills the pane from 0.16 down, blurred at 3.5% of the pane's width (looks/hub/in_place/door_glass.png).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "panel/intro/city",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.city.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "panel/intro/four_dollars",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.four_dollars.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 1 rejected: the cracked red hands came back with red stitch-like cuts across the knuckles, which read as wounds this close; asked chapped and reddened with no cuts. Try 2 passed (sheets/hub-art-B 09).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "panel/intro/dot",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.dot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "panel/intro/stairs",
+  "file": "art-runs/yard-noir/raw/B/panel.intro.stairs.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "shop/pawnshop",
+  "file": "art-runs/yard-noir/raw/B/shop.pawnshop.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "shop/gilded_bell",
+  "file": "art-runs/yard-noir/raw/B/shop.gilded_bell.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Try 1 rejected: 1774x887 (2:1), so the 16:10 screen cuts the bell's window off its left edge, and the bar's top a thin line; asked 16:9 and the top a broad band. Try 2 passed, 1672x941, with Rosa behind the bar and wares on it (sheets/hub-art-B 11).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "dayoff/library",
+  "file": "art-runs/yard-noir/raw/B/dayoff.library.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/harrow#tile.1",
+  "file": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/harrow#tile.2",
+  "file": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/harrow#tile.3",
+  "file": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.3.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "map/harrow#tile.4",
+  "file": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.4.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/base#tile.1",
+  "file": "art-runs/yard-noir/raw/B/parts/office.base.tile.1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/base#tile.2",
+  "file": "art-runs/yard-noir/raw/B/parts/office.base.tile.2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/base#tile.3",
+  "file": "art-runs/yard-noir/raw/B/parts/office.base.tile.3.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ },
+ {
+  "key": "office/base#tile.4",
+  "file": "art-runs/yard-noir/raw/B/parts/office.base.tile.4.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/hub, sheets/hub-art-B).",
+  "amend": "",
+  "judged_by": "art-hub"
+ }
+]

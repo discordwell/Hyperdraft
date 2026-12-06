@@ -4,7 +4,7 @@
 # here capture the rarely-used one-shots that benefit from being a named
 # command rather than tribal knowledge.
 
-SSH_HOST ?= ovh2
+SSH_HOST ?= hetzner-gpu
 REMOTE_DIR ?= /opt/hyperdraft
 
 .PHONY: help seed-art seed-art-local seed-yard-art seed-yard-art-local docker-build docker-up docker-down docker-logs

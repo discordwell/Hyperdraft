@@ -34,6 +34,7 @@ def main(argv):
     logs += sorted(base.glob("touchup*.log"), key=lambda p: int(re.sub(r"\D", "", p.stem)))
     logs += sorted(base.glob("topup*.log"), key=lambda p: int(re.sub(r"\D", "", p.stem)))  # the top-up (2026-12-03): bystanders, force, eight plates
     logs += sorted(base.glob("acts[0-9]*.log"), key=lambda p: int(re.sub(r"\D", "", p.stem)))  # art-acts (2026-12-05): Acts 2 and 3
+    logs += sorted(base.glob("hub[0-9]*.log"), key=lambda p: int(re.sub(r"\D", "", p.stem)))  # art-hub (2026-12-06): the screens between cases
     for log in logs:
         t = (base / (log.stem + ".time")).read_text().split()
         start, end = int(t[t.index("start") + 2]), (int(t[t.index("end") + 2]) if "end" in t else None)
@@ -54,7 +55,7 @@ def main(argv):
             verdicts[e["key"]] = {"verdict": e["verdict"], "faults": e["faults"], "share": f.stem}
     out, totals = {}, {"jobs": len(jobs), "ok": 0, "failed": 0, "not_run": 0, "made_in_pilot": 0, "made_in_full": 0,
                        "held_back": 0, "transparent": 0, "gate_pass": 0, "gate_fail": 0,
-                       "made_in_redo": 0, "made_in_touchup": 0, "made_in_topup": 0, "made_in_acts": 0, "gate_edge_pass": 0, "gate_edge_fail": 0, "pass": 0, "reject": 0,
+                       "made_in_redo": 0, "made_in_touchup": 0, "made_in_topup": 0, "made_in_acts": 0, "made_in_hub": 0, "gate_edge_pass": 0, "gate_edge_fail": 0, "pass": 0, "reject": 0,
                        "unjudged": 0}
     for job in jobs:
         raw = (base / job["out"]).resolve()
@@ -103,7 +104,7 @@ def main(argv):
     totals["failed_calls_this_run"] = sum(c["status"] == "failed" for v in calls.values() for c in v)
     totals["batch_wall_seconds"] = sum(r["wall_seconds"] or 0 for r in runs)
     totals["image_wall_seconds_this_run"] = round(sum(r["wall_seconds"] or 0 for k, r in out.items()
-                                                      if r["made_in"] in ("full", "redo", "touchup", "topup", "acts")), 1)
+                                                      if r["made_in"] in ("full", "redo", "touchup", "topup", "acts", "hub")), 1)
     totals["ok_calls_this_run"] = sum(c["status"] == "ok" for v in calls.values() for c in v)
     redo = [c for v in calls.values() for c in v if c["run"].startswith("redo")]
     totals["redo_calls"] = len(redo)
@@ -121,6 +122,10 @@ def main(argv):
     totals["acts_calls"] = len(acts)
     totals["acts_ok_calls"] = sum(c["status"] == "ok" for c in acts)
     totals["acts_failed_calls"] = sum(c["status"] == "failed" for c in acts)
+    hub = [c for v in calls.values() for c in v if c["run"].startswith("hub")]
+    totals["hub_calls"] = len(hub)
+    totals["hub_ok_calls"] = sum(c["status"] == "ok" for c in hub)
+    totals["hub_failed_calls"] = sum(c["status"] == "failed" for c in hub)
     doc = {"style": "B", "jobs_file": rel(jobs_path), "runs": runs, "totals": totals, "images": out}
     (base / "generated.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps({"runs": runs, "totals": totals}, indent=1))

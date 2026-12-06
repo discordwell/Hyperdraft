@@ -46,6 +46,11 @@ export type Bystander = {
    * as `look` gives them (Dot in each act's dress, from her Act 1 portrait; the inspector from `bust.ostrow`).
    */
   readonly face?: string;
+  /**
+   * The districts whose view stands this person at a station, beside the vignette of a lead they front (art-hub,
+   * 2026-12-06; the hub design §3.4: a station is a doorway vignette with the lead's contact beside it).
+   */
+  readonly stations?: readonly ("flats" | "narrows" | "lantern_row" | "cut" | "crown_hill")[];
   /** The act whose core paints the figure (Act 3's weird pastels); Act 1's when absent. */
   readonly act?: 2 | 3;
   /**
@@ -62,7 +67,7 @@ export type Voice = { readonly name: string; readonly who: string; readonly look
 export const BYSTANDER =
   "This person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in.";
 
-export const PEOPLE: Readonly<Record<string, Bystander>> = {
+const BYSTANDERS: Readonly<Record<string, Bystander>> = {
   bridget: {
     name: "Bridget",
     cases: ["wine_cellar"],
@@ -313,6 +318,49 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
   },
 };
 
+// The screens between cases (art-hub, 2026-12-06; the hub design §10.1): "Full figures for district stations: Doc
+// Hennessy, round, rubber apron, flask; Ida Pruitt, 46 looking sixty, blue housedress and a man's cardigan, the
+// knotted handkerchief; the Ninth Street vendor, a one-legged veteran on a crutch with a bundle of papers." Each stands
+// at the right of its lead's vignette, so faces it, screen-left. Doc and Ida from the client's busts; the vendor's
+// bust is painted first (`bust/vendor`, "the newsstand man on Ninth: weathered, cap, a Great War ribbon on his coat").
+export const STATION_PEOPLE: Readonly<Record<string, Bystander>> = {
+  doc: {
+    name: "Doc Lyle Hennessy",
+    cases: ["a_clean_pair_of_hands"],
+    stations: ["narrows"],
+    facing: "left",
+    share: 0.9,
+    why: "a round man of sixty standing, shorter than the tall detective",
+    canvas: "portrait",
+    look: "He is the morgue attendant of his portrait, sixty, now seen whole as a round, heavy man with a big belly: thin white hair, the long black rubber apron with a grey sheen hanging from his chest to his shins over a white shirt with its sleeves rolled to the elbow, dark grey trousers and black shoes; a small flat steel hip flask in one hand.",
+    pose: "standing easy and tired, his weight on one leg, the flask held loosely at his chest in one hand and the other hand in the pocket of his trousers under the apron, looking at screen-left with a kind, worn face, three-quarter view facing screen-left",
+  },
+  ida: {
+    name: "Ida Pruitt",
+    cases: ["smoke_over_tar_street"],
+    stations: ["flats"],
+    facing: "left",
+    share: 0.88,
+    why: "a worn, slight woman standing a little bent: well shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the woman of her portrait, forty-six and looking sixty, now seen whole: her hair pinned up, a faded slate-blue cotton housedress to mid-calf under a man's grey cardigan too big for her, thick tan cotton stockings and worn black lace-up shoes; her cracked red hands hold a small knotted white handkerchief.",
+    pose: "standing still with her shoulders a little bent, both cracked red hands holding the small knotted handkerchief together at her waist, looking at screen-left, tired and hoping, three-quarter view facing screen-left",
+  },
+  vendor: {
+    name: "The newsstand man",
+    who: "the newsstand man on Ninth Street, a weathered veteran of the Great War in his late thirties, an adult",
+    cases: ["ninth_street_shakedown"],
+    stations: ["flats"],
+    facing: "left",
+    share: 0.97,
+    why: "a man standing on one leg on his crutch: a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "A weathered man in his late thirties with a lean, lined, clean-shaven face and steady eyes. A worn flat cap of grey tweed, a worn navy-blue wool coat buttoned up, with a small striped Great War ribbon pinned on its chest, mid-grey trousers; he has one leg: his left trouser leg is folded up and pinned at the knee, and his one foot wears a black boot. A wooden crutch under his right arm, and a bundle of folded newspapers held under his left arm.",
+    pose: "standing on his one leg, leaning on the wooden crutch under his arm, the bundle of folded newspapers held under the other arm, looking at screen-left, steady and unafraid, three-quarter view facing screen-left",
+    bust: "first",
+  },
+};
+
 /** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
 export const VOICES: Readonly<Record<string, Voice>> = {
   ostrow: {
@@ -328,3 +376,6 @@ export const VOICES: Readonly<Record<string, Voice>> = {
     act: 2,
   },
 };
+
+/** Every bystander: the cases' people, and the district stations' (art-hub). */
+export const PEOPLE: Readonly<Record<string, Bystander>> = { ...BYSTANDERS, ...STATION_PEOPLE };

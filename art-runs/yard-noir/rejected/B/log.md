@@ -93,3 +93,5 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - panel.doorstep_home.a1.png (attempt 1): led by red and orange (hue.py red+orange 62%): a brick-red door and wall behind the detective's tan coat; the door now peacock blue on grey stone
 - panel.doorstep_shut.a1.png (attempt 1): led by red and orange (hue.py red+orange 84%): a brick-red door and wall behind the detective's tan coat; the door now peacock blue on grey stone
 - bg.case.section_four.a1.png (attempt 1): the clay came gold-ochre, red+orange 31% against the set's plates' 13; asked a cool lemon-yellow clay
+- panel.intro.four_dollars.a1.png (attempt 1): art-hub look: the cracked red hands came back with red stitch-like cuts across the knuckles, which read as wounds this close; asked chapped and reddened, no cuts
+- shop.gilded_bell.a1.png (attempt 1): art-hub look: 1774x887, 2:1, so the 16:10 screen cuts the bell's window off its left edge, and the bar top a thin line with no room for the wares; asked 16:9 and the top a broad band

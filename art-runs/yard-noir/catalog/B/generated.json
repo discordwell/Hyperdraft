@@ -185,33 +185,58 @@
    "ok": 3,
    "failed": 0,
    "skipped": 0
+  },
+  {
+   "run": "hub1",
+   "start_utc": "2026-12-06T09:27:45Z",
+   "wall_seconds": 419,
+   "ok": 23,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "run": "hub2",
+   "start_utc": "2026-12-06T09:34:57Z",
+   "wall_seconds": 246,
+   "ok": 11,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "run": "hub3",
+   "start_utc": "2026-12-06T09:39:08Z",
+   "wall_seconds": 101,
+   "ok": 4,
+   "failed": 0,
+   "skipped": 0
   }
  ],
  "totals": {
-  "jobs": 430,
-  "ok": 430,
+  "jobs": 466,
+  "ok": 466,
   "failed": 0,
   "not_run": 0,
   "made_in_pilot": 32,
   "made_in_full": 195,
   "held_back": 0,
-  "transparent": 260,
-  "gate_pass": 90,
-  "gate_fail": 170,
+  "transparent": 273,
+  "gate_pass": 96,
+  "gate_fail": 177,
   "made_in_redo": 32,
   "made_in_touchup": 6,
   "made_in_topup": 62,
   "made_in_acts": 103,
-  "gate_edge_pass": 249,
-  "gate_edge_fail": 11,
-  "pass": 430,
+  "made_in_hub": 36,
+  "gate_edge_pass": 261,
+  "gate_edge_fail": 12,
+  "pass": 466,
   "reject": 0,
   "unjudged": 0,
-  "calls_this_run": 476,
+  "calls_this_run": 514,
   "failed_calls_this_run": 9,
-  "batch_wall_seconds": 8323,
-  "image_wall_seconds_this_run": 19672.4,
-  "ok_calls_this_run": 467,
+  "batch_wall_seconds": 9089,
+  "image_wall_seconds_this_run": 21639.6,
+  "ok_calls_this_run": 505,
   "redo_calls": 46,
   "redo_ok_calls": 45,
   "redo_failed_calls": 1,
@@ -223,7 +248,10 @@
   "topup_failed_calls": 1,
   "acts_calls": 112,
   "acts_ok_calls": 112,
-  "acts_failed_calls": 0
+  "acts_failed_calls": 0,
+  "hub_calls": 38,
+  "hub_ok_calls": 38,
+  "hub_failed_calls": 0
  },
  "images": {
   "char/augie/idle": {
@@ -4220,6 +4248,39 @@
    ],
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/acts.json"
+  },
+  "bust/vendor": {
+   "kind": "bust",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/bust.vendor.png",
+   "matte": "art-runs/yard-noir/matte/B/bust.vendor.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.4248,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 44.8,
+   "tool_seconds": 20.6,
+   "mode": "RGBA",
+   "size": [
+    1312,
+    1199
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
   },
   "bust/ostrow": {
    "kind": "bust",
@@ -9718,6 +9779,105 @@
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/acts.json"
   },
+  "person/doc": {
+   "kind": "person",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/person.doc.png",
+   "matte": "art-runs/yard-noir/matte/B/person.doc.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6287,
+    "specks_dropped_px": 4
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 55.8,
+   "tool_seconds": 28.0,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "person/ida": {
+   "kind": "person",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/person.ida.png",
+   "matte": "art-runs/yard-noir/matte/B/person.ida.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6981,
+    "specks_dropped_px": 4
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 55.3,
+   "tool_seconds": 27.3,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "person/vendor": {
+   "kind": "person",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/person.vendor.png",
+   "matte": "art-runs/yard-noir/matte/B/person.vendor.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.685,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 54.7,
+   "tool_seconds": 29.2,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
   "char/bootlegger/idle": {
    "kind": "char",
    "status": "ok",
@@ -12585,6 +12745,780 @@
    ],
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/acts.json"
+  },
+  "map/harrow": {
+   "kind": "map",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.harrow.whole.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 81.4,
+   "tool_seconds": 46.7,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/lights.1": {
+   "kind": "map",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.night.1.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 63.3,
+   "tool_seconds": 40.4,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/lights.2": {
+   "kind": "map",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.night.2.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 70.3,
+   "tool_seconds": 44.3,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/lights.3": {
+   "kind": "map",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.night.3.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 64.1,
+   "tool_seconds": 41.0,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/base": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.base.whole.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 68.7,
+   "tool_seconds": 35.4,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/window.1": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.window.1.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 43.6,
+   "tool_seconds": 23.0,
+   "mode": "RGB",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/window.2": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.window.2.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 45.2,
+   "tool_seconds": 24.8,
+   "mode": "RGB",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/window.3": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.window.3.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 44.5,
+   "tool_seconds": 18.5,
+   "mode": "RGB",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/prop/note": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.prop.note.png",
+   "matte": "art-runs/yard-noir/matte/B/office.prop.note.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6204,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 47.8,
+   "tool_seconds": 22.7,
+   "mode": "RGBA",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/prop/tag": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.prop.tag.png",
+   "matte": "art-runs/yard-noir/matte/B/office.prop.tag.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.5921,
+    "specks_dropped_px": 1
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 34.1,
+   "tool_seconds": 15.7,
+   "mode": "RGBA",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/prop/paper": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.prop.paper.png",
+   "matte": "art-runs/yard-noir/matte/B/office.prop.paper.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.4662,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 43.0,
+   "tool_seconds": 24.7,
+   "mode": "RGBA",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/prop/chalk": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.prop.chalk.png",
+   "matte": "art-runs/yard-noir/matte/B/office.prop.chalk.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "components 3 (want 1)",
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 3,
+    "fringe_px": 3,
+    "edge_px": 2,
+    "largest_share": 0.9948,
+    "background_share": 0.7041,
+    "specks_dropped_px": 96
+   },
+   "gate_edge": {
+    "pass": false,
+    "why": [
+     "components 3 (want 1)"
+    ]
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 34.4,
+   "tool_seconds": 17.1,
+   "mode": "RGBA",
+   "size": [
+    1312,
+    1199
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/prop/dollars": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/office.prop.dollars.png",
+   "matte": "art-runs/yard-noir/matte/B/office.prop.dollars.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.4057,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 46.3,
+   "tool_seconds": 27.8,
+   "mode": "RGBA",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/glass/ida": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.glass.ida.png",
+   "matte": "art-runs/yard-noir/matte/B/parts/office.glass.ida.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.503,
+    "specks_dropped_px": 1
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 61.3,
+   "tool_seconds": 35.4,
+   "mode": "RGBA",
+   "size": [
+    1312,
+    1199
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/glass/tuesday": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.glass.tuesday.png",
+   "matte": "art-runs/yard-noir/matte/B/parts/office.glass.tuesday.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.3086,
+    "specks_dropped_px": 6
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 53.6,
+   "tool_seconds": 29.2,
+   "mode": "RGBA",
+   "size": [
+    1086,
+    1448
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/glass/cobbler": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.glass.cobbler.png",
+   "matte": "art-runs/yard-noir/matte/B/parts/office.glass.cobbler.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.4265,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 54.4,
+   "tool_seconds": 30.2,
+   "mode": "RGBA",
+   "size": [
+    1312,
+    1199
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/glass/kowalczyk": {
+   "kind": "office",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.glass.kowalczyk.png",
+   "matte": "art-runs/yard-noir/matte/B/parts/office.glass.kowalczyk.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.3823,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 56.2,
+   "tool_seconds": 32.5,
+   "mode": "RGBA",
+   "size": [
+    1199,
+    1312
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "panel/intro/city": {
+   "kind": "panel",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/panel.intro.city.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 67.8,
+   "tool_seconds": 38.5,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "panel/intro/four_dollars": {
+   "kind": "panel",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/panel.intro.four_dollars.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 43.2,
+   "tool_seconds": 20.2,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "panel/intro/dot": {
+   "kind": "panel",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/panel.intro.dot.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 41.2,
+   "tool_seconds": 18.1,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "panel/intro/stairs": {
+   "kind": "panel",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/panel.intro.stairs.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 52.0,
+   "tool_seconds": 24.2,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "shop/pawnshop": {
+   "kind": "shop",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/shop.pawnshop.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 56.4,
+   "tool_seconds": 32.9,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "shop/gilded_bell": {
+   "kind": "shop",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/shop.gilded_bell.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 50.1,
+   "tool_seconds": 22.6,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "dayoff/library": {
+   "kind": "dayoff",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/dayoff.library.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 52.6,
+   "tool_seconds": 30.6,
+   "mode": "RGB",
+   "size": [
+    1672,
+    941
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/harrow#tile.1": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.1.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 68.0,
+   "tool_seconds": 40.9,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/harrow#tile.2": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.2.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 66.7,
+   "tool_seconds": 38.3,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/harrow#tile.3": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.3.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 67.3,
+   "tool_seconds": 37.7,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "map/harrow#tile.4": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/map.harrow.tile.4.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 62.2,
+   "tool_seconds": 38.4,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/base#tile.1": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.base.tile.1.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 67.7,
+   "tool_seconds": 37.4,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/base#tile.2": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.base.tile.2.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 49.0,
+   "tool_seconds": 23.1,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/base#tile.3": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.base.tile.3.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 48.7,
+   "tool_seconds": 24.5,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
+  },
+  "office/base#tile.4": {
+   "kind": "part",
+   "status": "ok",
+   "made_in": "hub",
+   "raw": "art-runs/yard-noir/raw/B/parts/office.base.tile.4.png",
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 51.5,
+   "tool_seconds": 28.7,
+   "mode": "RGB",
+   "size": [
+    1536,
+    1024
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/hub.json"
   }
  }
 }

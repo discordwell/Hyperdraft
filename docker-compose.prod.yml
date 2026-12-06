@@ -2,10 +2,6 @@ services:
   hyperdraft:
     build:
       context: .
-      args:
-        # "optional" ships Four Dollars without a music bed the build could not
-        # download (Dockerfile, yard-builder stage); deploy.sh passes it through.
-        YARD_MUSIC: "${YARD_MUSIC:-required}"
     init: true
     ports:
       # Bind to localhost; Caddy on the host reverse-proxies the public domain.

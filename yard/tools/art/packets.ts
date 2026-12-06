@@ -25,6 +25,8 @@ export type Cleared = {
   stage(act: number, raining: boolean): string;
   /** A relic's frame line, which the catalog follows with "Object:" and the brief. */
   readonly objectFrame: string;
+  /** The act's core block alone, which a hub picture (hub.ts) follows with its own closing, joined by one space. */
+  core(act: number): string;
 };
 
 export type Recipe = {
@@ -170,7 +172,7 @@ function packetB(md: string): Recipe {
     reference,
     paint: (name) => colours.get(foldName(name)) ?? null,
     pose: (name) => poses.get(foldName(name)) ?? null,
-    cleared: { stage, objectFrame: fence(md, "Frame line for relics") },
+    cleared: { stage, objectFrame: fence(md, "Frame line for relics"), core },
     notes: [],
   };
 }
