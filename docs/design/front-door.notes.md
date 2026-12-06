@@ -240,11 +240,16 @@ Found and fixed on the way:
 1. Merge `hd-front` (it carries 6036d9d7, YARD's art in LFS; its LFS objects
    are already on the LFS server: a batch request for
    `char.augie.idle.webp` answered with a download link).
-2. `make seed-yard-art` (from a checkout with `origin/main` holding the
-   merge): pulls `B-frozen-acts` onto ovh2. Idempotent.
-3. `./deploy.sh`: rebuilds with the yard-builder stage (first build several
+2. `./deploy.sh`: rebuilds with the yard-builder stage (first build several
    minutes: pnpm fetch, music downloads; later builds read the BuildKit
-   cache). Step 4 now also creates and checks the YARD art folder.
+   cache). Step 4 now also creates the YARD art folder as the deploy user
+   (so Docker does not create the mount point as root) and warns while it is
+   empty; until it is seeded the game draws every picture in code.
+3. `make seed-yard-art` (from a checkout whose `origin/main` holds the
+   merge), after the deploy: the seed reads the host's `.gitattributes`,
+   which the deploy's rsync brings. It writes into the folder the container
+   already mounts and the server reads the art status per request, so no
+   restart is needed. Idempotent.
 4. Check: `curl -sI https://hyperdraft.discordwell.com/roguelike/four-dollars/`
    (200), `curl -s https://hyperdraft.discordwell.com/roguelike/four-dollars/art/B/status.json | head -c 200`
    (`"source": "art/B"` and a non-empty `real`), and
