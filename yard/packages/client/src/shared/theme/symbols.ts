@@ -579,7 +579,11 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
 };
 
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
-export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water" };
+export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water",
+  // The gameplay side's smallest edit for a contract change (loops/README.md): Acts 2 and 3's new hows draw their named
+  // fallbacks (act2-staged.md section 13: `club` for earth; act3-staged.md section 9 ask 4: `fist` for reach) until
+  // the screen draws their own glyphs (notes/acts-client-asks.md).
+  earth: "club", reach: "fist" };
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 

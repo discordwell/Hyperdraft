@@ -1,0 +1,15 @@
+# acts-build notes (Acts 2 and 3, the three-act run)
+
+Task: build Acts 2 and 3 from docs/yard/noir/bible/acts/{act2-staged,act3-staged,run-whole}.md; the three-act run in the engine; sims; a text-game play; game:frames coverage; client asks.
+
+## Progress
+- 2026-12-05 start: no notes before; act3/enemies.ts exists (18 lines). Reading designs.
+- Read run-whole, act2-staged, act3-staged (whole). Engine already does multi-act in days.ts endDay (act++, day 1, offDuty reset, act-long cards leave) and rewards.ts (bossWithExtras for act !== 3; isLastAct wins).
+- Plan: (1) engine bits: meterFilled amount, last boss pays nothing (rule 102), Chalked Palm R7 cap, actCard screen between acts, reach/earth glyphs, close cond defeated, ending as data, BeatDef.panel/Place.dark (maybe data-only), lint 8 bands per act (test/incoming.ts BAND, CALENDAR_TOP); (2) act2/ content; (3) act3/ content; (4) sims; (5) text play; (6) frames tags + client asks.
+- No Agent tool in this session: working solo.
+- Engine done: meterFilled count; StepGrowth rewrite (rewriteStep `to: {grow, orDefeat?}`, core grownStep/rewrittenTo); HowDone earth/reach (client maps to club/fist); CaseDef.told + event told; ActDef.card + event actStarted (days.ts endDay); ActDef.ending + EndingSlot + event ending + OverView.ending; rule 102: last act's boss pays nothing, winRun (rewards.ts). Text game narrates actStarted/told/ending, Over shows ending panels.
+- Act 2 content written: act2/{flags,people,enemies,spine,cases,street,leads,hooks}.ts; hooks merged in src/hooks.ts; index/acts wired.
+- Lint deviations from act2-staged (first pass, each commented in code): Sandhog Pick 9; Fall 9/5; cold water 9/12; several last waves without Goons beside Torpedoes; Policy writer's muscle a Torpedo; Raid Wagon two Dicks; Picket coffee foreman a Captain; trolley 3 agents; Tunnel Mouth: Bootlegger + Flatfoot first wave, tunnel brings two (turns 2, 4) then dry; Coyle not called by the dock.
+- Tests adapted (Act 1 no longer last): verify-4a run, hand-run seed16, harness-books (ACT1 game), census R17 first half retired, run-policy rollout (ACT1), rewards rule 102, R42 two acts, stalemate seeds pinned to their cases, truth drunk (hidden pourer), properties (every-enemy grit on self), events 90 encounters, lint 20 Dot exemption in Act 1, lead hooks all leads, room spots Act 1 list, on-fill list Act 1.
+- Known open until Act 3: lapel_lamp unread (lint 6), manual 12001 words (the "Acts 1 and 2 only" sentence), rule 102 example lost (the-boss now ends the act) -> write a rule 102 example on the Act 3 boss.
+- Found: Pour Night + Night Shift/Rainy Day deck under greedy caps (census seed 7000974 drew it); check in census.

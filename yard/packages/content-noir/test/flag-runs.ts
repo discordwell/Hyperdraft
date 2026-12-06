@@ -89,7 +89,7 @@ function effectWays(effect: Effect, flags: ReadonlySet<FlagId>): { reads: FlagId
   for (const op of effect) {
     if (op.op === "setFlag") ways = ways.map((w) => ({ reads: w.reads, writes: [...w.writes, op.flag] }));
     else if (op.op === "delay") ways = ways.flatMap((w) => effectWays(op.effect, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
-    else if (op.op === "rewriteStep") ways = ways.flatMap((w) => effectWays(op.to.onFill, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
+    else if (op.op === "rewriteStep") ways = ways.flatMap((w) => effectWays("goals" in op.to ? op.to.onFill : [], flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
     else if (op.op === "if") {
       const read = op.cond.cond === "flag" ? [op.cond.flag] : [];
       const branches = op.cond.cond === "flag" ? [flags.has(op.cond.flag) === op.cond.set ? op.then : op.else] : [op.then, op.else];

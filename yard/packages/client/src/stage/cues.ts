@@ -67,6 +67,11 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   encounterEnded: (e) => (dir, t) => dir.encounterEnded(e.result, t),
   gold: null,
   flag: null,
+  // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
+  // until the screen gives them one (notes/acts-client-asks.md).
+  actStarted: null,
+  told: null,
+  ending: null,
   relic: null,
   day: null,
   leadArrived: null,

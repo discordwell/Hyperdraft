@@ -13,7 +13,8 @@ export const rewriteStep: OpModule<"rewriteStep"> = {
   },
   text(op, tc) {
     const which = op.step.step === "own" ? "its case's step" : `step ${stepNumber(tc, op.step.key)}`;
-    return `rewrite ${which} to ${describeStep(tc.game, op.to)}`;
+    if ("goals" in op.to) return `rewrite ${which} to ${describeStep(tc.game, op.to)}`;
+    return `${which} asks ${op.to.grow} more${op.to.orDefeat === true ? ", or defeat this enemy" : ""}`;
   },
 };
 

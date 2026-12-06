@@ -153,6 +153,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return progressSteps(enc.progress).filter((s) => s.filled).length;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
+    case "meterFilled":
+      return enc.progress.meter?.filled ?? 0;
     case "enemies":
       return enc.enemies.length;
     case "energy":

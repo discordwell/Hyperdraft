@@ -95,7 +95,7 @@ describe("on-fill sentences", () => {
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
     // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
     // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
-    expect(withOnFill.map((c) => c.def.id).sort()).toEqual([
+    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id).sort()).toEqual([
       "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
       "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
     ]);

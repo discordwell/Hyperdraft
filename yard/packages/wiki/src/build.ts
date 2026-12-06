@@ -6,7 +6,7 @@ import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { loadSource } from "./game.ts";
-import { buildManual, laterActNames, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
+import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
@@ -69,7 +69,7 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
 function checkManual(model: Model, manual: Manual, md: string): CheckResult {
   const words = wordCount(md);
   const left = rulesLeftOut(manual, model);
-  const later = laterActNames(model).filter((n) => md.includes(n));
+  const later = laterActMentions(model, md);
   const details = [
     ...(words >= MANUAL_WORDS ? [`${words} words, over the ${MANUAL_WORDS} the owner asked for`] : []),
     ...left.map((n) => `rule ${n} is in no section of the manual`),

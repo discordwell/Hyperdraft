@@ -1,0 +1,102 @@
+// Act 2's enemies (act2-staged.md section 7): eight regulars, the Goon carried over from Act 1, three elites and Harlan
+// Dunne. Numbers are the first pass's (section 2: regulars x1.4 HP and x1.3 hits on Act 1; run-whole.md R6), sized to
+// make sense, not tuned. "Grows" in each comment is the maintainer's ruling 17: "an ordinary enemy left alive gets
+// worse with time".
+
+import type { EnemyDef, StepGrowth } from "@yard/core";
+import { cardId, enemyId } from "@yard/core";
+import { BRUISE } from "../cards/junk.ts";
+import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+
+export const BOOTLEGGER = enemyId("bootlegger");
+export const TORPEDO = enemyId("torpedo");
+export const SANDHOG = enemyId("sandhog");
+export const PICKET_CAPTAIN = enemyId("picket_captain");
+export const FLATFOOT = enemyId("flatfoot");
+export const PRECINCT_DICK = enemyId("precinct_dick");
+export const BOUNCER = enemyId("bouncer");
+export const BOOKKEEPER = enemyId("bookkeeper");
+export const COYLE = enemyId("coyle");
+export const GUS = enemyId("gus");
+export const BENNY_LUSK = enemyId("benny_lusk");
+export const DUNNE = enemyId("dunne");
+
+/** The neutral common Bourbon (cards/neutral.ts), handed over temporary (rule 144) by Benny, the wake and Act 2's pours. */
+export const BOURBON = cardId("bourbon");
+
+/** Rule 142: "his case's step asks 1 more, once" (the Bouncer's Bar the Door). */
+const ONE_MORE: StepGrowth = { grow: 1 };
+/** "His case's step becomes 'Defeat the Bookkeeper, or' that step plus 1, once" (Cook the Books). */
+const COOKED: StepGrowth = { grow: 1, orDefeat: true };
+
+const bottle = action("bottle_and_drunk", "Bottle", [attack(8), { op: "addDrunk", n: 1 }], "bottle");
+const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
+const spray = action("spray", "Spray", [attack(3, 4), apply("grit", 1, self)], "gun");
+const reload = action("reload", "Reload", []);
+// First pass (lint 8): 9, not section 7's 10, so a Sandhog beside a Bootlegger stays under Act 2's top of 18.
+const pick = action("pick", "Pick", [attack(9)], "club");
+const shoreUp = action("shore_up", "Shore Up", [gainBlock(10)]);
+export const CALL_THE_LINE = action("call_the_line", "Call the Line", [summon(SANDHOG, 1, 2)]);
+export const SIGN = action("sign", "Sign", [attack(8)], "club");
+const rally = action("rally", "Rally", [apply("grit", 1, allEnemies)]);
+const nightstick = action("nightstick", "Nightstick", [attack(9)], "club");
+const collect = action("collect", "Collect", [gainBlock(10), apply("grit", 1, self)]);
+const rabbitPunch = action("rabbit_punch", "Rabbit Punch", [attack(8)], "fist");
+const bookHim = action("book_him", "Book Him", [{ op: "addJunk", card: BRUISE, to: "drawTop" }]);
+const bounce = action("bounce", "Bounce", [attack(11)], "fist");
+const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
+const ledgerSwat = action("ledger_swat", "Ledger Swat", [attack(5)], "club");
+
+export const act2Enemies: readonly EnemyDef[] = [
+  // Grows: 1 Grit every other turn, and the Drunk he pours (rule 143), read at your next turn's start (rule 165).
+  { id: BOOTLEGGER, name: "Bootlegger", acts: [2], role: "bruiser", hp: 30, pattern: cycle([], [bottle, stackCrates]), triggers: [] },
+  // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
+  { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 26, pattern: cycle([], [spray, reload]), triggers: [] },
+  // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
+  { id: SANDHOG, name: "Sandhog", acts: [2], role: "honest man", hp: 34, pattern: cycle([], [pick, shoreUp]), triggers: [] },
+  // Grows: the room's Grit, every third turn.
+  { id: PICKET_CAPTAIN, name: "Picket Captain", acts: [2], role: "caller", hp: 28, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
+  // Grows: 1 Grit with every envelope he collects.
+  { id: FLATFOOT, name: "Flatfoot on the Take", acts: [2], role: "minion", hp: 24, pattern: cycle([action("look_the_other_way", "Look the Other Way", [])], [nightstick, collect]), triggers: [] },
+  // Grows: your next hand, one dead card for each Book Him.
+  { id: PRECINCT_DICK, name: "Precinct Dick", acts: [2], role: "nuisance", hp: 28, pattern: cycle([], [rabbitPunch, bookHim]), triggers: [] },
+  // Grows: 1 Grit every other turn behind a wall of Block. Bar the Door acts once, on turn 1 (lint 4), shown a turn ahead.
+  {
+    id: BOUNCER, name: "Bouncer", acts: [2], role: "blocker", hp: 40,
+    pattern: cycle([action("bar_the_door", "Bar the Door", [{ op: "rewriteStep", step: { step: "own" }, to: ONE_MORE }])], [bounce, foldArms]),
+    triggers: [],
+  },
+  // Keeps one Bootlegger in the room. Killing him fills the step he cooked.
+  {
+    id: BOOKKEEPER, name: "Bookkeeper", acts: [2], role: "rival of a step", hp: 20,
+    pattern: cycle([action("cook_the_books", "Cook the Books", [{ op: "rewriteStep", step: { step: "own" }, to: COOKED }])], [ledgerSwat, action("send_for_the_boys", "Send for the Boys", [summon(BOOTLEGGER, 1, 1)])]),
+    triggers: [],
+  },
+];
+
+const pour = action("pour", "Pour", [advance(1), apply("grit", 1, self)]);
+
+export const act2Elites: readonly EnemyDef[] = [
+  // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
+  {
+    id: COYLE, name: "Leland Coyle", acts: [2], role: "elite", hp: 72,
+    pattern: cycle([], [action("execution_shot", "Execution Shot", [attack(14)], "gun"), action("sermon", "Sermon", [apply("grit", 2, allEnemies)])]),
+    triggers: [],
+  },
+  // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
+  {
+    id: GUS, name: "Gus the Bricklayer", acts: [2], role: "elite", hp: 80,
+    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(8, 2)], "knife"), pour, action("hod", "Hod", [attack(16)], "club")]),
+    triggers: [],
+  },
+  // Grows: 2 Grit every third turn. His opener is a drink that helps you now and bills you next turn (rule 144).
+  {
+    id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
+    pattern: cycle([action("have_a_drink_augie", "Have a Drink, Augie", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
+      action("pistol_whip", "Pistol-Whip", [attack(12), apply("shaken", 2, player)], "club"),
+      action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 2)]),
+      action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
+    ]),
+    triggers: [],
+  },
+];

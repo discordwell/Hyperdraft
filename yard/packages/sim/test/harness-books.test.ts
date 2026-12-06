@@ -13,6 +13,9 @@ import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, playR
 
 const ELITES: readonly string[] = noir.content.acts[0].elites;
 
+/** The game as it was while Act 1 was the last act, for the books that read a won run's last fight. */
+const ACT1: Game = { ...noir, content: { ...noir.content, acts: [noir.content.acts[0]] } };
+
 /**
  * Greedy, except on the board: before day 11 it follows no elite lead while
  * another lead can be followed, so the elites go cold and sour (rule 118); on
@@ -136,7 +139,7 @@ describe("A/B final HP", () => {
   // heal. A won run's "final HP" then lands near max HP whatever the fight cost.
   it("R26/R40: a won run's final HP is the HP when its last fight ended, before the case's heals", () => {
     // Dev seed 1000003, greedy: won; the boss fight ends on 48 HP and the heals take it to 65.
-    const { row, steps } = playOne(1_000_003, greedy());
+    const { row, steps } = playOne(1_000_003, greedy(), [], ACT1);
     expect(row.result).toBe("won");
     const last = steps.filter((s) => flat(s.events).some((e) => e.e === "encounterEnded")).at(-1)!;
     const atFightEnd = hpAfterFight(flat(last.events), last.before.run.hp);
@@ -151,12 +154,13 @@ describe("the relic table", () => {
   // run, so it shows 100% "won when held" without ever being held in a fight.
   it("R27: a boss relic taken after the run's last fight is not counted as held in a run", () => {
     // The run holds Umbrella from its start, so it ends with a relic held in every fight whether or not it takes an
-    // elite (the refit of game2-players, 2026-12-04, skips them).
-    const { row, stats, steps } = playOne(1_000_003, greedy(), ["umbrella"]);
+    // elite (the refit of game2-players, 2026-12-04, skips them). Since rule 102's rewording (run-whole.md R9,
+    // 2026-12-06) the last act's boss pays nothing, so no boss relic comes after the last fight at all.
+    const { row, stats, steps } = playOne(1_000_003, greedy(), ["umbrella"], ACT1);
     expect(row.result).toBe("won");
     const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
     const taken = bossRelics.filter((id) => (stats.relics[id]?.taken ?? 0) > 0);
-    expect(taken.length).toBe(1);
+    expect(taken.length).toBe(0);
     // Neither held in a fight nor passed up before one: the offer came after the last fight.
     for (const id of bossRelics) expect([stats.relics[id]?.held ?? 0, stats.relics[id]?.passed ?? 0], id).toEqual([0, 0]);
     // Every other relic the run ended with was held as the boss started, and is credited once.

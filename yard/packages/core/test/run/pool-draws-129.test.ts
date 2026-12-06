@@ -150,7 +150,8 @@ describe("rule 129: a draw from a pool lands where it would have when another ca
   });
 
   it("R42: an owned boss relic changes the boss relic choice only where it would have been offered", () => {
-    const game = world();
+    // A boss that is not the last act's (rule 102, run-whole.md R9: the last boss pays nothing).
+    const game = world({ cases: [mkCase("cold2", { act: 2 }), mkCase("boss2", { tier: "boss", act: 2 })], acts: [mkAct({ boss: "boss" }), mkAct({ act: 2, coldOpens: ["cold2"], boss: "boss2" })] });
     overSeeds((n) =>
       expectStable(`seed ${n}`, BOSS_RELICS, (gone) => {
         const s = sim(game, { seed: seed(n) });

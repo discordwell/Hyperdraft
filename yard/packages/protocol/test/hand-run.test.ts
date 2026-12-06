@@ -42,8 +42,10 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
 describe("the seed 16 run, replayed", () => {
   const { narration, screens, state } = replay();
 
-  it("is won, after a boss relic choice (D3)", () => {
-    expect(state.screen).toEqual({ screen: "over", result: "won" });
+  it("closes Act 1 after a boss relic choice (D3), and Act 2's card and cold open follow (run-whole.md R8)", () => {
+    expect(state.run.act).toBe(2);
+    expect(state.screen.screen).toBe("encounter");
+    expect(narration).toContain("ACT TWO: DRY WORK. “That book ain't worth what they paid. Somebody up the Hill wants it back bad.”");
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });
@@ -59,8 +61,8 @@ describe("the seed 16 run, replayed", () => {
     expect(narration.some((l) => /^“.+” goes cold/.test(l))).toBe(true);
   });
   it("T3: the encounter start shuffles your deck; only a later shuffle is the discard pile's", () => {
-    // 8 encounters; the first starts inside newRun, before any step is narrated.
-    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(7);
+    // 9 encounters, Act 2's cold open the last; the first starts inside newRun, before any step is narrated.
+    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(8);
     expect(narration.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(true);
   });
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {

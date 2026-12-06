@@ -21,6 +21,13 @@ import { act1Leads } from "./act1/leads.ts";
 import { flags } from "./flags.ts";
 import { people } from "./people.ts";
 import { acts } from "./acts.ts";
+import { act2Enemies, act2Elites } from "./act2/enemies.ts";
+import { act2Boss, act2SpineCases } from "./act2/spine.ts";
+import { act2VariantCases } from "./act2/cases.ts";
+import { act2StreetCases, act2StreetLeads } from "./act2/street.ts";
+import { act2Leads } from "./act2/leads.ts";
+import { act2Flags } from "./act2/flags.ts";
+import { laterPeople } from "./act2/people.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
 
 export const content: Content = {
@@ -29,11 +36,11 @@ export const content: Content = {
   tuning,
   cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...givenCards]),
   relics: indexById(relics),
-  enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act3Enemies]),
-  cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases]),
-  people: indexById(people),
-  leads: indexById([...act1Leads, ...streetLeads]),
-  flags: indexById(flags),
+  enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act2Enemies, ...act2Elites, ...act2Boss, ...act3Enemies]),
+  cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases, ...act2SpineCases, ...act2VariantCases, ...act2StreetCases]),
+  people: indexById([...people, ...laterPeople]),
+  leads: indexById([...act1Leads, ...streetLeads, ...act2Leads, ...act2StreetLeads]),
+  flags: indexById([...flags, ...act2Flags]),
   acts,
   starterDeck,
   hardJunk: HANGOVER,
@@ -60,4 +67,12 @@ export * from "./act1/leads.ts";
 export * from "./flags.ts";
 export * from "./people.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
-export * from "./act1/hooks.ts";
+export { leadHooks as act1LeadHooks } from "./act1/hooks.ts";
+export * from "./act2/enemies.ts";
+export * from "./act2/spine.ts";
+export * from "./act2/cases.ts";
+export * from "./act2/street.ts";
+export * from "./act2/leads.ts";
+export * from "./act2/flags.ts";
+export * from "./act2/people.ts";
+export { leadHooks } from "./hooks.ts";

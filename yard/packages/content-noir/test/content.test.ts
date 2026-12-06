@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
@@ -66,7 +66,7 @@ function allEffects(): Located[] {
   for (let i = 0; i < out.length; i++) {
     const { where, effect } = out[i]!;
     for (const op of opsIn(effect)) {
-      if (op.op === "rewriteStep") out.push(...stepEffects(`${where} rewrite`, op.to));
+      if (op.op === "rewriteStep" && "goals" in op.to) out.push(...stepEffects(`${where} rewrite`, op.to));
       if (op.op === "delay") out.push({ where: `${where} delay`, slot: "spent", effect: op.effect });
     }
   }
@@ -124,7 +124,7 @@ function flagReads(): { flag: FlagId; where: string }[] {
   for (const c of cases) {
     swaps(`case ${c.id} scene`, c.scene.pattern);
     for (const s of caseSlots(c)) if (s.ifFlag !== undefined) out.push({ flag: s.ifFlag, where: `case ${c.id} enemies` });
-    const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).map((r) => r.op.to)];
+    const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).flatMap((r) => ("goals" in r.op.to ? [r.op.to] : []))];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
@@ -419,7 +419,7 @@ describe("authoring lints (part 1 section 5)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
-      const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => r.op.to.goals)]);
+      const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => ("goals" in r.op.to ? r.op.to.goals : grownStep(s, r.op.to, null).goals))]);
       return ways.reduce<StepGoals[][]>((acc, w) => acc.flatMap((a) => w.map((g) => [...a, g])), [[]]);
     };
     const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
@@ -504,7 +504,9 @@ describe("authoring lints (part 1 section 5)", () => {
   it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
-    const old = flagRuns({ ...content, acts: [vaultFirst] });
+    // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
+    const only1 = <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === 1));
+    const old = flagRuns({ ...content, acts: [vaultFirst], cases: only1(content.cases) as typeof content.cases, leads: only1(content.leads) as typeof content.leads });
     expect(dead(old.reads)).toEqual(["ragman_warned @ act 1 boss variant the_roofs"]);
     expect(dead(old.writes)).toContain("ragman_warned @ case sorkin_writes_everything_down rival");
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
@@ -686,7 +688,7 @@ describe("section 6.4: seven enemies", () => {
     expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
     const rw = lamps!.effect[1]!;
     expect(rw.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "search_the_study" });
-    expect(rw.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("4 of lens");
+    expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
   it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6) and Hold the Note", () => {
@@ -757,7 +759,7 @@ describe("section 6.5: four encounters", () => {
     expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
     expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_locked_cabinet" });
-    expect(rw?.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("3 of book");
+    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("3 of book");
     expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
   });
 

@@ -153,6 +153,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "filled step";
+    case "meterFilled":
+      return "box of the meter filled";
     case "enemiesNamed":
       return `${enemyName(tc, c.enemy)} on the board`;
     case "enemies":
@@ -187,6 +189,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     }
     case "filledSteps":
       return "the number of filled steps";
+    case "meterFilled":
+      return "the number of the meter's boxes filled";
     case "enemiesNamed":
       return `the number of ${enemyNames(tc, c.enemy)} on the board`;
     case "enemies":
@@ -241,6 +245,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
+    case "meterFilled":
+      return `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {

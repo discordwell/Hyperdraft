@@ -308,6 +308,12 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
 }
 
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
+/** The names laterActNames gives that the manual mentions; a card's or relic's name may hold one (Bootlegger's Truck holds Act 2's Bootlegger), which is no mention. */
+export function laterActMentions(model: Model, md: string): string[] {
+  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md);
+  return laterActNames(model).filter((n) => plain.includes(n));
+}
+
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
   for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);

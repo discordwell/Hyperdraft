@@ -17,7 +17,7 @@ export function opsIn(effect: Effect): Op[] {
         walk(op.then);
         walk(op.else);
       } else if (op.op === "delay") walk(op.effect);
-      else if (op.op === "rewriteStep") walk(op.to.onFill);
+      else if (op.op === "rewriteStep" && "goals" in op.to) walk(op.to.onFill);
     }
   };
   walk(effect);

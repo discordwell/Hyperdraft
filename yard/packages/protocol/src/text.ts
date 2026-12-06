@@ -317,6 +317,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "over":
       lines.push(s.result === "won" ? "The run is won." : "The run is lost.");
+      // Run-whole.md R9: the ending's pictures, each by its painted name, with the words it says.
+      for (const p of s.ending) lines.push(`  [${p.panel}]${p.line === null ? "" : ` ${p.line.name}: “${p.line.says}”`}`);
       break;
   }
   const named = actionNames(obs);

@@ -293,7 +293,8 @@ describe("sim:fit", () => {
   });
 
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {
-    const game = noir;
+    // Act 1 as the run's one act, so the run's fights are the rollout's act (with three acts the run goes on past it).
+    const game = { ...noir, content: { ...noir.content, acts: [noir.content.acts[0]] as typeof noir.content.acts } };
     const s = seedsOf("dev", 1, 4200)[0]!;
     const spec = parseFlags(splitFlags("--bot greedy")).spec;
     const start = newRun(game, { seed: seed(s), difficulty: "regular" });

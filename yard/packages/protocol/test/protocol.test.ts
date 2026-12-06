@@ -186,7 +186,7 @@ describe("the text screen", () => {
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }, { key: key("takeRelic:umbrella"), action: { t: "takeRelic", relic: relicId("umbrella") } }],
     });
     expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
-    const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
+    const over = renderObservation({ run: base.run, screen: { view: "over", result: "won", ending: [] }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
   });
 });

@@ -42,12 +42,28 @@ export const BAND: Record<CaseTier, { readonly low: number; readonly high: numbe
  * the latest calendar flag the version holds (tune-attrition, 2026-12-05). These are lint 8's idle reading (the starting
  * deck, nothing killed, every Mugger growing), so they sit far above what a deck of day 5 or day 9 meets.
  */
-export const CALENDAR_TOP: Readonly<Record<string, number>> = { word_out: 30, ragman_paying: 45 };
+export const CALENDAR_TOP: Readonly<Record<string, number>> = {
+  word_out: 30, ragman_paying: 45,
+  // Run-whole.md section 3.1 (2026-12-06): Act 2's 40 and 55, Act 3's 48 and 64.
+  coyle_asking: 40, dunne_paying: 55,
+  league_knows: 48, tenants_out: 64,
+};
 
-/** Lint 8's band for a case version: the tier's, or the calendar's top for a version that holds its flags (no floor then). */
+/**
+ * Lint 8's bands by act (run-whole.md section 3.1 and R6, 2026-12-06, first-pass bands, monotone across the acts): Act 2
+ * normal 9 to 18, elite 14 to 28, boss 16 to 26 (act2-staged.md section 2); Act 3 normal 10 to 24, elite 16 to 32 (R6:
+ * the floor 16, not 14), boss 20 to 32 (act3-staged.md section 1).
+ */
+export const BANDS: Readonly<Record<number, Record<CaseTier, { readonly low: number; readonly high: number }>>> = {
+  1: BAND,
+  2: { normal: { low: 9, high: 18 }, elite: { low: 14, high: 28 }, boss: { low: 16, high: 26 } },
+  3: { normal: { low: 10, high: 24 }, elite: { low: 16, high: 32 }, boss: { low: 20, high: 32 } },
+};
+
+/** Lint 8's band for a case version: its act's and tier's, or the calendar's top for a version that holds its flags (no floor then). */
 export function bandOf(c: CaseDef, flags: readonly FlagId[]): { readonly low: number | null; readonly high: number } {
   const tops = flags.map((f) => CALENDAR_TOP[f]).filter((x): x is number => x !== undefined);
-  return tops.length === 0 ? BAND[c.tier] : { low: null, high: Math.max(...tops) };
+  return tops.length === 0 ? BANDS[c.act]![c.tier] : { low: null, high: Math.max(...tops) };
 }
 
 /** Lint 8's seeds. */
@@ -63,7 +79,7 @@ function started(game: Game, c: CaseDef, runSeed: number, flags: readonly FlagId
   });
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
-  startEncounter(sim, { caseId: c.id, soured: false, street: c.street ? { act: 1, day: 2 } : null });
+  startEncounter(sim, { caseId: c.id, soured: false, street: c.street ? { act: c.act, day: 2 } : null });
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
   return state;
 }

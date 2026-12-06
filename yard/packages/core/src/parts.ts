@@ -9,8 +9,9 @@
 // intent is read at the state its actor comes to act in (rule 47), so its
 // numbers are the ones that land if you end your turn now.
 
-import type { CardId, EnemyId, FlagId, StepKey } from "./ids.ts";
-import type { HowDone, StepDef } from "./content.ts";
+import type { CardId, EnemyId, EnemyUid, FlagId, StepKey } from "./ids.ts";
+import type { HowDone, StepDef, StepGrowth } from "./content.ts";
+import { grownStep } from "./content.ts";
 import type { Effect, Op, RewardGrant } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, Statuses } from "./statuses.ts";
@@ -21,7 +22,7 @@ import { waveSlots } from "./engine/waves.ts";
 import { computeHit, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
-import { caseSlots } from "./query.ts";
+import { caseSlots, progressSteps } from "./query.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -175,7 +176,9 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "rewriteStep": {
       const key = op.step.step === "key" ? op.step.key : ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.ownStep ?? null) : null;
       if (key === null) return null;
-      return { part: "rewrite", step: key, name: op.to.name, goals: goalsOf(es, op.to) };
+      const to = rewrittenTo(es, key, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
+      if (to === null) return null;
+      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to) };
     }
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
@@ -191,6 +194,19 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
       return null;
   }
+}
+
+/**
+ * Rule 44: the step a Rewrite puts in place of `key`'s: its `to`, or a growth of the step as it stands now (StepGrowth),
+ * whose Defeat way names the acting enemy (by his cast name when he has one, rule 146). Null when the step is not in the
+ * case being played.
+ */
+export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
+  if ("goals" in to) return to;
+  const current = progressSteps(es.enc.progress).find((s) => s.key === key);
+  if (current === undefined) return null;
+  const e = actor === null ? undefined : enemyByUid(es, actor);
+  return grownStep(current.def, to, e === undefined || e === null ? null : e.cast !== null ? { cast: e.cast } : e.enemy);
 }
 
 /** Rules 60 to 62: the boxes an Advance fills now: only an enemy on the board that its rival names, never past the meter's size. */

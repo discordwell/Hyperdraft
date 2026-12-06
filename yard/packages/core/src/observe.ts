@@ -37,6 +37,8 @@ import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
+import { endingPanels } from "./run/rewards.ts";
+import type { EndingPanel } from "./events.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -411,7 +413,8 @@ export type FenceView = {
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
 export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[] };
-export type OverView = { readonly view: "over"; readonly result: "won" | "lost" };
+/** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
+export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
 export type ScreenView = EncounterView | BoardView | RewardView | FenceView | StudyView | OverView;
 
@@ -929,7 +932,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "study", left: screen.left, upgrades };
     }
     case "over":
-      return { view: "over", result: screen.result };
+      return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
   }
 }
 

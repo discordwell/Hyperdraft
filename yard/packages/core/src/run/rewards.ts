@@ -20,6 +20,8 @@ import type { Bps } from "../math.ts";
 import { healAfterBoss, healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, shiftOpenLeads } from "./leads.ts";
+import { runCondition } from "./flags.ts";
+import type { EndingPanel } from "../events.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -201,6 +203,15 @@ export function closeCase(es: EncSim): void {
   const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
+  if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
+  // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
+  // and a heal after the last fight buy nothing; the ending plays at once.
+  if (def.tier === "boss" && isLastAct(game, run)) {
+    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    es.log.close();
+    winRun(es);
+    return;
+  }
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
@@ -258,12 +269,29 @@ function finishRewards(sim: Sim): void {
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
   addFollowUps(sim, screen.followUps);
   dropClosedLeads(sim);
-  if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) {
-    sim.state.screen = { screen: "over", result: "won" };
-    sim.log.emit({ e: "runEnded", result: "won" });
-    return;
-  }
+  if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) return winRun(sim);
   endDay(sim);
+}
+
+/** Rule 102: the run is won; the last act's ending shows its pictures (run-whole.md R9). */
+function winRun(sim: Sim): void {
+  sim.state.screen = { screen: "over", result: "won" };
+  const panels = endingPanels(sim.game, sim.state.run);
+  if (panels.length > 0) sim.log.emit({ e: "ending", panels });
+  sim.log.emit({ e: "runEnded", result: "won" });
+}
+
+/** The last act's ending as the run's flags choose it (ActDef.ending; rule 105): each slot's first choice that holds. */
+export function endingPanels(game: Game, run: RunState): EndingPanel[] {
+  const acts = game.content.acts;
+  const slots = acts[acts.length - 1]!.ending ?? [];
+  return slots.flatMap((slot) => {
+    const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
+    if (pick === undefined) return [];
+    const who = pick.says?.who;
+    const name = who === undefined ? "" : who.by === "augie" ? "Augie" : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+    return [{ panel: pick.panel, line: pick.says === null ? null : { name, says: pick.says.says } }];
+  });
 }
 
 /** takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue. */

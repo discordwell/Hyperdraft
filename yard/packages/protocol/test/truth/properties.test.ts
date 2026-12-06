@@ -308,7 +308,8 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const blocks = (to: "self" | "left") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
   for (const to of ["self", "left"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && p.to === to ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
-    const shown = sum(parts.flatMap((p) => (p.part === "status" && p.on === on && p.status === status ? [p.stacks] : [])));
+    // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
+    const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
     const landed = sum(of("applyStatus").flatMap((t) => (t.e.e === "status" && t.e.status === status && (on === "you" ? t.e.unit.unit === "player" : t.e.unit.unit === "enemy" && t.e.unit.uid === self) ? [t.e.delta] : [])));
     say(`${status} on ${on}`, shown, landed);
   }

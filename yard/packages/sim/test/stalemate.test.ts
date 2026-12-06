@@ -38,29 +38,32 @@ import { encounterState, greedyPolicy, playEncounter, rand, randomEncounterSetup
  * that tool plays it. A seed is a stalemate when the fight is still going
  * after 3000 actions.
  */
-const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; readonly what: string }[] = [
-  { seed: 7_003_430, policy: greedyPolicy, what: "two Night Shifts leave no spends against the coal cellar's rats" },
-  { seed: 7_000_651, policy: greedyPolicy, what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step of Sorkin's Vault" },
-  { seed: 7_000_858, policy: greedyPolicy, what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step on Cable Street" },
-  { seed: 1_000_775, policy: randomPolicy, what: "a random deck that could not finish the Roofs (found by pnpm sim after Stalling went), until held symbols put its last page together" },
+// Each seed's case is pinned to the one it drew when it was found (the random setup draws among every act's cases, so
+// Acts 2 and 3 moved what each seed draws, 2026-12-06); the deck and relics are still the seed's own.
+const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; readonly what: string; readonly case: string }[] = [
+  { seed: 7_003_430, policy: greedyPolicy, case: "rats_in_the_coal_cellar_act1", what: "two Night Shifts leave no spends against the coal cellar's rats" },
+  { seed: 7_000_651, policy: greedyPolicy, case: "sorkins_vault", what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step of Sorkin's Vault" },
+  { seed: 7_000_858, policy: greedyPolicy, case: "the_school_on_cable_street", what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step on Cable Street" },
+  { seed: 1_000_775, policy: randomPolicy, case: "the_roofs", what: "a random deck that could not finish the Roofs (found by pnpm sim after Stalling went), until held symbols put its last page together" },
   // Found by the check's fire census (core2-check.md): a case with no enemies has no room to clear, and with Night Shift
   // and Rainy Day Fund in play the spend limit was 0 or 1, never the two cards the Floor needed, so a deck that could not
   // fill a step and whose Block covered the room's damage sat there forever.
-  { seed: 7_000_974, policy: randomPolicy, what: "spend limit 0 and Block enough for the cold water: A Truck Off Pier Nine, its belt with no lens or lips in the deck" },
-  { seed: 7_000_974, policy: greedyPolicy, what: "the same deck under the greedy policy" },
-  { seed: 7_001_235, policy: greedyPolicy, what: "spend limit 1 and Block enough for the fire: Smoke Over Tar Street stops at its door" },
+  { seed: 7_000_974, policy: randomPolicy, case: "a_truck_off_pier_nine_act1", what: "spend limit 0 and Block enough for the cold water: A Truck Off Pier Nine, its belt with no lens or lips in the deck" },
+  { seed: 7_000_974, policy: greedyPolicy, case: "a_truck_off_pier_nine_act1", what: "the same deck under the greedy policy" },
+  { seed: 7_001_235, policy: greedyPolicy, case: "smoke_over_tar_street", what: "spend limit 1 and Block enough for the fire: Smoke Over Tar Street stops at its door" },
 ];
 
-function play(seed: number, policy: Policy) {
+function play(seed: number, policy: Policy, pinned?: string) {
   const r = rand(seed);
-  const setup = randomEncounterSetup(noir, r);
+  const drawn = randomEncounterSetup(noir, r);
+  const setup = pinned === undefined ? drawn : { ...drawn, caseId: pinned as typeof drawn.caseId };
   return playEncounter(noir, encounterState(noir, setup, seed), r, { cap: 3000, deep: false, policy });
 }
 
 describe("a fight that can neither be closed nor lost still ends (open since Stalling went, ended by rulings 10 and 11, 2026-12-04)", () => {
-  for (const { seed, policy, what } of STALEMATES) {
+  for (const { seed, policy, what, case: pinned } of STALEMATES) {
     it(`seed ${seed}: ${what}`, () => {
-      expect(play(seed, policy).outcome).not.toBe("capped");
+      expect(play(seed, policy, pinned).outcome).not.toBe("capped");
     });
   }
 });

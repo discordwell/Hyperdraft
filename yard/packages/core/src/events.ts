@@ -127,7 +127,16 @@ export type GameEvent =
   /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
   /** `title`: the lead as the board showed it, for narration after it has left the board. */
   | { readonly e: "leadGone"; readonly lead: LeadId; readonly title: string; readonly why: "followed" | "closedRoute" | "pushedOut" | ColdOutcome["cold"] }
-  | { readonly e: "runEnded"; readonly result: "won" | "lost" };
+  | { readonly e: "runEnded"; readonly result: "won" | "lost" }
+  /** CaseDef.told: said in the log as the case closes (Act 2's twist; run-whole.md R1, R8). */
+  | { readonly e: "told"; readonly case: CaseId; readonly says: string }
+  /** Run-whole.md R8: a new act begins, after the last act's rewards and before its day 1; its card shows `name` and `line`. */
+  | { readonly e: "actStarted"; readonly act: ActNo; readonly name: string; readonly line: string | null }
+  /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
+  | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
+
+/** A picture of the ending as chosen (ActDef.ending), and its line with its speaker named as the screen names them. */
+export type EndingPanel = { readonly panel: string; readonly line: { readonly name: string; readonly says: string } | null };
 
 export type GameEventKind = GameEvent["e"];
 

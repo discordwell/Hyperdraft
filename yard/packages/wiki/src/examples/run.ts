@@ -267,15 +267,15 @@ export const betweenCases: RunExample = {
 
 
 /**
- * The boss case: closing it heals more and offers boss relics and rares; the last act's boss wins the run once its
- * rewards are taken. The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
+ * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins with
+ * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
  * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
  */
 export const boss: RunExample = {
   kind: "run",
   id: "the-boss",
-  title: "The boss case, and the end of the run",
-  teaches: [101, 102, 146],
+  title: "The boss case, and the end of the act",
+  teaches: [101, 146],
   setup: inCase("the_ledger_cage", {
     day: 12,
     hp: 30,
@@ -316,7 +316,7 @@ export const boss: RunExample = {
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "screen", is: "won" }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "screen", is: "encounter" }, { check: "playing", case: caseId("last_call_at_the_gilded_bell") }, { check: "card", card: "Rare", inDeck: true }),
   ],
 };
 

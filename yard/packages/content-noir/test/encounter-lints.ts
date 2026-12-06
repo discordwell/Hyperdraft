@@ -184,10 +184,22 @@ function namesOf(name: string): RegExp {
   return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
 }
 
+/**
+ * The people the story keeps out of an act's pictures, whom its steps still name: run-whole.md 1.3 (2026-12-06), "Act 1:
+ * traces. She is never drawn. Her room, her old crew, her bedroll and her page are." Dot's things are named in Act 1
+ * ("Dot's bedroll", "What Dot took"), and she is first drawn in Act 2's cold open.
+ */
+const UNDRAWN_IN: Readonly<Record<string, readonly number[]>> = { dot: [1] };
+
+/** The people a lint 20 clause reads for a case: those its act may draw. */
+function drawablePeople(content: Content, c: CaseDef) {
+  return Object.values(content.people).filter((p) => !(UNDRAWN_IN[p.id] ?? []).includes(c.act));
+}
+
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
-  const people = Object.values(content.people);
+  const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = new Set(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
@@ -211,7 +223,7 @@ const markX = (m: Mark): number => (typeof m === "number" ? m : m.x);
  */
 export function facingFaults(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
-  const people = Object.values(content.people);
+  const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = peopleAt(c, i);
     for (const s of b.steps) {

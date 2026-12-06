@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
-import { actionText, andList, capitalize, caseSteps, conditionText, triggerText, withVoice } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -194,7 +194,16 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
 export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
   const b = describePattern(game, enemy.pattern);
   const reactions: Sentence[] = enemy.triggers.map((t) => [triggerText(tcOf(game), t)]);
-  return { ...b, sentences: [...b.sentences, ...reactions] };
+  // Rule 139 by a case's own effect (a swapAction on a step's fill: Act 2's union hall turns the Captains' Call the Line
+  // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). The case page says it; here a look may
+  // show the action swapped in where the pattern gives the one it replaced.
+  const swapsBack = new Map(b.swapsBack);
+  for (const c of Object.values(game.content.cases)) {
+    for (const op of caseEffects(c).flatMap((e) => opsIn(e))) {
+      if (op.op === "swapAction" && op.actor.actor === "enemy" && op.actor.enemy === enemy.id) swapsBack.set(op.to, op.from);
+    }
+  }
+  return { ...b, sentences: [...b.sentences, ...reactions], swapsBack };
 }
 
 /** A sentence as plain text, for search and tests. */

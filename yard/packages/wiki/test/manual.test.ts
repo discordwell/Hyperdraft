@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { loadSource } from "../src/game.ts";
-import { buildManual, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
+import { buildManual, laterActMentions, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
 
@@ -36,7 +36,7 @@ describe("the manual", () => {
   });
 
   it("names no case or enemy met only after Act 1", () => {
-    expect(laterActNames(model).filter((n) => md.includes(n))).toEqual([]);
+    expect(laterActMentions(model, md)).toEqual([]);
     expect(laterActNames(model).length).toBeGreaterThan(0);
   });
 

@@ -116,6 +116,11 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   },
   // Encounter v2 (A2): each enemy a wave brings makes its own `arrived` footstep; the wave itself waits for the redrawn screen (notes/core2-client-asks.md).
   waveIn: "silent",
+  // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
+  // until the screen gives them one (notes/acts-client-asks.md).
+  actStarted: "silent",
+  told: "silent",
+  ending: "silent",
   beatOpened: "silent",
   stepWorked: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
