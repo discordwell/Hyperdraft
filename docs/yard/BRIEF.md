@@ -802,6 +802,90 @@ What follows (decision, the maintainer's reading):
   together so that verdict holds.
 - **Crowds stay.** A summoned person is lesser than whoever summons them.
 
+### 5.11 The owner on tuning on Hard, optimal play, loose and extra loose, and the autonomous harness (2026-12-06)
+
+Asked why the economy step had cut healing and Study (heal after a case 5 to 3,
+after the boss 75% to 50%, Study 2 upgrades to 1):
+
+> Okay here is the thing with Study. Yes, 2 cards upgraded is powerful. Fence
+> sometimes beats Study if you have a lot of cash so you want to get the chance
+> to improve your deck or buy an artifact. Rest is something that you do when you
+> have to. you should assume that players are playing somewhat optimally in terms
+> of what decisions they're making. Also you should be tuning on hard. If you're
+> tuning on regular and then you're just throwing hard, it's like, "Oh no this is
+> blah blah blah blah blah," when you have figured out how to play well. A good
+> player, a player who plays with optimal strategy, should be able to beat hard.
+> Even an AI player should be able to beat hard. If you're never tuning on hard,
+> it's very easy to overwhelm. Look at how closely, in terms of total damage
+> numbers, the Slay the Spire on Max Ascension and on Normal are. Best runs are
+> likely to simply just go off. If you have the thing about roguelikes (and you
+> can decide whether to correct this or not), the thing about roguelikes is that
+> they tend to have a snowball effect. If you're powerful you end up taking more
+> risks and by taking those risks you sort of increase your expected power. If
+> you're not powerful you have to make less aggressive decisions in order to
+> survive. You're basically hoping that your deck will find the tools that it
+> needs to come online.
+>
+> now what you want to avoid is a scenario where Only the luckiest runs get
+> through or only a run where you're initially lucky and you can just pure greed
+> it will get through. Yeah heal after a case was strong because the rest power
+> was kind of weak in comparison. but I know I'm going to end up confusing you
+> because ultimately what I want you to do is take all of this instruction that
+> I've given (not just the recent stuff but the initial instruction, and
+> especially the corrections that I've had to make over time) and use that to
+> design and build the overall (I'm just going to call it) harness tools for
+> making another roguelike. Because after we fine-tune this I'm going to ask you
+> to build another one with a different theme. now your goal here should be to
+> make a game that is complete while also being fully autonomous. What I mean by
+> that is: definitely allow it so that, by default, if I want to say, "I think:
+> create the theme, stop, create act one, stop, finish the game," is good. I
+> think that these are good default checkpoints. I want to see sort of how good a
+> game you can make by going into completely autonomous mode.
+>
+> Mostly this is going to involve self-evals. The problem is that self-evals have
+> to get to make a good game. You have to get good at playing the game. One of
+> the difficulties: I initially didn't want to say, "Oh you should change the
+> power level of upgrading," or "The card that gives you a strength when you toss
+> it is actually incredibly powerful (because tossing it can be done without
+> spending it and you simply have to draw)."
+>
+> The deck that I did well with was draw-heavy, plus strength gain, plus
+> multi-hit, and then plus big blocks. The problem is figuring out that level of
+> optimal strategy is fun. So when you retune, kind of based around being
+> swingier. I want you to make a mode where you take that and then you go a bit
+> further. If I say, "The game feels tight and I want you to make it loose," and
+> then I want you to additionally go and make it extra loose. And let me play
+> both the loose and the extra loose ones.
+
+What follows (decision, the maintainer's reading):
+
+- **The days off are fine unequal.** Study upgrades 2 cards and is the usual
+  pick; the Fence wins when gold is high; Rest is for when you must. No target
+  asks a strong player to Rest at some rate. The economy step's cuts are
+  withdrawn as a starting point (Study back to 2; healing back to what the owner
+  played) and healing is then set on Hard.
+- **Tune on Hard, against optimal play.** Hard is the primary target and Regular
+  is derived from it by a small step, as Spire's top Ascension sits close to its
+  base game in raw numbers. The strongest play the harness can find, a model
+  player included, beats Hard at a healthy rate.
+- **Snowballing stays, luck does not gate.** A strong deck earns more risk and
+  more power; that is the genre. What is measured and held: a skilled player's
+  win rate on Hard when the first offers were poor, and that pure greed after an
+  early lucky pick is a real risk rather than the only winning line.
+- **Swingier, in two builds.** The retune ships as **loose** (the swing the
+  owner asked for) and **extra loose** (a step further), both playable. As a
+  standing rule: when the owner asks for a direction, build that step and one
+  step beyond it, and let them play both.
+- **The self-evals have to find what a good player finds.** The owner's winning
+  deck was draw, Grit, multi-hits and big Block, with Spit on Your Hands
+  discarded for Grit; no bot found it, and none found what an upgrade is worth.
+  The harness gets a strategy-discovery player, and "does it find the lines a
+  strong human found" is a gate.
+- **The harness is the product.** Every instruction and correction in this
+  brief becomes a default, a check or a gate in tools that build the next
+  roguelike from a theme, autonomously, with three default stops: the theme,
+  Act 1, the finished game. Design: `docs/yard/harness/`.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
