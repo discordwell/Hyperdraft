@@ -256,6 +256,7 @@ function board(v: BoardView): string[] {
   const lines = [`Leads (${v.offDutyLeft} off-duty actions left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot} (rule 109).`);
+  if (v.offDutyLeft > 0) lines.push(`  Rest would heal ${v.restHeals} HP (rule 110).`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);

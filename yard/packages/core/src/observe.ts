@@ -37,6 +37,7 @@ import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
+import { restHealOf } from "./run/off-duty.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -389,6 +390,11 @@ export type BoardView = {
   readonly offDutyNot: string | null;
   /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
   readonly offDutyUsable: number;
+  /**
+   * Rule 110: the HP Rest would heal today (30% of max HP rounded down, no more than is missing; 0 at full HP), whether
+   * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
+   */
+  readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
@@ -878,6 +884,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
+        restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);

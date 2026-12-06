@@ -40,6 +40,7 @@ describe("action names", () => {
         offDutyLeft: 4,
         offDutyNot: null,
         offDutyUsable: 4,
+        restHeals: 0,
         mustFollow: null,
         leads: [
           {
