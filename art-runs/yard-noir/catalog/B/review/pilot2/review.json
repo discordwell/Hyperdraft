@@ -1,0 +1,69 @@
+{
+ "bg/case/wine_cellar": {
+  "file": "bg.case.wine_cellar.png",
+  "kind": "bgCase",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.572,
+  "band_lum": 26.2,
+  "behind_heads_p95": 58
+ },
+ "bg/district/cut": {
+  "file": "bg.district.cut.png",
+  "kind": "bgDistrict",
+  "size": [
+   1672,
+   941
+  ],
+  "near_black": 0.432,
+  "band_lum": 47.4,
+  "behind_heads_p95": 238
+ },
+ "card/rough_up": {
+  "file": "card.rough_up.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.041
+ },
+ "card/shot_of_rye": {
+  "file": "card.shot_of_rye.png",
+  "kind": "card",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.032
+ },
+ "card/canvass": {
+  "file": "card.canvass.png",
+  "kind": "card",
+  "size": [
+   2164,
+   727
+  ],
+  "near_black": 0.038
+ },
+ "card/elementary": {
+  "file": "card.elementary.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.041
+ },
+ "card/night_shift": {
+  "file": "card.night_shift.png",
+  "kind": "card",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.073
+ }
+}

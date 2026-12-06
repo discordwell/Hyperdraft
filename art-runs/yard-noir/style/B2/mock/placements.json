@@ -1,0 +1,234 @@
+{
+ "B_shown": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 245,
+    "y": 450,
+    "w": 170,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1397,
+    "y": 435,
+    "w": 216,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1602,
+    "y": 456,
+    "w": 316,
+    "h": 424
+   }
+  ]
+ },
+ "B_calm": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 245,
+    "y": 450,
+    "w": 170,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1397,
+    "y": 435,
+    "w": 216,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1602,
+    "y": 456,
+    "w": 316,
+    "h": 424
+   }
+  ]
+ },
+ "B_calm_rain": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 245,
+    "y": 450,
+    "w": 170,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1397,
+    "y": 435,
+    "w": 216,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1602,
+    "y": 456,
+    "w": 316,
+    "h": 424
+   }
+  ]
+ },
+ "quiet": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 244,
+    "y": 450,
+    "w": 171,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1393,
+    "y": 435,
+    "w": 224,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1607,
+    "y": 483,
+    "w": 305,
+    "h": 397
+   }
+  ]
+ },
+ "poster": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 229,
+    "y": 450,
+    "w": 202,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1388,
+    "y": 435,
+    "w": 234,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1589,
+    "y": 529,
+    "w": 342,
+    "h": 351
+   }
+  ]
+ },
+ "cleared": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/bg_alley.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 241,
+    "y": 450,
+    "w": 178,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1381,
+    "y": 435,
+    "w": 248,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1604,
+    "y": 489,
+    "w": 312,
+    "h": 391
+   }
+  ]
+ },
+ "cleared_office": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/bg_office.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 241,
+    "y": 450,
+    "w": 178,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/nightbird_idle.png",
+    "name": "nightbird_idle",
+    "x": 1438,
+    "y": 455,
+    "w": 133,
+    "h": 425
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/hoodlum_attack.png",
+    "name": "hoodlum_attack",
+    "x": 1604,
+    "y": 489,
+    "w": 312,
+    "h": 391
+   }
+  ]
+ },
+ "cleared_rooftop": {
+  "bg": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/bg_rooftop.png",
+  "sprites": [
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/detective_idle.png",
+    "name": "detective_idle",
+    "x": 241,
+    "y": 450,
+    "w": 178,
+    "h": 430
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/hoodlum_idle.png",
+    "name": "hoodlum_idle",
+    "x": 1381,
+    "y": 435,
+    "w": 248,
+    "h": 445
+   },
+   {
+    "sprite": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/sprites/nightbird_idle.png",
+    "name": "nightbird_idle",
+    "x": 1693,
+    "y": 455,
+    "w": 133,
+    "h": 425
+   }
+  ]
+ }
+}

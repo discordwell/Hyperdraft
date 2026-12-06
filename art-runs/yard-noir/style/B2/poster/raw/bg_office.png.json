@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/bg_office.png",
+ "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout: a low eye level; the bottom third of the picture is an open, flat floor running straight across the whole width, empty and uncluttered. Across the middle band of the picture, where characters will stand in front of it, the scene is a plain, darker, cooler band of deep ultramarine and violet shadow with no objects and no bright light, so warm-lit figures stand out clearly against it. The few details and the hot light sit in the upper part of the picture. No people, no figures, no silhouettes, no animals. Scene: the back office of a waterfront speakeasy in a 1930s port city at night. A plain plaster back wall over bare floorboards. High on the left, one tall window with a half-drawn blind; the hot chrome-yellow and orange light of a neon sign outside pours through it in one long slanted shape across the upper back wall. High on the right wall, one plain shelf holding a few ledgers. A single teal-shaded lamp hangs unlit from the ceiling at the top centre. The floorboards are one smooth plane catching a little of the window's warm light. Nothing else in the room: no desk, no chairs, no boxes, no papers, no smoke.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. The picture has one focal area, where the hot light falls, and large plain areas of flat, saturated deep blue and violet around it, never grey or muddy. It is built from a few big simple shapes; walls, brick and stone are flat planes of colour, with no individual bricks, stones or cobbles drawn. No rain, no steam, no smoke, no mist, no clutter.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "9d7b3bd9f9411df2504c8a8cf0bb339c81636581547e443133792aa39716760a",
+ "generation_id": "c8154ab8-6b85-4329-8e8b-bce2a9691594",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-51-23-01a23c2c-9271-7bc1-8dd8-5562bfd81aea.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2c-9271-7bc1-8dd8-5562bfd81aea/exec-26b2125e-4055-4cc2-83ad-c348cfa6ca04.png",
+ "wall_seconds": 48.0,
+ "tool_seconds": 27.7
+}

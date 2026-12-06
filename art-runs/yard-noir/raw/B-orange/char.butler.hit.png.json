@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.butler.hit.png",
+ "prompt": "The reference image is a character model sheet showing one butler from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Butler, a rich man's butler. Tall, white-gloved, a tray of papers held toward a hearth. A tall, thin old man with white hair. A tailcoat of burnt umber whose lit shoulders catch the hot light, a pulp-cream shirt front, waistcoat and bow tie, dark umber trousers, polished umber shoes, pulp-cream gloves. A silver tray of loose pulp-cream papers held out in both hands.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.butler.png",
+   "sha256": "e4aa452126cd6208a7809ba6dfd0696ea575f0b36a168a27dadde7e25101ed91"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "5cb5bbc758c065fcf7ee57c8fe3626c262f9f89bbafe835aa68ef6a655731289",
+ "generation_id": "3017f759-5cb1-42f6-b2a7-55c32b964f55",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-25-01-01a23c82-4ca5-7260-9cf3-3b27ebb68811.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c82-4ca5-7260-9cf3-3b27ebb68811/exec-58317622-3dae-4fff-824d-034f7764ab0d.png",
+ "wall_seconds": 55.9,
+ "tool_seconds": 29.6
+}

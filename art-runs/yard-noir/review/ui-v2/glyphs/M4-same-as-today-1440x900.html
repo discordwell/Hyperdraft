@@ -1,0 +1,194 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Somebody's Been in Her Room, turn 1</title><style>
+@font-face { font-family: "League Gothic"; src: url(../../../../../yard/packages/client/dist/assets/league-gothic-latin-400-normal-BQfHUhlb.woff2); }
+@font-face { font-family: "Source Serif 4"; src: url(../../../../../yard/packages/client/dist/assets/source-serif-4-latin-400-normal-DJ5YJwmz.woff2); }
+@font-face { font-family: "Source Serif 4"; font-weight: 600; src: url(../../../../../yard/packages/client/dist/assets/source-serif-4-latin-600-normal-DouSKlru.woff2); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; background: #26272B; font-family: "Source Serif 4", Georgia, serif; color: #F3ECDA; }
+body > * { position: absolute; }
+b, .bn, .cname, .endlabel, .runbar, .stat, .chip, .hpn, .cost, .ctype, .idx, .cap, .tip b, .pile b, .el b { font-family: "League Gothic", "Arial Narrow", sans-serif; font-weight: 400; letter-spacing: .03em; }
+.g { display: block; overflow: visible; flex: none; }
+.bg { left: 0; }
+.rain { left: 0; top: 0; pointer-events: none; }
+.fig { position: absolute; }
+.fig.arriving { filter: brightness(.16) saturate(0); opacity: .82; }
+.bystander { filter: saturate(.7) brightness(.78); animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translateY(-2px) rotate(-.4deg); } }
+.cover { left: 0; }
+.head { display: inline-block; flex: none; border-radius: 50%; border: 2px solid; background-repeat: no-repeat; background-color: #3E5268; box-shadow: 1.5px 1.5px 0 #26272B; }
+.intentwrap { transform: translateX(-50%); }
+.intentwrap.side { transform: translateX(-100%); }
+.intent { display: inline-flex; align-items: center; gap: 4px; filter: drop-shadow(0 0 0 transparent); }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 10px 0 7px; border-radius: 8px; border: 2px solid #F3ECDA96; box-shadow: 3px 3px 0 #26272B; font-size: 36px; line-height: 1; }
+.chip b { padding-top: 2px; }
+.chip.harm { background: #D2312B; color: #F3ECDA; }
+.chip.self { background: #3E5268; color: #F3ECDA; }
+.chip.board { background: #F6F1E3; color: #1D1A19; border-color: #1D1A19; }
+.chip.board.inert { background: transparent; color: #F3ECDA; border: 2px dashed #F3ECDA; box-shadow: none; opacity: .8; }
+.chip.case { background: #F2D03C; color: #253140; }
+.chip.idle { background: transparent; border: 2px dashed #F3ECDA; box-shadow: none; }
+.chip .mult { font-size: 22px; padding-top: 8px; margin-right: -2px; font-family: "League Gothic"; }
+.chip .sep { width: 2px; height: 60%; background: #F3ECDA66; margin: 0 2px; }
+.chip .pips { display: inline-flex; gap: 1px; margin-left: 2px; }
+.chip .bythen { margin-left: -2px; align-self: flex-start; margin-top: 3px; }
+.chip sup { font-size: .6em; }
+.chip.loss { height: 26px; font-size: 22px; margin-left: 6px; }
+.chip.blocked { height: 26px; background: #3E5268; margin-left: 6px; gap: 2px; }
+.stat { display: inline-flex; align-items: center; gap: 3px; height: 29px; padding: 0 6px 0 4px; border-radius: 5px; font-size: 23px; line-height: 1; box-shadow: 2px 2px 0 #26272B; position: relative; }
+.stat b { padding-top: 2px; }
+.stat small { font-size: .62em; }
+.stat.debuff { background: #F6F1E3; color: #1D1A19; border: 2px solid #D2312B; }
+.stat.buff { background: #3E5268; color: #F3ECDA; border: 1.5px solid #F3ECDA96; }
+.stat.drunk { background: #F6F1E3; color: #1D1A19; border: 1.5px solid #3E5268; }
+.stat.drunk.billed { border: 2px solid #D2312B; }
+.stat .sep { width: 1.5px; height: 70%; background: #1D1A1944; margin: 0 3px; }
+.stat[data-rider] { margin-left: -4px; height: 34px; font-size: 27px; }
+.stat .nextc { position: absolute; right: -5px; top: -6px; }
+.plate { display: flex; flex-direction: column; gap: 5px; }
+.plate .stats { display: flex; flex-wrap: wrap; gap: 4px; }
+.plate.you .stats { padding-left: 0; }
+.hp { display: flex; align-items: center; gap: 4px; }
+.hpn { flex: none; font-size: 21px; color: #F3ECDA; text-shadow: 2px 2px 0 #26272B; min-width: 44px; }
+.hpn small { font-size: .62em; opacity: .85; }
+.bar { position: relative; flex: 1; height: 11px; background: #26272B; border: 1.5px solid #F3ECDA96; border-radius: 4px; box-shadow: 2px 2px 0 #26272B; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #D2312B; border-radius: 3px 0 0 3px; }
+.bar u { position: absolute; top: 1px; bottom: 1px; border: 1.5px dashed #F3ECDA; }
+.stat.onbar { flex: none; }
+.bandwrap { display: flex; gap: 16px; align-items: flex-start; }
+.band { display: flex; align-items: center; gap: 8px; padding: 10px; background: #253140e6; border: 1.5px solid #F3ECDA96; border-radius: 8px; box-shadow: 3px 3px 0 #26272B; }
+.lanes { display: flex; flex-direction: column; gap: 10px; }
+.lane { display: flex; align-items: center; gap: 5px; }
+.bracket { align-self: stretch; width: 10px; border: 2px solid #F3ECDA; border-left: none; border-radius: 0 6px 6px 0; margin: 26px 0; }
+.chev { display: inline-flex; }
+.tile { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 78px; height: 60px; padding: 0 8px; border-radius: 7px; box-shadow: 3px 3px 0 #26272B; }
+.tile.wide { flex-direction: row; gap: 6px; }
+.tile .half { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.tile .orline { width: 2px; align-self: stretch; margin: 8px 0; transform: rotate(14deg); background: currentColor; opacity: .6; }
+.tile.now { background: #F3ECDA; color: #1D1A19; border: 3px solid #D2312B; box-shadow: 0 0 0 3px #F2D03C, 4px 4px 0 3px #26272B; }
+.tile.wait { background: #3E5268; color: #F3ECDA; border: 1.5px solid #F3ECDA96; }
+.tile.done { background: #F2D03C; color: #253140; border: 1.5px solid #253140; min-width: 56px; }
+.tile.opt { background: transparent; border: 2px dashed #F3ECDA; box-shadow: none; }
+.tile.closed { min-width: 46px; padding: 0 6px; }
+.tile .idx { position: absolute; left: 4px; top: 2px; font-size: 12px; opacity: .75; }
+.tile .syms { display: inline-flex; align-items: center; gap: 3px; }
+.tile .slash { width: 2px; height: 18px; transform: rotate(18deg); opacity: .7; }
+.tile .pips { display: inline-flex; gap: 3px; }
+.tile .pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; }
+.tile .pip.on { background: #F2D03C; border-color: #1D1A19; }
+.tile.done .pip { border-color: #25314088; }
+.tile .stamp { position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(-8deg); }
+.tile .ko { position: relative; display: grid; place-items: center; }
+.tile .ko .who { position: absolute; inset: 0; display: grid; place-items: center; }
+.tile .hats { display: inline-flex; gap: 0; }
+.fill-tab { position: absolute; top: 100%; margin-top: 7px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; background: #F6F1E3; color: #1D1A19; border: 1.5px solid #1D1A19; border-radius: 5px; box-shadow: 2px 2px 0 #26272B; white-space: nowrap; }
+.fill-tab::before { content: ""; position: absolute; left: 50%; top: -8px; height: 7px; border-left: 2px solid #F3ECDA; }
+.fill-tab b { font-size: 15px; }
+.fill-tab .sep { width: 1px; height: 14px; background: #1D1A1955; }
+.optional { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 8px; background: #253140cc; border: 1.5px dashed #F3ECDA96; }
+.optional .reward { display: inline-flex; align-items: center; gap: 3px; color: #F2D03C; font-size: 24px; }
+.optional .first { background: #3E5268; border: 1.5px solid #F3ECDA96; border-radius: 5px; padding: 4px; box-shadow: 2px 2px 0 #26272B; }
+.goal { transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.goal .tile.mini { height: 48px; min-width: 50px; gap: 4px; }
+.goal .cap { font-size: 17px; color: #F3ECDA; text-shadow: 2px 2px 0 #26272B, 0 0 6px #26272B; letter-spacing: .05em; text-transform: uppercase; }
+.goal::after { content: ""; width: 0; height: 0; border: 7px solid transparent; border-top-color: #D2312B; margin-top: -3px; }
+.goal .cap { order: -1; }
+.tablepanel { left: 0; right: 0; bottom: 0; background: #253140; border-top: 1.5px solid #F3ECDA96; }
+.leftcol { left: 12px; width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.leftcol .piles { display: flex; gap: 10px; margin-top: 28px; }
+.pile { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 7px; background: #3E5268; border: 1.5px solid #F3ECDA96; border-radius: 6px; box-shadow: 2px 2px 0 #26272B; }
+.pile b { font-size: 22px; }
+.card { background: #F3ECDA; border: 3px solid #253140; border-radius: 9px; box-shadow: 3px 3px 0 #26272B; color: #1D1A19; display: flex; flex-direction: column; overflow: visible; }
+.card.dim { filter: saturate(.55) brightness(.82); }
+.card .slotno { position: absolute; left: -6px; top: -16px; font: 12px "League Gothic"; background: #F3ECDA; color: #1D1A19; padding: 0 4px; border-radius: 3px; border: 1px solid #253140; }
+.card .cost { position: absolute; left: -5px; top: -5px; width: 27px; height: 27px; border-radius: 50%; background: #F2D03C; border: 2px solid #253140; color: #253140; font-size: 20px; display: grid; place-items: center; z-index: 2; padding-top: 2px; }
+.card .cost.short { background: #8A8D90; }
+.card .cname { height: 26px; color: #F3ECDA; font-size: 19px; padding: 3px 6px 0 26px; border-radius: 5px 5px 0 0; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: space-between; text-transform: uppercase; }
+.card .art { position: relative; height: 72px; margin: 3px 3px 0; }
+.card .art img { width: 100%; height: 100%; object-fit: cover; border: 1px solid #253140; }
+.card .ctype { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); font-size: 10px; color: #F3ECDA; padding: 1px 6px 0; text-transform: uppercase; letter-spacing: .08em; }
+.card .ctext { flex: 1; font-size: 13.5px; line-height: 1.2; text-align: center; padding: 12px 7px 0; }
+.card .cband { height: 30px; background: #253140; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+.card .deadmark { margin-left: auto; }
+.card .linktab { margin-left: auto; background: #F3ECDA; border-radius: 4px; padding: 1px 4px; }
+.card .deadmark + .linktab { margin-left: 4px; }
+.allhats { display: inline-flex; margin-left: -3px; }
+.card .missstamp { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border-radius: 50%; background: #D2312B; border: 2px solid #F3ECDA; display: grid; place-items: center; transform: rotate(-12deg); box-shadow: 2px 2px 0 #26272B; }
+.card .bothmark { margin-left: 4px; }
+.clip { display: flex; gap: 12px; }
+.clip .slot { width: 100px; height: 104px; border: 2px dashed #F3ECDAaa; border-radius: 8px; display: grid; place-items: center; }
+.endrow { display: flex; align-items: center; gap: 14px; }
+.undo { width: 52px; height: 58px; border-radius: 8px; border: 2px dashed #F3ECDAaa; background: transparent; display: grid; place-items: center; }
+.endturn { position: relative; display: grid; place-items: center; transform: rotate(-7deg); }
+.endturn .pennant { display: block; }
+.endlabel { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: #F2D03C; text-shadow: 3px 3px 0 #26272B; padding-right: 8px; }
+.endline { display: flex; gap: 14px; font-size: 26px; }
+.el { display: inline-flex; align-items: center; gap: 3px; }
+.el sup { font: 12px "League Gothic"; }
+.runbar { left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 18px; padding: 0 10px; background: #253140; border-bottom: 1.5px solid #F3ECDA96; font-size: 15px; color: #F3ECDA; }
+.runbar em { font-style: normal; color: #F2D03C; }
+.runbar .days { display: inline-flex; align-items: center; gap: 2px; }
+.runbar .days i { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #F3ECDA; margin-left: 1px; }
+.runbar .days i.past { background: #F3ECDA; }
+.runbar .days i.today { background: #F2D03C; }
+.runbar .grow { flex: 1; }
+.runbar button { font: inherit; color: inherit; background: #253140; border: 1.5px solid #F3ECDA96; border-radius: 5px; padding: 4px 8px; }
+.tip { width: 300px; padding: 8px 10px; background: #F6F1E3; color: #1D1A19; border: 2px solid #1D1A19; border-radius: 6px; box-shadow: 4px 4px 0 #26272B; display: flex; flex-direction: column; gap: 3px; z-index: 10; }
+.tip b { font-size: 21px; }
+.tip span { font-size: 14px; line-height: 1.3; }
+.tip em { font-size: 12px; font-style: normal; color: #3E5268; }
+body.ui-only .art, body.ui-only .card .art img, body.ui-only .head { visibility: hidden; }
+body.ui-only { background: #808080; }
+</style></head><body><img class="bg art" src="../../../final/B/bg.case.somebodys_been_in_her_room.webp" style="top:-74px;width:1440px;height:810.4px" alt="">
+<img class="fig arriving art" src="../../../final/B/char.ragpicker.idle.webp" style="left:961.3px;top:268.8px;width:334.9px;height:309.3px" alt="">
+<img class="fig art" src="../../../final/B/char.augie.idle.webp" style="left:164.3px;top:241.3px;width:209.7px;height:351.0px" alt="">
+<img class="fig art" src="../../../final/B/char.ragpicker.idle.webp" style="left:680.9px;top:248.6px;width:372.1px;height:343.6px" alt="">
+<div class="intentwrap" data-intent="ragpicker"  style="left:844px;top:257px"><span class="intent"><span class="chip harm"><svg class="g" width="28" height="28" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.6 1.6)"><path fill="currentColor" fill-rule="evenodd" d="M2.4 18.4L15.8 5c1-1 2.6-1 3.6 0s1 2.6 0 3.6L6 22c-1 1-2.6 1-3.6 0s-1-2.6 0-3.6z"/><path fill="currentColor" fill-rule="evenodd" d="M15.6 2.6h2.6v2.6h-2.6z"/><path fill="currentColor" fill-rule="evenodd" d="M1 10.4l3.6-1 .5 1.6-3.6 1z M4.6 5.4l1.8-3 1.4.8-1.8 3z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M2.4 18.4L15.8 5c1-1 2.6-1 3.6 0s1 2.6 0 3.6L6 22c-1 1-2.6 1-3.6 0s-1-2.6 0-3.6z"/><path fill="currentColor" fill-rule="evenodd" d="M15.6 2.6h2.6v2.6h-2.6z"/><path fill="currentColor" fill-rule="evenodd" d="M1 10.4l3.6-1 .5 1.6-3.6 1z M4.6 5.4l1.8-3 1.4.8-1.8 3z"/></g></svg><b>5</b></span></span></div>
+<div class="intentwrap scene" data-intent="scene" style="left:1152px;top:238px"><span class="intent"><span class="chip board"><svg class="g" width="28" height="28" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.6 1.6)"><path fill="currentColor" fill-rule="evenodd" d="M13 1.6h9.4v20.8H13z M15.2 3.8h5v18.6h-5z"/><path fill="currentColor" fill-rule="evenodd" d="M1.6 12l6.4-5.6v3.6h9.4v4H8v3.6z"/></g><g style="color:#1D1A19"><path fill="currentColor" fill-rule="evenodd" d="M13 1.6h9.4v20.8H13z M15.2 3.8h5v18.6h-5z"/><path fill="currentColor" fill-rule="evenodd" d="M1.6 12l6.4-5.6v3.6h9.4v4H8v3.6z"/></g></svg><span class="head" style="width:32px;height:32px;border-color:#1D1A19;background-image:url(../../../final/B/char.ragpicker.idle.webp);background-size:216.0px 199.5px;background-position:-78.5px -29.5px"></span><b>1</b></span></span></div>
+<div class="plate you" data-region="player-plate" style="left:95px;top:599px;width:300px"><span class="hp" style="width:300px"><span class="hpn">70<small>/70</small></span><span class="bar"><i style="width:92.9%"></i><u style="left:92.9%;width:7.1%"></u></span><span class="chip harm loss"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M12 21.2C7 17.4 2.4 13.8 2.4 8.8c0-3 2.4-5.4 5.2-5.4 1.9 0 3.5 1 4.4 2.6.9-1.6 2.5-2.6 4.4-2.6 2.8 0 5.2 2.4 5.2 5.4 0 5-4.6 8.6-9.6 12.4z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M12 21.2C7 17.4 2.4 13.8 2.4 8.8c0-3 2.4-5.4 5.2-5.4 1.9 0 3.5 1 4.4 2.6.9-1.6 2.5-2.6 4.4-2.6 2.8 0 5.2 2.4 5.2 5.4 0 5-4.6 8.6-9.6 12.4z"/></g></svg><b>−5</b></span></span><span class="stats"></span></div>
+<div class="plate" data-enemy="ragpicker" style="left:798px;top:599px;width:190px"><span class="hp" style="width:190px"><span class="hpn">14<small>/14</small></span><span class="bar"><i style="width:100.0%"></i></span></span><span class="stats"></span></div>
+<div class="bandwrap" style="left:12px;top:44px"><div class="band" data-region="case"><span class="lane"><span class="tile now" data-step="1"><span class="idx">1</span><span class="syms"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M1.5 11.4C4.2 7.9 6.8 6.4 9.3 7.2c1.2.4 2 1.1 2.7 1.8c.7-.7 1.5-1.4 2.7-1.8c2.5-.8 5.1.7 7.8 4.2c-4-.9-7-.6-10.5.2c-3.5-.8-6.5-1.1-10.5-.2z M1.5 12.7c4-.6 7-.2 10.5.4c3.5-.6 6.5-1 10.5-.4c-2.6 4.6-6.6 6.3-10.5 6.3s-7.9-1.7-10.5-6.3z"/></g><g style="color:#1D1A19"><path fill="currentColor" fill-rule="evenodd" d="M1.5 11.4C4.2 7.9 6.8 6.4 9.3 7.2c1.2.4 2 1.1 2.7 1.8c.7-.7 1.5-1.4 2.7-1.8c2.5-.8 5.1.7 7.8 4.2c-4-.9-7-.6-10.5.2c-3.5-.8-6.5-1.1-10.5-.2z M1.5 12.7c4-.6 7-.2 10.5.4c3.5-.6 6.5-1 10.5-.4c-2.6 4.6-6.6 6.3-10.5 6.3s-7.9-1.7-10.5-6.3z"/></g></svg></span><span class="pips"><i class="pip"></i></span></span><span class="chev"><svg class="g" width="16" height="16" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" d="M7 4l9 8-9 8z"/></g><g style="color:#F3ECDA"><path fill="currentColor" d="M7 4l9 8-9 8z"/></g></svg></span><span class="tile wait" data-step="2"><span class="idx">2</span><span class="syms"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M9.5 1.8a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z M9.5 4.6a4.9 4.9 0 1 1 0 9.8a4.9 4.9 0 1 1 0-9.8z M14.4 16.4l2-2l6.3 6.3l-2 2z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M9.5 1.8a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z M9.5 4.6a4.9 4.9 0 1 1 0 9.8a4.9 4.9 0 1 1 0-9.8z M14.4 16.4l2-2l6.3 6.3l-2 2z"/></g></svg><i class="slash" style="background:#F3ECDA"></i><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z"/></g></svg></span><span class="pips"><i class="pip"></i><i class="pip"></i></span></span><span class="chev"><svg class="g" width="16" height="16" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" d="M7 4l9 8-9 8z"/></g><g style="color:#F3ECDA"><path fill="currentColor" d="M7 4l9 8-9 8z"/></g></svg></span><span class="tile wait wide" data-step="3"><span class="idx">3</span><span class="half"><span class="ko"><svg class="g" width="40" height="40" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.6 1.6)"><path fill="currentColor" fill-rule="evenodd" d="M12.00 0.40 L14.19 5.99 L19.46 3.11 L17.54 8.80 L23.42 9.99 L18.30 13.11 L22.05 17.80 L16.11 16.90 L15.97 22.90 L12.00 18.40 L8.03 22.90 L7.89 16.90 L1.95 17.80 L5.70 13.11 L0.58 9.99 L6.46 8.80 L4.54 3.11 L9.81 5.99 Z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M12.00 0.40 L14.19 5.99 L19.46 3.11 L17.54 8.80 L23.42 9.99 L18.30 13.11 L22.05 17.80 L16.11 16.90 L15.97 22.90 L12.00 18.40 L8.03 22.90 L7.89 16.90 L1.95 17.80 L5.70 13.11 L0.58 9.99 L6.46 8.80 L4.54 3.11 L9.81 5.99 Z"/></g></svg><span class="who"><span class="hats"><svg class="g" width="15" height="15" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(0.8 0.8)"><path fill="currentColor" fill-rule="evenodd" d="M3 15.6c2.4-1.4 5.4-2 9-2s6.6.6 9 2v2.2c-2.4-1-5.4-1.4-9-1.4s-6.6.4-9 1.4z M7 14.2l.8-6c.2-1.6 2-2.6 4.2-2.6s4 1 4.2 2.6l.8 6c-1.6-.4-3.2-.6-5-.6s-3.4.2-5 .6z"/></g><g style="color:#1D1A19"><path fill="currentColor" fill-rule="evenodd" d="M3 15.6c2.4-1.4 5.4-2 9-2s6.6.6 9 2v2.2c-2.4-1-5.4-1.4-9-1.4s-6.6.4-9 1.4z M7 14.2l.8-6c.2-1.6 2-2.6 4.2-2.6s4 1 4.2 2.6l.8 6c-1.6-.4-3.2-.6-5-.6s-3.4.2-5 .6z"/></g></svg></span></span></span></span><i class="orline"></i><span class="half"><span class="syms"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g></svg><i class="slash" style="background:#F3ECDA"></i><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z"/></g></svg></span><span class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span></span></span></span></div></div>
+<div class="tablepanel" style="top:662px"></div>
+  <div class="leftcol" style="top:668px"><svg class="burst" width="90" height="90" aria-label="Energy 3 of 3"><polygon points="44.0,4.0 49.8,15.0 59.3,7.0 60.4,19.4 72.3,15.7 68.6,27.6 81.0,28.7 73.0,38.2 84.0,44.0 73.0,49.8 81.0,59.3 68.6,60.4 72.3,72.3 60.4,68.6 59.3,81.0 49.8,73.0 44.0,84.0 38.2,73.0 28.7,81.0 27.6,68.6 15.7,72.3 19.4,60.4 7.0,59.3 15.0,49.8 4.0,44.0 15.0,38.2 7.0,28.7 19.4,27.6 15.7,15.7 27.6,19.4 28.7,7.0 38.2,15.0" fill="#26272B" transform="translate(3 3)"/><polygon points="44.0,4.0 49.8,15.0 59.3,7.0 60.4,19.4 72.3,15.7 68.6,27.6 81.0,28.7 73.0,38.2 84.0,44.0 73.0,49.8 81.0,59.3 68.6,60.4 72.3,72.3 60.4,68.6 59.3,81.0 49.8,73.0 44.0,84.0 38.2,73.0 28.7,81.0 27.6,68.6 15.7,72.3 19.4,60.4 7.0,59.3 15.0,49.8 4.0,44.0 15.0,38.2 7.0,28.7 19.4,27.6 15.7,15.7 27.6,19.4 28.7,7.0 38.2,15.0" fill="#F2D03C" stroke="#D2312B" stroke-width="4"/>
+  <text x="24.8" y="55.199999999999996" class="bn" style="font-size:52px" fill="#26272B" transform="translate(3 3)">3</text><text x="24.8" y="55.199999999999996" class="bn" style="font-size:52px" fill="#D2312B" stroke="#F6F1E3" stroke-width="3" paint-order="stroke">3</text>
+  <text x="47.199999999999996" y="64.80000000000001" class="bn" style="font-size:24px" fill="#D2312B" stroke="#F6F1E3" stroke-width="2.4" paint-order="stroke">/3</text></svg>
+    <span class="piles"><span class="pile" aria-label="Draw pile"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M8 2h12v16H8z"/><path fill="currentColor" fill-rule="evenodd" d="M4 6h12v16H4z M6 8h8v12H6z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M8 2h12v16H8z"/><path fill="currentColor" fill-rule="evenodd" d="M4 6h12v16H4z M6 8h8v12H6z"/></g></svg><b>5</b></span><span class="pile" aria-label="Discard pile"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M3.6 8.2l9.8-5 5.6 11-9.8 5z"/><path fill="currentColor" fill-rule="evenodd" d="M8 9.8h12v12H8z M10 11.8h8v8h-8z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M3.6 8.2l9.8-5 5.6 11-9.8 5z"/><path fill="currentColor" fill-rule="evenodd" d="M8 9.8h12v12H8z M10 11.8h8v8h-8z"/></g></svg><b>0</b></span></span></div>
+  <div class="card" data-card style="left:262px;top:682px;width:146px;height:205px">
+    <span class="slotno">1</span>
+    <span class="cost">1</span>
+    <span class="cname" style="background:#D2312B">Jab</span>
+    <span class="art"><img src="../../../final/B/card.jab.webp" alt=""><span class="ctype" style="background:#D2312B">attack</span></span>
+    <span class="ctext" data-fit-text="true">Deal 6 damage.</span>
+    <span class="cband"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g></svg></span>
+  </div><div class="card" data-card style="left:426px;top:682px;width:146px;height:205px">
+    <span class="slotno">2</span>
+    <span class="cost">0</span>
+    <span class="cname" style="background:#3E5268">Shot of Rye</span>
+    <span class="art"><img src="../../../final/B/card.shot_of_rye.webp" alt=""><span class="ctype" style="background:#3E5268">skill</span></span>
+    <span class="ctext" data-fit-text="true">Gain 1 energy. Drink.</span>
+    <span class="cband"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M1.5 11.4C4.2 7.9 6.8 6.4 9.3 7.2c1.2.4 2 1.1 2.7 1.8c.7-.7 1.5-1.4 2.7-1.8c2.5-.8 5.1.7 7.8 4.2c-4-.9-7-.6-10.5.2c-3.5-.8-6.5-1.1-10.5-.2z M1.5 12.7c4-.6 7-.2 10.5.4c3.5-.6 6.5-1 10.5-.4c-2.6 4.6-6.6 6.3-10.5 6.3s-7.9-1.7-10.5-6.3z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M1.5 11.4C4.2 7.9 6.8 6.4 9.3 7.2c1.2.4 2 1.1 2.7 1.8c.7-.7 1.5-1.4 2.7-1.8c2.5-.8 5.1.7 7.8 4.2c-4-.9-7-.6-10.5.2c-3.5-.8-6.5-1.1-10.5-.2z M1.5 12.7c4-.6 7-.2 10.5.4c3.5-.6 6.5-1 10.5-.4c-2.6 4.6-6.6 6.3-10.5 6.3s-7.9-1.7-10.5-6.3z"/></g></svg></span>
+  </div><div class="card" data-card style="left:590px;top:682px;width:146px;height:205px">
+    <span class="slotno">3</span>
+    <span class="cost">1</span>
+    <span class="cname" style="background:#3E5268">Case File</span>
+    <span class="art"><img src="../../../final/B/card.case_file.webp" alt=""><span class="ctype" style="background:#3E5268">skill</span></span>
+    <span class="ctext" data-fit-text="true">Draw 2 cards.</span>
+    <span class="cband"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M9.5 1.8a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z M9.5 4.6a4.9 4.9 0 1 1 0 9.8a4.9 4.9 0 1 1 0-9.8z M14.4 16.4l2-2l6.3 6.3l-2 2z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M9.5 1.8a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z M9.5 4.6a4.9 4.9 0 1 1 0 9.8a4.9 4.9 0 1 1 0-9.8z M14.4 16.4l2-2l6.3 6.3l-2 2z"/></g></svg><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z"/></g></svg></span>
+  </div><div class="card" data-card style="left:754px;top:682px;width:146px;height:205px">
+    <span class="slotno">4</span>
+    <span class="cost">1</span>
+    <span class="cname" style="background:#3E5268">Duck</span>
+    <span class="art"><img src="../../../final/B/card.duck.webp" alt=""><span class="ctype" style="background:#3E5268">skill</span></span>
+    <span class="ctext" data-fit-text="true">Gain 5 Block.</span>
+    <span class="cband"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z"/></g></svg></span>
+  </div><div class="card" data-card style="left:918px;top:682px;width:146px;height:205px">
+    <span class="slotno">5</span>
+    <span class="cost">1</span>
+    <span class="cname" style="background:#D2312B">Jab</span>
+    <span class="art"><img src="../../../final/B/card.jab.webp" alt=""><span class="ctype" style="background:#D2312B">attack</span></span>
+    <span class="ctext" data-fit-text="true">Deal 6 damage.</span>
+    <span class="cband"><svg class="g" width="18" height="18" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1 1)"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g><g style="color:#F3ECDA"><path fill="currentColor" fill-rule="evenodd" d="M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z"/></g></svg></span>
+  </div>
+  <div class="clip" style="left:1086px;top:672px"><span class="slot"><svg class="g" width="26" height="26" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M4.6 9.4h14.8v12.2H4.6z M6.8 11.6h10.4v7.8H6.8z"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.6l5.4 5.4h-3.6v4.6h-3.6V7H6.6z"/></g><g style="color:#F3ECDAaa"><path fill="currentColor" fill-rule="evenodd" d="M4.6 9.4h14.8v12.2H4.6z M6.8 11.6h10.4v7.8H6.8z"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.6l5.4 5.4h-3.6v4.6h-3.6V7H6.6z"/></g></svg></span><span class="slot"><svg class="g" width="26" height="26" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M4.6 9.4h14.8v12.2H4.6z M6.8 11.6h10.4v7.8H6.8z"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.6l5.4 5.4h-3.6v4.6h-3.6V7H6.6z"/></g><g style="color:#F3ECDAaa"><path fill="currentColor" fill-rule="evenodd" d="M4.6 9.4h14.8v12.2H4.6z M6.8 11.6h10.4v7.8H6.8z"/><path fill="currentColor" fill-rule="evenodd" d="M12 1.6l5.4 5.4h-3.6v4.6h-3.6V7H6.6z"/></g></svg></span></div>
+  <div class="endrow" style="left:1086px;top:790px"><button class="undo" aria-label="Undo (Z)"><svg class="g" width="26" height="26" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.3 1.3)"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 8h6.4c3.2 0 5.6 2.6 5.6 5.6s-2.4 5.6-5.6 5.6H7.4"/><path fill="currentColor" fill-rule="evenodd" d="M2.6 8L9 3v10z"/></g><g style="color:#F3ECDA"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M9 8h6.4c3.2 0 5.6 2.6 5.6 5.6s-2.4 5.6-5.6 5.6H7.4"/><path fill="currentColor" fill-rule="evenodd" d="M2.6 8L9 3v10z"/></g></svg></button>
+    <span class="endturn"><svg class="pennant" width="228" height="72" aria-hidden="true"><polygon points="0,11.52 220,0 204.60000000000002,32 220,64 0,52.48 15.400000000000002,32" fill="#26272B" transform="translate(5 5)"/><polygon points="0,11.52 220,0 204.60000000000002,32 220,64 0,52.48 15.400000000000002,32" fill="#D2312B"/></svg><span class="endlabel">END TURN</span></span></div>
+  <div class="endline" style="left:1182px;top:862px"><span class="el"><svg class="g" width="22" height="22" viewBox="-1 -1 26 26" aria-hidden="true"><g style="color:#26272B" transform="translate(1.2 1.2)"><path fill="currentColor" fill-rule="evenodd" d="M12 21.2C7 17.4 2.4 13.8 2.4 8.8c0-3 2.4-5.4 5.2-5.4 1.9 0 3.5 1 4.4 2.6.9-1.6 2.5-2.6 4.4-2.6 2.8 0 5.2 2.4 5.2 5.4 0 5-4.6 8.6-9.6 12.4z"/></g><g style="color:#D2312B"><path fill="currentColor" fill-rule="evenodd" d="M12 21.2C7 17.4 2.4 13.8 2.4 8.8c0-3 2.4-5.4 5.2-5.4 1.9 0 3.5 1 4.4 2.6.9-1.6 2.5-2.6 4.4-2.6 2.8 0 5.2 2.4 5.2 5.4 0 5-4.6 8.6-9.6 12.4z"/></g></svg><b>−5</b></span></div>
+<div class="runbar" style="height:36px"><span><b>ACT 1</b> <em>THE PRUITT GIRL</em></span><span class="days">DAY <i class="today"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span>GOLD 99</span><span class="grow"></span><button>DECK 10</button><button>CASEBOOK</button><button>LOG</button><button>≡</button></div></body></html>

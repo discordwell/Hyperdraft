@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/card_haymaker.png",
+ "prompt": "The reference image is a character model sheet of the detective. Draw that same man, matching his face, stubble, hat, coat, shirt, tie, watch and plaster. This is a new image, not an edit of the reference.\nA landscape card illustration for a card game, wider than tall, with the subject filling the frame edge to edge. Scene: an explosive close-up seen from a low angle. The detective throws a huge looping haymaker with his right fist that smashes into the jaw of a burly thug in a flat cap; the thug's head snaps sideways and spit flies. The detective's face is grim and exhausted.\nThe detective: a lean, rangy man in his mid-forties with a long hollow-cheeked face, a once-broken nose, heavy-lidded tired eyes with dark bags under them, and two days of dark stubble on his jaw; short dark-brown hair greying at the temples. A battered charcoal-brown fedora with a black band, tilted low. A long tan trench coat with wide lapels and shoulder epaulettes, its belt tied in a loose knot at the front, not buckled. A rumpled off-white shirt with the collar open and a loosened oxblood-red tie pulled askew. Dark navy trousers and scuffed brown oxford shoes. A steel wristwatch on his right wrist; nothing on his left wrist. A small white sticking plaster on his right cheekbone; his left cheek is bare.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/detective_sheet.png",
+   "sha256": "46e274d59027568ac23c20ce5204f3215b6983cfd675abb4dc5873f1029b3539"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "7a684df5667c379da7f9760bf43fc0980b0d945cdfb17800a44db0131a6043e5",
+ "generation_id": "d51e97e9-b826-41e2-953c-5fca184d2299",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-14-16-01a23c41-8561-7273-adce-1436eed99bd4.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c41-8561-7273-adce-1436eed99bd4/exec-311a091a-ad01-40d1-862b-c74cd6c2ef6f.png",
+ "wall_seconds": 52.4,
+ "tool_seconds": 23.4
+}

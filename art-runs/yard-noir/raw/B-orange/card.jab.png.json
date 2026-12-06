@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.jab.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Head and shoulders, side-on: the detective's taped left fist, closed tight, lands a short straight punch square on the chin of a big railroad bull in a long slicker and peaked cap, knocking his head back mid-shout. The detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat is trench tan, hanging open off his stooped shoulders, its sleeves long over his wrists; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain burnt umber. The fedora is dark umber-brown felt, its crown crushed in. A rumpled pulp-cream shirt, the collar open. Warm raw-umber brown trousers and scuffed burnt-umber shoes. The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, his stubble painted in cool blue-violet strokes along the jaw and cheeks.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "6fa942cda8fbc4410141cb398c250138b8f34d28f21b8b7dbba546a082d458c4"
+  }
+ ],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "902a1b296d117ea5727f9fed94ad2a136b282bb27ae1da00f9fe5bf7f9e89ce2",
+ "generation_id": "4455653c-2a72-4c4e-b0c4-85ba3814c29e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-07-31-01a23c72-4493-7e61-b284-55708ae9b4ab.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c72-4493-7e61-b284-55708ae9b4ab/exec-2274ac9d-698d-455a-8fe7-709ac8f04791.png",
+ "wall_seconds": 52.7,
+ "tool_seconds": 20.6
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/poster/raw/relic_flask.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A curved pewter hip flask with a deep dent in one side and its screw cap hanging open on a tiny hinge.\nStyle: flat poster-colour gouache in the manner of 1930s travel and theatre posters. Hard-edged shapes of flat, saturated colour, each shape filled evenly, with almost no visible brushwork and no texture. Strong, simple silhouettes. One hot key light from the upper left in chrome yellow and orange, and cool shadow shapes in saturated ultramarine blue and deep violet: every form is cut into two or three flat value shapes, light, half-tone and shadow, with clean hard edges between them. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Crisp, solid silhouette edges, never feathered. No ink outlines, no gradients, no photo-realism, no text, no lettering. Few details: the object is a few large flat shapes, so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "7a4a183556c85f7712b213b783b9bf5919caed5ea803fd67b9fd4a6c19cf1f4a",
+ "generation_id": "4db18cb9-d0da-41e6-866c-3d3bb7c1c8df",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-51-41-01a23c2c-d957-7af3-9298-3186a05b83d8.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c2c-d957-7af3-9298-3186a05b83d8/exec-eb7a4b2a-5aa0-40e3-8b4d-ad7cc3502fd0.png",
+ "wall_seconds": 48.3,
+ "tool_seconds": 34.0
+}

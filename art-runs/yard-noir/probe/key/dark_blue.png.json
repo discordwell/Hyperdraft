@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/key/dark_blue.png",
+ "prompt": "One full-body 2D game character sprite: a hulking mob enforcer facing screen-right in profile, in a wide fighting stance with fists raised. He wears a long black overcoat and a black fedora and reads almost entirely as a solid black silhouette; the only light details are a thin cream hatband, a cream shirt collar, a cream cigarette and sodium-amber brass knuckles. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: shadow-theatre cut-paper silhouette. The figure is a solid flat black cutout, like a jointed shadow puppet, with only a few small cream and sodium-amber details cut into it. Crisp hard edges. No gradients, no texture, no rim light, no glow, no smoke.\nBackground: a perfectly flat solid pure blue (#0000FF), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "One full-body 2D game character sprite: a hulking mob enforcer facing screen-right in profile, in a wide fighting stance with fists raised. He wears a long black overcoat and a black fedora and reads almost entirely as a solid black silhouette; the only light details are a thin cream hatband, a cream shirt collar, a cream cigarette and sodium-amber brass knuckles. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: shadow-theatre cut-paper silhouette. The figure is a solid flat black cutout, like a jointed shadow puppet, with only a few small cream and sodium-amber details cut into it. Crisp hard edges. No gradients, no texture, no rim light, no glow, no smoke.\nBackground: a perfectly flat solid pure blue (#0000FF), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGB",
+ "sha256": "74fb1130208ccb36fe77c3d6bb54a0fdab4a83efd38fa25ef1faa28398251471",
+ "generation_id": "5632f0c0-2ad3-494d-9b40-2b0f9932cbee",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-09-19-01a23972-e009-7bc1-8c87-aeddf164b124.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23972-e009-7bc1-8c87-aeddf164b124/exec-c59d9b40-5d3e-440f-8c0b-986977cd8019.png",
+ "wall_seconds": 29.7,
+ "tool_seconds": 14.7
+}

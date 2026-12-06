@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/quiet/raw/detective_sheet.png",
+ "prompt": "Character model sheet for a 2D game: the same film-noir private detective drawn three times side by side at the same scale and height, left to right: front view, three-quarter view facing screen-right, and profile view facing screen-right. Full body in every view, from hat to shoes, standing straight with arms relaxed, evenly spaced with clear gaps between the views.\nThe detective: a lean, rangy man in his mid-forties with a long hollow-cheeked face, a once-broken nose, heavy-lidded tired eyes with dark bags under them, and two days of dark stubble on his jaw; short dark-brown hair greying at the temples. A battered charcoal-brown fedora with a black band, tilted low. A long tan trench coat with wide lapels and shoulder epaulettes, its belt tied in a loose knot at the front, not buckled. A rumpled off-white shirt with the collar open and a loosened oxblood-red tie pulled askew. Dark navy trousers and scuffed brown oxford shoes. A steel wristwatch on his right wrist; nothing on his left wrist. A small white sticking plaster on his right cheekbone; his left cheek is bare.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache, painted with restraint. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in saturated ultramarine blue and deep violet. No pure black and no grey anywhere; the darkest darks are deep blue-violet and burnt umber. Bold simplified planes and strong value contrast. Every form is painted in three flat value planes, light, half-tone and shadow, each laid in with a few broad, smooth strokes so that the paint inside a plane is nearly even: no hatching, no scratchy dry-brush, no scumbled or speckled texture, no small busy marks. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. Few details: folds and seams are a few large shapes, not many small ones. No glow, no rim light, no smoke, no rain.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "2a53102c40eccd4b3c98ad8340f7837290ac813572d33e84b43c251a23ce509c",
+ "generation_id": "af8a1596-87c5-441f-8d28-f1f270461bdb",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-47-12-01a23c28-bbc0-7e41-ad11-09cbc0504c3c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c28-bbc0-7e41-ad11-09cbc0504c3c/exec-454d0e2f-868f-4999-a827-13448ffefae1.png",
+ "wall_seconds": 51.4,
+ "tool_seconds": 30.2
+}

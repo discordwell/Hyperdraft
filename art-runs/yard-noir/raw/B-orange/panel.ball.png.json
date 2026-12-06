@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.ball.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the Civic Improvement Ball in a gilded ballroom in 1931, at the moment the chandeliers go out. A great crystal chandelier going dark, seen close from below, is the focal point; under it, at the bottom edge, the upturned faces of a few adult guests in white tie and plain white half-masks, cut off at the shoulders. The one light is low at the left: the sick bile-chartreuse light of a tall gilt mirror just out of frame at the lower left rakes upward across the masks and the dying crystal.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum and deep violet shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the sick light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "eec77aade0dadb8665bceb7ddf04c3f1c5c9d5999af6f5474a7c95355d996f30",
+ "generation_id": "c17f2a29-f98b-40b1-864d-5829b7d39148",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-56-33-01a23c68-3b2e-7a20-8b4d-08dd11e699f4.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c68-3b2e-7a20-8b4d-08dd11e699f4/exec-b168ec50-0f1b-4525-a255-a5ce35a17c2b.png",
+ "wall_seconds": 45.4,
+ "tool_seconds": 26.2
+}

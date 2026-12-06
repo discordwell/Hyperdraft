@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.lead_pipe.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A short, straight length of lead pipe, painted cool blue-violet with a cream highlight, one end crimped flat and the other wrapped in dark cloth tape for a grip.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "caa90a438c050aa986d7e0eb421878a9a6aa609b56e046a32b584a6994d9b301",
+ "generation_id": "8d3f9a52-ddd8-479f-a347-c18319b86434",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-58-33-01a23c6a-1127-7820-8e92-67ab7e319423.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c6a-1127-7820-8e92-67ab7e319423/exec-648e21e5-5597-46ff-90d1-8e52b294ffbb.png",
+ "wall_seconds": 65.5,
+ "tool_seconds": 41.0
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/pilot/bg_alley_Bstyle_quietscene.png",
+ "prompt": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout: a low eye level; the bottom third of the picture is an open, flat floor running straight across the whole width, empty and uncluttered. Across the middle band of the picture, where characters will stand in front of it, the scene is a plain, darker, cooler band of deep ultramarine and violet shadow with no objects and no bright light, so warm-lit figures stand out clearly against it. The few details and the hot light sit in the upper part of the picture. No people, no figures, no silhouettes, no animals. Scene: a back alley by the docks in a 1930s port city at night. Two tall brick walls run back to a narrow opening at the centre of the picture, where the dark shape of a harbour crane stands against a deep blue night sky. High on the left wall, a single street lamp throws hot chrome-yellow and orange light across the upper left wall and onto the middle of the wet floor in one warm pool. The cobbled floor is one smooth dark plane with a few long reflections of the lamp. Nothing else in the alley: no crates, no bins, no fire escapes, no pipes, no doors, no signs, no rain, no steam.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes and dry-brush texture inside every form, bold simplified planes and strong value contrast. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "313cb3aba9ed97838d391cd1e1224471d644fab0ec841223f6bfe0193a2bbfbc",
+ "generation_id": "26e33794-5558-492a-a00c-b4dbd438ac5e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-48-02-01a23c29-81c3-7dd0-b8ef-c9bc9ad9da43.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c29-81c3-7dd0-b8ef-c9bc9ad9da43/exec-35f42897-f2d8-4a05-80f5-932444bc01f3.png",
+ "wall_seconds": 45.3,
+ "tool_seconds": 26.1
+}

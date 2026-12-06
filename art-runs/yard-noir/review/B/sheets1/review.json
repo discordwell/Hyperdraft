@@ -1,0 +1,146 @@
+{
+ "sheet/augie": {
+  "file": "sheet.augie.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.006
+ },
+ "sheet/big_sal": {
+  "file": "sheet.big_sal.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.049
+ },
+ "sheet/butler": {
+  "file": "sheet.butler.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.089
+ },
+ "sheet/chorister": {
+  "file": "sheet.chorister.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.0
+ },
+ "sheet/goon": {
+  "file": "sheet.goon.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.011
+ },
+ "sheet/jungle_buzzard": {
+  "file": "sheet.jungle_buzzard.png",
+  "kind": "sheet",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.028
+ },
+ "sheet/mack": {
+  "file": "sheet.mack.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.015
+ },
+ "sheet/mugger": {
+  "file": "sheet.mugger.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.004
+ },
+ "sheet/nightbird": {
+  "file": "sheet.nightbird.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.005
+ },
+ "sheet/peacoat": {
+  "file": "sheet.peacoat.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.032
+ },
+ "sheet/pickpocket": {
+  "file": "sheet.pickpocket.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.008
+ },
+ "sheet/professor": {
+  "file": "sheet.professor.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.015
+ },
+ "sheet/ragman": {
+  "file": "sheet.ragman.png",
+  "kind": "sheet",
+  "size": [
+   1774,
+   887
+  ],
+  "near_black": 0.009
+ },
+ "sheet/ragpicker": {
+  "file": "sheet.ragpicker.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.038
+ },
+ "sheet/sewer_rat": {
+  "file": "sheet.sewer_rat.png",
+  "kind": "sheet",
+  "size": [
+   2172,
+   724
+  ],
+  "near_black": 0.004
+ },
+ "sheet/yard_bull": {
+  "file": "sheet.yard_bull.png",
+  "kind": "sheet",
+  "size": [
+   1536,
+   1024
+  ],
+  "near_black": 0.024
+ }
+}

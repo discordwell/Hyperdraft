@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.case_board.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: A cork board crowded with blank index cards, clippings of gray columns and photographs of faces, joined pin to pin by red string, lit from below by a desk lamp in an otherwise dark office.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "889f93e25c929c47308d2c63dcaada8a094a391a0a132ef44b4e296bb505a421",
+ "generation_id": "36d85f04-51f5-4423-aec2-6db3c2db1f54",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-18-04-01a23c0e-1275-72e1-a79d-4f83eb5b93be.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0e-1275-72e1-a79d-4f83eb5b93be/exec-f58c7df1-461e-40f6-b5f0-22e1186c37db.png",
+ "wall_seconds": 47.6,
+ "tool_seconds": 33.7
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bust.rosa.png",
+ "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nRosa Quill, 30s. Bartender at the Gilded Bell. Marcel waves, green beaded dress, barman's apron. Prop: a bar towel on one shoulder.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "9d8c73d7ff94082b0eb4b952921f90ade06c992e8d09ac7798101e1aee19f397",
+ "generation_id": "469bba19-c268-4e2d-9587-ea51e5967c3a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-23-32-01a23c13-12ad-72b0-8558-837a1bba0c92.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c13-12ad-72b0-8558-837a1bba0c92/exec-bd8c97b5-8aeb-4e87-a9c6-d8208994be8b.png",
+ "wall_seconds": 51.2,
+ "tool_seconds": 31.0
+}

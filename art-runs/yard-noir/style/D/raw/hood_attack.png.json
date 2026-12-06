@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/raw/hood_attack.png",
+ "prompt": "The reference image is a character model sheet showing one dockside hoodlum from the side, the front and in a close-up of the head in profile. Draw that same character, matching his face, hat, coat, collar, tie, hands, shoes, cut-out details, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, head to feet, centred, filling about 70% of the canvas height, with clear margins. Pose: bringing the lead pipe down in a hard overhand swing toward screen-left in strict profile, caught as the pipe passes in front of his face, his body lunging forward onto the front foot, his left arm flung back for balance.\nThe hoodlum: a burly dockside thug in his thirties, thick-necked and barrel-chested, with a broken boxer's nose, a heavy jutting jaw, a stubbled chin and a cauliflower ear cut out in cream. He wears a flat newsboy cap pulled low with a button on top; a short double-breasted wool peacoat with the collar turned up and two rows of three small round cream buttons; a cream neckerchief knotted at the throat with its two points hanging down; trousers rolled up in wide cuffs above heavy laced work boots with small cream eyelets. A cream cigarette stub hangs from his lip. He carries a two-foot lead pipe in his right hand: the pipe is black, with one thin cream highlight along its length and a cream threaded collar at its end. In silhouette his face reads through its profile edge and one small cream cut-out eye, a mean narrow slit under a low brow. Cream appears only in the ear, the buttons, the neckerchief, the cigarette, the eye, the boot eyelets and the pipe's highlight and collar. He has no spot colour.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/raw/hood_sheet.png",
+   "sha256": "b8e8b4597f77654a8c69291bb31032dea1865cbfc2cf4d03745a3f2303744c0c"
+  }
+ ],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "c862987fd3a79750ec1a1e0a0faa61523f27e18806fb3939da8bd1103e8a8d5b",
+ "generation_id": "fb7a2476-0c41-40b4-9a58-58b075fb35ec",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-35-52-01a2398b-2e94-7a63-bf04-0972e5c1413c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398b-2e94-7a63-bf04-0972e5c1413c/exec-4a7ce730-dbd0-400f-891c-bbc79187c84d.png",
+ "wall_seconds": 57.1,
+ "tool_seconds": 32.5
+}

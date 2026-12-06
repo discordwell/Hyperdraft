@@ -1,0 +1,541 @@
+[
+ {
+  "key": "bust/augie",
+  "file": "art-runs/yard-noir/matte/B/bust.augie.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Same man as sheet.augie: crushed dark-brown fedora with the cream band, golden tan coat (not yellow), brass button on the near front edge, dried-blood red tie, dove-grey suit, grey stubble, long tired face.",
+  "amend": ""
+ },
+ {
+  "key": "bust/dot",
+  "file": "art-runs/yard-noir/matte/B/bust.dot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Adult at 19; strong red hair hacked short, grey herringbone tweed coat too big at the shoulders, the open tin of lockpicks at chest height.",
+  "amend": ""
+ },
+ {
+  "key": "bust/ida",
+  "file": "art-runs/yard-noir/matte/B/bust.ida.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Worn woman who looks sixty, greying hair, slate-blue housedress, man's grey cardigan, the knotted handkerchief; cracked red hands read as chapped, not as wounds.",
+  "amend": ""
+ },
+ {
+  "key": "bust/tuesday",
+  "file": "art-runs/yard-noir/matte/B/bust.tuesday.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. White-haired old man, black eyepatch, olive-drab greatcoat with newspaper at the collar (grey blocks, nothing legible), lemon-yellow chalk behind the ear.",
+  "amend": ""
+ },
+ {
+  "key": "bust/strand",
+  "file": "art-runs/yard-noir/matte/B/bust.strand.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Grey suit, white shirt, rimless spectacles with one white highlight, black fountain pen uncapped in his hands, hands clean.",
+  "amend": ""
+ },
+ {
+  "key": "bust/rosa",
+  "file": "art-runs/yard-noir/matte/B/bust.rosa.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Pilot-approved: dark auburn Marcel waves, emerald beaded dress, white apron, towel on the shoulder.",
+  "amend": ""
+ },
+ {
+  "key": "bust/doc",
+  "file": "art-runs/yard-noir/matte/B/bust.doc.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 2, clear margins, faces screen-right. Thin white hair, black rubber apron with a grey sheen over a white shirt, the 'formaldehyde' flask drawn as a stoppered glass bottle at chest height; not as round as the story's 'Round', a small miss.",
+  "amend": ""
+ },
+ {
+  "key": "bust/benny",
+  "file": "art-runs/yard-noir/matte/B/bust.benny.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Thick neck, tight police-blue uniform with brass buttons and sergeant's stripes, the gold tooth in a grin, the white envelope half out of his pocket.",
+  "amend": ""
+ },
+ {
+  "key": "bust/hale",
+  "file": "art-runs/yard-noir/matte/B/bust.hale.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Silver hair, perfect teeth in a smile, red sash over a black evening coat, white carnation held at the chest.",
+  "amend": ""
+ },
+ {
+  "key": "bust/june",
+  "file": "art-runs/yard-noir/matte/B/bust.june.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Adult young woman: teal cloche, dark bob, cobalt coat, cream scarf; distinct from the Nightbird's grey cloche and red coat.",
+  "amend": ""
+ },
+ {
+  "key": "bust/leon",
+  "file": "art-runs/yard-noir/matte/B/bust.leon.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Matches sheet.mack (Leon is shown as a Mack): light slate-blue double-breasted pinstripe, lemon-yellow tie, black pomaded hair with one white shine, open razor at chest height, no blood.",
+  "amend": ""
+ },
+ {
+  "key": "bust/lottie",
+  "file": "art-runs/yard-noir/matte/B/bust.lottie.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A faded rose-pink cotton blouse with its sleeves rolled, no apron, brown hair tied up under a violet kerchief knotted at the front, a wicker laundry basket of white washing held at chest height; three-quarter facing screen-right, cut straight at mid-chest, an adult. Beside Bridget (white frilled cap, navy dress, white bib apron) the two no longer read as one maid. Matte: real alpha, components 1, edge_px 1, nothing cut by the canvas.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "Well painted, but she is the weaker of the one pair in this share a player would mix up: at portrait size Lottie and Bridget are both young brunettes with red lips in a blue puffed-sleeve dress under a white bib apron, and only Bridget's frilled cap tells them apart; Lottie's armful of white laundry reads as a maid's linen. Bridget's uniform is her brief; Lottie's look is not fixed by the story, so she is the one to change.",
+   "amend": "Add to Lottie's line: 'She wears a faded rose-pink cotton blouse with its sleeves rolled to the elbow and no apron, her brown hair tied up under a dusty violet kerchief knotted at the front, and holds a wicker laundry basket of white washing at chest height.'",
+   "file": "art-runs/yard-noir/matte/B/bust.lottie.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A faded rose-pink cotton blouse with its sleeves rolled, no apron, brown hair tied up under a violet kerchief knotted at the front, a wicker laundry basket of white washing held at chest height; three-quarter facing screen-right, cut straight at mid-chest, an adult. Beside Bridget (white frilled cap, navy dress, white bib apron) the two no longer read as one maid. Matte: real alpha, components 1, edge_px 1, nothing cut by the canvas.",
+    "file": "art-runs/yard-noir/matte/B/bust.lottie.png"
+   }
+  ]
+ },
+ {
+  "key": "bust/stanley",
+  "file": "art-runs/yard-noir/matte/B/bust.stanley.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Adult young boxer: blue singlet, taped fists raised, black eye and a split lip with one small drop of blood, which is not gory.",
+  "amend": ""
+ },
+ {
+  "key": "bust/sorkin",
+  "file": "art-runs/yard-noir/matte/B/bust.sorkin.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Old pawnbroker: green visor, wire spectacles, white moustache, writing in a green ledger with a fountain pen; the pages show no writing.",
+  "amend": ""
+ },
+ {
+  "key": "bust/bridget",
+  "file": "art-runs/yard-noir/matte/B/bust.bridget.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 1, clear margins, faces screen-right. Adult housemaid: frilled white cap, navy dress, white collar and apron.",
+  "amend": ""
+ },
+ {
+  "key": "bust/haller",
+  "file": "art-runs/yard-noir/matte/B/bust.haller.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Real alpha, 1 component, edge_px 2, clear margins, faces screen-right. Matches sheet.goon (Haller is shown as a Goon): slate-grey flat cap, collarless white undershirt with rolled sleeves, red braces, thick neck.",
+  "amend": ""
+ },
+ {
+  "key": "bg/district/flats",
+  "file": "art-runs/yard-noir/raw/B/bg.district.flats.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Chrome-yellow sky on the lemon side, Prussian-blue band (median #022448), riveted viaduct and arch the one focal, lamp light cream, calm. Weakest plate pass: the arch's lit foot dips to about 50% at the far left, so the detective's hat and face stand against lit steel (60% of rows 38-45% lit behind him), and the sky under the arch reaches 50% between the slots; every figure keeps its outline, as the probe's dawn screen does with heads against lit wall.",
+  "amend": ""
+ },
+ {
+  "key": "bg/district/narrows",
+  "file": "art-runs/yard-noir/raw/B/bg.district.narrows.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Sea-green sky, teal band from 43% (plainly teal by eye, C* 17.5 by measure), crane and steamer above the band, lamp cream, door dark in the band; calm. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/district/lantern_row",
+  "file": "art-runs/yard-noir/raw/B/bg.district.lantern_row.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Rose-magenta sky, wine-red band, brass bell the focal above the band, marquee lit only above 38%; its lit pillar stands left of the detective, not behind him. Led by red 72%, not orange. Every figure reads, Big Sal's wine trousers weakest (he is not staged here).",
+  "amend": ""
+ },
+ {
+  "key": "bg/district/cut",
+  "file": "art-runs/yard-noir/raw/B/bg.district.cut.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cream sky (L* 90, hue 87, no peach), timber derrick and red-brick union hall above the band, indigo trench wall plain across the band; led by blue at any lightness. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/district/crown_hill",
+  "file": "art-runs/yard-noir/raw/B/bg.district.crown_hill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Act 3: lilac sky, chartreuse stone, blank clock face, grotesques and unlit lamps above the band, plain plum band. Every figure reads, the Chorister's seafoam hem included.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/a_clean_pair_of_hands",
+  "file": "art-runs/yard-noir/raw/B/bg.case.a_clean_pair_of_hands.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Mint tile, sea-green band, six steel cold-room doors the focal above the band, slab table low and dark, coal door low left. The frosted window is pale rather than dark (small, above the band). Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/a_truck_off_pier_nine_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.a_truck_off_pier_nine_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Raining as cast.md says: thin slanted streaks, wet planks with the lamp's reflection below the detective's feet as on the probe's raining alley. Peacock-blue sky, teal band, red funnel focal, truck dark in the band. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/ashworth_study",
+  "file": "art-runs/yard-noir/raw/B/bg.case.ashworth_study.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up: the band is oxblood red (band median #3F070A, hue 25, L* 11, C* 30) under the peacock-teal wall, as the owner asked; window and its light patch at the upper left, the gilt mirror the focal point, bookcases on the right, all where they were. The fireplace is dark red marble at the band's own value, not a pale mass; panelling and carpet oxblood. Staged with Augie, the Butler and the Goon, and with the Butler, Ragpicker and Yard Bull: every figure keeps its outline, Augie's oxblood-brown shoes on the red carpet included. Detective slot behind_heads_p95 158 (was 72): the light patch meets the band's top beside his hat, not behind his face.",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    7
+   ],
+   "why": "Ground (peacock teal), band (Prussian) and the gilt mirror are right, but two things in the band break the stage: the marble fireplace is a pale slate-grey mass (L* 24 against the band's 9) with white veins whose mantel rises to 44%, at the shoulders of the first enemy slot, where the Butler (this case's enemy) stands with his grey striped trousers against grey marble; and the leather armchair is lit with highlights, rises to 49% and fills the far left up to the detective's slot with its feet at 89%, below his at 82%, so he seems to stand in front of a chair that is in front of him.",
+   "amend": "Replace 'Below the mirror, a marble fireplace stands low and dark in the band, a fire laid in the grate and not lit.' with 'Below the mirror, a low fireplace of dark marble painted in the band's rich Prussian blue, as dark as the wall around it, never grey or white, stands in the band with its mantel shelf below the characters' waists, a fire laid in the grate and not lit.', and delete 'A heavy leather armchair sits low and dark at the far left edge.' so the band at the far left, where the detective stands, is plain Prussian-blue wall.",
+   "file": "art-runs/yard-noir/raw/B/bg.case.ashworth_study.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Peacock-teal walls, Prussian-blue band, gilt mirror the focal point, the window's cream light at the upper left above the band. The fireplace is now dark marble in the band's Prussian blue with its mantel below the waists, and the armchair is gone: the far left is plain wall. Staged with Augie, the Butler, the Goon and the Nightbird (heads 40%, feet 82%): every figure keeps its outline, the Butler's grey trousers read against the blue fireplace, legs and shoes included. band_lum 31.3; hue.py led by the blue band, nothing orange.",
+    "file": "art-runs/yard-noir/raw/B/bg.case.ashworth_study.png"
+   }
+  ],
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Peacock-teal walls, Prussian-blue band, gilt mirror the focal point, the window's cream light at the upper left above the band. The fireplace is now dark marble in the band's Prussian blue with its mantel below the waists, and the armchair is gone: the far left is plain wall. Staged with Augie, the Butler, the Goon and the Nightbird (heads 40%, feet 82%): every figure keeps its outline, the Butler's grey trousers read against the blue fireplace, legs and shoes included. band_lum 31.3; hue.py led by the blue band, nothing orange.",
+   "file": "art-runs/yard-noir/rejected/B/bg.case.ashworth_study.a2.png"
+  },
+  "touchup": [
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up: the band is oxblood red (band median #3F070A, hue 25, L* 11, C* 30) under the peacock-teal wall, as the owner asked; window and its light patch at the upper left, the gilt mirror the focal point, bookcases on the right, all where they were. The fireplace is dark red marble at the band's own value, not a pale mass; panelling and carpet oxblood. Staged with Augie, the Butler and the Goon, and with the Butler, Ragpicker and Yard Bull: every figure keeps its outline, Augie's oxblood-brown shoes on the red carpet included. Detective slot behind_heads_p95 158 (was 72): the light patch meets the band's top beside his hat, not behind his face."
+   }
+  ]
+ },
+ {
+  "key": "bg/case/big_sals_back_office",
+  "file": "art-runs/yard-noir/raw/B/bg.case.big_sals_back_office.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up: the band is deep teal (band median #002E31, hue 205) under the plum wall, nothing red in it beside Big Sal's wine suit; window with its blind, the stuffed shark the focal point, the safe high right, the desk low mid-stage, the hat stand with a pale fedora at the far left, as before. Every figure reads; behind_heads_p95 43. Weakest: the shark's plaque comes down to about 39%, behind Big Sal's hat crown; it is unlit wood and his face and outline read.",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Plum wallpaper, indigo band, the stuffed shark the focal, safe high on the wall, desk low and dark mid-stage, pale fedora on the stand left of the detective's slot. Calm; every figure reads (Big Sal's camel coat strongly).",
+   "file": "art-runs/yard-noir/rejected/B/bg.case.big_sals_back_office.a1.png"
+  },
+  "touchup": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up: the band is deep teal (band median #002E31, hue 205) under the plum wall, nothing red in it beside Big Sal's wine suit; window with its blind, the stuffed shark the focal point, the safe high right, the desk low mid-stage, the hat stand with a pale fedora at the far left, as before. Every figure reads; behind_heads_p95 43. Weakest: the shark's plaque comes down to about 39%, behind Big Sal's hat crown; it is unlit wood and his face and outline read."
+   }
+  ]
+ },
+ {
+  "key": "bg/case/closing_time_at_the_anchor",
+  "file": "art-runs/yard-noir/raw/B/bg.case.closing_time_at_the_anchor.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pilot-approved and still right: chrome-yellow wall (hue 84), bottle-green band from 42%, the anchor the focal, counter and chairs low and dark. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/dips_on_the_trolley_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.dips_on_the_trolley_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brick-red fronts, plum band, trolley roof lit above the band and its body dark; lamp light cream (the lit brick reads peach because the brick is red; led by rose and red, orange 5%). The roof's lower edge sits at hat height, as the pilot accepted. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/fulton_street_at_dawn",
+  "file": "art-runs/yard-noir/raw/B/bg.case.fulton_street_at_dawn.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up: the street is peacock blue (band median #013543, hue 232; the named #0B5A6E is 231; attempt 1 was navy at 272), clearly unlike the Flats' navy (282), under the chrome-yellow dawn sky on the lemon side. Sun low at the left, trolley wire and poles, lit cream storeys on the right, shutters and the newsstand dark in the band, as before; the shadow line is level at about 41%. Every figure reads; heads against the lit facades as on the probe's dawn screen (behind_heads_p95 168-229, attempt 1 178-231).",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Chrome-yellow dawn sky on the lemon side (ruling 3), peacock-blue band, shuttered shops and newsstand dark. The shadow line slants from 42% at the right to 48% at the far left, so heads stand against lit facades, as on the probe's kept dawn screen; every figure keeps its outline.",
+   "file": "art-runs/yard-noir/rejected/B/bg.case.fulton_street_at_dawn.a1.png"
+  },
+  "touchup": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up: the street is peacock blue (band median #013543, hue 232; the named #0B5A6E is 231; attempt 1 was navy at 272), clearly unlike the Flats' navy (282), under the chrome-yellow dawn sky on the lemon side. Sun low at the left, trolley wire and poles, lit cream storeys on the right, shutters and the newsstand dark in the band, as before; the shadow line is level at about 41%. Every figure reads; heads against the lit facades as on the probe's dawn screen (behind_heads_p95 168-229, attempt 1 178-231)."
+   }
+  ]
+ },
+ {
+  "key": "bg/case/night_court",
+  "file": "art-runs/yard-noir/raw/B/bg.case.night_court.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Near copy of the probe's court: bench and chair lit above the band, bench front dark green, rail low, blinds dark. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/rats_in_the_coal_cellar_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.rats_in_the_coal_cellar_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Blue-green vault, Prussian band, boiler dome lit above the band with its body dark, coal heap low mid, bin far right, hatch light high left. Nothing lit behind any head.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/shell_game_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.shell_game_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Magenta-violet sky, red-brick storeys lit cream above the band, blank clock face (no numerals or hands), indigo band with dark shopfronts, crate low. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/smoke_over_tar_street",
+  "file": "art-runs/yard-noir/raw/B/bg.case.smoke_over_tar_street.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The act's one orange ground, named by the scene: flames white at the heart, scorched wallpaper, window with the fire escape the focal, plain Prussian band, no smoke. Led by azure 66% at any lightness. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/somebodys_been_in_her_room",
+  "file": "art-runs/yard-noir/raw/B/bg.case.somebodys_been_in_her_room.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Dusty-rose wallpaper and sloped ceiling, plum band, crooked picture the focal, iron bed with the slit mattress low and dark mid-band, window with torn blind, pried board. The bed's ends sit behind the detective and the first enemy, whose legs read against its dark bars.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/sorkin_writes_everything_down",
+  "file": "art-runs/yard-noir/raw/B/bg.case.sorkin_writes_everything_down.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Crimson flock ground, bottle-green band, the drawer cabinet lit above the band with blank card holders and its lower drawers dark, a blank-faced mantel clock and the trumpet on the high left shelf, and the fur coat now folded on that shelf; the right wall is plain above and inside the band. Staged with Augie, the Ragpicker, the Yard Bull and the Mugger: every outline holds, the Yard Bull's black slicker included. band_lum 24.6, behind_heads_p95 43.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    7
+   ],
+   "why": "Crimson ground, bottle-green band, the drawer cabinet lit only above the band with blank card holders, blank mantel clock: all right. But the fur coat 'high on the right' hangs from 2% down to 50% of the height at 80-97% of the width, a detailed brown fur shape behind the head and shoulders of the third enemy slot and the edge of the second, so an enemy's face sits against a hanging coat.",
+   "amend": "Replace 'An old fur coat hangs empty on a hanger from a hook high on the right.' with 'An old fur coat lies folded on the high shelf at the left beside the trumpet and the clock, above the band; the right wall above and inside the band is plain.'",
+   "file": "art-runs/yard-noir/raw/B/bg.case.sorkin_writes_everything_down.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Crimson flock ground, bottle-green band, the drawer cabinet lit above the band with blank card holders and its lower drawers dark, a blank-faced mantel clock and the trumpet on the high left shelf, and the fur coat now folded on that shelf; the right wall is plain above and inside the band. Staged with Augie, the Ragpicker, the Yard Bull and the Mugger: every outline holds, the Yard Bull's black slicker included. band_lum 24.6, behind_heads_p95 43.",
+    "file": "art-runs/yard-noir/raw/B/bg.case.sorkin_writes_everything_down.png"
+   }
+  ]
+ },
+ {
+  "key": "bg/case/sorkins_vault",
+  "file": "art-runs/yard-noir/raw/B/bg.case.sorkins_vault.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pilot-approved: cream loft (no peach), empty coats high, round vault door mid-stage with its lower half teal in the band, bales low right. hue.py's orange is the cream and the coats; the teal band is muted by measure but plainly teal. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/the_gray_homburg",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_gray_homburg.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pilot-approved: cream wall and trusses, indigo band, open crate with the mirror lit high right, padlocked doors and crates dark. Nothing lit behind any head.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/the_ledger_cage",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_ledger_cage.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brick-red loft, plum band, ledgers lit on the cage's high shelf, coats high, chute dark, bales low. The cage's mesh and posts show faintly in the band behind the second and third slots; every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/the_paddy_wagon_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_paddy_wagon_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Raining as cast.md says. Cobalt night, Prussian band, wagon roof and lamp lit at 37-40% with the body dark, fire escape high left, lamp reflection on the wet cobbles under the detective as on the probe's raining alley. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/the_ragmans_cart_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_ragmans_cart_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Touch-up try 2, the same wording: the band is bottle green (band median #012413, hue 157), the cream sky, lamp, freighter masts, cart and warehouse with its water tank as before. The heap's lit bundles sit clear of every head (behind_heads_p95 71; the passed a2 read 223); the Ragpicker's denim coat and the Yard Bull's black slicker now stand out plainly, and the Butler reads too. The cart still starts at about 18% of the width, as in every version.",
+  "amend": "",
+  "judged_by": "art-touchup (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    7,
+    2
+   ],
+   "why": "The floor across the bottom 13% is painted pale cream, not the band's indigo, so the figures stand on a thin indigo strip above a bright bar under the hand. The cart's heap of coloured bundles is lit from 31% down to 55% and spans 22-70% of the width, behind the detective's shoulder and the head and shoulders of the first enemy slot. Also the look-alike of the Cut's district plate (cream sky, indigo band, a harbour crane, ship masts and funnel at the left); of the two this is the weaker.",
+   "amend": "Add 'The floor across the bottom 18% is the band's deep indigo, dark, never cream or pale; only the sky is cream.'; change the cart sentence to 'In the middle, between 30% and 55% of the width, a tall wooden handcart heaped with bundles of old clothes rises above the band, only the top of the heap above 38% lit on its left by the lamp; the heap below 38% and the cart's big wheels stay unlit, in the band's rich indigo shade, as dark as the wall around them.'; and drop the harbour crane, which the Cut's plate also shows against a cream sky.",
+   "file": "art-runs/yard-noir/raw/B/bg.case.the_ragmans_cart_act1.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Cream sky, indigo band and an indigo floor across the bottom (attempt 1's cream floor is gone); the crane is gone for a warehouse roofline with a water tank, so it no longer echoes the Cut. The cart stands mid-stage (21% to 58% of the width), its heap lit only in its upper part and dark blue where it meets the first enemy slot. Staged with Augie, the Ragpicker, the Yard Bull and the Nightbird: every figure keeps its outline; a cream bundle sits just right of Augie's hat (behind_heads_p95 223 at his slot) but not behind his head or face.",
+    "file": "art-runs/yard-noir/raw/B/bg.case.the_ragmans_cart_act1.png"
+   }
+  ],
+  "before_touchup": {
+   "verdict": "pass",
+   "faults": [],
+   "why": "Cream sky, indigo band and an indigo floor across the bottom (attempt 1's cream floor is gone); the crane is gone for a warehouse roofline with a water tank, so it no longer echoes the Cut. The cart stands mid-stage (21% to 58% of the width), its heap lit only in its upper part and dark blue where it meets the first enemy slot. Staged with Augie, the Ragpicker, the Yard Bull and the Nightbird: every figure keeps its outline; a cream bundle sits just right of Augie's hat (behind_heads_p95 223 at his slot) but not behind his head or face.",
+   "file": "art-runs/yard-noir/rejected/B/bg.case.the_ragmans_cart_act1.a2.png"
+  },
+  "touchup": [
+   {
+    "attempt": 3,
+    "verdict": "reject",
+    "faults": [
+     7
+    ],
+    "why": "Touch-up try 1: bottle-green band (hue 159) and the Ragpicker and Yard Bull read, but the heap is lit to 51% of the height in the detective's column (the passed a2: 46%) and the cart starts at 18% of the width, so a cream and a yellow bundle sit against his right shoulder (behind_heads_p95 233)."
+   },
+   {
+    "attempt": 4,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Touch-up try 2, the same wording: the band is bottle green (band median #012413, hue 157), the cream sky, lamp, freighter masts, cart and warehouse with its water tank as before. The heap's lit bundles sit clear of every head (behind_heads_p95 71; the passed a2 read 223); the Ragpicker's denim coat and the Yard Bull's black slicker now stand out plainly, and the Butler reads too. The cart still starts at about 18% of the width, as in every version."
+   }
+  ]
+ },
+ {
+  "key": "bg/case/the_roofs",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_roofs.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pilot-approved, raining: cobalt sky, pigeon loft the focal, chimneys and water towers above the band, plain indigo parapet across the band, wet roof with long reflections. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/the_school_on_cable_street",
+  "file": "art-runs/yard-noir/raw/B/bg.case.the_school_on_cable_street.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Chalk-blue vault, teal band, the belled overcoat lit as the focal point mid-stage, the chalkboard wholly above the band (its bottom at 37%), and one low bench under the coat between 31% and 55% of the width, where no one stands. Staged with Augie, the Professor, the Pickpocket and the Sewer Rat: every figure keeps its outline, the Professor's black mortarboard against the teal band and his feet clear of the bench. band_lum 51.2.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    7
+   ],
+   "why": "Chalk-blue vault, teal band and the belled overcoat focal are right, but three school benches run across the whole band at knee height with their feet at 85%, below the figures' feet at 82%: every figure, the detective included, stands across a bench and its stretchers, and the Nightbird's heels land on one. The slate chalkboard reaches down to 47%, a near-black rectangle behind the heads of the second and third enemy slots, where the Professor's black mortarboard sinks into it.",
+   "amend": "Replace the benches sentence with 'Two low wooden school benches stand against the back wall between 30% and 55% of the width, between where the characters stand, their seats below the characters' knees and their feet on the line where the wall meets the floor, low and dark.' and the chalkboard sentence with 'A slate chalkboard, wiped blank, hangs high on the back wall at the right, wholly above the band, its bottom edge above 36% of the height.'",
+   "file": "art-runs/yard-noir/raw/B/bg.case.the_school_on_cable_street.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     7
+    ],
+    "why": "Chalk-blue vault, teal band, the belled overcoat focal and the chalkboard now wholly above the band (its bottom at 37%), but the second of the two benches runs from 51% to 73% of the width, right under the first enemy slot (62%), and both benches' feet sit at 85%, below the figures' feet at 82%: staged, the Professor stands across a bench, as in attempt 1.",
+    "file": "art-runs/yard-noir/rejected/B/bg.case.the_school_on_cable_street.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Chalk-blue vault, teal band, the belled overcoat lit as the focal point mid-stage, the chalkboard wholly above the band (its bottom at 37%), and one low bench under the coat between 31% and 55% of the width, where no one stands. Staged with Augie, the Professor, the Pickpocket and the Sewer Rat: every figure keeps its outline, the Professor's black mortarboard against the teal band and his feet clear of the bench. band_lum 51.2.",
+    "file": "art-runs/yard-noir/raw/B/bg.case.the_school_on_cable_street.png"
+   }
+  ]
+ },
+ {
+  "key": "bg/case/two_drunks_swinging_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.two_drunks_swinging_act1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Raining as cast.md says. Sea-green sky and lit brick, bottle-green band, the iron anchor sign the focal (its foot at 48% hangs between the detective and the first enemy, behind no head), door and window dark low left, warehouses dark. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "bg/case/wine_cellar",
+  "file": "art-runs/yard-noir/raw/B/bg.case.wine_cellar.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pilot-approved second attempt: pale cream vault under a caged white bulb, bottle-green door above the band, stair, racks, press and casks dark wine red. Every figure reads.",
+  "amend": ""
+ },
+ {
+  "key": "panel/room9",
+  "file": "art-runs/yard-noir/raw/B/panel.room9.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Green interrogation room, bare bulb over an empty wooden table, chair, teal door, no clock, no writing. Led by green (27% + emerald 16%); the table's warm wood is the named subject and the bulb's light on it is cream.",
+  "amend": ""
+ },
+ {
+  "key": "panel/ball",
+  "file": "art-runs/yard-noir/raw/B/panel.ball.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Act 3 weird palette: lilac ground, chartreuse gilt, a crystal chandelier from below, three adult guests in white tie and plain white half-masks cut at the shoulders, stippled faces. The chandelier's drops are many, but they make one large shape on a calm ground.",
+  "amend": ""
+ },
+ {
+  "key": "panel/ending",
+  "file": "art-runs/yard-noir/raw/B/panel.ending.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A hand slides a manila file with a blank tab between red, blue and green spines under a brass lamp, bottle-green shelves; no letters. Orange 32% is the named manila. The navy sleeve is not the detective's coat, but the scene names no one.",
+  "amend": ""
+ }
+]

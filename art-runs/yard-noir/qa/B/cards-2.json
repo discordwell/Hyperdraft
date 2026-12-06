@@ -1,0 +1,445 @@
+[
+ {
+  "key": "card/dutch_courage",
+  "file": "art-runs/yard-noir/raw/B/card.dutch_courage.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie as his sheet (golden-tan coat, brass top button on his right front, red tie, grey suit, crushed brown fedora with cream band, taped left fist curling) knocks back a small clear glass, head tipped back, on a clean signal red. One light from the upper left, no orange cast. The ragged cut at the coat's foot sits below skin B's 2:1 window.",
+  "amend": ""
+ },
+ {
+  "key": "card/elementary",
+  "file": "art-runs/yard-noir/raw/B/card.elementary.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The Professor as his sheet shows him: thin and gaunt, round wire spectacles, white hair and side-whiskers, black mortarboard with a lemon-yellow tassel, a moth-eaten violet gown over a white collar; a blackboard eraser bursts in white chalk on his forehead and his pointer flies from his hand. Paper-cream ground, not apricot. In the 2:1 window the eraser, the burst, his face and the tassel all show; the 3:1 strip keeps his face in the chalk but cuts the eraser. Oil, cream light from the upper left.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2,
+    6
+   ],
+   "why": "The eraser bursting into chalk dust on an old man's forehead reads, on a good paper-cream ground. But the man is not the Professor his brief echoes: a plump, round-faced, jowly man where the brief says frail, with no round wire spectacles or white side-whiskers, a navy mortarboard with a teal tassel where the sheet has black with lemon yellow, and a bright magenta-purple gown. At 300 px the missing spectacles and the round face make him a different man from the Professor's sprite.",
+   "amend": "The old man is the Professor exactly as his sheet paints him: thin and gaunt with hollow cheeks, round wire spectacles, white side-whiskers, a black mortarboard with a lemon-yellow tassel, and a faded dusty-violet gown over a grey suit and white wing collar; never plump, round-faced or jowly.",
+   "file": "art-runs/yard-noir/raw/B/card.elementary.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "The Professor as his sheet shows him: thin and gaunt, round wire spectacles, white hair and side-whiskers, black mortarboard with a lemon-yellow tassel, a moth-eaten violet gown over a white collar; a blackboard eraser bursts in white chalk on his forehead and his pointer flies from his hand. Paper-cream ground, not apricot. In the 2:1 window the eraser, the burst, his face and the tassel all show; the 3:1 strip keeps his face in the chalk but cuts the eraser. Oil, cream light from the upper left.",
+    "file": "art-runs/yard-noir/raw/B/card.elementary.png"
+   }
+  ]
+ },
+ {
+  "key": "card/eureka",
+  "file": "art-runs/yard-noir/raw/B/card.eureka.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Five banded notebooks (blue, green, red, teal, violet) stand spine to spine and the middle red one has burst its band, pages fanning up, at the centre of the row and of the picture; it reads in the 2:1 window and the 3:1 strip at 138 px. Lemon-side chrome yellow ground, never orange; light from the upper left.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "A fine row of banded notebooks on a lemon chrome yellow, but the one that has burst its band, the card's whole point, stands at the far right edge (x 1700 to 2160 of 2172). Skin B's card window is 2:1 and covers the middle of a 3:1 picture (x 362 to 1810), so in the game the player sees only a row of closed notebooks.",
+   "amend": "The burst notebook stands in the middle of the row at the centre of the picture, its pages fanning up, and the row runs off both side edges; everything that matters sits inside the middle two thirds of the picture's width.",
+   "file": "art-runs/yard-noir/raw/B/card.eureka.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Five banded notebooks (blue, green, red, teal, violet) stand spine to spine and the middle red one has burst its band, pages fanning up, at the centre of the row and of the picture; it reads in the 2:1 window and the 3:1 strip at 138 px. Lemon-side chrome yellow ground, never orange; light from the upper left.",
+    "file": "art-runs/yard-noir/raw/B/card.eureka.png"
+   }
+  ]
+ },
+ {
+  "key": "card/every_angle",
+  "file": "art-runs/yard-noir/raw/B/card.every_angle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Man in a barber's cape taking a fist on the jaw in front of a hinged three-panel mirror that shows the punch three times; strong plum ground, steel frames cool grey. Shown whole in the 2:1 window. The figure ends in a straight line above the bottom edge, which reads as a cover vignette.",
+  "amend": ""
+ },
+ {
+  "key": "card/everybody_freeze",
+  "file": "art-runs/yard-noir/raw/B/card.everybody_freeze.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A dance-band trumpeter frozen with the mouthpiece an inch from his lips, eyes swivelled sideways, on signal red; brass reads warm by description, light white from the upper left. The brief's wedge of white light is not painted, but the frozen, alarmed pose carries the card at 300 px, and the face and valves sit inside the 2:1 window.",
+  "amend": ""
+ },
+ {
+  "key": "card/eyes_open",
+  "file": "art-runs/yard-noir/raw/B/card.eyes_open.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie's eyes under the crushed brown fedora with its cream band, grey stubble, tan collar, a bar of light across the eyes, on peacock blue. The face is cut under the nose by a flat blue strip; at game size it reads as the detective peering over a ledge, which suits the card, and leaves a clean foot for the type tag.",
+  "amend": ""
+ },
+ {
+  "key": "card/filing_system",
+  "file": "art-runs/yard-noir/raw/B/card.filing_system.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "One steel drawer pulled out full length, packed with manila folders and blank tabs, the label plate blank; steel cool grey with white highlights on signal red. The handle falls outside the 2:1 window but the drawer of folders still reads.",
+  "amend": ""
+ },
+ {
+  "key": "card/fire_escape",
+  "file": "art-runs/yard-noir/raw/B/card.fire_escape.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A man in shirtsleeves ducking out of an open sash window, one hand on the fire escape's iron rail, glancing back; peacock blue ground, clean hands, no clutter.",
+  "amend": ""
+ },
+ {
+  "key": "card/flurry",
+  "file": "art-runs/yard-noir/raw/B/card.flurry.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A shaved-headed bouncer in a navy tuxedo with his arms up over his face as blurred fists batter him, on lemon chrome yellow. The four fists come from both edges in green sleeves, so they read as a blur of punches rather than one pair of hands; at 300 px the card reads as a flurry.",
+  "amend": ""
+ },
+ {
+  "key": "card/follow_the_trail",
+  "file": "art-runs/yard-noir/raw/B/card.follow_the_trail.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Wet prints cross pale cream floorboards in a zigzag, a walking trail with water drops, prints in both windows. Ground measured #F1DDAF (CIELAB about L 89, b 23), paler and less saturated than attempt 1's #FCD38B and than the passed applejack's #FDE6AB; hue.py's 76% orange is the cream itself, the band every cream falls in, with nothing orange painted. Calm, oil, no writing.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    1
+   ],
+   "why": "Wet shoe prints across floorboards, as asked, but the ground came back a buff apricot (#FCD38B), not paper cream: hue.py puts 85% of the picture in the orange band, which the brief does not name (packet B: a cream ground is paper, never peach or apricot). Every print is also the same shoe; the trail never alternates left and right.",
+   "amend": "The floorboards are a pale cream like fresh paper, nearly white, never sand, tan, buff, peach or apricot, and the wet prints alternate left shoe and right shoe.",
+   "file": "art-runs/yard-noir/raw/B/card.follow_the_trail.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Wet prints cross pale cream floorboards in a zigzag, a walking trail with water drops, prints in both windows. Ground measured #F1DDAF (CIELAB about L 89, b 23), paler and less saturated than attempt 1's #FCD38B and than the passed applejack's #FDE6AB; hue.py's 76% orange is the cream itself, the band every cream falls in, with nothing orange painted. Calm, oil, no writing.",
+    "file": "art-runs/yard-noir/raw/B/card.follow_the_trail.png"
+   }
+  ]
+ },
+ {
+  "key": "card/get_under_his_skin",
+  "file": "art-runs/yard-noir/raw/B/card.get_under_his_skin.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Big Sal as his sheet shows him: pearl-grey fedora with a black band, jowled and clean-shaven, deep wine-red three-piece suit, white shirt, slate-blue tie, pale camel coat over his shoulders; his face red and scowling. One forefinger jabs his chest from the left edge out of a frayed golden-tan sleeve, cut off at the wrist; no other figure. Deep teal ground, oil, cream light. Hat, face and the jab all show in the 2:1 window; the 3:1 strip cuts him at the eyes but still shows the jab at the red suit.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2,
+    4,
+    6
+   ],
+   "why": "Big Sal in his wine-red suit with the camel coat over his shoulders, face going red, on deep teal, reads. But the brief's one jabbing finger came back as a whole second man, a young, clean-shaven detective in a blue suit and grey fedora who fills the left half: on a player card he reads as a hero who is not Augie (the pulp pilot's 'two big hands' failure). Big Sal has also lost the grey fedora and blue tie of his sheet.",
+   "amend": "The jabbing finger is the detective's bare right forefinger, reaching in from the left edge in his golden-tan coat sleeve and cut off by the frame at the wrist, with no other figure; Big Sal wears his pale grey fedora with a black band and his blue tie, as on his sheet.",
+   "file": "art-runs/yard-noir/raw/B/card.get_under_his_skin.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Big Sal as his sheet shows him: pearl-grey fedora with a black band, jowled and clean-shaven, deep wine-red three-piece suit, white shirt, slate-blue tie, pale camel coat over his shoulders; his face red and scowling. One forefinger jabs his chest from the left edge out of a frayed golden-tan sleeve, cut off at the wrist; no other figure. Deep teal ground, oil, cream light. Hat, face and the jab all show in the 2:1 window; the 3:1 strip cuts him at the eyes but still shows the jab at the red suit.",
+    "file": "art-runs/yard-noir/raw/B/card.get_under_his_skin.png"
+   }
+  ]
+ },
+ {
+  "key": "card/grease_palm",
+  "file": "art-runs/yard-noir/raw/B/card.grease_palm.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A white-gloved hand closing over a folded banknote pressed in by a big bare hand, on plum. The note's printing is ornament only, with no numerals or letters (checked at 2x).",
+  "amend": ""
+ },
+ {
+  "key": "card/gumshoe",
+  "file": "art-runs/yard-noir/raw/B/card.gumshoe.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie (tan coat, crushed fedora with its cream band, red tie, taped left hand) blocks the pickpocket's wild swing and drives his fist into his ribs; the pickpocket as his sheet shows him: grey tweed newsboy cap, lemon-yellow scarf, clear jade-green overcoat, a young face. Plum ground, oil, cream light. Both heads, the block and the body blow show in the 2:1 window; the swinging hand reaches the top edge, which the card does not need.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6
+   ],
+   "why": "Augie is right (tan coat, brass top button, red tie, taped left hand gripping the swinging wrist, bare right fist in the ribs), on plum. But the pickpocket is not the young man of his sheet: bare-headed with wild hair where the sheet has a grey tweed newsboy cap, no lemon-yellow scarf, and a muted sage-olive coat where the brief and sheet say light jade green. The cap and yellow scarf are what identify him on his sprite.",
+   "amend": "The pickpocket is the young man of his sheet: a grey tweed newsboy cap on his head, a pale lemon-yellow scarf at his throat, and a too-long overcoat in a clear light jade green, never sage or olive.",
+   "file": "art-runs/yard-noir/raw/B/card.gumshoe.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Augie (tan coat, crushed fedora with its cream band, red tie, taped left hand) blocks the pickpocket's wild swing and drives his fist into his ribs; the pickpocket as his sheet shows him: grey tweed newsboy cap, lemon-yellow scarf, clear jade-green overcoat, a young face. Plum ground, oil, cream light. Both heads, the block and the body blow show in the 2:1 window; the swinging hand reaches the top edge, which the card does not need.",
+    "file": "art-runs/yard-noir/raw/B/card.gumshoe.png"
+   }
+  ]
+ },
+ {
+  "key": "card/hangover",
+  "file": "art-runs/yard-noir/raw/B/card.hangover.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A bleary man in a rumpled shirt, tie undone, a red rubber ice bag on his head, eyes squeezed shut, on lemon chrome yellow. Clear, calm, one subject.",
+  "amend": ""
+ },
+ {
+  "key": "card/haymaker",
+  "file": "art-runs/yard-noir/raw/B/card.haymaker.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie as his sheet (taped left fist back, brass top button, red tie, crushed fedora) drives his bare right fist into the jaw of the goon in a slate-grey flat cap and white undershirt, spit flying, no blood, on Prussian blue. Dynamic and clean. Closest look-alike in this share is card/jab, but ground and victim tell them apart.",
+  "amend": ""
+ },
+ {
+  "key": "card/index_cards",
+  "file": "art-runs/yard-noir/raw/B/card.index_cards.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A dart stands in a rubber-banded wad of blank index cards in a dark grey coat's breast pocket, the man's hand rising to it, on signal red; dart and cards sit inside the 2:1 window.",
+  "amend": ""
+ },
+ {
+  "key": "card/inside_job",
+  "file": "art-runs/yard-noir/raw/B/card.inside_job.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The edge of a round steel vault door standing open a hand's width, an arm in a rolled shirtsleeve with a sleeve garter pushing it, on lemon chrome yellow; steel cool grey with white highlights.",
+  "amend": ""
+ },
+ {
+  "key": "card/inside_man",
+  "file": "art-runs/yard-noir/raw/B/card.inside_man.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie folded knees-to-chin in a cramped wooden dumbwaiter box, hat crushed against its ceiling, peering out, taped left hand at screen-right, brass top button, on deep teal. The warm wood is the named box, not an orange light.",
+  "amend": ""
+ },
+ {
+  "key": "card/iron_jaw",
+  "file": "art-runs/yard-noir/raw/B/card.iron_jaw.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A fist lands flush on Augie's stubbled jaw and he does not budge, hat on, eyes bored; plum ground. The puncher's wrist does not visibly buckle, which a player would not miss at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/jab",
+  "file": "art-runs/yard-noir/raw/B/card.jab.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie's taped left fist lands a straight punch on the chin of the yard bull in his black oilskin slicker and Prussian-blue peaked cap, head knocked back mid-shout, on signal red. The bull has a moustache his sheet lacks; small at game size.",
+  "amend": ""
+ },
+ {
+  "key": "card/jimmy",
+  "file": "art-runs/yard-noir/raw/B/card.jimmy.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A small steel pry bar with a bent claw end lies on the white sill of a sash window with dark panes, beside a brass sash latch sprung open; no hands, no one. Reads at 138 px as a jimmy left on a window sill. Peacock-blue ground, oil, cream light from the upper left; no writing. Moderation let both still-life briefs through.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "No image exists: all three attempts were refused by the image tool (moderation_blocked: 'illicit' twice, 'violence' once), so the card has no picture.",
+   "amend": "Recast the brief as a still object, with no hands or break-in: Close on a short steel jimmy bar resting on a wooden window sill beside a brass window latch that has sprung open. The ground behind it is a bright peacock blue.",
+   "file": null
+  },
+  "redo": [
+   {
+    "attempt": 1,
+    "verdict": "reject",
+    "faults": [
+     2
+    ],
+    "why": "Moderation let it through (the first image after three refusals), and it is a still object with no hands, but it does not read: the bar has an open fork at its end like a spanner, so it reads as a wrench, and the 'window' is two posts and a slanting beam on a white shelf, no sash and no glass; at 138 px it is a tool on a white shelf. Peacock-blue ground and the brass latch are right.",
+    "file": "art-runs/yard-noir/rejected/B/card.jimmy.a1.png"
+   },
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A small steel pry bar with a bent claw end lies on the white sill of a sash window with dark panes, beside a brass sash latch sprung open; no hands, no one. Reads at 138 px as a jimmy left on a window sill. Peacock-blue ground, oil, cream light from the upper left; no writing. Moderation let both still-life briefs through.",
+    "file": "art-runs/yard-noir/raw/B/card.jimmy.png"
+   }
+  ]
+ },
+ {
+  "key": "card/knuckle_up",
+  "file": "art-runs/yard-noir/raw/B/card.knuckle_up.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two big hands, one winding white tape round the other's knuckles, the spool pulled taut, both cut off at the wrists, on bottle green. Clear at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/lateral_thinking",
+  "file": "art-runs/yard-noir/raw/B/card.lateral_thinking.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie stretched out across three leather chairs, hat tipped over his eyes, a cigarette in his taped left hand sending up a thin thread of smoke (named by the brief), on Prussian blue.",
+  "amend": ""
+ },
+ {
+  "key": "card/leap_of_logic",
+  "file": "art-runs/yard-noir/raw/B/card.leap_of_logic.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie in mid-air between two roof edges, coat flaring, taped left hand clamping his hat on, on Prussian blue; clear silhouette, calm ground.",
+  "amend": ""
+ },
+ {
+  "key": "card/long_way_round",
+  "file": "art-runs/yard-noir/raw/B/card.long_way_round.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The soles of a pair of worn-out shoes propped on a desk edge, each worn through in a coin-sized hole, on peacock blue; both soles inside the 2:1 window.",
+  "amend": ""
+ },
+ {
+  "key": "card/loose_lips",
+  "file": "art-runs/yard-noir/raw/B/card.loose_lips.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Red-lipsticked lips at a man's ear behind a cupped green glove, the man's eyes sliding sideways, on lemon chrome yellow. The orange band share (47%) is flesh and blonde hair, level with the probe's kept Haymaker (49%); no orange light.",
+  "amend": ""
+ },
+ {
+  "key": "card/loose_thread",
+  "file": "art-runs/yard-noir/raw/B/card.loose_thread.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A tuft of brown tweed snagged on a barb of wire, a big hand reaching in to pluck it, on peacock blue; wire cool grey, one subject.",
+  "amend": ""
+ },
+ {
+  "key": "card/low_blow",
+  "file": "art-runs/yard-noir/raw/B/card.low_blow.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The mack as his sheet shows him: lean, black hair slicked back with one shine, a light slate-blue double-breasted pinstripe suit, narrow lemon-yellow tie, white pocket square; he folds over a fist driven in at his belt from the left edge out of a frayed golden-tan sleeve, with no other figure, and his open razor falls just left of the middle, inside both windows. Signal-red ground, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2,
+    4,
+    6
+   ],
+   "why": "The fist folding a man over at the belt reads, on signal red, but: (a) the brief's unowned 'short fist' came back as a whole second man, a detective-like figure in a teal suit and fedora who fills the left third, reading as a hero who is not Augie; (b) the mack is not the lean, slick young man of his sheet in a light slate-blue pinstripe and yellow tie, but a heavier, older man in a dark indigo-violet pinstripe and purple tie; (c) the slipping razor sits at the far right (x about 1880 to 2050 of 2172), outside skin B's 2:1 window.",
+   "amend": "The fist is the detective's bare right fist, reaching in from the left edge in his golden-tan coat sleeve and cut off by the frame at the wrist, with no other figure; the mack is the lean, slick young man of his sheet, with slicked black hair, a light slate-blue double-breasted pinstripe and a lemon-yellow tie, and his slipping razor falls near the middle of the picture.",
+   "file": "art-runs/yard-noir/raw/B/card.low_blow.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "The mack as his sheet shows him: lean, black hair slicked back with one shine, a light slate-blue double-breasted pinstripe suit, narrow lemon-yellow tie, white pocket square; he folds over a fist driven in at his belt from the left edge out of a frayed golden-tan sleeve, with no other figure, and his open razor falls just left of the middle, inside both windows. Signal-red ground, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.low_blow.png"
+   }
+  ]
+ },
+ {
+  "key": "card/lucky_break",
+  "file": "art-runs/yard-noir/raw/B/card.lucky_break.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Top-down on green felt, the cue ball bursting a rack of plain red balls with no numbers; strong bottle green. The ball dropping into the corner pocket sits at the far top right, outside skin B's 2:1 window, but the break itself carries the card at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/make_the_connection",
+  "file": "art-runs/yard-noir/raw/B/card.make_the_connection.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A switchboard operator in a headset pushing a brass plug on a red cord into a jack, a lamp lit above it, on bottle green. The lamp sits at the window's right edge, half shown; the plug going in reads.",
+  "amend": ""
+ },
+ {
+  "key": "card/mark",
+  "file": "art-runs/yard-noir/raw/B/card.mark.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A friendly hand claps the back of a navy overcoat, leaving a white chalk cross, the man glancing back under a grey fedora, on signal red. The cross is the brief's mark, not a letter.",
+  "amend": ""
+ },
+ {
+  "key": "card/marked_bill",
+  "file": "art-runs/yard-noir/raw/B/card.marked_bill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A worn, blank banknote held up to the light between two hands, a tiny cross of pinpricks shining through its corner, on signal red. The pinpricks sit just inside the 2:1 window. With its printing worn to nothing, as the brief asks, the note reads more as an old paper strip than money; acceptable.",
+  "amend": ""
+ },
+ {
+  "key": "card/master_plan",
+  "file": "art-runs/yard-noir/raw/B/card.master_plan.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two big hands planted flat on a pale blue floor plan with looping arrows, five fingers each, on plum. Clean and calm.",
+  "amend": ""
+ },
+ {
+  "key": "card/mean_drunk",
+  "file": "art-runs/yard-noir/raw/B/card.mean_drunk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A heavy drunk in shirtsleeves, collar torn open, glaring over his shoulder, one fist balled on the bar top, on plum. Strong, simple shapes.",
+  "amend": ""
+ },
+ {
+  "key": "card/mind_palace",
+  "file": "art-runs/yard-noir/raw/B/card.mind_palace.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A high-backed red leather wing chair seen side-on and close with an open book face-down on its arm, on deep teal. The seat is drawn long, like a chaise, which does not matter at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/mutual_friend",
+  "file": "art-runs/yard-noir/raw/B/card.mutual_friend.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A grinning man in a green-and-white checked suit hauling two scowling strangers together, each looking away, on paper cream (#FAE6BF). The strangers' faces are half cut by the 2:1 window but still read.",
+  "amend": ""
+ },
+ {
+  "key": "card/needle_beer",
+  "file": "art-runs/yard-noir/raw/B/card.needle_beer.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A brown beer bottle on its side as a bartender's hand pushes a steel needle through its cork, on chrome yellow. The brown is the named bottle.",
+  "amend": ""
+ }
+]

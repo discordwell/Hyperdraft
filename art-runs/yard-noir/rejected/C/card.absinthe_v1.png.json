@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.absinthe.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close on a bar top: a slotted silver spoon lies across a stemmed glass of pale green absinthe with a sugar cube on it, and a thin thread of ice water drips onto the cube from the tap of a glass absinthe fountain.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "9ff87078d1d0c63114d0b195c011343e954be23e9ab14a4e15fce5b29db83f17",
+ "generation_id": "d7771087-15b0-483a-8b53-50d0a942242d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-17-57-01a23c0d-f3a1-70d1-9828-fe5aee235618.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0d-f3a1-70d1-9828-fe5aee235618/exec-55b162bb-b3ee-44a2-85c7-26907204b15d.png",
+ "wall_seconds": 37.8,
+ "tool_seconds": 22.4
+}

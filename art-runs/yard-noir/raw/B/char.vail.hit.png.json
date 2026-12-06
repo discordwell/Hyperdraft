@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.vail.hit.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, the baton flung wide in her hand, the silver gown swinging, the weight on the back foot, with no blood, cuts or wounds.\nA character from Harrow, a gray port city on a lake, autumn 1931: the choirmistress of a secret society's choir, a tall woman. Honoria Vail, a tall woman in her fifties with a long, severe, pale face and dark hair drawn back in a tight coil. A long gown of pale silver satin to the floor, close at the arms, with a high collar. A thin black conductor's baton in her left hand. Her mouth is open, holding a note.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.vail.idle.png",
+   "sha256": "2bab2e2faa5c67ba5411905be6bb5bc7ad9152b8ddf16b01211ec04db8fd5f00"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "3971b0112685f8b24df7fa4ab79b407d59d4149eba8431ca1afc09782e0276f5",
+ "generation_id": "84eeff84-2444-42f2-ae34-687dde0fee11",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/05/rollout-2026-12-05T20-13-07-01a24920-5cea-7e91-8429-cbdb2794c51b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a24920-5cea-7e91-8429-cbdb2794c51b/exec-05656b32-aa4a-44a7-8023-8494e808a50b.png",
+ "wall_seconds": 51.2,
+ "tool_seconds": 26.3
+}

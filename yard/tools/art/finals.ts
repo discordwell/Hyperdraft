@@ -53,6 +53,7 @@ import { artPaths } from "./catalog.ts";
 import { SIZE } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS } from "./packets.ts";
+import { ACT_FIGURES } from "./acts.ts";
 import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
 import { PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
@@ -116,6 +117,7 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   ragpicker: { share: 1, why: "§10: stooped under a bulging sack, hooked pole; the box includes the sack and the hook above his head" },
   butler: { share: 1.05, why: "§10: tall" },
   debtor: { share: 1, why: "§10: another Act 1 sprite, the Mugger's until a lead names him" },
+  runner: { share: 1, why: "encounter v2 §4, §6.6: the Ragman's runner, a Pickpocket's build, drawn on the Pickpocket's sprite" },
   big_sal: { share: 1.2, why: "§10: huge" },
   peacoat: { share: 1.5, why: "§10: a laughing sailor half again Augie's height" },
   professor: { share: 1, why: "§10: frail, in a mortarboard; frail is not small" },
@@ -123,6 +125,8 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   chorister: { share: 1, why: "§10: white surplice, hymnal high; an ordinary adult" },
   // Top-up 3 (2026-12-05): the Debtors as people, each at its own size (debtors.ts).
   ...Object.fromEntries(Object.entries(DEBTOR_FIGURES).map(([id, d]) => [id, { share: d.share, why: d.why }])),
+  // Acts 2 and 3 (art-acts, 2026-12-05): each enemy at its own size (acts.ts).
+  ...Object.fromEntries(Object.entries(ACT_FIGURES).map(([id, f]) => [id, { share: f.share, why: f.why, ...(f.anchor === undefined ? {} : { anchor: f.anchor }) }])),
 };
 
 /**
@@ -143,12 +147,17 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     "char/jungle_buzzard/attack": { ratio: 0.78, raw: "e69c083dede9", why: "the lunge is drawn a fifth smaller: hair to beard 150 px against 190, bandaged feet 85 against 105; fit 0.779 on 34 matches" },
     // Top-up (2026-12-03): measured on finals made without this entry.
     "char/augie/force": { ratio: 0.8, raw: "30054efc5607", why: "the shoulder charge is drawn a fifth smaller: hat to chin 78 px against 95, hat brim 77 against 108; fit 0.800 on 18 matches, range 0.79 to 0.82" },
+    // Art-acts (2026-12-05): measured on finals made without these entries; checked by eye on the pose rows (sheets/acts-art-B).
+    "char/dunne/defeat": { ratio: 1.28, raw: "8eeb9e0cc777", why: "kneeling, he is drawn over a quarter larger than his idle: his head plainly bigger beside the standing poses; fit 1.282 on 42 matches, range 1.25 to 1.30" },
+    "char/gus/hit": { ratio: 0.85, raw: "9050e1acec32", why: "the stagger is drawn smaller than the idle: his head and the hod plainly smaller beside the attack; fit 0.846 on 66 matches, range 0.82 to 0.85" },
   },
 };
 
 /** The kinds that can have images of their own (an act's plate when the style painted one); scene rows have none. */
-const MADE: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic", "card", "bgCase", "bgDistrict", "bgAct", "panel"]);
-const ALPHA: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic"]);
+const MADE: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic", "card", "bgCase", "bgDistrict", "bgAct", "panel", "fx", "scene"]);
+const ALPHA: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic", "fx", "scene"]);
+/** An overlay (acts.ts OVERLAYS: `fx/mirror_door`, `scene/landlord`) is cropped to its alpha box and kept no taller than this. */
+export const OVERLAY_MAX_HEIGHT = 1536;
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 const FLAT_SIZE: Readonly<Partial<Record<ArtKind, Size>>> = { card: SIZE.card, bgCase: SIZE.plate, bgDistrict: SIZE.plate, bgAct: SIZE.plate, panel: SIZE.plate };
 
@@ -214,6 +223,15 @@ export function layoutSquare(box: Box, side: number, margin = SQUARE_MARGIN): Pl
   const w = Math.max(1, Math.round(bw * s));
   const h = Math.max(1, Math.round(bh * s));
   return { box, size: [w, h], canvas: [side, side], at: [Math.floor((side - w) / 2), Math.floor((side - h) / 2)] };
+}
+
+/** A cut-out cropped to its alpha box at its own size, scaled down only to fit `maxHeight`. */
+export function layoutCrop(box: Box, maxHeight: number): Placement {
+  const bw = box[2] - box[0];
+  const bh = box[3] - box[1];
+  const s = Math.min(1, maxHeight / bh);
+  const size: Size = [Math.max(1, Math.round(bw * s)), Math.max(1, Math.round(bh * s))];
+  return { box, size, canvas: size, at: [0, 0] };
 }
 
 /** A whole picture at the catalog's width (never wider than its own) and its own aspect: no crop. */
@@ -489,6 +507,9 @@ export function makeFinals(o: {
       if (r.kind === "bust" || r.kind === "duty" || r.kind === "relic") {
         const f = figure(r);
         if (f !== null) push(r, layoutSquare(f.box, SQUARE_SIDE[r.kind]));
+      } else if (r.kind === "fx" || r.kind === "scene") {
+        const f = figure(r);
+        if (f !== null) push(r, layoutCrop(f.box, OVERLAY_MAX_HEIGHT));
       } else if (r.kind !== "char") {
         const size = m.get(r.key)!.size;
         const cat = FLAT_SIZE[r.kind]!;
@@ -547,6 +568,7 @@ function inAct1(r: ArtRow): boolean {
   if (r.kind === "char") return r.contentId === "augie" || DEBTOR_FIGURES[r.contentId] !== undefined || (noir.content.enemies[r.contentId as keyof typeof noir.content.enemies]?.acts.includes(1) ?? false);
   if (r.kind === "person") return PEOPLE[r.contentId]?.cases.some((c) => noir.content.cases[c as keyof typeof noir.content.cases]?.act === 1) ?? false;
   if (r.kind === "bgCase" || r.kind === "bgAct") return r.act === 1;
+  if (r.kind === "fx" || r.kind === "scene") return false;
   return r.kind !== "panel" || r.contentId === "room9";
 }
 

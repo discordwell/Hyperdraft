@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/summoned_idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins. Pose: looming in a still, menacing idle, three-quarter view facing screen-left, its long clawed arms spread low and wide.\nThe summoned thing: a horror from beyond, called up by the cult; taller than a man; a hunched, boneless body of thick black ropy tentacles that coil up from the ground and knot into a narrow torso; long thin black arms ending in hooked cream claws; in place of a head, a smooth pale cream skull-like mask split by a vertical mouth full of needle teeth; a crown of seven round absinthe-green eyes set around the mask; a few loose tentacles curl in the air around it.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, absinthe green (#8FC43A), used only on its seven eyes.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "84086d6166faf08276063e0dc5763d95f324d079f914a50c991564abe8715bf7",
+ "generation_id": "a152d37f-aa70-42df-b001-eb64b8e331b3",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-35-22-01a2398a-b812-7480-a82b-51132fc11937.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398a-b812-7480-a82b-51132fc11937/exec-616a8f31-9b77-4bc5-a950-d09c5140baef.png",
+ "wall_seconds": 54.0,
+ "tool_seconds": 35.6
+}

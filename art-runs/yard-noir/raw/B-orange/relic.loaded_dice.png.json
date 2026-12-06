@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.loaded_dice.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A pair of ivory dice with deep red pips, one die showing a fine hairline round one pip where it was drilled and weighted.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "5f96ddda896fe67026f04ec97440a4b68d39d9b4904d53156be235f259b799ea",
+ "generation_id": "07ed1ce5-25fb-4fe6-9795-2e86d826d517",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-58-09-01a23c69-b2b1-7892-8b0e-6a914b0a948f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c69-b2b1-7892-8b0e-6a914b0a948f/exec-25bef233-32a5-4e76-b592-8597e76737f6.png",
+ "wall_seconds": 84.4,
+ "tool_seconds": 27.0
+}

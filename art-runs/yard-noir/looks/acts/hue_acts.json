@@ -1,0 +1,80 @@
+{
+ "Act 2 figures": {
+  "n": 38,
+  "red+orange": 19.5,
+  "red+orange anyL": 20.8,
+  "black": 34.1
+ },
+ "Act 3 figures": {
+  "n": 32,
+  "red+orange": 5.0,
+  "red+orange anyL": 5.0,
+  "black": 7.6
+ },
+ "set enemies before": {
+  "n": 68,
+  "red+orange": 28.4,
+  "red+orange anyL": 30.5,
+  "black": 23.3
+ },
+ "Act 2 plates": {
+  "n": 9,
+  "red+orange": 8.1,
+  "red+orange anyL": 20.7,
+  "black": 58.7
+ },
+ "Act 3 plates": {
+  "n": 6,
+  "red+orange": 3.5,
+  "red+orange anyL": 3.5,
+  "black": 27.8
+ },
+ "set plates before": {
+  "n": 35,
+  "red+orange": 13.0,
+  "red+orange anyL": 18.0,
+  "black": 48.4
+ },
+ "new people": {
+  "n": 8,
+  "red+orange": 21.3,
+  "red+orange anyL": 21.6,
+  "black": 16.5
+ },
+ "new busts": {
+  "n": 3,
+  "red+orange": 38.4,
+  "red+orange anyL": 39.4,
+  "black": 12.7
+ },
+ "set busts before": {
+  "n": 23,
+  "red+orange": 39.2,
+  "red+orange anyL": 40.4,
+  "black": 22.0
+ },
+ "new panels": {
+  "n": 5,
+  "red+orange": 30.5,
+  "red+orange anyL": 30.8,
+  "black": 13.8
+ },
+ "overlays": {
+  "n": 2,
+  "red+orange": 1.2,
+  "red+orange anyL": 1.2,
+  "black": 48.7
+ },
+ "whole set before": {
+  "n": 327,
+  "red+orange": 34.4,
+  "red+orange anyL": 37.2,
+  "black": 23.2
+ },
+ "whole set after": {
+  "n": 430,
+  "red+orange": 29.5,
+  "red+orange anyL": 32.0,
+  "black": 23.6
+ }
+}

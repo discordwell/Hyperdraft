@@ -1,0 +1,27 @@
+{
+ "act1:detective_idle_D3D8E4@420": {
+  "body_median_L": 112,
+  "surround_median_L": 76,
+  "ratio": 1.4
+ },
+ "act1:hoodlum_idle_D3D8E4@1225": {
+  "body_median_L": 34,
+  "surround_median_L": 39,
+  "ratio": 1.11
+ },
+ "act1:hoodlum_idle_D3D8E4@1650": {
+  "body_median_L": 34,
+  "surround_median_L": 51,
+  "ratio": 1.36
+ },
+ "act3:detective_idle_D6DEC4@420": {
+  "body_median_L": 113,
+  "surround_median_L": 35,
+  "ratio": 2.62
+ },
+ "act3:cultist_idle_flip_D6DEC4@1420": {
+  "body_median_L": 27,
+  "surround_median_L": 28,
+  "ratio": 1.02
+ }
+}

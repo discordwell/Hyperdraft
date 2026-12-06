@@ -1,0 +1,140 @@
+{
+ "detective_idle": {
+  "ring_partial_1to6": [
+   1.0,
+   0.835,
+   0.612,
+   0.203,
+   0.064,
+   0.017
+  ],
+  "edge_minus_inner_L": -0.0,
+  "halo_px": 364,
+  "edge_px": 15903,
+  "alley": {
+   "edge_contrast_L": 17.5,
+   "light_fringe_px": 41,
+   "ring1_px": 1718
+  },
+  "lodge": {
+   "edge_contrast_L": 29.1,
+   "light_fringe_px": 149,
+   "ring1_px": 1718
+  }
+ },
+ "detective_punch": {
+  "ring_partial_1to6": [
+   1.0,
+   0.665,
+   0.546,
+   0.199,
+   0.041,
+   0.014
+  ],
+  "edge_minus_inner_L": -1.8,
+  "halo_px": 380,
+  "edge_px": 16701,
+  "alley": {
+   "edge_contrast_L": 16.8,
+   "light_fringe_px": 61,
+   "ring1_px": 2564
+  },
+  "lodge": {
+   "edge_contrast_L": 27.6,
+   "light_fringe_px": 144,
+   "ring1_px": 2564
+  }
+ },
+ "detective_examine": {
+  "ring_partial_1to6": [
+   1.0,
+   0.749,
+   0.552,
+   0.232,
+   0.086,
+   0.036
+  ],
+  "edge_minus_inner_L": -0.4,
+  "halo_px": 949,
+  "edge_px": 19290,
+  "alley": {
+   "edge_contrast_L": 17.3,
+   "light_fringe_px": 25,
+   "ring1_px": 1915
+  },
+  "lodge": {
+   "edge_contrast_L": 26.8,
+   "light_fringe_px": 104,
+   "ring1_px": 1915
+  }
+ },
+ "hoodlum_idle": {
+  "ring_partial_1to6": [
+   0.997,
+   0.657,
+   0.45,
+   0.143,
+   0.052,
+   0.017
+  ],
+  "edge_minus_inner_L": -2.8,
+  "halo_px": 421,
+  "edge_px": 15730,
+  "alley": {
+   "edge_contrast_L": 16.4,
+   "light_fringe_px": 41,
+   "ring1_px": 1885
+  },
+  "lodge": {
+   "edge_contrast_L": 27.5,
+   "light_fringe_px": 135,
+   "ring1_px": 1885
+  }
+ },
+ "hoodlum_attack": {
+  "ring_partial_1to6": [
+   0.999,
+   0.686,
+   0.6,
+   0.252,
+   0.08,
+   0.027
+  ],
+  "edge_minus_inner_L": -0.8,
+  "halo_px": 655,
+  "edge_px": 22918,
+  "alley": {
+   "edge_contrast_L": 17.2,
+   "light_fringe_px": 56,
+   "ring1_px": 2993
+  },
+  "lodge": {
+   "edge_contrast_L": 25.6,
+   "light_fringe_px": 175,
+   "ring1_px": 2993
+  }
+ },
+ "cultist_idle": {
+  "ring_partial_1to6": [
+   0.997,
+   0.606,
+   0.365,
+   0.052,
+   0.012,
+   0.005
+  ],
+  "edge_minus_inner_L": -7.4,
+  "halo_px": 413,
+  "edge_px": 11247,
+  "alley": {
+   "edge_contrast_L": 24.4,
+   "light_fringe_px": 45,
+   "ring1_px": 1492
+  },
+  "lodge": {
+   "edge_contrast_L": 23.5,
+   "light_fringe_px": 93,
+   "ring1_px": 1492
+  }
+ }
+}

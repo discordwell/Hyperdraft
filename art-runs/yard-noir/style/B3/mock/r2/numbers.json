@@ -1,0 +1,234 @@
+{
+ "method": "(all on 8-bit sRGB, at the size the player sees):\n  edge share       share of pixels whose Sobel gradient magnitude on luma (Y = .299R + .587G + .114B, 0..255,\n                   unnormalised 3x3 Sobel kernels, so a clean step of d levels gives 4d) is above 80, i.e. a\n                   step of about 20 levels\n  local contrast   standard deviation of luma in a 15 x 15 px window, averaged over the region\n  saturation       HSV saturation (max - min) / max, averaged over the frame (0 where max is 0)\n  chroma           CIELAB C* (D65), averaged over the frame\n  figure-ground    for each placed sprite: the silhouette's 2-to-8 px inside band and 2-to-8 px outside band in the\n                   composed screen, compared tile by tile (24 px tiles along the edge) as the CIE76 colour\n                   difference and the L* difference of the two bands' mean colours. Reported as the median over\n                   tiles and as the share of tiles with a colour difference under 15 (\"lost edge\").\n  band light       for a background alone: mean L* above the band (rows 0 to 38%) and in it, and the share of\n                   pixels in rows 40% to 55% (heads and shoulders) with L* above 50, as light as a lit coat\nRegions: the whole frame, and the band where the figures stand (y 430 to 880 of 1080, full width; the tallest\nfigure's top is at y 435 and the feet are on y 880).\nScreens are 1920 x 1080. A background alone is measured after the same cover-crop to 1920 x 1080 as the mocks.\nA sprite is measured inside its silhouette (eroded 4 px) at 400 px tall; a card picture at 300 px wide.",
+ "screens": {
+  "alley_rain": {
+   "label": "pulp, alley, raining",
+   "edge_share": 0.1379,
+   "edge_share_band": 0.1129,
+   "local_contrast": 16.81,
+   "local_contrast_band": 13.61,
+   "saturation": 0.315,
+   "chroma": 12.9
+  },
+  "alley_dry": {
+   "label": "pulp, alley, dry",
+   "edge_share": 0.1185,
+   "edge_share_band": 0.0998,
+   "local_contrast": 15.62,
+   "local_contrast_band": 12.85,
+   "saturation": 0.296,
+   "chroma": 13.6
+  },
+  "court": {
+   "label": "pulp, night court",
+   "edge_share": 0.1237,
+   "edge_share_band": 0.0958,
+   "local_contrast": 16.39,
+   "local_contrast_band": 12.48,
+   "saturation": 0.326,
+   "chroma": 17.3
+  },
+  "dawn": {
+   "label": "pulp, Fulton Street at dawn",
+   "edge_share": 0.126,
+   "edge_share_band": 0.1077,
+   "local_contrast": 18.92,
+   "local_contrast_band": 15.19,
+   "saturation": 0.381,
+   "chroma": 27.2
+  }
+ },
+ "figure_ground": {
+  "alley_rain": {
+   "augie_idle": {
+    "edge_tiles": 41,
+    "median_dE": 31.0,
+    "median_dL": 22.7,
+    "lost_edge_share": 0.146
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 49,
+    "median_dE": 25.7,
+    "median_dL": 14.0,
+    "lost_edge_share": 0.184
+   },
+   "pickpocket_idle": {
+    "edge_tiles": 45,
+    "median_dE": 33.2,
+    "median_dL": 19.3,
+    "lost_edge_share": 0.022
+   }
+  },
+  "alley_dry": {
+   "augie_idle": {
+    "edge_tiles": 41,
+    "median_dE": 32.3,
+    "median_dL": 25.1,
+    "lost_edge_share": 0.146
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 49,
+    "median_dE": 23.2,
+    "median_dL": 9.2,
+    "lost_edge_share": 0.245
+   },
+   "pickpocket_idle": {
+    "edge_tiles": 45,
+    "median_dE": 32.6,
+    "median_dL": 18.2,
+    "lost_edge_share": 0.044
+   }
+  },
+  "court": {
+   "augie_idle": {
+    "edge_tiles": 41,
+    "median_dE": 32.8,
+    "median_dL": 29.2,
+    "lost_edge_share": 0.049
+   },
+   "nightbird_idle": {
+    "edge_tiles": 38,
+    "median_dE": 24.8,
+    "median_dL": 7.2,
+    "lost_edge_share": 0.184
+   },
+   "pickpocket_idle": {
+    "edge_tiles": 45,
+    "median_dE": 30.5,
+    "median_dL": 25.9,
+    "lost_edge_share": 0.111
+   }
+  },
+  "dawn": {
+   "augie_idle": {
+    "edge_tiles": 41,
+    "median_dE": 30.5,
+    "median_dL": 23.2,
+    "lost_edge_share": 0.122
+   },
+   "hoodlum_idle": {
+    "edge_tiles": 49,
+    "median_dE": 25.4,
+    "median_dL": 11.8,
+    "lost_edge_share": 0.265
+   },
+   "nightbird_idle": {
+    "edge_tiles": 38,
+    "median_dE": 26.0,
+    "median_dL": 7.4,
+    "lost_edge_share": 0.184
+   }
+  }
+ },
+ "backgrounds": {
+  "alley, raining": {
+   "edge_share": 0.0542,
+   "edge_share_band": 0.006,
+   "local_contrast": 6.12,
+   "local_contrast_band": 2.22,
+   "saturation": 0.276,
+   "chroma": 7.8,
+   "L_top": 34.9,
+   "L_band": 18.1,
+   "head_zone_bright_share": 0.0
+  },
+  "alley, dry": {
+   "edge_share": 0.0324,
+   "edge_share_band": 0.0036,
+   "local_contrast": 4.52,
+   "local_contrast_band": 1.84,
+   "saturation": 0.251,
+   "chroma": 8.8,
+   "L_top": 35.1,
+   "L_band": 18.7,
+   "head_zone_bright_share": 0.006
+  },
+  "night court": {
+   "edge_share": 0.0406,
+   "edge_share_band": 0.0083,
+   "local_contrast": 5.27,
+   "local_contrast_band": 2.05,
+   "saturation": 0.305,
+   "chroma": 14.3,
+   "L_top": 47.3,
+   "L_band": 14.8,
+   "head_zone_bright_share": 0.004
+  },
+  "Fulton Street at dawn": {
+   "edge_share": 0.0466,
+   "edge_share_band": 0.0239,
+   "local_contrast": 8.5,
+   "local_contrast_band": 5.8,
+   "saturation": 0.336,
+   "chroma": 24.4,
+   "L_top": 72.3,
+   "L_band": 21.5,
+   "head_zone_bright_share": 0.125
+  },
+  "cleared alley (B2)": {
+   "edge_share": 0.0431,
+   "edge_share_band": 0.0021,
+   "local_contrast": 5.86,
+   "local_contrast_band": 1.94,
+   "saturation": 0.713,
+   "chroma": 42.6,
+   "L_top": 31.8,
+   "L_band": 12.7,
+   "head_zone_bright_share": 0.0
+  },
+  "cleared office (B2)": {
+   "edge_share": 0.035,
+   "edge_share_band": 0.0038,
+   "local_contrast": 5.65,
+   "local_contrast_band": 1.95,
+   "saturation": 0.676,
+   "chroma": 40.0,
+   "L_top": 46.8,
+   "L_band": 12.1,
+   "head_zone_bright_share": 0.0
+  },
+  "cleared rooftop (B2)": {
+   "edge_share": 0.0224,
+   "edge_share_band": 0.0075,
+   "local_contrast": 4.32,
+   "local_contrast_band": 2.3,
+   "saturation": 0.679,
+   "chroma": 40.1,
+   "L_top": 32.9,
+   "L_band": 11.5,
+   "head_zone_bright_share": 0.023
+  }
+ },
+ "sprite_interior_edge_share_400px": {
+  "pulp": {
+   "augie_idle": 0.2821,
+   "hoodlum_idle": 0.284,
+   "pickpocket_idle": 0.3269,
+   "nightbird_idle": 0.1917
+  },
+  "cleared (B2)": {
+   "detective_idle": 0.3279,
+   "hoodlum_idle": 0.2692,
+   "nightbird_idle": 0.2296
+  }
+ },
+ "card_edge_share_300px": {
+  "pulp": {
+   "card.haymaker": 0.3178,
+   "card.shot_of_rye": 0.3083,
+   "card.jab": 0.2787,
+   "card.process_of_elimination": 0.2049
+  },
+  "cleared (B2)": {
+   "card_haymaker": 0.3468,
+   "card_rye": 0.2462
+  }
+ },
+ "controls": {
+  "added texture at least doubles edge share": true,
+  "added texture raises local contrast": true,
+  "grey copy has zero saturation and chroma": true,
+  "figure the colour of its ground loses every edge tile": true,
+  "yellow figure on ultramarine loses none": true
+ }
+}

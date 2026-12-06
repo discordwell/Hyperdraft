@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/hoodlum_idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: standing hunched and menacing, three-quarter view facing screen-left, the lead pipe hanging low in his right hand, his bare left hand curled into a fist, head lowered, glaring.\nThe hoodlum: a thickset, broad-shouldered dockside thug in his thirties with a flattened boxer's nose, a heavy unshaven jaw and small mean eyes under a heavy brow; a black flat cap; a black wool pea coat worn open over a fisherman's sweater with bold horizontal cream and black stripes; a sodium-amber neckerchief knotted at his throat; black trousers rolled at the ankle over heavy black work boots; a black leather glove on his right hand only; a lead pipe, cream with black shadow, gripped in his right hand.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, sodium amber (#E8931C), used only on his neckerchief.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "086cd81ee418d5e96066754ea15ff03dc50ecb2d72bc4bd424dc5170f4d4df93",
+ "generation_id": "1fc1cc6c-6868-4ebd-8cfb-01a3e213b9e0",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-30-51-01a23986-97c0-7db2-99fa-c96945287954.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23986-97c0-7db2-99fa-c96945287954/exec-df23f21f-ecf0-4617-a5af-a2ca238e2355.png",
+ "wall_seconds": 48.6,
+ "tool_seconds": 27.3
+}

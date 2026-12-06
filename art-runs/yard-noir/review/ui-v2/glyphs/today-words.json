@@ -1,0 +1,4322 @@
+{
+ "B-encounter": {
+  "screenWords": 74,
+  "screenNumbers": 39,
+  "cardWords": 13,
+  "cardNumbers": 5,
+  "nodes": [
+   {
+    "text": "ACT",
+    "x": 12,
+    "y": 9,
+    "w": 18,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "1",
+    "x": 30,
+    "y": 9,
+    "w": 4,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "THE PRUITT GIRL",
+    "x": 36,
+    "y": 9,
+    "w": 67,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DAY",
+    "x": 116,
+    "y": 9,
+    "w": 16,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "GOLD",
+    "x": 336,
+    "y": 9,
+    "w": 23,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "99",
+    "x": 359,
+    "y": 9,
+    "w": 10,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DECK",
+    "x": 1202,
+    "y": 9,
+    "w": 24,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "10",
+    "x": 1226,
+    "y": 9,
+    "w": 9,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "CASEBOOK",
+    "x": 1265,
+    "y": 9,
+    "w": 42,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "LOG",
+    "x": 1342,
+    "y": 9,
+    "w": 15,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "≡",
+    "x": 1403,
+    "y": 9,
+    "w": 7,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "Somebody's Been in Her Room",
+    "x": 16,
+    "y": 41,
+    "w": 178,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "TURN 1",
+    "x": 16,
+    "y": 126,
+    "w": 51,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "·",
+    "x": 67,
+    "y": 137,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "HEAT ON",
+    "x": 71,
+    "y": 137,
+    "w": 33,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "5",
+    "x": 105,
+    "y": 137,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 25,
+    "y": 156,
+    "w": 3,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "2",
+    "x": 53,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "3",
+    "x": 81,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "4",
+    "x": 109,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "H",
+    "x": 148,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 251,
+    "y": 51,
+    "w": 5,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The landlady",
+    "x": 259,
+    "y": 51,
+    "w": 78,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "1 of",
+    "x": 251,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2",
+    "x": 501,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The loose floorboard",
+    "x": 511,
+    "y": 51,
+    "w": 125,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 501,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 543,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3",
+    "x": 751,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Down the stairs",
+    "x": 761,
+    "y": 51,
+    "w": 93,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Defeat all enemies, or 3 of",
+    "x": 751,
+    "y": 74,
+    "w": 162,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 930,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Dot's Room",
+    "x": 406,
+    "y": 196,
+    "w": 62,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "1 Ragpicker arrives",
+    "x": 406,
+    "y": 215,
+    "w": 128,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "Hook 5",
+    "x": 814,
+    "y": 223,
+    "w": 46,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "AUGIE",
+    "x": 43,
+    "y": 608,
+    "w": 31,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "HP",
+    "x": 82,
+    "y": 608,
+    "w": 17,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 99,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "/",
+    "x": 112,
+    "y": 608,
+    "w": 7,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 119,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "INCOMING 5 · 5 PAST BLOCK",
+    "x": 43,
+    "y": 633,
+    "w": 143,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "Ragpicker",
+    "x": 795,
+    "y": 598,
+    "w": 45,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "14",
+    "x": 969,
+    "y": 599,
+    "w": 8,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 978,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "14",
+    "x": 983,
+    "y": 599,
+    "w": 8,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "3",
+    "x": 40,
+    "y": 674,
+    "w": 16,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "/3",
+    "x": 63,
+    "y": 703,
+    "w": 21,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "ENERGY",
+    "x": 114,
+    "y": 699,
+    "w": 29,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "WINDOW",
+    "x": 16,
+    "y": 753,
+    "w": 32,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "nothing seen",
+    "x": 16,
+    "y": 767,
+    "w": 74,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "DRAW",
+    "x": 53,
+    "y": 838,
+    "w": 26,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "5",
+    "x": 79,
+    "y": 838,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "UNSEEN",
+    "x": 84,
+    "y": 838,
+    "w": 34,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "D",
+    "x": 226,
+    "y": 839,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "DISCARD",
+    "x": 53,
+    "y": 870,
+    "w": 38,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 91,
+    "y": 870,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "X",
+    "x": 226,
+    "y": 871,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "1",
+    "x": 277,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 298,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 324,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 261,
+    "y": 670,
+    "w": 3,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "0",
+    "x": 440,
+    "y": 684,
+    "w": 7,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Shot of Rye",
+    "x": 462,
+    "y": 685,
+    "w": 65,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 491,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "2",
+    "x": 424,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 605,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Case File",
+    "x": 626,
+    "y": 685,
+    "w": 51,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 655,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "3",
+    "x": 588,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 769,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Duck",
+    "x": 790,
+    "y": 685,
+    "w": 28,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 819,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "4",
+    "x": 752,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 933,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 954,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 980,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "5",
+    "x": 916,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND AT END OF TURN",
+    "x": 1096,
+    "y": 670,
+    "w": 87,
+    "card": false,
+    "region": "clip"
+   },
+   {
+    "text": "0",
+    "x": 1355,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "OF",
+    "x": 1360,
+    "y": 670,
+    "w": 14,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "2",
+    "x": 1374,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND",
+    "x": 1379,
+    "y": 670,
+    "w": 27,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "S",
+    "x": 1405,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND 1",
+    "x": 1160,
+    "y": 715,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND 2",
+    "x": 1323,
+    "y": 715,
+    "w": 29,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "DRUNK",
+    "x": 1096,
+    "y": 758,
+    "w": 26,
+    "card": false,
+    "region": "drunk"
+   },
+   {
+    "text": "THEN",
+    "x": 1096,
+    "y": 783,
+    "w": 18,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "5 DISCARDED",
+    "x": 1124,
+    "y": 783,
+    "w": 45,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "UNDO",
+    "x": 1109,
+    "y": 832,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "END TURN",
+    "x": 1281,
+    "y": 825,
+    "w": 70,
+    "card": false,
+    "region": "end-turn"
+   },
+   {
+    "text": "fills 0 steps · -5 HP",
+    "x": 1314,
+    "y": 871,
+    "w": 102,
+    "card": false,
+    "region": "end-turn-line"
+   }
+  ]
+ },
+ "B-encounter-big-sal": {
+  "screenWords": 100,
+  "screenNumbers": 56,
+  "cardWords": 18,
+  "cardNumbers": 5,
+  "nodes": [
+   {
+    "text": "ACT",
+    "x": 12,
+    "y": 9,
+    "w": 18,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "1",
+    "x": 30,
+    "y": 9,
+    "w": 4,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "THE PRUITT GIRL",
+    "x": 36,
+    "y": 9,
+    "w": 67,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DAY",
+    "x": 116,
+    "y": 9,
+    "w": 16,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "GOLD",
+    "x": 336,
+    "y": 9,
+    "w": 23,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "99",
+    "x": 359,
+    "y": 9,
+    "w": 10,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DECK",
+    "x": 1206,
+    "y": 9,
+    "w": 24,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "5",
+    "x": 1230,
+    "y": 9,
+    "w": 5,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "CASEBOOK",
+    "x": 1265,
+    "y": 9,
+    "w": 42,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "LOG",
+    "x": 1342,
+    "y": 9,
+    "w": 15,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "≡",
+    "x": 1403,
+    "y": 9,
+    "w": 7,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "Big Sal's Back Office",
+    "x": 16,
+    "y": 41,
+    "w": 159,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "TURN 2",
+    "x": 16,
+    "y": 126,
+    "w": 54,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "·",
+    "x": 70,
+    "y": 137,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "HEAT ON",
+    "x": 74,
+    "y": 137,
+    "w": 33,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "7",
+    "x": 108,
+    "y": 137,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 25,
+    "y": 156,
+    "w": 3,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "2",
+    "x": 53,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "3",
+    "x": 81,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "4",
+    "x": 109,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "5",
+    "x": 137,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "6",
+    "x": 165,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "H",
+    "x": 204,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 251,
+    "y": 51,
+    "w": 5,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Past the door",
+    "x": 259,
+    "y": 51,
+    "w": 80,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 251,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 293,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2",
+    "x": 501,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Defeat Big Sal",
+    "x": 511,
+    "y": 51,
+    "w": 81,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Defeat Big Sal",
+    "x": 501,
+    "y": 74,
+    "w": 84,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3",
+    "x": 751,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The ledger",
+    "x": 761,
+    "y": 51,
+    "w": 62,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 751,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 793,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The Back Office",
+    "x": 344,
+    "y": 196,
+    "w": 89,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "Call the Boys: 1 Goon arrives, up to 2 Goons",
+    "x": 667,
+    "y": 213,
+    "w": 147,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Punch 5",
+    "x": 1030,
+    "y": 210,
+    "w": 53,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "by then:",
+    "x": 1011,
+    "y": 227,
+    "w": 50,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "your Exposed 1",
+    "x": 1061,
+    "y": 227,
+    "w": 87,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Grab: 3 damage and 2 Exposed on you",
+    "x": 1227,
+    "y": 194,
+    "w": 161,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "by then:",
+    "x": 1227,
+    "y": 227,
+    "w": 50,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "your Exposed 1",
+    "x": 1277,
+    "y": 227,
+    "w": 87,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "AUGIE",
+    "x": 43,
+    "y": 608,
+    "w": 31,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "HP",
+    "x": 82,
+    "y": 608,
+    "w": 17,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "61",
+    "x": 99,
+    "y": 608,
+    "w": 11,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "/",
+    "x": 110,
+    "y": 608,
+    "w": 7,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 117,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "INCOMING 8 · 8 PAST BLOCK",
+    "x": 43,
+    "y": 633,
+    "w": 143,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "EXPOSED 2",
+    "x": 215,
+    "y": 636,
+    "w": 38,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "Big Sal",
+    "x": 795,
+    "y": 598,
+    "w": 31,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "56",
+    "x": 967,
+    "y": 599,
+    "w": 9,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 976,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "56",
+    "x": 981,
+    "y": 599,
+    "w": 9,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Goon 2",
+    "x": 1011,
+    "y": 598,
+    "w": 30,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "4",
+    "x": 1189,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1194,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "14",
+    "x": 1199,
+    "y": 599,
+    "w": 8,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "EXPOSED 2",
+    "x": 1032,
+    "y": 626,
+    "w": 38,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "SHAKEN 1",
+    "x": 1099,
+    "y": 626,
+    "w": 33,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "BLEEDING 2",
+    "x": 1161,
+    "y": 626,
+    "w": 40,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Goon 3",
+    "x": 1227,
+    "y": 598,
+    "w": 29,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "14",
+    "x": 1401,
+    "y": 599,
+    "w": 8,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1410,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "14",
+    "x": 1415,
+    "y": 599,
+    "w": 8,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "3",
+    "x": 40,
+    "y": 674,
+    "w": 16,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "/3",
+    "x": 63,
+    "y": 703,
+    "w": 21,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "ENERGY",
+    "x": 114,
+    "y": 699,
+    "w": 29,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "WINDOW",
+    "x": 16,
+    "y": 753,
+    "w": 32,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "nothing seen",
+    "x": 16,
+    "y": 767,
+    "w": 74,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "DRAW",
+    "x": 53,
+    "y": 838,
+    "w": 26,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 79,
+    "y": 838,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "UNSEEN",
+    "x": 84,
+    "y": 838,
+    "w": 34,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "D",
+    "x": 226,
+    "y": 839,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "DISCARD",
+    "x": 53,
+    "y": 870,
+    "w": 38,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 91,
+    "y": 870,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "X",
+    "x": 226,
+    "y": 871,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "1",
+    "x": 277,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Get Under His Skin",
+    "x": 298,
+    "y": 686,
+    "w": 94,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 327,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 261,
+    "y": 670,
+    "w": 3,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 441,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 462,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 488,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "2",
+    "x": 424,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 605,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Duck",
+    "x": 626,
+    "y": 685,
+    "w": 28,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 655,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 706,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "3",
+    "x": 588,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 769,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Cheap Shot",
+    "x": 790,
+    "y": 685,
+    "w": 64,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 816,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 870,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "4",
+    "x": 752,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 933,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Mutual Friend",
+    "x": 954,
+    "y": 685,
+    "w": 83,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 983,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 1034,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "5",
+    "x": 916,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND AT END OF TURN",
+    "x": 1096,
+    "y": 670,
+    "w": 87,
+    "card": false,
+    "region": "clip"
+   },
+   {
+    "text": "0",
+    "x": 1355,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "OF",
+    "x": 1360,
+    "y": 670,
+    "w": 14,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "2",
+    "x": 1374,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND",
+    "x": 1379,
+    "y": 670,
+    "w": 27,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "S",
+    "x": 1405,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND 1",
+    "x": 1160,
+    "y": 715,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND 2",
+    "x": 1323,
+    "y": 715,
+    "w": 29,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "DRUNK",
+    "x": 1096,
+    "y": 758,
+    "w": 26,
+    "card": false,
+    "region": "drunk"
+   },
+   {
+    "text": "THEN",
+    "x": 1096,
+    "y": 783,
+    "w": 18,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "EXPOSED +2",
+    "x": 1124,
+    "y": 783,
+    "w": 44,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "5 DISCARDED",
+    "x": 1184,
+    "y": 783,
+    "w": 45,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "UNDO",
+    "x": 1109,
+    "y": 832,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "END TURN",
+    "x": 1281,
+    "y": 825,
+    "w": 70,
+    "card": false,
+    "region": "end-turn"
+   },
+   {
+    "text": "fills 0 steps · -8 HP",
+    "x": 1314,
+    "y": 871,
+    "w": 102,
+    "card": false,
+    "region": "end-turn-line"
+   }
+  ]
+ },
+ "B-encounter-boss": {
+  "screenWords": 111,
+  "screenNumbers": 50,
+  "cardWords": 19,
+  "cardNumbers": 5,
+  "nodes": [
+   {
+    "text": "ACT",
+    "x": 12,
+    "y": 9,
+    "w": 18,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "1",
+    "x": 30,
+    "y": 9,
+    "w": 4,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "THE PRUITT GIRL",
+    "x": 36,
+    "y": 9,
+    "w": 67,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DAY",
+    "x": 116,
+    "y": 9,
+    "w": 16,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "GOLD",
+    "x": 336,
+    "y": 9,
+    "w": 23,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "99",
+    "x": 359,
+    "y": 9,
+    "w": 10,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DECK",
+    "x": 1202,
+    "y": 9,
+    "w": 24,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "10",
+    "x": 1226,
+    "y": 9,
+    "w": 9,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "CASEBOOK",
+    "x": 1265,
+    "y": 9,
+    "w": 42,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "LOG",
+    "x": 1342,
+    "y": 9,
+    "w": 15,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "≡",
+    "x": 1403,
+    "y": 9,
+    "w": 7,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "The Ledger Cage",
+    "x": 16,
+    "y": 41,
+    "w": 123,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "TURN 1",
+    "x": 16,
+    "y": 133,
+    "w": 51,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "·",
+    "x": 67,
+    "y": 144,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "HEAT ON",
+    "x": 71,
+    "y": 144,
+    "w": 33,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "10",
+    "x": 105,
+    "y": 144,
+    "w": 8,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 22,
+    "y": 161,
+    "w": 3,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "2",
+    "x": 42,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "3",
+    "x": 63,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "4",
+    "x": 84,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "5",
+    "x": 106,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "6",
+    "x": 127,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "7",
+    "x": 148,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "8",
+    "x": 169,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "9",
+    "x": 190,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "H",
+    "x": 220,
+    "y": 161,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 251,
+    "y": 51,
+    "w": 5,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The wire cage",
+    "x": 259,
+    "y": 51,
+    "w": 80,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 251,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 293,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2",
+    "x": 490,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Read the debts",
+    "x": 500,
+    "y": 51,
+    "w": 87,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 490,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 532,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.",
+    "x": 490,
+    "y": 123,
+    "w": 203,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3",
+    "x": 729,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Defeat the Ragman",
+    "x": 738,
+    "y": 51,
+    "w": 109,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Defeat the Ragman",
+    "x": 729,
+    "y": 74,
+    "w": 117,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "4",
+    "x": 967,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Dot's page",
+    "x": 977,
+    "y": 51,
+    "w": 60,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 967,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 1010,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "5",
+    "x": 1206,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Out the rag chute",
+    "x": 1216,
+    "y": 51,
+    "w": 104,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3 of",
+    "x": 1206,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 1249,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The Ragman's Loft",
+    "x": 406,
+    "y": 196,
+    "w": 105,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "Shove 3",
+    "x": 814,
+    "y": 223,
+    "w": 51,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Open the Ledger: 1 Debtor arrives",
+    "x": 1011,
+    "y": 211,
+    "w": 161,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "AUGIE",
+    "x": 43,
+    "y": 608,
+    "w": 31,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "HP",
+    "x": 82,
+    "y": 608,
+    "w": 17,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "30",
+    "x": 99,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "/",
+    "x": 113,
+    "y": 608,
+    "w": 7,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 119,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "INCOMING 3 · 3 PAST BLOCK",
+    "x": 43,
+    "y": 633,
+    "w": 143,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "GRIT 1",
+    "x": 215,
+    "y": 636,
+    "w": 21,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "a yard man",
+    "x": 795,
+    "y": 598,
+    "w": 51,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Debtor",
+    "x": 849,
+    "y": 600,
+    "w": 23,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "8",
+    "x": 977,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 981,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "8",
+    "x": 986,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "The Ragman",
+    "x": 1011,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "110",
+    "x": 1179,
+    "y": 599,
+    "w": 12,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1190,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "110",
+    "x": 1195,
+    "y": 599,
+    "w": 12,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "3",
+    "x": 40,
+    "y": 674,
+    "w": 16,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "/3",
+    "x": 63,
+    "y": 703,
+    "w": 21,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "ENERGY",
+    "x": 114,
+    "y": 699,
+    "w": 29,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "WINDOW",
+    "x": 16,
+    "y": 753,
+    "w": 32,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "nothing seen",
+    "x": 16,
+    "y": 767,
+    "w": 74,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "DRAW",
+    "x": 53,
+    "y": 838,
+    "w": 26,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "5",
+    "x": 79,
+    "y": 838,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "UNSEEN",
+    "x": 84,
+    "y": 838,
+    "w": 34,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "D",
+    "x": 226,
+    "y": 839,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "DISCARD",
+    "x": 53,
+    "y": 870,
+    "w": 38,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 91,
+    "y": 870,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "X",
+    "x": 226,
+    "y": 871,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "1",
+    "x": 277,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Knuckle Up",
+    "x": 298,
+    "y": 685,
+    "w": 64,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "+",
+    "x": 362,
+    "y": 685,
+    "w": 10,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 327,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 378,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 261,
+    "y": 670,
+    "w": 3,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 441,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Double Cross",
+    "x": 462,
+    "y": 685,
+    "w": 76,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "+",
+    "x": 538,
+    "y": 685,
+    "w": 10,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 488,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 542,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "2",
+    "x": 424,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 605,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Double Cross",
+    "x": 626,
+    "y": 685,
+    "w": 76,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "+",
+    "x": 702,
+    "y": 685,
+    "w": 10,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 652,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 706,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "3",
+    "x": 588,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 769,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Index Cards",
+    "x": 790,
+    "y": 685,
+    "w": 69,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 819,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 870,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "4",
+    "x": 752,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 933,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Cross-Reference",
+    "x": 954,
+    "y": 685,
+    "w": 96,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 983,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "PAIRED",
+    "x": 1034,
+    "y": 837,
+    "w": 23,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "5",
+    "x": 916,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND AT END OF TURN",
+    "x": 1096,
+    "y": 670,
+    "w": 87,
+    "card": false,
+    "region": "clip"
+   },
+   {
+    "text": "0",
+    "x": 1355,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "OF",
+    "x": 1360,
+    "y": 670,
+    "w": 14,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "2",
+    "x": 1374,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND",
+    "x": 1379,
+    "y": 670,
+    "w": 27,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "S",
+    "x": 1405,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND 1",
+    "x": 1160,
+    "y": 715,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND 2",
+    "x": 1323,
+    "y": 715,
+    "w": 29,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "DRUNK",
+    "x": 1096,
+    "y": 758,
+    "w": 26,
+    "card": false,
+    "region": "drunk"
+   },
+   {
+    "text": "THEN",
+    "x": 1096,
+    "y": 783,
+    "w": 18,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "5 DISCARDED",
+    "x": 1124,
+    "y": 783,
+    "w": 45,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "UNDO",
+    "x": 1109,
+    "y": 832,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "END TURN",
+    "x": 1281,
+    "y": 825,
+    "w": 70,
+    "card": false,
+    "region": "end-turn"
+   },
+   {
+    "text": "fills 0 steps · -3 HP · SHOWN THREATS ONLY",
+    "x": 1167,
+    "y": 871,
+    "w": 249,
+    "card": false,
+    "region": "end-turn-line"
+   }
+  ]
+ },
+ "B-encounter-rain": {
+  "screenWords": 86,
+  "screenNumbers": 38,
+  "cardWords": 11,
+  "cardNumbers": 5,
+  "nodes": [
+   {
+    "text": "ACT",
+    "x": 12,
+    "y": 9,
+    "w": 18,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "1",
+    "x": 30,
+    "y": 9,
+    "w": 4,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "THE PRUITT GIRL",
+    "x": 36,
+    "y": 9,
+    "w": 67,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DAY",
+    "x": 116,
+    "y": 9,
+    "w": 16,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "GOLD",
+    "x": 336,
+    "y": 9,
+    "w": 23,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "99",
+    "x": 359,
+    "y": 9,
+    "w": 10,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DECK",
+    "x": 1206,
+    "y": 9,
+    "w": 24,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "5",
+    "x": 1230,
+    "y": 9,
+    "w": 5,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "CASEBOOK",
+    "x": 1265,
+    "y": 9,
+    "w": 42,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "LOG",
+    "x": 1342,
+    "y": 9,
+    "w": 15,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "≡",
+    "x": 1403,
+    "y": 9,
+    "w": 7,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "A Truck Off Pier Nine",
+    "x": 16,
+    "y": 41,
+    "w": 161,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "TURN 1",
+    "x": 16,
+    "y": 126,
+    "w": 51,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "·",
+    "x": 67,
+    "y": 137,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "HEAT ON",
+    "x": 71,
+    "y": 137,
+    "w": 33,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "5",
+    "x": 105,
+    "y": 137,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 25,
+    "y": 156,
+    "w": 3,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "2",
+    "x": 53,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "3",
+    "x": 81,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "4",
+    "x": 109,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "H",
+    "x": 148,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 251,
+    "y": 51,
+    "w": 5,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The cab door",
+    "x": 259,
+    "y": 51,
+    "w": 75,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 251,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 293,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2",
+    "x": 501,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The driver's belt",
+    "x": 511,
+    "y": 51,
+    "w": 97,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 501,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 543,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3",
+    "x": 751,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Up the ladder",
+    "x": 761,
+    "y": 51,
+    "w": 80,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 751,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 793,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "OPTIONAL ·",
+    "x": 1253,
+    "y": 48,
+    "w": 43,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The glovebox",
+    "x": 1296,
+    "y": 48,
+    "w": 55,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "1 of",
+    "x": 1253,
+    "y": 67,
+    "w": 21,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "TAKE SYMBOLS FIRST (O)",
+    "x": 1325,
+    "y": 66,
+    "w": 87,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "IF FILLED:",
+    "x": 1253,
+    "y": 82,
+    "w": 59,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "gain 10 gold",
+    "x": 1312,
+    "y": 82,
+    "w": 62,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The Cold Water",
+    "x": 460,
+    "y": 196,
+    "w": 87,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "Cold water: 4 damage to you",
+    "x": 460,
+    "y": 215,
+    "w": 186,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "AUGIE",
+    "x": 43,
+    "y": 608,
+    "w": 31,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "HP",
+    "x": 82,
+    "y": 608,
+    "w": 17,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 99,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "/",
+    "x": 112,
+    "y": 608,
+    "w": 7,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 119,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "INCOMING 4 · 4 PAST BLOCK",
+    "x": 43,
+    "y": 633,
+    "w": 143,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "3",
+    "x": 40,
+    "y": 674,
+    "w": 16,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "/3",
+    "x": 63,
+    "y": 703,
+    "w": 21,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "ENERGY",
+    "x": 114,
+    "y": 699,
+    "w": 29,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "WINDOW",
+    "x": 16,
+    "y": 753,
+    "w": 32,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "nothing seen",
+    "x": 16,
+    "y": 767,
+    "w": 74,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "DRAW",
+    "x": 53,
+    "y": 838,
+    "w": 26,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 79,
+    "y": 838,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "UNSEEN",
+    "x": 84,
+    "y": 838,
+    "w": 34,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "D",
+    "x": 226,
+    "y": 839,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "DISCARD",
+    "x": 53,
+    "y": 870,
+    "w": 38,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 91,
+    "y": 870,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "X",
+    "x": 226,
+    "y": 871,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "1",
+    "x": 277,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 298,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 324,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 261,
+    "y": 670,
+    "w": 3,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 441,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Duck",
+    "x": 462,
+    "y": 685,
+    "w": 28,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 491,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "2",
+    "x": 424,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 605,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Snoop",
+    "x": 626,
+    "y": 685,
+    "w": 34,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 655,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "3",
+    "x": 588,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 769,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 790,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 816,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "4",
+    "x": 752,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 933,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Case File",
+    "x": 954,
+    "y": 685,
+    "w": 51,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 983,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "5",
+    "x": 916,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND AT END OF TURN",
+    "x": 1096,
+    "y": 670,
+    "w": 87,
+    "card": false,
+    "region": "clip"
+   },
+   {
+    "text": "0",
+    "x": 1355,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "OF",
+    "x": 1360,
+    "y": 670,
+    "w": 14,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "2",
+    "x": 1374,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND",
+    "x": 1379,
+    "y": 670,
+    "w": 27,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "S",
+    "x": 1405,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND 1",
+    "x": 1160,
+    "y": 715,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND 2",
+    "x": 1323,
+    "y": 715,
+    "w": 29,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "DRUNK",
+    "x": 1096,
+    "y": 758,
+    "w": 26,
+    "card": false,
+    "region": "drunk"
+   },
+   {
+    "text": "THEN",
+    "x": 1096,
+    "y": 783,
+    "w": 18,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "5 DISCARDED",
+    "x": 1124,
+    "y": 783,
+    "w": 45,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "UNDO",
+    "x": 1109,
+    "y": 832,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "END TURN",
+    "x": 1281,
+    "y": 825,
+    "w": 70,
+    "card": false,
+    "region": "end-turn"
+   },
+   {
+    "text": "fills 0 steps · -4 HP",
+    "x": 1314,
+    "y": 871,
+    "w": 102,
+    "card": false,
+    "region": "end-turn-line"
+   }
+  ]
+ },
+ "B-encounter-crowded": {
+  "screenWords": 88,
+  "screenNumbers": 61,
+  "cardWords": 13,
+  "cardNumbers": 5,
+  "nodes": [
+   {
+    "text": "ACT",
+    "x": 12,
+    "y": 9,
+    "w": 18,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "1",
+    "x": 30,
+    "y": 9,
+    "w": 4,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "THE PRUITT GIRL",
+    "x": 36,
+    "y": 9,
+    "w": 67,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DAY",
+    "x": 116,
+    "y": 9,
+    "w": 16,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "GOLD",
+    "x": 336,
+    "y": 9,
+    "w": 23,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "99",
+    "x": 359,
+    "y": 9,
+    "w": 10,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "DECK",
+    "x": 1202,
+    "y": 9,
+    "w": 24,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "10",
+    "x": 1226,
+    "y": 9,
+    "w": 9,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "CASEBOOK",
+    "x": 1265,
+    "y": 9,
+    "w": 42,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "LOG",
+    "x": 1342,
+    "y": 9,
+    "w": 15,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "≡",
+    "x": 1403,
+    "y": 9,
+    "w": 7,
+    "card": false,
+    "region": "run-bar"
+   },
+   {
+    "text": "Down in the Wine Cellar",
+    "x": 16,
+    "y": 41,
+    "w": 187,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "TURN 3",
+    "x": 16,
+    "y": 126,
+    "w": 54,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "·",
+    "x": 70,
+    "y": 137,
+    "w": 4,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "HEAT ON",
+    "x": 74,
+    "y": 137,
+    "w": 33,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "5",
+    "x": 107,
+    "y": 137,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 25,
+    "y": 156,
+    "w": 3,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "2",
+    "x": 53,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "3",
+    "x": 81,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "4",
+    "x": 109,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "H",
+    "x": 148,
+    "y": 156,
+    "w": 5,
+    "card": false,
+    "region": "title"
+   },
+   {
+    "text": "1",
+    "x": 251,
+    "y": 51,
+    "w": 5,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Calm her",
+    "x": 259,
+    "y": 51,
+    "w": 52,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "1 of",
+    "x": 251,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2",
+    "x": 501,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Find the bottle",
+    "x": 511,
+    "y": 51,
+    "w": 88,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 501,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 543,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "3",
+    "x": 751,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The locked door",
+    "x": 761,
+    "y": 51,
+    "w": 93,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "2 of",
+    "x": 751,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "4",
+    "x": 1001,
+    "y": 51,
+    "w": 7,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "Get her out",
+    "x": 1011,
+    "y": 51,
+    "w": 66,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "1 of",
+    "x": 1001,
+    "y": 74,
+    "w": 25,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "or",
+    "x": 1043,
+    "y": 74,
+    "w": 20,
+    "card": false,
+    "region": "step"
+   },
+   {
+    "text": "The Cellar",
+    "x": 344,
+    "y": 196,
+    "w": 48,
+    "card": false,
+    "region": "scene"
+   },
+   {
+    "text": "Bite 2",
+    "x": 654,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Bite 2",
+    "x": 781,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Bite 2",
+    "x": 907,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Bite 2",
+    "x": 1034,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Bite 2",
+    "x": 1161,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "Bite 2",
+    "x": 1287,
+    "y": 227,
+    "w": 32,
+    "card": false,
+    "region": "intent bubble"
+   },
+   {
+    "text": "AUGIE",
+    "x": 43,
+    "y": 608,
+    "w": 31,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "HP",
+    "x": 82,
+    "y": 608,
+    "w": 17,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "56",
+    "x": 99,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "/",
+    "x": 112,
+    "y": 608,
+    "w": 7,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "70",
+    "x": 119,
+    "y": 608,
+    "w": 13,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "INCOMING 12 · 12 PAST BLOCK",
+    "x": 43,
+    "y": 633,
+    "w": 153,
+    "card": false,
+    "region": "player-plate"
+   },
+   {
+    "text": "Sewer Rat 1",
+    "x": 638,
+    "y": 598,
+    "w": 51,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 730,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 735,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 740,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Sewer Rat 2",
+    "x": 765,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 857,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 862,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 867,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Sewer Rat 3",
+    "x": 891,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 984,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 988,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 993,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Sewer Rat 4",
+    "x": 1018,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1110,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1115,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1120,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Sewer Rat 5",
+    "x": 1145,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1237,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1242,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1247,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "Sewer Rat 6",
+    "x": 1271,
+    "y": 598,
+    "w": 53,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1364,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "/",
+    "x": 1369,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "5",
+    "x": 1373,
+    "y": 599,
+    "w": 5,
+    "card": false,
+    "region": "enemy plate"
+   },
+   {
+    "text": "3",
+    "x": 40,
+    "y": 674,
+    "w": 16,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "/3",
+    "x": 63,
+    "y": 703,
+    "w": 21,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "ENERGY",
+    "x": 114,
+    "y": 699,
+    "w": 29,
+    "card": false,
+    "region": "left-column"
+   },
+   {
+    "text": "WINDOW",
+    "x": 16,
+    "y": 753,
+    "w": 32,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "nothing seen",
+    "x": 16,
+    "y": 767,
+    "w": 74,
+    "card": false,
+    "region": "window"
+   },
+   {
+    "text": "DRAW",
+    "x": 53,
+    "y": 838,
+    "w": 26,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "5",
+    "x": 79,
+    "y": 838,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "UNSEEN",
+    "x": 84,
+    "y": 838,
+    "w": 34,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "D",
+    "x": 226,
+    "y": 839,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "DISCARD",
+    "x": 53,
+    "y": 870,
+    "w": 38,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "0",
+    "x": 91,
+    "y": 870,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "X",
+    "x": 226,
+    "y": 871,
+    "w": 5,
+    "card": false,
+    "region": "piles"
+   },
+   {
+    "text": "1",
+    "x": 277,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Jab",
+    "x": 298,
+    "y": 685,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "attack",
+    "x": 324,
+    "y": 774,
+    "w": 24,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 261,
+    "y": 670,
+    "w": 3,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 441,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Sweet Talk",
+    "x": 462,
+    "y": 685,
+    "w": 64,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 491,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "2",
+    "x": 424,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 605,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Snoop",
+    "x": 626,
+    "y": 685,
+    "w": 34,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 655,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "3",
+    "x": 588,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "0",
+    "x": 768,
+    "y": 684,
+    "w": 7,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Shot of Rye",
+    "x": 790,
+    "y": 685,
+    "w": 65,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 819,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "4",
+    "x": 752,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "1",
+    "x": 933,
+    "y": 684,
+    "w": 5,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "Duck",
+    "x": 954,
+    "y": 685,
+    "w": 28,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "skill",
+    "x": 983,
+    "y": 774,
+    "w": 18,
+    "card": true,
+    "region": "encounter"
+   },
+   {
+    "text": "5",
+    "x": 916,
+    "y": 670,
+    "w": 4,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND AT END OF TURN",
+    "x": 1096,
+    "y": 670,
+    "w": 87,
+    "card": false,
+    "region": "clip"
+   },
+   {
+    "text": "0",
+    "x": 1355,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "OF",
+    "x": 1360,
+    "y": 670,
+    "w": 14,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "2",
+    "x": 1374,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND",
+    "x": 1379,
+    "y": 670,
+    "w": 27,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "S",
+    "x": 1405,
+    "y": 670,
+    "w": 5,
+    "card": false,
+    "region": "spend-limit"
+   },
+   {
+    "text": "SPEND 1",
+    "x": 1160,
+    "y": 715,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "SPEND 2",
+    "x": 1323,
+    "y": 715,
+    "w": 29,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "DRUNK",
+    "x": 1096,
+    "y": 758,
+    "w": 26,
+    "card": false,
+    "region": "drunk"
+   },
+   {
+    "text": "THEN",
+    "x": 1096,
+    "y": 783,
+    "w": 18,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "5 DISCARDED",
+    "x": 1124,
+    "y": 783,
+    "w": 45,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "UNDO",
+    "x": 1109,
+    "y": 832,
+    "w": 28,
+    "card": false,
+    "region": "encounter"
+   },
+   {
+    "text": "END TURN",
+    "x": 1281,
+    "y": 825,
+    "w": 70,
+    "card": false,
+    "region": "end-turn"
+   },
+   {
+    "text": "fills 0 steps · -12 HP",
+    "x": 1308,
+    "y": 871,
+    "w": 108,
+    "card": false,
+    "region": "end-turn-line"
+   }
+  ]
+ }
+}

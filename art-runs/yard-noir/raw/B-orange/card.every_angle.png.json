@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.every_angle.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Close and side-on: a man in a barber's cape takes a fist on the jaw in front of a hinged three-panel mirror, which shows the same punch landing three times from three sides.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "3b4654e404deb2b7bd31d6d091e91e933dd366319352aff028fceecaabbbcaa3",
+ "generation_id": "f760e911-8bc6-451f-9c10-cec8258ffe46",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-09-14-01a23c73-d5dc-7ab1-8d95-e61d73c910a3.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c73-d5dc-7ab1-8d95-e61d73c910a3/exec-5d8c4a76-9690-4326-a947-4724b7f3b696.png",
+ "wall_seconds": 37.6,
+ "tool_seconds": 17.2
+}

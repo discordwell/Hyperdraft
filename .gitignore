@@ -120,8 +120,12 @@ assets/card_art/beyond/kamigawa/refs/
 artifacts/
 
 # Card art generation runs (regeneratable via art-director skill)
-art-runs/
+art-runs/*
+# YARD's pictures and their history are kept, in Git LFS (owner, 2026-12-06: "in case this hard drive dies").
+!art-runs/yard-noir/
 
 
 # local docker-compose runtime data (storage/strategy/, storage/ultra-agent/, storage/replays/)
 storage/
+# A served copy of a client build, made again from the code at any time.
+art-runs/yard-noir/review/play-build-*/

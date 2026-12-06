@@ -1,0 +1,195 @@
+[
+ {
+  "key": "bust/landlady",
+  "file": "art-runs/yard-noir/matte/B/bust.landlady.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Painted from person.landlady: brown hair net over grey hair, sage print with white flowers, off-white apron, hand at her collar, suspicious; her figure's face. In the screen's face disc at 56 and 112 px she reads.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/drifter",
+  "file": "art-runs/yard-noir/matte/B/bust.drifter.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A thin grey-stubbled man in a plain dark green cap with no badge and a wet grey army greatcoat, hopeful eyes. Reads in the face disc.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/desk_sergeant",
+  "file": "art-runs/yard-noir/matte/B/bust.desk_sergeant.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Heavy, jowled, grey walrus moustache, navy peaked cap with a small silver badge, pale grey-blue shirtsleeves with chevrons, black braces, pencil behind the ear. Weakest: beside Benny Lusk's bust both are police sergeants in caps; the shirtsleeves and moustache tell them apart, and they share no case.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/brakeman",
+  "file": "art-runs/yard-noir/matte/B/bust.brakeman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Wiry, sallow, frightened; hickory-striped cap, oil-brown canvas jacket, faded blue shirt, striped overalls.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/motorman",
+  "file": "art-runs/yard-noir/matte/B/bust.motorman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Stout and ruddy, clipped brown moustache, grey peaked cap with a nickel badge, grey uniform, changer strap.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/super",
+  "file": "art-runs/yard-noir/matte/B/bust.super.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Stocky, balding, fleshy and scared, sleeveless white undershirt, black braces.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bust/housekeeper",
+  "file": "art-runs/yard-noir/matte/B/bust.housekeeper.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Tall, severe, iron-grey bun, high white collar and cuffs, keys held at her chest. Weakest: the black dress came out navy-black, as the Butler's first tailcoat did; it reads dark on every band.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/driver",
+  "file": "art-runs/yard-noir/matte/B/person.driver.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A heavy young man in baker's whites soaked grey, teal neckerchief, crumpled cap, one arm limp, the other hand closed at shoulder height, head lolling; faces screen-left; no fighter. In place on the repainted pier: at 0.14 by the ladder he reads; staged at 0.56 lift 0.16 (in the cab) he stands small on the pier's top, because a staged head stays on the 40% line and the cab window is at 62-70% (manifest ways.cab_window for the screen).",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/drifter",
+  "file": "art-runs/yard-noir/matte/B/person.drifter.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. From bust.drifter: grey greatcoat to the shins, green cap, worn brown trousers and boots, both hands up open at the shoulders, a blue bindle at his feet, faces screen-right. In place on the paddy wagon at 0.12 (on a stoop) and 0.06 (behind the lamp post occluder) he reads.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/desk_sergeant",
+  "file": "art-runs/yard-noir/matte/B/person.desk_sergeant.png",
+  "verdict": "pass",
+  "faults": [
+   "2"
+  ],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Try 2: behind a tall walnut desk to the chest, forearms on an open ledger, head and eyes turned to screen-left, the bust's likeness. Try 1 turned to screen-right as his bust faces (rejected/B a1). In place on the night court at 0.47 the desk reads before the judge's bench.",
+  "amend": "amendments.json pose: the head turns the other way from his portrait",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/brakeman",
+  "file": "art-runs/yard-noir/matte/B/person.brakeman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. From bust.brakeman: hunched over a shot glass held in both hands at his chest, eyes down, hickory cap and overalls, black boots; faces screen-left. In place on the water-tower plate it reads on the peacock band.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/motorman",
+  "file": "art-runs/yard-noir/matte/B/person.motorman.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. From bust.motorman: grey uniform and cap, coin changer at his belt, one hand on the brass crank of a dark grey controller beside him, the other cupped at his mouth calling down the car; faces screen-left. In place on the trolley stop it reads.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/super",
+  "file": "art-runs/yard-noir/matte/B/person.super.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. From bust.super: undershirt, braces, grey-brown trousers, black boots, a dead match held up, leaning back from the stair; faces screen-right. In place in the coal cellar it reads on the Prussian band.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "person/housekeeper",
+  "file": "art-runs/yard-noir/matte/B/person.housekeeper.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. From bust.housekeeper: a long navy-black dress, white collar and cuffs, hands folded over the keys, chin up; faces screen-right. In place in the Ashworth study at 0.06 she reads on the oxblood band.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "char/augie/lips.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.lips.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Facing left, painted so: taped left hand held out open toward screen-left, bare right loose, brass button on the far front edge, face lit from the upper left, the likeness of his nine. Drawn at the idle's scale (drawn_left.py 1.01-1.02). In place: Calm her, Bridget behind the barrels at his left. Weakest: leans in less than lips.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "char/augie/force.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.force.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Left shoulder into something at screen-left, coat flaring to the right, back leg braced, taped fist near. drawn_left.py 1.04 (no entry; the bar is 15%). In place: Down the stairs, shouldering out by the room's new doorway.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "char/augie/boot.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.boot.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A short left-hand punch toward screen-left, the taped fist leading, the bare right at his jaw. First call refused by moderation (violence), the same prompt made it on retry. drawn_left.py 0.95-1.01. No step stages it today: Down the stairs is a force step.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "card/sneaky_pete",
+  "file": "art-runs/yard-noir/raw/B/card.sneaky_pete.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The Jungle Buzzard of his sheet (wild white hair and beard, red blanket, blue-grey rags) grinning, holding out a squat green bottle with its label half torn in a fingerless grey glove, on a deep blue (#032C5A, L* 18 C* 33: plainly blue). In a hand of drink cards at 138 and 276 px it reads and is unlike Rotgut.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bg/case/somebodys_been_in_her_room",
+  "file": "art-runs/yard-noir/raw/B/bg.case.somebodys_been_in_her_room.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Painted from its earlier picture (rejected/B a1): the same room, bed and window unmoved (edge fit shift 0, 0), an open door at the left edge with a stair rail going down beyond it. The landlady at 0.04 reads as in the doorway; Down the stairs (force.left at 0.12) shoulders out by it. The screen's bed and window polygons stand on it.",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bg/case/a_truck_off_pier_nine_act1",
+  "file": "art-runs/yard-noir/raw/B/bg.case.a_truck_off_pier_nine_act1.png",
+  "verdict": "pass",
+  "faults": [
+   "7"
+  ],
+  "why": "Try 1 kept (painted from rejected/B a1): the truck nose-down down the pier's face into the water, ladder at the left, crane, ship, lamp and rain kept. Try 2 (a3) asked for the cab window at head height and failed (rejected/B/log.md); a2 in rejected/ is a copy of this plate, so the attempt count there reads one high. The driver cannot stand in its cab window (ways.cab_window for the screen).",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ },
+ {
+  "key": "bg/district/flats",
+  "file": "art-runs/yard-noir/raw/B/bg.district.flats.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Painted from its earlier picture (rejected/B a1) for the School on Cable Street: a cellar doorway with an open plank door and steps at the left edge (0.022-0.129, 0.535-0.848); viaduct, tenements and lamp unmoved (edge fit shift 0, 0, correlation 0.99).",
+  "amend": "",
+  "judged_by": "art-topup-2"
+ }
+]

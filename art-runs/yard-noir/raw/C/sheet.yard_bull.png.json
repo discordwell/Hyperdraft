@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.yard_bull.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a yard bull, a railroad policeman who guards the freight yards. Long slicker, lantern in one hand, club in the other. A heavy-set railroad policeman. A long steel-grey rubber rain slicker to the shins, buttoned. A navy peaked railroad cap. Black boots. A brass railroad lantern with flat amber glass and no glow in his left hand, a short wooden club in his right.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "a7ee5c32bed8d581e54bafe497ef7533da558b7e95c19e80880c9a17a4389070",
+ "generation_id": "931d57ae-642f-4ee6-863f-73e1ac1e69a7",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-08-46-01a23c05-8bf9-7bd3-acc8-2d091309c738.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c05-8bf9-7bd3-acc8-2d091309c738/exec-3c9febd1-1916-41ee-9b43-ea79422c1681.png",
+ "wall_seconds": 44.7,
+ "tool_seconds": 25.7
+}

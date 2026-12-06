@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "green"], "opaque_px": 507210, "off_palette_share": 0.0038, "mean_residual": 8.6, "flat_midtone_share": 0.0001, "edge_share": 0.2253, "ink_shares": {"ink": 0.7439, "paper": 0.2491, "green": 0.0071}, "spot_share": 0.0071, "src": "sprites/summoned_idle.png", "dst": "locked/summoned_idle.png"}

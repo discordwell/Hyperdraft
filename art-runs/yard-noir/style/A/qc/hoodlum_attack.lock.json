@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "amber"], "opaque_px": 530183, "off_palette_share": 0.0, "mean_residual": 4.2, "flat_midtone_share": 0.0002, "edge_share": 0.1487, "ink_shares": {"ink": 0.7891, "paper": 0.1986, "amber": 0.0123}, "spot_share": 0.0123, "src": "sprites/hoodlum_attack.png", "dst": "locked/hoodlum_attack.png"}

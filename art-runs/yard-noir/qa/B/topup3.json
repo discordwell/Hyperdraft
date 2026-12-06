@@ -1,0 +1,236 @@
+[
+ {
+  "key": "char/augie/book.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.book.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Head bowed over the notebook to screen-left, the notebook in his taped near hand, his likeness. At game size beside book its hat and height match (drawn_left 1.00 against the idle, 1.01 against book); in place in The Gray Homburg's reverse shot he reads the notebook facing the crate of mirrors at his left.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/augie/lens.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.lens.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. The crouch facing left, the struck match low in his taped near hand. Drawn at the crouch's corrected scale: 1.05 of lens (15 matches); no DRAWN_SCALE entry (the bar is 15%).",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/augie/look",
+  "file": "art-runs/yard-noir/matte/B/char.augie.look.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Standing and watching: weight on one leg, hat brim low, bare right hand at his chin, taped hand in his pocket, eyes across the room to screen-right. Drawn at 1.01 of the idle. In place on the trolley stop (the two dips), the shell game (the shell man and the muscle), the payday crowd and the Ragman's cart he reads as a man watching people, not searching the floor.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/augie/look.left",
+  "file": "art-runs/yard-noir/matte/B/char.augie.look.left.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. look facing left: the taped hand at his chin (near), the bare hand in his pocket, eyes to screen-left, light from the upper left. Drawn at 0.90 to 0.94 of the idle and of look; no entry.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_june/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_june.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. June Lacey of her bust (teal cloche, dark waved bob, red lips, royal-blue coat, cream scarf), standing stiffly, her black handbag held up before her chest like a shield. A woman, plainly not the Mugger and not a fighter. On the Roofs beside the Ragman and in the vault beside the Mugger she reads at her size.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_june/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_june.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A clumsy shove with the handbag held flat out, eyes shut, face turned half away. The same person as the idle (drawn 1.00).",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_june/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_june.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit: reeling back, eyes shut, mouth open, one hand flung out; the bag in her other hand.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_leon/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_leon.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Leon Hatch of his bust (slicked black hair with its white shine, slate-blue pinstripes, lemon tie), hands up open, palms out, a nervous grin; no razor. Beside the Mugger in the vault, plainly another man.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_leon/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_leon.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A half-hearted one-hand shove, the other hand up by his face, leaning back. Drawn 1.00.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_leon/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_leon.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit, his likeness kept.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_haller/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_haller.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Fritz Haller of his bust (heavy face, white undershirt, red braces), his slate cap crushed in both hands at his belt, head down, sullen: the task's man in braces with his hat in his hands.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_haller/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_haller.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A slow two-handed shove, the cap in one hand.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_haller/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_haller.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit, bareheaded (the cap out of sight).",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_stanley/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_stanley.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Attempt 2. Attempt 1 faced screen-right as his bust does (amendments.json pose). Stanley of his bust (black eye, split lip, blue singlet, taped hands), a bad boxer's guard, elbows out, facing screen-left: fists up badly.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_stanley/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_stanley.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A clinch-like shove with both forearms, eyes shut. Drawn 0.86 of the idle, a lunge's foreshortening under the 15% bar.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_stanley/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_stanley.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit, his likeness kept.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_1/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_1.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A thin, balding man in his fifties, green-and-cream striped shirt, black braces, brown trousers, his brown felt hat crushed in his hands, eyes down.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_1/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_1.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A weak one-hand shove, the hat held against his chest.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_1/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_1.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Attempt 2. Attempt 1 put the hat back on his head (amendments.json replace). Packet B's hit, bald head bare, the hat in one hand.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_2/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_2.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A short round clerk in brown tweed, celluloid collar, bowler and spectacles, fists raised badly, thumbs tucked in.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_2/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_2.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A clumsy two-fisted push, eyes shut behind the spectacles.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_2/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_2.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit, bowler on.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_3/idle",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_3.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Attempt 2. Attempt 1's 'glance back over his shoulder' turned his face to screen-right (debtors.ts reworded). A lanky young man, sandy hair, threadbare grey overcoat, patched brown trousers, empty hands, head ducked toward screen-left. The three yard men side by side in the vault are three different men.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_3/attack",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_3.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. A stiff-armed lurching shove, hands open.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "char/debtor_yard_man_3/hit",
+  "file": "art-runs/yard-noir/matte/B/char.debtor_yard_man_3.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Packet B's hit, his likeness kept.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ },
+ {
+  "key": "duty/study",
+  "file": "art-runs/yard-noir/matte/B/duty.study.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Alone: real alpha, 1 component, edge_px 1. Attempt 3. Attempt 1: red-brown desk, orange-tan cork, brass, a yellow pencil, 47.7% saturated red or orange (led by brown and orange). Attempt 2: right colours but half again as wide as tall, filling 60% of the board's square tile where the busts fill 80 to 90%. Attempt 3: a green-shaded banker's lamp on a nickel stem lit white, the open notebook with a black pencil, a cold cup of black coffee with no steam, four white index cards pinned across a Prussian-blue felt board, on dark walnut; nearly square (1.15); red+orange 12.4%. In the board's Study tile at 102 px beside Rest's and the Fence's busts it reads.",
+  "amend": "",
+  "judged_by": "art-topup-3"
+ }
+]

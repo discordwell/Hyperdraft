@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/nightbird_idle.png",
+ "prompt": "The reference image is a character model sheet showing one woman from the front, three-quarter and side. Draw that same character, matching her face, lipstick, hair, hat, stole, coat, belt, stockings, shoes, bag, cigarette, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: standing with her weight on one hip in a three-quarter view facing screen-left, her chin raised, cold and watchful, her right hand raised to shoulder height holding the cigarette, her left hand low at her side holding the clutch bag.\nThe nightbird: an adult woman in her thirties, tall and poised, with a long pale face, high cheekbones, dark red lipstick and a short dark-auburn bob under a small close-fitting plum cloche hat with a narrow band. A russet fox stole across her shoulders, the fox's small head and tail hanging down her front. A long cadmium-red wool coat to mid-calf, belted at the waist and closed to the throat. Dark stockings and dark brown heeled shoes. A small cream clutch bag in her left hand; her right hand holds a cigarette at shoulder height, with no smoke.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B2/cleared/raw/nightbird_sheet.png",
+   "sha256": "a4478d7b00d0b05a6b61cdda2c77864b2c922b97e9ca2029ee6681507d5da9d1"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "d6a540e98536d4b4940fbdcfb6f42c03a4bc0d20f32f353553694035f7528964",
+ "generation_id": "e8a36207-6779-4aa1-b182-a540ed7dd518",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-13-09-01a23c40-7dde-76c2-8504-bff7473495e2.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c40-7dde-76c2-8504-bff7473495e2/exec-c1644f3a-c63c-47f3-bf62-4140e3050b6e.png",
+ "wall_seconds": 53.8,
+ "tool_seconds": 28.3
+}

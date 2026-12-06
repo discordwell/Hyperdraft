@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/raw/det_examine.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the side, the front and in a close-up of the head in profile. Draw that same character, matching his face, hat, coat, collar, tie, hands, shoes, cut-out details, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, head to feet, centred, filling about 70% of the canvas height, with clear margins. Pose: bent forward at the waist facing screen-right in strict profile, peering closely through a round magnifying glass held in his right hand at something low in front of him, his left hand resting on his knee. The magnifying glass has a black handle and rim, and its lens is a cream disc.\nThe detective: a lean, slightly stooped man in his forties, tall and narrow-shouldered, with a long straight nose, a heavy brow, a firm chin and a strong jaw rough with stubble, and tired, heavy-lidded eyes. He wears a black fedora with a pinched crown and the brim snapped down at the front, with a cream hatband; a long black trench coat falling to mid-calf, with wide lapels, the collar turned up and a belt tied loosely at the waist with its loose end hanging; a cream shirt collar open at the throat; a loosened sodium-amber (#E3A23B) tie, its knot pulled down and hanging slightly askew; black trousers and plain black shoes. In silhouette his face reads through its profile edge: the nose, the brow, a short bristly fringe of stubble cut along the jaw and chin, and one small cream cut-out eye, a narrow drooping slit under a heavy lid, with a thin cream bag line beneath it. Cream appears only in the hatband, the shirt collar, the eye and the bag line. Amber appears only in the tie.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/raw/det_sheet.png",
+   "sha256": "2997e987e61a6ac7bdeb94cfc0aeced9b4803d50f255f923b244b265fcd820e9"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "f5248f012389131ab227c5d21795b8bc26ba90d88a8fe6ed29de7f7cc6cf1c77",
+ "generation_id": "51572a4b-38f5-4242-828a-b027e04515fb",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-30-50-01a23986-9234-7b92-b23f-41674cd009e0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23986-9234-7b92-b23f-41674cd009e0/exec-79381cf8-b546-41cd-a43b-6c7c83cd19ce.png",
+ "wall_seconds": 53.1,
+ "tool_seconds": 27.5
+}

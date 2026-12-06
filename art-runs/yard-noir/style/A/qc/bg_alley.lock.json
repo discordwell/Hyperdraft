@@ -1,0 +1,1 @@
+{"inks": ["ink", "paper", "amber"], "opaque_px": 1573352, "off_palette_share": 0.0119, "mean_residual": 9.7, "flat_midtone_share": 0.1009, "edge_share": 0.2601, "ink_shares": {"ink": 0.5818, "paper": 0.2028, "amber": 0.2154}, "spot_share": 0.2154, "src": "raw/bg_alley.png", "dst": "locked/bg_alley.png"}

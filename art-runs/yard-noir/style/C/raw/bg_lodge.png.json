@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/bg_lodge.png",
+ "prompt": "A wide landscape illustration in a 16:9 frame. Background for a side-on 2D fighting scene: the great hall of a secret society's lodge hidden high inside an Art Deco skyscraper, seen straight on from eye level. Towering pillars lean inward at uneasy angles, a stepped ziggurat altar stands under an enormous sunburst window, oxblood-red drapes hang from gilt rods, sickly absinthe-green light pours from the altar and throws long jagged shadows. The lower third of the picture is an open, unobstructed stretch of black-and-bone checkered marble floor running across the whole width, its perspective subtly warped, where characters will stand.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black, turned Expressionist. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black. No outlines. The Art Deco architecture has warped: verticals lean and tilt, perspectives skew, sharp jagged shadows are painted onto walls and floor, as in a 1920s German silent horror film set. Palette: black, sickly absinthe green light, oxblood red, gilt gold ornament, bone white. No people, no characters, no text, letters or readable symbols.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b1d2ddc88c3b16a9d604fee6fbac809eed2c324a29cd81cf72628fb73b4fcef1",
+ "generation_id": "986f1bfb-45aa-4efd-b24e-483a4ba12cfe",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-32-33-01a23988-253c-70b3-8bfe-aad27bd1c545.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23988-253c-70b3-8bfe-aad27bd1c545/exec-d6e3b771-2c5c-4cc8-b674-9b8bf8072f1d.png",
+ "wall_seconds": 33.4,
+ "tool_seconds": 19.8
+}

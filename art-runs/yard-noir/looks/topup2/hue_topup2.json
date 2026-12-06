@@ -1,0 +1,80 @@
+{
+ "new busts": {
+  "n": 7,
+  "red+orange": 31.1,
+  "red+orange anyL": 31.6,
+  "black": 23.3
+ },
+ "set busts": {
+  "n": 16,
+  "red+orange": 42.8,
+  "red+orange anyL": 44.2,
+  "black": 21.4
+ },
+ "new people": {
+  "n": 7,
+  "red+orange": 15.3,
+  "red+orange anyL": 21.5,
+  "black": 30.9
+ },
+ "top-up 1 people": {
+  "n": 6,
+  "red+orange": 28.7,
+  "red+orange anyL": 32.4,
+  "black": 23.5
+ },
+ "Augie facing left": {
+  "n": 3,
+  "red+orange": 61.9,
+  "red+orange anyL": 63.4,
+  "black": 7.6
+ },
+ "Augie, his nine": {
+  "n": 9,
+  "red+orange": 63.7,
+  "red+orange anyL": 64.7,
+  "black": 6.2
+ },
+ "card Sneaky Pete": {
+  "n": 1,
+  "red+orange": 26.8,
+  "red+orange anyL": 28.7,
+  "black": 46.2
+ },
+ "set cards": {
+  "n": 111,
+  "red+orange": 36.9,
+  "red+orange anyL": 38.5,
+  "black": 19.6
+ },
+ "repainted plates": {
+  "n": 3,
+  "red+orange": 17.2,
+  "red+orange anyL": 17.3,
+  "black": 46.3
+ },
+ "their earlier pictures": {
+  "n": 3,
+  "red+orange": 16.3,
+  "red+orange anyL": 16.3,
+  "black": 50.1
+ },
+ "set plates": {
+  "n": 35,
+  "red+orange": 13.0,
+  "red+orange anyL": 17.9,
+  "black": 48.7
+ },
+ "whole set before": {
+  "n": 283,
+  "red+orange": 34.5,
+  "red+orange anyL": 37.6,
+  "black": 22.8
+ },
+ "whole set after": {
+  "n": 301,
+  "red+orange": 34.3,
+  "red+orange anyL": 37.3,
+  "black": 22.9
+ }
+}

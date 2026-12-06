@@ -1,0 +1,32 @@
+{
+ "detective_idle": {
+  "game_h": 430,
+  "game_w": 169,
+  "hat_x_minus_feet_x": 84,
+  "stance_w": 44
+ },
+ "detective_punch": {
+  "game_h": 359,
+  "game_w": 323,
+  "hat_x_minus_feet_x": 42,
+  "stance_w": 239
+ },
+ "detective_examine": {
+  "game_h": 440,
+  "game_w": 245,
+  "hat_x_minus_feet_x": 70,
+  "stance_w": 142
+ },
+ "hoodlum_idle": {
+  "game_h": 445,
+  "game_w": 216,
+  "hat_x_minus_feet_x": -6,
+  "stance_w": 201
+ },
+ "hoodlum_attack": {
+  "game_h": 424,
+  "game_w": 316,
+  "hat_x_minus_feet_x": 51,
+  "stance_w": 75
+ }
+}

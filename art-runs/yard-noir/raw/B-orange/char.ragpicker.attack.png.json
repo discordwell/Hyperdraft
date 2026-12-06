@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.ragpicker.attack.png",
+ "prompt": "The reference image is a character model sheet showing one ragpicker from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Hook\": reaching out with the hooked pole to snag someone, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a ragpicker, an old man who gathers rags for a living. Stooped under a bulging sack, hooked pole: a hump and a hook. A stooped old man bent under a huge bulging sack of patched pulp-cream canvas slung over his back, rising above his head. A patched cadmium-orange coat, a raw-umber cap, raw-umber trousers, boots wrapped in rags. A long wooden pole with a steel hook on its end in his left hand.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.ragpicker.png",
+   "sha256": "95fcde54fe08aa65f4f0451b1e3c3989e964382794be2d522c45a9f848b9fb45"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "2f74ab0237fd57776bd71daad52e948a8691ba167496d33321b42604a59277be",
+ "generation_id": "aae83235-9f8d-4267-a401-a6db2b3bf4a1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-33-25-01a23c89-fc9e-7e51-bca3-07e34c1048d5.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c89-fc9e-7e51-bca3-07e34c1048d5/exec-615b9fa2-79c6-4325-a348-485754cbf60d.png",
+ "wall_seconds": 58.0,
+ "tool_seconds": 29.7
+}

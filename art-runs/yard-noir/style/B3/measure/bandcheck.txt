@@ -1,0 +1,148 @@
+134 character-on-band pairs from 27 cases in settings.ts; 0 fail (dE < 20).
+ok   a_clean_pair_of_hands              deep sea-green         #1C5E48  Augie Sloane           legs #A6A6A0 dE  41.5  shoes #4A2822 dE  44.6
+ok   a_clean_pair_of_hands              deep sea-green         #1C5E48  Ragpicker              legs #9A9790 dE  37.9  shoes #A8A59E dE  41.8
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Augie Sloane           legs #A6A6A0 dE  40.2  shoes #4A2822 dE  42.2
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Goon                   legs #7F7E78 dE  29.0  shoes #1E1C1B dE  33.2
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Jungle Buzzard         legs #7D8694 dE  31.1  shoes #9C9A94 dE  37.1
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Mack                   legs #5D7190 dE  30.7  shoes #D8D4CA dE  55.9
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Mugger                 legs #8A8984 dE  31.9  shoes #1E1C1B dE  33.2
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Nightbird              legs #3A2F2E dE  30.7  shoes #161414 dE  36.2
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Pickpocket             legs #7E7A74 dE  29.2  shoes #1C1A1A dE  34.0
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Ragpicker              legs #9A9790 dE  36.5  shoes #A8A59E dE  40.7
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Sewer Rat              legs #6E7072 dE  25.4  shoes #D59A92 dE  57.7
+ok   a_truck_off_pier_nine_act1         deep teal              #145A55  Yard Bull              legs #3E8A6E dE  22.8  shoes #1D1B1A dE  33.6
+ok   alley                              deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   alley                              deep Prussian blue     #1C4470  Hoodlum (probe only)   legs #6B4A30 dE  51.6  shoes #3A2A20 dE  40.2
+ok   alley                              deep Prussian blue     #1C4470  Pickpocket             legs #7E7A74 dE  40.6  shoes #1C1A1A dE  35.3
+ok   ashworth_study                     deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   ashworth_study                     deep Prussian blue     #1C4470  The Butler             legs #9C9C97 dE  48.3  shoes #151414 dE  36.9
+ok   big_sals_back_office               deep indigo            #2A2E78  Augie Sloane           legs #A6A6A0 dE  68.8  shoes #4A2822 dE  54.4
+ok   big_sals_back_office               deep indigo            #2A2E78  Big Sal                legs #7A2633 dE  57.2  shoes #171515 dE  51.2
+ok   big_sals_back_office               deep indigo            #2A2E78  Goon                   legs #7F7E78 dE  60.0  shoes #1E1C1B dE  51.0
+ok   closing_time_at_the_anchor         deep bottle green      #1D5A34  Augie Sloane           legs #A6A6A0 dE  46.3  shoes #4A2822 dE  46.6
+ok   closing_time_at_the_anchor         deep bottle green      #1D5A34  Goon                   legs #7F7E78 dE  36.6  shoes #1E1C1B dE  40.8
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Augie Sloane           legs #A6A6A0 dE  58.6  shoes #4A2822 dE  32.7
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Goon                   legs #7F7E78 dE  48.0  shoes #1E1C1B dE  38.3
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Jungle Buzzard         legs #7D8694 dE  45.8  shoes #9C9A94 dE  55.0
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Mack                   legs #5D7190 dE  38.9  shoes #D8D4CA dE  72.6
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Mugger                 legs #8A8984 dE  50.4  shoes #1E1C1B dE  38.3
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Nightbird              legs #3A2F2E dE  33.5  shoes #161414 dE  39.4
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Pickpocket             legs #7E7A74 dE  46.7  shoes #1C1A1A dE  38.1
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Ragpicker              legs #9A9790 dE  54.4  shoes #A8A59E dE  58.3
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Sewer Rat              legs #6E7072 dE  42.6  shoes #D59A92 dE  55.3
+ok   dips_on_the_trolley_act1           deep plum              #5A2453  Yard Bull              legs #3E8A6E dE  72.9  shoes #1D1B1A dE  38.5
+ok   district:flats                     deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   district:flats                     deep Prussian blue     #1C4470  Goon                   legs #7F7E78 dE  41.1  shoes #1E1C1B dE  35.4
+ok   district:flats                     deep Prussian blue     #1C4470  Jungle Buzzard         legs #7D8694 dE  34.5  shoes #9C9A94 dE  48.4
+ok   district:flats                     deep Prussian blue     #1C4470  Mack                   legs #5D7190 dE  21.6  shoes #D8D4CA dE  66.7
+ok   district:flats                     deep Prussian blue     #1C4470  Mugger                 legs #8A8984 dE  43.4  shoes #1E1C1B dE  35.4
+ok   district:flats                     deep Prussian blue     #1C4470  Nightbird              legs #3A2F2E dE  33.0  shoes #161414 dE  36.9
+ok   district:flats                     deep Prussian blue     #1C4470  Pickpocket             legs #7E7A74 dE  40.6  shoes #1C1A1A dE  35.3
+ok   district:flats                     deep Prussian blue     #1C4470  Ragpicker              legs #9A9790 dE  48.0  shoes #A8A59E dE  51.9
+ok   district:flats                     deep Prussian blue     #1C4470  Sewer Rat              legs #6E7072 dE  34.0  shoes #D59A92 dE  61.7
+ok   district:flats                     deep Prussian blue     #1C4470  The Peacoat            legs #E6E0D0 dE  71.9  shoes #1E1C1B dE  35.4
+ok   district:flats                     deep Prussian blue     #1C4470  Yard Bull              legs #3E8A6E dE  55.3  shoes #1D1B1A dE  35.6
+ok   fulton_street_at_dawn              deep peacock blue      #0B5A6E  Augie Sloane           legs #A6A6A0 dE  41.1  shoes #4A2822 dE  43.5
+ok   fulton_street_at_dawn              deep peacock blue      #0B5A6E  Mugger                 legs #8A8984 dE  33.1  shoes #1E1C1B dE  34.3
+ok   fulton_street_at_dawn              deep peacock blue      #0B5A6E  Pickpocket             legs #7E7A74 dE  30.8  shoes #1C1A1A dE  34.8
+ok   night_court                        deep bottle green      #1D5A34  Augie Sloane           legs #A6A6A0 dE  46.3  shoes #4A2822 dE  46.6
+ok   night_court                        deep bottle green      #1D5A34  Mack                   legs #5D7190 dE  48.4  shoes #D8D4CA dE  59.9
+ok   night_court                        deep bottle green      #1D5A34  Nightbird              legs #3A2F2E dE  39.0  shoes #161414 dE  43.6
+ok   night_court                        deep bottle green      #1D5A34  Pickpocket             legs #7E7A74 dE  36.7  shoes #1C1A1A dE  41.8
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Goon                   legs #7F7E78 dE  41.1  shoes #1E1C1B dE  35.4
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Jungle Buzzard         legs #7D8694 dE  34.5  shoes #9C9A94 dE  48.4
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Mack                   legs #5D7190 dE  21.6  shoes #D8D4CA dE  66.7
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Mugger                 legs #8A8984 dE  43.4  shoes #1E1C1B dE  35.4
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Nightbird              legs #3A2F2E dE  33.0  shoes #161414 dE  36.9
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Pickpocket             legs #7E7A74 dE  40.6  shoes #1C1A1A dE  35.3
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Ragpicker              legs #9A9790 dE  48.0  shoes #A8A59E dE  51.9
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Sewer Rat              legs #6E7072 dE  34.0  shoes #D59A92 dE  61.7
+ok   rats_in_the_coal_cellar_act1       deep Prussian blue     #1C4470  Yard Bull              legs #3E8A6E dE  55.3  shoes #1D1B1A dE  35.6
+ok   shell_game_act1                    deep indigo            #2A2E78  Augie Sloane           legs #A6A6A0 dE  68.8  shoes #4A2822 dE  54.4
+ok   shell_game_act1                    deep indigo            #2A2E78  Goon                   legs #7F7E78 dE  60.0  shoes #1E1C1B dE  51.0
+ok   shell_game_act1                    deep indigo            #2A2E78  Jungle Buzzard         legs #7D8694 dE  52.8  shoes #9C9A94 dE  66.0
+ok   shell_game_act1                    deep indigo            #2A2E78  Mack                   legs #5D7190 dE  40.6  shoes #D8D4CA dE  82.1
+ok   shell_game_act1                    deep indigo            #2A2E78  Mugger                 legs #8A8984 dE  61.8  shoes #1E1C1B dE  51.0
+ok   shell_game_act1                    deep indigo            #2A2E78  Nightbird              legs #3A2F2E dE  49.1  shoes #161414 dE  51.4
+ok   shell_game_act1                    deep indigo            #2A2E78  Pickpocket             legs #7E7A74 dE  59.3  shoes #1C1A1A dE  50.5
+ok   shell_game_act1                    deep indigo            #2A2E78  Ragpicker              legs #9A9790 dE  65.7  shoes #A8A59E dE  69.0
+ok   shell_game_act1                    deep indigo            #2A2E78  Sewer Rat              legs #6E7072 dE  53.5  shoes #D59A92 dE  72.4
+ok   shell_game_act1                    deep indigo            #2A2E78  Yard Bull              legs #3E8A6E dE  79.6  shoes #1D1B1A dE  51.1
+ok   smoke_over_tar_street              deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   somebodys_been_in_her_room         deep plum              #5A2453  Augie Sloane           legs #A6A6A0 dE  58.6  shoes #4A2822 dE  32.7
+ok   somebodys_been_in_her_room         deep plum              #5A2453  Ragpicker              legs #9A9790 dE  54.4  shoes #A8A59E dE  58.3
+ok   sorkin_writes_everything_down      deep bottle green      #1D5A34  Augie Sloane           legs #A6A6A0 dE  46.3  shoes #4A2822 dE  46.6
+ok   sorkin_writes_everything_down      deep bottle green      #1D5A34  Pickpocket             legs #7E7A74 dE  36.7  shoes #1C1A1A dE  41.8
+ok   sorkin_writes_everything_down      deep bottle green      #1D5A34  Ragpicker              legs #9A9790 dE  42.8  shoes #A8A59E dE  46.5
+ok   sorkins_vault                      deep teal              #145A55  Augie Sloane           legs #A6A6A0 dE  40.2  shoes #4A2822 dE  42.2
+ok   sorkins_vault                      deep teal              #145A55  Goon                   legs #7F7E78 dE  29.0  shoes #1E1C1B dE  33.2
+ok   sorkins_vault                      deep teal              #145A55  Mack                   legs #5D7190 dE  30.7  shoes #D8D4CA dE  55.9
+ok   sorkins_vault                      deep teal              #145A55  Mugger                 legs #8A8984 dE  31.9  shoes #1E1C1B dE  33.2
+ok   sorkins_vault                      deep teal              #145A55  Nightbird              legs #3A2F2E dE  30.7  shoes #161414 dE  36.2
+ok   sorkins_vault                      deep teal              #145A55  Pickpocket             legs #7E7A74 dE  29.2  shoes #1C1A1A dE  34.0
+ok   sorkins_vault                      deep teal              #145A55  The Ragman             legs #8E8B85 dE  33.1  shoes #1E1C1B dE  33.2
+ok   the_gray_homburg                   deep indigo            #2A2E78  Augie Sloane           legs #A6A6A0 dE  68.8  shoes #4A2822 dE  54.4
+ok   the_gray_homburg                   deep indigo            #2A2E78  Sewer Rat              legs #6E7072 dE  53.5  shoes #D59A92 dE  72.4
+ok   the_ledger_cage                    deep plum              #5A2453  Augie Sloane           legs #A6A6A0 dE  58.6  shoes #4A2822 dE  32.7
+ok   the_ledger_cage                    deep plum              #5A2453  Goon                   legs #7F7E78 dE  48.0  shoes #1E1C1B dE  38.3
+ok   the_ledger_cage                    deep plum              #5A2453  Mack                   legs #5D7190 dE  38.9  shoes #D8D4CA dE  72.6
+ok   the_ledger_cage                    deep plum              #5A2453  Mugger                 legs #8A8984 dE  50.4  shoes #1E1C1B dE  38.3
+ok   the_ledger_cage                    deep plum              #5A2453  Nightbird              legs #3A2F2E dE  33.5  shoes #161414 dE  39.4
+ok   the_ledger_cage                    deep plum              #5A2453  Pickpocket             legs #7E7A74 dE  46.7  shoes #1C1A1A dE  38.1
+ok   the_ledger_cage                    deep plum              #5A2453  The Ragman             legs #8E8B85 dE  51.0  shoes #1E1C1B dE  38.3
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Augie Sloane           legs #A6A6A0 dE  51.5  shoes #4A2822 dE  43.0
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Goon                   legs #7F7E78 dE  41.1  shoes #1E1C1B dE  35.4
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Jungle Buzzard         legs #7D8694 dE  34.5  shoes #9C9A94 dE  48.4
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Mack                   legs #5D7190 dE  21.6  shoes #D8D4CA dE  66.7
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Mugger                 legs #8A8984 dE  43.4  shoes #1E1C1B dE  35.4
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Nightbird              legs #3A2F2E dE  33.0  shoes #161414 dE  36.9
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Pickpocket             legs #7E7A74 dE  40.6  shoes #1C1A1A dE  35.3
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Ragpicker              legs #9A9790 dE  48.0  shoes #A8A59E dE  51.9
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Sewer Rat              legs #6E7072 dE  34.0  shoes #D59A92 dE  61.7
+ok   the_paddy_wagon_act1               deep Prussian blue     #1C4470  Yard Bull              legs #3E8A6E dE  55.3  shoes #1D1B1A dE  35.6
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Augie Sloane           legs #A6A6A0 dE  68.8  shoes #4A2822 dE  54.4
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Goon                   legs #7F7E78 dE  60.0  shoes #1E1C1B dE  51.0
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Jungle Buzzard         legs #7D8694 dE  52.8  shoes #9C9A94 dE  66.0
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Mack                   legs #5D7190 dE  40.6  shoes #D8D4CA dE  82.1
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Mugger                 legs #8A8984 dE  61.8  shoes #1E1C1B dE  51.0
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Nightbird              legs #3A2F2E dE  49.1  shoes #161414 dE  51.4
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Pickpocket             legs #7E7A74 dE  59.3  shoes #1C1A1A dE  50.5
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Ragpicker              legs #9A9790 dE  65.7  shoes #A8A59E dE  69.0
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Sewer Rat              legs #6E7072 dE  53.5  shoes #D59A92 dE  72.4
+ok   the_ragmans_cart_act1              deep indigo            #2A2E78  Yard Bull              legs #3E8A6E dE  79.6  shoes #1D1B1A dE  51.1
+ok   the_roofs                          deep indigo            #2A2E78  Augie Sloane           legs #A6A6A0 dE  68.8  shoes #4A2822 dE  54.4
+ok   the_roofs                          deep indigo            #2A2E78  Goon                   legs #7F7E78 dE  60.0  shoes #1E1C1B dE  51.0
+ok   the_roofs                          deep indigo            #2A2E78  Mack                   legs #5D7190 dE  40.6  shoes #D8D4CA dE  82.1
+ok   the_roofs                          deep indigo            #2A2E78  Mugger                 legs #8A8984 dE  61.8  shoes #1E1C1B dE  51.0
+ok   the_roofs                          deep indigo            #2A2E78  Nightbird              legs #3A2F2E dE  49.1  shoes #161414 dE  51.4
+ok   the_roofs                          deep indigo            #2A2E78  Pickpocket             legs #7E7A74 dE  59.3  shoes #1C1A1A dE  50.5
+ok   the_roofs                          deep indigo            #2A2E78  The Ragman             legs #8E8B85 dE  62.7  shoes #1E1C1B dE  51.0
+ok   the_school_on_cable_street         deep teal              #145A55  Augie Sloane           legs #A6A6A0 dE  40.2  shoes #4A2822 dE  42.2
+ok   the_school_on_cable_street         deep teal              #145A55  Pickpocket             legs #7E7A74 dE  29.2  shoes #1C1A1A dE  34.0
+ok   the_school_on_cable_street         deep teal              #145A55  The Professor          legs #6E5A80 dE  41.7  shoes #171515 dE  35.9
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Augie Sloane           legs #A6A6A0 dE  46.3  shoes #4A2822 dE  46.6
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Goon                   legs #7F7E78 dE  36.6  shoes #1E1C1B dE  40.8
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Jungle Buzzard         legs #7D8694 dE  44.1  shoes #9C9A94 dE  43.6
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Mack                   legs #5D7190 dE  48.4  shoes #D8D4CA dE  59.9
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Mugger                 legs #8A8984 dE  39.4  shoes #1E1C1B dE  40.8
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Nightbird              legs #3A2F2E dE  39.0  shoes #161414 dE  43.6
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Pickpocket             legs #7E7A74 dE  36.7  shoes #1C1A1A dE  41.8
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Ragpicker              legs #9A9790 dE  42.8  shoes #A8A59E dE  46.5
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Sewer Rat              legs #6E7072 dE  36.5  shoes #D59A92 dE  61.5
+ok   two_drunks_swinging_act1           deep bottle green      #1D5A34  Yard Bull              legs #3E8A6E dE  20.5  shoes #1D1B1A dE  41.1
+ok   wine_cellar                        deep wine (warm; see L #6A1E33  Augie Sloane           legs #A6A6A0 dE  56.9  shoes #4A2822 dE  21.3
+ok   wine_cellar                        deep wine (warm; see L #6A1E33  Sewer Rat              legs #6E7072 dE  42.9  shoes #D59A92 dE  47.4
+
+ok   measured band of bg.alley_rain              L* 15.9 C* 31.1  Augie Sloane           legs dE  62.4  shoes dE  42.2
+ok   measured band of bg.alley_rain              L* 15.9 C* 31.1  Hoodlum (probe only)   legs dE  54.8  shoes dE  39.9
+ok   measured band of bg.alley_rain              L* 15.9 C* 31.1  Pickpocket             legs dE  49.7  shoes dE  31.9
+ok   measured band of bg.alley_dry               L* 15.7 C* 39.8  Augie Sloane           legs dE  67.7  shoes dE  48.3
+ok   measured band of bg.alley_dry               L* 15.7 C* 39.8  Hoodlum (probe only)   legs dE  61.3  shoes dE  47.5
+ok   measured band of bg.alley_dry               L* 15.7 C* 39.8  Pickpocket             legs dE  56.1  shoes dE  40.3
+ok   measured band of bg.night_court             L* 13.1 C* 20.5  Augie Sloane           legs dE  57.9  shoes dE  35.0
+ok   measured band of bg.night_court             L* 13.1 C* 20.5  Nightbird              legs dE  25.4  shoes dE  22.2
+ok   measured band of bg.night_court             L* 13.1 C* 20.5  Pickpocket             legs dE  43.1  shoes dE  21.6
+ok   measured band of bg.fulton_street_at_dawn   L* 14.3 C* 19.4  Augie Sloane           legs dE  58.2  shoes dE  34.7
+ok   measured band of bg.fulton_street_at_dawn   L* 14.3 C* 19.4  Hoodlum (probe only)   legs dE  46.6  shoes dE  29.9
+ok   measured band of bg.fulton_street_at_dawn   L* 14.3 C* 19.4  Nightbird              legs dE  23.4  shoes dE  21.3

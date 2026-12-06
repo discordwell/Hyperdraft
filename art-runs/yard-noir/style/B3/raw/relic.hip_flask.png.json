@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B3/raw/relic.hip_flask.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A curved pewter hip flask with a deep dent in one side and its screw cap hanging open on a tiny hinge.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Only a few things in a picture are strongly coloured, such as a face, one garment and the ground; everything else is quiet greys, creams, off-whites and dark neutrals. Cool colours stay greyed: slate blue, grey-green, blue-grey and mint, never electric blue or violet. Shadows are deep brown-black and charcoal with little colour in them, and the darkest darks are a soft true black, not violet or blue. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "e08ed95d03b62cad804ad8c813ab129728e90b9f167ad06ab9f461c67b494913",
+ "generation_id": "4dc0bcd5-61cb-4417-b110-c6cde2aae5a8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T10-14-20-01a23caf-722c-7bb1-a3fd-63d082c22b01.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23caf-722c-7bb1-a3fd-63d082c22b01/exec-5e476132-af6a-4175-aae9-b8456d21927c.png",
+ "wall_seconds": 58.7,
+ "tool_seconds": 38.3
+}

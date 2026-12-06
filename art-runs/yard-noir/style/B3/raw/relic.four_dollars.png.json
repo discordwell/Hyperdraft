@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/B3/raw/relic.four_dollars.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: Four worn, folded paper banknotes in the pale sage green of old dollar bills, their printing faded to nothing, fanned out of the knotted corner of a faded blue cotton handkerchief.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Only a few things in a picture are strongly coloured, such as a face, one garment and the ground; everything else is quiet greys, creams, off-whites and dark neutrals. Cool colours stay greyed: slate blue, grey-green, blue-grey and mint, never electric blue or violet. Shadows are deep brown-black and charcoal with little colour in them, and the darkest darks are a soft true black, not violet or blue. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "c2d77d5a88939dfff5819a3a73b03ce2bd8ac4a84b3da0e4b495957e4f9e3ccb",
+ "generation_id": "6849f9c7-0aa5-47a5-97a0-28550208d004",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T10-14-32-01a23caf-a037-7682-b46a-b43f7c4d16f2.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23caf-a037-7682-b46a-b43f7c4d16f2/exec-357d9225-16a2-40b6-b2cd-93d791c0e2d6.png",
+ "wall_seconds": 45.6,
+ "tool_seconds": 23.9
+}

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bust.rosa.png",
+ "prompt": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right, centred, filling about 70% of the canvas height, with clear margins.\nRosa Quill, 30s. Bartender at the Gilded Bell. Marcel waves, green beaded dress, barman's apron. Prop: a bar towel on one shoulder.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "869965a8952bc378cd2cf02a64b7ea30f58454dfe8fd690da94eba72055d3ab7",
+ "generation_id": "265dda9e-2b5a-4916-bed7-a9e5c34b7f76",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-15-35-01a23c0b-caf0-7ec1-911f-b56914884f2d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0b-caf0-7ec1-911f-b56914884f2d/exec-13b7ebc5-0783-45df-8925-1e10c99e0fcc.png",
+ "wall_seconds": 41.9,
+ "tool_seconds": 25.1
+}

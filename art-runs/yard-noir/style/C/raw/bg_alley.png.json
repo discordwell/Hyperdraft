@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/C/raw/bg_alley.png",
+ "prompt": "A wide landscape illustration in a 16:9 frame. Background for a side-on 2D fighting scene: a rain-wet alley at night, seen straight on from eye level. Tall Art Deco brick buildings with stepped setbacks and fluted pilasters rise on both sides and frame the view, black iron fire escapes, a single sodium-amber street lamp on a bracket, a small blank red neon sign with no letters, rain streaks, and at the far end a stepped skyscraper silhouette against a faintly lit night sky. The lower third of the picture is an open, unobstructed stretch of flat wet cobblestone pavement running across the whole width, reflecting the lamp and the neon in long streaks, where characters will stand.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "84aa641a2eb426235358d488a352a706562eb7f8e8e51a473641301bb4033ed9",
+ "generation_id": "e84b058d-6947-4e6f-a123-b5a36be2ffc2",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-33-29-01a23988-fef1-7d12-acbc-18701434770e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23988-fef1-7d12-acbc-18701434770e/exec-23ce5c68-f8a4-49c6-9bab-36208f162209.png",
+ "wall_seconds": 33.4,
+ "tool_seconds": 17.8
+}

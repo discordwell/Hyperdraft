@@ -20,13 +20,17 @@
 //   after the Debtor's own rows;
 // - Study's tile on the board of leads (top-up 3): `duty/study`, a square cut-out as the Rest and Fence tiles'
 //   busts are (yard-screen run/Board.tsx OffDuty: `bust/doc`, `bust/rosa`).
+// - Acts 2 and 3 (art-acts, 2026-12-05; acts.ts): `char/<id>/<pose>` for each enemy, elite and boss of the two acts,
+//   `bg/case/<id>` for their 15 new plates (with the act), `panel/<id>` for Act 3's five ending panels, the two
+//   overlays `fx/mirror_door` and `scene/landlord`, and `bust/<id>` for the voices (people.ts VOICES).
 
 import type { AssetKind, CatalogRow, Facing } from "../../packages/client/src/shared/assets/catalog.ts";
+import { ACT_FIGURES, ACT_PLATES, OVERLAYS, posesOf } from "./acts.ts";
 import { DEBTOR_FIGURES, DEBTOR_POSES } from "./debtors.ts";
-import { PEOPLE } from "./people.ts";
+import { PEOPLE, VOICES } from "./people.ts";
 
 /** What an art row draws: a client asset kind, a bystander's figure, or an off-duty tile's picture on the board of leads. */
-export type ArtKind = AssetKind | "person" | "duty";
+export type ArtKind = AssetKind | "person" | "duty" | "fx";
 export type ArtRow = Omit<CatalogRow, "kind"> & { readonly kind: ArtKind };
 
 /**
@@ -54,12 +58,15 @@ export const EXTRA_AUGIE_POSES: Readonly<Record<string, Facing>> = {
 /** The off-duty tiles the art paints a picture for (top-up 3): Study's, where Rest and the Fence show a bust. */
 export const DUTY_TILES = ["study"] as const;
 
+/** Act 3's ending panels (act3-staged §3.10, §8 Panels), painted at `panel.ball`'s size with no text. */
+export const ACT_PANELS = ["ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+
 /** Cards the written cases give that this worktree's content does not list yet (yard-core2, game2-drink 2026-12-04: the Jungle Buzzard's Sneaky Pete). A brief in subjects/cards.json paints each. */
 export const EXTRA_CARDS = ["sneaky_pete"] as const;
 
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 
-const ahead = (key: string, kind: ArtKind, contentId: string, file: string, facing: Facing, pose: string | null = null): ArtRow => ({
+const ahead = (key: string, kind: ArtKind, contentId: string, file: string, facing: Facing, pose: string | null = null, act: number | null = null): ArtRow => ({
   key,
   kind,
   contentId,
@@ -71,7 +78,7 @@ const ahead = (key: string, kind: ArtKind, contentId: string, file: string, faci
   standinFacing: facing,
   poseScale: 1,
   role: null,
-  act: null,
+  act,
 });
 
 /**
@@ -104,7 +111,17 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
     (r) => r.contentId === "debtor" && r.kind === "char",
     Object.keys(DEBTOR_FIGURES).flatMap((id) => DEBTOR_POSES.map((pose) => ahead(`char/${id}/${pose}`, "char", id, `char.${id}.${pose}`, "left", pose))),
   );
+  after(
+    (r) => r.kind === "bust",
+    Object.keys(VOICES).map((id) => ahead(`bust/${id}`, "bust", id, `bust.${id}`, "right")),
+  );
   for (const [id, p] of Object.entries(PEOPLE)) if (!have.has(`person/${id}`)) out.push(ahead(`person/${id}`, "person", id, `person.${id}`, p.facing));
   for (const id of DUTY_TILES) if (!have.has(`duty/${id}`)) out.push(ahead(`duty/${id}`, "duty", id, `duty.${id}`, "right"));
+  // Acts 2 and 3: the figures, the plates, the panels and the overlays, each only while the client does not list it.
+  const push = (r: ArtRow): void => void (have.has(r.key) ? undefined : out.push(r));
+  for (const [id, f] of Object.entries(ACT_FIGURES)) for (const pose of posesOf(f)) push(ahead(`char/${id}/${pose}`, "char", id, `char.${id}.${pose}`, "left", pose, f.act));
+  for (const [id, act] of Object.entries(ACT_PLATES)) push(ahead(`bg/case/${id}`, "bgCase", id, `bg.case.${id}`, "right", null, act));
+  for (const id of ACT_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, 3));
+  for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
   return out;
 }

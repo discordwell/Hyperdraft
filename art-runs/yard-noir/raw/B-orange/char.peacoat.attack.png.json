@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.peacoat.attack.png",
+ "prompt": "The reference image is a character model sheet showing one sailor from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: striking toward screen-left with the move called \"Two Swings\": swinging a huge right fist, his left cocked back for the second swing, laughing, weight thrown toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: The Peacoat, a giant sailor, half again as tall as a tall man. A laughing sailor half again Augie's height. A giant, broad sailor, laughing with his mouth wide open. An ultramarine pea coat worn open, its lit planes catching the hot light, with big round buttons. A pulp-cream cable-knit roll-neck sweater. A cadmium-red knit watch cap. Pulp-cream canvas bell-bottom trousers, burnt-umber boots. Big bare fists.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.peacoat.png",
+   "sha256": "ebf2d8732b83b296da42452a12a67d6e09243a98b0f0595fe2bc9b3db6522d20"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "c429fe8e7bd46d3d0c531c1048d3707010eeea3cc751b660459d43bd8048f8e9",
+ "generation_id": "34cd77a0-c514-4112-a599-1e06ef27c84b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-29-27-01a23c86-59f9-78f1-b0d4-543e09de5b15.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c86-59f9-78f1-b0d4-543e09de5b15/exec-c5df525e-7be3-40ee-a953-4480174c220a.png",
+ "wall_seconds": 55.0,
+ "tool_seconds": 31.4
+}

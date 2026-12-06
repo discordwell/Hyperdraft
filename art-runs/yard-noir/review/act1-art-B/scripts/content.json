@@ -1,0 +1,4750 @@
+{
+ "cases": {
+  "somebodys_been_in_her_room": {
+   "name": "Somebody's Been in Her Room",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "ragpicker"
+   ],
+   "summons": [
+    "ragpicker"
+   ],
+   "scene": "Dot's Room"
+  },
+  "night_court": {
+   "name": "Night Court",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "nightbird",
+    "pickpocket"
+   ],
+   "summons": [],
+   "scene": "Night Court"
+  },
+  "fulton_street_at_dawn": {
+   "name": "Fulton Street at Dawn",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "pickpocket",
+    "mugger"
+   ],
+   "summons": [],
+   "scene": "Fulton Street"
+  },
+  "the_jungle_under_the_viaduct": {
+   "name": "The Jungle Under the Viaduct",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "jungle_buzzard"
+   ],
+   "summons": [
+    "jungle_buzzard",
+    "yard_bull",
+    "yard_bull",
+    "goon"
+   ],
+   "scene": "The Jungle"
+  },
+  "sorkins_vault": {
+   "name": "Sorkin's Vault",
+   "act": 1,
+   "tier": "boss",
+   "street": false,
+   "enemies": [
+    "debtor",
+    "ragman"
+   ],
+   "summons": [],
+   "scene": "The Ragman's Loft"
+  },
+  "the_roofs": {
+   "name": "The Roofs",
+   "act": 1,
+   "tier": "boss",
+   "street": false,
+   "enemies": [
+    "debtor",
+    "ragman"
+   ],
+   "summons": [],
+   "scene": "The Ragman's Loft"
+  },
+  "the_ledger_cage": {
+   "name": "The Ledger Cage",
+   "act": 1,
+   "tier": "boss",
+   "street": false,
+   "enemies": [
+    "debtor",
+    "ragman"
+   ],
+   "summons": [],
+   "scene": "The Ragman's Loft"
+  },
+  "wine_cellar": {
+   "name": "Down in the Wine Cellar",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "sewer_rat",
+    "sewer_rat",
+    "sewer_rat"
+   ],
+   "summons": [
+    "sewer_rat",
+    "sewer_rat"
+   ],
+   "scene": "The Cellar"
+  },
+  "closing_time_at_the_anchor": {
+   "name": "Closing Time at the Anchor",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "goon"
+   ],
+   "summons": [
+    "goon"
+   ],
+   "scene": "The Anchor"
+  },
+  "ashworth_study": {
+   "name": "The Ashworth Study",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "butler",
+    "goon"
+   ],
+   "summons": [],
+   "scene": "The Study"
+  },
+  "chalk_on_the_water_tower": {
+   "name": "Chalk on the Water Tower",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "yard_bull"
+   ],
+   "summons": [
+    "yard_bull"
+   ],
+   "scene": "The Yard Office"
+  },
+  "the_gray_homburg": {
+   "name": "The Gray Homburg",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "sewer_rat",
+    "sewer_rat"
+   ],
+   "summons": [
+    "sewer_rat"
+   ],
+   "scene": "The Warehouse"
+  },
+  "a_clean_pair_of_hands": {
+   "name": "A Clean Pair of Hands",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "ragpicker"
+   ],
+   "summons": [
+    "ragpicker"
+   ],
+   "scene": "The Morgue"
+  },
+  "ninth_street_shakedown": {
+   "name": "Ninth Street Shakedown",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "mugger",
+    "pickpocket"
+   ],
+   "summons": [],
+   "scene": "Ninth Street"
+  },
+  "smoke_over_tar_street": {
+   "name": "Smoke Over Tar Street",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [],
+   "summons": [],
+   "scene": "The Fire"
+  },
+  "sorkin_writes_everything_down": {
+   "name": "Sorkin Writes Everything Down",
+   "act": 1,
+   "tier": "normal",
+   "street": false,
+   "enemies": [
+    "ragpicker"
+   ],
+   "summons": [
+    "pickpocket",
+    "ragpicker"
+   ],
+   "scene": "The Back Room"
+  },
+  "big_sals_back_office": {
+   "name": "Big Sal's Back Office",
+   "act": 1,
+   "tier": "elite",
+   "street": false,
+   "enemies": [
+    "big_sal",
+    "goon"
+   ],
+   "summons": [
+    "goon"
+   ],
+   "scene": "The Back Office"
+  },
+  "twelve_dollars_and_a_watch": {
+   "name": "Twelve Dollars and a Watch",
+   "act": 1,
+   "tier": "elite",
+   "street": false,
+   "enemies": [
+    "pickpocket",
+    "pickpocket"
+   ],
+   "summons": [
+    "peacoat"
+   ],
+   "scene": "Under the Viaduct"
+  },
+  "the_school_on_cable_street": {
+   "name": "The School on Cable Street",
+   "act": 1,
+   "tier": "elite",
+   "street": false,
+   "enemies": [
+    "professor",
+    "pickpocket",
+    "pickpocket",
+    "sewer_rat"
+   ],
+   "summons": [],
+   "scene": "The Cellar School"
+  },
+  "shell_game_act1": {
+   "name": "The Shell Game",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "pickpocket",
+    "mugger"
+   ],
+   "summons": [],
+   "scene": "Cable and Ninth"
+  },
+  "rats_in_the_coal_cellar_act1": {
+   "name": "Rats in the Coal Cellar",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "sewer_rat",
+    "sewer_rat",
+    "sewer_rat"
+   ],
+   "summons": [
+    "sewer_rat"
+   ],
+   "scene": "The Coal Chute"
+  },
+  "a_truck_off_pier_nine_act1": {
+   "name": "A Truck Off Pier Nine",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [],
+   "summons": [],
+   "scene": "The Cold Water"
+  },
+  "two_drunks_swinging_act1": {
+   "name": "Two Drunks Swinging",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "mugger",
+    "mugger"
+   ],
+   "summons": [],
+   "scene": "Outside the Anchor"
+  },
+  "the_paddy_wagon_act1": {
+   "name": "The Paddy Wagon",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "yard_bull",
+    "pickpocket"
+   ],
+   "summons": [],
+   "scene": "The Wagon"
+  },
+  "the_ragmans_cart_act1": {
+   "name": "The Ragman's Cart",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "ragpicker",
+    "yard_bull"
+   ],
+   "summons": [],
+   "scene": "Pier Nine"
+  },
+  "coffee_in_the_jungle_act1": {
+   "name": "Coffee in the Jungle",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "jungle_buzzard",
+    "pickpocket"
+   ],
+   "summons": [
+    "sewer_rat"
+   ],
+   "scene": "The Jungle"
+  },
+  "dips_on_the_trolley_act1": {
+   "name": "Dips on the Trolley",
+   "act": 1,
+   "tier": "normal",
+   "street": true,
+   "enemies": [
+    "pickpocket",
+    "pickpocket"
+   ],
+   "summons": [
+    "all"
+   ],
+   "scene": "The Trolley"
+  }
+ },
+ "cards": {
+  "jab": {
+   "name": "Jab",
+   "type": "attack",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Deal 6 damage."
+  },
+  "duck": {
+   "name": "Duck",
+   "type": "skill",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Gain 5 Block."
+  },
+  "rough_up": {
+   "name": "Rough Up",
+   "type": "attack",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 2,
+   "text": "Deal 9 damage. Apply 1 Exposed."
+  },
+  "snoop": {
+   "name": "Snoop",
+   "type": "skill",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Scry 3. Draw 1 card."
+  },
+  "sweet_talk": {
+   "name": "Sweet Talk",
+   "type": "skill",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Apply 2 Shaken."
+  },
+  "shot_of_rye": {
+   "name": "Shot of Rye",
+   "type": "skill",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 0,
+   "text": "Gain 1 energy. Drink."
+  },
+  "case_file": {
+   "name": "Case File",
+   "type": "skill",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Draw 2 cards."
+  },
+  "gumshoe": {
+   "name": "Gumshoe",
+   "type": "attack",
+   "archetype": "starter",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "Deal 4 damage. Gain 4 Block."
+  },
+  "flurry": {
+   "name": "Flurry",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Deal 3 damage 3 times."
+  },
+  "haymaker": {
+   "name": "Haymaker",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "common",
+   "cost": 2,
+   "text": "Deal 15 damage."
+  },
+  "spit_on_your_hands": {
+   "name": "Spit on Your Hands",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Deal 5 damage. Spent: gain 1 Grit."
+  },
+  "sucker_punch": {
+   "name": "Sucker Punch",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Apply 1 Exposed. Deal 3 damage twice."
+  },
+  "knuckle_up": {
+   "name": "Knuckle Up",
+   "type": "skill",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Gain 2 Grit. Exhaust."
+  },
+  "combination": {
+   "name": "Combination",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 4 damage once for each card you played this turn."
+  },
+  "iron_jaw": {
+   "name": "Iron Jaw",
+   "type": "skill",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Gain 4 Block, plus 2 for each Grit you have."
+  },
+  "mean_drunk": {
+   "name": "Mean Drunk",
+   "type": "habit",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Whenever you play a Drink card, gain 1 Grit."
+  },
+  "low_blow": {
+   "name": "Low Blow",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 4 damage. Apply Exposed equal to your Grit."
+  },
+  "throw_him_out": {
+   "name": "Throw Him Out",
+   "type": "attack",
+   "archetype": "bruiser",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Deal 12 damage. If this defeats the target, Fill 1."
+  },
+  "dutch_courage": {
+   "name": "Dutch Courage",
+   "type": "skill",
+   "archetype": "bruiser",
+   "rarity": "rare",
+   "cost": 0,
+   "text": "Gain Grit equal to your Drunk. Exhaust."
+  },
+  "bad_temper": {
+   "name": "Bad Temper",
+   "type": "habit",
+   "archetype": "bruiser",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Whenever an enemy applies a status to you, gain 1 Grit."
+  },
+  "back_alley_rules": {
+   "name": "Back Alley Rules",
+   "type": "habit",
+   "archetype": "bruiser",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card."
+  },
+  "canvass": {
+   "name": "Canvass",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Scry 4."
+  },
+  "shoe_leather": {
+   "name": "Shoe Leather",
+   "type": "attack",
+   "archetype": "legwork",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Deal 5 damage. Scry 2."
+  },
+  "peephole": {
+   "name": "Peephole",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Scry 2."
+  },
+  "stakeout": {
+   "name": "Stakeout",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 3 Block, plus 1 for each card in your window."
+  },
+  "paper_trail": {
+   "name": "Paper Trail",
+   "type": "attack",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Deal 3 damage for each card in your window."
+  },
+  "follow_the_trail": {
+   "name": "Follow the Trail",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Draw cards equal to the number of cards in your window."
+  },
+  "tip_off": {
+   "name": "Tip-Off",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Draw 2 cards. Put 2 cards from your hand on top of your draw pile."
+  },
+  "dragnet": {
+   "name": "Dragnet",
+   "type": "attack",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Deal 4 damage to all enemies. Scry 3."
+  },
+  "long_way_round": {
+   "name": "Long Way Round",
+   "type": "habit",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Whenever you scry, draw 1 card."
+  },
+  "eyes_open": {
+   "name": "Eyes Open",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Scry 3. If your window holds 4 or more cards, gain 1 energy."
+  },
+  "ahead_of_the_story": {
+   "name": "Ahead of the Story",
+   "type": "habit",
+   "archetype": "legwork",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "The front card of your window may be one of the cards you spend."
+  },
+  "crime_scene": {
+   "name": "Crime Scene",
+   "type": "skill",
+   "archetype": "legwork",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."
+  },
+  "case_board": {
+   "name": "Case Board",
+   "type": "habit",
+   "archetype": "legwork",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "If your window holds 4 or more cards, your spend limit is 1 higher."
+  },
+  "bluff": {
+   "name": "Bluff",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Change an enemy's intent to Hesitate. Exhaust."
+  },
+  "get_under_his_skin": {
+   "name": "Get Under His Skin",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Apply 2 Exposed and 1 Shaken."
+  },
+  "cheap_shot": {
+   "name": "Cheap Shot",
+   "type": "attack",
+   "archetype": "grifter",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Deal 5 damage. Apply 2 Bleeding."
+  },
+  "talk_him_down": {
+   "name": "Talk Him Down",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Apply 1 Shaken. Gain 2 Block, plus 2 for each Shaken on the target."
+  },
+  "mark": {
+   "name": "Mark",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Apply 4 Bleeding."
+  },
+  "every_angle": {
+   "name": "Every Angle",
+   "type": "attack",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 4 damage, plus 4 for each different status on the target."
+  },
+  "cold_feet": {
+   "name": "Cold Feet",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Take 2 boxes off the rival's meter. Apply 2 Shaken to all enemies."
+  },
+  "twist_the_knife": {
+   "name": "Twist the Knife",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Apply 2 Shaken. If the target has 4 or more Shaken, Fill 1."
+  },
+  "mutual_friend": {
+   "name": "Mutual Friend",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Apply 1 Exposed, 1 Shaken and 1 Bleeding."
+  },
+  "loose_lips": {
+   "name": "Loose Lips",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Apply 1 Shaken to all enemies."
+  },
+  "con_artist": {
+   "name": "Con Artist",
+   "type": "habit",
+   "archetype": "grifter",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Whenever you apply a status to an enemy, deal 3 damage to it."
+  },
+  "the_long_con": {
+   "name": "The Long Con",
+   "type": "habit",
+   "archetype": "grifter",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Exposed and Shaken on enemies do not drop."
+  },
+  "everybody_freeze": {
+   "name": "Everybody Freeze",
+   "type": "skill",
+   "archetype": "grifter",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Change every enemy's intent to Hesitate. Exhaust."
+  },
+  "pick_the_lock": {
+   "name": "Pick the Lock",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Draw 1 card. Paired: draw 2 cards instead."
+  },
+  "inside_man": {
+   "name": "Inside Man",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 6 Block. Paired: gain 1 energy."
+  },
+  "sleeve_card": {
+   "name": "Sleeve Card",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Pocket. Gain 5 Block. Paired: gain 8 Block instead."
+  },
+  "jimmy": {
+   "name": "Jimmy",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 4 Block, plus 2 for each Paired card in your hand."
+  },
+  "grease_palm": {
+   "name": "Grease Palm",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Your spend limit is 1 higher this turn. Draw 1 card."
+  },
+  "ace_in_the_hole": {
+   "name": "Ace in the Hole",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Pocket. Paired: draw 2 cards."
+  },
+  "inside_job": {
+   "name": "Inside Job",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "The next card you play this turn has Both. Draw 1 card."
+  },
+  "under_the_table": {
+   "name": "Under the Table",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust."
+  },
+  "rainy_day_fund": {
+   "name": "Rainy Day Fund",
+   "type": "habit",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "At the end of your turn, gain 3 Block for each energy you have."
+  },
+  "marked_bill": {
+   "name": "Marked Bill",
+   "type": "skill",
+   "archetype": "fixer",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust."
+  },
+  "master_plan": {
+   "name": "Master Plan",
+   "type": "habit",
+   "archetype": "fixer",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Each card you draw is Paired."
+  },
+  "double_dealing": {
+   "name": "Double Dealing",
+   "type": "habit",
+   "archetype": "fixer",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Whenever you spend a Paired card, Fill 1."
+  },
+  "the_fix_is_in": {
+   "name": "The Fix Is In",
+   "type": "habit",
+   "archetype": "fixer",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "At the end of your turn, Paired cards left in your hand stay in your hand."
+  },
+  "cross_reference": {
+   "name": "Cross-Reference",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Draw 2 cards."
+  },
+  "deduce": {
+   "name": "Deduce",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Fill 1. Exhaust."
+  },
+  "index_cards": {
+   "name": "Index Cards",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 6 Block. Spent: gain 2 Block."
+  },
+  "make_the_connection": {
+   "name": "Make the Connection",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Draw 1 card, plus 1 for each filled step."
+  },
+  "lateral_thinking": {
+   "name": "Lateral Thinking",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy."
+  },
+  "process_of_elimination": {
+   "name": "Process of Elimination",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Exhaust up to 2 cards from your hand. Draw 2 cards."
+  },
+  "train_of_thought": {
+   "name": "Train of Thought",
+   "type": "habit",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card."
+  },
+  "loose_thread": {
+   "name": "Loose Thread",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Draw 1 card. Spent: next turn, draw 2 cards."
+  },
+  "second_opinion": {
+   "name": "Second Opinion",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Fill 1 on the optional step. Draw 1 card."
+  },
+  "elementary": {
+   "name": "Elementary",
+   "type": "attack",
+   "archetype": "scholar",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 3 damage for each different symbol in your window."
+  },
+  "eureka": {
+   "name": "Eureka",
+   "type": "habit",
+   "archetype": "scholar",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Each Hunch gives you 1 more wild."
+  },
+  "leap_of_logic": {
+   "name": "Leap of Logic",
+   "type": "skill",
+   "archetype": "scholar",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Fill 1 for each different symbol among the other cards in your hand. Exhaust."
+  },
+  "mind_palace": {
+   "name": "Mind Palace",
+   "type": "habit",
+   "archetype": "scholar",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "Hunch needs 3 different symbols, not 4."
+  },
+  "telegraphed": {
+   "name": "Telegraphed",
+   "type": "attack",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Deal 4 damage twice. If your window holds 4 or more cards, deal 4 damage twice."
+  },
+  "bar_brawl": {
+   "name": "Bar Brawl",
+   "type": "attack",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Deal 4 damage to all enemies twice."
+  },
+  "double_cross": {
+   "name": "Double Cross",
+   "type": "attack",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 7 damage. Paired: deal 7 damage again."
+  },
+  "theory": {
+   "name": "Theory",
+   "type": "attack",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 3 damage for each different symbol among the other cards in your hand."
+  },
+  "dig_up_dirt": {
+   "name": "Dig Up Dirt",
+   "type": "skill",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Scry 2. Apply Shaken equal to the number of cards in your window."
+  },
+  "stack_the_deck": {
+   "name": "Stack the Deck",
+   "type": "skill",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Scry 3. Put a card from your hand on top of your draw pile."
+  },
+  "cross_check": {
+   "name": "Cross-Check",
+   "type": "skill",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Scry 3. If your window shows 4 or more different symbols, draw 2 cards."
+  },
+  "squeeze": {
+   "name": "Squeeze",
+   "type": "skill",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Apply 2 Exposed. Paired: apply 2 Shaken."
+  },
+  "rumor_mill": {
+   "name": "Rumor Mill",
+   "type": "skill",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "Apply 2 Shaken and 2 Exposed to all enemies."
+  },
+  "filing_system": {
+   "name": "Filing System",
+   "type": "habit",
+   "archetype": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Whenever you spend a card, gain 2 Block."
+  },
+  "bourbon": {
+   "name": "Bourbon",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Gain 2 energy. Drink."
+  },
+  "needle_beer": {
+   "name": "Needle Beer",
+   "type": "attack",
+   "archetype": "drink",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Deal 5 damage. Gain 1 energy. Drink."
+  },
+  "coffee_royale": {
+   "name": "Coffee Royale",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Gain 1 energy. Scry 3. Drink."
+  },
+  "applejack": {
+   "name": "Applejack",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Gain 1 energy. Gain 4 Block. Drink."
+  },
+  "rotgut": {
+   "name": "Rotgut",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Gain 1 energy, plus 1 for each Drunk you have. Drink 2."
+  },
+  "black_coffee": {
+   "name": "Black Coffee",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Your Drunk becomes 0. Draw 1 card. Exhaust."
+  },
+  "walk_it_off": {
+   "name": "Walk It Off",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 8 Block."
+  },
+  "brass_tacks": {
+   "name": "Brass Tacks",
+   "type": "attack",
+   "archetype": "neutral",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Deal 8 damage. If this defeats the target, draw 1 card."
+  },
+  "off_the_books": {
+   "name": "Off the Books",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Fill 1 on the optional step. Exhaust."
+  },
+  "fire_escape": {
+   "name": "Fire Escape",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Gain 5 Block. Next turn, gain 5 Block."
+  },
+  "bathtub_gin": {
+   "name": "Bathtub Gin",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Gain 3 energy. Drink 2. Exhaust."
+  },
+  "sacramental_wine": {
+   "name": "Sacramental Wine",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Gain 1 energy. Fill 1. Drink 2. Exhaust."
+  },
+  "absinthe": {
+   "name": "Absinthe",
+   "type": "skill",
+   "archetype": "drink",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Draw 3 cards. Drink 2."
+  },
+  "burned_bridges": {
+   "name": "Burned Bridges",
+   "type": "attack",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 4 damage, plus 3 for each card Exhausted this encounter."
+  },
+  "clear_your_head": {
+   "name": "Clear Your Head",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."
+  },
+  "lucky_break": {
+   "name": "Lucky Break",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Draw 1 card."
+  },
+  "beat_him_to_it": {
+   "name": "Beat Him to It",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Take 2 boxes off the rival's meter. Draw 2 cards."
+  },
+  "closing_in": {
+   "name": "Closing In",
+   "type": "attack",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Deal 4 damage, plus 4 for each filled step."
+  },
+  "night_owl": {
+   "name": "Night Owl",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Draw 1 card. Spent: next turn, gain 1 energy."
+  },
+  "crowd_control": {
+   "name": "Crowd Control",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Gain 3 Block for each enemy on the board."
+  },
+  "smoking_gun": {
+   "name": "Smoking Gun",
+   "type": "attack",
+   "archetype": "neutral",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Both. Deal 8 damage."
+  },
+  "double_shift": {
+   "name": "Double Shift",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Your spend limit is 2 higher this turn. Exhaust."
+  },
+  "snap_judgment": {
+   "name": "Snap Judgment",
+   "type": "skill",
+   "archetype": "neutral",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Gain energy equal to the number of cards you played this turn. Exhaust."
+  },
+  "old_partner": {
+   "name": "Old Partner",
+   "type": "habit",
+   "archetype": "neutral",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "At the end of your turn, if you have 1 or more energy, Fill 1."
+  },
+  "night_shift": {
+   "name": "Night Shift",
+   "type": "habit",
+   "archetype": "neutral",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Draw 1 more card each turn. Your spend limit is 1 lower."
+  },
+  "bruise": {
+   "name": "Bruise",
+   "type": "junk",
+   "rarity": "special",
+   "cost": null,
+   "text": "Leaves your deck when the encounter ends."
+  },
+  "hangover": {
+   "name": "Hangover",
+   "type": "junk",
+   "rarity": "special",
+   "cost": null,
+   "text": "Can never be removed."
+  },
+  "chalked_palm": {
+   "name": "Chalked Palm",
+   "type": "junk",
+   "rarity": "special",
+   "cost": null,
+   "text": "Leaves your deck when the act's boss case closes."
+  }
+ },
+ "relics": {
+  "brass_knuckles": {
+   "name": "Brass Knuckles"
+  },
+  "mouthguard": {
+   "name": "Mouthguard"
+  },
+  "lead_pipe": {
+   "name": "Lead Pipe"
+  },
+  "prize_belt": {
+   "name": "Prize Belt"
+  },
+  "pocket_loupe": {
+   "name": "Pocket Loupe"
+  },
+  "field_glasses": {
+   "name": "Field Glasses"
+  },
+  "flashlight": {
+   "name": "Flashlight"
+  },
+  "bellboys_tip": {
+   "name": "Bellboy's Tip"
+  },
+  "calling_card": {
+   "name": "Calling Card"
+  },
+  "switchblade": {
+   "name": "Switchblade"
+  },
+  "rap_sheet": {
+   "name": "Rap Sheet"
+  },
+  "forged_warrant": {
+   "name": "Forged Warrant"
+  },
+  "matchbook": {
+   "name": "Matchbook"
+  },
+  "skeleton_key": {
+   "name": "Skeleton Key"
+  },
+  "marked_deck": {
+   "name": "Marked Deck"
+  },
+  "sleeve_holdout": {
+   "name": "Sleeve Holdout"
+  },
+  "reading_glasses": {
+   "name": "Reading Glasses"
+  },
+  "fountain_pen": {
+   "name": "Fountain Pen"
+  },
+  "index_box": {
+   "name": "Index Box"
+  },
+  "little_black_book": {
+   "name": "Little Black Book"
+  },
+  "hip_flask": {
+   "name": "Hip Flask"
+  },
+  "swizzle_stick": {
+   "name": "Swizzle Stick"
+  },
+  "bar_tab": {
+   "name": "Bar Tab"
+  },
+  "breath_mints": {
+   "name": "Breath Mints"
+  },
+  "iron_liver": {
+   "name": "Iron Liver"
+  },
+  "hair_of_the_dog": {
+   "name": "Hair of the Dog"
+  },
+  "rosas_tab": {
+   "name": "Rosa's Tab"
+  },
+  "bootleggers_truck": {
+   "name": "Bootlegger's Truck"
+  },
+  "pawn_ticket": {
+   "name": "Pawn Ticket"
+  },
+  "rabbits_foot": {
+   "name": "Rabbit's Foot"
+  },
+  "umbrella": {
+   "name": "Umbrella"
+  },
+  "ashtray": {
+   "name": "Ashtray"
+  },
+  "press_card": {
+   "name": "Press Card"
+  },
+  "telephone_slug": {
+   "name": "Telephone Slug"
+  },
+  "ward_bosss_card": {
+   "name": "Ward Boss's Card"
+  },
+  "dime_novel": {
+   "name": "Dime Novel"
+  },
+  "rubber_stamp": {
+   "name": "Rubber Stamp"
+  },
+  "getaway_car": {
+   "name": "Getaway Car"
+  },
+  "union_card": {
+   "name": "Union Card"
+  },
+  "thermos": {
+   "name": "Thermos"
+  },
+  "typewriter": {
+   "name": "Typewriter"
+  },
+  "loaded_dice": {
+   "name": "Loaded Dice"
+  },
+  "pawnbrokers_loupe": {
+   "name": "Pawnbroker's Loupe"
+  },
+  "forged_library_card": {
+   "name": "Forged Library Card"
+  },
+  "wanted_poster": {
+   "name": "Wanted Poster"
+  },
+  "shoeshine_kit": {
+   "name": "Shoeshine Kit"
+  },
+  "gin_mill": {
+   "name": "Gin Mill"
+  },
+  "desk_sergeants_ledger": {
+   "name": "Desk Sergeant's Ledger"
+  },
+  "smoked_glasses": {
+   "name": "Smoked Glasses"
+  },
+  "desk_drawer": {
+   "name": "Desk Drawer"
+  },
+  "retainer": {
+   "name": "Retainer"
+  },
+  "late_hours": {
+   "name": "Late Hours"
+  },
+  "violin_case": {
+   "name": "Violin Case"
+  },
+  "blank_check": {
+   "name": "Blank Check"
+  },
+  "lamp_pin": {
+   "name": "Lamp Pin"
+  },
+  "four_dollars": {
+   "name": "Four Dollars"
+  }
+ },
+ "enemies": {
+  "sewer_rat": {
+   "name": "Sewer Rat",
+   "acts": [
+    1,
+    3
+   ],
+   "role": "swarm"
+  },
+  "pickpocket": {
+   "name": "Pickpocket",
+   "acts": [
+    1
+   ],
+   "role": "skirmisher"
+  },
+  "mugger": {
+   "name": "Mugger",
+   "acts": [
+    1
+   ],
+   "role": "bruiser"
+  },
+  "goon": {
+   "name": "Goon",
+   "acts": [
+    1,
+    2
+   ],
+   "role": "minion"
+  },
+  "nightbird": {
+   "name": "Nightbird",
+   "acts": [
+    1
+   ],
+   "role": "caller"
+  },
+  "mack": {
+   "name": "Mack",
+   "acts": [
+    1
+   ],
+   "role": "bruiser"
+  },
+  "jungle_buzzard": {
+   "name": "Jungle Buzzard",
+   "acts": [
+    1
+   ],
+   "role": "bruiser"
+  },
+  "yard_bull": {
+   "name": "Yard Bull",
+   "acts": [
+    1
+   ],
+   "role": "bruiser"
+  },
+  "ragpicker": {
+   "name": "Ragpicker",
+   "acts": [
+    1
+   ],
+   "role": "nuisance"
+  },
+  "butler": {
+   "name": "The Butler",
+   "acts": [
+    1
+   ],
+   "role": "rival"
+  },
+  "big_sal": {
+   "name": "Big Sal",
+   "acts": [
+    1
+   ],
+   "role": "elite"
+  },
+  "peacoat": {
+   "name": "The Peacoat",
+   "acts": [
+    1
+   ],
+   "role": "elite"
+  },
+  "professor": {
+   "name": "The Professor",
+   "acts": [
+    1
+   ],
+   "role": "elite"
+  },
+  "ragman": {
+   "name": "The Ragman",
+   "acts": [
+    1
+   ],
+   "role": "boss"
+  },
+  "debtor": {
+   "name": "Debtor",
+   "acts": [
+    1
+   ],
+   "role": "minion"
+  },
+  "chorister": {
+   "name": "Chorister",
+   "acts": [
+    3
+   ],
+   "role": "support"
+  }
+ },
+ "starterDeck": [
+  "jab",
+  "jab",
+  "duck",
+  "duck",
+  "rough_up",
+  "snoop",
+  "sweet_talk",
+  "shot_of_rye",
+  "case_file",
+  "gumshoe"
+ ],
+ "bands": {
+  "bg/district/flats": "#1C4470",
+  "bg/district/narrows": "#145A55",
+  "bg/district/lantern_row": "#6A1E33",
+  "bg/district/cut": "#2A2E78",
+  "bg/district/crown_hill": "#4B2C4E",
+  "bg/case/somebodys_been_in_her_room": "#5A2453",
+  "bg/case/night_court": "#1D5A34",
+  "bg/case/fulton_street_at_dawn": "#0B5A6E",
+  "bg/case/sorkins_vault": "#145A55",
+  "bg/case/the_roofs": "#2A2E78",
+  "bg/case/the_ledger_cage": "#5A2453",
+  "bg/case/wine_cellar": "#6A1E33",
+  "bg/case/closing_time_at_the_anchor": "#1D5A34",
+  "bg/case/ashworth_study": "#721C22",
+  "bg/case/the_gray_homburg": "#2A2E78",
+  "bg/case/a_clean_pair_of_hands": "#1C5E48",
+  "bg/case/smoke_over_tar_street": "#1C4470",
+  "bg/case/sorkin_writes_everything_down": "#1D5A34",
+  "bg/case/big_sals_back_office": "#145A55",
+  "bg/case/the_school_on_cable_street": "#145A55",
+  "bg/case/shell_game_act1": "#2A2E78",
+  "bg/case/rats_in_the_coal_cellar_act1": "#1C4470",
+  "bg/case/a_truck_off_pier_nine_act1": "#145A55",
+  "bg/case/two_drunks_swinging_act1": "#1D5A34",
+  "bg/case/the_paddy_wagon_act1": "#1C4470",
+  "bg/case/the_ragmans_cart_act1": "#1D5A34",
+  "bg/case/chalk_on_the_water_tower": "#0B5A6E",
+  "bg/case/the_jungle_under_the_viaduct": "#5A2453",
+  "bg/case/coffee_in_the_jungle_act1": "#145A55",
+  "bg/case/twelve_dollars_and_a_watch": "#0B5A6E",
+  "bg/case/ninth_street_shakedown": "#1C5E48",
+  "bg/act/1": "#5A2453",
+  "bg/act/2": "#145A55",
+  "bg/act/3": "#4B2C4E",
+  "bg/case/dips_on_the_trolley_act1": "#5A2453"
+ },
+ "people": {
+  "bridget": {
+   "name": "Bridget",
+   "cases": [
+    "wine_cellar"
+   ],
+   "facing": "right"
+  },
+  "landlady": {
+   "name": "The landlady",
+   "cases": [
+    "somebodys_been_in_her_room"
+   ],
+   "facing": "right"
+  },
+  "lottie": {
+   "name": "Lottie Brandt",
+   "cases": [
+    "smoke_over_tar_street"
+   ],
+   "facing": "left"
+  },
+  "june": {
+   "name": "June Lacey",
+   "cases": [
+    "night_court"
+   ],
+   "facing": "left"
+  },
+  "tuesday": {
+   "name": "Old Tuesday",
+   "cases": [
+    "the_jungle_under_the_viaduct",
+    "coffee_in_the_jungle_act1"
+   ],
+   "facing": "right"
+  },
+  "sorkin": {
+   "name": "Abe Sorkin",
+   "cases": [
+    "sorkin_writes_everything_down"
+   ],
+   "facing": "left"
+  }
+ },
+ "rows": [
+  {
+   "key": "char/augie/idle",
+   "kind": "char",
+   "file": "char.augie.idle",
+   "contentId": "augie",
+   "pose": "idle",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/boot",
+   "kind": "char",
+   "file": "char.augie.boot",
+   "contentId": "augie",
+   "pose": "boot",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/lens",
+   "kind": "char",
+   "file": "char.augie.lens",
+   "contentId": "augie",
+   "pose": "lens",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/lips",
+   "kind": "char",
+   "file": "char.augie.lips",
+   "contentId": "augie",
+   "pose": "lips",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/key",
+   "kind": "char",
+   "file": "char.augie.key",
+   "contentId": "augie",
+   "pose": "key",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/book",
+   "kind": "char",
+   "file": "char.augie.book",
+   "contentId": "augie",
+   "pose": "book",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/drink",
+   "kind": "char",
+   "file": "char.augie.drink",
+   "contentId": "augie",
+   "pose": "drink",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/hurt",
+   "kind": "char",
+   "file": "char.augie.hurt",
+   "contentId": "augie",
+   "pose": "hurt",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/augie/force",
+   "kind": "char",
+   "file": "char.augie.force",
+   "contentId": "augie",
+   "pose": "force",
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "char/big_sal/idle",
+   "kind": "char",
+   "file": "char.big_sal.idle",
+   "contentId": "big_sal",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/big_sal/attack",
+   "kind": "char",
+   "file": "char.big_sal.attack",
+   "contentId": "big_sal",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/big_sal/hit",
+   "kind": "char",
+   "file": "char.big_sal.hit",
+   "contentId": "big_sal",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/butler/idle",
+   "kind": "char",
+   "file": "char.butler.idle",
+   "contentId": "butler",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/butler/attack",
+   "kind": "char",
+   "file": "char.butler.attack",
+   "contentId": "butler",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/butler/hit",
+   "kind": "char",
+   "file": "char.butler.hit",
+   "contentId": "butler",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/chorister/idle",
+   "kind": "char",
+   "file": "char.chorister.idle",
+   "contentId": "chorister",
+   "pose": "idle",
+   "parent": null,
+   "act": 3,
+   "facing": "left"
+  },
+  {
+   "key": "char/chorister/attack",
+   "kind": "char",
+   "file": "char.chorister.attack",
+   "contentId": "chorister",
+   "pose": "attack",
+   "parent": null,
+   "act": 3,
+   "facing": "left"
+  },
+  {
+   "key": "char/chorister/hit",
+   "kind": "char",
+   "file": "char.chorister.hit",
+   "contentId": "chorister",
+   "pose": "hit",
+   "parent": null,
+   "act": 3,
+   "facing": "left"
+  },
+  {
+   "key": "char/debtor/idle",
+   "kind": "char",
+   "file": "char.debtor.idle",
+   "contentId": "debtor",
+   "pose": "idle",
+   "parent": "char/mugger/idle",
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/debtor/attack",
+   "kind": "char",
+   "file": "char.debtor.attack",
+   "contentId": "debtor",
+   "pose": "attack",
+   "parent": "char/mugger/attack",
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/debtor/hit",
+   "kind": "char",
+   "file": "char.debtor.hit",
+   "contentId": "debtor",
+   "pose": "hit",
+   "parent": "char/mugger/hit",
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/goon/idle",
+   "kind": "char",
+   "file": "char.goon.idle",
+   "contentId": "goon",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/goon/attack",
+   "kind": "char",
+   "file": "char.goon.attack",
+   "contentId": "goon",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/goon/hit",
+   "kind": "char",
+   "file": "char.goon.hit",
+   "contentId": "goon",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/jungle_buzzard/idle",
+   "kind": "char",
+   "file": "char.jungle_buzzard.idle",
+   "contentId": "jungle_buzzard",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/jungle_buzzard/attack",
+   "kind": "char",
+   "file": "char.jungle_buzzard.attack",
+   "contentId": "jungle_buzzard",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/jungle_buzzard/hit",
+   "kind": "char",
+   "file": "char.jungle_buzzard.hit",
+   "contentId": "jungle_buzzard",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mack/idle",
+   "kind": "char",
+   "file": "char.mack.idle",
+   "contentId": "mack",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mack/attack",
+   "kind": "char",
+   "file": "char.mack.attack",
+   "contentId": "mack",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mack/hit",
+   "kind": "char",
+   "file": "char.mack.hit",
+   "contentId": "mack",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mugger/idle",
+   "kind": "char",
+   "file": "char.mugger.idle",
+   "contentId": "mugger",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mugger/attack",
+   "kind": "char",
+   "file": "char.mugger.attack",
+   "contentId": "mugger",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/mugger/hit",
+   "kind": "char",
+   "file": "char.mugger.hit",
+   "contentId": "mugger",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/nightbird/idle",
+   "kind": "char",
+   "file": "char.nightbird.idle",
+   "contentId": "nightbird",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/nightbird/attack",
+   "kind": "char",
+   "file": "char.nightbird.attack",
+   "contentId": "nightbird",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/nightbird/hit",
+   "kind": "char",
+   "file": "char.nightbird.hit",
+   "contentId": "nightbird",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/peacoat/idle",
+   "kind": "char",
+   "file": "char.peacoat.idle",
+   "contentId": "peacoat",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/peacoat/attack",
+   "kind": "char",
+   "file": "char.peacoat.attack",
+   "contentId": "peacoat",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/peacoat/hit",
+   "kind": "char",
+   "file": "char.peacoat.hit",
+   "contentId": "peacoat",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/pickpocket/idle",
+   "kind": "char",
+   "file": "char.pickpocket.idle",
+   "contentId": "pickpocket",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/pickpocket/attack",
+   "kind": "char",
+   "file": "char.pickpocket.attack",
+   "contentId": "pickpocket",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/pickpocket/hit",
+   "kind": "char",
+   "file": "char.pickpocket.hit",
+   "contentId": "pickpocket",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/professor/idle",
+   "kind": "char",
+   "file": "char.professor.idle",
+   "contentId": "professor",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/professor/attack",
+   "kind": "char",
+   "file": "char.professor.attack",
+   "contentId": "professor",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/professor/hit",
+   "kind": "char",
+   "file": "char.professor.hit",
+   "contentId": "professor",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragman/idle",
+   "kind": "char",
+   "file": "char.ragman.idle",
+   "contentId": "ragman",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragman/attack1",
+   "kind": "char",
+   "file": "char.ragman.attack1",
+   "contentId": "ragman",
+   "pose": "attack1",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragman/attack2",
+   "kind": "char",
+   "file": "char.ragman.attack2",
+   "contentId": "ragman",
+   "pose": "attack2",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragman/hit",
+   "kind": "char",
+   "file": "char.ragman.hit",
+   "contentId": "ragman",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragman/defeat",
+   "kind": "char",
+   "file": "char.ragman.defeat",
+   "contentId": "ragman",
+   "pose": "defeat",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragpicker/idle",
+   "kind": "char",
+   "file": "char.ragpicker.idle",
+   "contentId": "ragpicker",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragpicker/attack",
+   "kind": "char",
+   "file": "char.ragpicker.attack",
+   "contentId": "ragpicker",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/ragpicker/hit",
+   "kind": "char",
+   "file": "char.ragpicker.hit",
+   "contentId": "ragpicker",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/sewer_rat/idle",
+   "kind": "char",
+   "file": "char.sewer_rat.idle",
+   "contentId": "sewer_rat",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/sewer_rat/attack",
+   "kind": "char",
+   "file": "char.sewer_rat.attack",
+   "contentId": "sewer_rat",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/sewer_rat/hit",
+   "kind": "char",
+   "file": "char.sewer_rat.hit",
+   "contentId": "sewer_rat",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/yard_bull/idle",
+   "kind": "char",
+   "file": "char.yard_bull.idle",
+   "contentId": "yard_bull",
+   "pose": "idle",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/yard_bull/attack",
+   "kind": "char",
+   "file": "char.yard_bull.attack",
+   "contentId": "yard_bull",
+   "pose": "attack",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "char/yard_bull/hit",
+   "kind": "char",
+   "file": "char.yard_bull.hit",
+   "contentId": "yard_bull",
+   "pose": "hit",
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "bust/augie",
+   "kind": "bust",
+   "file": "bust.augie",
+   "contentId": "augie",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/dot",
+   "kind": "bust",
+   "file": "bust.dot",
+   "contentId": "dot",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/ida",
+   "kind": "bust",
+   "file": "bust.ida",
+   "contentId": "ida",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/tuesday",
+   "kind": "bust",
+   "file": "bust.tuesday",
+   "contentId": "tuesday",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/strand",
+   "kind": "bust",
+   "file": "bust.strand",
+   "contentId": "strand",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/rosa",
+   "kind": "bust",
+   "file": "bust.rosa",
+   "contentId": "rosa",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/doc",
+   "kind": "bust",
+   "file": "bust.doc",
+   "contentId": "doc",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/benny",
+   "kind": "bust",
+   "file": "bust.benny",
+   "contentId": "benny",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/hale",
+   "kind": "bust",
+   "file": "bust.hale",
+   "contentId": "hale",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/june",
+   "kind": "bust",
+   "file": "bust.june",
+   "contentId": "june",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/leon",
+   "kind": "bust",
+   "file": "bust.leon",
+   "contentId": "leon",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/lottie",
+   "kind": "bust",
+   "file": "bust.lottie",
+   "contentId": "lottie",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/stanley",
+   "kind": "bust",
+   "file": "bust.stanley",
+   "contentId": "stanley",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/sorkin",
+   "kind": "bust",
+   "file": "bust.sorkin",
+   "contentId": "sorkin",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/bridget",
+   "kind": "bust",
+   "file": "bust.bridget",
+   "contentId": "bridget",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bust/haller",
+   "kind": "bust",
+   "file": "bust.haller",
+   "contentId": "haller",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/district/flats",
+   "kind": "bgDistrict",
+   "file": "bg.district.flats",
+   "contentId": "flats",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/district/narrows",
+   "kind": "bgDistrict",
+   "file": "bg.district.narrows",
+   "contentId": "narrows",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/district/lantern_row",
+   "kind": "bgDistrict",
+   "file": "bg.district.lantern_row",
+   "contentId": "lantern_row",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/district/cut",
+   "kind": "bgDistrict",
+   "file": "bg.district.cut",
+   "contentId": "cut",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/district/crown_hill",
+   "kind": "bgDistrict",
+   "file": "bg.district.crown_hill",
+   "contentId": "crown_hill",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/a_clean_pair_of_hands",
+   "kind": "bgCase",
+   "file": "bg.case.a_clean_pair_of_hands",
+   "contentId": "a_clean_pair_of_hands",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/a_truck_off_pier_nine_act1",
+   "kind": "bgCase",
+   "file": "bg.case.a_truck_off_pier_nine_act1",
+   "contentId": "a_truck_off_pier_nine_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/ashworth_study",
+   "kind": "bgCase",
+   "file": "bg.case.ashworth_study",
+   "contentId": "ashworth_study",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/big_sals_back_office",
+   "kind": "bgCase",
+   "file": "bg.case.big_sals_back_office",
+   "contentId": "big_sals_back_office",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/chalk_on_the_water_tower",
+   "kind": "bgCase",
+   "file": "bg.case.chalk_on_the_water_tower",
+   "contentId": "chalk_on_the_water_tower",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/closing_time_at_the_anchor",
+   "kind": "bgCase",
+   "file": "bg.case.closing_time_at_the_anchor",
+   "contentId": "closing_time_at_the_anchor",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/coffee_in_the_jungle_act1",
+   "kind": "bgCase",
+   "file": "bg.case.coffee_in_the_jungle_act1",
+   "contentId": "coffee_in_the_jungle_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/dips_on_the_trolley_act1",
+   "kind": "bgCase",
+   "file": "bg.case.dips_on_the_trolley_act1",
+   "contentId": "dips_on_the_trolley_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/fulton_street_at_dawn",
+   "kind": "bgCase",
+   "file": "bg.case.fulton_street_at_dawn",
+   "contentId": "fulton_street_at_dawn",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/night_court",
+   "kind": "bgCase",
+   "file": "bg.case.night_court",
+   "contentId": "night_court",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/ninth_street_shakedown",
+   "kind": "bgCase",
+   "file": "bg.case.ninth_street_shakedown",
+   "contentId": "ninth_street_shakedown",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/rats_in_the_coal_cellar_act1",
+   "kind": "bgCase",
+   "file": "bg.case.rats_in_the_coal_cellar_act1",
+   "contentId": "rats_in_the_coal_cellar_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/shell_game_act1",
+   "kind": "bgCase",
+   "file": "bg.case.shell_game_act1",
+   "contentId": "shell_game_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/smoke_over_tar_street",
+   "kind": "bgCase",
+   "file": "bg.case.smoke_over_tar_street",
+   "contentId": "smoke_over_tar_street",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/somebodys_been_in_her_room",
+   "kind": "bgCase",
+   "file": "bg.case.somebodys_been_in_her_room",
+   "contentId": "somebodys_been_in_her_room",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/sorkin_writes_everything_down",
+   "kind": "bgCase",
+   "file": "bg.case.sorkin_writes_everything_down",
+   "contentId": "sorkin_writes_everything_down",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/sorkins_vault",
+   "kind": "bgCase",
+   "file": "bg.case.sorkins_vault",
+   "contentId": "sorkins_vault",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_gray_homburg",
+   "kind": "bgCase",
+   "file": "bg.case.the_gray_homburg",
+   "contentId": "the_gray_homburg",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_jungle_under_the_viaduct",
+   "kind": "bgCase",
+   "file": "bg.case.the_jungle_under_the_viaduct",
+   "contentId": "the_jungle_under_the_viaduct",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_ledger_cage",
+   "kind": "bgCase",
+   "file": "bg.case.the_ledger_cage",
+   "contentId": "the_ledger_cage",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_paddy_wagon_act1",
+   "kind": "bgCase",
+   "file": "bg.case.the_paddy_wagon_act1",
+   "contentId": "the_paddy_wagon_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_ragmans_cart_act1",
+   "kind": "bgCase",
+   "file": "bg.case.the_ragmans_cart_act1",
+   "contentId": "the_ragmans_cart_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_roofs",
+   "kind": "bgCase",
+   "file": "bg.case.the_roofs",
+   "contentId": "the_roofs",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/the_school_on_cable_street",
+   "kind": "bgCase",
+   "file": "bg.case.the_school_on_cable_street",
+   "contentId": "the_school_on_cable_street",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/twelve_dollars_and_a_watch",
+   "kind": "bgCase",
+   "file": "bg.case.twelve_dollars_and_a_watch",
+   "contentId": "twelve_dollars_and_a_watch",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/two_drunks_swinging_act1",
+   "kind": "bgCase",
+   "file": "bg.case.two_drunks_swinging_act1",
+   "contentId": "two_drunks_swinging_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/case/wine_cellar",
+   "kind": "bgCase",
+   "file": "bg.case.wine_cellar",
+   "contentId": "wine_cellar",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/act/1",
+   "kind": "bgAct",
+   "file": "bg.act.1",
+   "contentId": "1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "right"
+  },
+  {
+   "key": "bg/act/2",
+   "kind": "bgAct",
+   "file": "bg.act.2",
+   "contentId": "2",
+   "pose": null,
+   "parent": null,
+   "act": 2,
+   "facing": "right"
+  },
+  {
+   "key": "bg/act/3",
+   "kind": "bgAct",
+   "file": "bg.act.3",
+   "contentId": "3",
+   "pose": null,
+   "parent": null,
+   "act": 3,
+   "facing": "right"
+  },
+  {
+   "key": "scene/a_clean_pair_of_hands",
+   "kind": "scene",
+   "file": "scene.a_clean_pair_of_hands",
+   "contentId": "a_clean_pair_of_hands",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/a_truck_off_pier_nine_act1",
+   "kind": "scene",
+   "file": "scene.a_truck_off_pier_nine_act1",
+   "contentId": "a_truck_off_pier_nine_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/ashworth_study",
+   "kind": "scene",
+   "file": "scene.ashworth_study",
+   "contentId": "ashworth_study",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/big_sals_back_office",
+   "kind": "scene",
+   "file": "scene.big_sals_back_office",
+   "contentId": "big_sals_back_office",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/chalk_on_the_water_tower",
+   "kind": "scene",
+   "file": "scene.chalk_on_the_water_tower",
+   "contentId": "chalk_on_the_water_tower",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/closing_time_at_the_anchor",
+   "kind": "scene",
+   "file": "scene.closing_time_at_the_anchor",
+   "contentId": "closing_time_at_the_anchor",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/coffee_in_the_jungle_act1",
+   "kind": "scene",
+   "file": "scene.coffee_in_the_jungle_act1",
+   "contentId": "coffee_in_the_jungle_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/dips_on_the_trolley_act1",
+   "kind": "scene",
+   "file": "scene.dips_on_the_trolley_act1",
+   "contentId": "dips_on_the_trolley_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/fulton_street_at_dawn",
+   "kind": "scene",
+   "file": "scene.fulton_street_at_dawn",
+   "contentId": "fulton_street_at_dawn",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/night_court",
+   "kind": "scene",
+   "file": "scene.night_court",
+   "contentId": "night_court",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/ninth_street_shakedown",
+   "kind": "scene",
+   "file": "scene.ninth_street_shakedown",
+   "contentId": "ninth_street_shakedown",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/rats_in_the_coal_cellar_act1",
+   "kind": "scene",
+   "file": "scene.rats_in_the_coal_cellar_act1",
+   "contentId": "rats_in_the_coal_cellar_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/shell_game_act1",
+   "kind": "scene",
+   "file": "scene.shell_game_act1",
+   "contentId": "shell_game_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/smoke_over_tar_street",
+   "kind": "scene",
+   "file": "scene.smoke_over_tar_street",
+   "contentId": "smoke_over_tar_street",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/somebodys_been_in_her_room",
+   "kind": "scene",
+   "file": "scene.somebodys_been_in_her_room",
+   "contentId": "somebodys_been_in_her_room",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/sorkin_writes_everything_down",
+   "kind": "scene",
+   "file": "scene.sorkin_writes_everything_down",
+   "contentId": "sorkin_writes_everything_down",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/sorkins_vault",
+   "kind": "scene",
+   "file": "scene.sorkins_vault",
+   "contentId": "sorkins_vault",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_gray_homburg",
+   "kind": "scene",
+   "file": "scene.the_gray_homburg",
+   "contentId": "the_gray_homburg",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_jungle_under_the_viaduct",
+   "kind": "scene",
+   "file": "scene.the_jungle_under_the_viaduct",
+   "contentId": "the_jungle_under_the_viaduct",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_ledger_cage",
+   "kind": "scene",
+   "file": "scene.the_ledger_cage",
+   "contentId": "the_ledger_cage",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_paddy_wagon_act1",
+   "kind": "scene",
+   "file": "scene.the_paddy_wagon_act1",
+   "contentId": "the_paddy_wagon_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_ragmans_cart_act1",
+   "kind": "scene",
+   "file": "scene.the_ragmans_cart_act1",
+   "contentId": "the_ragmans_cart_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_roofs",
+   "kind": "scene",
+   "file": "scene.the_roofs",
+   "contentId": "the_roofs",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/the_school_on_cable_street",
+   "kind": "scene",
+   "file": "scene.the_school_on_cable_street",
+   "contentId": "the_school_on_cable_street",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/twelve_dollars_and_a_watch",
+   "kind": "scene",
+   "file": "scene.twelve_dollars_and_a_watch",
+   "contentId": "twelve_dollars_and_a_watch",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/two_drunks_swinging_act1",
+   "kind": "scene",
+   "file": "scene.two_drunks_swinging_act1",
+   "contentId": "two_drunks_swinging_act1",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "scene/wine_cellar",
+   "kind": "scene",
+   "file": "scene.wine_cellar",
+   "contentId": "wine_cellar",
+   "pose": null,
+   "parent": null,
+   "act": 1,
+   "facing": "left"
+  },
+  {
+   "key": "card/absinthe",
+   "kind": "card",
+   "file": "card.absinthe",
+   "contentId": "absinthe",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/ace_in_the_hole",
+   "kind": "card",
+   "file": "card.ace_in_the_hole",
+   "contentId": "ace_in_the_hole",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/ahead_of_the_story",
+   "kind": "card",
+   "file": "card.ahead_of_the_story",
+   "contentId": "ahead_of_the_story",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/applejack",
+   "kind": "card",
+   "file": "card.applejack",
+   "contentId": "applejack",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/back_alley_rules",
+   "kind": "card",
+   "file": "card.back_alley_rules",
+   "contentId": "back_alley_rules",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bad_temper",
+   "kind": "card",
+   "file": "card.bad_temper",
+   "contentId": "bad_temper",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bar_brawl",
+   "kind": "card",
+   "file": "card.bar_brawl",
+   "contentId": "bar_brawl",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bathtub_gin",
+   "kind": "card",
+   "file": "card.bathtub_gin",
+   "contentId": "bathtub_gin",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/beat_him_to_it",
+   "kind": "card",
+   "file": "card.beat_him_to_it",
+   "contentId": "beat_him_to_it",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/black_coffee",
+   "kind": "card",
+   "file": "card.black_coffee",
+   "contentId": "black_coffee",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bluff",
+   "kind": "card",
+   "file": "card.bluff",
+   "contentId": "bluff",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bourbon",
+   "kind": "card",
+   "file": "card.bourbon",
+   "contentId": "bourbon",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/brass_tacks",
+   "kind": "card",
+   "file": "card.brass_tacks",
+   "contentId": "brass_tacks",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/bruise",
+   "kind": "card",
+   "file": "card.bruise",
+   "contentId": "bruise",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/burned_bridges",
+   "kind": "card",
+   "file": "card.burned_bridges",
+   "contentId": "burned_bridges",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/canvass",
+   "kind": "card",
+   "file": "card.canvass",
+   "contentId": "canvass",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/case_board",
+   "kind": "card",
+   "file": "card.case_board",
+   "contentId": "case_board",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/case_file",
+   "kind": "card",
+   "file": "card.case_file",
+   "contentId": "case_file",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/chalked_palm",
+   "kind": "card",
+   "file": "card.chalked_palm",
+   "contentId": "chalked_palm",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/cheap_shot",
+   "kind": "card",
+   "file": "card.cheap_shot",
+   "contentId": "cheap_shot",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/clear_your_head",
+   "kind": "card",
+   "file": "card.clear_your_head",
+   "contentId": "clear_your_head",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/closing_in",
+   "kind": "card",
+   "file": "card.closing_in",
+   "contentId": "closing_in",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/coffee_royale",
+   "kind": "card",
+   "file": "card.coffee_royale",
+   "contentId": "coffee_royale",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/cold_feet",
+   "kind": "card",
+   "file": "card.cold_feet",
+   "contentId": "cold_feet",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/combination",
+   "kind": "card",
+   "file": "card.combination",
+   "contentId": "combination",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/con_artist",
+   "kind": "card",
+   "file": "card.con_artist",
+   "contentId": "con_artist",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/crime_scene",
+   "kind": "card",
+   "file": "card.crime_scene",
+   "contentId": "crime_scene",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/cross_check",
+   "kind": "card",
+   "file": "card.cross_check",
+   "contentId": "cross_check",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/cross_reference",
+   "kind": "card",
+   "file": "card.cross_reference",
+   "contentId": "cross_reference",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/crowd_control",
+   "kind": "card",
+   "file": "card.crowd_control",
+   "contentId": "crowd_control",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/deduce",
+   "kind": "card",
+   "file": "card.deduce",
+   "contentId": "deduce",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/dig_up_dirt",
+   "kind": "card",
+   "file": "card.dig_up_dirt",
+   "contentId": "dig_up_dirt",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/double_cross",
+   "kind": "card",
+   "file": "card.double_cross",
+   "contentId": "double_cross",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/double_dealing",
+   "kind": "card",
+   "file": "card.double_dealing",
+   "contentId": "double_dealing",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/double_shift",
+   "kind": "card",
+   "file": "card.double_shift",
+   "contentId": "double_shift",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/dragnet",
+   "kind": "card",
+   "file": "card.dragnet",
+   "contentId": "dragnet",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/duck",
+   "kind": "card",
+   "file": "card.duck",
+   "contentId": "duck",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/dutch_courage",
+   "kind": "card",
+   "file": "card.dutch_courage",
+   "contentId": "dutch_courage",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/elementary",
+   "kind": "card",
+   "file": "card.elementary",
+   "contentId": "elementary",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/eureka",
+   "kind": "card",
+   "file": "card.eureka",
+   "contentId": "eureka",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/every_angle",
+   "kind": "card",
+   "file": "card.every_angle",
+   "contentId": "every_angle",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/everybody_freeze",
+   "kind": "card",
+   "file": "card.everybody_freeze",
+   "contentId": "everybody_freeze",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/eyes_open",
+   "kind": "card",
+   "file": "card.eyes_open",
+   "contentId": "eyes_open",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/filing_system",
+   "kind": "card",
+   "file": "card.filing_system",
+   "contentId": "filing_system",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/fire_escape",
+   "kind": "card",
+   "file": "card.fire_escape",
+   "contentId": "fire_escape",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/flurry",
+   "kind": "card",
+   "file": "card.flurry",
+   "contentId": "flurry",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/follow_the_trail",
+   "kind": "card",
+   "file": "card.follow_the_trail",
+   "contentId": "follow_the_trail",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/get_under_his_skin",
+   "kind": "card",
+   "file": "card.get_under_his_skin",
+   "contentId": "get_under_his_skin",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/grease_palm",
+   "kind": "card",
+   "file": "card.grease_palm",
+   "contentId": "grease_palm",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/gumshoe",
+   "kind": "card",
+   "file": "card.gumshoe",
+   "contentId": "gumshoe",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/hangover",
+   "kind": "card",
+   "file": "card.hangover",
+   "contentId": "hangover",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/haymaker",
+   "kind": "card",
+   "file": "card.haymaker",
+   "contentId": "haymaker",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/index_cards",
+   "kind": "card",
+   "file": "card.index_cards",
+   "contentId": "index_cards",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/inside_job",
+   "kind": "card",
+   "file": "card.inside_job",
+   "contentId": "inside_job",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/inside_man",
+   "kind": "card",
+   "file": "card.inside_man",
+   "contentId": "inside_man",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/iron_jaw",
+   "kind": "card",
+   "file": "card.iron_jaw",
+   "contentId": "iron_jaw",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/jab",
+   "kind": "card",
+   "file": "card.jab",
+   "contentId": "jab",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/jimmy",
+   "kind": "card",
+   "file": "card.jimmy",
+   "contentId": "jimmy",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/knuckle_up",
+   "kind": "card",
+   "file": "card.knuckle_up",
+   "contentId": "knuckle_up",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/lateral_thinking",
+   "kind": "card",
+   "file": "card.lateral_thinking",
+   "contentId": "lateral_thinking",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/leap_of_logic",
+   "kind": "card",
+   "file": "card.leap_of_logic",
+   "contentId": "leap_of_logic",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/long_way_round",
+   "kind": "card",
+   "file": "card.long_way_round",
+   "contentId": "long_way_round",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/loose_lips",
+   "kind": "card",
+   "file": "card.loose_lips",
+   "contentId": "loose_lips",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/loose_thread",
+   "kind": "card",
+   "file": "card.loose_thread",
+   "contentId": "loose_thread",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/low_blow",
+   "kind": "card",
+   "file": "card.low_blow",
+   "contentId": "low_blow",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/lucky_break",
+   "kind": "card",
+   "file": "card.lucky_break",
+   "contentId": "lucky_break",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/make_the_connection",
+   "kind": "card",
+   "file": "card.make_the_connection",
+   "contentId": "make_the_connection",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/mark",
+   "kind": "card",
+   "file": "card.mark",
+   "contentId": "mark",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/marked_bill",
+   "kind": "card",
+   "file": "card.marked_bill",
+   "contentId": "marked_bill",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/master_plan",
+   "kind": "card",
+   "file": "card.master_plan",
+   "contentId": "master_plan",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/mean_drunk",
+   "kind": "card",
+   "file": "card.mean_drunk",
+   "contentId": "mean_drunk",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/mind_palace",
+   "kind": "card",
+   "file": "card.mind_palace",
+   "contentId": "mind_palace",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/mutual_friend",
+   "kind": "card",
+   "file": "card.mutual_friend",
+   "contentId": "mutual_friend",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/needle_beer",
+   "kind": "card",
+   "file": "card.needle_beer",
+   "contentId": "needle_beer",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/night_owl",
+   "kind": "card",
+   "file": "card.night_owl",
+   "contentId": "night_owl",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/night_shift",
+   "kind": "card",
+   "file": "card.night_shift",
+   "contentId": "night_shift",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/off_the_books",
+   "kind": "card",
+   "file": "card.off_the_books",
+   "contentId": "off_the_books",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/old_partner",
+   "kind": "card",
+   "file": "card.old_partner",
+   "contentId": "old_partner",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/paper_trail",
+   "kind": "card",
+   "file": "card.paper_trail",
+   "contentId": "paper_trail",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/peephole",
+   "kind": "card",
+   "file": "card.peephole",
+   "contentId": "peephole",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/pick_the_lock",
+   "kind": "card",
+   "file": "card.pick_the_lock",
+   "contentId": "pick_the_lock",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/process_of_elimination",
+   "kind": "card",
+   "file": "card.process_of_elimination",
+   "contentId": "process_of_elimination",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/rainy_day_fund",
+   "kind": "card",
+   "file": "card.rainy_day_fund",
+   "contentId": "rainy_day_fund",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/rotgut",
+   "kind": "card",
+   "file": "card.rotgut",
+   "contentId": "rotgut",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/rough_up",
+   "kind": "card",
+   "file": "card.rough_up",
+   "contentId": "rough_up",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/rumor_mill",
+   "kind": "card",
+   "file": "card.rumor_mill",
+   "contentId": "rumor_mill",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/sacramental_wine",
+   "kind": "card",
+   "file": "card.sacramental_wine",
+   "contentId": "sacramental_wine",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/second_opinion",
+   "kind": "card",
+   "file": "card.second_opinion",
+   "contentId": "second_opinion",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/shoe_leather",
+   "kind": "card",
+   "file": "card.shoe_leather",
+   "contentId": "shoe_leather",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/shot_of_rye",
+   "kind": "card",
+   "file": "card.shot_of_rye",
+   "contentId": "shot_of_rye",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/sleeve_card",
+   "kind": "card",
+   "file": "card.sleeve_card",
+   "contentId": "sleeve_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/smoking_gun",
+   "kind": "card",
+   "file": "card.smoking_gun",
+   "contentId": "smoking_gun",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/snap_judgment",
+   "kind": "card",
+   "file": "card.snap_judgment",
+   "contentId": "snap_judgment",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/snoop",
+   "kind": "card",
+   "file": "card.snoop",
+   "contentId": "snoop",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/spit_on_your_hands",
+   "kind": "card",
+   "file": "card.spit_on_your_hands",
+   "contentId": "spit_on_your_hands",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/squeeze",
+   "kind": "card",
+   "file": "card.squeeze",
+   "contentId": "squeeze",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/stack_the_deck",
+   "kind": "card",
+   "file": "card.stack_the_deck",
+   "contentId": "stack_the_deck",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/stakeout",
+   "kind": "card",
+   "file": "card.stakeout",
+   "contentId": "stakeout",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/sucker_punch",
+   "kind": "card",
+   "file": "card.sucker_punch",
+   "contentId": "sucker_punch",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/sweet_talk",
+   "kind": "card",
+   "file": "card.sweet_talk",
+   "contentId": "sweet_talk",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/talk_him_down",
+   "kind": "card",
+   "file": "card.talk_him_down",
+   "contentId": "talk_him_down",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/telegraphed",
+   "kind": "card",
+   "file": "card.telegraphed",
+   "contentId": "telegraphed",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/the_fix_is_in",
+   "kind": "card",
+   "file": "card.the_fix_is_in",
+   "contentId": "the_fix_is_in",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/the_long_con",
+   "kind": "card",
+   "file": "card.the_long_con",
+   "contentId": "the_long_con",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/theory",
+   "kind": "card",
+   "file": "card.theory",
+   "contentId": "theory",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/throw_him_out",
+   "kind": "card",
+   "file": "card.throw_him_out",
+   "contentId": "throw_him_out",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/tip_off",
+   "kind": "card",
+   "file": "card.tip_off",
+   "contentId": "tip_off",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/train_of_thought",
+   "kind": "card",
+   "file": "card.train_of_thought",
+   "contentId": "train_of_thought",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/twist_the_knife",
+   "kind": "card",
+   "file": "card.twist_the_knife",
+   "contentId": "twist_the_knife",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/under_the_table",
+   "kind": "card",
+   "file": "card.under_the_table",
+   "contentId": "under_the_table",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "card/walk_it_off",
+   "kind": "card",
+   "file": "card.walk_it_off",
+   "contentId": "walk_it_off",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/ashtray",
+   "kind": "relic",
+   "file": "relic.ashtray",
+   "contentId": "ashtray",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/bar_tab",
+   "kind": "relic",
+   "file": "relic.bar_tab",
+   "contentId": "bar_tab",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/bellboys_tip",
+   "kind": "relic",
+   "file": "relic.bellboys_tip",
+   "contentId": "bellboys_tip",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/blank_check",
+   "kind": "relic",
+   "file": "relic.blank_check",
+   "contentId": "blank_check",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/bootleggers_truck",
+   "kind": "relic",
+   "file": "relic.bootleggers_truck",
+   "contentId": "bootleggers_truck",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/brass_knuckles",
+   "kind": "relic",
+   "file": "relic.brass_knuckles",
+   "contentId": "brass_knuckles",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/breath_mints",
+   "kind": "relic",
+   "file": "relic.breath_mints",
+   "contentId": "breath_mints",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/calling_card",
+   "kind": "relic",
+   "file": "relic.calling_card",
+   "contentId": "calling_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/desk_drawer",
+   "kind": "relic",
+   "file": "relic.desk_drawer",
+   "contentId": "desk_drawer",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/desk_sergeants_ledger",
+   "kind": "relic",
+   "file": "relic.desk_sergeants_ledger",
+   "contentId": "desk_sergeants_ledger",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/dime_novel",
+   "kind": "relic",
+   "file": "relic.dime_novel",
+   "contentId": "dime_novel",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/field_glasses",
+   "kind": "relic",
+   "file": "relic.field_glasses",
+   "contentId": "field_glasses",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/flashlight",
+   "kind": "relic",
+   "file": "relic.flashlight",
+   "contentId": "flashlight",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/forged_library_card",
+   "kind": "relic",
+   "file": "relic.forged_library_card",
+   "contentId": "forged_library_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/forged_warrant",
+   "kind": "relic",
+   "file": "relic.forged_warrant",
+   "contentId": "forged_warrant",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/fountain_pen",
+   "kind": "relic",
+   "file": "relic.fountain_pen",
+   "contentId": "fountain_pen",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/four_dollars",
+   "kind": "relic",
+   "file": "relic.four_dollars",
+   "contentId": "four_dollars",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/getaway_car",
+   "kind": "relic",
+   "file": "relic.getaway_car",
+   "contentId": "getaway_car",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/gin_mill",
+   "kind": "relic",
+   "file": "relic.gin_mill",
+   "contentId": "gin_mill",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/hair_of_the_dog",
+   "kind": "relic",
+   "file": "relic.hair_of_the_dog",
+   "contentId": "hair_of_the_dog",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/hip_flask",
+   "kind": "relic",
+   "file": "relic.hip_flask",
+   "contentId": "hip_flask",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/index_box",
+   "kind": "relic",
+   "file": "relic.index_box",
+   "contentId": "index_box",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/iron_liver",
+   "kind": "relic",
+   "file": "relic.iron_liver",
+   "contentId": "iron_liver",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/lamp_pin",
+   "kind": "relic",
+   "file": "relic.lamp_pin",
+   "contentId": "lamp_pin",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/late_hours",
+   "kind": "relic",
+   "file": "relic.late_hours",
+   "contentId": "late_hours",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/lead_pipe",
+   "kind": "relic",
+   "file": "relic.lead_pipe",
+   "contentId": "lead_pipe",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/little_black_book",
+   "kind": "relic",
+   "file": "relic.little_black_book",
+   "contentId": "little_black_book",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/loaded_dice",
+   "kind": "relic",
+   "file": "relic.loaded_dice",
+   "contentId": "loaded_dice",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/marked_deck",
+   "kind": "relic",
+   "file": "relic.marked_deck",
+   "contentId": "marked_deck",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/matchbook",
+   "kind": "relic",
+   "file": "relic.matchbook",
+   "contentId": "matchbook",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/mouthguard",
+   "kind": "relic",
+   "file": "relic.mouthguard",
+   "contentId": "mouthguard",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/pawn_ticket",
+   "kind": "relic",
+   "file": "relic.pawn_ticket",
+   "contentId": "pawn_ticket",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/pawnbrokers_loupe",
+   "kind": "relic",
+   "file": "relic.pawnbrokers_loupe",
+   "contentId": "pawnbrokers_loupe",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/pocket_loupe",
+   "kind": "relic",
+   "file": "relic.pocket_loupe",
+   "contentId": "pocket_loupe",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/press_card",
+   "kind": "relic",
+   "file": "relic.press_card",
+   "contentId": "press_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/prize_belt",
+   "kind": "relic",
+   "file": "relic.prize_belt",
+   "contentId": "prize_belt",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/rabbits_foot",
+   "kind": "relic",
+   "file": "relic.rabbits_foot",
+   "contentId": "rabbits_foot",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/rap_sheet",
+   "kind": "relic",
+   "file": "relic.rap_sheet",
+   "contentId": "rap_sheet",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/reading_glasses",
+   "kind": "relic",
+   "file": "relic.reading_glasses",
+   "contentId": "reading_glasses",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/retainer",
+   "kind": "relic",
+   "file": "relic.retainer",
+   "contentId": "retainer",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/rosas_tab",
+   "kind": "relic",
+   "file": "relic.rosas_tab",
+   "contentId": "rosas_tab",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/rubber_stamp",
+   "kind": "relic",
+   "file": "relic.rubber_stamp",
+   "contentId": "rubber_stamp",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/shoeshine_kit",
+   "kind": "relic",
+   "file": "relic.shoeshine_kit",
+   "contentId": "shoeshine_kit",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/skeleton_key",
+   "kind": "relic",
+   "file": "relic.skeleton_key",
+   "contentId": "skeleton_key",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/sleeve_holdout",
+   "kind": "relic",
+   "file": "relic.sleeve_holdout",
+   "contentId": "sleeve_holdout",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/smoked_glasses",
+   "kind": "relic",
+   "file": "relic.smoked_glasses",
+   "contentId": "smoked_glasses",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/switchblade",
+   "kind": "relic",
+   "file": "relic.switchblade",
+   "contentId": "switchblade",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/swizzle_stick",
+   "kind": "relic",
+   "file": "relic.swizzle_stick",
+   "contentId": "swizzle_stick",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/telephone_slug",
+   "kind": "relic",
+   "file": "relic.telephone_slug",
+   "contentId": "telephone_slug",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/thermos",
+   "kind": "relic",
+   "file": "relic.thermos",
+   "contentId": "thermos",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/typewriter",
+   "kind": "relic",
+   "file": "relic.typewriter",
+   "contentId": "typewriter",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/umbrella",
+   "kind": "relic",
+   "file": "relic.umbrella",
+   "contentId": "umbrella",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/union_card",
+   "kind": "relic",
+   "file": "relic.union_card",
+   "contentId": "union_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/violin_case",
+   "kind": "relic",
+   "file": "relic.violin_case",
+   "contentId": "violin_case",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/wanted_poster",
+   "kind": "relic",
+   "file": "relic.wanted_poster",
+   "contentId": "wanted_poster",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "relic/ward_bosss_card",
+   "kind": "relic",
+   "file": "relic.ward_bosss_card",
+   "contentId": "ward_bosss_card",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "panel/room9",
+   "kind": "panel",
+   "file": "panel.room9",
+   "contentId": "room9",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "panel/ball",
+   "kind": "panel",
+   "file": "panel.ball",
+   "contentId": "ball",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "panel/ending",
+   "kind": "panel",
+   "file": "panel.ending",
+   "contentId": "ending",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "person/bridget",
+   "kind": "person",
+   "file": "person.bridget",
+   "contentId": "bridget",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "person/landlady",
+   "kind": "person",
+   "file": "person.landlady",
+   "contentId": "landlady",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "person/lottie",
+   "kind": "person",
+   "file": "person.lottie",
+   "contentId": "lottie",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "left"
+  },
+  {
+   "key": "person/june",
+   "kind": "person",
+   "file": "person.june",
+   "contentId": "june",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "left"
+  },
+  {
+   "key": "person/tuesday",
+   "kind": "person",
+   "file": "person.tuesday",
+   "contentId": "tuesday",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "right"
+  },
+  {
+   "key": "person/sorkin",
+   "kind": "person",
+   "file": "person.sorkin",
+   "contentId": "sorkin",
+   "pose": null,
+   "parent": null,
+   "act": null,
+   "facing": "left"
+  }
+ ]
+}

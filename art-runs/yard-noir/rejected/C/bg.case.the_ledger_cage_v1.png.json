@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/bg.case.the_ledger_cage.png",
+ "prompt": "A 2D game battle background, wide 16:9 landscape: the Ragman's loft, by the wire cage where the ledgers are kept: clothes on lines like a forest of empty people, in The Flats of Harrow, 1931, indoors, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.\nThe game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.\nStyle: a background painting for 1940s theatrical cel animation, painted light-on-black. The whole picture begins as black paper and light is painted onto it in soft airbrushed gouache, so more than half of the frame stays deep black and only the lit planes emerge. No outlines. Simplified graphic shapes and flat planes of light, hand-painted with an airbrush and gouache on black paper, with no photographic detail, no brick or stone texture and no realistic 3D rendering. Art Deco geometry: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, seen in strong perspective. Palette: deep night blues, a few warm sodium-amber lamps, one small accent of red neon, cream highlights. No people, no characters, no text, letters or readable signs.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "56fb98f124d93a333ef3de6491551d0cf5a7e397f934fa3119171e5ec3b8d600",
+ "generation_id": "c0b70d98-2257-4e2c-9c46-9d5019016020",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-16-33-01a23c0c-abe9-7081-be38-8fdc669bd8a1.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0c-abe9-7081-be38-8fdc669bd8a1/exec-dab05836-c4b7-4154-b24a-4158d811e065.png",
+ "wall_seconds": 47.6,
+ "tool_seconds": 25.5
+}

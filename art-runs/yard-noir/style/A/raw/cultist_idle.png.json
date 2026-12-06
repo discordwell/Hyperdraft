@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/A/raw/cultist_idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 70% of the canvas height, with clear margins. Pose: standing tall and very still, three-quarter view facing screen-left, his left hand raised before him with long fingers spread in a summoning gesture, his right hand holding a closed black book against his chest.\nThe cultist: a tall, gaunt elderly gentleman of the city's ruling class, a member of an occult secret society; a black hooded ceremonial robe hangs from his shoulders and falls open down the front to show white-tie evening dress beneath: a starched cream shirt front, a cream bow tie and a black tailcoat; the deep hood is up, and inside it his face is hidden by a smooth, featureless cream porcelain mask with two narrow black eye slits; an absinthe-green sigil, a circle crossed by three wavy lines, is painted on the mask's forehead; long cream hands with a heavy signet ring on the right hand.\nOnly three flat colours: solid black ink (#0F0D0C), warm cream paper (#EFE4CB) and one spot colour, absinthe green (#8FC43A), used only on the sigil on his mask and the sigil on the book's cover.\nStyle: stark graphic-novel ink illustration. Big solid black shadow masses with hard, angular, carved edges, lit by a single lamp high overhead, so shadow pools under brims, jaws, arms and folds. Bold black brush outlines of varying weight. Black clothes and dark objects are solid black ink, with their folds, seams and the edges between overlapping parts cut out of the black as thin cream highlight shapes. No gradients, no grey tones, no soft shading, no hatching or crosshatching, no paper texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "70df5ef3d571389039f146e2bee600cb35417f09003fbe42f8289036707de0b5",
+ "generation_id": "4cc9b85f-5bd1-4265-bf1c-97372e3504ec",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-34-13-01a23989-ac15-7030-9891-1bf061d2db01.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23989-ac15-7030-9891-1bf061d2db01/exec-05506d9a-69c9-41db-b81f-dfb091a49e7c.png",
+ "wall_seconds": 45.4,
+ "tool_seconds": 25.6
+}

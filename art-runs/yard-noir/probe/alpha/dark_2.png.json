@@ -1,0 +1,17 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/alpha/dark_2.png",
+ "prompt": "One full-body 2D game character sprite: a hulking mob enforcer facing screen-right in profile, in a wide fighting stance with fists raised. He wears a long black overcoat and a black fedora and reads almost entirely as a solid black silhouette; the only light details are a thin cream hatband, a cream shirt collar, a cream cigarette and sodium-amber brass knuckles. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: shadow-theatre cut-paper silhouette. The figure is a solid flat black cutout, like a jointed shadow puppet, with only a few small cream and sodium-amber details cut into it. Crisp hard edges. No gradients, no texture, no rim light, no glow, no smoke.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "prompt_verbatim": true,
+ "revised_prompt": "One full-body 2D game character sprite: a hulking mob enforcer facing screen-right in profile, in a wide fighting stance with fists raised. He wears a long black overcoat and a black fedora and reads almost entirely as a solid black silhouette; the only light details are a thin cream hatband, a cream shirt collar, a cream cigarette and sodium-amber brass knuckles. Full body in frame, centred, filling about 80% of the canvas height, with clear margins. Style: shadow-theatre cut-paper silhouette. The figure is a solid flat black cutout, like a jointed shadow puppet, with only a few small cream and sodium-amber details cut into it. Crisp hard edges. No gradients, no texture, no rim light, no glow, no smoke.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "658d82e2bc8d64824dd6bc815c4028742db079ca37d9a889b902c34f2ff50717",
+ "generation_id": "71bc1e36-1cad-417b-963b-539bc41fde0b",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-08-36-01a23972-369e-76f1-b859-0d0f125c5fbf.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23972-369e-76f1-b859-0d0f125c5fbf/exec-bb35760b-824d-42f1-a73d-227860623a2e.png",
+ "wall_seconds": 36.7,
+ "tool_seconds": 18.9
+}

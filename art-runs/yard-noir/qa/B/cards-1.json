@@ -1,0 +1,413 @@
+[
+ {
+  "key": "card/absinthe",
+  "file": "art-runs/yard-noir/raw/B/card.absinthe.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Stemmed glass of pale green absinthe, slotted spoon across the rim, sugar cube, thread of water; strong plum-wine ground, cream light. Reads at 300 and 138 px. The glass's foot is cut by the bottom edge, which the card does not show anyway.",
+  "amend": ""
+ },
+ {
+  "key": "card/ace_in_the_hole",
+  "file": "art-runs/yard-noir/raw/B/card.ace_in_the_hole.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "One big hand rises from the bottom edge out of a frayed golden-tan sleeve and holds the open wallet up: a pale shield-shaped patch and two pin holes on worn brown leather, white tape round the fingers, no face or body. Bottle-green ground, cream light from the upper left, oil. The patch sits in both the 2:1 window and the 3:1 strip (canvas 1536x1024); the wallet's top flap is cut by the 3:1 strip only. No longer a look-alike of double_cross (a hand, not a blue-suited man).",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2,
+    4
+   ],
+   "why": "The brief asks for a hand holding up the empty badge wallet (story: Augie's: 'They took the badge. Nobody asked for the leather.'). It came back with a whole second man: a handsome, clean-cut face in a grey fedora with a blue band, a blue coat and a red tie, who reads as a detective who is not Augie (the same failure as rough_up's first attempt). He is also the same blue-suited, grey-fedora man on the same bottle-green ground as double_cross, so a player would mix the two cards up; this is the weaker of that pair. The wallet itself is right: pale shield-shaped patch, two pin holes.",
+   "amend": "One big bare hand, its knuckles wound in white cloth tape, reaches in from the bottom edge of the picture, cut off by the frame at the wrist under the frayed cuff of a long golden-tan coat sleeve, and holds the open wallet up to the viewer; no face, head, hat or body anywhere in the picture.",
+   "file": "art-runs/yard-noir/raw/B/card.ace_in_the_hole.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "One big hand rises from the bottom edge out of a frayed golden-tan sleeve and holds the open wallet up: a pale shield-shaped patch and two pin holes on worn brown leather, white tape round the fingers, no face or body. Bottle-green ground, cream light from the upper left, oil. The patch sits in both the 2:1 window and the 3:1 strip (canvas 1536x1024); the wallet's top flap is cut by the 3:1 strip only. No longer a look-alike of double_cross (a hand, not a blue-suited man).",
+    "file": "art-runs/yard-noir/raw/B/card.ace_in_the_hole.png"
+   }
+  ]
+ },
+ {
+  "key": "card/ahead_of_the_story",
+  "file": "art-runs/yard-noir/raw/B/card.ahead_of_the_story.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A twine-tied bundle of blank newspapers lands on a wet kerb with a splash, the twine snapping; strong Prussian blue. Reads at game size. Closest neighbour in this share is case_file (paper on the same blue), but white with twine and a splash against a manila envelope keeps them apart.",
+  "amend": ""
+ },
+ {
+  "key": "card/applejack",
+  "file": "art-runs/yard-noir/raw/B/card.applejack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brown-glazed stoneware jug and a red apple on a pale cream ground (median #FDE6AB, CIELAB hue 91, C* 32: cream, not apricot). Orange-led by hue.py only through the named brown jug and the cream. The 2:1 canvas puts the stopper and the jug's mouth above the card window, and the stopper is drawn as an ear of corn with kernels rather than a dry cob, but neither shows on the card; jug and apple read at 300 and 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/back_alley_rules",
+  "file": "art-runs/yard-noir/raw/B/card.back_alley_rules.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brick, coiled bicycle chain and a grey pipe side by side on a folded white napkin, bottle-green ground. Three-quarter rather than top-down, which does not matter; all three read at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/bad_temper",
+  "file": "art-runs/yard-noir/raw/B/card.bad_temper.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Three ragged fist holes in a row in a peacock-blue plaster wall, dark lath inside, cracks between them; shadows fall from an upper-left light. Calm and clear at every size.",
+  "amend": ""
+ },
+ {
+  "key": "card/bar_brawl",
+  "file": "art-runs/yard-noir/raw/B/card.bar_brawl.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A wooden chair splinters across a burly man's back, face screwed up as he staggers; peacock ground, wine waistcoat, white shirt. The flying chair pieces are big shapes, not clutter. Reads at once.",
+  "amend": ""
+ },
+ {
+  "key": "card/bathtub_gin",
+  "file": "art-runs/yard-noir/raw/B/card.bathtub_gin.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Chipped white clawfoot tub brimful of clear liquid, tin funnel hooked over the rim, signal-red ground, cream light. Unmistakable at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/beat_him_to_it",
+  "file": "art-runs/yard-noir/raw/B/card.beat_him_to_it.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A bare hand closes on the handle of a face-down silver hand mirror a moment before a dark red leather-gloved hand reaches it; cream ground. Both hands are well drawn. The near hand's sleeve came navy (the brief names no sleeve).",
+  "amend": ""
+ },
+ {
+  "key": "card/black_coffee",
+  "file": "art-runs/yard-noir/raw/B/card.black_coffee.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thick white diner mug of black coffee with one curl of steam (named), on a lemon-side chrome yellow (#FDDF05, not orange); blue shadow on the white mug. Bold and clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/bluff",
+  "file": "art-runs/yard-noir/raw/B/card.bluff.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Augie (tan coat, crushed brown fedora with the cream band, red tie, broken nose) jabs his thumb back past his ear toward the left edge, deadpan; the jowled heavy in a teal suit leans back, eyes wide and unsure. Paper-cream ground, not apricot. Both faces and the thumb sit in the 2:1 window and the 3:1 strip. Distinct from closing_in (cream ground, a thumb, no fist).",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The detective matches his sheet (golden-tan coat, brass top button, red tie, crushed brown fedora with a cream band, taped left hand), but the beat is lost: his taped thumb points up and forward at the heavy, which reads as a thumbs-up, not a thumb jerked back over his own shoulder, and the heavy's shut eyes read as smug or dozing rather than unsure and stepping aside. It also repeats closing_in's layout (Augie at the left in profile facing a man at the right) on the same bottle-green ground, so the two cards look alike in the hand.",
+   "amend": "The detective's taped left thumb jabs backward past his own ear toward the left edge of the picture, pointing behind him, and the heavy's eyes are wide open under raised brows, unsure; the ground behind them is a flat warm cream, like fresh paper, not bottle green (Closing In has the same two-man layout on bottle green).",
+   "file": "art-runs/yard-noir/raw/B/card.bluff.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Augie (tan coat, crushed brown fedora with the cream band, red tie, broken nose) jabs his thumb back past his ear toward the left edge, deadpan; the jowled heavy in a teal suit leans back, eyes wide and unsure. Paper-cream ground, not apricot. Both faces and the thumb sit in the 2:1 window and the 3:1 strip. Distinct from closing_in (cream ground, a thumb, no fist).",
+    "file": "art-runs/yard-noir/raw/B/card.bluff.png"
+   }
+  ]
+ },
+ {
+  "key": "card/bourbon",
+  "file": "art-runs/yard-noir/raw/B/card.bourbon.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cut-crystal decanter of deep red-brown bourbon with its faceted stopper lying against its foot, on Prussian blue. Distinct from every other drink card in this share.",
+  "amend": ""
+ },
+ {
+  "key": "card/brass_tacks",
+  "file": "art-runs/yard-noir/raw/B/card.brass_tacks.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A fist slams onto a red-brown desktop and brass thumbtacks leap around it; Prussian blue ground, green sleeve. The tacks are the subject, large enough to read as tacks at 300 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/bruise",
+  "file": "art-runs/yard-noir/raw/B/card.bruise.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A man's back and shoulders in a white sleeveless undershirt, a plum bruise between the shoulder blades, one arm reaching out of frame; deep teal ground. The bruise's shape came out more like a tobacco pipe than a pipe end, but at card size it reads as a bruise.",
+  "amend": ""
+ },
+ {
+  "key": "card/burned_bridges",
+  "file": "art-runs/yard-noir/raw/B/card.burned_bridges.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A charred plank smashes a crate of green bottles held up as a shield by a bootlegger in blue denim coveralls and cap; lemon-side chrome yellow. Strong and clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/canvass",
+  "file": "art-runs/yard-noir/raw/B/card.canvass.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A teal door open on its chain, a wary woman's eye and half-face, a man's knuckles raised to knock at the left; chrome yellow. As the pilot judged it.",
+  "amend": ""
+ },
+ {
+  "key": "card/case_board",
+  "file": "art-runs/yard-noir/raw/B/card.case_board.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cork board with four blank index cards joined pin to pin by red string, one string running off the edge; bottle-green ground. Orange-led (73% in the window) only through the cork board the brief names.",
+  "amend": ""
+ },
+ {
+  "key": "card/case_file",
+  "file": "art-runs/yard-noir/raw/B/card.case_file.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A fat manila envelope, red string-tie discs, string snapped, blank pages fanning out; Prussian blue. Manila is the named orange thing. Reads at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/chalked_palm",
+  "file": "art-runs/yard-noir/raw/B/card.chalked_palm.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "An open upturned palm with a yellow chalk circle crossed by a hooked line; Prussian blue, green sleeve. Five digits, the mark reads at 138 px. The flesh is strong salmon-orange, the named subject.",
+  "amend": ""
+ },
+ {
+  "key": "card/cheap_shot",
+  "file": "art-runs/yard-noir/raw/B/card.cheap_shot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A hand from behind jams a brown bowler down over a bruiser's eyes, his mouth open, both fists swinging blind; green suit on deep teal. Clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/clear_your_head",
+  "file": "art-runs/yard-noir/raw/B/card.clear_your_head.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The detective plunges his face into a grey basin of water, hat held clear in his taped left hand, bare right hand on the rim; coat, brass top button, red tie, grey suit and stubble as his sheet; deep teal ground. The canvas has a flat cut with a strip of ground below the basin, outside the card window.",
+  "amend": ""
+ },
+ {
+  "key": "card/closing_in",
+  "file": "art-runs/yard-noir/raw/B/card.closing_in.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The Ragman as his sheet shows him: grey flat cap, narrow sly stubbled face, a heap of whole coats in blue, bottle green, mustard, violet, brick red and off-white, the oxblood ledger chained to his wrist; he leans back away from Augie's drawn-back fist, which sits wholly inside both windows. He smirks more than he cringes, which suits the Ragman. Bottle-green ground, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    6,
+    2
+   ],
+   "why": "The cornered man is meant to be the Ragman (a coat of fifty coats, a ledger chained to his wrist) but is not the man of his model sheet: no dirty grey flat cap, a younger, dark-haired, frightened face instead of the sheet's narrow, sly old one, and a quilt of small stitched squares in blue, grey and red instead of the sheet's pile of whole coats in blue, bottle green, mustard, violet and red. A player who has fought the boss will not know him. The detective's drawn-back fist is also half cut off by the top of the card window. With bluff it shares one layout on one ground (see bluff).",
+   "amend": "The cornered man is the Ragman as his model sheet shows him: a broad, squat old man in a dirty grey wool flat cap, with a narrow, sly, pale stubbled face, wearing a coat of fifty whole coats piled one over another in faded blue, bottle green, mustard, grey, off-white, dusty violet and brick red, the oxblood ledger chained by a steel cuff to his left wrist; the detective's drawn-back fist stays below the top of the middle third of the picture. (Catalog: pass sheet.ragman.png as a second reference.)",
+   "file": "art-runs/yard-noir/raw/B/card.closing_in.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "The Ragman as his sheet shows him: grey flat cap, narrow sly stubbled face, a heap of whole coats in blue, bottle green, mustard, violet, brick red and off-white, the oxblood ledger chained to his wrist; he leans back away from Augie's drawn-back fist, which sits wholly inside both windows. He smirks more than he cringes, which suits the Ragman. Bottle-green ground, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.closing_in.png"
+   }
+  ]
+ },
+ {
+  "key": "card/coffee_royale",
+  "file": "art-runs/yard-noir/raw/B/card.coffee_royale.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A hand tips rye from a steel flask into a steaming thermos cup on a green dashboard by the steering wheel; peacock ground. Steam is named. Clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/cold_feet",
+  "file": "art-runs/yard-noir/raw/B/card.cold_feet.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A wide-eyed young man in a flat cap and blue jacket recoils with a brown-paper parcel clutched to his chest; bottle green. The cap's crown is cut by the window, the face and parcel are inside it.",
+  "amend": ""
+ },
+ {
+  "key": "card/combination",
+  "file": "art-runs/yard-noir/raw/B/card.combination.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A boxer's red glove lands flush on another's jaw while his other glove is cocked; peacock blue. The landing blow is straight rather than a hook, which no player will notice. Distinct from haymaker and jab (bare-chested boxers, no Augie).",
+  "amend": ""
+ },
+ {
+  "key": "card/con_artist",
+  "file": "art-runs/yard-noir/raw/B/card.con_artist.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Quick hands run three walnut shells on an upturned crate, one lifted over nothing; the sly operator's face in a teal fedora and green suit came with them, which the brief did not ask for but which only helps 'con artist' read. Lemon-side yellow.",
+  "amend": ""
+ },
+ {
+  "key": "card/crime_scene",
+  "file": "art-runs/yard-noir/raw/B/card.crime_scene.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "White chalk outline of a man on teal floorboards, a crushed hat past the head; light from the upper left. As the pilot judged it.",
+  "amend": ""
+ },
+ {
+  "key": "card/cross_check",
+  "file": "art-runs/yard-noir/raw/B/card.cross_check.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A dusted tumbler on its side showing a white whorl beside a fingerprint card with the same whorl inked; Prussian blue. Clear at 138 px.",
+  "amend": ""
+ },
+ {
+  "key": "card/cross_reference",
+  "file": "art-runs/yard-noir/raw/B/card.cross_reference.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A big hand fans three mugshot photos of a sullen man growing heavier and balder; no placards, letters or numbers; lemon-side yellow. The photos' top edges and the hand's lower half fall outside the window, the three faces inside it.",
+  "amend": ""
+ },
+ {
+  "key": "card/crowd_control",
+  "file": "art-runs/yard-noir/raw/B/card.crowd_control.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A green turned chair leg jammed through the two brass handles of bowing red double doors, plum ground. The doors are painted as a floating strip on the plum, which reads as a close crop. Clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/deduce",
+  "file": "art-runs/yard-noir/raw/B/card.deduce.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "The detective in profile facing right, his bare right hand holding a match burned to a charred stub at his fingertips with a thin curl of smoke; coat, brass button, red tie, fedora with cream band, stubble as his sheet; plum ground. He looks at the match rather than past it, a small departure from 'without his noticing'.",
+  "amend": ""
+ },
+ {
+  "key": "card/dig_up_dirt",
+  "file": "art-runs/yard-noir/raw/B/card.dig_up_dirt.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A green-gloved hand pulls a torn, crumpled photo of an adult woman out of a grey ash can; lemon-side yellow. Clear.",
+  "amend": ""
+ },
+ {
+  "key": "card/double_cross",
+  "file": "art-runs/yard-noir/raw/B/card.double_cross.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Two men locked in a handshake, the left one bringing a blackjack down on the other's hat; blue suit and purple suit on bottle green. The handshake sits on the bottom edge of the card window but stays visible. This is the stronger of the double_cross / ace_in_the_hole pair (the same blue-suited man in a grey fedora on bottle green); ace_in_the_hole is rejected.",
+  "amend": ""
+ },
+ {
+  "key": "card/double_dealing",
+  "file": "art-runs/yard-noir/raw/B/card.double_dealing.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A grinning man in a green pinstriped vest with a candlestick telephone at each ear, eyes sliding sideways; cream ground (hue 82, C* 30, not apricot), brass phones named. Reads at once.",
+  "amend": ""
+ },
+ {
+  "key": "card/double_shift",
+  "file": "art-runs/yard-noir/raw/B/card.double_shift.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A sandhog in a plain denim-blue work shirt and a plain grey hard hat with its carbide lamp, clean but for one smear of mud on his cheek, his eyes shut and mouth wide in a yawn, the pick on his shoulder: no camouflage reading left. Peacock-blue ground, oil, cream light; head, lamp and pick inside the 2:1 window.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The mud is painted as tan blotches over a green shirt and a blue helmet, which reads as military camouflage at 300 and 138 px, and with his eyes squeezed shut and mouth wide he reads as a soldier yelling, not a worn-out sandhog yawning. The carbide lamp is a small grey shape on the helmet top.",
+   "amend": "He wears a plain faded denim-blue work shirt and a battered plain steel-grey hard hat with the carbide lamp on its front; the tunnel mud is a dull grey-brown film smeared evenly over his sleeves, hands and cheeks, never blotches or patches, so nothing looks like camouflage, and his eyes droop half shut in a slack, sleepy yawn.",
+   "file": "art-runs/yard-noir/raw/B/card.double_shift.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     2
+    ],
+    "why": "The yawn reads now (drooping lids, mouth wide, pick hoisted), the shirt is denim blue and the hat grey, but the mud came back as blotches again, on the hat and the shirt alike, so the camouflage look of attempt 1 stays: 'one even film of dried grey mud' still paints a pattern.",
+    "file": "art-runs/yard-noir/rejected/B/card.double_shift.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A sandhog in a plain denim-blue work shirt and a plain grey hard hat with its carbide lamp, clean but for one smear of mud on his cheek, his eyes shut and mouth wide in a yawn, the pick on his shoulder: no camouflage reading left. Peacock-blue ground, oil, cream light; head, lamp and pick inside the 2:1 window.",
+    "file": "art-runs/yard-noir/raw/B/card.double_shift.png"
+   }
+  ]
+ },
+ {
+  "key": "card/dragnet",
+  "file": "art-runs/yard-noir/raw/B/card.dragnet.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A heavy rope cargo net drops over a running hoodlum in a navy-and-white striped jersey, green trousers and navy cap, plum ground. The stride is stretched to a leap but reads; boots fall outside the window, face, jersey and net inside it.",
+  "amend": ""
+ },
+ {
+  "key": "card/duck",
+  "file": "art-runs/yard-noir/raw/B/card.duck.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Close on Augie's head and shoulders as he ducks low, hat pulled down, and a green bottle flies flat just above the crown; bottle and hat sit near the middle, inside the 2:1 window and just inside the 3:1 strip. Peacock-blue ground, oil, cream light.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    2
+   ],
+   "why": "The detective (sheet-true: coat, brass button, red tie, taped left hand reaching forward, bare right) ducks, but the thrown bottle flies at the very top of the 2:1 canvas, above the card's 3:1 window: on the card only a thin green sliver shows at the top edge, so the card shows a man crouching from nothing.",
+   "amend": "The bottle flies level with the top of his hat crown, a hand's width above the brim, and both the bottle and his whole hat sit well inside the middle third of the picture's height.",
+   "file": "art-runs/yard-noir/raw/B/card.duck.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "reject",
+    "faults": [
+     2
+    ],
+    "why": "Augie ducks well (crouched, hat pulled down, taped left hand), but the bottle again flies in the top tenth of a 1536x1024 canvas, above both the 2:1 window and the 3:1 strip, with a speed streak behind it; on the card he crouches from nothing, as in attempt 1.",
+    "file": "art-runs/yard-noir/rejected/B/card.duck.a2.png"
+   },
+   {
+    "attempt": 3,
+    "verdict": "pass",
+    "faults": [],
+    "why": "Close on Augie's head and shoulders as he ducks low, hat pulled down, and a green bottle flies flat just above the crown; bottle and hat sit near the middle, inside the 2:1 window and just inside the 3:1 strip. Peacock-blue ground, oil, cream light.",
+    "file": "art-runs/yard-noir/raw/B/card.duck.png"
+   }
+  ]
+ }
+]

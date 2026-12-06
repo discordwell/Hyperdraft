@@ -1,0 +1,22 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/R_idle_2.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/sheet.png",
+   "sha256": "5ade7e651d5100fa158f4a67c1a112b95439e6f7b834cc9b0bca72a75be1fd15"
+  }
+ ],
+ "prompt_verbatim": true,
+ "revised_prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.",
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "74be32668304b3f8b4311aabc6eb3fd4ea5501c7763ab42e2a96827e62ef3a9d",
+ "generation_id": "9f088c58-6662-4ce6-b2f2-cbb12c257125",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-09-47-01a23973-4bc5-7222-9f7a-9d9a171d59a5.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23973-4bc5-7222-9f7a-9d9a171d59a5/exec-18308e76-c805-48be-859b-3868fc08e014.png",
+ "wall_seconds": 36.1,
+ "tool_seconds": 16.6
+}

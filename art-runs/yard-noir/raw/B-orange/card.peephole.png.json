@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/card.peephole.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: The view through a door's peephole: one round fisheye circle on a plain deep violet ground, and inside it a man in a homburg standing close outside the door, his face bulging toward the lens.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "5ed4ae864fb60839c91537cfd4ea7edaf6fee2c686416ceef7d503a5b664899f",
+ "generation_id": "7bae13be-07a5-4a35-a9d1-defd5c099b10",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T08-57-33-01a23c69-251a-7511-9133-16dba7932a7b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c69-251a-7511-9133-16dba7932a7b/exec-9024b5b3-3f9e-48f8-ad15-e6c92d34c27e.png",
+ "wall_seconds": 36.2,
+ "tool_seconds": 17.8
+}

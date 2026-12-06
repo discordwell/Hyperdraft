@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/style/D/cards/card_rye.png",
+ "prompt": "A landscape 3:2 card illustration with no border, no frame and no text. A still life on a bar counter late at night: a heavy cut-glass tumbler of rye whiskey stands in the centre, large in the frame. The tumbler is a black cutout whose facets are cut through as thin cream slivers, and the whiskey inside it is one flat window of sodium amber. Beside it stand a half-empty bottle and an ashtray holding a cigarette, whose smoke rises as one thin curling ribbon of cream cut paper. The counter is a black plane across the bottom of the frame. Behind the counter, in silhouette against the back light, are shelves of bottles and the arched top of a bar mirror. The tumbler stands in front of the palest part of the scene so its outline reads clearly.\nStyle: shadow theatre. Everything is flat cut paper, like a 1920s silhouette puppet film. Characters and props are solid flat black (#0D0B0A) cutouts drawn in strict profile wherever possible, with crisp scissor-cut edges, elegant tapering shapes and fine detail cut into the outline itself: fingers, hat brims, coat hems, stray hairs, stubble. A few small details are cut through the black to show cream paper (#F1E6CC) or a single spot colour; nothing else carries colour inside a figure; all the black in a figure is the same flat black. Stage every figure so its silhouette reads on its own: hands, arms and props are held clear of the body wherever possible, and where a hand or arm must cross in front of the body it stays solid black and is separated from the body by a thin cut gap. No outlines, no interior shading, no gradients inside a shape, no texture, no rim light, no glow.\nThe scene is a backlit cut-paper diorama: four or five flat paper planes stacked in depth, each plane one flat tint, palest at the back light and darker toward the viewer, the nearest plane solid black (#0D0B0A). Light falls through unseen venetian blinds as long parallel bands of paler tint across the planes. Palette: #F6DCA4, #E0A65A, #A8682E, #5A3518, #0D0B0A, with sodium amber (#E3A23B) as the only accent colour.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "892f6e7016914c0fc986989ef0be930ad1f7703d9e8edda22771d94b5974385f",
+ "generation_id": "89eb70cb-ca1b-47a2-871c-4c9add81b219",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-37-12-01a2398c-655b-74a1-9391-06e47be7eb6b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2398c-655b-74a1-9391-06e47be7eb6b/exec-096b6cc2-bd3a-4cfa-a6fa-dccd808e6b78.png",
+ "wall_seconds": 44.2,
+ "tool_seconds": 26.3
+}

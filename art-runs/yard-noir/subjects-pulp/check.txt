@@ -1,0 +1,47 @@
+cards per ground (n=111, a fifth = 22.2): {'chrome yellow': 14, 'signal red': 14, 'bottle green': 14, 'Prussian blue': 14, 'peacock blue': 14, 'cream paper': 13, 'deep teal': 14, 'plum': 14}
+relics per ground (n=56, a fifth = 11.2): {'chrome yellow': 7, 'signal red': 7, 'bottle green': 7, 'Prussian blue': 7, 'peacock blue': 7, 'cream paper': 7, 'deep teal': 7, 'plum': 7}
+drink grounds: {'shot_of_rye': 'C', 'bourbon': 'P', 'needle_beer': 'Y', 'coffee_royale': 'K', 'applejack': 'C', 'rotgut': 'T', 'bathtub_gin': 'R', 'sacramental_wine': 'G', 'absinthe': 'M'}
+ground vs type: Cramer's V 0.106; random assignments: median 0.250, 95th pct 0.331; this one beats 0% of random
+   type attack (25): Y4 R4 G3 P3 K2 C3 T2 M4
+   type habit (18): Y2 R2 G2 P2 K3 C2 T3 M2
+   type skill (65): Y7 R8 G9 P8 K9 C8 T8 M8
+ground vs cost: Cramer's V 0.181; random assignments: median 0.250, 95th pct 0.332; this one beats 5% of random
+   cost 0 (18): Y2 R4 G2 P3 K1 C3 T1 M2
+   cost 1 (71): Y9 R7 G11 P7 K11 C7 T9 M10
+   cost 2 (19): Y2 R3 G1 P3 K2 C3 T3 M2
+ground vs first symbol: Cramer's V 0.209; random assignments: median 0.254, 95th pct 0.302; this one beats 5% of random
+   first symbol book (14): Y3 R1 G3 P2 K1 C1 T2 M1
+   first symbol boot (24): Y3 R4 G2 P2 K5 C4 T3 M1
+   first symbol key (13): Y2 R2 G0 P2 K2 C1 T1 M3
+   first symbol lens (23): Y3 R2 G3 P4 K1 C4 T1 M5
+   first symbol lips (23): Y1 R3 G5 P2 K2 C3 T4 M3
+   first symbol wild (11): Y1 R2 G1 P1 K3 C0 T2 M1
+   detective bluff (G): []
+   detective clear_your_head (T): ['hat']
+   detective closing_in (G): ['coat']
+   detective deduce (M): []
+   detective duck (K): ['hat', 'brim']
+   detective dutch_courage (R): []
+   detective eyes_open (K): ['hat', 'brim']
+   detective gumshoe (M): []
+   detective haymaker (P): []
+   detective inside_man (T): ['hat']
+   detective iron_jaw (M): ['hat']
+   detective jab (R): []
+   detective lateral_thinking (P): ['hat']
+   detective leap_of_logic (P): ['coat', 'hat']
+   detective snoop (G): []
+   detective sweet_talk (T): ['coat']
+   detective talk_him_down (K): ['shirtsleeves']
+   detective telegraphed (R): []
+   detective walk_it_off (R): ['hat']
+detective cards per ground: {'chrome yellow': 0, 'signal red': 4, 'bottle green': 3, 'Prussian blue': 3, 'peacock blue': 3, 'cream paper': 0, 'deep teal': 3, 'plum': 3}
+   near-colour card lucky_break on bottle green: ['felt', 'green']
+   near-colour card mutual_friend on cream paper: ['white']
+   near-colour relic bellboys_tip on bottle green: ['felt']
+   near-colour relic fountain_pen on chrome yellow: ['gold']
+   near-colour relic getaway_car on cream paper: ['white']
+   near-colour relic iron_liver on cream paper: ['white']
+   near-colour relic pocket_loupe on cream paper: ['pale']
+
+no problems

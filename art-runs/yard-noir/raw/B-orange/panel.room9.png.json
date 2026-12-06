@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.room9.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: Room 9 of a city precinct in 1931, an interrogation room with harbour-teal green walls and no clock, at night. A single bare bulb hanging on its cord over a bare wooden table, seen close, is the one light source and the focal point, hot chrome-yellow, its light falling on the empty table top while the green walls fall into deep ultramarine and violet shadow.\nStyle: a painted 1930s pulp-magazine cover illustration in opaque gouache. Saturated, lurid colour: one hot key light from the upper left in chrome yellow and orange, and cool shadows in ultramarine blue and deep violet. No pure black anywhere; the darkest darks are deep blue-violet and burnt umber. Visible, confident brushstrokes, broad and unhurried rather than hatched, with dry-brush texture where the hot light falls and quieter, smoother paint in the shadows. Bold simplified planes and strong value contrast. Grey metals such as pewter, steel and lead keep a cool colour: their planes are cool ultramarine and violet, with a pale cream highlight where the hot light catches them, never brass, copper or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a simple painted ground of two or three broad areas of colour, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "d4d59e052307e7260de06bf0126c1deeabe68ec3124ca75f39c25667442d076d",
+ "generation_id": "84b2bd76-5169-467e-aed7-41ab4527e840",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T09-10-27-01a23c74-f461-72c0-aa16-c0c1680ea730.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c74-f461-72c0-aa16-c0c1680ea730/exec-6ce7c306-215f-4100-a5f3-18e6691092a1.png",
+ "wall_seconds": 33.8,
+ "tool_seconds": 17.6
+}

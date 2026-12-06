@@ -1,0 +1,58 @@
+{
+ "4-same-moment-as-today": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 11,
+  "cardWords": 8,
+  "tooltipWords": 0
+ },
+ "c-big-sal": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 19,
+  "cardWords": 10,
+  "tooltipWords": 0
+ },
+ "c-boss": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 13,
+  "cardWords": 9,
+  "tooltipWords": 0
+ },
+ "c-rain": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 10,
+  "cardWords": 6,
+  "tooltipWords": 0
+ },
+ "c-crowded": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 20,
+  "cardWords": 8,
+  "tooltipWords": 0
+ },
+ "1-first-case-turn-1": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 10,
+  "cardWords": 5,
+  "tooltipWords": 0
+ },
+ "2-elite-mid-fight": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 25,
+  "cardWords": 7,
+  "tooltipWords": 17
+ },
+ "3-bystander-and-arrival": {
+  "words": 2,
+  "wordList": "END TURN",
+  "numerals": 15,
+  "cardWords": 5,
+  "tooltipWords": 0
+ }
+}

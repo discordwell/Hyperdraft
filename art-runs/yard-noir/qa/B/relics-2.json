@@ -1,0 +1,245 @@
+[
+ {
+  "key": "relic/marked_deck",
+  "file": "art-runs/yard-noir/matte/B/relic.marked_deck.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A squared deck with plain red backs and cream borders, one card slid half out with a small nick in its edge. Strong red, light from the upper left, no letters. At 64 px it reads as a deck, and the matchbook beside it still differs (it shows matches and an anchor). Alpha real, one component, edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/matchbook",
+  "file": "art-runs/yard-noir/matte/B/relic.matchbook.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Deep red matchbook flipped open, a gold anchor on the cover, three pencil strokes inside the flap and torn stubs between the matches. The pencil strokes are tally marks, not letters. Clean colour, cream light. Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/mouthguard",
+  "file": "art-runs/yard-noir/matte/B/relic.mouthguard.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A red rubber mouthguard with a crescent of tooth marks. Brighter than 'dull red', which suits pulp colour. The raw has a painted red glow, but it sits wholly in alpha-0 pixels: on a Prussian-blue band the edge is clean, with no halo. Reads as a mouthguard at 64 px, unlike any other relic. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/pawn_ticket",
+  "file": "art-runs/yard-noir/matte/B/relic.pawn_ticket.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Salmon-pink ticket with torn notched edges, a punched hole threaded with twine and one blue stamped circle, no letters. The model painted a glow in the alpha-0 area only, and on a dark band the edge is clean. Differs from Forged Warrant (cream, ruled) by colour and tag shape. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/pawnbrokers_loupe",
+  "file": "art-runs/yard-noir/matte/B/relic.pawnbrokers_loupe.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Flared red-brown bakelite cone, a clear lens in its narrow end, the wide rim worn pale: what the brief says. With no scale cue it looks heavy, like a small bell, but the glassy lens on top keeps it a loupe, and it looks nothing like Pocket Loupe (tortoiseshell folding magnifier). Cream light, red-led, no letters. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/pocket_loupe",
+  "file": "art-runs/yard-noir/matte/B/relic.pocket_loupe.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Folding magnifier: a brass-ringed lens swung out of a tortoiseshell case on a brass rivet, the edge scratched pale. Its orange-brown comes from the named tortoiseshell, not from the light (lightest 3% #F9F1D5, white). Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/press_card",
+  "file": "art-runs/yard-noir/matte/B/relic.press_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "A battered brown fedora side-on with a small stiff cream card in its hatband carrying only a blank pale-grey photo square: no word, letters or printed line anywhere. Reads at 64 px as a hat with a press card. Oil, cream light, matte real alpha, components 1, edge_px 1.",
+  "amend": "",
+  "judged_by": "art-pulp-redo (2026-12-03)",
+  "first_verdict": {
+   "verdict": "reject",
+   "faults": [
+    3
+   ],
+   "why": "The card tucked into the hatband carries the printed word 'PRESS' in dark blue capitals plus a rule line. It stays legible as a mark at 64 px. The rest is right: a battered brown fedora seen side-on, a blank photo square, warm-white light.",
+   "amend": "The press card is a plain cream rectangle with only a blank pale-grey photo square on it: no word, no letters, no 'PRESS' and no printed line anywhere on the card or the hat.",
+   "file": "art-runs/yard-noir/matte/B/relic.press_card.png"
+  },
+  "redo": [
+   {
+    "attempt": 2,
+    "verdict": "pass",
+    "faults": [],
+    "why": "A battered brown fedora side-on with a small stiff cream card in its hatband carrying only a blank pale-grey photo square: no word, letters or printed line anywhere. Reads at 64 px as a hat with a press card. Oil, cream light, matte real alpha, components 1, edge_px 1.",
+    "file": "art-runs/yard-noir/matte/B/relic.press_card.png"
+   }
+  ]
+ },
+ {
+  "key": "relic/prize_belt",
+  "file": "art-runs/yard-noir/matte/B/relic.prize_belt.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Deep red cracked leather belt with a big gilt centre plate: raised boxing gloves in a laurel wreath, no letters. Gold and red as named, lit from the upper left. Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/rabbits_foot",
+  "file": "art-runs/yard-noir/matte/B/relic.rabbits_foot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Pale fawn rabbit's foot on a brass bead chain, with pink bald patches where the fur has worn away. Nothing gory. Fawn is the named colour (orange band), and the light is cream. edge_px 2, and the fur edge is clean on a dark band.",
+  "amend": ""
+ },
+ {
+  "key": "relic/rap_sheet",
+  "file": "art-runs/yard-noir/matte/B/relic.rap_sheet.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Crumpled thin yellow sheet with faint blue lines and a scorched, curling bottom edge. The smudges are illegible ghost marks even at full size and vanish at 64 px. Led by lemon-chrome yellow (warm_hue 50), not orange. Yellow and scorched, so it differs from Forged Warrant's cream ruled sheet. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/reading_glasses",
+  "file": "art-runs/yard-noir/matte/B/relic.reading_glasses.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Gold wire half-moon reading glasses, folded, one temple mended with a twist of string. Clear pale lenses. Differs from Smoked Glasses (steel, round, dark green lenses) at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/retainer",
+  "file": "art-runs/yard-noir/matte/B/relic.retainer.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Fat manila envelope with a string-and-button closure tied shut and a stack of green bills showing at the open end. The manila is painted a strong golden amber (orange band 0.93), but it is the named object's own colour, the light is cream, and it is one object among many colours in the relic bar. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/rosas_tab",
+  "file": "art-runs/yard-noir/matte/B/relic.rosas_tab.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Wooden-framed slate in deep blue-green (not black), rows of chalk tallies with one row struck through, hanging from green beads. The tallies are marks, not numerals. Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/rubber_stamp",
+  "file": "art-runs/yard-noir/matte/B/relic.rubber_stamp.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Wooden-handled rubber stamp tilted to show a red rubber face. The brief's inked circle is missing, and no player would miss it at 64 px. Reads as a stamp, unlike any other relic, no letters. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/shoeshine_kit",
+  "file": "art-runs/yard-noir/matte/B/relic.shoeshine_kit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Mahogany shoeshine box with a footrest worn to a dip, a tin of polish and a cream rag hanging off the side. The dark polish stains on the rag read as polish, not blood. The darkest gaps under the footrest are a deep brown-black: small, and invisible at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/skeleton_key",
+  "file": "art-runs/yard-noir/matte/B/relic.skeleton_key.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cool blue-grey iron key with a white highlight, a plain round bow and the bit filed to a stub, as the brief asks. Its darks are Prussian-tinted, not black. Reads as a key at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/sleeve_holdout",
+  "file": "art-runs/yard-noir/matte/B/relic.sleeve_holdout.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Red-brown leather forearm strap and buckle, a nickel spring clamp gripping one red-backed playing card. The strap and clamp set it apart from Marked Deck. No letters. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/smoked_glasses",
+  "file": "art-runs/yard-noir/matte/B/relic.smoked_glasses.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Round thin steel rims, dark grey-green smoked lenses, teal temple tips, opened as if just taken off. The lenses are as dark as the brief asks. Differs from Reading Glasses. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/switchblade",
+  "file": "art-runs/yard-noir/matte/B/relic.switchblade.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Open stiletto switchblade, mother-of-pearl handle, a bright worn release button, steel blade lit from the upper left. Grey steel stays cool grey, as the core says. Nothing gory. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/swizzle_stick",
+  "file": "art-runs/yard-noir/matte/B/relic.swizzle_stick.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Slim glass stick topped with a gilt rooster (red comb), a drop at its tip. Thin but readable at 64 px as a gold-topped stick, unlike any other relic. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/telephone_slug",
+  "file": "art-runs/yard-noir/matte/B/relic.telephone_slug.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Cool-grey lead washer with a white highlight, a centre hole and file marks round the rim. A chunky grey ring at 64 px, unlike any other relic. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/thermos",
+  "file": "art-runs/yard-noir/matte/B/relic.thermos.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Tall green-enamel thermos with a deep dent, chipped enamel and a steel cup-cap screwed on crooked. Emerald-led, lit from the upper left. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/typewriter",
+  "file": "art-runs/yard-noir/matte/B/relic.typewriter.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Dark green typewriter, round blank keys, a blank sheet rolled in, one typebar stuck halfway up. It fills nearly the whole canvas (margins 4 to 13 px) instead of about 70%, but nothing is cut off. The keyboard well is a very deep green, near black, but the machine reads as green at 64 px. No letters. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/umbrella",
+  "file": "art-runs/yard-noir/matte/B/relic.umbrella.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Furled blue umbrella with a curved reddish cane handle, a strap and gold snap, one broken rib poking out. Painted a strong cobalt rather than dark navy, which suits pulp colour. Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/union_card",
+  "file": "art-runs/yard-noir/matte/B/relic.union_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Brick-red folded card opened on a grid of blank dues boxes, the edges crusted with pale dried mud. The cover emblem is a handshake in a gear: a picture, not letters. Reads at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/violin_case",
+  "file": "art-runs/yard-noir/matte/B/relic.violin_case.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Dark red-brown leather violin case, latches open, a Thompson gun with its drum magazine lying in wine-red velvet. The lid is wide open, not 'raised a crack' as the brief asks, but that reads more plainly at 64 px. One object, no letters. edge_px 1, made on its second attempt.",
+  "amend": ""
+ },
+ {
+  "key": "relic/wanted_poster",
+  "file": "art-runs/yard-noir/matte/B/relic.wanted_poster.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Torn, creased cream handbill with four pin holes, a man's scowling face and blank space below it, no letters. The face is a full-colour painted portrait, not a printed sketch: a nuance no player would see. It matches no cast member (no fedora, no slate-blue pinstripe) and reads as a wanted poster at 64 px. edge_px 1.",
+  "amend": ""
+ },
+ {
+  "key": "relic/ward_bosss_card",
+  "file": "art-runs/yard-noir/matte/B/relic.ward_bosss_card.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Thick blank cream card with a gilt edge, a folded green banknote clipped behind it with a gold paperclip. Nothing printed. The bill and clip set it apart from the first half's plain cream Calling Card. edge_px 1.",
+  "amend": ""
+ }
+]

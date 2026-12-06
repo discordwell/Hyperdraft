@@ -1,0 +1,27 @@
+{
+ "alley:det_idle@470": {
+  "bg_lum_mean": 92.2,
+  "bg_lum_p10": 80.0,
+  "share_behind_lum_lt_60": 0.0
+ },
+ "alley:hood_idle@1250": {
+  "bg_lum_mean": 141.0,
+  "bg_lum_p10": 120.0,
+  "share_behind_lum_lt_60": 0.0
+ },
+ "alley:hood_idle@1545": {
+  "bg_lum_mean": 101.9,
+  "bg_lum_p10": 80.0,
+  "share_behind_lum_lt_60": 0.023
+ },
+ "lodge:det_idle@470": {
+  "bg_lum_mean": 122.5,
+  "bg_lum_p10": 83.0,
+  "share_behind_lum_lt_60": 0.0
+ },
+ "lodge:thing_idle@1330": {
+  "bg_lum_mean": 130.7,
+  "bg_lum_p10": 85.0,
+  "share_behind_lum_lt_60": 0.015
+ }
+}

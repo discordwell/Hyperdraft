@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/sheet.mack.png",
+ "prompt": "A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-left and in profile facing screen-left. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mack, a flashy street hustler, a man. Pinstripes, pomade, razor held low, one shoulder forward. A lean man in his thirties. Black hair slicked back with pomade, with one flat steel-grey shine shape. A navy double-breasted suit with thin steel-grey pinstripes, a white shirt, a narrow oxblood tie, black-and-white shoes. A folding straight razor in his right hand, its steel blade open.\nStyle: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "aded8b455f9945a007eb0f8faaf15836a7089d8f3df5ea9a9a0438921c941617",
+ "generation_id": "92ae1a61-1acd-47c9-b8f7-68fbe662dfd8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-06-35-01a23c03-8de0-77e3-a8ba-c261135b6d54.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c03-8de0-77e3-a8ba-c261135b6d54/exec-de3694fd-6d6a-4ad2-b301-a6e30406ba0a.png",
+ "wall_seconds": 42.5,
+ "tool_seconds": 22.5
+}

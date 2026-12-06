@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.mean_drunk.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: A heavy drunk in shirtsleeves glares sideways along a bar over a row of upturned empty shot glasses, one fist balled on the wood and his collar torn open, in the sour yellow light of the back bar.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry: simplified graphic shapes and flat planes of light, with no photographic detail, no brick, stone or gravel texture and no realistic 3D rendering. The only people in the picture are the ones the subject names; the background has no other figures, faces or silhouettes. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e6ba5063628b29cc624fa06695efc001fa5fb99d281757c77f048d3c9b99a1b2",
+ "generation_id": "472af353-4b70-4696-aa9f-b1c77d892772",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-24-19-01a23c13-cb7c-7ed2-846d-264162b4c71e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c13-cb7c-7ed2-846d-264162b4c71e/exec-c5e8ab6e-9b10-4fa9-b0e2-f358815c63cc.png",
+ "wall_seconds": 38.8,
+ "tool_seconds": 21.5
+}

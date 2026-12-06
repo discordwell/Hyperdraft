@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/C/card.jab.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: Seen from just behind a big railroad bull's shoulder, his long slicker and raised lantern filling the left edge, the detective's short straight left comes in at his chin, stopping him mid-shout, among the dark coal cars of the rail yard under a red signal lamp. The detective, Augie Sloane, 41: Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened dried-blood red tie. The overcoat hangs open off his stooped shoulders, its sleeves long; the mismatched brass police button is the top button in the row of buttons down his right front edge: a plain round brass button the same size as the others, with no star or emblem, not a badge, and every other button is plain dark brown. The fedora is dark brown felt. A rumpled off-white shirt, the collar open. Charcoal trousers, scuffed dark brown shoes. The tape is off-white cloth wound round the knuckles of his left hand only; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, gray stubble on his jaw and cheeks.\nStyle: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e42d3974c50c30fc5a01a4f1d756c9e73e9f4e36829932e565dd06f782cb9aa3",
+ "generation_id": "adf19da9-f6e1-4532-a1e3-6e24456a408a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/03/rollout-2026-12-03T07-17-20-01a23c0d-66b1-7461-9c90-c9d1ef5bc586.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a23c0d-66b1-7461-9c90-c9d1ef5bc586/exec-1d198704-6303-41cf-89a3-520652e8cce9.png",
+ "wall_seconds": 44.0,
+ "tool_seconds": 24.6
+}

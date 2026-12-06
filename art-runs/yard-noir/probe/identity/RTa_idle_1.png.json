@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/RTa_idle_1.png",
+ "prompt": "The reference image is a character model sheet showing one detective from the front, side and back. Draw that same character, matching her face, hair, hat, coat, belt, tie, gloves, shoes, pin, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, hat to shoes, centred, filling about 80% of the canvas height, with clear margins. Pose: standing in a relaxed ready stance facing screen-right in profile, weight on the back foot, hands loose at her sides.\nThe detective: a lean woman in her forties with a sharp angular face, a pale scar across her left cheek and a short black bob haircut; a black fedora with a sodium-amber hatband; a long cream trench coat with wide lapels and the collar turned up, closed by a black belt with a square brass buckle; a black tie with thin diagonal amber stripes; a black leather glove on her right hand only, her left hand bare; black trousers; two-tone black-and-cream spectator shoes; a small amber pin shaped like a key on her left lapel.\nStyle: flat graphic-novel ink illustration. Solid black ink masses, hard-edged shadow shapes, cream paper tones and one spot colour, sodium amber. Bold black outlines around every shape. No gradients, no texture, no rim light, no glow.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/probe/identity/sheet.png",
+   "sha256": "5ade7e651d5100fa158f4a67c1a112b95439e6f7b834cc9b0bca72a75be1fd15"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "6f7dcaa23d0216d250410078c2d2de726b9caedf28b978ae9a0a0412e8e8d048",
+ "generation_id": "32e8b844-b97b-4d0c-a19c-d931b9fe4a60",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/02/rollout-2026-12-02T19-18-45-01a2397b-7de1-7772-8e12-d07dad448037.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2397b-7de1-7772-8e12-d07dad448037/exec-56c7886a-24f2-409f-a201-f0409949d401.png",
+ "wall_seconds": 43.5,
+ "tool_seconds": 24.1
+}
