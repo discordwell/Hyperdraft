@@ -807,6 +807,39 @@ function separation(rows: readonly Row[], best: number): number {
   return sd === 0 ? (m > 0 ? Infinity : 0) : m / (sd / Math.sqrt(d.length));
 }
 
+/**
+ * The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least's.
+ * Held-out decisions rarely show a rare state (a hurt board day), so the least loss alone would let a handful of labels
+ * set that state's weights. The error is the paired one (tune-fit, 2026-12-05): every lambda is read on the same
+ * held-out decisions (`losses`, one a decision, in the same order), so what varies between two is their difference
+ * decision by decision; the spread of one lambda's losses over decisions (how much each decision can lose at all) kept
+ * every lambda within one SE and the largest won every refit before.
+ */
+export function chooseLambda(tried: readonly { readonly lambda: number; readonly losses: readonly number[] }[]): number {
+  const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  const least = tried.reduce((a, b) => (mean(b.losses) < mean(a.losses) - 1e-9 ? b : a));
+  const within = tried.filter((t) => {
+    const d = t.losses.map((x, i) => x - least.losses[i]!);
+    const m = mean(d);
+    const sd = Math.sqrt(d.reduce((q, x) => q + (x - m) ** 2, 0) / Math.max(1, d.length - 1));
+    return m <= sd / Math.sqrt(Math.max(1, d.length)) + 1e-9;
+  });
+  return within.reduce((a, b) => (b.lambda > a.lambda ? b : a)).lambda;
+}
+
+/** The value each decision's pick by weights `w` loses against the label's best option. */
+function pickLosses(decisions: readonly Decision[], w: RunWeights): number[] {
+  return decisions.map((d) => {
+    const scores = d.rows.map((r) => {
+      let s = 0;
+      for (const k in r.x) s += (w[k] ?? 0) * r.x[k]!;
+      return s;
+    });
+    const ys = d.rows.map((r) => r.y);
+    return ys[argmax(ys)]! - ys[argmax(scores)]!;
+  });
+}
+
 /** Agreement of the policy with weights `w` on these decisions. */
 export function agreement(decisions: readonly Decision[], w: RunWeights): Agreement {
   const losses: number[] = [];
@@ -902,14 +935,11 @@ export function fitWeights(
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
     const p = { weights: w, rates: start.rates };
-    const a = agreement(decisionsOf(game, test, p, benchActs), w);
-    return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w };
+    const ds = decisionsOf(game, test, p, benchActs);
+    const a = agreement(ds, w);
+    return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w, losses: pickLosses(ds, w) };
   });
-  // The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least.
-  // Held-out decisions rarely show a rare state (a hurt board day), so the least loss alone would let a handful of
-  // labels set that state's weights.
-  const least = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
-  const bestTry = tried.filter((t) => t.lost <= least.lost + least.lostSe).reduce((a, b) => (b.lambda > a.lambda ? b : a));
+  const bestTry = tried.find((t) => t.lambda === chooseLambda(tried))!;
   const heldOutReport: Record<string, { start: Agreement; fitted: Agreement }> = {};
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);

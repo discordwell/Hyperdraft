@@ -184,7 +184,7 @@ if (result !== null) {
     return `${k} ${pc(a.splitHalf)} (where it matters ${pc(a.splitHalfMatters)} of ${a.matters})`;
   });
   console.log(`every label's split-half: ${pc(whole.splitHalf)} of ${whole.n}; where the decision matters (its best ${MATTERS} paired SEs past its second) ${pc(whole.splitHalfMatters)} of ${whole.matters}; ${byKind.join(", ")}`);
-  console.log(`lambdas tried (held-out value lost +- SE, r2; the largest within one SE of the least is kept): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)} +- ${t.lostSe.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
+  console.log(`lambdas tried (held-out value lost +- SE, r2; the largest within one paired SE of the least is kept): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)} +- ${t.lostSe.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
   const moved = Object.keys(result.weights)
     .map((k) => ({ k, from: start.weights[k] ?? 0, to: result!.weights[k] ?? 0 }))
     .filter((m) => Math.abs(m.to - m.from) > 1e-9)
@@ -194,7 +194,7 @@ if (result !== null) {
     made: new Date().toISOString().slice(0, 10),
     by: "pnpm sim:fit",
     flags: describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty }),
-    labels: `${labels.length} decisions from ${roundFrom(rounds + 1) - from} runs of ${flags.pool}[${from}..${roundFrom(rounds + 1)}) in ${rounds} round(s), ${samples} samples each`,
+    labels: `${labels.length} decisions from ${roundFrom(rounds + 1) - from} runs of ${flags.pool}[${from}..${roundFrom(rounds + 1)}) in ${rounds} round(s), ${race === null ? `${samples} samples each` : `two races of ${samples} to ${race.cap} samples an option (rivals ${race.z} paired SE behind stopped, SD floor ${race.floor})`}, rollouts ${JSON.stringify(params.rollout)} with ${(params.fullTiers ?? []).join(", ") || "no"} fights at the spec's own T2`,
     census: `${censusRuns} runs of ${flags.pool}[${from + 2000}..${from + 2000 + censusRuns})`,
     lambda: result.lambda,
     benchActs,

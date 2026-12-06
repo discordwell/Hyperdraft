@@ -7,7 +7,7 @@ import type { GameState } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { FitLabel } from "../src/index.ts";
-import { BOT_DEFAULTS, PRIOR_WEIGHTS, RUN_POLICY, SearchBot, agreement, boardVerdicts, decisionsOf, paired, publicModel, raceOptions } from "../src/index.ts";
+import { BOT_DEFAULTS, PRIOR_WEIGHTS, RUN_POLICY, SearchBot, agreement, boardVerdicts, decisionsOf, chooseLambda, paired, publicModel, raceOptions } from "../src/index.ts";
 import { rand } from "../../protocol/test/truth/helpers.ts";
 
 /** Option i's value on sample k: its true value plus noise shared by sample (as common shuffles give) and its own. */
@@ -132,3 +132,14 @@ function firstBoard(): GameState {
   }
   throw new Error("no board");
 }
+
+describe("the fit's lambda", () => {
+  it("keeps a larger lambda only while it is within one paired standard error of the best on the same decisions", () => {
+    // Lambda 1000 loses 1 more than 10 on every held-out decision: never within the paired error, though the decisions'
+    // own spread (0 or 10 to lose) puts its mean inside one unpaired SE of 10's.
+    const a = [0, 10, 0, 10, 0, 10];
+    expect(chooseLambda([{ lambda: 10, losses: a }, { lambda: 1000, losses: a.map((x) => x + 1) }])).toBe(10);
+    // Worse on some decisions and better on others by as much: within, so the larger is kept.
+    expect(chooseLambda([{ lambda: 10, losses: a }, { lambda: 1000, losses: [1, 9, 1, 9, 0, 11] }])).toBe(1000);
+  });
+});
