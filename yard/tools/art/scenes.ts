@@ -761,7 +761,9 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       `In the middle, between 36% and 50% of the width, one timber set is cracked and sagging, its broken crossbeam above the band. ${darkBelow("Its posts", prussian, true)}`,
       "The tunnel's arched clay roof curves across the top of the picture.",
     ],
-    ground: "The ground colour is a strong clay yellow on the lemon side, never orange: the clay walls and roof of the tunnel above the band are a clear yellow ochre.",
+    // Art-acts look (2026-12-05, try 1): "clay yellow on the lemon side ... a clear yellow ochre" came back gold-ochre, red+orange 31%
+    // (the set's plates 13); the clay is now a cool lemon yellow and ochre is not named.
+    ground: "The ground colour is a strong pale lemon yellow, cool and a little greenish, never gold, amber or orange: the clay walls and roof of the tunnel above the band are a clear lemon-yellow clay.",
     band: prussian,
     floor: "The tunnel floor of trodden clay runs straight across the bottom in the band's Prussian blue, one plain dark plane.",
   },
@@ -870,15 +872,18 @@ export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; reado
     scene:
       "Scene: morning at a corner newsstand in the Flats, a 1931 port city's tenement district, seen close. A stack of folded newspapers on the newsstand's wooden counter is the focal point: the top paper's front page faces us, with a plain pale band across its top where the masthead goes and a broad plain band below it where the headline goes, both empty, and below them columns suggested as soft grey bars, with no letters, words or numbers anywhere. A wooden crutch leans against the stand at the right. The one light is the clear morning light from the upper left, a pale cream. The ground is the newsstand's strong sea-green paint, going to a deeper green in the shade.",
   },
+  // Art-acts look (2026-12-05, try 1): both doorsteps on a "strong brick red" door and wall came back led by red and
+  // orange (hue.py red+orange 62 and 84%, the brick and the detective's tan coat together), against the owner's "less
+  // orange"; the door is now peacock blue on grey stone.
   doorstep_home: {
     act: 1,
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a pallid lilac livery coat with ochre braid much too big for her, its sleeves rolled back, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the door and the tenement's strong brick red, going to a deep wine red in the shade.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a pallid lilac livery coat with ochre braid much too big for her, its sleeves rolled back, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   doorstep_shut: {
     act: 1,
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. The front door is swinging shut on the back of a small young woman with hacked short red hair in a too-big pallid lilac coat as she goes in without looking back. On the step below, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora on his head, stands alone looking down at a small knotted white handkerchief in his open hand; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the door and the tenement's strong brick red, going to a deep wine red in the shade.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. The front door is swinging shut on the back of a small young woman with hacked short red hair in a too-big pallid lilac coat as she goes in without looking back. On the step below, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora on his head, stands alone looking down at a small knotted white handkerchief in his open hand; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   last_image: {
     act: 1,
