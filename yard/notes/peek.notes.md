@@ -26,3 +26,9 @@
   moved to the look. Remember: export YARD_ART_OUT in the same shell as `pnpm gfx:input` or the build has no
   manifest and every console check fails on a 404.
 - Rest's heal number was spot-on-ink on the paper line (invisible); now ink, with a contrast check in peek.spec.
+- Green at 13f07b42+: `pnpm game` 11 of 12 steps, its one failure protocol truth/properties.test.ts's 5 s timeout under
+  a load average near 300 (passes alone, 2 of 2; fails the same with `upgrade` stubbed out); trace gate 101 items,
+  identical; `pnpm game:frames` re-recorded; `pnpm gfx` green (385 frames, 733 pictures, 0 failing; 16 drawn);
+  `pnpm gfx:input` green, 89 passed. Shots in packages/client/shots/peek/ (gitignored).
+- Not done: the e2e act1 run (`pnpm full`) is adapted (drive.performLook, policy rests where a look has nothing to
+  do) but not run; it is the final integration's.
