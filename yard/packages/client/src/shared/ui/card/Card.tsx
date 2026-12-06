@@ -344,6 +344,13 @@ export function Card(props: CardProps) {
             </svg>
           ) : (
             <>
+            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
+              // The cost it had, a disc as large as the new one's and slashed, before it: a struck digit beside the disc
+              // was about 8 px and went unseen (peek look, defect 9: Case File+ and Bluff+, 1 to 0).
+              <s className="up-old up-cost display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
+                {props.was.cost}
+              </s>
+            )}
             <span
               className="enc-cost display"
               data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
@@ -353,11 +360,6 @@ export function Card(props: CardProps) {
             >
               {f.cost}
             </span>
-            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
-              <s className="up-old display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ fontSize: narrow ? 14 : 16, flex: "none" }}>
-                {props.was.cost}
-              </s>
-            )}
             </>
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>

@@ -95,6 +95,11 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
         {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line }} />
       </span>
     </button>
+  ) : props.off === "study" ? (
+    // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} style={r} onClick={() => store.askDayOff(props.off)}>
+      <span className="closed-card">CLOSED</span>
+    </button>
   ) : (
     <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
       <span className="closed-card">CLOSED</span>

@@ -11,12 +11,15 @@ import { Art } from "../shared/ui/Art.tsx";
 import { healOf } from "./account.ts";
 import { StoryLines } from "./hub/parts.tsx";
 import { Fact } from "./parts.tsx";
+import { RunBar } from "../shared/ui/RunBar.tsx";
+import { DayMark } from "./hub/dayoff.tsx";
 
 export function Rest(props: { readonly heal?: number; readonly look?: boolean; readonly children?: ReactNode } = {}) {
   const snap = useSnap();
   const heal = props.heal ?? healOf(snap.lastEvents);
   const look = props.look === true;
-  const act = (snap.obs?.run.act ?? 1) as ActNo;
+  const run = snap.obs?.run ?? null;
+  const act = (run?.act ?? 1) as ActNo;
   const atHome = noirCity.acts[act].rest === "cot";
   const line = noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
   return (
@@ -29,13 +32,28 @@ export function Rest(props: { readonly heal?: number; readonly look?: boolean; r
           <Art assetKey="bust/doc" act={act} />
         </div>
       )}
-      <div className="line" data-words="story">
-        <span>
-          <StoryLines lines={line} />
-        </span>
+      {look && run !== null && (
+        // The look keeps the run's bar, and says what the rest would do to your HP, and that nothing is spent yet. Its
+        // story line (past tense, "I slept on the cot") waits for the rest itself. Regression (peek look, defect 7):
+        // the look hid your HP and read as already rested.
+        <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 1 }} />
+      )}
+      <div className="line" data-words={look ? undefined : "story"}>
+        {look ? (
+          <DayMark off="rest" taken={false} />
+        ) : (
+          <span>
+            <StoryLines lines={line} />
+          </span>
+        )}
         <span className={look ? undefined : "rise"} data-rest-heal={heal}>
           <Fact sym="heal" n={`+${heal}`} tone="ink" size={36} tip={heal > 0 ? { title: `Heal ${heal}`, line: "A day's rest." } : { title: "Full HP", line: "A day's rest, at full HP already." }} />
         </span>
+        {look && run !== null && (
+          <span data-rest-hp={run.hp} data-rest-after={Math.min(run.maxHp, run.hp + heal)}>
+            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)}`, line: `Of ${run.maxHp}.` }} />
+          </span>
+        )}
         {props.children}
       </div>
     </div>

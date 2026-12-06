@@ -14,6 +14,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
 import { HandCard } from "./HandCard.tsx";
+import { usePeekPress } from "../shared/ui/Peek.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
@@ -62,10 +63,21 @@ export function Hand(props: { readonly m: EncounterModel }) {
   // The veil covers every card's rect too: a card and its cost disc stand a little above the hand's row.
   const top = Math.min(area.y, ...m.layout.handCards.map((r) => r.y)) - 8;
   const veil = { x: area.x, y: top, w: area.w, h: area.y + area.h - top };
+  // The veil takes the hand's presses but not its peek (the owner, 2026-12-06: "when I right-click on a card, I should
+  // be able to see the upgraded version"): a right-click, a long-press or U over it reads the card under it, the top one
+  // where cards overlap. Regression (peek look, defect 4): during a scry no hand card could be peeked.
+  const veilPeek = usePeekPress((x, y) => {
+    const p = designPoint(x, y);
+    for (let i = m.hand.length - 1; i >= 0; i--) {
+      const r = rects.get(m.hand[i]!.uid);
+      if (r !== undefined && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return m.faceOf(m.hand[i]!.uid);
+    }
+    return null;
+  });
   return (
     <>
       <div data-region="hand" style={at(m.layout.hand, { pointerEvents: "none" })} />
-      {veiled && <div data-hand-veil="true" aria-hidden="true" style={at(veil, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
+      {veiled && <div {...veilPeek} data-hand-veil="true" aria-hidden="true" style={at(veil, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
         const r = rects.get(h.uid);
         if (r === undefined) return null;

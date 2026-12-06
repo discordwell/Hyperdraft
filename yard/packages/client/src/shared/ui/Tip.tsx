@@ -7,7 +7,7 @@
 // word a glyph stands for. `TipLayer` draws the open one beside its anchor.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
@@ -38,6 +38,8 @@ class Tips {
   private readonly listeners = new Set<() => void>();
   private nextId = 1;
   private unpin: (() => void) | null = null;
+  /** A long-press opened a card's peek: until it ends, no tooltip opens by that press. */
+  private pressTaken = false;
   readonly subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
@@ -47,6 +49,7 @@ class Tips {
     return this.nextId++;
   }
   show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
+    if (pinned && this.pressTaken) return;
     this.clearPin();
     this.open = { id, words, el, pinned };
     if (pinned && typeof document !== "undefined") {
@@ -69,6 +72,21 @@ class Tips {
     this.clearPin();
     this.open = null;
     this.emit();
+  }
+  /**
+   * The press under way opened a card's peek, so its own tooltip, timed by the same press, stays shut until the press
+   * ends. Regression (peek look, defect 10): a long-press on a Fence ware opened the peek and then BUY's tooltip beside it.
+   */
+  takePress(): void {
+    if (this.pressTaken || typeof window === "undefined") return;
+    this.pressTaken = true;
+    const end = () => {
+      this.pressTaken = false;
+      window.removeEventListener("pointerup", end, { capture: true });
+      window.removeEventListener("pointercancel", end, { capture: true });
+    };
+    window.addEventListener("pointerup", end, { capture: true });
+    window.addEventListener("pointercancel", end, { capture: true });
   }
   private clearPin(): void {
     this.unpin?.();
@@ -177,6 +195,16 @@ export function TipLayer() {
   const open = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ readonly id: number; readonly x: number; readonly y: number } | null>(null);
+  // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
+  // the grid scrolled). A scroll elsewhere (a log running on) leaves it.
+  useEffect(() => {
+    const scrolled = (e: Event) => {
+      const el = tips.get()?.el;
+      if (el !== undefined && (e.target === document || (e.target instanceof Node && e.target.contains(el)))) tips.clear();
+    };
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", scrolled, { capture: true });
+  }, []);
   useLayoutEffect(() => {
     const tip = ref.current;
     const box = tip?.offsetParent as HTMLElement | null | undefined;

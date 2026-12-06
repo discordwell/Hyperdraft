@@ -185,9 +185,11 @@ button:disabled { cursor: default; background: var(--btn); color: var(--on-btn);
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
-.paper { background: var(--paper); color: var(--on-paper); }
-.ink { background: var(--ink); color: var(--paper); }
-.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
+/* Each surface sets --cut, the fill a symbol's cut lines are drawn in, so a symbol on it reads with its gaps. Regression
+   (peek look, defect 8): on the peek's paper the upgrade symbol's arrow, cut in an unset --cut, drew as a blank card. */
+.paper { background: var(--paper); color: var(--on-paper); --cut: var(--paper); }
+.ink { background: var(--ink); color: var(--paper); --cut: var(--ink); }
+.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
 .spot { color: var(--spot-on-ink); }

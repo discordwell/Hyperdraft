@@ -12,7 +12,13 @@ import type { TipProps } from "./Tip.tsx";
  * look, their names, and the press that takes the day off and then does the thing. A control under one carries its
  * key as `data-look-key`, never `data-action-key`, since nothing it names is legal until the day off is taken.
  */
-export type LookRoute = { readonly isLegal: (key: string) => boolean; readonly nameOf: (key: string) => string; readonly press: (key: string) => void };
+export type LookRoute = {
+  readonly isLegal: (key: string) => boolean;
+  readonly nameOf: (key: string) => string;
+  readonly press: (key: string) => void;
+  /** Why nothing in the look can be done today (a closed day off's look), or null when its first press takes the day. */
+  readonly closed: string | null;
+};
 
 export const LookRouteContext = createContext<LookRoute | null>(null);
 
@@ -50,7 +56,7 @@ export function ActionButton(props: {
       data-suggested={props.suggested === true || (legal && snap.suggested === key) ? "true" : undefined}
       aria-label={name}
       disabled={!legal}
-      title={!legal ? props.reason : undefined}
+      title={!legal ? (props.reason ?? look?.closed ?? undefined) : undefined}
       onFocus={(e) => {
         props.tip?.onFocus(e);
         props.onFocus?.();

@@ -17,8 +17,8 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { TIP_PRESS_MS, useTip } from "../shared/ui/Tip.tsx";
-import { peekByMouse, peekByTouch } from "../shared/ui/Peek.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { usePeek } from "../shared/ui/Peek.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
@@ -87,7 +87,9 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const uid = slot.uid;
   const raw = m.faceOf(uid);
   const face = raw !== null && "playable" in raw ? raw : null;
-  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version". The hand's
+  // press also selects and drags, so the peek's press handlers ride the card's own (peek look, defects 2, 3 and 6).
+  const peek = usePeek(raw);
   // Where on the card, in its own pixels from its top, the last press that could select it landed; null for a key.
   const pressY = useRef<number | null>(null);
   if (raw === null) return null;
@@ -186,23 +188,12 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
+        {...peek}
         onPointerDown={(e) => {
+          peek.onPointerDown?.(e);
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
           if (choosing) return;
-          longPress.current = setTimeout(() => peekByTouch(raw), TIP_PRESS_MS);
-          const clear = () => {
-            if (longPress.current !== null) clearTimeout(longPress.current);
-            window.removeEventListener("pointerup", clear);
-            window.removeEventListener("pointermove", clearOnMove);
-          };
-          const sx = e.clientX;
-          const sy = e.clientY;
-          const clearOnMove = (ev: PointerEvent) => {
-            if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) clear();
-          };
-          window.addEventListener("pointerup", clear);
-          window.addEventListener("pointermove", clearOnMove);
           startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
         }}
         onClick={() => {
@@ -217,11 +208,6 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
             e.stopPropagation();
             store.select(uid as CardUid);
           }
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-          peekByMouse(raw);
         }}
       >
         <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} peek={false} />

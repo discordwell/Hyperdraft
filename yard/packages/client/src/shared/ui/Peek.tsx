@@ -6,7 +6,7 @@
 // click anywhere off it closes it, and that click does nothing else. One is open at a time; `PeekLayer` draws it.
 
 import type { MouseEvent, PointerEvent } from "react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap } from "../app/context.tsx";
 import { skin } from "../theme/skin.ts";
@@ -34,8 +34,9 @@ class Peeks {
   };
   readonly get = (): Open | null => this.open;
   show(face: CardFaceView, how: How): void {
-    // A tooltip opened by the same press (a ware's, by long-press) gives way to the card.
+    // A tooltip opened by the same press (a ware's, by long-press) gives way to the card, and opens no later in it.
     tips.clear();
+    if (how === "touch") tips.takePress();
     this.open = { face, how, since: performance.now() };
     this.emit();
   }
@@ -54,83 +55,96 @@ export const peeks = new Peeks();
 /** Each face's element, for U held over or on it. */
 const faces = new WeakMap<Element, { face: CardFaceView }>();
 
-/** The card U reads: the focused element's own card (it, around it, or inside it), else the one under the mouse, else the hand's selected card. */
+/**
+ * The card U reads: the card under the mouse, else the focused element's own card (it, around it, or inside it), else
+ * the hand's selected card. Focus a click gave counts after the mouse's card: after a hand card was clicked, U over
+ * another one showed the clicked one (peek look, defect 6). Focus the keyboard gave counts first.
+ */
 function keyTarget(): CardFaceView | null {
   const el = typeof document === "undefined" ? null : document.activeElement;
   const at = el === null || el === document.body ? null : (el.closest("[data-peek]") ?? el.querySelector("[data-peek]"));
   const focused = at === null ? undefined : faces.get(at)?.face;
-  if (focused !== undefined) return focused;
+  if (focused !== undefined && el !== null && el.matches(":focus-visible")) return focused;
   if (peeks.hovered !== null) return peeks.hovered;
+  if (focused !== undefined) return focused;
   const selected = typeof document === "undefined" ? null : document.querySelector("[data-selected=true] [data-peek]");
   return selected === null ? null : (faces.get(selected)?.face ?? null);
 }
 
+/** The pointer handlers that open a peek: a right-click (the browser's menu never opens), a long-press, and the mouse's card for U. */
+export type PeekPress = {
+  readonly onContextMenu: (e: MouseEvent<HTMLElement>) => void;
+  readonly onPointerDown: (e: PointerEvent<HTMLElement>) => void;
+  readonly onPointerMove: (e: PointerEvent<HTMLElement>) => void;
+  readonly onPointerUp: () => void;
+  readonly onPointerCancel: () => void;
+  readonly onPointerLeave: () => void;
+  readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void;
+};
+
 /** What a card face's element spreads to open its peek. */
-export type PeekProps = {
+export type PeekProps = Partial<PeekPress> & {
   readonly ref: (el: HTMLElement | null) => void;
-  readonly "data-peek": string;
-  readonly onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
-  readonly onPointerDown?: (e: PointerEvent<HTMLElement>) => void;
-  readonly onPointerMove?: (e: PointerEvent<HTMLElement>) => void;
-  readonly onPointerUp?: () => void;
-  readonly onPointerCancel?: () => void;
-  readonly onPointerEnter?: (e: PointerEvent<HTMLElement>) => void;
-  readonly onPointerLeave?: (e: PointerEvent<HTMLElement>) => void;
-  readonly onClickCapture?: (e: MouseEvent<HTMLElement>) => void;
+  readonly "data-peek"?: string;
 };
 
 /**
- * A card face's peek handlers. `pointer` false registers the face for U only, for a face whose holder handles the
- * right-click and the long-press itself (the hand's card, whose press also starts a drag).
+ * The press that opens a peek on the card `faceAt` names under a point (null: no card there): a right-click, or a
+ * press held still for TIP_PRESS_MS by a finger or a pen, whose release then clicks nothing (peek look, defect 3: a
+ * long-press in the hand also selected the card). A mouse's left press never peeks, and a right one peeks only by its
+ * menu, so a held right press is the mouse's peek and closes on release (defect 2).
  */
-export function usePeek(face: CardFaceView, opts: { readonly pointer?: boolean } = {}): PeekProps {
-  const cell = useRef({ face });
-  cell.current.face = face;
+export function usePeekPress(faceAt: (x: number, y: number) => CardFaceView | null): PeekPress {
+  const at = useRef(faceAt);
+  at.current = faceAt;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   const pressed = useRef(false);
+  const hovering = useRef<CardFaceView | null>(null);
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
   useEffect(() => stop, []);
-  const base = {
-    ref: (el: HTMLElement | null) => {
-      if (el !== null) faces.set(el, cell.current);
-    },
-    "data-peek": face.card,
-  };
-  if (opts.pointer === false) return base;
   return {
-    ...base,
     onContextMenu: (e) => {
       e.preventDefault();
       e.stopPropagation();
-      peekByMouse(cell.current.face);
+      const face = at.current(e.clientX, e.clientY);
+      // A long-press that already opened the peek: the menu a finger's hold also fires adds nothing.
+      if (face !== null && !pressed.current) peeks.show(face, "mouse");
     },
     onPointerDown: (e) => {
-      if (e.pointerType === "mouse") return;
       stop();
       pressed.current = false;
-      from.current = { x: e.clientX, y: e.clientY };
+      if (e.pointerType === "mouse" || e.button !== 0) return;
+      const x = e.clientX;
+      const y = e.clientY;
+      from.current = { x, y };
       timer.current = setTimeout(() => {
+        timer.current = null;
+        const face = at.current(x, y);
+        if (face === null) return;
         pressed.current = true;
-        peeks.show(cell.current.face, "touch");
+        peeks.show(face, "touch");
       }, TIP_PRESS_MS);
     },
     onPointerMove: (e) => {
       const f = from.current;
       if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 8) stop();
+      if (e.pointerType !== "mouse") return;
+      // The mouse's card, for U held with nothing focused from the keyboard.
+      const face = at.current(e.clientX, e.clientY);
+      if (face !== null) peeks.hovered = face;
+      else if (peeks.hovered === hovering.current) peeks.hovered = null;
+      hovering.current = face;
     },
     onPointerUp: stop,
     onPointerCancel: stop,
-    onPointerEnter: (e) => {
-      if (e.pointerType === "mouse") peeks.hovered = cell.current.face;
-    },
     onPointerLeave: () => {
-      if (peeks.hovered === cell.current.face) peeks.hovered = null;
+      if (hovering.current !== null && peeks.hovered === hovering.current) peeks.hovered = null;
+      hovering.current = null;
     },
-    // A long-press that opened the peek is not also a tap: the click its release makes goes nowhere.
     onClickCapture: (e) => {
       if (!pressed.current) return;
       pressed.current = false;
@@ -138,6 +152,38 @@ export function usePeek(face: CardFaceView, opts: { readonly pointer?: boolean }
       e.preventDefault();
     },
   };
+}
+
+/**
+ * A card face's peek handlers. `pointer` false registers the face for U only, for a face drawn inside something that
+ * peeks it already (the peek's own face, the hand's card, whose holder spreads the press itself).
+ */
+export function usePeek(face: CardFaceView | null, opts: { readonly pointer?: boolean } = {}): PeekProps {
+  const cell = useRef({ face });
+  cell.current.face = face;
+  const press = usePeekPress(() => cell.current.face);
+  const base = {
+    ref: (el: HTMLElement | null) => {
+      if (el !== null && cell.current.face !== null) faces.set(el, cell.current as { face: CardFaceView });
+    },
+    ...(face === null ? {} : { "data-peek": face.card }),
+  };
+  if (opts.pointer === false || face === null) return base;
+  return { ...base, ...press };
+}
+
+/** A tooltip's props and a peek's on one element: a handler both have runs the tooltip's, then the peek's. */
+export function withPeek<T extends object>(tip: T, peek: PeekProps): T & PeekProps {
+  const out: Record<string, unknown> = { ...tip, ...peek };
+  for (const [k, v] of Object.entries(peek)) {
+    const t = (tip as Record<string, unknown>)[k];
+    if (k.startsWith("on") && typeof t === "function" && typeof v === "function")
+      out[k] = (...args: unknown[]) => {
+        (t as (...a: unknown[]) => void)(...args);
+        (v as (...a: unknown[]) => void)(...args);
+      };
+  }
+  return out as T & PeekProps;
 }
 
 /** A right-click's peek, for a holder that handles its own context menu (the hand's card, the window's chips). */
@@ -178,8 +224,11 @@ function swallowNextClick(): void {
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
-/** The open peek, centred over the screen. */
-export function PeekLayer() {
+/** The peek's cards' scale at most: over a reward's (1.6). */
+const PEEK_SCALE = 1.9;
+
+/** The open peek, centred over the screen of `height` design pixels. */
+export function PeekLayer(props: { readonly height: number }) {
   const open = useSyncExternalStore(peeks.subscribe, peeks.get, peeks.get);
   const snap = useSnap();
   const panel = useRef<HTMLDivElement>(null);
@@ -243,9 +292,12 @@ export function PeekLayer() {
   const { up, was, state } = peekFaces(f);
   const act = snap.obs?.run.act ?? 1;
   const { w, h } = skin.card.wide;
-  const k = 1.6;
+  // Larger than any card it covers (a reward's is drawn at 1.6), with the card as it is now beside its upgrade, so the
+  // two read side by side. Regression (peek look, defect 9): the peek's face was smaller than the reward it hid.
+  const k = Math.max(1.2, Math.min(PEEK_SCALE, (props.height - 230) / h));
   const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${up.text}`);
   const title = `${f.name}${state === "none" ? "" : "+"}`;
+  const pair = was === undefined ? [up] : [was, up];
   return (
     <div
       ref={panel}
@@ -256,7 +308,7 @@ export function PeekLayer() {
       data-peek-state={state}
       data-peek-how={open.how}
       className="paper"
-      style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: Math.round(w * k) + 32, maxHeight: "calc(100% - 16px)", overflowY: "auto", zIndex: "calc(var(--z-dialog) + 1)", padding: 12, border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)", display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}
+      style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", maxWidth: "calc(100% - 16px)", maxHeight: "calc(100% - 16px)", overflowY: "auto", zIndex: "calc(var(--z-dialog) + 1)", padding: 12, border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)", display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}
     >
       <div className="row display" style={{ width: "100%", alignItems: "center", gap: 6, flexWrap: "nowrap", fontSize: "var(--fs-lg)" }}>
         <Sym name={state === "none" ? "remove" : state === "upgraded" ? "tick" : "upgrade"} size={22} />
@@ -268,8 +320,21 @@ export function PeekLayer() {
           ✕
         </button>
       </div>
-      <div data-peek-face={state} style={{ width: Math.round(w * k), height: Math.round(h * k) }}>
-        <Card face={up} was={was} act={act} w={Math.round(w * k)} h={Math.round(h * k)} tips peek={false} />
+      <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center" }}>
+        {pair.map((face, i) => (
+          <Fragment key={i}>
+            {i === 1 && (
+              <span aria-hidden="true" className="display" style={{ fontSize: 28, lineHeight: 1 }}>
+                ▸
+              </span>
+            )}
+            <div data-peek-face={i === 0 && was !== undefined ? "now" : state} style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
+              <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
+                <Card face={face} was={i === 1 || was === undefined ? was : undefined} act={act} w={w} h={h} tips peek={false} />
+              </div>
+            </div>
+          </Fragment>
+        ))}
       </div>
       {words.length > 0 && (
         <div className="col" style={{ gap: 4, width: "100%" }} data-definitions="true">

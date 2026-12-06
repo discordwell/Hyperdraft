@@ -89,7 +89,7 @@ describe("between cases", () => {
 });
 
 /** A board on `day` with one lead open, as the act's record and the days off left make it (ruling 22's bars). */
-function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4) {
+function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4, hp?: number) {
   const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
   s.screen = { screen: "board" };
   s.run.day = day;
@@ -97,6 +97,7 @@ function boardOn(day: number, actLog: { readonly followed: number; readonly last
   s.run.offered = [A1_2];
   s.run.actLog = { ...actLog };
   s.run.offDutyLeft = offDutyLeft;
+  if (hp !== undefined) s.run.hp = hp;
   const t = testStore();
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   t.clock.advance(400);
@@ -188,5 +189,66 @@ describe("Study", () => {
     }
     expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
     expect(markup).not.toMatch(/>UPGRADE [A-Z]/);
+  });
+});
+
+/** The `data-card-uid` of each Study slot drawn, in order. */
+const slotUids = (markup: string): number[] => [...markup.matchAll(/class="study-slot" data-card-uid="(\d+)"/g)].map((m) => Number(m[1]));
+
+// The owner, 2026-12-06 (BRIEF 5.9): "I should be able to back out if I want to check the study to see what I can
+// upgrade before forcing a spend." Regressions from the peek look (2026-12-06).
+describe("a day off looked at first", () => {
+  it("Study keeps every card in its place after the first upgrade, the upgraded one ticked where it stood (defect 5)", async () => {
+    await assets();
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 });
+    const look = store.currentSession()!.lookDayOff("study")!;
+    if (look.screen.view !== "study") throw new Error("no Study look");
+    store.askDayOff("study");
+    const before = slotUids(render(store));
+    expect(before).toEqual(obs.run.deck.filter((c) => look.screen.view === "study" && look.screen.upgrades.some((u) => u.uid === c.uid)).map((c) => c.uid));
+    // The second card of the list, upgraded from the look: the day taken, the list unmoved.
+    const pick = before[1]!;
+    expect(store.takeDayOff(legalOf(look, "upgrade").find((l) => l.action.card === pick)!.key)).toBeNull();
+    const markup = render(store);
+    expect(markup).toContain('data-day-mark="taken"');
+    expect(slotUids(markup)).toEqual(before);
+    expect(tagsWith(markup, { "data-card-uid": String(pick), "data-done": "true" })).toHaveLength(1);
+  });
+
+  it("Rest's look keeps the run's bar, says LOOKING and the HP the rest would leave, and holds its past-tense line back (defect 7)", async () => {
+    await assets();
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, 40);
+    expect(obs.run.hp).toBe(40);
+    store.askDayOff("rest");
+    const markup = unescape(render(store));
+    const look = markup.slice(markup.indexOf('data-region="dayoff-look"'));
+    expect(tagsWith(look, { "data-region": "run-bar" })).toHaveLength(1);
+    expect(look).toContain('data-day-mark="look"');
+    const heal = Number(/data-rest-heal="(\d+)"/.exec(look)![1]);
+    expect(heal).toBeGreaterThan(0);
+    expect(tagsWith(look, { "data-rest-hp": "40", "data-rest-after": String(Math.min(obs.run.maxHp, 40 + heal)) })).toHaveLength(1);
+    expect(look).not.toContain('data-words="story"');
+  });
+
+  it("on a closed day Study and the Fence still open a look, marked CLOSED, nothing in it pressable, and the run untouched (defect 11)", async () => {
+    await assets();
+    const { store, obs } = boardOn(2, { followed: 0, lastOffDuty: 0 });
+    expect(legalOf(obs, "offDuty")).toEqual([]);
+    for (const what of ["study", "fence"] as const) {
+      const closed = store.currentSession()!.lookClosedDayOff(what)!;
+      store.askDayOff(what);
+      const markup = render(store);
+      const look = markup.slice(markup.indexOf('data-region="dayoff-look"'));
+      expect(look, what).toContain('data-day-mark="closed"');
+      expect(look, what).not.toContain("data-look-key=");
+      expect(look, what).not.toContain("data-action-key=");
+      if (what === "study" && closed.screen.view === "study") expect(slotUids(look)).toHaveLength(closed.screen.upgrades.length);
+      if (what === "fence" && closed.screen.view === "fence") for (const c of closed.screen.cards) expect(look, c.card.card).toContain(`data-offer="${c.card.card}"`);
+      store.askDayOff(null);
+    }
+    expect(store.getSnapshot().obs).toEqual(obs);
+    // Its sign is a button that opens the look, still marked CLOSED.
+    store.goHub({ at: "map" });
+    expect(tagsWith(render(store), { "data-ask-off": "fence" })).toHaveLength(1);
   });
 });

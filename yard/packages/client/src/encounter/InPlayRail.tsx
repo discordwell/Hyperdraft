@@ -7,7 +7,7 @@
 import type { CardFaceView } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { peekByMouse } from "../shared/ui/Peek.tsx";
+import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
@@ -37,16 +37,15 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
   const f = props.face;
   const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
   const tip = useTip({ title: name, line: f?.text ?? "" });
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
+  // too (peek look, defect 4: a Habit's long-press opened only its tooltip).
+  const peek = usePeek(f);
   return (
     <div
-      {...tip}
+      {...withPeek(tip, peek)}
       data-card-uid={props.uid}
       className="paper display"
       aria-label={`${name}. ${f?.text ?? ""}`}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        if (f !== null) peekByMouse(f);
-      }}
       style={{ padding: "3px 6px", borderTop: "var(--stroke) double var(--ink)", borderBottom: "var(--stroke-hair) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, boxShadow: "var(--shadow-hard)" }}
     >
       {name}

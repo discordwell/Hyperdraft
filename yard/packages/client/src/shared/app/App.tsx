@@ -182,7 +182,7 @@ export function App() {
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer />
       {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
-      <PeekLayer />
+      <PeekLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

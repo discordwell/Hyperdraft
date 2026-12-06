@@ -8,6 +8,7 @@
 // Study as a place (office-and-city.md §5.1): the act's room behind the panel, Act 1 the desk lamp at home, Act 2 the
 // Public Library's basement, Act 3 the Athenaeum's reading room.
 
+import { useLayoutEffect, useRef } from "react";
 import type { CardView, Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
@@ -19,6 +20,9 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
+
+/** Where Study's grid was scrolled, by visit (act and day), so the look's scroll carries into the visit it starts. */
+let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0 };
 
 /** The room Study is taken in, by act (§5). */
 export const STUDY_ROOM: Readonly<Record<number, string>> = { 1: "duty/study", 2: "dayoff/library", 3: "bg/case/the_reading_room" };
@@ -60,12 +64,26 @@ export function Study(props: { readonly look?: Observation } = {}) {
   const snap = useSnap();
   const look = props.look !== undefined;
   const obs = props.look ?? snap.shown;
+  const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (grid.current === null) return;
+    // A look starts at the top; the screen after it opens where the look was.
+    if (look || kept.visit !== visit) kept = { visit, top: 0 };
+    grid.current.scrollTop = kept.top;
+  }, [look, visit]);
   if (obs === null || obs.screen.view !== "study") return null;
   const s = obs.screen;
   const act = obs.run.act;
   const deck = new Map<number, CardView>(obs.run.deck.map((c) => [c.uid, c]));
   const done = look ? [] : upgradedThisVisit(snap.journal, obs.run.deck);
   const per = store.game.content.economy.studyUpgrades;
+  // Every card keeps its place for the whole visit, in deck order, an upgraded one ticked where it stood, and the grid
+  // keeps its scroll from the look to the screen the first upgrade opens. Regression (peek look, defect 5): the grid
+  // went back to the top and the upgraded card moved to the end, so a fast second click upgraded another card.
+  const upgrades = new Map(s.upgrades.map((c) => [c.uid as number, c] as const));
+  const ticked = new Set(done.map((c) => c.uid as number));
+  const slots = obs.run.deck.filter((c) => upgrades.has(c.uid) || ticked.has(c.uid)).map((c) => ({ uid: c.uid as number, up: upgrades.get(c.uid) ?? null }));
   return (
     <RunScreen region="study">
       <div className="room-pic" data-room={STUDY_ROOM[act]}>
@@ -79,24 +97,25 @@ export function Study(props: { readonly look?: Observation } = {}) {
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
-        <div className="study-grid">
-          {s.upgrades.map((up) => {
-            const now = deck.get(up.uid);
+        <div className="study-grid" ref={grid} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          {slots.map(({ uid, up }) => {
+            const now = deck.get(uid);
             if (now === undefined) return null;
+            if (up !== null)
+              return (
+                <div key={uid} className="study-slot" data-card-uid={uid}>
+                  <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} />
+                </div>
+              );
             return (
-              <div key={up.uid} className="study-slot" data-card-uid={up.uid}>
-                <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === up.uid)} />
+              <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
+                <ScaledCard face={now} act={act} tips={false} />
+                <span className="plus-stamp">
+                  <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: `${now.name} was upgraded on this visit.` }} />
+                </span>
               </div>
             );
           })}
-          {done.map((c) => (
-            <div key={`done${c.uid}`} className="study-slot" data-card-uid={c.uid} data-done="true">
-              <ScaledCard face={c} act={act} tips={false} />
-              <span className="plus-stamp">
-                <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: `${c.name} was upgraded on this visit.` }} />
-              </span>
-            </div>
-          ))}
         </div>
       </div>
     </RunScreen>

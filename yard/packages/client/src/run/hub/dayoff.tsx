@@ -3,7 +3,7 @@
 // about when a day off may be taken: a place is open exactly when its action is legal, and a closed one says the
 // observation's own reason (`offDutyNot`, ruling 22).
 
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import type { BoardView, Observation } from "@yard/core";
 import { actionNames } from "@yard/protocol";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
@@ -92,6 +92,17 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
         </button>
       </span>
     );
+  if (props.off !== "rest")
+    return (
+      // Closed today, still looked in: Study's upgrades and the Fence's wares, nothing pressable (peek look, defect 11).
+      <span className="dayoff-sign" data-dayoff={props.off} data-closed="true">
+        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} onClick={() => store.askDayOff(props.off)}>
+          <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          {props.label}
+          <span className="closed-mark">CLOSED</span>
+        </button>
+      </span>
+    );
   return (
     // A disabled button takes no pointer and no focus, so a closed sign's words ride the span around it.
     <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
@@ -111,6 +122,15 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
  */
 export function DayMark(props: { readonly off: DayOffKind; readonly taken: boolean }) {
   const first = props.off === "study" ? "your first upgrade" : props.off === "fence" ? "your first purchase or removal" : "resting";
+  // A closed day's look (peek look, defect 11): read only, CLOSED with why.
+  const closed = useContext(LookRouteContext)?.closed ?? null;
+  if (closed !== null)
+    return (
+      <span className="day-mark" data-day-mark="closed">
+        <Fact sym="closed" tone="paper" size={22} tip={{ title: "Closed today", line: closed }} />
+        CLOSED
+      </span>
+    );
   return (
     <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
       <Fact
@@ -154,12 +174,18 @@ function RestLook() {
 /** Study or the Fence as entering would show it, its controls taking the day off with their first press. */
 function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Frame }) {
   const store = useStore();
-  const look = store.currentSession()?.lookDayOff(props.off) ?? null;
+  const whyNot = useDayOff(props.off).whyNot;
+  const session = store.currentSession();
+  const open = session?.lookDayOff(props.off) ?? null;
+  // A closed day looks too, nothing in it pressable (peek look, defect 11: the lamp and the Fence's sign only lit up).
+  const look = open ?? session?.lookClosedDayOff(props.off) ?? null;
+  const closed = open === null ? whyNot : null;
   const route = useMemo<LookRoute | null>(() => {
     if (look === null) return null;
     const names = new Map(actionNames(look).map((n) => [n.legal.key as string, n.name]));
-    return { isLegal: (k) => names.has(k), nameOf: (k) => names.get(k) ?? k, press: (k) => void store.takeDayOff(k) };
-  }, [look, store]);
+    if (closed !== null) return { isLegal: () => false, nameOf: (k) => names.get(k) ?? k, press: () => undefined, closed };
+    return { isLegal: (k) => names.has(k), nameOf: (k) => names.get(k) ?? k, press: (k) => void store.takeDayOff(k), closed: null };
+  }, [look, closed, store]);
   if (look === null || route === null) return null;
   return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
 }

@@ -8,7 +8,7 @@
 // except in the guided cellar and fixtures, which never touch the slot.
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
-import { actionKey, endTurnPlan, enemyPattern, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -362,6 +362,11 @@ export class Session {
    */
   lookDayOff(what: "study" | "fence"): Observation | null {
     return this.cached(`look|${what}`, () => lookOffDuty(this.game, this.state, what));
+  }
+
+  /** Study or the Fence as it would show on a day no day off may be taken (core's lookClosedOffDuty): looked at, never entered. */
+  lookClosedDayOff(what: "study" | "fence"): Observation | null {
+    return this.cached(`closed|${what}`, () => lookClosedOffDuty(this.game, this.state, what));
   }
 
   // -------------------------------------------------------------------------

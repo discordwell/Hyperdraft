@@ -12,7 +12,7 @@ import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { peekByMouse } from "../shared/ui/Peek.tsx";
+import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
 import type { EncounterModel } from "./model.ts";
 
 function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonly i: number; readonly reduced: boolean }) {
@@ -25,20 +25,18 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const name = f?.name ?? "A card";
   const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
   const tip = useTip({ title: name, line }, { reduced: props.reduced });
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
+  // too (peek look, defect 4: a chip peeked by right-click only).
+  const peek = usePeek(f);
   const u = m.layout.u;
   return (
     <span
-      {...tip}
+      {...withPeek(tip, peek)}
       data-card-uid={uid}
       data-window-index={i}
       data-staged={staged ? "true" : undefined}
       role="img"
       aria-label={`${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-        if (f !== null) peekByMouse(f);
-      }}
       style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1 }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
