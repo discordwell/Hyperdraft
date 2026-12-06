@@ -14,6 +14,7 @@ import { dutySvg, panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
 import type { FIGURES } from "../../assets/cast.ts";
+import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -158,9 +159,11 @@ function drawing(row: CatalogRow, act: number): string | null {
     case "char":
       svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
       break;
-    case "person":
-      svg = personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
+    case "person": {
+      const enemy = DRAWN_AS_ENEMY[row.contentId];
+      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
       break;
+    }
     case "bust":
       svg = personBustSvg(row.contentId, act);
       break;
@@ -174,6 +177,7 @@ function drawing(row: CatalogRow, act: number): string | null {
       svg = actPlateSvg(row.act ?? act);
       break;
     case "scene":
+    case "fx":
       svg = null;
       break;
     case "card": {

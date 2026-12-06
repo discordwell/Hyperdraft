@@ -184,7 +184,7 @@ function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, c
     return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
   };
   return [
-    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.who), p.clip) })),
+    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.drawn ?? p.who), p.clip) })),
     ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id], w.clip) })),
   ];
 }

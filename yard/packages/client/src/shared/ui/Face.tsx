@@ -7,6 +7,7 @@
 import type { CSSProperties } from "react";
 import { HEADS } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
+import { artIdOf } from "../assets/catalog.ts";
 import { Sym } from "./Sym.tsx";
 
 
@@ -22,7 +23,7 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
   const key = `char/${props.enemy}/idle`;
   const r = catalogRow(key) === null || castsFigures(props.enemy) ? null : resolveAsset(key, props.act);
   // A derived enemy (the Debtor) wears its parent's painting, so its canvas is the parent's.
-  const kind = r?.status === "real" && r.row.parent !== null ? (catalogRow(r.row.parent)?.contentId ?? props.enemy) : props.enemy;
+  const kind = r?.status === "real" && r.row.parent !== null ? (catalogRow(r.row.parent)?.contentId ?? artIdOf(props.enemy)) : props.enemy;
   const art = artManifest()?.characters[kind];
   if (r === null || r.status !== "real" || r.url === null || art === undefined)
     return (
@@ -37,7 +38,7 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
     <span
       data-face={props.enemy}
       aria-hidden="true"
-      style={{ ...disc(props.size, ring), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+      style={{ ...disc(props.size, ring), ...(props.enemy === "hales_shadow" ? { filter: "brightness(0.22) saturate(0.4)" } : {}), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
     />
   );
 }

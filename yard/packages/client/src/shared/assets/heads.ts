@@ -2,6 +2,7 @@
 // figure seen through a window stands with its face in the glass (layout/stand.ts standInOpening).
 
 import { artManifest } from "./resolve.ts";
+import { artIdOf } from "./catalog.ts";
 
 /**
  * Where each painted enemy's head is in its idle canvas: the centre's x as a share of the canvas's width, its y and
@@ -29,6 +30,29 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   big_sal: [0.47, 0.13, 0.075],
   ragman: [0.465, 0.19, 0.062],
   yard_bull: [0.55, 0.11, 0.08],
+  // Acts 2 and 3 (art-acts finals, read off each idle by eye on a 0.05 grid, yard-acts 2026-12-06).
+  bootlegger: [0.51, 0.11, 0.075],
+  torpedo: [0.46, 0.11, 0.075],
+  sandhog: [0.54, 0.11, 0.075],
+  picket_captain: [0.55, 0.19, 0.07],
+  flatfoot: [0.53, 0.11, 0.075],
+  precinct_dick: [0.52, 0.11, 0.075],
+  bouncer: [0.47, 0.12, 0.075],
+  bookkeeper: [0.35, 0.11, 0.075],
+  coyle: [0.57, 0.11, 0.075],
+  gus: [0.49, 0.2, 0.07],
+  benny: [0.29, 0.11, 0.075],
+  dunne: [0.29, 0.1, 0.075],
+  lamplighter: [0.45, 0.115, 0.06],
+  masked_guest: [0.54, 0.11, 0.075],
+  usher: [0.51, 0.11, 0.075],
+  hollow_man: [0.53, 0.11, 0.075],
+  guest_from_below: [0.46, 0.11, 0.075],
+  pale_crawler: [0.13, 0.68, 0.12],
+  ashworth: [0.28, 0.11, 0.075],
+  vail: [0.41, 0.18, 0.065],
+  penhallow: [0.27, 0.36, 0.06],
+  hale: [0.45, 0.12, 0.075],
 };
 
 /**
@@ -39,8 +63,8 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
  */
 export function faceOf(id: string): { readonly down: number; readonly across: number } | null {
   const m = artManifest();
-  const c = m?.characters[id];
-  const h = HEADS[id];
+  const c = m?.characters[artIdOf(id)];
+  const h = HEADS[artIdOf(id)];
   if (m === null || c === undefined || h === undefined) return null;
   const tall = c.height * m.spritePxPerUnit;
   return { down: Math.max(0, Math.min(1, (h[1] * c.canvas[1] - (c.baseline - tall)) / tall)), across: (h[0] * c.canvas[0] - c.anchor) / tall };

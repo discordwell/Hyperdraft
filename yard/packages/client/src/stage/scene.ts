@@ -13,6 +13,7 @@ import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { faceOf } from "../shared/assets/heads.ts";
+import { PAINTED_IN } from "../assets/cast.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
@@ -30,7 +31,17 @@ export type StageActor = {
  * A bystander (rule 184): in the picture, a step upstage of the fight, never in it. `clip`: the opening it is seen
  * through (the cab's window), on screen, or null.
  */
-export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number; readonly clip: readonly Point[] | null; readonly face: Point | null };
+export type StagePerson = {
+  readonly key: string;
+  readonly who: string;
+  /** The figure drawn (`person/<drawn>`): their own, or the one the stage names (Dot in the League's coat); null for one painted into the plate. */
+  readonly drawn: string | null;
+  readonly name: string;
+  readonly feet: Point;
+  readonly height: number;
+  readonly clip: readonly Point[] | null;
+  readonly face: Point | null;
+};
 
 /**
  * An enemy of a wave still to come, standing where it waits (rule 184), or, for a wave told at a way in, at the way's
@@ -136,9 +147,10 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
   const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
   const people = stage.people.map((p): StagePerson => {
-    const share = personShare(p.who);
+    const drawn = PAINTED_IN.includes(p.who) ? null : (p.figure?.replace(/^person\./, "") ?? p.who);
+    const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
-    return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
+    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   const counts = new Map<number, number>();
   // A wave's figures wait at one spot; side by side there, half a figure apart, so each is seen.

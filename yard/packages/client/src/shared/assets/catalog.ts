@@ -8,7 +8,7 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
-import { CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 
@@ -16,7 +16,7 @@ import { AUGIE_POSES } from "../theme/poses.ts";
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
  * off-duty tile's picture on the board (art top-up 3: Study's desk, as Rest and the Fence show a bust).
  */
-export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty";
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty" | "fx";
 
 export type Facing = "left" | "right";
 
@@ -57,7 +57,24 @@ export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
-export const PANELS = ["room9", "ball", "ending"] as const;
+export const PANELS = ["room9", "ball", "ending", "ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+/** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
+export const OVERLAYS = [
+  { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },
+  { key: "scene/landlord", kind: "scene", id: "landlord" },
+] as const;
+
+/**
+ * An enemy whose art is painted under another id (art-acts): Benny Lusk is `char.benny.*`, and Hale's Shadow is Hale's
+ * own poses, drawn flat plum-black on the stage (run-whole R12: "The Shadow could be Hale's poses filled plum-black").
+ */
+export const ART_OF: Readonly<Record<string, string>> = { benny_lusk: "benny", hales_shadow: "hale" };
+
+/** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
+export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+
+/** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
+const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
 /** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
 export const DUTIES = ["study"] as const;
 
@@ -110,7 +127,24 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
 });
 
 /** Which way each bystander's figure faces, as painted (the finals' manifest `people[<id>].facing`; tools/art/people.ts). */
-const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "right", driver: "left" };
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGURES)[number]]: Facing } = {
+  bridget: "right",
+  landlady: "right",
+  lottie: "left",
+  june: "left",
+  tuesday: "right",
+  sorkin: "left",
+  drifter: "right",
+  driver: "left",
+  dot: "right",
+  rosa: "right",
+  chairman: "left",
+  inspector: "right",
+  men_in_the_forms: "right",
+  hale: "left",
+  dot_league: "left",
+  foreman: "right",
+};
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
@@ -128,22 +162,40 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
-      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
+      const art = ART_OF[def.id];
+      const file = `char.${art ?? def.id}.${pose}`;
+      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
     // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  // A person drawn as an enemy's idle at bystander scale (Benny at the Bell's door): that idle's art, no file of its own.
+  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `char.${artIdOf(enemy)}.idle`, parent: `char/${enemy}/idle`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   for (const b of [...BUSTS, ...SPEAKERS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const own = new Set(cases.map((c) => `bg/case/${c.id}`));
   for (const c of cases) {
     const s = settingOf(c.id, c.act);
-    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent: s.place === "district" ? `bg/district/${s.district}` : null, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+    // Acts 2 and 3 stage a case on the plate content names (a district, an Act 1 picture reused, the Bell for Benny's
+    // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
+    const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
+    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : null;
+    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+  }
+  // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
+  const named = [...new Set(cases.filter((c) => c.act > 1 && !own.has(c.place.plate) && c.place.plate.startsWith("bg/case/")).map((c) => [c.place.plate, c.act] as const).map(([k, a]) => `${k}@${a}`))].sort();
+  for (const n of named) {
+    const [key, act] = n.split("@") as [string, string];
+    const id = key.slice("bg/case/".length);
+    rows.push(row({ key, kind: "bgCase", contentId: id, file: `bg.case.${id}`, parent: PLATE_ALIAS[key] ?? null, standin: null, facing: "right", poseScale: 1, role: null, act: Number(act) }));
   }
   for (const a of [1, 2, 3]) rows.push(row({ key: `bg/act/${a}`, kind: "bgAct", contentId: String(a), file: `bg.act.${a}`, standin: ACT_PLATE[a] ?? null, facing: "right", poseScale: 1, role: null, act: a }));
   for (const c of cases) rows.push(row({ key: `scene/${c.id}`, kind: "scene", contentId: c.id, file: `scene.${c.id}`, standin: null, facing: "left", poseScale: 1, role: null, act: c.act }));
+  for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));

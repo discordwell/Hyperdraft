@@ -7,7 +7,7 @@ import type { Inks, Pt } from "./ink.ts";
 import { circle, cut, ellipse, inksFor, line, path, poly, rect, svgDoc } from "./ink.ts";
 import type { Hat } from "./figures.ts";
 import { hat, head } from "./figures.ts";
-import type { FIGURES, PersonId, SpeakerId } from "./cast.ts";
+import type { ALT_FIGURES, FIGURES, PersonId, SpeakerId } from "./cast.ts";
 
 type Hair = "short" | "hacked" | "bun" | "waves" | "bald" | "slick" | "silver";
 
@@ -72,6 +72,12 @@ const BUSTS: { readonly [P in PersonId | SpeakerId]: Bust } = {
   super: { hat: null, hair: "bald", shoulders: 46, collar: "dress", extra: (k, [x, y]) => line([[x - 18, y + 30], [x - 14, y + 60]], 4, k.spot) + line([[x + 18, y + 30], [x + 14, y + 60]], 4, k.spot) },
   // The motorman: a grey cap and uniform, a changer strap.
   motorman: { hat: "peaked", hair: "short", shoulders: 42, collar: "uniform", extra: (k, [x, y]) => line([[x - 34, y + 30], [x + 26, y + 62]], 4, k.ink) + rect(x + 18, y + 52, 14, 10, k.spot) },
+  // Act 2's union chairman: grey, a gavel's handle at his shoulder.
+  chairman: { hat: null, hair: "silver", shoulders: 44, collar: "suit", specs: true, extra: (k, [x, y]) => rect(x + 20, y + 30, 6, 26, k.spot) },
+  // Act 2's shift boss: a hard hat, a lamp on it.
+  shift_boss: { hat: "watch", hair: "short", shoulders: 50, collar: "rags", extra: (k, [x, y], r) => circle([x + r * 0.2, y - r * 1.1], 4, k.spot) },
+  // Emil Ostrow, the tunnel inspector: thin, a bow tie.
+  ostrow: { hat: "fedora", hair: "slick", shoulders: 32, collar: "suit", extra: (k, [x, y]) => poly([[x - 8, y + 30], [x + 8, y + 36], [x - 8, y + 36], [x + 8, y + 30]], k.spot) },
 };
 
 function hairOf(kind: Hair, c: Pt, r: number, k: Inks): string {
@@ -139,7 +145,7 @@ export function personBustSvg(person: string, act: number): string {
  * it wears (the landlady has none, so she wears Ida's build with a hair net), and what the body wears. Drawn facing
  * screen-right; a figure that faces left is drawn mirrored here, as code drawings are (nothing painted is mirrored).
  */
-const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number]]: { readonly bust: PersonId; readonly dress: "dress" | "coat"; readonly apron: boolean; readonly seated: boolean; readonly stout: number } } = {
+const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGURES)[number]]: { readonly bust: PersonId | SpeakerId; readonly dress: "dress" | "coat"; readonly apron: boolean; readonly seated: boolean; readonly stout: number } } = {
   bridget: { bust: "bridget", dress: "dress", apron: true, seated: false, stout: 1 },
   landlady: { bust: "ida", dress: "dress", apron: true, seated: false, stout: 1.3 },
   lottie: { bust: "lottie", dress: "dress", apron: false, seated: false, stout: 0.95 },
@@ -148,10 +154,18 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number]]: { readonly bust: 
   sorkin: { bust: "sorkin", dress: "coat", apron: true, seated: false, stout: 1.05 },
   drifter: { bust: "tuesday", dress: "coat", apron: false, seated: false, stout: 1 },
   driver: { bust: "benny", dress: "coat", apron: false, seated: false, stout: 1.1 },
+  dot: { bust: "dot", dress: "coat", apron: false, seated: false, stout: 0.85 },
+  rosa: { bust: "rosa", dress: "dress", apron: false, seated: false, stout: 1 },
+  chairman: { bust: "chairman", dress: "coat", apron: false, seated: false, stout: 1.2 },
+  inspector: { bust: "ostrow", dress: "coat", apron: false, seated: false, stout: 0.9 },
+  men_in_the_forms: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.4 },
+  hale: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.05 },
+  foreman: { bust: "brakeman", dress: "coat", apron: true, seated: false, stout: 1.1 },
+  dot_league: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
 };
 
 /** A bystander's full figure, as SVG text, in the act's spot: a still body, arms in, no stance a fighter would take. */
-export function personFigureSvg(person: (typeof FIGURES)[number], facing: "left" | "right", act: number): string {
+export function personFigureSvg(person: (typeof FIGURES)[number] | (typeof ALT_FIGURES)[number], facing: "left" | "right", act: number): string {
   const look = FIGURE_LOOK[person];
   const b = BUSTS[look.bust];
   const k = inksFor(act);

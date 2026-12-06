@@ -5,6 +5,7 @@
 //
 // Loaded on demand by `__yard.check()` (test-hooks.ts), so a player's page never fetches it.
 
+import { PAINTED_IN } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { assetErrors, rainsOn } from "../assets/resolve.ts";
@@ -245,9 +246,12 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
   const pose = e.stage.augie.faces === "left" && real(`char.augie.${e.stage.augie.pose}.left`) ? `${e.stage.augie.pose}.left` : e.stage.augie.pose;
   if (augie.pose !== pose) out.push(`Augie stands in ${augie.pose}; his step's pose is ${pose}`);
   const people = p.figures.filter((f) => f.kind === "person");
-  if (people.map((f) => f.id).join() !== e.stage.people.map((x) => x.who).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${e.stage.people.map((x) => x.who).join(", ")})`);
+  // Who the stage draws: each person's own figure or the one it names (Dot in the League's coat), none painted into the plate.
+  const staged = e.stage.people.filter((x) => !PAINTED_IN.includes(x.who));
+  const drawnId = (x: (typeof staged)[number]) => x.figure?.replace(/^person\./, "") ?? x.who;
+  if (people.map((f) => f.id).join() !== staged.map(drawnId).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${staged.map(drawnId).join(", ")})`);
   else
-    e.stage.people.forEach((x, i) => {
+    staged.forEach((x, i) => {
       const f = people[i]!;
       if (f.clip !== null) return;
       if (Math.abs(f.x - (plate.x + markX(x.at) * plate.w)) > 1.5) out.push(`${x.who} at x ${f.x}, not her spot ${Math.round(plate.x + markX(x.at) * plate.w)}`);

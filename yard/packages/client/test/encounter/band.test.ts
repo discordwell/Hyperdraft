@@ -135,7 +135,8 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
     }
     expect(spends).toBeGreaterThan(50);
     expect(ghosts).toBeGreaterThan(50);
-  });
+  // Whole runs now play three acts (yard-acts, 2026-12-06): a loaded machine needs more than vitest's 5 s.
+  }, 120_000);
 });
 
 /** A fixture's screen as the page draws it at 1440 by 900, and its case band alone. */

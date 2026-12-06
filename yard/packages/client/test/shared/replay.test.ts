@@ -56,7 +56,8 @@ describe("the event player", () => {
       expect(random.mismatches.concat(greedy.mismatches)).toEqual([]);
       expect(random.steps + greedy.steps).toBeGreaterThan(200);
     }
-  });
+  // Whole runs now play three acts (yard-acts, 2026-12-06): a loaded machine needs more than vitest's 5 s.
+  }, 120_000);
 
   it("fits every enemy turn in 3,000 ms at Normal, and names the right actor", () => {
     let turns = 0;

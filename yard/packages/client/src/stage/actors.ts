@@ -14,6 +14,7 @@
 
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import { artIdOf } from "../shared/assets/catalog.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
@@ -140,7 +141,7 @@ export function loadPose(id: string, pose: string, act: number, kind: "char" | "
             .then((c) => {
               const m = measure(c);
               const manifest = artManifest();
-              const entry = r.status !== "real" || left !== null ? null : kind === "person" ? (personEntry(id) ?? null) : (manifest?.characters[id] ?? null);
+              const entry = r.status !== "real" || left !== null ? null : kind === "person" ? (personEntry(id) ?? null) : (manifest?.characters[artIdOf(id)] ?? null);
               // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
               const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
               return { ...m, texture: Texture.from(c), placed, poseScale: r.status === "standin" ? r.row.poseScale : 1, status: r.status };
@@ -159,6 +160,23 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 const INK = pixiColor(skin.color.ink);
 const SHADOW = pixiColor(skin.stage.shadow);
+/**
+ * A figure drawn as another's poses filled flat (run-whole R12: "The Shadow could be Hale's poses filled plum-black"):
+ * its colour, and how far toward it every pixel goes.
+ */
+const SHADE: Readonly<Record<string, readonly [string, number]>> = { hales_shadow: ["#241226", 0.93] };
+const shades = new Map<string, ColorMatrixFilter>();
+function shadeFilter(id: string): ColorMatrixFilter {
+  let f = shades.get(id);
+  if (f === undefined) {
+    const [hex, k] = SHADE[id]!;
+    f = new ColorMatrixFilter();
+    f.matrix = towardMatrix(hex, k) as typeof f.matrix;
+    shades.set(id, f);
+  }
+  return f;
+}
+
 /** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
 const RIM_PX = 1.6;
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
@@ -181,7 +199,7 @@ export class ActorView {
   private readonly arts = new Map<string, PoseArt>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
-  private filter: "none" | "flash" | "ink" = "none";
+  private filter: "none" | "flash" | "ink" | "shade" = "none";
   private poolColor = -1;
   id = "";
   act = 1;
@@ -278,10 +296,10 @@ export class ActorView {
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
     this.drawRim(art, ks * s.sx, ks * s.sy, s.rim, r.kind === "waiting");
-    const want = s.flash ? "flash" : s.ink ? "ink" : "none";
+    const want = s.flash ? "flash" : s.ink ? "ink" : SHADE[this.id] !== undefined ? "shade" : "none";
     if (want !== this.filter) {
       this.filter = want;
-      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : filters.ink) as never];
+      this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : shadeFilter(this.id)) as never];
     }
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);

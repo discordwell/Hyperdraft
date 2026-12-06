@@ -292,9 +292,11 @@ export class Director {
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
     }
     for (const p of scene.people) {
+      // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
+      if (p.drawn === null) continue;
       const key = p.key as Who;
       live.add(key);
-      this.putExtra(key, "person", p.who, "person", null, p.feet.x, p.feet.y, p.height, false, t);
+      this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
       Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face });
     }
     for (const w of scene.waiting) {

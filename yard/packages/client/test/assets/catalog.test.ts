@@ -12,7 +12,9 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { CAST, CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { ART_OF } from "../../src/shared/assets/catalog.ts";
+import { ACT_FIGURES } from "../../../../tools/art/acts.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
@@ -76,7 +78,9 @@ describe("content names no character the catalog lacks", () => {
   });
 
   it("has a figure for every person content stands in a picture, and knows every voice that has none", () => {
-    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES] as string[], `content names the person "${p}"`).toContain(p);
+    // Acts 2 and 3 also stand people as an enemy's idle (Benny at the Bell's door) and paint one into his plate (Section Four).
+    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...PAINTED_IN] as string[], `content names the person "${p}"`).toContain(p);
+    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${enemy}/idle`);
     for (const p of FIGURES) {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);
@@ -179,12 +183,17 @@ describe("the image jobs", () => {
       for (const j of all) expect(j.prompt, `${skin} ${j.key}`).toContain(marks[skin]);
       for (const def of Object.values(content.enemies)) {
         // A derived enemy wears another's art (the Debtor the Mugger's, the runner the Pickpocket's).
-        if (def.id === "debtor" || def.id === "runner") continue;
+        // An Act 2 or 3 enemy painted under another id (catalog.ts ART_OF: Benny Lusk, Hale's Shadow) wears that one's art.
+        if (def.id === "debtor" || def.id === "runner" || ART_OF[def.id] !== undefined) continue;
         const idle = cat.jobs.find((j) => j.key === `char/${def.id}/idle`);
         expect(idle, `${skin} ${def.id}`).toBeDefined();
-        expect(idle!.prompt.toLowerCase()).toContain(story.enemyLook(def.name).toLowerCase());
+        // Acts 2 and 3's figures were painted from tools/art/acts.ts's looks, ahead of content; Act 1's from the story's.
+        const look = ACT_FIGURES[def.id]?.look ?? story.enemyLook(def.name);
+        expect(idle!.prompt.toLowerCase()).toContain(look.toLowerCase());
         expect(idle!.transparent).toBe(true);
-        expect(idle!.refs).toEqual([cat.sheets.find((s) => s.key === `sheet/${def.id}`)!.out]);
+        // An act figure is painted from its portrait bust where it has one, not a character sheet (tools/art/jobs.ts actFigureJob).
+        if (ACT_FIGURES[def.id] === undefined)
+          expect(idle!.refs).toEqual([cat.sheets.find((s) => s.key === `sheet/${def.id}`)!.out]);
       }
       // A packet may give its own words for one of the detective's poses (B stands him upright for idle); the story's hold otherwise.
       for (const pose of Object.keys(story.augiePoses)) expect(cat.jobs.find((j) => j.key === `char/augie/${pose}`)!.prompt).toContain(recipe.pose(`detective ${pose}`) ?? story.augiePoses[pose]!);

@@ -27,7 +27,7 @@ export const PEOPLE = [
  * Everyone else who speaks a line, with a bust of their own (art top-up 2, 2026-12-05: the landlady, the drifter and the
  * five voices), so every line shows its speaker's face; in the order the art paints them (tools/art/people.ts).
  */
-export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper"] as const;
+export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow"] as const;
 export type PersonId = (typeof PEOPLE)[number];
 export type SpeakerId = (typeof SPEAKERS)[number];
 
@@ -36,8 +36,23 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * picture, and none for a voice that speaks from out of it (encounter v2 §7: the desk sergeant, the housekeeper, the
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
-export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver"] as const;
-export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman"] as const;
+export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman"] as const;
+export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss"] as const;
+
+/**
+ * Acts 2 and 3's people drawn from an enemy's idle at bystander scale (run-whole R2, R12: Benny at the Bell's front door,
+ * the old sandhog at the picket line): person id to the enemy whose idle they stand as. No figure of their own is painted.
+ */
+export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", old_sandhog: "sandhog" };
+
+/** Acts 2 and 3's people painted into their plate (run-whole R12: the trapped sandhog in Section Four): placed, never drawn. */
+export const PAINTED_IN: readonly string[] = ["trapped_sandhog"];
+
+/** Figures a stage person may wear in place of their own (core `StageView.people[].figure`): Dot in the League's coat. */
+export const ALT_FIGURES = ["dot_league"] as const;
+
+/** A speaker whose bust is painted under another name (art-acts: the inspector's portrait is `bust.ostrow`). */
+export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" };
 
 /**
  * The figures a cast enemy is drawn as (art top-up 3, 2026-12-05): each a character of its own in the finals' manifest,
@@ -80,4 +95,15 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   "the jostler": null,
   "the lifter": null,
   "the motorman's friend": null,
+  // Acts 2 and 3 (yard-acts, 2026-12-06): the names the cases give their enemies, none with a portrait.
+  ...Object.fromEntries(
+    [
+      "the dry squad dick", "Coyle's man", "Coyle's gun", "the dock boss", "the harbor dick", "the walking delegate", "the dig's cop", "the shift boss", "Dunne's gunman", "the sergeant", "Coyle's bagman",
+      "the night man", "the man with the kerosene", "the stoker", "his choir", "the inspector Gus paid", "the squad car", "the policy writer", "his muscle", "the lookout", "Coyle's collector",
+      "the tunnel cop", "the night foreman", "the brother", "Feeney", "the widow's brother", "the bag man", "the scab foreman", "the one with the suitcase", "the dry agent",
+      "the house usher", "a footman", "a guest who doesn't run", "the night porter", "the man in the rain", "the League's usher", "the hearse man", "the gentleman", "the gentleman's man",
+      "the Hill's lamplighter", "the League's brother", "the Forty-First", "the second rank", "the night clerk", "the corner's lamplighter", "the undertaker's man", "the chalker",
+      "the carter", "the undertaker", "the hymn-singer", "an usher boarding",
+    ].map((n) => [n, null]),
+  ),
 };
