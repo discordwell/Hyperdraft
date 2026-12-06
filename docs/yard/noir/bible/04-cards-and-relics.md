@@ -246,7 +246,7 @@ Sold only at the Fence, at the common price.
 |---|---|---|---|---|
 | Loaded Dice | Fence | Case | The Floor needs only 1 spent card. **(V30)** | One wrong card still places a wild. |
 | Pawnbroker's Loupe | Fence | Run | Card rewards offer 4 cards, not 3. **(V32)** | More choice, the only relic that touches offers upward. |
-| Forged Library Card | Fence | Run | Study upgrades 2 cards, not 1. **(V32)** | Makes Study a real rival to Rest. |
+| Forged Library Card | Fence | Run | Study upgrades 3 cards, not 2. **(V32)** | Makes Study a real rival to Rest. |
 | Wanted Poster | Fence | Run | Leads stay open 1 day longer. **(V32)** | Routing slack; fewer leads go cold. Leads already on the board gain the day too. |
 | Shoeshine Kit | Fence | Run | When you close a case, heal 3. **(V27)** | 24 HP a run for the attrition deck. |
 

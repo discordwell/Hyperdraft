@@ -231,9 +231,9 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 3 nor rule 101's 50% of missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 3, then 50% of the 37 missing, rounded down.
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(51);
+  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's 75% of missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then 75% of the 35 missing, rounded down.
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(61);
     const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
@@ -505,16 +505,16 @@ describe("relics with part 4 vocabulary", () => {
     expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(3);
   });
 
-  // "Study upgrades 2 cards, not 1." / "Leads stay open 1 day longer."
-  it("Forged Library Card and Wanted Poster read as 2 upgrades and +1 lead day", () => {
+  // "Study upgrades 3 cards, not 2." / "Leads stay open 1 day longer."
+  it("Forged Library Card and Wanted Poster read as 3 upgrades and +1 lead day", () => {
     const s = begin("v4_post", [], { relics: ["forged_library_card", "wanted_poster"] });
-    expect(economyValue(G, s.run, "studyUpgrades")).toBe(2);
+    expect(economyValue(G, s.run, "studyUpgrades")).toBe(3);
   });
 
   // "When you close a case, heal 3."
-  it("Shoeshine Kit: closing a case heals 3 + 3", () => {
+  it("Shoeshine Kit: closing a case heals 5 + 3", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["shoeshine_kit"], hp: 50 }), [1]);
-    expect(s.run.hp).toBe(56);
+    expect(s.run.hp).toBe(58);
   });
   it("Shoeshine Kit: no heal on a lost encounter (the run is over)", () => {
     const s = end(begin("v4_biter", [], { relics: ["shoeshine_kit"], hp: 3 }));

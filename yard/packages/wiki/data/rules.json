@@ -1120,7 +1120,7 @@
     {
       "n": 96,
       "section": "2.10",
-      "text": "When you close a case, you heal 3 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+      "text": "When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1160,7 +1160,7 @@
     {
       "n": 101,
       "section": "2.10",
-      "text": "After the Act 1 and Act 2 bosses you also heal 50% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "text": "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1240,7 +1240,7 @@
     {
       "n": 110,
       "section": "2.11",
-      "text": "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 1 card) and **the Fence** (visit the shop).",
+      "text": "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).",
       "order": false,
       "terms": [
         "Rest",
@@ -1442,7 +1442,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 2 HP after a case and 25% of your missing HP after a boss.",
+      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
       "order": false,
       "terms": [],
       "cites": []

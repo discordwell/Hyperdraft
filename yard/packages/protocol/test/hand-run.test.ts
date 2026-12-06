@@ -74,7 +74,7 @@ describe("the seed 19 run, replayed", () => {
     expect(screens.join("\n")).not.toContain("Open until day 12");
   });
   it("Study prints each upgrade's text", () => {
-    const study = screens.find((s) => s.includes("Study: 1 upgrade left"))!;
+    const study = screens.find((s) => s.includes("Study: 2 upgrades left"))!;
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {

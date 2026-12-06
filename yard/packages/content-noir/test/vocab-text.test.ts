@@ -189,7 +189,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
     ],
     ["Loaded Dice (V30)", relic([], [{ mod: "floorRule", minSpent: 1 }]), "The Floor needs only 1 spent card."],
     ["Pawnbroker's Loupe (V32)", relic([], [{ mod: "economy", field: "offerSize", delta: 1 }]), "Card rewards offer 4 cards, not 3."],
-    ["Forged Library Card (V32)", relic([], [{ mod: "economy", field: "studyUpgrades", delta: 1 }]), "Study upgrades 2 cards, not 1."],
+    ["Forged Library Card (V32)", relic([], [{ mod: "economy", field: "studyUpgrades", delta: 1 }]), "Study upgrades 3 cards, not 2."],
     ["Wanted Poster (V32)", relic([], [{ mod: "economy", field: "leadLifespan", delta: 1 }]), "Leads stay open 1 day longer."],
     ["Smoked Glasses (V34f)", relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "hideIntents" }]), "Gain 1 more energy each turn. You cannot see enemy intents."],
     [
