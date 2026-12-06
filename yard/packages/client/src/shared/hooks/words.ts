@@ -77,6 +77,17 @@ export function countWords(doc: Document = document): WordCount {
     }
     return { w: ri - l, h: b - t };
   };
+  // The hand's cards in the order they are drawn, each over those before it: a word under a later card is not seen
+  // (screen look 5, defect 8, 2026-12-05: a fanned hand of nine counted every name and type its neighbours cover).
+  const hand = [...doc.querySelectorAll<HTMLElement>("[data-hand-uid]")].map((el) => ({ el, z: Number(view.getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
+  const covered = (el: Element, r: DOMRect): boolean => {
+    const card = el.closest("[data-hand-uid]");
+    const mine = hand.find((h) => h.el === card);
+    if (mine === undefined) return false;
+    const x = (r.left + r.right) / 2;
+    const y = (r.top + r.bottom) / 2;
+    return hand.some((h) => h.z > mine.z && x > h.r.left && x < h.r.right && y > h.r.top && y < h.r.bottom);
+  };
   const visible = (node: Text): boolean => {
     const el = node.parentElement;
     if (el === null || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
@@ -84,7 +95,7 @@ export function countWords(doc: Document = document): WordCount {
     range.selectNodeContents(node);
     return [...range.getClientRects()].some((r) => {
       const c = clipped(r, el);
-      return c.w >= 2 && c.h >= 2;
+      return c.w >= 2 && c.h >= 2 && !covered(el, r);
     });
   };
   const blockOf = (el: Element): Element => {
@@ -105,7 +116,9 @@ export function countWords(doc: Document = document): WordCount {
     words[kind].push(...t);
     // A card's or relic's rules text may name a turn ("if it is turn 1"): a rule, not a count of turns.
     if (kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data))) clock.push(`"${node.data.trim()}"`);
-    if (kind === "screen" || kind === "cards") {
+    // A step's name is the case's own text, as a card's is (screen look 5, 2026-12-05: "Off at the car barn" is the
+    // step's name, not the screen's sentence); it counts, and is no block.
+    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name") === null) {
       const b = blockOf(node.parentElement);
       blocks.set(b, [...(blocks.get(b) ?? []), ...t]);
     }
