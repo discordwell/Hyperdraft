@@ -39,10 +39,10 @@ export const KNOWN: readonly Known[] = [
   },
   {
     check: "contrast",
-    match: /^"0" at 2\.09 to 1/,
+    match: /^"0" at 2\.(09|52) to 1/,
     where: /-A$/,
     owner: "screen (skin A)",
-    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1.",
+    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1 (2.5 for the Landlord's in Under Crown Hill's beat 4).",
   },
   // Found when the frames pass first drew the gameplay loop's real play (loops-verify, 2026-12-05,
   // notes/loops-verify.notes.md): states no spec and none of the client's own frames reached. Each is held to its frame
@@ -229,21 +229,21 @@ export const KNOWN: readonly Known[] = [
   {
     check: "room",
     match: /^the room's chips reach over an enemy's chips at their height$/,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/835|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
     why: "Under Crown Hill's beat 4 is the reverse shot (the mirror at the left), but the Landlord still acts at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants'. A Scene's spot that follows the reverse shot is content's (or the engine's: a beat cannot move it).",
   },
   {
     check: "off-line",
     match: /^"The Landlord: /,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/835|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
     why: "The same: the Landlord's line at x 0.84 in the reverse shot, among the Tenants' chips.",
   },
   {
     check: "staged",
     match: /staged: "The Landlord: /,
-    where: /^run\/(expert\/regular\/1056031\/823|greedy\/regular\/1057074\/746)@/,
+    where: /^run\/(expert\/regular\/1056031\/835|greedy\/regular\/1057074\/746)@/,
     owner: "staging",
     why: "The same, with each spend staged.",
   },

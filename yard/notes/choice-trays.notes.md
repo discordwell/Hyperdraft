@@ -39,7 +39,7 @@ IT", and END TURN drew its flat "off" cloth. It read as the turn ending.
 ## Check
 
 `checks.ts choice()`: on a fight screen with a pending choice, (a) every hand card is drawn and not under an opaque
-panel (the point at its centre is the card or the veil), (b) a `[data-choice-prompt]` with a title and a line is shown,
+panel (the point just inside its left edge is the card or the veil), (b) a `[data-choice-prompt]` with a title and a line is shown,
 (c) every legal choice action's button shows a word, (d) END TURN is not drawn "off" and carries its reason as a
 tooltip. The old tray fails (a), (c) and (d).
 
@@ -62,3 +62,7 @@ tooltip. The old tray fails (a), (c) and (d).
 - Client frames added: `ex/scry-and-the-window@2` (a card already on top), `ex/client-topdeck@end`,
   `ex/client-exhaust@end`. `gfx/input/choices.spec.ts` answers each choice by its labelled controls.
 - Shots: scratchpad `choice-after/`.
+- Full `pnpm gfx` failed one frame the base fails too: `run/expert/regular/1056031/835` (Under Crown Hill beat 4, the
+  Landlord's chips in the reverse shot). It is known.ts's Landlord finding, recorded against `.../823`; the frames were
+  re-recorded and the state moved to 835, so the three `where`s now name 835. Its skin A arrival "0" (2.52 to 1) joins
+  the known skin A arrival-chip finding.
