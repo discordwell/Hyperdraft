@@ -1,0 +1,68 @@
+# Hub look: the screens between cases, played as a first-time player
+
+2026-12-06, branch `yard-hub` at d2f58f78. Client built with `YARD_ART_OUT=art-runs/yard-noir/final/B-frozen-hub` (453 real files, 0 stand-ins) and served from `dist/`. Played in Playwright's Chromium (new headless, GPU).
+
+- **1440 by 900, mouse.** Title, NEW RUN, the full opening (freeze, black line, four panels, case card), the cold open played by drags to CASE CLOSED, the reward, the close scene, the walk home, the office (passages, calendar, case file), the map, the Narrows, the Flats, Lantern Row and Crown Hill. Then the Wine Cellar lead and its close, Rest at the cot, day 4's midpoint arrival and the split lead. My scripted fighting died in the Anchor. A second run (returning profile) covered Study at the lamp, the Pier Nine lead through the Narrows, Sorkin's shop (a buy and PAWN IT) and the start of day 6.
+- **1024 by 768, touch.** A fresh profile and the full opening, with one tap to skip a panel. The cold open was played by touch drags and taps. Then the office, the map, Lantern Row by a tap on the map, the Wedding Band lead from a pin, Sorkin's shop by taps, day 4's office and the Flats.
+- After the first case of each pass, fights ran through the test hook `__yard.driveTo("reward")`, because my bot lost twice. Everything between cases was real clicks and taps. Both browsers are closed.
+
+Screenshots are in `packages/client/shots/hub/look/` (git-ignores `shots/`, so they stay local). The `d1-*` and `d2-*` files are 1440 and the `t-*` files are 1024 touch.
+
+## Screen by screen
+
+| Screen | Where, why, what next | "What is this?" | Transition | Words on screen | Character | Looks unfinished |
+|---|---|---|---|---|---|---|
+| Opening (d1-03 a–g, t-02…t-08) | Yes. The freeze lands you in a gray room mid-case, then *Start with the four dollars.*, four panels and the case card answer who, where and why. | The frozen fight shows the whole HUD (cards, END TURN). Its opening line shows twice, as a speech bubble and as a caption over the hand. | Works. The card thaws into the same room in color. | about 10 a beat | Strong. The panels are the best pictures in the game. | The "black" beat is navy (`--ink`), not black. |
+| Case card (d1-34-follow-b, d2-09, t-20) | Yes: kicker, place, a two-line why, steps as symbols. | The title is the case, not the lead you clicked: The Cigar Box opens NINTH STREET SHAKEDOWN, A Wedding Band opens SORKIN WRITES EVERYTHING DOWN, and Her Employer's Letter opens CLOSING TIME AT THE ANCHOR. | Holds, then thaws. | about 30 | Good. | No |
+| Close scene (d1-13-close-c, d1-41-close-c, t-12, t-14) | Yes: the speaker's bust and the how. | The handed-on what appears about 5 s after the how, which shows whole at once. Until then the card is two-thirds empty, and nothing says more is coming. A click reveals it. | Good after the reward. | 40–85 | Good voice. | The box has a fixed height, so an 11-word line (Rest, Study, Sorkin) sits in an 840 by 160 box. |
+| Walk home (d1-14-walk-a, d1-42-walk-1…3) | No. It is a 1.2 s flash of the bare, undimmed painting. | Yes. The dotted route is red on red brick (d1-42 cropped: present, almost invisible). There is no case pin and no office mark. | It gets in the way. It reads as a glitch between two good screens. | 4 | — | Yes |
+| Office (d1-15-office-b, d1-17, d1-48, d2-21, t-14, t-24) | Mostly. The first visit says *The map is the way out.* | Every label and lit outline (THE MAP, the cot's REST +21, the lamp's STUDY 2, CASE FILE, DECK) shows only on mouse hover. At rest, and always on touch, it is a bare painting with no control marked (t-24). | Arrivals are lovely: Tuesday and Ida behind the door glass, chalk on the door, the phone boxed. | 45–55 visible | The best screen in the hub. | The wall calendar is a blank painted pad on every day. The telephone passage shows the note picture. |
+| Map (d1-23, d1-49, d2-22, d2-29, t-17) | Yes. Districts are named, pins are faces, Sorkin's and OFFICE are signs, and the day strip is at the lower right. | Pins have no hook on hover or long-press, so you can't tell two capped men apart without opening each. The four white days-off dots are unexplained. | The office-to-map change is a cut. | 25–40 | Strong. The painted city and its hazed districts read at a glance. | No. The day line strikes through Big Sal's Back Office while its soured lead is still on the board (d2-29). |
+| District (d1-29, d1-30, d1-31, d1-32, d2-08, d2-18, t-30) | Yes: name, owner's word (THE DOCKS, MERCHANT'S DISTRICT, UPTOWN), tag, stations with hooks. | On day 2 the docks are an empty plate with nothing in it and no line (d1-29). In the Flats Sorkin stands twice side by side, once as a lead's contact and once at his shop. The brakeman is a coin-sized bust in a doorway's corner. | Cut. | 60–80 | Good: the tags and teasers carry it. | The lower half of every plate is a flat color band, with a hard seam where the painting stops (the Flats at y 452, the Narrows at y 388). Full screen, it reads as a stand-in floor. |
+| Rest / Study (d1-47-rest-a/b, d2-14-study-b, d2-15-study-2) | Yes. | Clicking the cot or the lamp spends the day at once, with no preview. A first-timer clicking the bed to see what it is loses a day. Study closes itself on the second upgrade before you see it land. | The Rest beat at the cot (+21) is nice. Then the same line plays again in the close card. | 10–20 | Good | No |
+| Shop (d2-23-shop-b, d2-25, t-26) | Yes: Sorkin, his line (it changes with the run), cards with prices, relics, PAWN IT, LEAVE. | It reads as a UI grid laid over a painting, not wares on a counter. The relics sit in big translucent white boxes over the glass. | Entering spends the day. LEAVE then repeats Sorkin's line in a close card. | about 25 beyond card text | Good painting | The host is a bust, not behind the counter (known). The pawn picker clips its last card (d2-25), and its cards differ in height. |
+
+## The owner's sentences
+
+| Sentence | Verdict | Evidence |
+|---|---|---|
+| "The game needs an intro" | **Met** | d1-03 a–g, t-02…t-08 |
+| "and when you're going between cases" | **Partly.** Close scene, office and map work. The walk home is a flash with an invisible route, and every other move is a cut. | d1-13-close-c, d1-14-walk-a, d1-42-walk-* |
+| "you go back to your office between cases" | **Met** | d1-15-office-b, d1-48, t-14 |
+| "and then you see a map of the city" | **Met.** It is on the wall, and one click opens it. | d1-17, d1-23 |
+| "There are options like different areas." | **Met.** Five districts, hazed until their act. | d1-23 |
+| "'Oh you go down to the docks,' and then it'll show you what is happening there" | **Partly.** Leads stand as stations with hooks. On a day with nothing there, the docks show an empty flat plate. | d2-18, d1-29 |
+| "Or you could go down to Uptown or Merchant's District." | **Met.** Crown Hill reads UPTOWN and Lantern Row reads MERCHANT'S DISTRICT. In Act 1 they are teasers. | d1-31, d1-32 |
+| "The town should have some character." | **Met** | d1-23, d1-48, d2-21, d1-30 |
+| "click on specific buildings for the upgrade, rest, and shop options" | **Partly.** Only the shop is a building in Act 1. Rest and Study are the cot and the lamp, labeled on hover only, and one click spends the day. | d2-22, d1-44, t-24 |
+| "And then a shop screen obviously." | **Met**, though it looks more like a menu than a counter. | d2-23-shop-b, t-26 |
+| "it needs some transition and it needs an introduction ... thrust into the middle of a case ... I almost like that idea" | **Met.** The freeze keeps the shock, then cuts back. | d1-03-intro-a, d1-03-intro-g |
+| "each case needs to have some text" | **Met.** An opening on the card and a how at the close. | d1-34-follow-b, d1-41-close-c |
+| "there needs to be a story transition as to why we're going from these scenarios to each other" | **Met in play, partly as a whole.** The chain works: the landlady's how hands on the wedding band, the lead, then the card's "I put Ida's pawn ticket on Sorkin's counter". But it can't be re-read, because NOTEBOOK opens the action log, and the card's title doesn't match the lead you followed. | t-14, t-19, t-20, d2-13-notebook |
+| "Does each scenario open up two leads specifically? Are those leads randomly generated?" | **Answered in the design (§0), not in the game.** In play it is one new lead a day, and three on day 2. | t-14 (three day-2 arrivals: one in the scene, two in the office) |
+| "each scenario has a 'how' and then the 'what' is random?" | **Met.** The how is fixed per case, and the day's draw is handed on by the speaker or by a channel (note, phone, window, Feld, Ida, Tuesday). | t-14, d1-16, d1-48, d2-21 |
+| "you saved the maid from the rats ... now the dame opens her lips" | **Met.** Bridget's how after the cellar of rats. | d1-41-close-c |
+| "the 'what' is ... something that makes sense leading to whatever the next possible options are" | **Met** | t-14 → t-19 → t-20 |
+| Standing: few words, read by eye | **Met** on every screen (counts above). | — |
+
+## Defects, worst first
+
+1. **The office marks none of its controls.** Labels and the lit outline on the map, cot, lamp, case file, deck and notebook show only under a hovering mouse (`Hot` in `run/hub/Office.tsx`). With the mouse elsewhere, or at any time on touch, the office is a painting with no control marked (t-24, d2-21). The only cue is the first-visit note on day 2. From day 3 on, a touch player has nothing to go on.
+2. **One click on the cot, the lamp or Sorkin's spends the day, with no preview.** On touch there is no hover tag either, so tapping the bed to see what it is rests (d1-44 → d1-47). Entering Sorkin's and leaving without buying also uses the day (d2-23 → d2-27). With a mouse, the hover tag (REST +21) at least shows before the click. On touch, the first tap acts.
+3. **No tooltip ever shows outside the fight.** `TipLayer` is mounted only in `encounter/EncounterScreen.tsx`. The map alone has 26 `useTip` anchors: pin hooks, tag symbols, CLOSED reasons, days-off dots, Sorkin's sign. None appears on hover or long-press (d1-24-pin-hover2: hovered pin, no hook). The design's "hover a pin: its hook" is not met. Run screens never had a TipLayer, but the hub leans on it.
+4. **The story can't be re-read.** The office NOTEBOOK opens the action LOG. `Log()` in `run/drawers/Drawers.tsx` renders `j.lines` only, and the `told` each journal entry keeps is never shown (d2-13-notebook). A dismissed passage is gone.
+5. **The walk home reads as a glitch.** For 1.2 s the bare painting shows brighter than the map screen's grade. The `.walk-line` is `--mark` red over red brick, with no start or end mark (d1-14-walk-a, d1-42-walk-1…3; the route is visible only when cropped).
+6. **The wall calendar is a blank painted pad on every day** (d1-17, d2-21). The day shows only as a hover label. The enlarged calendar is the old dark strip, with faint day numbers (d1-19), and Esc doesn't close it (it stays behind the case file in d1-20).
+7. **District plates look unfinished full screen.** The lower 45–55 % is a flat band with a hard seam (d1-29, d1-30, t-30). On a day with no lead there, the docks are only that band (d1-29).
+8. **The card's title is not the lead you followed.** The Cigar Box opens NINTH STREET SHAKEDOWN, A Wedding Band opens SORKIN WRITES EVERYTHING DOWN, and Her Employer's Letter opens CLOSING TIME AT THE ANCHOR (d2-09, t-20, d1-51). The opening line bridges it, but the big type asks "did I click the wrong one?"
+9. **The handed-on what pops in after a dead hold.** The how shows whole, then the what appears about 5 s later, with no typing or cue in between (t-12 vs t-14). A click reveals it early, so nothing is lost, but the empty half-card reads as finished.
+10. **Fixed-height close card, and lines said twice.** Short day-off lines sit in a mostly empty box (d1-47-rest-b, d2-15-study-2, d2-27-leave-b). The Rest line plays at the cot, then again in the card, and Sorkin's line is in the shop and then again on LEAVE.
+11. **Stations are uneven.** Some contacts are a small round bust stuck on the doorway's corner (the brakeman, d2-08, t-30). Sorkin stands twice side by side in the Flats (d1-30). The Fence host is a bust, not behind the counter (known).
+12. **The shop reads as a menu.** Relics sit in large translucent white boxes over the painted counter. The pawn picker clips the last card, and card heights differ (d2-25).
+13. **Small map issues.** The day line strikes through a lead that is still on the board soured (d2-29). The "Gone sour" note covers the midpoint's pin (d2-29). The days-off dots carry no meaning without a tooltip (see 3).
+14. **Small opening issues.** The "black" beat is navy. The freeze prints the opening line twice (d1-03-intro-a).
+15. **Small office issues.** The telephone passage shows the note picture (d1-16, known). Lead cards in the case file have different picture heights, so their titles don't line up (d1-20). A lead's text says "to pay you" while the story is told as "I" (t-19). The cot is lit and offered at full HP (t-24).
+
+Outside the hub, in one line each: in the fight, a teaching note overlaps the landlady's speech bubble at 1024 (t-09). At 5 HP facing 15, END TURN stayed yellow and two presses didn't end the turn (not dug into).
+
+Retracted while looking: at first I thought The Cigar Box arrived on day 2 with no passage. Content's `tell()` gives its paper passage (checked by running it). At 1024 the same day-2 close handed its what on under the how after the hold in defect 9 (t-14), with the other two in the office. So the lead was almost certainly handed on in the close scene, and my scripted shots and clicks fell before it appeared.
