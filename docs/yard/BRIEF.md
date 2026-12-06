@@ -663,6 +663,45 @@ What follows (decision, the maintainer's reading):
   times a second in software; a refit round is 729 labels in 7,000 s on 4
   workers.
 
+### 5.7 The owner on the office, the city and the story between cases (2026-12-06)
+
+After playing the first case of the three-act build:
+
+> it needs some transition and it needs an introduction. The player needs to
+> understand, especially when you're thrust into the middle of a case and it's
+> like, "What the fuck is this shit?" I almost like that idea.
+
+> The game needs an intro and when you're going between cases ... The whole
+> point is that you go back to your office between cases and then you see a
+> map of the city. There are options like different areas. You can draw a city
+> map and it's like, "Oh you go down to the docks," and then it'll show you what
+> is happening there. Or you could go down to Uptown or Merchant's District. The
+> town should have some character. But then you can click on specific buildings
+> for the upgrade, rest, and shop options. And then a shop screen obviously.
+
+> each case needs to have some text ... there needs to be a story transition as
+> to why we're going from these scenarios to each other so you get to figure
+> that out. ... Is it something where each scenario has a "how" and then the
+> "what" is random? ... the "how" being the thing where it's like, "Oh you saved
+> the maid from the rats and now ... the dame opens her lips and she says," and
+> then the "what" is well, something that makes sense leading to whatever the
+> next possible options are.
+
+On the wiki:
+
+> describe the primary mechanics and the way that it's different from a
+> standard roguelike deck builder ... I should be able to get as much
+> information so I can conceivably streak never-seen-before games without
+> having to spend forever.
+
+What follows (decision, the maintainer's reading): the rules of a day stay as
+they are (one new lead a day, drawn at random); the "how" is each case's own
+closing scene and the "what" is the drawn lead, joined into one passage; on a
+day off the lead arrives through the office or the building visited. Between
+cases the player is in Augie's office with a painted map of Harrow's five
+districts; leads show in their districts; Study, Rest and the Fence are
+buildings on the map; the shop is a scene with a counter and wares.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
