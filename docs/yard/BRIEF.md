@@ -802,6 +802,386 @@ What follows (decision, the maintainer's reading):
   together so that verdict holds.
 - **Crowds stay.** A summoned person is lesser than whoever summons them.
 
+### 5.11 The owner on tuning on Hard, optimal play, loose and extra loose, and the autonomous harness (2026-12-06)
+
+Asked why the economy step had cut healing and Study (heal after a case 5 to 3,
+after the boss 75% to 50%, Study 2 upgrades to 1):
+
+> Okay here is the thing with Study. Yes, 2 cards upgraded is powerful. Fence
+> sometimes beats Study if you have a lot of cash so you want to get the chance
+> to improve your deck or buy an artifact. Rest is something that you do when you
+> have to. you should assume that players are playing somewhat optimally in terms
+> of what decisions they're making. Also you should be tuning on hard. If you're
+> tuning on regular and then you're just throwing hard, it's like, "Oh no this is
+> blah blah blah blah blah," when you have figured out how to play well. A good
+> player, a player who plays with optimal strategy, should be able to beat hard.
+> Even an AI player should be able to beat hard. If you're never tuning on hard,
+> it's very easy to overwhelm. Look at how closely, in terms of total damage
+> numbers, the Slay the Spire on Max Ascension and on Normal are. Best runs are
+> likely to simply just go off. If you have the thing about roguelikes (and you
+> can decide whether to correct this or not), the thing about roguelikes is that
+> they tend to have a snowball effect. If you're powerful you end up taking more
+> risks and by taking those risks you sort of increase your expected power. If
+> you're not powerful you have to make less aggressive decisions in order to
+> survive. You're basically hoping that your deck will find the tools that it
+> needs to come online.
+>
+> now what you want to avoid is a scenario where Only the luckiest runs get
+> through or only a run where you're initially lucky and you can just pure greed
+> it will get through. Yeah heal after a case was strong because the rest power
+> was kind of weak in comparison. but I know I'm going to end up confusing you
+> because ultimately what I want you to do is take all of this instruction that
+> I've given (not just the recent stuff but the initial instruction, and
+> especially the corrections that I've had to make over time) and use that to
+> design and build the overall (I'm just going to call it) harness tools for
+> making another roguelike. Because after we fine-tune this I'm going to ask you
+> to build another one with a different theme. now your goal here should be to
+> make a game that is complete while also being fully autonomous. What I mean by
+> that is: definitely allow it so that, by default, if I want to say, "I think:
+> create the theme, stop, create act one, stop, finish the game," is good. I
+> think that these are good default checkpoints. I want to see sort of how good a
+> game you can make by going into completely autonomous mode.
+>
+> Mostly this is going to involve self-evals. The problem is that self-evals have
+> to get to make a good game. You have to get good at playing the game. One of
+> the difficulties: I initially didn't want to say, "Oh you should change the
+> power level of upgrading," or "The card that gives you a strength when you toss
+> it is actually incredibly powerful (because tossing it can be done without
+> spending it and you simply have to draw)."
+>
+> The deck that I did well with was draw-heavy, plus strength gain, plus
+> multi-hit, and then plus big blocks. The problem is figuring out that level of
+> optimal strategy is fun. So when you retune, kind of based around being
+> swingier. I want you to make a mode where you take that and then you go a bit
+> further. If I say, "The game feels tight and I want you to make it loose," and
+> then I want you to additionally go and make it extra loose. And let me play
+> both the loose and the extra loose ones.
+
+What follows (decision, the maintainer's reading):
+
+- **The days off are fine unequal.** Study upgrades 2 cards and is the usual
+  pick; the Fence wins when gold is high; Rest is for when you must. No target
+  asks a strong player to Rest at some rate. The economy step's cuts are
+  withdrawn as a starting point (Study back to 2; healing back to what the owner
+  played) and healing is then set on Hard.
+- **Tune on Hard, against optimal play.** Hard is the primary target and Regular
+  is derived from it by a small step, as Spire's top Ascension sits close to its
+  base game in raw numbers. The strongest play the harness can find, a model
+  player included, beats Hard at a healthy rate.
+- **Snowballing stays, luck does not gate.** A strong deck earns more risk and
+  more power; that is the genre. What is measured and held: a skilled player's
+  win rate on Hard when the first offers were poor, and that pure greed after an
+  early lucky pick is a real risk rather than the only winning line.
+- **Swingier, in two builds.** The retune ships as **loose** (the swing the
+  owner asked for) and **extra loose** (a step further), both playable. As a
+  standing rule: when the owner asks for a direction, build that step and one
+  step beyond it, and let them play both.
+- **The self-evals have to find what a good player finds.** The owner's winning
+  deck was draw, Grit, multi-hits and big Block, with Spit on Your Hands
+  discarded for Grit; no bot found it, and none found what an upgrade is worth.
+  The harness gets a strategy-discovery player, and "does it find the lines a
+  strong human found" is a gate.
+- **The harness is the product.** Every instruction and correction in this
+  brief becomes a default, a check or a gate in tools that build the next
+  roguelike from a theme, autonomously, with three default stops: the theme,
+  Act 1, the finished game. Design: `docs/yard/harness/`.
+
+### 5.12 The owner on scry that stacks, and small screen faults (2026-12-06)
+
+> There are a A lot of asks here so you can spin up workflows for all of them. I
+> set you to Fable specifically to have the higher-power model for the sort of
+> self-redesign. Fully autonomous building.
+>
+> minor UI stuff:
+> - The side button to move on sometimes was clipped.
+> - The tooling for scry, for picking cards: issue 3, it should show you all the
+>   cards at once.
+> - If you then add additional, it should show you where you've placed the cards
+>   and your extra cards.
+> - When I do card scry it shouldn't move cards that I've placed in the (I guess)
+>   symbol box back into the main deck.
+>
+> When I scry it should pop out and then I see all the cards at once. I don't
+> have to click through them one by one. And remember that it's stacking. So if I
+> scry 3, I can't get back cards that I've put in the discard. But if I, say,
+> scry 3, take 2 of them, rearrange them, and put 1 into the discard, and then I
+> scry 3 again, then I should actually see 5 cards (with the default positioning
+> of the 2 that I've already placed). Then I see the next 3 and I can move them
+> in between the first few. The basic idea is that I want to make it at least
+> somewhat synergistic. Right now it's anti-synergistic because once you scry and
+> you scry again, you're just reordering an order you already made. Much of the
+> time
+
+And a moment later:
+
+> Oh and when my draw pile is too small, scrying should force a shuffle.
+
+What follows (decision, the maintainer's reading):
+
+- **Scry shows everything at once and stacks.** A scry opens one panel with the
+  whole window (the cards already placed, in their order) and every newly
+  revealed card together. The player arranges all of them freely and discards
+  what they choose; a discarded card does not come back. Rules 85 to 90 are
+  reworded to say so, and scrying twice is better than scrying once.
+- **A scry that runs out of draw pile shuffles.** The discard pile is shuffled
+  in beneath what is there and the scry goes on (rule 90 said it did not).
+- **A scry never disturbs cards already staged to spend.**
+- **The button that moves on is never clipped**, at any window size.
+- The harness redesign runs on the stronger model, as the owner set it.
+
+### 5.13 The owner on summons (a correction), resizing, and recording what players do (2026-12-06)
+
+After the summons step had made every summoned person lesser than their
+summoner and added a test to hold it:
+
+> Okay it doesn't have to be a test-enforced rule. The summons weaken their
+> summoner. Honestly being able to call in one guy is fine. It's okay if you have
+> somebody who's very easy to kill and he calls in a very hard person so then you
+> want to kill him quickly. It's more like there was one guy who was calling two
+> dudes and that's kind of crazy. It just feels like the numbers are getting out
+> of hand.
+>
+> Also it'd be nice to handle resizing much more gracefully because right now it
+> just kind of awkwardly pops in. Can you check? I finally beat a run. Can you
+> see what I did? Are you tracking analytics for the game, tracking to see what
+> players do? Because that would be good to do.
+
+> It can just be the game state: what's played, what happens on each turn, and
+> what cards they choose. Basically what are their options, what do they do, and
+> what's the status? Think about how to represent it in a smart way.
+
+What follows (decision, the maintainer's reading):
+
+- **Summons: counts, not stat lines.** 5.10's "a summoned person is lesser" is
+  withdrawn. One call brings one person; a weak caller who brings a hard person
+  is a good fight; what is held is that no single enemy calls two at once and no
+  room's head count runs away.
+- **Resizing is smooth.** Changing the window's size never pops, jumps or
+  redraws from blank.
+- **Every run is recorded.** The engine is deterministic, so a run is its
+  start (build, seed, difficulty, tuning) and the ordered actions taken; the
+  options, the status and what happened at every step are rebuilt by replaying
+  it. The record adds what a replay cannot know (time taken, undos, what the
+  player looked at) and a readable summary. Human, bot and model runs share
+  the format, so "what does a strong human do that the players do not" is a
+  query. The player is told and can turn it off; no personal data.
+
+### 5.14 The owner on story, pacing between acts, a ritual built from the run, and rewards (2026-12-06)
+
+After winning a run (dictated; "F3" is Act 3, "subpeona" as spoken):
+
+> Okay another thing to put onto your plate: pacing. Right now it thrusts you
+> after each act straight into a battle. You finish the boss fight, you get your
+> loot, and then straight to a battle. We should have cutscenes in between acts,
+> both to cap off the previous act and to provide motivation for the new act.
+> instead of going from a force battle to a force battle, you heal and you should
+> just heal fully or near-fully in between acts. So you capped off one problem
+> but now there's another problem. This is where actually writing a story with an
+> intended outline and characters (recurring characters) is important: characters
+> that have motivation and personality. I know I'm going to mix things together,
+> asks together but the thing is, in my mind, they are kind of blended together.
+> What do you bother showing in a cutscene? Well you have To have an idea of what
+> the plot is. For each act we also need to make it clear: why do we care about
+> taking down the boss. now what you can do is write sort of a whole story.
+> During any given run you only get to piece together kind of what you see from
+> the parts, the cases that you specifically took. Ultimately the big bad is
+> responsible for all of the disturbances going on and you can write the story
+> that is about how each act's big bad is masterminding their city, like the
+> Ragman, his whole thing. If we're going to do this sudden switch into the
+> occult, I think it's kind of good to tease it a little bit. So like the
+> Ragman's notebook, the thing that you snatch from him in the boss fight, maybe
+> it has their names but also occult symbols. Your guy grabs it and he looks and
+> you see it's like, "what is this it hurts to look at." Maybe there's a little
+> cutscene showing him looking And he sees all the people's names next and then a
+> bunch of occult scribbly writing and then he pulls out his lighter and burns
+> it.
+>
+> So maybe like the pickpocket school guy, maybe people who can't pay their debts
+> give their kids to the Ragman And then somebody's like, "Well if they're lucky
+> they get trained to be pickpockets."
+>
+> For Act Two the unions are the good guys, mostly. You're approached by... I
+> don't know. Could always be Dot asking for your help. But yeah anyhow, it's
+> mine owners who are Exploiting their workers and then when the workers end up
+> in dire poverty, they end up taking a loan from Ragman. The Union Hall is like
+> scabs and strike breakers we're trying to get their candidate elected and
+> that's always going to be near the end because that leads directly into the
+> final confrontation with the mine owner, who has done this thing. We should
+> probably explain, no, with the flooding. Yeah that should hurt all the enemies.
+> When it's draining it shouldn't hurt you anymore. It should hurt all the
+> enemies except for the boss. And the boss looks like a human but has an
+> amphibious status. Maybe there are a couple enemies with big mining suits that
+> are scuba gear, like the old-style diving bell shit, and they're not armed. But
+> we need to make it look, to anyone who's paying attention, like, "Why does this
+> dude just look like a normal dude and isn't hurt by the water? And anyone else
+> who isn't hurt by the water has a big old diving bell.
+>
+> You can also start to introduce more occult elements. There's creepy shit down
+> in the mines. The miners who fight you aren't normal. They aren't right in the
+> head. But yeah a subplot here is that they're digging too deep for occult
+> artifacts.
+>
+> This should probably be the mayor that you fight and there's a cutscene where
+> you take the mayor out, and then Dot is like yeah wait. There's a whole legal
+> system and you can just file a civil subpeona so we can do discovery. Anyhow I
+> have a case against him from way back at the beginning of the game so gather
+> your evidence and do it by the books. And you serving court papers is what
+> kicks off F3. I like that particular thing where that's what kicks off the
+> overt occult theme because now he's not trying to hide anymore. I don't even
+> remember the villain's name but the point is he's like the puppet master. He
+> financed the mayor's campaign. Some of the children The Ragman takes, he uses
+> sacrifices. We don't have to go hard on the child abuse themes but that's kind
+> of how they're tied in together. Basically he's been bankrolling the other two.
+
+Pasted with it:
+
+> Anyhow he goes behind the mirror and wherever you're going you pick up ritual
+> components, like maybe from the choristers, you learn the chant.
+>
+> This is something where I'm going to give you an example because this is how
+> you can make a cohesive story from sort of a chaotic roguelike. You make it so
+> you're kind of like a dungeon master and whatever track the players went on
+> ends up being the right one. Every other encounter you find a ritual component.
+> Maybe it's a bell, candle, part of a chant, or a book. You can be creative and
+> then at the final confrontation you go into the guy's house and you stand in
+> front of his big-ass mirror. You recite the words that you learned from
+> wherever. You light the candle that you stole from this one dude.
+>
+> Elites are more likely to have things. The thing is, you can make it so that
+> the player always has... You could even make it so sometimes you have more
+> components, sometimes you have fewer components, but they're like 3 or 4. You
+> do these things, the mirror opens, and then you can confront the guy.
+
+And after it:
+
+> I kind of want to emphasize that because you can make a story seem very
+> intentional without it having to be intentional.
+>
+> A few minor issues. One I notice that you're reusing a lot of assets, which is
+> somewhat confusing when you have the same chick that you've seen in three
+> different acts, who was a dame but now she's a smuggler and now supposed to be
+> like a lamplighter? Every new monster needs a new skin.
+>
+> to the study in the city and the doctor in the city, that should be consistent
+> across acts. Actually I think that instead of being in the city, both the study
+> and the rest should be in your office because you're going to the office. You
+> have to go back to the office in between cases to plan out the next one and
+> that's where you decide, "Am I going to rest or not?" We should just have it
+> consistently be there. As much as I like "you study at the Athenaeum and then
+> you have Dot meeting you at the Athenaeum," I think it just makes more game
+> sense.
+>
+> I think that the optional things, the fact that they have no impact AND that
+> you say they have no impact is truly, worst of all possible worlds. If they
+> don't do anything but the player is left thinking that they do, like they
+> should do something, if it is an objective, something should happen because of
+> it. It's kind of a Chekhov's gun thing but if you don't have something happen,
+> if you just leave it for the player and they can do it or not, that's an
+> aesthetic choice. But spelling it out, again, loses both the mystery and the
+> potential. I'd like it if you had a small benefit from all of them. Something
+> like they drop a little bit more coin, or you get an extra card pick, or maybe
+> it triggers an elite to spawn (it's a hot tip; you have to chase it down the
+> next turn or lose it), or you get a little bit of healing at the end. It can be
+> randomized.
+>
+> Do the cards have rarity? Something that Slay the Spire did that I liked is
+> that every boss always drops only rare cards, and just the mechanic of
+> increasing rarity until you see a rare (so you're not getting draw screwed). I
+> think that's good enough that we could just make that, or something like that,
+> part of all the games. Again rarity kind of ties in with the swinginess because
+> sometimes it is better to pick up a common than a rare. It is not a strict
+> power comparison but generally the rare cards are the best, the most powerful,
+> they'll be the most swingy. And the trick is having it so that rare cards are
+> not just commons but better, but having them have sort of their own identity.
+> Uncommons kind of in the middle.
+
+What follows (decision, the maintainer's reading; the plot beats are the
+owner's examples and the writing is the maintainer's to make whole):
+
+- **A written story with an outline.** One villain behind all three acts, who
+  bankrolls the other two; each act's boss runs a piece of the city for him and
+  the player knows why that boss must fall. Recurring characters have motives
+  and voices. A run shows only the pieces its cases held, and the whole is
+  consistent whichever pieces those are.
+- **The three acts.** Act 1: the Ragman and debt; children given for debts, the
+  lucky ones trained as pickpockets; his notebook holds names and writing that
+  hurts to read, and Augie burns it. Act 2: the mine owners and the Mayor, the
+  union mostly on the right side, something wrong down the mines; the Union
+  Hall comes late and leads into the boss, who looks like a man and is not hurt
+  by the water. Dot then takes it to court, and serving the papers opens Act 3,
+  where the villain stops hiding, goes behind the mirror, and the occult is in
+  the open.
+- **The occult is teased from Act 1**, never sprung.
+- **A ritual built from the run.** In Act 3 about every other case yields a
+  component (a bell, a candle, a line of the chant, a book), elites more often;
+  every run ends with three or four; at the mirror Augie uses the ones this run
+  found. Whatever path was taken turns out to have been the right one. As a
+  harness rule: stories are written so that any run's pieces read as intended.
+- **Cutscenes between acts** close the act and set up the next. No forced
+  fight follows a boss: the player heals fully or nearly so, sees the scenes,
+  and returns to the office.
+- **The Act 2 flood** hurts every enemy except the boss and the men in diving
+  suits; while it drains it does not hurt the player.
+- **Every enemy has its own picture.** No character's art is reused for a
+  different person.
+- **Study and Rest are in the office**, in every act; the city keeps the Fence.
+- **An optional step always pays something small** (gold, an extra card
+  choice, a hot tip to an elite that must be chased next or lost, a little
+  healing; it may be random), and no text says a thing has no effect.
+- **Rarity, in every game:** a boss offers only rares, and the chance of a
+  rare rises until one is seen (rules 101 and 124 already do both). Rares have
+  an identity of their own and are the swingiest cards; uncommons sit between.
+
+Added the same evening (three messages):
+
+> The rules are guidelines, they're not 100%. Slay the Spire has adrenaline,
+> which is always a good card but it's not like a build-defining card. It's just
+> you never are sad to pick up a fucking adrenaline.
+>
+> Also card rarity should have a visual indication. Some sort of visual
+> indication
+
+> I think the $4 is the problem: it's totally inconsistent. It would make sense
+> if it were a little bit of a parody but this seems to be played completely
+> straight otherwise. It's kind of weird. It's not a bad story hook. It just
+> doesn't fit.
+
+What follows (decision, the maintainer's reading):
+
+- **Rarity rules are guidelines.** A rare need not define a build; a card that
+  is simply always welcome (Adrenaline) is a good rare too.
+- **A card shows its rarity** at a glance, on every card face, by a convention
+  players know. The owner, a little later: "It doesn't have to be super obvious
+  (the rarity) but I feel like there are conventions, like a card border or
+  however Slay the Spire does it. But a card border is like the Magic way. It
+  should be pretty obvious."
+- **The four dollars does not fit as it stands.** Ida Pruitt hiring Augie for
+  four dollars is the game's hook and its title, and it is played straight in a
+  story that is otherwise straight, which reads as odd rather than wry. The
+  story rewrite decides: a hook whose stakes fit the tone (and then the title
+  follows it), or the four dollars kept and made to belong (what four dollars
+  means in Harrow in 1931, why Augie takes it, and what it buys by the end).
+  The rewrite states its choice and why; if the title changes, it proposes
+  three and picks one.
+
+### 5.15 The owner on small things, the same night (2026-12-06)
+
+> Cards that came in after the shuffle don't need to be specifically marked.
+> You can just shuffle. You don't need to say these came in after, these came in
+> before, because once you've shuffled they're all scryable and functionally the
+> same.
+
+> one other minor inconsistency that I noticed came up: only some enemies have
+> the Wiki and the mouseover showing their attack patterns
+
+> a new Quern model is out and there is a new Inkling model. What's the
+> feasibility of doing reinforcement learning on one of those models to get it
+> to play the game?
+
+What follows: the scry panel loses its after-shuffle marks; every enemy shows
+its pattern on hover and in the wiki, with a check that none is missed; the
+feasibility study is `docs/yard/research/rl-player-feasibility.md`.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
