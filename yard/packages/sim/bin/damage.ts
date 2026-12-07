@@ -6,6 +6,9 @@
 //       Whole runs with the census: survival, act damage, days off, elites, what Study upgraded, Spit on Your Hands
 //       played and spent, the fight table by tier and case, and the builds the runs left (kept in the JSON).
 //       --values FILE (a card's value by id, as JSON) adds the luck table: the runs split by the first three rewards.
+//   pnpm sim:damage ab A.json B.json
+//       Two `runs --out` files on the same seeds (an override arm against its base), paired by seed: survival, act
+//       damage, and per tier HP lost, turns, the best turn, damage a turn and the turn the largest enemy fell.
 //   pnpm sim:damage fight --builds runs.json --cases elite,boss --hard --samples 2 --out fight.json
 //       Plays the builds the runs left (won runs only; --max N of them, evenly) into named cases or tiers (normal,
 //       elite, boss; ids too) from a fresh state at --hp (default 70) on --day (default 11) with the late-act flags.
@@ -20,10 +23,16 @@ import type { CaseId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "@yard/content-noir";
 import type { Build, BuildFight, CensusRun } from "../src/index.ts";
-import { NOIR, byBuildLines, chunk, describeSpec, fightTableLines, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
+import { NOIR, abLines, byBuildLines, chunk, describeSpec, fightTableLines, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
-if (mode !== "runs" && mode !== "fight") throw new Error("usage: damage.ts runs|fight [flags]");
+if (mode === "ab") {
+  // Two `runs --out` files on the same seeds, paired by seed.
+  const read = (p: string): CensusRun[] => (JSON.parse(readFileSync(resolve(p), "utf8")) as { runs: CensusRun[] }).runs;
+  for (const l of abLines(read(argv[0]!), read(argv[1]!))) console.log(l);
+  process.exit(0);
+}
+if (mode !== "runs" && mode !== "fight") throw new Error("usage: damage.ts runs|fight|ab [flags]");
 let buildsFile: string | null = null;
 let valuesFile: string | null = null;
 let cases: string[] = ["elite", "boss"];
@@ -88,7 +97,8 @@ const caseIds: string[] = cases.flatMap((c) =>
 );
 // The Hard-only elite is met only on Hard (rule 132); every case is checked to exist.
 for (const c of caseIds) if (content.cases[c as CaseId] === undefined) throw new Error(`no case ${c}`);
-const late = [WORD_OUT, RAGMAN_PAYING];
+// Rule 185: day 5 sets word_out and day 9 ragman_paying, which bring the ordinary cases' later people.
+const late = [...(day >= 5 ? [WORD_OUT] : []), ...(day >= 9 ? [RAGMAN_PAYING] : [])];
 // A boss form is met with the flags that choose it (rule 107), as lint 8 reads it.
 const caseFlags: Record<string, string[]> = { sorkins_vault: [SORKIN_TICKETS], the_roofs: [SORKIN_TICKETS, RAGMAN_WARNED] };
 

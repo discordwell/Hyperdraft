@@ -6,11 +6,28 @@ import { RULE_FACTORS, computeHit, newRun, noStatuses, observe, seed, step } fro
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import {
-  BOT_DEFAULTS, SearchBot, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
+  BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
 } from "../src/index.ts";
 
 const STARTER = { deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [] };
 const spec = { bot: "t2" as const };
+
+describe("the damage census's tables", () => {
+  const runs = playCensusRuns(noir, spec, seedsOf("dev", 4, 11), "regular");
+  it("ab pairs runs by seed: a file against itself differs by nothing", () => {
+    const lines = abLines(runs, runs);
+    expect(lines.length).toBeGreaterThan(5);
+    const held = lines.filter((l) => !l.includes("(0 pairs)"));
+    expect(held.length).toBeGreaterThan(5);
+    for (const l of held) expect(l).toMatch(/B-A +-?0\.00 \[-?0\.00, -?0\.00\]/);
+  });
+  it("luck splits the runs into four quartiles by their first three rewards' values", () => {
+    const values: Record<string, number> = {};
+    for (const r of runs) for (const p of r.fightRun.picks) for (const [c] of p.options) values[c] = c.length;
+    const lines = luckLines(runs, values);
+    expect(lines.filter((l) => /^Q[1-4]/.test(l)).length).toBe(4);
+  });
+});
 
 describe("the damage census", () => {
   it("names each case's largest enemy", () => {

@@ -180,3 +180,54 @@ export function luckLines(rs: readonly CensusRun[], values: Readonly<Record<stri
   }
   return out;
 }
+
+/** A paired difference B - A over items both arms hold, with its 95% interval (normal, by the pairs' SD). */
+function paired(a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): { n: number; mean: number; lo: number; hi: number; a: number; b: number } {
+  const ds: number[] = [];
+  const as: number[] = [];
+  const bs: number[] = [];
+  for (const [k, x] of a) {
+    const y = b.get(k);
+    if (y === undefined) continue;
+    ds.push(y - x);
+    as.push(x);
+    bs.push(y);
+  }
+  const m = mean(ds);
+  const sd = Math.sqrt(ds.reduce((acc, d) => acc + (d - m) ** 2, 0) / Math.max(1, ds.length - 1));
+  const half = (1.96 * sd) / Math.sqrt(Math.max(1, ds.length));
+  return { n: ds.length, mean: m, lo: m - half, hi: m + half, a: mean(as), b: mean(bs) };
+}
+
+/**
+ * Two census files of whole runs on the same seeds, paired by seed (sim:damage ab A.json B.json): survival, act
+ * damage, and per tier the HP a fight cost, its turns, its best turn and the turn its largest enemy fell (each tier's
+ * fights in a run averaged, so a run is one pair).
+ */
+export function abLines(a: readonly CensusRun[], b: readonly CensusRun[]): string[] {
+  const per = (rs: readonly CensusRun[], f: (r: CensusRun) => number | null): Map<number, number> => {
+    const m = new Map<number, number>();
+    for (const r of rs) {
+      const v = f(r);
+      if (v !== null && !Number.isNaN(v)) m.set(r.fightRun.seed, v);
+    }
+    return m;
+  };
+  const tierMean = (r: CensusRun, tier: CaseTier, g: (f: DamageFight) => number | null): number | null => {
+    const xs = r.fights.filter((f) => f.tier === tier).map(g).filter((x): x is number => x !== null);
+    return xs.length === 0 ? null : mean(xs);
+  };
+  const line = (label: string, f: (r: CensusRun) => number | null, scale = 1): string => {
+    const p = paired(per(a, f), per(b, f));
+    return `${label.padEnd(34)} A ${(p.a * scale).toFixed(2).padStart(7)}  B ${(p.b * scale).toFixed(2).padStart(7)}  B-A ${(p.mean * scale).toFixed(2).padStart(6)} [${(p.lo * scale).toFixed(2)}, ${(p.hi * scale).toFixed(2)}]  (${p.n} pairs)`;
+  };
+  const out = [line("won (points)", (r) => (r.fightRun.result === "won" ? 1 : 0), 100), line("act damage", (r) => r.fightRun.fights.reduce((x, f) => x + Math.max(0, f.hpStart - f.hpEnd), 0))];
+  for (const tier of ["normal", "elite", "boss"] as CaseTier[]) {
+    out.push(line(`${tier}: HP lost a fight`, (r) => tierMean(r, tier, (f) => Math.max(0, f.hpStart - f.hpEnd))));
+    out.push(line(`${tier}: turns`, (r) => tierMean(r, tier, (f) => f.turns)));
+    out.push(line(`${tier}: best turn`, (r) => tierMean(r, tier, (f) => (f.main === null ? null : Math.max(0, ...turnDamage(f))))));
+    out.push(line(`${tier}: damage a turn`, (r) => tierMean(r, tier, (f) => (f.main === null || f.turns === 0 ? null : turnDamage(f).reduce((x, y) => x + y, 0) / f.turns))));
+    if (tier !== "normal") out.push(line(`${tier}: turn its largest enemy fell`, (r) => tierMean(r, tier, (f) => f.mainKill)));
+  }
+  return out;
+}
