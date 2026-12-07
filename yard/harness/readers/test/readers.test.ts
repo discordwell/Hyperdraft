@@ -1,0 +1,147 @@
+// The readers (BUILD.md S2: "A reader that passes the planted tray is replaced. Verdicts are cached by frame hash, and
+// no model call runs inside a loop's budget."), proved with the scripted readers.
+
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import firstLook from "../../checks/screen/first-look.check.ts";
+import { FACTS_SUBDIR, openFacts } from "../../checks/screen/facts.ts";
+import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { Mutable } from "../../plants/screen/base.ts";
+import { baseFrame, plantRoot } from "../../plants/screen/base.ts";
+import { layTray } from "../../plants/screen/hand-covered.plant.ts";
+import firstLookTray from "../../plants/screen/first-look-tray.plant.ts";
+import firstLookUnread from "../../plants/screen/first-look-unread.plant.ts";
+import type { TestRoot } from "../../checks/screen/test/ctx.ts";
+import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
+import { openCache } from "../cache.ts";
+import { calibrate, calibrationFrames } from "../calibrate.ts";
+import { frameKey } from "../frames.ts";
+import { FIRST_LOOK } from "../questions.ts";
+import { FAULTY, HONEST, SCRIPTED_POOL, asked } from "../scripted.ts";
+import { main as stageMain, readerStage } from "../stage.ts";
+
+let t: TestRoot;
+beforeEach(() => void (t = testRoot()));
+afterEach(() => t.remove());
+
+describe("calibration", () => {
+  it("trusts each honest reader: the known-good frames read, the tray and the wall do not", async () => {
+    for (const r of HONEST) {
+      const c = await calibrate(r, FIRST_LOOK, calibrationFrames(FIRST_LOOK), "run");
+      expect(c.frames.map((f) => [f.name, f.got]), r.id).toEqual(c.frames.map((f) => [f.name, f.expect]));
+      expect(c.trusted).toBe(true);
+    }
+  });
+
+  it("replaces a reader that passes the planted tray, one that passes the wall, and one that fails a good frame", async () => {
+    const ctx = plantRoot(t.ctx, "stage", [baseFrame("exhaust"), baseFrame("scry")]);
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: SCRIPTED_POOL });
+    expect(r.trusted.map((c) => c.reader)).toEqual(HONEST.map((x) => x.id));
+    expect(r.replaced).toEqual([
+      { reader: `${FAULTY.passesTray.id}@scripted-1`, why: 'passed the plant "the tray over the hand (an exhaust choice)"' },
+      { reader: `${FAULTY.passesWall.id}@scripted-1`, why: 'passed the plant "a wall of words (a scry choice)"' },
+      { reader: `${FAULTY.failsGood.id}@scripted-1`, why: expect.stringMatching(/^failed the known-good frame "an exhaust choice, as the trunk draws it" \(the hand reads as hidden\)/) },
+    ]);
+    // The replaced readers read no frame of the game: only the calibration frames.
+    const cache = openCache(ctx.root, ctx.gameId);
+    const got = await openFacts(ctx);
+    if (!("set" in got)) throw new Error(got.why);
+    for (const page of got.set.pages()) {
+      const who = [...cache.answers(FIRST_LOOK.id, frameKey(page.frame.hash, page.size, page.facts)).keys()];
+      expect(who.sort()).toEqual(HONEST.map((x) => `${x.id}@scripted-1`).sort());
+    }
+  });
+});
+
+describe("the cache", () => {
+  it("is keyed by the frame's hash: a second stage asks nothing, and a frame drawn differently is asked again", async () => {
+    const ctx = plantRoot(t.ctx, "cached", [baseFrame("exhaust")]);
+    const first = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect([first.frames, first.asked, first.cached]).toEqual([5, 15, 0]);
+    const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect([again.asked, again.cached]).toEqual([0, 15]);
+    // The same frame drawn with a tray over the hand at one size is another picture: that page alone is asked again.
+    const file = join(ctx.root, FACTS_SUBDIR, "0-1440x900.json");
+    const page = JSON.parse(readFileSync(file, "utf8")) as Mutable<FrameFacts>;
+    layTray(page);
+    writeFileSync(file, JSON.stringify(page));
+    const changed = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect([changed.asked, changed.cached]).toEqual([3, 12]);
+    expect(openCache(ctx.root, ctx.gameId).size).toBe(18);
+  });
+
+  it("keys a page by what is drawn, not by the client build that drew it", () => {
+    const f = baseFrame("exhaust");
+    const page = f.pages["1440x900"]!;
+    const k = frameKey(f.hash, "1440x900", page);
+    expect(frameKey(f.hash, "1440x900", { ...page, build: "another build" })).toBe(k);
+    expect(frameKey(f.hash, "1024x768", page)).not.toBe(k);
+    const covered = structuredClone(page) as Mutable<FrameFacts>;
+    layTray(covered);
+    expect(frameKey(f.hash, "1440x900", covered)).not.toBe(k);
+  });
+});
+
+describe("screen.first-look reads the cache and calls no reader", () => {
+  it("is untrusted until two readers passed calibration, and asks no reader", async () => {
+    const ctx = plantRoot(t.ctx, "empty", [baseFrame("exhaust")]);
+    const before = asked.count;
+    const v = await firstLook.run(NO_GAME, ctx);
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/0 readers passed calibration .* 2 must decide/);
+    expect(asked.count).toBe(before);
+  });
+
+  it("passes frames two trusted readers say read, and fails the planted tray though an untrusted reader passed it", async () => {
+    const ok = plantRoot(t.ctx, "reads", [baseFrame("exhaust"), baseFrame("scry")]);
+    await readerStage({ root: ok.root, gameId: ok.gameId, question: FIRST_LOOK, pool: HONEST });
+    const before = asked.count;
+    expect((await firstLook.run(NO_GAME, ok)).state).toBe("pass");
+    expect(asked.count).toBe(before);
+    const v = await onPlant(firstLook, firstLookTray, t.ctx);
+    expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual(["screen.first-look run/newcomer/regular/1056129/477 @1440x900"]);
+    expect(v.faults![0]!.message).toMatch(/does not read \(3 of 3 trusted readers\): the hand reads as hidden/);
+  });
+
+  it("counts no answer of a reader that was not trusted, whatever it says", async () => {
+    const f = baseFrame("exhaust");
+    const ctx = plantRoot(t.ctx, "untrusted-answers", [f]);
+    const cache = openCache(ctx.root, ctx.gameId);
+    const run = `${f.pages["1440x900"]!.build}+plant:untrusted-answers`;
+    const frames = calibrationFrames(FIRST_LOOK);
+    for (const r of [HONEST[0]!, HONEST[1]!, FAULTY.passesTray, FAULTY.passesWall]) cache.putCalibration(await calibrate(r, FIRST_LOOK, frames, run));
+    // One trusted reader and both untrusted ones answered each page "reads": three yeses, one of them trusted.
+    const yes = { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" };
+    for (const [size, page] of Object.entries(f.pages))
+      for (const r of [HONEST[0]!, FAULTY.passesTray, FAULTY.passesWall]) cache.put({ key: frameKey(f.hash, size, page), question: FIRST_LOOK.id, reader: r.id, version: r.version, answer: yes, at: "" });
+    const v = await firstLook.run(NO_GAME, ctx);
+    expect(v.faults!.map((x) => x.message)).toEqual(Array(5).fill("no verdict: 1 trusted readers answered this frame as drawn"));
+  });
+
+  it("fails a frame with no verdict and does not call a reader for one", async () => {
+    const made = await firstLookUnread.make(NO_GAME, t.ctx);
+    const before = asked.count;
+    const v = await firstLook.run(made.game, made.ctx);
+    expect(asked.count).toBe(before);
+    expect(new Set(v.faults!.map((f) => f.code))).toEqual(new Set(["screen.no-verdict"]));
+    expect(v.faults!.map((f) => f.path)).toEqual(["1024x768", "1280x720", "1440x900", "1920x1080", "2560x1440"].map((s) => `run/greedy/regular/1057018/268 @${s}`));
+  });
+
+  // Regression (wave 2a integration): the check's own evidence says to run the reader stage, and the stage wrote the
+  // scripted readers' answers into this tree's runs/, after which screen.first-look trusted them as a panel.
+  it("the reader stage writes no scripted answer into this tree's runs folder", async () => {
+    const tree = fileURLToPath(new URL("../../../", import.meta.url));
+    const readers = join(tree, "runs", "four-dollars", "readers");
+    const before = existsSync(readers);
+    expect(await stageMain(["--root", tree])).toBe(2);
+    expect(existsSync(readers)).toBe(before);
+  });
+
+  it("imports no reader: only the cache, the frame hash and the question", () => {
+    const src = readFileSync(new URL("../../checks/screen/first-look.check.ts", import.meta.url), "utf8");
+    const imports = [...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
+    expect(imports.filter((p) => p!.includes("readers/"))).toEqual(["../../readers/cache.ts", "../../readers/frames.ts", "../../readers/questions.ts"]);
+  });
+});

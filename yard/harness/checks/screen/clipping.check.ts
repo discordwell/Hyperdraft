@@ -1,0 +1,138 @@
+// Clipping (DESIGN 7.4; L140, the owner 2026-12-06: "The side button to move on sometimes was clipped."). On every
+// recorded frame at every size of the grid, every control stands whole inside the window and inside every frame that
+// clips it. Read from frame facts, never a live page.
+//
+// Two kinds of control may be cut, each decided from what the trunk's facts showed (notes/harness-S2.notes.md):
+//
+// - A picture that only carries a hover label (`role=img`, focusable so the label can be read): a waiting figure the
+//   stage stands at the scene's edge, a stamp in a card's corner. The frame cutting a picture is framing; the picture
+//   moves nothing on, and its label opens inside the screen (Tip.tsx clamps a tooltip to the screen's box). It must
+//   keep a part of at least POINTER by POINTER px in view so it can still be pointed at.
+// - A control inside a scroller, cut by the scroller: scrolled out of view, not clipped, as long as the scroller's own
+//   edge is inside the window. The facts must prove that edge: the control's part inside the window is cut by the
+//   scroller, or another control in a scroller on the page shows the edge on the same side.
+//
+// Everything else that stands past the window's edge, or is cut by a frame outside a scroller, fails.
+
+import type { Box, ControlFact } from "../../../packages/client/src/shared/facts.ts";
+import type { Check, Fault } from "../types.ts";
+import type { FrameFacts, Page } from "./facts.ts";
+import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault, tally } from "./facts.ts";
+
+/** The least part of a cut picture that stays in view, each way: WCAG 2.2's least pointer target (2.5.8), 24 CSS px. */
+export const POINTER = 24;
+
+/** Sub-pixel slack for a box's edge against the window's. */
+const SLACK = 0.5;
+
+type Side = "left" | "top" | "right" | "bottom";
+
+const SIDES: readonly Side[] = ["left", "top", "right", "bottom"];
+
+/** The sides of the window a box stands past. */
+function pastSides(b: Box, w: number, h: number): Side[] {
+  const out: Side[] = [];
+  if (b.x < -SLACK) out.push("left");
+  if (b.y < -SLACK) out.push("top");
+  if (b.x + b.w > w + SLACK) out.push("right");
+  if (b.y + b.h > h + SLACK) out.push("bottom");
+  return out;
+}
+
+const cutByFrame = (c: ControlFact): boolean => c.clip === "ancestor" || c.clip === "both";
+
+/**
+ * Whether the facts prove that what cuts a control on one side is a frame whose edge is inside the window: some of the
+ * control lies inside the window on that axis, and its seen part stops short of the window's edge (or nothing of it is
+ * seen at all, so a frame hides even its part inside the window).
+ */
+function frameEdgeInside(c: ControlFact, side: Side, w: number, h: number): boolean {
+  const b = c.box;
+  const s = c.seen;
+  switch (side) {
+    case "bottom":
+      return b.y < h - SLACK && (s === null || s.y + s.h < h - SLACK);
+    case "top":
+      return b.y + b.h > SLACK && (s === null || s.y > SLACK);
+    case "right":
+      return b.x < w - SLACK && (s === null || s.x + s.w < w - SLACK);
+    case "left":
+      return b.x + b.w > SLACK && (s === null || s.x > SLACK);
+  }
+}
+
+const isPicture = (c: ControlFact): boolean => c.kind === "focusable" && c.role === "img" && "tip" in c.attrs && !c.disabled && !c.ariaDisabled;
+
+const nameOf = (c: ControlFact): string => (c.text !== "" ? c.text : (c.aria ?? c.id)).replace(/\s+/g, " ").slice(0, 40);
+const at = (b: Box): string => `${Math.round(b.x)},${Math.round(b.y)} to ${Math.round(b.x + b.w)},${Math.round(b.y + b.h)}`;
+
+export type Clipped = { readonly control: string; readonly message: string };
+export type Allowed = { readonly control: string; readonly reason: "picture" | "scrolled" };
+
+/** What is clipped on one page, and what is cut but allowed, with the reason. */
+export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
+  const { w, h } = f.page.window;
+  const faults: Clipped[] = [];
+  const allowed: Allowed[] = [];
+  const shown = f.controls.filter((c) => c.shown && c.box.w >= 1 && c.box.h >= 1);
+  // The sides on which some control in a scroller proves its scroller's edge is inside the window.
+  const scrollEdge = new Set<Side>();
+  for (const c of shown) if (c.scroller && cutByFrame(c)) for (const side of SIDES) if (frameEdgeInside(c, side, w, h)) scrollEdge.add(side);
+
+  for (const c of shown) {
+    const past = pastSides(c.box, w, h);
+    const framed = cutByFrame(c);
+    if (past.length === 0 && !framed) continue;
+    const where = past.length > 0 ? `stands past the window's ${past.join(" and ")} edge (${at(c.box)} in ${w} by ${h})` : `is cut by a frame around it (${at(c.box)}, ${c.seen === null ? "none of it seen" : `seen ${at(c.seen)}`})`;
+    if (isPicture(c)) {
+      if (c.seen !== null && c.seen.w >= POINTER && c.seen.h >= POINTER) allowed.push({ control: c.id, reason: "picture" });
+      else faults.push({ control: c.id, message: `the picture "${nameOf(c)}" ${where}, and less than ${POINTER} by ${POINTER} px of it is left to point at` });
+      continue;
+    }
+    if ((c.scroller || c.gallery) && framed) {
+      const unproved = past.filter((side) => !frameEdgeInside(c, side, w, h) && !scrollEdge.has(side));
+      if (unproved.length === 0) {
+        allowed.push({ control: c.id, reason: "scrolled" });
+        continue;
+      }
+      faults.push({ control: c.id, message: `"${nameOf(c)}" ${where}; it is in a scroller, but nothing on the page shows the scroller ending inside the window on the ${unproved.join(" and ")}` });
+      continue;
+    }
+    faults.push({ control: c.id, message: `"${nameOf(c)}" ${where}` });
+  }
+  return { faults, allowed };
+}
+
+const REASONS: Readonly<Record<Allowed["reason"], string>> = {
+  picture: `a picture with a hover label cut by the edge it stands at (framing, not a clipped control; at least ${POINTER} by ${POINTER} px stays in view, and its label opens inside the screen)`,
+  scrolled: "a control scrolled out of view inside a scroller that ends inside the window",
+};
+
+const check: Check = {
+  id: "screen.clipping",
+  rows: ["L140"],
+  level: "data",
+  cls: "gate",
+  stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
+  plants: ["screen.clipped-move-on", "screen.clipped-by-frame"],
+  least: () => GRID_NAMES.length,
+  async run(_game, ctx) {
+    const got = await openFacts(ctx);
+    if (!("set" in got)) return noFacts(check.id, ctx, got);
+    const faults: Fault[] = [];
+    const allowed: { readonly page: Page; readonly a: Allowed }[] = [];
+    for (const page of got.set.pages()) {
+      const r = clipping(page.facts);
+      for (const x of r.faults) faults.push(pageFault("screen.clipped", page, x.message, "L140", "keep every control whole inside the window and its frames at every size of the grid"));
+      for (const a of r.allowed) allowed.push({ page, a });
+    }
+    const said = (Object.keys(REASONS) as Allowed["reason"][]).flatMap((reason) => {
+      const of = allowed.filter((x) => x.a.reason === reason);
+      if (of.length === 0) return [];
+      return [`allowed on ${new Set(of.map((x) => x.page.at)).size} pages: ${REASONS[reason]}: ${tally(of.map((x) => x.a.control.replace(/\d+/g, "#").slice(0, 40)))}`];
+    });
+    return gateVerdict(check.id, ctx, got.set, faults, said);
+  },
+};
+
+export default check;

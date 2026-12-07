@@ -934,9 +934,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:advisory:screen.words-at-rest"
+      "kind": "check",
+      "id": "screen.words-at-rest"
     },
     "proposed": []
   },
@@ -1163,9 +1162,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.glyphs"
+      "kind": "check",
+      "id": "screen.glyphs"
     },
     "proposed": [],
     "otherReading": "An example, because the message opens \"I'm mostly spitballing here\". The forms inside it (a bullet and \"2x10\", statuses under the character) are examples either way; the gate holds the instruction."
@@ -1570,9 +1568,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.pending-choice"
+      "kind": "check",
+      "id": "screen.pending-choice"
     },
     "proposed": []
   },
@@ -1693,9 +1690,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.words-at-rest-fight"
+      "kind": "check",
+      "id": "screen.words-at-rest-fight"
     },
     "proposed": []
   },
@@ -2198,9 +2194,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.clipping"
+      "kind": "check",
+      "id": "screen.clipping"
     },
     "proposed": []
   },
@@ -2604,9 +2599,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "S2",
-      "then": "check:gate:screen.resize-sweep"
+      "kind": "check",
+      "id": "screen.resize-sweep"
     },
     "proposed": []
   },

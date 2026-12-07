@@ -5,6 +5,7 @@
 //   - runs the fast tests of the gameplay packages (vitest's `game` project): the engine, the content and every
 //     content lint, the rules' examples, the text game, the simulated players' and the sims' unit tests;
 //   - checks the rules' text (wiki:check).
+//   - runs the harness's fast checks: the ledger as a test, its own tests and the screen checks'.
 // The slow tests that play whole runs are `pnpm game:soak`.
 //
 //   pnpm game [--workers N]     (default: the machine's fast cores less 4)
@@ -29,6 +30,8 @@ const steps: Step[] = [
   { name: "yard ledger check", cmd: "node", args: ["harness/bin/yard.ts", "ledger", "check"] },
   { name: "harness tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/vitest.config.ts"] },
   tsc("harness"),
+  // The standing screen checks on frame facts and the readers' cache (BUILD.md S2); no browser, no model call.
+  { name: "screen check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/screen/test/vitest.config.ts"] },
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
 ];
 process.exit(finish("pnpm game", t0, await Promise.all(steps.map(runStep))));

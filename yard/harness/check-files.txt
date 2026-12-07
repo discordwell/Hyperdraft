@@ -33,6 +33,12 @@ harness/plants/**
 harness/graph.ts
 harness/run/state.ts
 
+# The readers (S2): the calibration frames and planted frames a reader must read rightly, and the panel rule.
+harness/readers/**
+
+# The resize sweep's live plants (a blank, a stale layout, a jump), in the loop that runs it.
+loops/resize.ts
+
 # Fixtures for the backtest, and the reference game's figures the targets are read from.
 harness/fixtures/**
 harness/reference/**
