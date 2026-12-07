@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, stepKey } from "@yard/core";
+import { actionId, enemiesOfCase, enemyId, stepKey } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
@@ -24,6 +24,12 @@ describe("enemy sentences", () => {
     expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 2 Goons, then Count the Money: gains 10 Block and 1 Grit, then Shakedown 8.",
+    );
+  });
+
+  it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
+    expect(text(enemyId("hale"))).toContain(
+      "In Under Crown Hill, once the optional step “Talk Dot down” fills, Harrow Endures, Alone: gains 1 Grit replaces Harrow Endures for the rest of the fight.",
     );
   });
 

@@ -13,7 +13,7 @@ import { ChipRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { ScreenPlan } from "./plan.ts";
-import { sceneChips, sceneIntent } from "./WayChips.tsx";
+import { sceneIntent, useSceneChips } from "./WayChips.tsx";
 
 export function SceneChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
@@ -21,7 +21,8 @@ export function SceneChips(props: { readonly m: EncounterModel; readonly plan: S
   const { enc, layout } = m;
   const r = layout.scene;
   const intent = sceneIntent(m, plan, snap.intents);
-  const chips = enc.scene.at === null ? sceneChips(m, intent) : [];
+  const scene = useSceneChips(m, intent);
+  const chips = enc.scene.at === null ? scene.chips : [];
   return (
     <>
       {/* The Scene's room in the lane: no drawing of its own. */}
@@ -32,7 +33,8 @@ export function SceneChips(props: { readonly m: EncounterModel; readonly plan: S
           chips={chips}
           slot={{ x: r.x, w: r.w, foot: r.y + r.h, over: r.x + r.w / 2, align: "centre" }}
           reduced={props.reduced}
-          row={{ "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined }}
+          row={{ "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }}
+          cursor="pointer"
         />
       )}
     </>

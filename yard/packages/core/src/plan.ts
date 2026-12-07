@@ -17,8 +17,9 @@
 // plan says so. What cannot be known is named in `unknown`, never guessed:
 // then `total` and `afterBlock` are the part that is known, a floor.
 
-import type { ActionId, CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
-import type { Mark } from "./content.ts";
+import type { ActionId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
+import type { Mark, PatternDef } from "./content.ts";
+import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, GameState } from "./state.ts";
@@ -28,6 +29,8 @@ import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction } from "./engine/intents.ts";
+import { cloneState } from "./engine/clone.ts";
+import { addEnemy } from "./engine/encounter.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import { hasStatic } from "./engine/triggers.ts";
 import { actionText, clauses } from "./text/render.ts";
@@ -312,18 +315,41 @@ export type PatternMove = {
  */
 export type PatternView = { readonly opener: readonly PatternMove[]; readonly then: { readonly kind: "cycle" | "pick"; readonly moves: readonly PatternMove[] } };
 
-/** The pattern of the enemy `uid` on the board now (the inspect panel's), or null for none there. */
+/** The pattern of the enemy `uid` on the board now (the inspect panel's and its tooltip's), or null for none there. */
 export function enemyPattern(game: Game, state: GameState, uid: EnemyUid): PatternView | null {
   if (state.screen.screen !== "encounter") return null;
   const es = encSim({ game, state, log: quiet });
   const e = enemyByUid(es, uid);
-  if (e === null) return null;
-  const pattern = enemyDef(game.content, e.enemy).pattern;
-  const actor = { actor: "enemy", uid } as const;
+  return e === null ? null : patternView(es, { actor: "enemy", uid }, enemyDef(game.content, e.enemy).pattern);
+}
+
+/**
+ * The pattern of an enemy of a wave still to come, standing in the picture (rule 184's waiting figure): read on a copy
+ * of the fight with it come in now, so its moves are the ones it would show (the item 10 of the owner's late notes,
+ * 2026-12-06: "only some enemies have the Wiki and the mouseover showing their attack patterns"). Null outside a fight.
+ */
+export function waitingPattern(game: Game, state: GameState, enemy: EnemyId, cast: string | null): PatternView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const copy = cloneState(state);
+  const uid = addEnemy(encSim({ game, state: copy, log: quiet }), enemy, { origin: "pattern" as EnemyOrigin, cast, ownStep: null, from: null });
+  return enemyPattern(game, copy, uid);
+}
+
+/** The Scene's pattern (rule 49), or null outside a fight or for a Scene that does nothing. */
+export function scenePattern(game: Game, state: GameState): PatternView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game, state, log: quiet });
+  const pattern = caseDef(game.content, es.enc.caseId).scene.pattern;
+  return pattern === null ? null : patternView(es, { actor: "scene" }, pattern);
+}
+
+function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): PatternView {
+  const game = es.game;
+  const source = actor.actor === "scene" ? ({ src: "scene" } as const) : ({ src: "enemy", enemy: actor.uid } as const);
   const move = (picked: ActionId): PatternMove => {
     const def = actionDef(pattern, effectiveAction(es, actor, picked));
-    const ctx = { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false } as const;
-    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, "enemy"), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+    const ctx = { source, target: null, subject: null, paired: false } as const;
+    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, actor.actor), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
   };
   const then = pattern.then;
   return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };

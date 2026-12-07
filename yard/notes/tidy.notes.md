@@ -110,3 +110,50 @@ cost disc's lemon, which parts them); skin A's rare is the act's spot (one hue).
 
 Loops: `pnpm game` green (315 s, 3087 tests), `pnpm game:frames` re-recorded, `pnpm gfx` green (374 frames, 725
 pictures, 0 failing), `pnpm gfx:input` green (130 tests).
+
+### The look's defects (fourth launch, 2026-12-06 evening)
+
+The look (notes/tidy-look.md, 2f1c47ca) met the rarity sentence and faults 1 to 6, 8 and 9; 7 partly. This launch
+fixes its eight defects and the late note's item 10 (every enemy shows its pattern, owner-late-notes.md). Plan, each at
+its cause with a test that fails on the code before it:
+
+1. Counted amounts at 0 (Paper Trail, Dutch Courage, Snap Judgment): core grammar `quantity`, the rule hitsPhrase
+   already has. core render test.
+2. + late item 10: which enemies show their pattern on hover and on the wiki, and why not; fix at the cause; a wiki
+   check and a client check that fail when any content enemy lacks either.
+3. Coach notes on the screen's own things (office caption at 1024, case pages' edge, a map pin, HP bars, under the
+   scry panel, a speech line). Margin.tsx placement.
+4. Greyscale uncommon against rare in an overlapped hand: the frames' greys.
+5. Study's squeezed names beside a changed cost.
+6. Reward at 1280 by 800, 53.5 px right.
+7. Habits in play carry no rarity.
+8. Wiki: upgraded faces' frame, "the swingiest cards", the gold.
+
+Done:
+
+1. Counted amounts at 0 (core text/grammar.ts). Cause: `quantity` showed any counted amount as its number in combat,
+   0 included, where hitsPhrase already kept the words at 0. Fix: one rule for both (`countedShown`): a counted
+   amount that comes to 0 shows its words ("Deal 3 damage for each card in your window.", "Gain Grit equal to your
+   Drunk.", "Gain energy equal to the number of cards you played this turn."). core render test (fails on the old
+   grammar: "Deal 0 damage.").
+2. Item 10, every enemy's pattern. What showed it before: an enemy on the board, by a click on its plate (the panel:
+   pattern and WIKI); its plate's hover said only "Click: what it does now, and its pattern."; its figure answered a
+   right-click only; a figure of a wave still to come said "Not in the fight yet." and nothing else (no pattern, no
+   wiki, a click did nothing); the Scene showed its move now and no pattern. The wiki: all 40 enemies have a page with
+   their pattern, but a case's own swap (a swapAction in a step's or an optional's effect) was never said on the
+   enemy's page: Mayor Hale's "Harrow Endures, Alone: gains 1 Grit" (Talk Dot down) was named and never explained;
+   the Picket Captain's and the Chorister's case swaps were not said either. No pattern is hidden by a rule: V34f
+   (Mr. Bell's relic, "You cannot see enemy intents.") hides what an enemy does now, not its pattern, which the wiki
+   prints; under it the pattern shows with no move ringed.
+   Fix: core plan.ts reads a pattern for any actor (`waitingPattern` reads a waiting enemy on a copy of the fight with
+   it come in now; `scenePattern` the Scene's). The client's tooltip can carry a drawing under its words (Tip.tsx
+   `extra`); encounter/Pattern.tsx draws the pattern row the panel drew, and every enemy tooltip carries it: the
+   plate's, the figure's (anchored by the plate), the intent chips', a waiting figure's, the Scene's chips'. A click on
+   any of them opens its panel with WIKI (a waiting figure's: its enemy page; the Scene's: its case page's
+   `#scene`). The wiki prints each case swap on the enemy's page ("In Under Crown Hill, once the optional step “Talk
+   Dot down” fills, Harrow Endures, Alone: gains 1 Grit replaces Harrow Endures for the rest of the fight.").
+   Checks: wiki `checkPatterns` (every enemy's page prints every move as the screen prints it, every acting Scene's
+   case page every move that does something; it failed on Hale before the wiki fix); client
+   test/encounter/patterns.test.ts (every content enemy, waiting and on the board, and every acting Scene: the
+   tooltip's row holds every move); gfx/input/patterns.spec.ts (hover and press on a waiting figure, an enemy's
+   figure, plate and chips, the Scene's chips).

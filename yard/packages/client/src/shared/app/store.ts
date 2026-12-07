@@ -43,6 +43,9 @@ export type KnownEnemy = { readonly title: string; readonly name: string; readon
 /** A card's reference is its peek (shared/ui/Peek.tsx), which every card face opens. */
 export type InspectTarget =
   | { readonly kind: "enemy"; readonly uid: number }
+  /** A figure of a wave still to come (encounter/model.ts `Extra`), by its key. */
+  | { readonly kind: "waiting"; readonly key: string }
+  | { readonly kind: "scene" }
   | { readonly kind: "step"; readonly key: string };
 
 /** The intro card over the stage plate (SPEC §7.2). */

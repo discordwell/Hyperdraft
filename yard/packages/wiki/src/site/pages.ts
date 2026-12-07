@@ -419,7 +419,7 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
 ${waves}
 ${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${esc(c.optional.text)}. When it fills: ${flagLinks(model, from, c.optional.reward)}.</p>`}
 ${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${flagLinks(model, from, c.rival.result)}.</p>`}
-<h2>The Scene: ${esc(c.scene.name)}</h2>
+<h2 id="scene">The Scene: ${esc(c.scene.name)}</h2>
 ${sceneHtml}
 ${c.onClose === null ? "" : `<h2>When it closes</h2><p>${flagLinks(model, from, c.onClose)}.</p>`}
 ${c.followUps.length === 0 ? "" : `<p>Closing it brings the follow-up ${c.followUps.length === 1 ? "lead" : "leads"} ${c.followUps.map((t) => `“${esc(t)}”`).join(", ")} (${a(from, rulePath(model.book, 96), "rule 96", "rule-ref")}).</p>`}

@@ -7,6 +7,8 @@
 //   of simulated fights (odds within 5 points);
 // - every step that does something when it fills says so on its case page,
 //   in the sentence the screen prints;
+// - every enemy's page and every acting Scene's case page names each move of
+//   its pattern;
 // - no two cards have the same text and different effects, or the same
 //   effects and different text;
 // - every link on every page points at a page (and anchor) that exists.
@@ -15,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { cardText, caseSteps, enemiesOfCase } from "@yard/core";
+import { actionText, cardText, caseSteps, enemiesOfCase, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
@@ -198,6 +200,58 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
     title: "Every step's on-fill effect is on its case page, as the screen prints it",
     ok: details.length === 0,
     summary: `${acting} steps do something when they fill; each case page says what, in the screen's words`,
+    details,
+  };
+}
+
+/** A page's section from its heading to the next, as plain text; null when the page has no such heading. */
+function sectionText(html: string, heading: RegExp): string | null {
+  const m = heading.exec(html);
+  if (m === null) return null;
+  const rest = html.slice(m.index + m[0].length);
+  const end = rest.search(/<h2[\s>]/);
+  return (end < 0 ? rest : rest.slice(0, end)).replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Every enemy in the content has a page whose "What it does" names every move of its pattern, and every case whose
+ * Scene acts names every move of the Scene's on its page (the owner's late notes, 2026-12-06, item 10: "only some
+ * enemies have the Wiki and the mouseover showing their attack patterns"). The client's tooltip has its own check
+ * (packages/client test/encounter/patterns.test.ts).
+ */
+export function checkPatterns(model: Model, files: ReadonlyMap<string, string>): CheckResult {
+  const details: string[] = [];
+  const itc = withVoice({ game: model.game, combat: null }, "it");
+  // Each move that does something, as the screen prints it; an enemy's every move by name too. A Scene's move that does
+  // nothing is its quiet turn, which its page says as "it does nothing" (section 7.2 prints a room by what it does).
+  const missing = (who: string, pattern: PatternDef, actor: "enemy" | "scene", text: string | null): void => {
+    if (text === null || text === "") {
+      details.push(`${who}: no pattern on its page`);
+      return;
+    }
+    for (const a of pattern.actions) {
+      const said = a.effect.length === 0 ? (actor === "enemy" ? a.name : null) : actionText(itc, a, actor);
+      if (said !== null && !text.includes(said)) details.push(`${who}: its page does not print “${said}”`);
+    }
+  };
+  const enemies = Object.values(model.game.content.enemies);
+  for (const e of enemies) {
+    const html = files.get(`enemies/${model.enemies.find((x) => x.def.id === e.id)?.slug}.html`);
+    if (html === undefined) details.push(`${e.name}: no page`);
+    else missing(e.name, e.pattern, "enemy", sectionText(html, /<h2>What it does<\/h2>/));
+  }
+  let scenes = 0;
+  for (const c of model.cases) {
+    const pattern = c.def.scene.pattern;
+    if (pattern === null) continue;
+    scenes++;
+    missing(`${c.def.name}'s Scene`, pattern, "scene", sectionText(files.get(`cases/${c.slug}.html`) ?? "", /<h2 id="scene">[^<]*<\/h2>/));
+  }
+  return {
+    id: "patterns",
+    title: "Every enemy's and every acting Scene's pattern is on its page",
+    ok: details.length === 0,
+    summary: `${enemies.length} enemies and ${scenes} Scenes that act, every move of each named on its page`,
     details,
   };
 }

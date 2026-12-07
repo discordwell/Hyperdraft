@@ -103,7 +103,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
-      <EnemyHits m={m} aim={aim} />
+      <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />

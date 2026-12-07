@@ -7,8 +7,9 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
-import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
+
+import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, step, waitingPattern } from "@yard/core";
 import { actionNames, nameActions, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -25,6 +26,9 @@ import { isUndoable } from "./undo.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+
+/** Whose pattern a panel or a tooltip shows: an enemy on the board, the enemy of a waiting figure, or the Scene. */
+export type PatternOwner = { readonly of: "enemy"; readonly uid: EnemyUid } | { readonly of: "waiting"; readonly enemy: EnemyId; readonly cast: string | null } | { readonly of: "scene" };
 
 /** "run" writes the save; "guided" is the guided wine cellar (§11.1); "fixture" is a test or example load. */
 export type SessionMode = "run" | "guided" | "fixture";
@@ -346,9 +350,15 @@ export class Session {
     return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
   }
 
-  /** Rule 48: an enemy's pattern as the rules let a player know it (core's enemyPattern): the inspect panel's. */
-  pattern(uid: EnemyUid): PatternView | null {
-    return this.cached(`pattern|${uid}`, () => enemyPattern(this.game, this.state, uid));
+  /**
+   * Rule 48: a pattern as the rules let a player know it, the inspect panel's and the tooltip's: an enemy on the board
+   * (core's enemyPattern), an enemy waiting for its wave (waitingPattern) or the Scene (scenePattern).
+   */
+  pattern(of: PatternOwner): PatternView | null {
+    const key = of.of === "enemy" ? `e${of.uid}` : of.of === "waiting" ? `w${of.enemy}|${of.cast ?? ""}` : "scene";
+    return this.cached(`pattern|${key}`, () =>
+      of.of === "enemy" ? enemyPattern(this.game, this.state, of.uid) : of.of === "waiting" ? waitingPattern(this.game, this.state, of.enemy, of.cast) : scenePattern(this.game, this.state),
+    );
   }
 
   previewRest(): { readonly heal: number; readonly after: number } | null {

@@ -14,7 +14,7 @@
 // presented. A row too wide for its stretch is drawn smaller, never over a
 // face (layout/encounter.ts `chips`).
 
-import type { IntentView, Statuses } from "@yard/core";
+import type { EnemyUid, IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -30,6 +30,7 @@ import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
+import { patternTip } from "./Pattern.tsx";
 
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
@@ -56,18 +57,11 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const { m, uid, slot } = props;
   const { intent, statuses, acts } = rowIntent(m, uid, props.plan, snap.intents);
   const steps = stepsOf(m.enc.beats);
-  const chips: readonly Chip[] = m.enc.intentsHidden
-    ? acts
-      ? [HIDDEN_CHIP]
-      : []
-    : intent === null
-      ? []
-      : intentChips(intent, {
-          actor: statuses,
-          you: m.pv.statuses,
-          meter: m.enc.meter,
-          steps,
-        });
+  const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
+  // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
+  // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
+  const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
+  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   if (chips.length === 0) return null;
   const aimKey = props.aim.keys.get(uid);
   const who = m.enemyName(uid);
@@ -87,11 +81,11 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
           store.inspect({ kind: "enemy", uid });
         },
         // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
-        // one button with the key.
+        // one button with the key. Otherwise a press opens its panel, as its plate's does.
         onPointerEnter: () => aimKey !== undefined && store.setAimAt(uid),
-        onClick: () => aimKey !== undefined && store.press(aimKey),
+        onClick: () => (aimKey !== undefined ? store.press(aimKey) : store.inspect({ kind: "enemy", uid })),
       }}
-      cursor={aimKey !== undefined ? "crosshair" : undefined}
+      cursor={aimKey !== undefined ? "crosshair" : "pointer"}
     />
   );
 }

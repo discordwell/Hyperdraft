@@ -26,12 +26,14 @@
 // due (the coal chute blocked brings 3 where nothing spent brings 2).
 
 import type { IntentView, PlanActor } from "@yard/core";
+import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
 import { ChipRow } from "./IntentChips.tsx";
+import { patternTip } from "./Pattern.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
@@ -49,9 +51,17 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
   return plan !== null ? plannedIntent(plan, sceneActor(plan.plan)) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
 }
 
-export function sceneChips(m: EncounterModel, intent: IntentView | null): Chip[] {
+/**
+ * The Scene's chips, each tooltip with the Scene's pattern under its words (Pattern.tsx; the owner's late notes,
+ * 2026-12-06, item 10: the room showed only its move now), and what pressing its row does: open its panel.
+ */
+export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
+  const store = useStore();
   const steps = stepsOf(m.enc.beats);
-  return intent === null ? [] : intentChips(intent, { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps });
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
+  const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  return { chips, press: () => store.inspect({ kind: "scene" }) };
 }
 
 /** A row's tail: from its foot down to the spot it is about, ending in a ring there. */
@@ -70,7 +80,13 @@ function Tail(props: { readonly slot: WaySlot; readonly u: number; readonly of: 
   );
 }
 
-type Row = { readonly key: string; readonly spec: WaySpec; readonly chips: readonly Chip[]; readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } };
+type Row = {
+  readonly key: string;
+  readonly spec: WaySpec;
+  readonly chips: readonly Chip[];
+  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick" | "onContextMenu">;
+  readonly cursor?: string;
+};
 
 export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
@@ -80,9 +96,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const rows: Row[] = [];
 
   const intent = sceneIntent(m, plan, snap.intents);
-  const room = enc.scene.at === null ? [] : sceneChips(m, intent);
+  const scene = useSceneChips(m, intent);
+  const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined } });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
@@ -125,7 +142,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
       ))}
       {rows.map((r, i) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} />
       ))}
     </>
   );

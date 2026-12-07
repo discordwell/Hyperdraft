@@ -259,15 +259,13 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
 
 /**
  * V10: how many times a hit lands, after its amount: "" once, "twice",
- * "3 times"; a count reads "once for each <this>" outside combat and the
- * number in it, except a count that comes to 0, which keeps its words: the
- * hand read "Deal 5 damage 0 times." before anything was played (tidy,
- * 2026-12-06), now "Deal 5 damage once for each card you played this turn."
+ * "3 times"; a count reads "once for each <this>" outside combat and, in it,
+ * the number it comes to, or its words at 0 (countedShown).
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
-  const shown = shownAmount(tc, hits);
-  if (shown !== null && (shown !== 0 || typeof hits === "number")) return shown === 1 ? "" : times(shown);
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
+  const shown = countedShown(tc, hits);
+  if (shown !== null) return shown === 1 ? "" : times(shown);
   const { base, per, of } = hits;
   const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
   return base === 0 ? each : `${times(base)}, plus ${each}`;
@@ -288,6 +286,18 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
 }
 
 /**
+ * The number a counted amount shows in text now, or null when it shows its
+ * words: out of combat, while the count is not known, and when it comes to 0.
+ * At 0 the number reads as a dead card ("Deal 5 damage 0 times.", "Deal 0
+ * damage.", "Gain 0 energy.") where the words say what the card waits on
+ * (tidy, 2026-12-06).
+ */
+function countedShown(tc: TextCtx, amount: Exclude<Amount, number>): number | null {
+  const shown = shownAmount(tc, amount);
+  return shown === 0 ? null : shown;
+}
+
+/**
  * An amount with its noun: "6 damage", "1 card", "3 damage for each card in
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
@@ -301,12 +311,13 @@ export function quantity(
   opts: { readonly fix?: (n: number) => number; readonly after?: string } = {},
 ): string {
   const after = opts.after ?? "";
-  const shown = shownAmount(tc, amount);
-  if (shown !== null) {
+  const known = (shown: number) => {
     const n = opts.fix === undefined ? shown : opts.fix(shown);
     return words(`${n}`, noun(n), after);
-  }
-  if (typeof amount === "number") return words(`${amount}`, noun(amount), after);
+  };
+  if (typeof amount === "number") return known(amount);
+  const shown = countedShown(tc, amount);
+  if (shown !== null) return known(shown);
   const { base, per, of } = amount;
   if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));

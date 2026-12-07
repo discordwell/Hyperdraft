@@ -6,14 +6,21 @@
 // the next tap anywhere; so a player who cannot hover can still read every
 // word a glyph stands for. `TipLayer` draws the open one beside its anchor.
 
-import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts).
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined };
+
+/**
+ * Drawn under a tooltip's words: an actor's pattern as glyphs (encounter/Pattern.tsx; the owner's late notes,
+ * 2026-12-06, item 10: "only some enemies have the Wiki and the mouseover showing their attack patterns"). `key` says
+ * when it changed, so an open tooltip redraws it.
+ */
+export type TipExtra = { readonly key: string; readonly node: ReactNode };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
@@ -118,8 +125,9 @@ export type TipProps = {
 /**
  * The handlers for one tooltip's anchor. `reduced` opens a hover at once (ui-v2 section 9: reduced motion shows
  * tooltips at once). `focusable` false leaves the element out of Tab's way (a part inside a button that already is).
+ * `anchor` stands the tooltip by another element: an enemy's figure tips by its plate, as the plate does.
  */
-export function useTip(words: TipWords, opts: { readonly reduced?: boolean; readonly focusable?: boolean } = {}): TipProps {
+export function useTip(words: TipWords, opts: { readonly reduced?: boolean; readonly focusable?: boolean; readonly anchor?: () => HTMLElement | null } = {}): TipProps {
   checkWords(words);
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
@@ -131,7 +139,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math)) tips.show(o.id, words, o.el, o.pinned);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned);
   });
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
@@ -144,7 +152,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
       stop();
-      const el = e.currentTarget;
+      const el = opts.anchor?.() ?? e.currentTarget;
       if (opts.reduced === true) tips.show(id.current, wordsRef.current, el, false);
       else timer.current = setTimeout(() => tips.show(id.current, wordsRef.current, el, false), TIP_HOVER_MS);
     },
@@ -157,7 +165,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
       if (e.pointerType === "mouse") return;
       stop();
       pressed.current = false;
-      const el = e.currentTarget;
+      const el = opts.anchor?.() ?? e.currentTarget;
       timer.current = setTimeout(() => {
         pressed.current = true;
         tips.show(id.current, wordsRef.current, el, true);
@@ -245,6 +253,7 @@ export function TipLayer() {
         )}
       </div>
       {open.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{open.words.math}</div>}
+      {open.words.extra !== undefined && <div style={{ marginTop: 4 }}>{open.words.extra.node}</div>}
     </div>
   );
 }

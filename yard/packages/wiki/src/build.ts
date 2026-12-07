@@ -4,7 +4,7 @@
 import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
-import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { loadSource } from "./game.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
@@ -45,7 +45,7 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
   const { files, search } = buildPages(model, claims, seeds, manual);
-  checks.push(checkOnFill(model, files));
+  checks.push(checkOnFill(model, files), checkPatterns(model, files));
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);

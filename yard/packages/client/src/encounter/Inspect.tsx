@@ -1,26 +1,26 @@
-// The encounter's reference panels (SPEC §6.11), opened by right-click or a
-// 400 ms press: an enemy, a step. Nothing in them is needed for this turn. An
-// enemy shows its statuses' rules and its intent's numbers. A card's is its
+// The encounter's reference panels (SPEC §6.11), opened by a click or a
+// right-click: an enemy, a figure waiting for its wave, the Scene, a step.
+// Nothing in them is needed for this turn. An enemy shows its statuses, its
+// intent's numbers and its pattern (Pattern.tsx). A card's is its
 // peek (shared/ui/Peek.tsx, the owner's 2026-12-06 ask): its upgraded face at
 // reading size with every word its text defines.
 
-import type { EncounterView, PatternMove } from "@yard/core";
+import type { EncounterView, EnemyId } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { Keyword } from "../shared/ui/card/keywords.ts";
 import { keyword, wikiSlug } from "../shared/ui/card/keywords.ts";
 import { Emphasis } from "./emphasis.tsx";
-import type { EncounterModel } from "./model.ts";
+import type { EncounterModel, Extra } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import { StatusRow } from "./PlateParts.tsx";
 import { useStore } from "../shared/app/context.tsx";
-import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
-import { Sym, SymChip } from "../shared/ui/Sym.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
 import type { IntentContext } from "./chips.ts";
 import { intentChips } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
+import { PatternRow } from "./Pattern.tsx";
+import { standerWords } from "./Standers.tsx";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -60,25 +60,6 @@ export function placeOf(m: EncounterModel, down: "plates" | "hand") {
   return { left: b.x, top, right: "auto", width: Math.min(360, b.w), maxHeight: Math.max(120, floor - top) } as const;
 }
 
-/** What one move of a pattern does, as chips with no numbers: a later turn's statuses change them; its words in a tooltip. */
-function MoveChips(props: { readonly move: PatternMove; readonly now: boolean; readonly m: EncounterModel; readonly ctx: IntentContext }) {
-  const { move, m } = props;
-  const u = Math.min(1, m.layout.u);
-  const chips = intentChips({ action: move.action, name: move.name, text: move.text, hesitate: false, nothing: null, parts: move.parts }, props.ctx);
-  const tip = useTip({ title: move.name, line: `${move.text}.${props.now ? " It shows this now." : ""}`, math: "Its numbers are read as it acts: the statuses then change them." }, { reduced: true });
-  return (
-    <span {...tip} data-pattern-move={move.action} data-now={props.now ? "true" : undefined} role="img" aria-label={`${move.name}: ${move.text}${props.now ? ", now" : ""}`} style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 7, border: props.now ? "2px solid var(--ink)" : "2px solid transparent" }}>
-      {chips.map((c, i) => (
-        <SymChip key={i} family={c.family} sym={c.sym} times={c.times} n={null} label={c.tip.title} scale={u * 0.8}>
-          {c.riders.map((r) => (
-            <Sym key={r.status} name={STATUS_SYMBOL[r.status]} size={Math.max(12, 18 * u)} style={{ marginLeft: 2 }} />
-          ))}
-        </SymChip>
-      ))}
-    </span>
-  );
-}
-
 /**
  * An enemy's panel (screen look 1, defect 7): its HP and statuses, what it does now as the chips over its head draw
  * it (count first, "2×8", the owner's order, ui-v2 D3), and its pattern in order as the rules let a player know it
@@ -91,8 +72,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   const u = Math.min(1, m.layout.u);
   const i = e.intent;
   const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const pattern = store.currentSession()?.pattern(e.uid) ?? null;
-  const now = (move: PatternMove): boolean => i !== null && move.action === i.action;
+  const pattern = store.currentSession()?.pattern({ of: "enemy", uid: e.uid }) ?? null;
   return (
     <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m, "plates")}>
       {e.cast !== null && <div>{e.name}</div>}
@@ -111,21 +91,57 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
         </div>
       )}
       {pattern !== null && (
-        <div data-inspect-pattern={pattern.then.kind} style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", ...({ "--cut": "var(--paper)" } as object) }}>
-          {pattern.opener.map((mv, k) => (
-            <span key={`o${k}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-              <MoveChips move={mv} now={now(mv)} m={m} ctx={ctx} />
-              <Sym name="chevron" size={14} />
-            </span>
+        <div style={{ marginTop: 6 }}>
+          <PatternRow pattern={pattern} now={i?.action ?? null} u={u} ctx={ctx} />
+        </div>
+      )}
+    </Inspect>
+  );
+}
+
+/**
+ * A figure of a wave still to come (rule 184): who it is, that it is not in the fight yet, and its pattern as it would
+ * show coming in now, with its wiki page (the owner's late notes, 2026-12-06, item 10).
+ */
+function WaitingPanel(props: { readonly m: EncounterModel; readonly e: Extra }) {
+  const store = useStore();
+  const { m, e } = props;
+  const pattern = store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null;
+  const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  return (
+    <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.id)}.html`)} place={placeOf(m, "plates")}>
+      {e.cast !== null && <div>{e.name}</div>}
+      <div>{standerWords(e).line}</div>
+      {pattern !== null && (
+        <div style={{ marginTop: 6 }}>
+          <PatternRow pattern={pattern} now={null} u={Math.min(1, m.layout.u)} ctx={ctx} />
+        </div>
+      )}
+    </Inspect>
+  );
+}
+
+/** The Scene (rule 49): its move now and its pattern, with its case's wiki page, where the Scene's pattern is printed. */
+function ScenePanel(props: { readonly m: EncounterModel }) {
+  const store = useStore();
+  const { m } = props;
+  const u = Math.min(1, m.layout.u);
+  const i = m.enc.scene.intent;
+  const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const pattern = store.currentSession()?.pattern({ of: "scene" }) ?? null;
+  return (
+    <Inspect title={m.enc.scene.name.toUpperCase()} wiki={wiki(`cases/${wikiSlug(m.enc.case.id)}.html#scene`)} place={placeOf(m, "plates")}>
+      {i !== null && (
+        <div data-inspect-now="true" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span className="display small">NOW</span>
+          {intentChips(i, ctx).map((c, k) => (
+            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced />
           ))}
-          <span className="display small">{pattern.then.kind === "cycle" ? "REPEATS" : "ONE OF"}</span>
-          {pattern.then.moves.map((mv, k) => (
-            <span key={`t${k}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-              {k > 0 && pattern.then.kind === "pick" && <span className="display small">/</span>}
-              <MoveChips move={mv} now={now(mv)} m={m} ctx={ctx} />
-              {pattern.then.kind === "cycle" && k < pattern.then.moves.length - 1 && <Sym name="chevron" size={14} />}
-            </span>
-          ))}
+        </div>
+      )}
+      {pattern !== null && (
+        <div style={{ marginTop: 6 }}>
+          <PatternRow pattern={pattern} now={i?.action ?? null} u={u} ctx={ctx} />
         </div>
       )}
     </Inspect>
@@ -138,6 +154,11 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
     return e === undefined ? null : <EnemyPanel m={m} e={e} />;
   }
+  if (target.kind === "waiting") {
+    const e = m.extras.find((x) => x.kind === "waiting" && x.key === target.key);
+    return e === undefined ? null : <WaitingPanel m={m} e={e} />;
+  }
+  if (target.kind === "scene") return <ScenePanel m={m} />;
   const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;
   const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
