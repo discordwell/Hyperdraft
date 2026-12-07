@@ -2625,9 +2625,9 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "Q5",
-      "then": "default:`yard owner-runs` reads every recorded human run and prints its count first"
+      "kind": "default",
+      "path": "harness/cmd/owner-runs.ts",
+      "example": "`pnpm yard owner-runs` prints its count first; on the trunk today: 'Human runs: 0 (n = 0, not a measurement). None on disk in playtests/owner-runs/logs, playtests/owner-runs, packages/client/.runlog.'"
     },
     "proposed": []
   },

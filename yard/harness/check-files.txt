@@ -54,6 +54,11 @@ harness/brief/late-notes.ts
 harness/intake/rules.ts
 harness/intake/fixtures.ts
 
+# Human runs (Q5): what reopens discovery, what is a claim, the held-out size; C0's rule that no flag moves under
+# cert.c0-runs.
+harness/cmd/owner-runs.ts
+packages/sim/src/runlog-compare.ts
+
 # The worker lock (E1): the machine's slots (slots.sim-workers), the share rule and when a holder counts as dead.
 packages/lock/src/**
 

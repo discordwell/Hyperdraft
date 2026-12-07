@@ -1084,7 +1084,9 @@ So the owner is given something to play first. V1 serves the named tunings of
 the retune, marked "draft, not measured", and records every run played there.
 
 `pnpm yard owner-runs` runs after every session the owner plays and at every
-stop. It prints its count first.
+stop. It prints its count first. It reads `strategy.json`'s `uses` (each
+`{card, use}`, the use `play`, `spent text` or `marks`) and its `upgrades` (a
+card each), and the certificate's C0 gap at `cert.json`'s `c0.gap`.
 
 | Reading | Then |
 |---|---|
