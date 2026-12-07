@@ -43,20 +43,30 @@ async function against(lab: Lab, builds: readonly Build[], a: Pilot, b: Pilot, g
 const withEval = (p: Pilot, moves: readonly WeightMove[]): Pilot => ({ ...p, bot: { ...p.bot, eval: { ...p.bot.eval, ...Object.fromEntries(moves.map((m) => [m.path, m.to])) } } });
 
 /**
- * Coordinate search over the leaf's numbers. Each is doubled while that helps (to at most 16 times), or halved while
- * that helps (to at most a sixteenth); the best step is kept as a move when its interval is above zero. The moves are
- * then put together and measured against the pilot before on fights the search never saw.
+ * Coordinate search over the leaf's numbers. Every number is first doubled and halved on a few fights; the third
+ * that moved the result most are then doubled while that helps (to at most 16 times), or halved while that helps (to
+ * at most a sixteenth), on the working fights, and the best step is kept as a move when its interval is above zero.
+ * The moves are then put together and measured against the pilot before on fights the search never saw.
  */
-export async function refitPilot(lab: Lab, builds: readonly Build[], base: Pilot, confirmG: Gauntlet, others: readonly { name: string; bot: BotSpec }[], log: (line: string) => void): Promise<PilotReport> {
+export async function refitPilot(lab: Lab, builds: readonly Build[], base: Pilot, quick: Gauntlet, confirmG: Gauntlet, others: readonly { name: string; bot: BotSpec }[], log: (line: string) => void): Promise<PilotReport> {
   // Not the scale itself: what a win, a loss and a point of health are worth define the unit.
   const UNIT = ["win", "loss", "hp"];
-  const paths = numbers(EVAL_WEIGHTS).filter(([path, v]) => v !== 0 && !UNIT.includes(path));
+  const all = numbers(EVAL_WEIGHTS).filter(([path, v]) => v !== 0 && !UNIT.includes(path));
   let tried = 0;
+  const moved = (path: string, from: number, to: number): Pilot => withEval(base, [{ path, from, to, est: null as never }]);
+  const screened = await Promise.all(
+    all.map(async ([path, from]) => {
+      tried += 2;
+      const [up, down] = await Promise.all([against(lab, builds, moved(path, from, from * 2), base, quick), against(lab, builds, moved(path, from, from / 2), base, quick)]);
+      return { path, from, stir: Math.max(Math.abs(up.mean), Math.abs(down.mean)) };
+    }),
+  );
+  const paths = screened.sort((a, b) => b.stir - a.stir).slice(0, Math.ceil(all.length / 3)).map((x) => [x.path, x.from] as const);
   const climb = async (path: string, from: number, factor: number): Promise<WeightMove | null> => {
     let best: WeightMove | null = null;
     for (let to = from * factor, n = 0; n < 4; to *= factor, n++) {
       tried++;
-      const est = await against(lab, builds, withEval(base, [{ path, from, to, est: null as never }]), base);
+      const est = await against(lab, builds, moved(path, from, to), base);
       if (best !== null && est.mean <= best.est.mean) break;
       if (est.mean <= 0) break;
       best = { path, from, to, est };

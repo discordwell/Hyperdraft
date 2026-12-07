@@ -167,7 +167,7 @@ export function renderReport(r: Report): string {
     const p = r.refit;
     out.push("## The pilot");
     out.push("");
-    out.push(`Every number of the pilot's leaf was doubled and halved (up to four steps each way) on the best build and the shell, ${p.tried} arms. ${p.moves.length} moves won on the working fights${p.together === null ? "" : `; together ${est(p.together)}, on the held-out fights ${est(p.confirm)}: ${p.adopted ? "adopted" : "not adopted"}`}.`);
+    out.push(`Every number of the pilot's leaf was doubled and halved on a few fights of the best build and the shell; the third that moved the result most were then stepped up to four times each way on the working fights (${p.tried} arms in all). ${p.moves.length} moves won on the working fights${p.together === null ? "" : `; together ${est(p.together)}, on the held-out fights ${est(p.confirm)}: ${p.adopted ? "adopted" : "not adopted"}`}.`);
     out.push("");
     if (p.moves.length > 0) {
       out.push(table(["number", "from", "to", "worth a fight"], p.moves.map((m) => [m.path, String(m.from), String(m.to), est(m.est)])));

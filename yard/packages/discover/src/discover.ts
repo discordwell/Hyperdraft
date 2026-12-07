@@ -58,11 +58,17 @@ export type Budget = {
   readonly poolCap: number;
   /** Cases of each tier in the gauntlet, the costliest to the reference first. */
   readonly fightsPerTier: number;
+  /**
+   * How many cards and relics are read inside the search's best build, the best by their value in the shell first
+   * (0: all of them). A strong build's fights are the slowest to play, and this is the largest stage.
+   */
+  readonly neighbours: number;
+  readonly neighbourRelics: number;
 };
 
 export const BUDGETS = {
-  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, poolCap: 0, fightsPerTier: 2 },
-  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, poolCap: 0, fightsPerTier: 2 },
+  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0 },
+  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0 },
 } as const satisfies Record<string, Budget>;
 
 export type Config = {
@@ -309,8 +315,11 @@ export async function discover(cfg: Config): Promise<Report> {
 
     // 8. The search's best build read card by card: each of its cards out, every other card in, every relic. A card
     // worth much more here than in the shell is one the build is built around.
-    const others = cards.filter((c) => copies(first, c) === 0);
-    const [firstOut, strongIn, relicStrong] = await Promise.all([valuesOut(lab, first), valuesIn(lab, first, others, 1), bounds.relics > 0 ? relicsIn(lab, first, relicIds) : Promise.resolve([])]);
+    const outside = ranked.map((v) => v.card).filter((c) => copies(first, c) === 0);
+    const others = B.neighbours > 0 ? [...new Set([...outside.slice(0, B.neighbours), ...outside.filter((c) => hasSpentText(defs[c]!))])] : outside;
+    const relicRanked = [...relicWeak].sort((x, y) => y.est.mean - x.est.mean).map((r) => r.relic);
+    const relicNear = B.neighbourRelics > 0 ? [...new Set([...first.relics, ...relicRanked.slice(0, B.neighbourRelics)])] : relicIds;
+    const [firstOut, strongIn, relicStrong] = await Promise.all([valuesOut(lab, first), valuesIn(lab, first, others, 1), bounds.relics > 0 ? relicsIn(lab, first, relicNear) : Promise.resolve([])]);
     stage("the search's best build read card by card");
 
     // Then one step further by that reading: the best cards and relics in, the worst out, as far as a run can reach.
@@ -367,7 +376,7 @@ export async function discover(cfg: Config): Promise<Report> {
     let refitShell: ModeRow[] = [];
     let refitBest: ModeRow[] = [];
     if (B.refit) {
-      refit = await refitPilot(lab, [best, shell], pilot, confirmG, cfg.ladder ?? [], log);
+      refit = await refitPilot(lab, [best, shell], pilot, quickG, confirmG, cfg.ladder ?? [], log);
       stage("the pilot refit");
       if (refit.adopted) {
         finalPilot = refit.pilot;
