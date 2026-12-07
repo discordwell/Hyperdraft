@@ -6,7 +6,7 @@ import { RULE_FACTORS, computeHit, newRun, noStatuses, observe, seed, step } fro
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import {
-  BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
+  BOT_DEFAULTS, SearchBot, abLines, applyOverrides, flat, botOptions, fightBuilds, fightLine, fightOnly, inOutValues, luckLines, mainEnemy, playCensusRuns, publicModel, runChoice, seedsOf, turnDamage,
 } from "../src/index.ts";
 
 const STARTER = { deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [] };
@@ -20,6 +20,10 @@ describe("the damage census's tables", () => {
     const held = lines.filter((l) => !l.includes("(0 pairs)"));
     expect(held.length).toBeGreaterThan(5);
     for (const l of held) expect(l).toMatch(/B-A +-?0\.00 \[-?0\.00, -?0\.00\]/);
+  });
+  it("a card's in-and-out value is its forced-in arm's HP change less its forced-out arm's", () => {
+    const arms = { cards: { flurry: { prefer: { hpDiff: 3 }, omit: { hpDiff: -2 } }, duck: { prefer: { hpDiff: -1 }, omit: { hpDiff: 1.5 } } } };
+    expect(inOutValues(arms)).toEqual({ flurry: 5, duck: -2.5 });
   });
   it("luck splits the runs into four quartiles by their first three rewards' values", () => {
     const values: Record<string, number> = {};

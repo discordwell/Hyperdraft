@@ -157,6 +157,20 @@ export function runLines(rs: readonly CensusRun[]): string[] {
   ];
 }
 
+/** The card-arms file's shape that `inOutValues` reads (bin/card-arms.ts writes it). */
+export type CardArmsFile = {
+  readonly cards: Readonly<Record<string, { readonly prefer: { readonly hpDiff: number }; readonly omit: { readonly hpDiff: number } }>>;
+};
+
+/**
+ * Each card's forced in-and-out value from a card-arms file (bible part 3 section 4, Tier 1): the HP the act ends on
+ * when the card is always taken, minus when it is never taken, each arm paired by seed with the same base (a run not
+ * won ends on 0, so a death weighs its whole HP).
+ */
+export function inOutValues(arms: CardArmsFile): Record<string, number> {
+  return Object.fromEntries(Object.entries(arms.cards).map(([card, a]) => [card, a.prefer.hpDiff - a.omit.hpDiff]));
+}
+
 /**
  * Luck (BRIEF 5.11: "you want to avoid a scenario where only the luckiest runs get through"): each run's first three
  * card rewards scored by `values` (a card's forced in-and-out value: the best offered, never below skipping's 0, summed
@@ -167,16 +181,17 @@ export function luckLines(rs: readonly CensusRun[], values: Readonly<Record<stri
     const picks = r.fightRun.picks.slice(0, 3);
     const score = picks.reduce((a, p) => a + Math.max(0, ...p.options.map(([card]) => values[card] ?? 0)), 0);
     const act = r.fightRun.fights.reduce((a, f) => a + Math.max(0, f.hpStart - f.hpEnd), 0);
-    return { score, won: r.fightRun.result === "won", act };
+    const boss = r.fightRun.fights.find((f) => f.tier === "boss");
+    return { score, won: r.fightRun.result === "won", act, bossHp: boss === undefined ? null : boss.hpStart };
   });
   const sorted = [...scored].sort((a, b) => a.score - b.score);
-  const out = ["quartile (by the first three rewards' value)  runs  score range   won           act damage"];
+  const out = ["quartile (by the first three rewards' value)  runs  score range   won                         act damage  HP into the boss (reached)"];
   for (let k = 0; k < 4; k++) {
     const part = sorted.slice(Math.floor((k * sorted.length) / 4), Math.floor(((k + 1) * sorted.length) / 4));
     const w = part.filter((x) => x.won).length;
     const p = w / Math.max(1, part.length);
     const se = Math.sqrt((p * (1 - p)) / Math.max(1, part.length));
-    out.push(`Q${k + 1} ${k === 0 ? "(poorest)" : k === 3 ? "(best)    " : "          "}                         ${String(part.length).padStart(4)}  ${f1(part[0]?.score ?? Number.NaN).padStart(5)}-${f1(part[part.length - 1]?.score ?? Number.NaN).padEnd(5)}  ${`${w} (${(100 * p).toFixed(1)}% [${(100 * Math.max(0, p - 1.96 * se)).toFixed(1)}, ${(100 * Math.min(1, p + 1.96 * se)).toFixed(1)}])`.padEnd(26)}  ${f1(mean(part.map((x) => x.act)))}`);
+    out.push(`Q${k + 1} ${k === 0 ? "(poorest)" : k === 3 ? "(best)    " : "          "}                         ${String(part.length).padStart(4)}  ${f1(part[0]?.score ?? Number.NaN).padStart(5)}-${f1(part[part.length - 1]?.score ?? Number.NaN).padEnd(5)}  ${`${w} (${(100 * p).toFixed(1)}% [${(100 * Math.max(0, p - 1.96 * se)).toFixed(1)}, ${(100 * Math.min(1, p + 1.96 * se)).toFixed(1)}])`.padEnd(26)}  ${f1(mean(part.map((x) => x.act))).padStart(10)}  ${f1(mean(part.flatMap((x) => (x.bossHp === null ? [] : [x.bossHp]))))} (${part.filter((x) => x.bossHp !== null).length})`);
   }
   return out;
 }

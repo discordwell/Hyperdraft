@@ -33,6 +33,16 @@ targets for the build step. Labels: measured, inferred, guess. Scratch: `yard/pa
   ab` (paired by seed), the fight mode's late flags by day (rule 185: `word_out` from day 5, `ragman_paying` from day 9;
   it had set both whatever the day), tests for `ab` and the luck table. `pnpm game` ok; committed. Left: the bench, the
   cards' in-and-out values and the luck table.
+- 19:46 the cards' in-and-out values (`card-arms.ts`, 80 cards, the expert on Hard, dev[1000..1080), 80 runs an arm;
+  54 min on a loaded machine) and `sim:damage luck RUNS --arms ARMS` (the luck table from a census file and a card-arms
+  file; `inOutValues`; the table gains HP into the boss; tests). 19:52 the STAND-IN bench of the expert's, the owner's
+  deck's, the forced bruiser's and mid's leaving builds and the starter (Hard, dev[0..40)). 20:05 `pnpm game` ok,
+  `pnpm game:soak` ok, trace gate identical (101 items, 0 differ: no content changed after the economy), `pnpm
+  game:frames` ok; committed.
+- The owner's late notes (BRIEF 5.14, `owner-late-notes.md`) ask for a full or near-full heal between acts, which
+  supersedes the after-boss heal restored above (Regular 75%, Hard 50%). It moves no Act 1 number (the run on this
+  branch ends at the boss), and the note leaves "full or near full" to what Act 2 asks, so it is left to the step that
+  joins Acts 2 and 3; this step changes no content after the economy.
 - No refit: the shipped run policy (run-policy.json) was fitted at Study 2 and heal 5 (game2-players; tune-economy
   found no refit at its cut economy that beat it and kept it), which is the economy restored above. Every run-level
   number below is that table's play, on Hard, dev[0..300), measured.
@@ -72,6 +82,15 @@ Paired by seed against the expert (`sim:damage ab`, 95% intervals, measured):
   more [7.2, 10.3]; damage a turn at the boss +0.5 [-0.2, 1.1], best turn -1.3 [-2.7, 0.2]. Forced fixer: won -8.0
   [-13.3, -2.7]; boss damage a turn -2.4 [-3.0, -1.7] (the fixer has no Attack of its own: its forced build takes
   the key-carrying Attacks of others, Flurry, Spit on Your Hands and the bridge Double Cross).
+- **The builds they leave Act 1 with, on the STAND-IN bench** (measured; ten Act 1 cases made harder, on Hard, from 70
+  HP, played by the expert on 2 shuffles a fight; the builds of dev[0..40); `out/tdc/bench.sh`, `bench-*.txt`; a build's
+  value is the mean over its fights of minus the HP lost, a death 100 more): the expert preset -24.7 [-29.1, -20.3] (37
+  builds: 18.3 cards, 3.8 upgraded, 2.1 relics); the owner's deck -22.0 [-25.3, -18.7] (38; 20.1, 3.8, 2.1), paired
+  +2.4 [-1.1, 5.9] over the expert; the forced bruiser -23.5 (26; 16.1, 3.2, 2.1), paired -0.8 [-5.7, 4.1]; mid -27.7
+  (8 of 40 left Act 1), paired -7.7 [-13.5, -1.9]; the starter deck (Regular's ten cards) -72.8. The bench's Peacoat
+  (Block against Two Swings) kills a committed build as often as a mixed one (the expert 31 of 74, the owner's deck 34,
+  the forced bruiser 17 of 52); the forced bruiser reaches the Cage's end 1.3 turns sooner and pays 9 HP more there.
+  No line leaves with a build that grows: every one scores what the expert's does, within the noise.
 - **Committing to damage does not raise the ceiling.** Every deck's committed build deals what the expert deals a turn,
   and pays for the cards it took in place of Block and draw. A built deck has no card that grows, so taking damage
   cards adds a flat number that the starter's Jab and Rough Up nearly match (inferred from the paired rows above and
@@ -126,6 +145,47 @@ Paired by seed against the expert (`sim:damage ab`, 95% intervals, measured):
 - The ceiling is flat (inferred from the table): damage a turn at the boss is 17-20 median and 31-37 at P90 for every
   line, the best turn of a boss fight 33-39 median and 47-54 at P90, the largest single turn in 300 runs 64-94. Every
   committed build kills the Ragman (165 HP on Hard) on turn 8-10, as the expert does. The starter's numbers are below.
+
+### What a card is worth, forced in and forced out (measured; the expert, Hard, dev[1000..1080), 80 runs an arm; `bin/card-arms.ts`, `out/tdc/card-arms.*`)
+
+A card's value: the HP the act ends on (a death scoring 0) with the card always taken when offered, less with it never
+taken, each arm paired with the base on the same seeds (`inOutValues`). The base won 75 of 80. 80 commons and
+uncommons; the rares are not valued (21 of the 2,700 options in the owner's deck's first three rewards are rare).
+Across cards the values spread with an SD of 1.7 HP, of which about 1.0 is each value's own noise (inferred from the
+arms' intervals): one card's value is not to be read alone, a group's mean is.
+
+- Best: Fire Escape +5.5, Index Cards +3.7, Bluff +3.0, Cross-Reference +2.8, Coffee Royale +2.7, Talk Him Down +2.4,
+  Inside Man +2.1, Bar Brawl +1.9. Worst: Stakeout -5.8, Canvass -3.5, Peephole -3.1, Rotgut -2.8, Black Coffee -2.7,
+  Train of Thought -2.6, Bourbon -2.5, Mean Drunk -2.5, Needle Beer -2.4.
+- **On Hard in Act 1 a damage card is worth nothing to the expert.** The 25 damage cards (every Attack, Grit and
+  Bleeding source valued) average **-0.66 ± 0.41 HP**; the 17 Block and draw cards **+1.31 ± 0.82**. Above zero are
+  only Bar Brawl +1.9, Double Cross +0.7, Every Angle +0.7, Spit on Your Hands +0.6 and Theory +0.3; Haymaker -1.4,
+  Cheap Shot -1.7 and Needle Beer -2.4, which the expert takes 100%, 88% and 63% of the time, cost it HP. This is the
+  owner's deck's lesson in another form: draw and Block pay, damage does not, because damage has no way to grow.
+
+### Luck: the runs split by their first three rewards (measured; Hard, dev[0..300); `sim:damage luck RUNS --arms card-arms.json`)
+
+A run's luck score: for each of its first three card rewards (after the fights of days 1, 2 and 4) the best option's
+in-and-out value (never below 0, skipping's), summed. The values come from other seeds (dev[1000..1080)) than the runs
+split here, so no run's own outcome is in its score. Quartiles of 75 runs.
+
+| line | Q1 (poorest) won / act damage / HP into the boss | Q2 | Q3 | Q4 (best) | Q4 - Q1: won, act damage |
+|---|---|---|---|---|---|
+| **the owner's deck** (the strongest line) | 92.0% [85.9, 98.1] / 76.1 / 53.1 | 96.0% / 68.2 / 54.9 | 97.3% / 62.1 / 57.6 | 100% / 55.0 / 58.1 | +8.0 [1.9, 14.1] points, -21.1 [-29.8, -12.5] HP |
+| expert preset | 84.0% [75.7, 92.3] / 83.0 / 49.4 | 92.0% / 77.6 / 52.2 | 93.3% / 70.0 / 55.0 | 97.3% / 62.4 / 56.9 | +13.3 [4.3, 22.4], -20.5 [-29.0, -12.1] |
+| forced bruiser | 64.0% / 102.0 | 68.0% / 97.0 | 72.0% / 87.9 | 82.7% / 83.4 | +18.7 [4.8, 32.5], -18.6 [-26.7, -10.5] |
+| mid preset | 16.0% / 126.7 | 13.3% / 126.0 | 26.7% / 119.5 | 25.3% / 120.7 | +9.3 [-3.5, 22.2], -6.0 [-13.2, 1.2] |
+
+- Checks (measured): with the card values shuffled among the cards (three shuffles) the owner's deck's quartiles differ
+  by nothing (Q4 - Q1 act damage +4.5, -6.1, +0.9 HP, every interval across 0), so the gradient is the values' and not
+  the split's. With values from the win change alone (80 runs at 94% leave few discordant seeds) there is no gradient:
+  that value is noise at this size, which is why the HP the act ends on is the measure.
+- Reading (inferred): the first three rewards explain a twelfth to a fifteenth of a run's act damage (r = -0.29 for
+  the owner's deck, -0.26 for the expert). Luck is real and is not the gate: the strongest line's poorest quartile still
+  survives Act 1 92% of the time, 8 points under its best, and the expert's 84%, 13 points under. A good first offer
+  is a Block or draw card (Fire Escape, Index Cards, Cross-Reference, Coffee Royale), not a damage card. The floor
+  stands high because Act 1 on Hard is easy for these lines today; once enemies grow and the bold cards land, the
+  target below holds it.
 
 ### Fight only: how fast each build kills each elite and boss form, and whether it can pass a case by fighting (measured; `sim:damage fight`, builds left by the Hard runs above, from 70 HP on day 11 with the late-act flags and a boss form's own; every symbol step asks 99; the expert plays; `out/tdc/fights.sh`)
 
@@ -280,7 +340,10 @@ Thinking (13%), Loose Thread (12%), Pick the Lock (22%), Combination (21%) or Gr
 and statuses over draw and Block that scales. It skips 247 of 2,364 offers (the owner's deck 229). Spit on Your Hands:
 the expert holds it in 25% of its leaving decks and the owner's deck in 42%; both spend it more than they play it (the
 expert 1.06 spends to 0.59 plays a run, 64%; the owner's 1.67 to 1.07, 61%). Upgrades: 3.6 a run (Rough Up, Gumshoe,
-Haymaker, Case File first) against the owner's 4.0 (Jab, Rough Up, Gumshoe). Elites: both 1.1-1.2 a run, the one Hard
+Haymaker, Case File first) against the owner's 4.0 (Jab, Rough Up, Gumshoe). Plays (a run): the owner's deck plays
+Snoop 5.5 times to the expert's 1.8, Pick the Lock 2.7 to 0.6, Coffee Royale 3.2 to 2.6, Applejack 1.9 to 1.4, and
+Haymaker 1.4 to the expert's 3.2; it spends its draw and Block cards (Index Cards 1.9, Cross-Reference 1.4, Sleeve Card 1.3)
+where the expert spends Cheap Shot and Rotgut. Elites: both 1.1-1.2 a run, the one Hard
 forces by day 10 (rule 132). Rest 0.98 against 0.80. **The expert's run policy undervalues draw and Block**: the owner's
 deck, made by taking them, survives 4.7 [1.1, 8.2] points more on the same seeds while dealing the same damage. That is
 the strategy-discovery gap BRIEF 5.11 names; the table needs a refit that can see it, or a player that searches decks.
@@ -365,13 +428,14 @@ deck), and the starter's and the weaker presets' read after.
 | the leaving build at the start of Act 2 (the same build on Act 2's numbers) | not measurable until Acts 2-3 join; the STAND-IN bench below | damage a turn by mid-fight x1.6 Act 1's (P90 about 70-80, best turn 120-150), so an Act 2 elite (x1.6 HP) falls in 5 turns and the Act 2 boss (x1.7) in 9: Spire's flat turn counts |
 | Grit: fights of the boss where a committed bruiser reaches 3+ / 6+ Grit | 30% / under 5% | 70% / 30% |
 | Bleeding: share of a committed grifter's boss damage; stacks on the board as turn 6 starts | 5.5%; about 1 | 30%; 10 or more |
+| a damage card's forced in-and-out value (the expert, Hard, Act 1; 25 Attacks and Grit and Bleeding sources) | -0.66 ± 0.41 HP (Block and draw +1.31 ± 0.82) | at least Block and draw's: a damage card is worth taking for the expert, and a deck's power is worth the most |
 | Exposed: share of the expert's boss damage | 16% | 20-25%, from Exposed that outlasts its turn (the owner's sentence), not from more stacks |
 | enemy HP growth per act (per enemy, not only more waves) | yard-hub 17a6f39b: ordinary every-wave HP x1.28 then x1.40, the largest ordinary enemy 32 / 30 / 38 (flat); elite x1.5 / x1.23; boss x1.54 / x1.36 | Spire's shape sized for the bold build: ordinary x2.0 / x1.4, elite x1.6 / x1.3, boss x1.7 / x1.5; Hard's 10% on elites and bosses kept |
 | Hard, Act 1 survival: the strongest line / the expert preset | 96.3% / 91.7% | 92-96% / 88-93%, held while player power and enemy growth rise together |
 | Regular, Act 1 survival | not measured here (Regular derives from Hard by a small step) | 3-5 points over Hard for each |
 | three acts (once Acts 2-3 join): Hard / Regular wins, the strongest line | anchor: the shipped expert 1.7% / 8.3% (yard-hub, BRIEF 5.11's anchor) | 30-50% / 50-70% (a strong human loses close at the final boss on a second run) [guess] |
 | three acts, the expert preset | 1.7% / 8.3% | 10-25% / 25-40% [guess] |
-| the bottom quartile of first rewards (the strongest line, Hard): Act 1 survival | below | 85% or more, and within 8 points of the top quartile |
+| the bottom quartile of first rewards (the strongest line, Hard): Act 1 survival | 92.0% [85.9, 98.1], 8.0 points under the top quartile (the expert 84.0%, 13.3 under) | 85% or more, and within 8 points of the top quartile, held as Act 1 gets harder |
 | each weaker preset | mid 20.3%, newcomer 8.3%, careless 1.0% | pays clearly more, without the cliff: mid 60-75% of the expert's Act 1 survival [guess] |
 
 How the sizes fit together (inferred): a committed build whose damage a turn grows 1.8x inside a fight and whose

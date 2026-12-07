@@ -9,6 +9,9 @@
 //   pnpm sim:damage ab A.json B.json
 //       Two `runs --out` files on the same seeds (an override arm against its base), paired by seed: survival, act
 //       damage, and per tier HP lost, turns, the best turn, damage a turn and the turn the largest enemy fell.
+//   pnpm sim:damage luck runs.json --arms card-arms.json   (or --values FILE)
+//       The luck table of a `runs --out` file: its runs split into quartiles by their first three rewards, each card
+//       valued by its forced in-and-out arms (bin/card-arms.ts, the HP the act ends on taken against never taken).
 //   pnpm sim:damage fight --builds runs.json --cases elite,boss --hard --samples 2 --out fight.json
 //       Plays the builds the runs left (won runs only; --max N of them, evenly) into named cases or tiers (normal,
 //       elite, boss; ids too) from a fresh state at --hp (default 70) on --day (default 11) with the late-act flags.
@@ -22,8 +25,8 @@ import { dirname, resolve } from "node:path";
 import type { CaseId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "@yard/content-noir";
-import type { Build, BuildFight, CensusRun } from "../src/index.ts";
-import { NOIR, abLines, byBuildLines, chunk, describeSpec, fightTableLines, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
+import type { Build, BuildFight, CardArmsFile, CensusRun } from "../src/index.ts";
+import { NOIR, abLines, byBuildLines, chunk, describeSpec, fightTableLines, inOutValues, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
 if (mode === "ab") {
@@ -32,7 +35,20 @@ if (mode === "ab") {
   for (const l of abLines(read(argv[0]!), read(argv[1]!))) console.log(l);
   process.exit(0);
 }
-if (mode !== "runs" && mode !== "fight") throw new Error("usage: damage.ts runs|fight|ab [flags]");
+if (mode === "luck") {
+  const runs = (JSON.parse(readFileSync(resolve(argv[0]!), "utf8")) as { runs: CensusRun[] }).runs;
+  const flag = (f: string): string | null => {
+    const i = argv.indexOf(f);
+    return i < 0 ? null : argv[i + 1]!;
+  };
+  const arms = flag("--arms");
+  const valuesPath = flag("--values");
+  if (arms === null && valuesPath === null) throw new Error("usage: damage.ts luck RUNS.json --arms ARMS.json | --values FILE");
+  const values = arms !== null ? inOutValues(JSON.parse(readFileSync(resolve(arms), "utf8")) as CardArmsFile) : (JSON.parse(readFileSync(resolve(valuesPath!), "utf8")) as Record<string, number>);
+  for (const l of luckLines(runs, values)) console.log(l);
+  process.exit(0);
+}
+if (mode !== "runs" && mode !== "fight") throw new Error("usage: damage.ts runs|fight|ab|luck [flags]");
 let buildsFile: string | null = null;
 let valuesFile: string | null = null;
 let cases: string[] = ["elite", "boss"];
