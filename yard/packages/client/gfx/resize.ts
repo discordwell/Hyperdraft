@@ -12,7 +12,7 @@
 // The analysis fails a frame whose stage is blank, a stage drawn at another size than the DOM box it sits in, or a
 // design box away from where the window puts it, for more than one frame running; a figure or a region that moves
 // more than the frame's change of size explains (a move after the size has stopped changing is never explained); and
-// any image fetched during the motion.
+// any picture the page already had fetched again during the motion.
 
 import type { CDPSession, Page } from "@playwright/test";
 import { noir } from "@yard/content-noir";
@@ -211,9 +211,13 @@ async function tick(page: Page): Promise<void> {
  * fetched meanwhile.
  */
 export async function play(page: Page, cdp: CDPSession, m: Motion): Promise<{ readonly samples: readonly Sample[]; readonly fetched: readonly string[] }> {
+  // Art fetched again: a picture the page already had, asked for once more during the motion. A screen that moves on
+  // by itself on the clock the motion steps (the opening's panels, the ending's pictures) fetches its next picture;
+  // that is not the resize's.
+  const had = new Set(imagesOf(page));
   const fetched: string[] = [];
   const onRequest = (r: { resourceType(): string; url(): string }) => {
-    if (r.resourceType() === "image" || /\.(webp|png|jpe?g)(\?|$)/.test(r.url())) fetched.push(r.url().replace(/^.*\/play\/yard-noir\//, ""));
+    if (isImage(r) && had.has(r.url())) fetched.push(r.url().replace(/^.*\/play\/yard-noir\//, ""));
   };
   page.on("request", onRequest);
   await startRecording(page);
@@ -251,7 +255,7 @@ const MOVE_PER_PX = 1.5;
 /**
  * What a motion showed that the player should not see: a blank stage; a stage drawn at another size than its box, or a
  * design box off the window's fit, for more than `lag` frames running; anything moving more than the window's change
- * explains; images fetched.
+ * explains; pictures fetched again.
  */
 export function analyze(samples: readonly Sample[], fetched: readonly string[], lag = 1): Finding[] {
   const out: Finding[] = [];
@@ -289,7 +293,7 @@ export function analyze(samples: readonly Sample[], fetched: readonly string[], 
       if (was !== undefined) moved(`region ${k}`, was, at);
     }
   }
-  for (const f of [...new Set(fetched)]) out.push({ kind: "art", frame: -1, text: `fetched during the motion: ${f}` });
+  for (const f of [...new Set(fetched)]) out.push({ kind: "art", frame: -1, text: `fetched again during the motion: ${f}` });
   return out;
 }
 
@@ -361,8 +365,21 @@ export const SCREENS: readonly { readonly name: string; readonly open: (page: Pa
   },
 ];
 
+const images = new WeakMap<Page, Set<string>>();
+const isImage = (r: { resourceType(): string; url(): string }): boolean => r.resourceType() === "image" || /\.(webp|png|jpe?g)(\?|$)/.test(r.url());
+
+/** Every image the page has asked for since it opened. */
+function imagesOf(page: Page): ReadonlySet<string> {
+  return images.get(page) ?? new Set();
+}
+
 /** Opens a page with the recorder and the hooks (not frozen: the stage plays its moves on the clock the motion steps). */
 export async function openPage(page: Page, base = ""): Promise<CDPSession> {
+  const seen = new Set<string>();
+  images.set(page, seen);
+  page.on("request", (r) => {
+    if (isImage(r)) seen.add(r.url());
+  });
   await page.addInitScript(installRecorder);
   await page.goto(`${base}index.html?hooks=1`);
   await page.evaluate(() => (window as unknown as { __yard: { ready(): Promise<void> } }).__yard.ready());
