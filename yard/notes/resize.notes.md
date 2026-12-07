@@ -10,8 +10,13 @@ The owner: "it'd be nice to handle resizing much more gracefully because right n
 - [x] reproduce: before capture over 14 screens x 5 motions (shots/resize/before/findings.txt)
 - [x] fix at the cause (13147d78): viewport store, stage layout in the layout effect, director relayout, glide
 - [x] gfx check: gfx/input/resize.spec.ts, 14 of 14 fail on the before build, 14 pass after
-- [ ] pnpm gfx, pnpm gfx:input green; after captures (recorder now paints a speck each frame so the screencast
-  films DOM-only screens too: the first before films of those were 5 to 30 frames); push
+- [x] pnpm gfx green (373 frames, 721 pictures, 0 failing; unit tests and drawn suite), pnpm gfx:input green
+  (130 passed; the first run's one failure was seams.spec's wiki link, a 404 because this fresh worktree had no
+  `pnpm wiki:build`; built, rerun green); pushed (a196f82b)
+- [x] captures (local, shots/ is ignored by git): shots/resize/before/ and after/ (per screen and motion an .mp4,
+  a strip, the readings; findings.txt), compare/<screen>-<motion>.mp4 (before left, after right),
+  compare/fight-drag-fast.still.jpg. Before: 70 of 70 motions with findings; after: 70 of 70 clean.
+  before-run1/ is the first before run (the films of DOM-only screens sparse there).
 
 ## Reading of the code (before)
 
@@ -68,3 +73,19 @@ zoom too), a step a frame, the client's clock held and stepped 16 ms per frame.
   the grids' cells are measured; on a viewport change, a piece whose centre moved more than 1 + 1.2 x (dw + dh) gets
   a 260 ms FLIP. Skipped: frozen page, reduced motion, Instant, a piece with its own transform or inside an animation.
 - plate.ts shadeTexture: LRU of 6.
+
+## The art check
+
+The motions step the client's clock (about 5 s a motion), so a screen that moves on by itself does so mid-motion:
+the opening's panels advance (useHold on the client's clock) and reach the case card, which shows the case's
+picture as a page image after the stage loaded it with `new Image` (the memory cache had let it go): one fetch of
+bg.case.night_court in intro/snap, before and after alike. Not the resize's: the check now counts only pictures the
+page already had, and not within 1 s of the screen's view changing (the opening's beat, the case card, the act
+card, the ending's picture). Pre-existing, one line: the case card's picture is fetched again as the card opens.
+
+## Not done / open
+
+- Real window drags on macOS can also show the window server's own stretch before the page draws a frame; outside
+  the page's reach.
+- A big snap across 1280 swaps the reward and Fence layouts in one frame (the glide only takes moves the size does
+  not explain, and a 400 px snap explains them); a continuous drag glides.

@@ -31,6 +31,11 @@ export type Sample = {
   readonly vh: number;
   readonly dpr: number;
   readonly screen: string;
+  /**
+   * What the screen shows, past its kind: the opening's beat, the case card, the card between acts, the ending's
+   * picture. A screen that moves on by itself (on the clock the motion steps) changes it.
+   */
+  readonly view: string;
   readonly app: Box | null;
   readonly canvas: (Box & { readonly bw: number; readonly bh: number; readonly blank: boolean }) | null;
   /** Each figure the stage stands, by who, at its feet. */
@@ -106,7 +111,15 @@ export function installRecorder(): void {
       if (r.width === 0 && r.height === 0) continue;
       els[`${name}#${k}`] = [r.x + r.width / 2, r.y + r.height / 2];
     }
-    rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: document.body.dataset["screen"] ?? "", app: app === null ? null : box(app.getBoundingClientRect()), canvas: c, figures, els });
+    const prologue = document.querySelector<HTMLElement>("[data-region=prologue]");
+    const view = [
+      document.body.dataset["screen"] ?? "",
+      prologue === null ? "" : `prologue ${prologue.dataset["phase"] ?? ""} ${prologue.dataset["panel"] ?? ""}`,
+      document.querySelector("[data-region=intro]") === null ? "" : "case card",
+      document.querySelector("[data-region=act-card]") === null ? "" : "act card",
+      document.querySelector("[data-ending-panel]")?.getAttribute("data-ending-panel") ?? "",
+    ].join("|");
+    rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: document.body.dataset["screen"] ?? "", view, app: app === null ? null : box(app.getBoundingClientRect()), canvas: c, figures, els });
   };
   const start = () => {
     // A speck in the window's corner, all but transparent: it changes size every frame, so the observer below fires
@@ -213,14 +226,14 @@ async function tick(page: Page): Promise<void> {
  * Plays a motion with the client's clock held, a frame per step, and returns what each frame showed and the images
  * fetched meanwhile.
  */
-export async function play(page: Page, cdp: CDPSession, m: Motion): Promise<{ readonly samples: readonly Sample[]; readonly fetched: readonly string[] }> {
+export async function play(page: Page, cdp: CDPSession, m: Motion): Promise<{ readonly samples: readonly Sample[]; readonly fetched: readonly Fetch[] }> {
   // Art fetched again: a picture the page already had, asked for once more during the motion. A screen that moves on
   // by itself on the clock the motion steps (the opening's panels, the ending's pictures) fetches its next picture;
   // that is not the resize's.
   const had = new Set(imagesOf(page));
-  const fetched: string[] = [];
+  const fetched: Fetch[] = [];
   const onRequest = (r: { resourceType(): string; url(): string }) => {
-    if (isImage(r) && had.has(r.url())) fetched.push(r.url().replace(/^.*\/play\/yard-noir\//, ""));
+    if (isImage(r) && had.has(r.url())) fetched.push({ url: r.url().replace(/^.*\/play\/yard-noir\//, ""), t: Date.now() });
   };
   page.on("request", onRequest);
   await startRecording(page);
@@ -242,6 +255,12 @@ export async function play(page: Page, cdp: CDPSession, m: Motion): Promise<{ re
 // ---------------------------------------------------------------------------
 // The analysis
 
+/** A picture asked for during a motion, and when (epoch ms). */
+export type Fetch = { readonly url: string; readonly t: number };
+
+/** How near a screen moving on by itself a fetch is counted as the screen's (ms either way). */
+const MOVED_ON_MS = 1000;
+
 export type Finding = { readonly kind: "blank" | "stretch" | "box" | "jump" | "art"; readonly frame: number; readonly text: string };
 
 const near = (a: number, b: number, tol: number): boolean => Math.abs(a - b) <= tol;
@@ -260,7 +279,7 @@ const MOVE_PER_PX = 1.5;
  * design box off the window's fit, for more than `lag` frames running; anything moving more than the window's change
  * explains; pictures fetched again.
  */
-export function analyze(samples: readonly Sample[], fetched: readonly string[], lag = 1): Finding[] {
+export function analyze(samples: readonly Sample[], fetched: readonly Fetch[], lag = 1): Finding[] {
   const out: Finding[] = [];
   let stretchRun = 0;
   let boxRun = 0;
@@ -278,7 +297,7 @@ export function analyze(samples: readonly Sample[], fetched: readonly string[], 
       out.push({ kind: "box", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}: the screen is laid out at ${fmt(s.app)} where the window puts it at ${fmt(want)}` });
     if (n === 0) continue;
     const p = samples[n - 1]!;
-    if (p.screen !== s.screen) continue;
+    if (p.view !== s.view) continue;
     const allowX = MOVE_TOL + MOVE_PER_PX * (Math.abs(s.vw - p.vw) + Math.abs(s.vh - p.vh));
     const allowY = allowX;
     const moved = (what: string, a: readonly [number, number], b: readonly [number, number]) => {
@@ -296,7 +315,11 @@ export function analyze(samples: readonly Sample[], fetched: readonly string[], 
       if (was !== undefined) moved(`region ${k}`, was, at);
     }
   }
-  for (const f of [...new Set(fetched)]) out.push({ kind: "art", frame: -1, text: `fetched again during the motion: ${f}` });
+  // What a screen fetched as it moved on by itself (the opening reaching the case card, which shows the case's
+  // picture as a page image after the stage drew it) is that screen's, not the resize's.
+  const movedOn = samples.flatMap((s, n) => (n > 0 && samples[n - 1]!.view !== s.view ? [s.t] : []));
+  const own = fetched.filter((f) => !movedOn.some((t) => f.t >= t - MOVED_ON_MS && f.t <= t + MOVED_ON_MS));
+  for (const url of [...new Set(own.map((f) => f.url))]) out.push({ kind: "art", frame: -1, text: `fetched again during the motion: ${url}` });
   return out;
 }
 
