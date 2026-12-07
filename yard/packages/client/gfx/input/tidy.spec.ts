@@ -21,9 +21,10 @@ async function ready(page: Page, size: { readonly width: number; readonly height
 
 const threeCards = (o: Observation) => o.screen.view === "reward" && o.screen.choice.choice === "card" && o.screen.choice.options.length === 3;
 
-for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }]) {
+for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
   test(`a card reward's three offers stand on the screen's middle at ${size.width} by ${size.height}`, async ({ page }) => {
-    // Regression: the receipt's column pushed them 156 design px right of it (208 px at 1920 by 1080).
+    // Regression: the receipt's column pushed them 156 design px right of it (208 px at 1920 by 1080); the tidy look
+    // (2026-12-06): at 1280 by 800 the receipt's least width still held them 53 px right.
     const errors = await ready(page, size);
     await loadFrame(page, [frameObs(["screen:reward"], threeCards).id]);
     await waitIdle(page);
@@ -38,6 +39,23 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }]
     expect(errors).toEqual([]);
   });
 }
+
+test("at 1280 by 800 a reward with its receipt stands on the middle, the receipt whole beside it", async ({ page }) => {
+  // The tidy look (2026-12-06): the receipt's column, held at 240, kept the offers 53 px right of centre at 1280.
+  const errors = await ready(page, { width: 1280, height: 800 });
+  await page.evaluate(() => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: "wine-cellar", at: "end" }));
+  await hooks(page, (y) => y.settle());
+  await expect(page.locator("[data-region=receipt]")).toBeVisible();
+  const boxes = await page.locator("[data-offer]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right })));
+  const mid = (Math.min(...boxes.map((b) => b.l)) + Math.max(...boxes.map((b) => b.r))) / 2;
+  expect(Math.abs(mid - 640), `the offers' middle at ${mid.toFixed(0)}`).toBeLessThanOrEqual(4);
+  const receipt = page.locator(".reward-receipt");
+  const r = (await receipt.boundingBox())!;
+  expect(r.x + r.width).toBeLessThanOrEqual(Math.min(...boxes.map((b) => b.l)));
+  expect(await receipt.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "the receipt's words fit its width").toBe(true);
+  await page.screenshot({ path: new URL("../../shots/tidy/reward-receipt-1280x800.png", import.meta.url).pathname });
+  expect(errors).toEqual([]);
+});
 
 for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
   test(`a window of ten keeps to the left column at ${size.width} by ${size.height}: the chips that fit, then +N, which opens the whole window`, async ({ page }) => {

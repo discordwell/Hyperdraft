@@ -205,9 +205,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
 /* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,
-   balances it, the receipt narrowing from 288 to 240 before the offers move off the middle (tidy, 2026-12-06: at 1920
-   by 1080 the three cards sat 208 px right of centre). */
-.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(240px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
+   balances it, the receipt narrowing from 288 to 190 before the offers move off the middle (tidy, 2026-12-06: at 1920
+   by 1080 the three cards sat 208 px right of centre; the tidy look: at 1280 by 800, held at 240, 53 px). */
+.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .offer-face { --face-k: 1.6; }

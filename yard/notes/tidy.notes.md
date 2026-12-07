@@ -187,3 +187,9 @@ Done:
    (13 narrow), then a name of two words or more on two lines at 15 and 14 (14 and 13), then smaller. The Long Con+ and
    Crime Scene+ wrap at 15; Rumor Mill+ keeps one line at 14. tidy.spec.ts at 1440 and 1024 on a Study save with the
    three dealt (old code: 11 px).
+6. The reward at 1280 by 800 (run/style.ts). Cause: the receipt's column held 240 px, more than the side room three
+   card offers leave at 1280 (196). Fix: the receipt narrows to 190 before the offers move off the middle; at 1280 its
+   words still fit ("DOWN IN THE WINE CELLAR" wraps to two lines). tidy.spec.ts: the card offers' middle within 4 px at
+   1280 by 800 too, and the wine cellar's reward with its receipt whole beside them. A relic reward's three 300 px
+   offers at 1280 leave 122 px a side, so the receipt still holds them about 68 px right (118 before): not the look's
+   finding, left.
