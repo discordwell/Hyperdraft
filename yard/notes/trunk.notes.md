@@ -343,3 +343,37 @@ Left for the whole-run tune (notes/acts-growth-targets.md, item by item; nothing
 Extra loose names Act 1 content only: its enemy paths are Big Sal, the Peacoat, the Professor and the Ragman; its card
 and relic numbers hold all run, since a card is the same card in every act. Acts 2 and 3's people are the same in both
 tunings.
+
+## What the client needs now (the first half's list and gameplay-client-asks.md)
+
+The client is the graphics loop's to change; each item read against `packages/client/src` at the join's head.
+
+| # | Ask | State |
+|---|---|---|
+| 1 | Rule 54's just-in mark | Done on the trunk (fixes after check A). The hat is a stand-in until `ui/glyph.just_in` is painted: to do (art). |
+| 2 | `PlanUnknown.hiddenPick` gone | Done on the trunk. |
+| 3 | `BoardView.restHeals` | To do: `run/hub/dayoff.tsx` still asks `session.previewRest()`; `previewRest` and `restHeal` then go. |
+| 4 | SCHEMA 12 | Done by the merge (core and every fixture). A save of 11 is refused, as every shape change is. |
+| 5 | `EnemyView.exposedFresh` | To do: nothing reads it. A small mark on the Exposed chip, tooltip "Lasts through your next turn". |
+| 6 | `CardFaceView.rarity` | To do: `CardFace.tsx` and `card/Card.tsx` look rarity up by id (`rarityOf`). Under extra loose a rarity moves (Bad Temper is uncommon), so the field is the only right reading. |
+| 7 | Six new cards' pictures | To do (art): airtight_case, dead_to_rights, method, on_the_payroll, rub_salt_in, throw_the_book have none in `art-runs/yard-noir/final/B` (112 card pictures there). Art lines in yard-core2's notes/art-topup-2.md. |
+| 8 | An optional step that pays and sets a flag | Half: the band's line names every part (`band.ts partLine`), but its mark draws one (`rewardMark`): the coin, a card glyph, the heart and the clue should each show. |
+| 9 | Rule 101's heal after a boss | Done by the merge: the engine heals all missing HP (Hard 90%); the client states no heal of its own. |
+| 10 | Named tunings | To do: `Session.newRun` takes no tuning and plays `noir`; it should play `gameForRun(noir, state.run)`, read a save's content hash against that game, offer the tuning (new-run screen or `VITE_YARD_TUNING`), show `RunView.tuning` on the run bar, and write `tuning` in its run log's setup (`RunLogSetup.tuning`, new in this join). |
+| 11 | A pass by fighting that sets a flag (`IfClearedView.text`, Sorkin's warning) | To do: the client prints no cleared room's text; the fist and the aim preview should. |
+
+## The trace, re-recorded for both tunings
+
+Why: the join changes the game under both (the retune's cards, enemies and numbers on three acts with the trunk's
+scry; the Act 2 and 3 caps). The check before re-recording: loose 101 of 101 items differ (757 s). Recorded at
+9a295276: loose in 349 s, extra loose in 3,678 s (4 workers).
+
+Extra loose took ten times as long because of a stall the trunk's trace never met (its expert never reached Act 3; on
+the join it wins most runs): the expert (T2) will not fill a step whose filling turns the room against it, and in a
+room whose last wave keeps coming back it kills Tenants for ever. In the Spur (Act 3's boss, Hale dead by turn 5) it
+holds 4 of 5 boot on Smash the black lamp; filling it swaps the Landlord's Grit for a 7-damage hit, so every turn it
+spends nothing (`endTurn:` with Theory in hand, spend limit 1) and kills the Guests from Below the cleared room
+brings back. Ashworth's Mirrors does the same on What the glass shows. Recorded as it plays: loose expert hard 1063045
+won in 7,477 actions; extra loose expert regular 1063038 capped at 20,000. T2's search and the Act 3 content are the
+trunk's (the join changed only the run policy table and its Bleeding feature), so the stall was there unseen. A
+person fills the step; this is the bots', for the whole-run tune before it measures Act 3.
