@@ -377,3 +377,13 @@ brings back. Ashworth's Mirrors does the same on What the glass shows. Recorded 
 won in 7,477 actions; extra loose expert regular 1063038 capped at 20,000. T2's search and the Act 3 content are the
 trunk's (the join changed only the run policy table and its Bleeding feature), so the stall was there unseen. A
 person fills the step; this is the bots', for the whole-run tune before it measures Act 3.
+
+## The frames, both tunings
+
+The first loose run spent 25 minutes in its first round on the stall above (the frames' whole runs are capped at
+20,000 actions as the trace's are). `sim/src/frames.ts` now stops a whole run's scan in a fight past turn 60 (af1cf00c;
+the rest of such a run is that turn again). Then:
+
+- loose: ok in 887 s (2 rounds); 283 frames cover 511 of 524 items, 13 real play never showed, 0 needed missing.
+- extra loose: ok in 3,080 s (5 rounds: greedy reached Drunk 10 only in round 5); 278 frames cover 516 of 524
+  items, 0 needed missing. `loops/frames.extra-loose.jsonl`.
