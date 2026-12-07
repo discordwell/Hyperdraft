@@ -188,8 +188,12 @@ export type Report = {
   readonly regretBefore: RegretReport | null;
   /** The horizon: mechanics and builds read again with bigger enemies; null when the budget skips it. */
   readonly later: LaterReport | null;
-  /** What this run cost. `cachedFights` were read from disk (an earlier, stopped run played them), so they are in none of the times. */
-  readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly cachedFights: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
+  /**
+   * What this run cost. `cachedFights` were read from disk (an earlier, stopped run played them) and are in none of
+   * this run's times; `cachedSeconds` is the thread-seconds everything read from disk took when it was played (0 for
+   * results kept before costs were recorded).
+   */
+  readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly cachedFights: number; readonly cachedSeconds: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
 };
 
 function robustZ(xs: readonly number[]): (x: number) => number {
@@ -614,7 +618,7 @@ export async function discover(cfg: Config): Promise<Report> {
       regret,
       regretBefore,
       later,
-      cost: { wallSeconds: (performance.now() - t0) / 1000, threadSeconds: pool.threadSeconds(), fights: pool.fights, cachedFights: pool.cached, workers: cfg.workers, byStage },
+      cost: { wallSeconds: (performance.now() - t0) / 1000, threadSeconds: pool.threadSeconds(), fights: pool.fights, cachedFights: pool.cached, cachedSeconds: pool.cachedSeconds, workers: cfg.workers, byStage },
     };
   } finally {
     await pool.close();

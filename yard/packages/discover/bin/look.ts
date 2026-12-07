@@ -1,6 +1,6 @@
 // pnpm discover:look --game <module>#<export> --report DIR [--in shell|best] [--pilot before|refit] [--shuffles N]
 //                    [--uses a,b] [--card a,b] [--with a,b,c] [--upgrade a,b] [--pair a+b,c+d] [--copies N]
-//                    [--stress K] [--hits K] [--workers N]
+//                    [--stress K] [--hits K] [--bot JSON] [--workers N]
 //
 // A closer look at single claims of a report, on fresh shuffles of its gauntlet: a card's uses (its play, its text on
 // being spent, its marks), a card's value, several cards added together (--with), an upgrade's value or a pair, in the
@@ -30,7 +30,8 @@ const shuffles = Number(flag("--shuffles") ?? 24);
 const n = Number(flag("--copies") ?? 2);
 const where = flag("--in") ?? "shell";
 const build = where === "best" ? report.best.build : report.shell.build;
-const pilot: Pilot = flag("--pilot") === "refit" && report.refit !== null ? report.refit.pilot : report.pilot;
+// --bot '<json>' plays by another of the engine's players (as data), in place of the report's pilot.
+const pilot: Pilot = flag("--bot") !== undefined ? { bot: JSON.parse(flag("--bot")!) as Pilot["bot"], rules: [] } : flag("--pilot") === "refit" && report.refit !== null ? report.refit.pilot : report.pilot;
 // Fresh shuffles: neither the report's working fights nor its held-out ones.
 const g: Gauntlet = { ...report.gauntlet, shuffles, seedBase: report.gauntlet.seedBase + 37_000_000 };
 // Kept in the report's folder with the discovery's own results, so a look stopped part-way carries on.

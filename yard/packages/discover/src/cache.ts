@@ -10,6 +10,8 @@ export const CACHE_VERSION = 1;
 
 export class DiskCache {
   private readonly known = new Map<string, unknown>();
+  /** Thread-milliseconds each kept result took to play (0 for a row kept before costs were recorded). */
+  private readonly cost = new Map<string, number>();
   private readonly file: string;
   /** Results read from the file when it was opened. */
   readonly loaded: number;
@@ -21,8 +23,9 @@ export class DiskCache {
       for (const line of readFileSync(this.file, "utf8").split("\n")) {
         if (line === "") continue;
         try {
-          const row = JSON.parse(line) as { k: string; v: unknown };
+          const row = JSON.parse(line) as { k: string; v: unknown; ms?: number };
           this.known.set(row.k, row.v);
+          this.cost.set(row.k, row.ms ?? 0);
         } catch {
           // A line cut short by a stopped run: its result is played again.
         }
@@ -43,8 +46,14 @@ export class DiskCache {
     return this.known.has(key);
   }
 
-  put(key: string, value: unknown): void {
+  /** Thread-milliseconds the kept result took when it was played. */
+  costOf(key: string): number {
+    return this.cost.get(key) ?? 0;
+  }
+
+  put(key: string, value: unknown, ms = 0): void {
     this.known.set(key, value);
-    appendFileSync(this.file, `${JSON.stringify({ k: key, v: value })}\n`);
+    this.cost.set(key, ms);
+    appendFileSync(this.file, `${JSON.stringify({ k: key, v: value, ms: Math.round(ms) })}\n`);
   }
 }

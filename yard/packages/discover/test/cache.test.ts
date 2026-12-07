@@ -29,6 +29,10 @@ describe("the disk cache", () => {
     expect(second.fights).toBe(0);
     expect(second.cached).toBe(4);
     expect(b).toEqual(a);
+    // What was read is charged at what it cost when it was played.
+    expect(second.threadSeconds()).toBe(0);
+    expect(second.cachedSeconds).toBeGreaterThan(0);
+    expect(second.cachedSeconds).toBeCloseTo(first.threadSeconds(), 1);
 
     // More shuffles of the same fights: only the new ones are played.
     const third = new Pool(0, new DiskCache(dir), "content-a");

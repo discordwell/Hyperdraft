@@ -16,13 +16,15 @@ export const DEFAULT_WORKERS = 4;
 export class Pool {
   private readonly threads: Worker[] = [];
   private readonly idle: Worker[] = [];
-  private readonly queue: { job: Job; resolve: (r: unknown) => void; reject: (e: Error) => void }[] = [];
-  private readonly waiting = new Map<Worker, { job: Job; resolve: (r: unknown) => void; reject: (e: Error) => void }>();
+  private readonly queue: { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void }[] = [];
+  private readonly waiting = new Map<Worker, { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void }>();
   /** Thread-seconds spent in jobs, by kind. */
   readonly spent: Record<string, number> = {};
   /** Lab fights played, and lab fights read from the disk cache instead. */
   fights = 0;
   cached = 0;
+  /** Thread-seconds the results read from disk took when they were first played. */
+  cachedSeconds = 0;
   readonly workers: number;
   private readonly cache: DiskCache | null;
   private readonly salt: string;
@@ -41,7 +43,7 @@ export class Pool {
         if (p !== undefined) {
           if (reply.ok) {
             this.count(p.job, reply.result, reply.ms);
-            p.resolve(reply.result);
+            p.resolve({ result: reply.result, ms: reply.ms });
           } else p.reject(new Error(reply.error));
         }
         this.idle.push(w);
@@ -71,19 +73,25 @@ export class Pool {
     if (job.kind === "lab") this.fights += (result as unknown[]).length;
   }
 
-  private play<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+  /** Plays a job on a worker (or here, with no workers): its result and the thread-milliseconds it took. */
+  private playTimed<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<{ result: JobMap[K][1]; ms: number }> {
     const job = { kind, input } as Job;
     if (this.workers === 0) {
       const t0 = performance.now();
       return runJob(job).then((r) => {
-        this.count(job, r, performance.now() - t0);
-        return r as JobMap[K][1];
+        const ms = performance.now() - t0;
+        this.count(job, r, ms);
+        return { result: r as JobMap[K][1], ms };
       });
     }
-    return new Promise<unknown>((resolve, reject) => {
+    return new Promise<{ result: unknown; ms: number }>((resolve, reject) => {
       this.queue.push({ job, resolve, reject });
       this.pump();
-    }) as Promise<JobMap[K][1]>;
+    }) as Promise<{ result: JobMap[K][1]; ms: number }>;
+  }
+
+  private play<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+    return this.playTimed(kind, input).then((x) => x.result);
   }
 
   /** A lab job fight by fight: those on disk are read, the rest played and kept. */
@@ -98,9 +106,10 @@ export class Pool {
     const keys = which.map(keyOf);
     const missing = which.filter((_, n) => !cache.has(keys[n]!));
     this.cached += which.length - missing.length;
+    for (const k of keys) if (cache.has(k)) this.cachedSeconds += cache.costOf(k) / 1000;
     if (missing.length > 0) {
-      const played = await this.play("lab", { ...job, only: missing });
-      missing.forEach((idx, n) => cache.put(keyOf(idx), played[n]));
+      const played = await this.playTimed("lab", { ...job, only: missing });
+      missing.forEach((idx, n) => cache.put(keyOf(idx), played.result[n], played.ms / missing.length));
     }
     return keys.map((k) => cache.get(k) as FightOut);
   }
@@ -110,10 +119,13 @@ export class Pool {
     if (kind === "lab") return this.lab(input as LabJob) as Promise<JobMap[K][1]>;
     const cache = this.cache;
     const key = Cache.key([this.salt, kind, input]);
-    if (cache.has(key)) return Promise.resolve(cache.get(key) as JobMap[K][1]);
-    return this.play(kind, input).then((r) => {
-      cache.put(key, r);
-      return r;
+    if (cache.has(key)) {
+      this.cachedSeconds += cache.costOf(key) / 1000;
+      return Promise.resolve(cache.get(key) as JobMap[K][1]);
+    }
+    return this.playTimed(kind, input).then((x) => {
+      cache.put(key, x.result, x.ms);
+      return x.result;
     });
   }
 
