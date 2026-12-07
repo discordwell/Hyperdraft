@@ -61,4 +61,30 @@ describe(`discovery on planted game ${SEED}`, () => {
     const text = renderReport(report);
     for (const head of ["## Findings", "## (a)", "## (b)", "## (c)", "## (e)", "## Cost"]) expect(text).toContain(head);
   }, 1_200_000);
+
+  it("past its deadline, skips the stages that can be given up and still reports", async () => {
+    const report = await discover({
+      game: { module: "@yard/content-plant", export: `plant${SEED}` },
+      difficulty: "regular",
+      act: 1,
+      reference: { bot: "t2" },
+      workers: 4,
+      budget: { ...BUDGETS.small, shuffles: 6, confirm: 8, refit: true, regret: 6, laterStress: 1.5 },
+      seed: SEED,
+      fights: ["f_brute", "f_twins", "f_grower", "f_wall"].map((c) => ({ case: c, difficulty: "regular", hp: 40 })),
+      deadlineMinutes: 0,
+    });
+    expect(report.skipped).toHaveLength(3);
+    expect(report.best.out).toEqual([]);
+    expect(report.refit).toBeNull();
+    expect(report.regret).toBeNull();
+    // What cannot be given up is there: card values, the search's builds, the horizon, the findings.
+    expect(report.cards.length).toBe(13);
+    expect(report.builds.length).toBeGreaterThan(0);
+    expect(report.later!.mechanics.length).toBeGreaterThan(0);
+    expect(report.findings.some((f) => f.holds)).toBe(true);
+    const text = renderReport(report);
+    expect(text).toContain("**Not run**");
+    expect(text).toContain("The horizon");
+  }, 900_000);
 });

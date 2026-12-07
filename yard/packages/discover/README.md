@@ -15,6 +15,8 @@ person id or name appears in `src/` or `bin/`, comments included, and
 pnpm discover --game @yard/content-noir#noir --hard --budget full
 pnpm discover --game ./path/to/game.ts#game --fights caseA,caseB --hp 40
 pnpm discover:plant --seeds 1,2,3
+pnpm discover:look --game @yard/content-noir#noir --report DIR --uses cardA,cardB --shuffles 24
+pnpm discover:render DIR
 ```
 
 | Flag | Meaning |
@@ -25,7 +27,26 @@ pnpm discover:plant --seeds 1,2,3
 | `--fights a,b --hp N` | Play these cases and no whole run (a game with no run layer). |
 | `--stress K` | Every enemy's HP times K in the lab. |
 | `--workers N` | Worker threads. Default 4. |
-| `--out DIR` | Where `report.md` and `report.json` go. |
+| `--out DIR` | Where `report.md`, `report.json`, `cache.jsonl` and `stages/` go. |
+| `--deadline M` | After M minutes, skip the stages that can be given up (the best build read card by card, the pilot refit, the regret) and write the report from what there is. |
+| `--no-cache` | Keep nothing on disk. |
+
+A discovery on a real game is hours of fights. Three things make that workable
+on a shared machine:
+
+- **It resumes.** Every fight, recorded run and regret job is kept in
+  `DIR/cache.jsonl`, keyed by the game's content hash and everything that
+  decides the result. A stopped run started again plays only what is missing,
+  and a larger budget plays only what is new.
+- **It can be read while it runs.** Each stage writes what it found to
+  `DIR/stages/NN-name.json` as it ends.
+- **First things first.** The shell-level findings are confirmed before the
+  search and the horizon is read right after it. `--set refit=0 --set regret=0`
+  leaves the pilot study for a second pass from the same folder.
+
+`pnpm discover:look` reads single claims of a finished report (a card's uses,
+a card's value, an upgrade, a pair) on fresh shuffles, in the report's shell or
+best build, as many as are asked for.
 
 ## What it does
 
@@ -40,7 +61,8 @@ pnpm discover:plant --seeds 1,2,3
 | Relics | Each relic into the shell and into the best build. | Relic values. |
 | Build search | An evolutionary search inside what a run can hold, then one confirmed step from the best build's card-by-card reading. | The strongest builds and what they are made of, by tags read from card data. |
 | The pilot | Every number of the pilot's leaf doubled and halved on the best builds; a ladder of pilots. | A refit pilot when it wins on held-out fights; uses read again by it. |
-| Whole runs | Each kind of action between fights forced on or never, on the reference's seeds. The tool's line (its values, its pilot, its forced kinds) on fresh seeds. | What an upgrade, a heal, a shop visit and a harder fight are worth; the gap. |
+| The horizon | Each mechanic (a tag) as a package in the shell, and a short build search, read again with every enemy's HP times 1.5. | What gains when fights are longer: the stand-in for the acts after. |
+| Whole runs | Each kind of action between fights forced on (always, or instead of its sibling choices) or never, on the reference's seeds. The tool's line (its values, its pilot, its forced kinds) on fresh seeds. | What an upgrade, a heal, a shop visit and a harder fight are worth; what a run spent each way can hold; the gap. |
 | Regret | Turn-start positions: the pilot's plan against a search with 4 times the beam and 16 times the nodes, each plan played to the end of the fight on re-drawn worlds. | HP a turn the pilot leaves, and what the better plans do differently. |
 
 ## How it knows
@@ -50,7 +72,9 @@ pnpm discover:plant --seeds 1,2,3
 - **Paired.** Every build plays the same fights on the same shuffles. A
   difference is a mean of per-fight differences with its 95% interval.
 - **Confirmed.** A flagged claim is measured again on shuffles the search never
-  saw. It "holds" when that second interval is on the claim's side.
+  saw. It "holds" when that second interval is on the claim's side. A claim
+  left open (mean on its side, interval across zero) gets twice the held-out
+  fights, twice at most; the largest reading decides.
 - **Outliers.** "Far more than its peers" is more than 3 robust standard
   deviations (from the median absolute deviation) from the other things of its
   kind, with its own interval clear of zero.
@@ -81,7 +105,9 @@ three plants and called no decoy good (`yard/notes/discover.notes.md`).
 | `src/tags.ts` | What a card does, named by the engine's operation kinds. |
 | `src/stages.ts` | Values, uses, upgrades, pairs, relics. |
 | `src/search.ts` | The build search and its bounds. |
+| `src/later.ts` | The horizon: mechanics and a build search under stress. |
 | `src/pilot.ts` | The leaf refit and the pilot ladder. |
+| `src/cache.ts` | Results kept on disk. |
 | `src/harvest.ts`, `runs.ts` | Recorded and forced whole runs; the gauntlet, the bounds, the gap. |
 | `src/regret.ts` | The regret judge. |
 | `src/discover.ts`, `report.ts` | The loop and its report. |
@@ -92,8 +118,13 @@ three plants and called no decoy good (`yard/notes/discover.notes.md`).
 - Values are for the gauntlet's fights (elites and bosses of one act), not for
   ordinary fights or later acts. `--stress` and the whole-run "later value" are
   stand-ins for later acts.
-- The search is bounded by what the reference player's runs held (the 90th
-  percentile of cards added, removed, upgraded and relics held).
+- The search is bounded by what whole runs held (the 90th percentile of cards
+  added, removed, upgraded and relics held), one set of bounds for each way of
+  spending a run that was played. The runs are the reference player's, so a
+  better drafter could reach builds outside every set.
+- The best build is the best for the gauntlet's fights. An act whose fights
+  can be outlasted returns a build that outlasts them. The horizon stage is the
+  check on that, and it is a stand-in, not a later act.
 - Pairs are tried among a candidate set (the best single cards and the best
   card of each tag), not all pairs, when the pool is large.
 - The pilot is the engine's turn search. The refit moves its leaf's numbers; it
