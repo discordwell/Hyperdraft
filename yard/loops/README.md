@@ -26,6 +26,9 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 - The graphics loop draws only what the gameplay loop recorded: run `pnpm game:frames` once first. `pnpm gfx` and
   `pnpm gfx:input` stop with "run `pnpm game:frames` first" when `loops/frames.jsonl` is missing.
 - The machine is shared. Each sim and gameplay command takes `--workers N`; its default is the fast cores less 4.
+  Every sim pool, lab pool and loop test step takes its threads from one worker lock for the machine
+  (`packages/lock`, 8 slots here): a job waits for its share and runs on what it is granted, and `--workers` narrows
+  a job but never widens the machine. `pnpm lock` prints who holds the slots.
   `pnpm gfx` uses four browser pages, `pnpm gfx:input` four Playwright workers, both on port 4831 (`YARD_GFX_PORT`
   moves it when another worktree's loop holds it).
 

@@ -49,6 +49,9 @@ harness/brief/prefix.js
 harness/brief/generate.ts
 harness/brief/late-notes.ts
 
+# The worker lock (E1): the machine's slots (slots.sim-workers), the share rule and when a holder counts as dead.
+packages/lock/src/**
+
 # The readers (S2): the calibration frames and planted frames a reader must read rightly, and the panel rule.
 harness/readers/**
 

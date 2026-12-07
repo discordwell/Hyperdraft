@@ -23,7 +23,7 @@ const steps: Step[] = [
   // The run log's server (tools/play-server, BRIEF 5.13): its handler is the hosted site's too.
   { name: "play-server tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/play-server/vitest.config.ts"] },
   tsc("tools/play-server"),
-  ...["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
+  ...["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock"].map((p) => tsc(`packages/${p}`)),
   tsc("tsconfig.test.json"),
   tsc("loops"),
   // The harness (docs/yard/harness/BUILD.md H1): the ledger as a test (DESIGN 3.8), its own tests, its types.
