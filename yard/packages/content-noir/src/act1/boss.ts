@@ -35,7 +35,11 @@ export const DEBTOR_FACES: CastRef = {
 // Batch B3 (2026-12-04): Open the Ledger brings a Debtor only while fewer than 3 stand, so in Sorkin's Vault, where
 // three wait for him at the vault, he comes down to them and adds none; Call in a Debt also gains him 1 Grit, so his
 // first pattern grows as his second does (lint 17, encounter v2 6.5).
-const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 3, cast: DEBTOR_FACES }]);
+// tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): one
+// Debtor a call, and he keeps at most two (Open the Ledger up to 2, was 3); the vault's three are its own guards, not his
+// calls. The two are his band's job, not safety: two Debtors' shoves and Foreclose counting them are what his first
+// turns show (lint 8, 3, 16, 14). Measured on the expert's Hard every-elite route he never has two he called at once.
+const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
 const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 1, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
@@ -63,7 +67,10 @@ export const act1Boss: readonly EnemyDef[] = [
     // he swings from his first turn (Hooked Pole for Open the Ledger) and fights as he does once the debts are read,
     // with both Debtors already on the roof (spine.ts; the maintainer's ruling 29: the warned Ragman must not be the
     // easiest of his three forms). With the cufflink he still hesitates first: that swap is listed first (rule 139).
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 150,
+    // tune-cards (2026-12-06, BRIEF 5.10: plan for bolder play): 180 (was 150, x1.2). With the reworked cards the expert's
+    // boss fell in 7.8 turns for 16.5 HP on Hard; 190 measured 8.8 turns for 20.0 HP, but lint 1 (a deck of one symbol
+    // closes every case) fails his Vault for a book deck from 185, so 180 is the most the lint allows (notes/tune-cards).
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 180,
     pattern: cycle([openTheLedger], [hookedPole, foreclose, callInADebt], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },

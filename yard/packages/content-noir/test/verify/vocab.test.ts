@@ -341,7 +341,7 @@ describe("hooks V20-V28", () => {
   it("V27 (order): caseClosed runs after the heal and before the case's gold", () => {
     const { events } = act(G, setHand(begin("x_one", ["x_lips"], ["x_pawn"], 50), [1]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
     const order = flatEvents(events).filter((e) => e.e === "gold" || (e.e === "hp" && (e["delta"] as number) > 0)).map((e) => `${e.e}${e["delta"] as number}`);
-    expect(order).toEqual(["hp3", "gold10", "gold15"]);
+    expect(order).toEqual(["hp5", "gold10", "gold15"]);
   });
 
   it("V28: status narrows the hook to one status", () => {
@@ -435,7 +435,7 @@ describe("statics V29-V34", () => {
     const sim = { game: G, state, log: createLog(false) };
     for (const r of ["x_poster", "x_study", "x_late"]) giveRelic(sim, relicId(r));
     expect(state.run.leads.map((l) => l.lastDay)).toEqual([6, 6, 11]);
-    expect([economyValueOf(state, "studyUpgrades"), economyValueOf(state, "offDutyPerAct")]).toEqual([2, 3]);
+    expect([economyValueOf(state, "studyUpgrades"), economyValueOf(state, "offDutyPerAct")]).toEqual([3, 3]);
   });
 
   it("V33: a conditional spend limit is read live: 1 or fewer cards played gives a third spend", () => {
@@ -467,8 +467,11 @@ describe("statics V29-V34", () => {
   it("V34b: Exposed and Shaken on enemies do not drop", () => {
     const stays = end(G, play(G, begin("x_post", ["x_exposed"], ["x_longcon"]), 1, 1));
     expect(enc(stays).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, stays)).enemies[0]!.statuses.exposed).toBe(1);
+    // Without it, the first drop keeps the Exposed you put on (rule 76) and the second takes it.
     const drops = end(G, play(G, begin("x_post", ["x_exposed"]), 1, 1));
-    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(0);
+    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, drops)).enemies[0]!.statuses.exposed).toBe(0);
   });
 
   // 2026-12-04: V34c and V34d were rewritten for drinking's third design (Rosa's Tab and Iron Liver).

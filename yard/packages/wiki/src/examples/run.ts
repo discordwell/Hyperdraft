@@ -66,7 +66,7 @@ const starterJab1Up = [
 ];
 
 /**
- * Study upgrades 1 card; a card is upgraded only once; and no day off comes the day after another (rule 109, the
+ * Study upgrades 2 cards; a card is upgraded only once; and no day off comes the day after another (rule 109, the
  * maintainer's ruling 22, 2026-12-04: "Days off are earned").
  */
 export const study: RunExample = {
@@ -77,10 +77,11 @@ export const study: RunExample = {
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, deck: starterJab1Up, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     act({ do: "study" }),
-    expect({ check: "screen", is: "study" }, { check: "study", left: 1 }, { check: "offDuty", is: 1 }),
+    expect({ check: "screen", is: "study" }, { check: "study", left: 2 }, { check: "offDuty", is: 1 }),
     expect({ check: "can", do: { do: "upgrade", card: "Jab1" }, is: false }, { check: "can", do: { do: "upgrade", card: "Jab2" }, is: true }),
     act({ do: "upgrade", card: "Jab2" }),
-    expect({ check: "day", is: 7 }, { check: "card", card: "Jab2", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: false }),
+    act({ do: "upgrade", card: "Duck1" }),
+    expect({ check: "day", is: 7 }, { check: "card", card: "Jab2", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: true }),
     expect({ check: "can", do: { do: "study" }, is: false }, { check: "can", do: { do: "rest" }, is: false }),
   ],
 };
@@ -257,7 +258,7 @@ export const betweenCases: RunExample = {
     play("Deduce"),
     expect({ check: "drunk", is: 1 }, { check: "pile", pile: "exhausted", is: ["Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
     endTurn("CrossRef", "IndexCards"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 52 }, { check: "deck", size: 10 }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
     act({ do: "skipCard" }),
     act({ do: "follow", lead: L.chalk }),
     expect({ check: "playing", case: caseId("chalk_on_the_water_tower") }, { check: "drunk", is: 0 }, { check: "block", is: 0 }),
@@ -290,28 +291,31 @@ export const boss: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 150 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 180 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 98 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 128 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
     play("DC3", "Debtor2"),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 46 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 76 }),
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
     play("DC1", "Ragman"),
-    // He falls: his step fills, the chute's beat opens, and his room is cleared, so his pickers come up at once (rule 180).
-    // The key Cross-Reference left on turn 2 was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
+    // He falls (180 HP since tune-cards, 2026-12-06): his step fills, the chute's beat opens, and his room is cleared, so
+    // his pickers come up at once (rule 180). The key Cross-Reference left on turn 2 was lost: Dot's page still took
+    // symbols as that spend began (rule 28).
+    play("DC3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 3 (rule 96), then 50% of the 47 missing, 23 (rule 101).
+    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then all of the 45 missing (rule 101; 2026-12-06,
+    // BRIEF 5.14: a full heal between acts).
     endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 46 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 70 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
     act({ do: "takeCard", at: 0, label: "Rare" }),

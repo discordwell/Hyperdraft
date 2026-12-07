@@ -37,3 +37,49 @@ Nothing new to paint. Rule 185's people (from day 5 and day 9 in every ordinary 
 - `ui/glyph.just_in` (rule 54, BRIEF 5.8): the mark under a person who came in during your turn and will not act this
   turn ("not this turn"). A man's hat hung on a coat peg, or a hat tipped down over the eyes: someone in the room who is
   not in it yet. A small flat glyph in the set's ink and cream, readable at 24 px beside the intent chip; no orange.
+
+## Withdrawn (tune-summons, 2026-12-06)
+
+`char.bagman.*` and `char.greenhorn.*`, asked for by e999d9f6, are not needed: the owner corrected the step (BRIEF 5.13)
+and neither enemy is in the game. Do not paint them.
+
+## tune-cards (2026-12-06)
+
+The card rework (BRIEF 5.8, 5.10): six new cards in the slots of cards that left the pool (Cold Feet, Second Opinion,
+Elementary, Ahead of the Story, Double Dealing, Leap of Logic; their pictures are no longer drawn), and four reworked
+cards whose old picture no longer fits what they do.
+
+- `card/rub_salt_in`: Rub Salt In, the Grifter's Bleeding doubler (a Skill: apply Bleeding, then double it; lips). A
+  hand with a cheap signet ring presses a thumb into a bandaged shoulder that is already seeping, the wounded man's bared
+  teeth at the corner of the frame. Dim yellow bar light; the bandage is the brightest thing.
+- `card/dead_to_rights`: Dead to Rights, Legwork's rare Habit (every scry gains Grit; lens). Augie leaning on a desk
+  under a green lamp, a photograph pinned under one finger, looking straight at a sweating man across from him who has
+  run out of lies.
+- `card/on_the_payroll`: On the Payroll, the Fixer's rare Habit (a card a turn for each Paired card held; key). A fat
+  envelope slid across a precinct desk under a green banker's lamp toward a desk sergeant's waiting hand, a second
+  envelope already tucked under the blotter; nobody's face in frame.
+- `card/method`: Method, the Scholar's Habit (each Hunch becomes Grit; wild). A detective's desk at three in the
+  morning: index cards pinned in a pattern with string between them, one card circled hard in pencil, and a fist
+  around the pencil so tight it has snapped. Lamp light, grey paper, a blue window.
+- `card/throw_the_book`: Throw the Book at Him, the Scholar's burn Attack (Exhaust cards from your hand, a hit for each
+  card Exhausted this fight; book). A detective in shirtsleeves and a loosened tie hurls a fat law book across a
+  cluttered desk; loose notes and index cards burst out of it in mid-air, and a thug in a cheap suit flinches back
+  behind the desk lamp's green shade.
+- `card/airtight_case`: Airtight Case, the Scholar's rare Habit (each turn, damage to every enemy that grows with the
+  filled steps; book). A cork board of photographs and red string, every pin tied in to one face at the centre; a hand
+  pushes the last pin home. Window light across the board, grey-blue dawn.
+- `card/twist_the_knife` (repaint if its picture shows talk; the card is now an Attack that cashes in Bleeding): a hand
+  in a dark sleeve turns a switchblade's handle, close crop, the cufflink glinting; the man it is in is out of frame,
+  only the shadow of his shoulder on a brick wall.
+- `card/jimmy` (repaint: now the Fixer's Attack, hitting once more for each Paired card held; the old brief of hands
+  forcing a window sash was refused three times): a gloved fist grips a short iron jimmy bar, seen from below, a hat
+  brim and a streetlamp behind; the bar catches the light. No blow shown.
+- `card/the_long_con` (check; now the Grifter's Demon Form, Bleeding on every enemy every turn): keep the picture if it
+  shows a con man's patience (a smile across a card table). If it shows people frozen or listening, repaint: a grifter
+  in a pinstripe leans back from a card table while three hard men glare at each other across the felt, a dark stain
+  on one man's cuff.
+- `card/bad_temper` (check; now the Bruiser's Demon Form, Grit every turn): keep it if it shows Augie seething. If it
+  shows him being grabbed or jeered, repaint: Augie at a bar rail, knuckles white on the brass, a vein at his temple; the
+  bartender has stepped back.
+- (optional) `ui/glyph.exposed_kept` (rule 76): the small mark on an enemy's Exposed chip that says it lasts through
+  your next turn. A pin through a paper tag, in the set's ink and cream, readable at 16 px; no orange.

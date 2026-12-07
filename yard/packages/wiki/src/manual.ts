@@ -152,7 +152,7 @@ export function buildManual(model: Model): Manual {
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). Play cards for their text, paying their cost (rule 15). As your turn ends you may spend up to ${tuning.spendLimit} cards left in your hand: a spent card puts its symbols on the case instead (rules 10, 22). Every encounter has a case, steps in beats filled one after another; it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do, then act after your turn (rules 46, 49, 51). Your HP carries from case to case; at 0 the run is lost (rules 98, 99).`,
         },
         {
           kind: "terms",
@@ -253,7 +253,8 @@ export function buildManual(model: Model): Manual {
         kind: "terms",
         items: [...model.terms]
           .sort((a, b) => a.name.localeCompare(b.name))
-          .map((t) => [t.name, `${t.short}${t.familiar === null ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
+          // A term familiar under its own name (Block, Draw) says nothing more (the join, 2026-12-07: under 12,000 words).
+          .map((t) => [t.name, `${t.short}${t.familiar === null || t.familiar.name === t.name ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
       },
     ],
   });

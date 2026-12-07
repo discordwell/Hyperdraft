@@ -15,7 +15,9 @@ export const applyStatus: OpModule<"applyStatus"> = {
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
     if (only !== undefined && targets.length === 1) {
-      const n = evalAmount(es, op.stacks, ctx);
+      // Read the amount aimed at the one target, as the many-target path does (rule 68): "each enemy's Bleeding" with one
+      // enemy on the board is that enemy's, not the card's own target's (tune-cards 2026-12-06: Rub Salt In upgraded).
+      const n = evalAmount(es, op.stacks, aimedAt(ctx, only).ctx);
       if (n > 0) applyStatusTo(es, only, op.status, n, ctx);
       return;
     }
@@ -42,6 +44,11 @@ export const applyStatus: OpModule<"applyStatus"> = {
 export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: (k: number) => TextCtx = () => tc): string {
   const first = ops[0];
   if (first === undefined) return "";
+  if (ops.length === 1 && doubles(first) && voiceOf(tc) === "you") {
+    const name = statusName(first.status);
+    if (first.target.sel === "chosen") return `double the target's ${name}`;
+    if (first.target.sel === "allEnemies") return `double each enemy's ${name}`;
+  }
   const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => statusName(op.status))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
@@ -73,4 +80,13 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     case "named":
       return words("apply", parts, target.cast === undefined ? `to each ${enemyName(tc, target.enemy)}` : `to ${target.cast}`);
   }
+}
+
+/**
+ * Stacks equal to the stacks of the same status already on the target ("double the target's Bleeding", Rub Salt In).
+ * Aimed at all enemies, each enemy reads its own (rule 68), so the text says "each enemy's". It is a clause of its own.
+ */
+export function doubles(op: ApplyStatusOp): boolean {
+  const n = op.stacks;
+  return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
 }

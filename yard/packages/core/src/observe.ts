@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
@@ -45,12 +45,18 @@ import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
+import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
   readonly card: CardId;
   readonly name: string;
   readonly type: CardType;
+  /**
+   * Rules 101, 124: the card's rarity (Junk and the cards a case adds are "special"). The owner, 2026-12-06 (BRIEF 5.14):
+   * "card rarity should have a visual indication"; every face carries it, in hand, deck, offers and the Fence.
+   */
+  readonly rarity: Rarity;
   /** Null for Junk. */
   readonly cost: number | null;
   /** After symbolIsWild statics, as the case will read them. */
@@ -156,6 +162,11 @@ export type EnemyView = {
    * leaves it out. The screen says so beside it: it will not act this turn.
    */
   readonly justIn: boolean;
+  /**
+   * Rule 76 (2026-12-06, BRIEF 5.8): you put Exposed on it since the last drop, so its Exposed loses no stack at the
+   * end of the coming enemy turn. The screen says so on its Exposed: it lasts through your next turn.
+   */
+  readonly exposedFresh: boolean;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -458,6 +469,11 @@ export type RunView = {
   readonly act: ActNo;
   readonly day: number;
   readonly difficulty: Difficulty;
+  /**
+   * The named tuning the run plays under (tunings.ts, BRIEF 5.11), for the top bar: its name, its title ("Extra
+   * loose") and whether it is the game's default. Null for a game with no named tunings.
+   */
+  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean } | null;
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
@@ -517,7 +533,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
   const upgrade = upgraded || def.type === "junk" ? null : upgradeOf(tc.game, def);
-  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text, upgrade };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, text, upgrade };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
@@ -645,6 +661,16 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   settle(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
+  if (cleared !== null && cleared.then === "passed") {
+    // Rule 181 and the case's close (act1-tuned, 2026-12-07): what a close only by fighting sets is said where the
+    // player chooses to fight, as the rival's result is, so Sorkin's warning to the Ragman (ruling 18) is on the screen.
+    const flags = passFlags(kase.onClose);
+    const meaning = (f: FlagId): string => {
+      const m = es.game.content.flags[f]?.meaning ?? f;
+      return m.endsWith(".") ? m.slice(0, -1) : m;
+    };
+    return flags.length === 0 ? cleared : { ...cleared, text: `${cleared.text}, which sets ${flags.map((f) => `*${f}* (${meaning(f)})`).join(" and ")}` };
+  }
   if (cleared === null || cleared.comes.length === 0) return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
@@ -673,6 +699,11 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   if (comes.length === 0) return null;
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
   return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
+}
+
+/** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
+function passFlags(effect: Effect): FlagId[] {
+  return effect.flatMap((op): FlagId[] => (op.op === "if" && op.cond.cond === "passed" ? op.then.flatMap((t) => (t.op === "setFlag" ? [t.flag] : [])) : []));
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -780,7 +811,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
@@ -1016,6 +1047,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
   }
 }
 
+function tuningView(game: Game): RunView["tuning"] {
+  const t = namedTuningOf(game);
+  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game) };
+}
+
 export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
   const legal = legalActions(game, state);
@@ -1025,6 +1061,7 @@ export function observe(game: Game, state: GameState): Observation {
       act: run.act,
       day: run.day,
       difficulty: run.difficulty,
+      tuning: tuningView(game),
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,

@@ -1,4 +1,4 @@
-// The in-fight pilot, refit where it matters (audit-players method H, in the form the engine's search player allows):
+// The in-fight pilot, refit where it matters (audit-players way H, in the form the engine's search player allows):
 // every number of its leaf is moved up and down on the strongest builds found, in the gauntlet's fights, and a move is
 // kept when it wins on paired fights. A leaf fitted on weak decks in short fights prices lasting effects for the next
 // turn only; the strong builds in long fights are where that shows. The pilot ladder is then read on the same fights.

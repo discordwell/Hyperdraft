@@ -17,7 +17,7 @@ export type Fight = { readonly case: string; readonly difficulty: Difficulty; re
 
 /**
  * A gauntlet: fixed fights, each on the same `shuffles` seeds for every build, so two builds are compared fight by
- * fight (audit-players method A). A lost fight is worth minus `death`.
+ * fight (audit-players way A). A lost fight is worth minus `death`.
  */
 export type Gauntlet = { readonly fights: readonly Fight[]; readonly shuffles: number; readonly seedBase: number; readonly death: number };
 

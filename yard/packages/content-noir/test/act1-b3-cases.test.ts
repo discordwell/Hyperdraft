@@ -187,7 +187,8 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);
     expect(enc(s).enemies.at(-1)!.cursor.taken).toBe(1);
-    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
+    // Up to 2 since tune-summons (2026-12-06; the owner's BRIEF 5.13): with his three guards up it brings none.
+    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
   });
 
   it("put the guards down first and he comes down at once to no shields, and his Open the Ledger brings one", () => {

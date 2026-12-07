@@ -44,6 +44,7 @@ export function beginScry(es: EncSim, n: number): void {
     }
     const card = piles.unseen.shift()!;
     revealed.push(card);
+    es.enc.scried++;
     es.log.emit({ e: "cardMoved", card, from: "unseen", to: "revealed", index: revealed.length - 1 });
   }
   if (revealed.length === 0 && piles.window.length === 0) return;

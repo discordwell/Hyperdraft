@@ -565,12 +565,12 @@ describe("section 6.1 to 6.3 tables", () => {
     ["bar_brawl", "attack", 2, ["boot", "lips"], "uncommon", "bridge"],
     ["dutch_courage", "skill", 0, ["boot"], "rare", "bruiser"],
     ["canvass", "skill", 1, ["lens", "lips"], "common", "legwork"],
-    ["paper_trail", "attack", 2, ["lens", "book"], "uncommon", "legwork"],
+    ["paper_trail", "attack", 1, ["lens", "book"], "uncommon", "legwork"],
     ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
     ["bluff", "skill", 1, ["lips", "lips"], "common", "grifter"],
     ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
     ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
-    ["con_artist", "habit", 2, ["lips"], "rare", "grifter"],
+    ["con_artist", "habit", 1, ["lips"], "rare", "grifter"],
     ["every_angle", "attack", 1, ["lens", "lips"], "uncommon", "grifter"],
     ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],
     ["inside_man", "skill", 1, ["lens", "key"], "common", "fixer"],
@@ -625,7 +625,7 @@ describe("section 6.1 to 6.3 tables", () => {
     const t = content.tuning;
     expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
-    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 3, hard: 2 }, { regular: 5000, hard: 2500 }, 3000]);
+    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 10000, hard: 9000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
     ]);
@@ -639,8 +639,8 @@ describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
-    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 40 });
+    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40. Tune-cards (2026-12-06): Big Sal 50.
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 50, butler: 18, chorister: 40 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -674,11 +674,11 @@ describe("section 6.4: seven enemies", () => {
   });
 
   // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
-  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 2 Grit since tune-cards, 2026-12-06), Shakedown", () => {
     expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
     expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
     expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 1 }]);
-    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
+    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }]);
   });
 
   // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
@@ -752,7 +752,7 @@ describe("section 6.5: four encounters", () => {
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
     expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
-    expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
+    expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 
   it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 3 of book and sets letter_burned", () => {

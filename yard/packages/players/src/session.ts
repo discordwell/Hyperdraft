@@ -4,8 +4,8 @@
 // so a replay from the seed can check each line. Pure: no files here
 // (store.ts holds them).
 
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
-import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind } from "@yard/core";
+import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 
@@ -15,6 +15,8 @@ export type SessionMeta = {
   readonly game: string;
   readonly seed: number;
   readonly difficulty: Difficulty;
+  /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
+  readonly tuning?: TuningName;
   /** Act 1's cold-open variant (rule 150), named so a replay does not depend on how newRun picks one. */
   readonly coldOpen: CaseId;
   /** The content's hash when the run began; a replay against changed content fails here. */
@@ -75,9 +77,11 @@ export function where(state: GameState): Where {
   return { act: state.run.act, day: state.run.day, hp: state.run.hp, screen: s.screen, turn: enc?.turn ?? null, case: enc?.caseId ?? null };
 }
 
-export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty): { readonly meta: SessionMeta; readonly state: GameState } {
-  const state = newRun(game, { seed: seed(runSeed), difficulty });
-  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
+/** A new run of `game` (under the named tuning if one is given; play it on gameForRun(game, state.run)). */
+export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty, tuning?: TuningName): { readonly meta: SessionMeta; readonly state: GameState } {
+  const state = newRun(game, { seed: seed(runSeed), difficulty, ...(tuning === undefined ? {} : { tuning }) });
+  const named = state.run.tuning === undefined ? {} : { tuning: state.run.tuning };
+  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
 /** A batch's commands: separated by ";" or new lines, blanks dropped. */
@@ -164,8 +168,9 @@ export type ReplayedLine = { readonly line: LogLine; readonly before: GameState;
  * after line `to` (0 is the state before line 1). Throws ReplayError on the
  * first mismatch, naming the line.
  */
-export function replay(game: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
-  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+export function replay(base: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
+  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) });
+  const game = gameForRun(base, state.run);
   if (state.contentHash !== meta.contentHash) throw new ReplayError(`the game's content changed since this run began (content hash ${meta.contentHash}, now ${state.contentHash}), so its log cannot replay`);
   if (stateHash(state) !== meta.start) throw new ReplayError(`the starting state's hash is ${stateHash(state)}, but session.json recorded ${meta.start}`);
   const to = opts.to ?? lines.length;

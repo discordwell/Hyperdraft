@@ -141,6 +141,10 @@ export const noirArt: GameArt = {
   },
 };
 
+/**
+ * The game under its default tuning (loose) and every example. The wiki states the default tuning's numbers: its worked
+ * examples check them (BRIEF 5.11; extra loose's differences are listed in yard/notes/tune-extra-loose.notes.md).
+ */
 export function loadSource(): Source {
   const fromContent = contentExamples(noirIndex as unknown as Record<string, unknown>);
   const ids = new Set(fromContent.map((e) => e.id));

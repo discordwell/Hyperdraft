@@ -219,7 +219,10 @@ export const ashworthStudy: CaseDef = {
     // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
     { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(2, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },
   ],
-  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, setFlag(CUFFLINK)] },
   rival: {
     name: "The letter burns",
     meter: 4,
@@ -328,7 +331,10 @@ export const waterTower: CaseDef = {
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
   ],
-  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [{ op: "heal", amount: 3 }, setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
 };
 
@@ -546,7 +552,8 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
  * Professor's pack keep watch, one of them Stanley Kowalczyk; the Professor
  * comes up the area steps on turn 2, told on turn 1, or at once if his lookouts
  * are down (rule 180), and he rotates his class (Class Is in Session brings a
- * Pickpocket while fewer than 2 stand), so a dip put down is a dip replaced.
+ * Pickpocket while none stands: tune-summons, 2026-12-06, the owner's BRIEF
+ * 5.13), so the last dip put down is a dip replaced.
  * Through the cellar door the picture changes to the school, and the boy and the
  * teacher are done together. The class letting in, two Pickpockets up to 3, are
  * the last wave on turn 5 or 6, back each time the room is cleared (rule 182).

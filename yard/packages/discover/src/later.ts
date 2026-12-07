@@ -4,7 +4,7 @@
 // harder hits, where what grows over a fight pays and what only just holds the act's hits no longer does.
 // Two readings, both in the lab:
 //   mechanics  for each thing cards do (a tag read from card data), the shell with the best cards that do it, as the
-//              act stands and under stress: which mechanics gain when fights are longer (audit-players method F);
+//              act stands and under stress: which mechanics gain when fights are longer (audit-players way F);
 //   builds     the build search again under stress, started from the first search's best builds and the mechanics
 //              that gained most.
 

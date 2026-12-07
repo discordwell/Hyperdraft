@@ -4,7 +4,7 @@
 // observation, the legal actions and the events.
 
 import type { Action, CardId, CaseId, EventBlock, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { SCHEMA, contentHash, legalAction, newRun, seed, step } from "@yard/core";
+import { SCHEMA, contentHash, gameForRun, legalAction, newRun, seed, step } from "@yard/core";
 import type { Build, RunLog, RunLogAction, RunLogSetup } from "./format.ts";
 import { stateHash } from "./hash.ts";
 
@@ -20,6 +20,7 @@ export function setupOf(s: RunLogSetup) {
     seed: seed(s.seed),
     difficulty: s.difficulty,
     coldOpen: s.coldOpen as CaseId,
+    ...(s.tuning === undefined ? {} : { tuning: s.tuning }),
     ...(s.deck === undefined ? {} : { deck: s.deck.map((c) => ({ card: c.card as CardId, upgraded: c.upgraded })) }),
     ...(s.hp === undefined ? {} : { hp: s.hp }),
     ...(s.gold === undefined ? {} : { gold: s.gold }),
@@ -65,14 +66,21 @@ export type Replayed =
   | { readonly ok: false; readonly refusal: Refusal };
 
 /**
- * Replays `log` through `game`. Refuses, before the first action, a log of another game, schema or content, or whose
- * start state differs; then at the first action that is not legal or whose carried hash differs; then a footer whose
- * hash differs. `onStep` may have seen steps before a later refusal: a caller that keeps what it saw keeps it only
- * when the result is ok.
+ * Replays `log` through `base` under the tuning its setup names (core gameForRun). Refuses, before the first action, a
+ * log of another game, tuning, schema or content, or whose start state differs; then at the first action that is not
+ * legal or whose carried hash differs; then a footer whose hash differs. `onStep` may have seen steps before a later
+ * refusal: a caller that keeps what it saw keeps it only when the result is ok.
  */
-export function replayRunLog(game: Game, log: RunLog, opts: ReplayOptions = {}): Replayed {
-  const have = buildOf(game, opts.commit ?? null);
+export function replayRunLog(base: Game, log: RunLog, opts: ReplayOptions = {}): Replayed {
   const h = log.header;
+  let game: Game;
+  try {
+    game = gameForRun(base, h.setup);
+  } catch (e) {
+    const have = buildOf(base, opts.commit ?? null);
+    return { ok: false, refusal: { reason: `this build cannot play its tuning (${e instanceof Error ? e.message : String(e)})`, at: null, wants: h.build, have } };
+  }
+  const have = buildOf(game, opts.commit ?? null);
   const refuse = (reason: string, at: number | null): Replayed => ({ ok: false, refusal: { reason, at, wants: h.build, have } });
   if (h.game !== game.content.name) return refuse(`it is a run of ${h.game}, not ${game.content.name}`, null);
   if (h.build.schema !== have.schema) return refuse(`its state schema is ${h.build.schema}, this build's is ${have.schema}`, null);

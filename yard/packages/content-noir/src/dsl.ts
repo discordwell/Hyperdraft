@@ -13,7 +13,7 @@ export function face(cost: number, effect: Effect, keywords: readonly Keyword[] 
   return { cost, keywords, effect };
 }
 
-export function damage(amount: Amount, opts: { times?: number; target?: DamageOp["target"] } = {}): Op {
+export function damage(amount: Amount, opts: { times?: Amount; target?: DamageOp["target"] } = {}): Op {
   return { op: "damage", amount, times: opts.times ?? 1, target: opts.target ?? chosen };
 }
 

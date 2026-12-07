@@ -1,4 +1,4 @@
-// Build search (audit-players method G): the strongest builds a run could reach, by an evolutionary search in the lab.
+// Build search (audit-players way G): the strongest builds a run could reach, by an evolutionary search in the lab.
 // A candidate is the start deck changed within bounds read from whole runs (how many cards a run adds, removes and
 // upgrades, how many relics it holds), so the search returns no deck a run could not draft. There are several sets of
 // bounds, one for each way of spending a run that was played (the reference's own, and each kind of action between

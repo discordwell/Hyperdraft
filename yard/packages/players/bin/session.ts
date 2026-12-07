@@ -1,7 +1,7 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard]   start a run in D
+//   new     --dir D --seed N [--hard] [--tuning NAME]   start a run in D (NAME: one of the game's tunings; default its own)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -9,12 +9,14 @@
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
 //   summary --dir D                     the result so far, as JSON, from a replay
 //   check   --dir D                     validate D/report.json against the schema and the log
+//   turns   --dir D [--fights T,T]      the run as game state, a block a turn: status, options, what was done, what followed
+//                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { noir, noirStory, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { namedTuningOf, observe, withNamedTuning } from "@yard/core";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -41,6 +43,7 @@ import {
   storyText,
   stateHash,
   summarize,
+  turnRecord,
   where,
   writeShown,
 } from "../src/index.ts";
@@ -48,14 +51,15 @@ import {
 const GAMES: Record<string, Game> = { noir };
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard]
+  session new     --dir D --seed N [--hard] [--tuning NAME]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
   session replay  --dir D [--to LINE]
   session replay  --dir D --keys
   session summary --dir D
-  session check   --dir D`;
+  session check   --dir D
+  session turns   --dir D [--fights elite,boss]`;
 
 class UsageError extends Error {}
 
@@ -69,7 +73,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--tuning" || a === "--fights") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -88,10 +92,11 @@ function integer(s: string | undefined, what: string, max: number): number {
   return n;
 }
 
-function gameOf(name: string): Game {
-  const g = GAMES[name];
-  if (g === undefined) throw new StoreError(`unknown game "${name}"`);
-  return g;
+/** The game a session plays: its game under the session's tuning (BRIEF 5.11). */
+function gameOf(meta: Pick<SessionMeta, "game" | "tuning">): Game {
+  const g = GAMES[meta.game];
+  if (g === undefined) throw new StoreError(`unknown game "${meta.game}"`);
+  return meta.tuning === undefined ? g : withNamedTuning(g, meta.tuning);
 }
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
@@ -109,18 +114,20 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
 
 function cmdNew(a: Args): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
-  const { meta, state } = newSession(noir, "noir", runSeed, a.flags.has("--hard") ? "hard" : "regular");
+  const tuning = a.values.get("--tuning");
+  const { meta, state } = newSession(noir, "noir", runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
   createStore(a.dir, meta, state);
-  out(`New run: seed ${runSeed}, ${meta.difficulty}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  const game = gameOf(meta);
+  out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
   out("");
-  printScreen(noir, a.dir, state, 0, false);
+  printScreen(game, a.dir, state, 0, false);
 }
 
 function cmdAct(a: Args): void {
   const commands = splitCommands(a.rest.join(";"));
   if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "play Jab #2 -> Ragpicker 1; end turn"');
   const meta = readMeta(a.dir);
-  const game = gameOf(meta.game);
+  const game = gameOf(meta);
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   const first = loaded.lines.length + 1;
@@ -162,7 +169,7 @@ function cmdStory(a: Args): void {
 
 function cmdShow(a: Args): void {
   const meta = readMeta(a.dir);
-  const game = gameOf(meta.game);
+  const game = gameOf(meta);
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"));
@@ -182,7 +189,7 @@ function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[])
 
 function cmdReplay(a: Args): void {
   const meta = readMeta(a.dir);
-  const game = gameOf(meta.game);
+  const game = gameOf(meta);
   const lines = readLog(a.dir);
   if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
@@ -198,9 +205,18 @@ function cmdReplay(a: Args): void {
   out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
 }
 
+function cmdTurns(a: Args): void {
+  const meta = readMeta(a.dir);
+  const fights = a.values.get("--fights");
+  const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
+  const lines = readLog(a.dir);
+  out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
+  for (const l of turnRecord(GAMES[meta.game]!, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
+}
+
 function cmdSummary(a: Args): void {
   const meta = readMeta(a.dir);
-  out(JSON.stringify(summarize(gameOf(meta.game), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+  out(JSON.stringify(summarize(gameOf(meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
 }
 
 function cmdCheck(a: Args): boolean {
@@ -224,7 +240,7 @@ function cmdCheck(a: Args): boolean {
     for (const e of parsed.errors) out(`  - ${e}`);
     return false;
   }
-  const truth = summarize(gameOf(meta.game), meta, lines, 0).result;
+  const truth = summarize(gameOf(meta), meta, lines, 0).result;
   const said = parsed.value.result.outcome;
   if ((truth === "in progress" ? "unfinished" : truth) !== said) {
     out(`${path}: result.outcome is "${said}", but the log shows the run ${truth === "in progress" ? "unfinished" : truth}.`);
@@ -259,6 +275,9 @@ function main(argv: readonly string[]): number {
         return 0;
       case "check":
         return cmdCheck(a) ? 0 : 1;
+      case "turns":
+        cmdTurns(a);
+        return 0;
       default:
         throw new UsageError(`unknown command "${a.verb}"`);
     }

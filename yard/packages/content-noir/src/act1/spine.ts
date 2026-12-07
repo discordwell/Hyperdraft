@@ -204,7 +204,10 @@ export const theJungleUnderTheViaduct: CaseDef = {
       line: { who: { by: "person", person: TUESDAY }, says: "Hers is the third roll from the fire." },
     },
   ],
-  optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "card", tier: "normal" } }, setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],
 };
 

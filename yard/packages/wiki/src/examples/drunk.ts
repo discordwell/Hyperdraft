@@ -155,7 +155,7 @@ export const keptClear: RunExample = {
   ],
 };
 
-/** "Whenever you play a Drink card" waits for the drink's own text: Needle Beer's hit takes no Grit from Mean Drunk, the next punch does. */
+/** "Whenever you play a Drink card" waits for the drink's own text: Needle Beer's hits take no Grit from Mean Drunk, the next punch does. */
 export const watchersAfter: RunExample = {
   kind: "run",
   id: "drunk-mean-drunk",
@@ -169,10 +169,11 @@ export const watchersAfter: RunExample = {
   script: [
     play("MeanDrunk"),
     play("NeedleBeer", "Mugger"),
-    // Needle Beer's 7 lands before Mean Drunk's Grit, which comes once its text has finished.
-    expect({ check: "enemyHp", enemy: "Mugger", is: 25 }, { check: "status", unit: "player", status: "grit", is: 1 }),
+    // Needle Beer's two hits of 3 (sober: twice, plus once a Drunk) land before Mean Drunk's Grit, which comes once its
+    // text has finished.
+    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }, { check: "status", unit: "player", status: "grit", is: 1 }),
     play("Jab", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 18 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 19 }),
   ],
 };
 

@@ -80,9 +80,14 @@ export type RunVariant = {
   readonly omit: ReadonlySet<string>;
   /** Always takes these when offered, and follows these leads when they are open. */
   readonly prefer: ReadonlySet<string>;
+  /** Study upgrades these first: card ids, or a card type ("attack"); absent or empty, the weights alone choose. */
+  readonly upgradeFirst?: ReadonlySet<string>;
 };
 
 export const NO_VARIANT: RunVariant = { archetype: null, omit: new Set(), prefer: new Set() };
+
+/** Score added on the study screen to an upgrade `upgradeFirst` names, above every other upgrade (each 1000 plus a difference of a few points). */
+const UPGRADE_FIRST = 500;
 
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
@@ -111,7 +116,8 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
       const diff = dot(w, cardFeatures(game, card.card, true, p.rates, shares)) - dot(w, cardFeatures(game, card.card, false, p.rates, shares));
-      return { legal, score: 1000 + diff };
+      const first = v.upgradeFirst !== undefined && (v.upgradeFirst.has(card.card) || v.upgradeFirst.has(card.type));
+      return { legal, score: 1000 + diff + (first ? UPGRADE_FIRST : 0) };
     });
   }
   return optionFeatures(game, obs, p).map(({ legal, x }) => {

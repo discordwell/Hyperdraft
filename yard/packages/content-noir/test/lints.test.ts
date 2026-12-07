@@ -57,9 +57,11 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
     if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
   });
 
-  it("the owner's encounter reaches the top of the band: its 6 rats biting for 12 on turn 3", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
+  // keeps up to 4 rats, was 6, so the owner's encounter no longer reaches the band's top of 12.
+  it("the owner's encounter: its 4 rats biting for 8 at most, inside the band", () => {
     const c = content.cases[OWNERS_ENCOUNTER]!;
-    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(BAND.normal.high);
+    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(8);
   });
 
   it("the midpoint's fire_unanswered version is among those measured", () => {
@@ -374,19 +376,19 @@ describe("encounter v2's lints 15 to 21: every case passes", () => {
   });
 });
 
-// The maintainer's ruling 13 (2026-12-04): "Nothing grows the player without bound inside a fight ... the standing
-// constraint becomes: no card or relic heals or grows the player by the turn or by the kill without limit inside an
-// encounter." Lead Pipe and Prize Belt fed by an elite's returning wave reached Grit 17 by turn 12.
-describe("lint 22, the standing constraint: nothing heals or grows you without limit inside an encounter", () => {
+// The maintainer's ruling 13 (2026-12-04), narrowed on 2026-12-06 (BRIEF 5.10, the owner: "games are meant to feel like
+// you're breaking the game a little bit"): the constraint keeps its anti-farm job. Nothing that outlasts the encounter
+// (healing, rewards) is earned without limit inside it; Grit and statuses, which end with it, grow without limit.
+describe("lint 22, the standing constraint: nothing that outlasts the encounter is earned without limit inside it", () => {
   it("holds for every relic and Habit", () => {
     expect(uncappedGrowth(content)).toEqual([]);
   });
 
-  it("catches a per-kill Grit with no cap, and leaves a once-an-encounter one alone", () => {
+  it("catches a heal on a kill with no cap, and leaves Grit on a kill and a once-an-encounter heal alone", () => {
     const pipe = content.relics[relicId("lead_pipe")]!;
-    const raw = { ...pipe, passives: { ...pipe.passives, triggers: pipe.passives.triggers.map((t) => ({ ...t, when: null })) } };
-    const once = { ...raw, id: relicId("t_once"), passives: { ...raw.passives, triggers: raw.passives.triggers.map((t) => ({ ...t, on: "encounterStart" as const })) } };
-    expect(uncappedGrowth({ ...content, relics: { [raw.id]: raw, [once.id]: once } as never })).toEqual(["relic lead_pipe: grows you on enemyDefeated with no cap"]);
+    const heal = { ...pipe, id: relicId("t_heal"), passives: { ...pipe.passives, triggers: pipe.passives.triggers.map((t) => ({ ...t, effect: [{ op: "heal" as const, amount: 2 }] })) } };
+    const once = { ...heal, id: relicId("t_once"), passives: { ...heal.passives, triggers: heal.passives.triggers.map((t) => ({ ...t, on: "encounterStart" as const })) } };
+    expect(uncappedGrowth({ ...content, relics: { [pipe.id]: pipe, [heal.id]: heal, [once.id]: once } as never })).toEqual(["relic t_heal: pays past the encounter on enemyDefeated with no cap"]);
   });
 });
 
@@ -496,12 +498,13 @@ const AUGIE_WIDTH = 0.041 + 0.056;
 
 /**
  * The spots inside the largest row today, for the redraw (notes/core2-client-asks.md): the wine cellar's door is painted
- * at 0.53, a third of the way up the stairs, and the drain fills the floor with six rats, so either the six stand clear
- * of a spot up the stairs or a lifted spot stands off the fight line. The redraw's ruling strikes these.
+ * at 0.53, a third of the way up the stairs, and the drain fills the floor with four rats (six until tune-summons,
+ * 2026-12-06), so either the four stand clear of a spot up the stairs or a lifted spot stands off the fight line. The
+ * redraw's ruling strikes these.
  */
 const WAITING_FOR_THE_REDRAW: readonly string[] = [
-  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
-  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
+  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
+  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
 ];
 
 describe("lint 20, Augie's spots: left of the case's largest row of enemies by his width", () => {
@@ -513,8 +516,9 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
 
   // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
   // the fifth comes in.
-  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's four, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 4, 4, 0]);
+  // tune-summons (2026-12-06): the cellar's drain keeps up to 4 rats, was 6.
+  it("reads the largest row a case can hold: the cellar's four rats, Big Sal's four, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 4, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {
@@ -527,13 +531,14 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
   });
 });
 
-// Encounter v2 3.4's standing constraint: lingering earns nothing, which is why no rule has to end a stall.
-describe("the standing constraint: no card or relic heals you or grows you by the turn inside an encounter", () => {
-  it("no relic or Habit does it at the start of each turn", () => {
-    const grows = (e: Effect) => opsIn(e).some((op) => op.op === "heal" || op.op === "gainGrit" || (op.op === "applyStatus" && op.status === "grit" && op.target.sel === "player"));
+// Encounter v2 3.4's standing constraint, lingering earns nothing, kept by its anti-farm job (2026-12-06, BRIEF 5.10):
+// a turn's growth that ends with the encounter (Bad Temper's Grit, The Long Con's Bleeding) is allowed; healing is not.
+describe("the standing constraint: no card or relic heals you by the turn inside an encounter", () => {
+  it("no relic or Habit heals you at the start of each turn", () => {
+    const heals = (e: Effect) => opsIn(e).some((op) => op.op === "heal");
     const habits = Object.values(content.cards).flatMap((c) => (c.type === "habit" ? [c.base, c.upgraded].map((f) => [c.name, f.passives.triggers] as const) : []));
     const relics = Object.values(content.relics).map((r) => [r.name, r.passives.triggers] as const);
-    const bad = [...habits, ...relics].flatMap(([name, ts]) => ts.filter((t) => t.on === "turnStart" && grows(t.effect)).map(() => name));
+    const bad = [...habits, ...relics].flatMap(([name, ts]) => ts.filter((t) => t.on === "turnStart" && heals(t.effect)).map(() => name));
     expect(bad).toEqual([]);
   });
 });

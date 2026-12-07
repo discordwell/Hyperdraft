@@ -37,7 +37,8 @@ const reload = action("reload", "Reload", []);
 // First pass (lint 8): 9, not section 7's 10, so a Sandhog beside a Bootlegger stays under Act 2's top of 18.
 const pick = action("pick", "Pick", [attack(9)], "club");
 const shoreUp = action("shore_up", "Shore Up", [gainBlock(10)]);
-export const CALL_THE_LINE = action("call_the_line", "Call the Line", [summon(SANDHOG, 1, 2)]);
+// One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
+export const CALL_THE_LINE = action("call_the_line", "Call the Line", [summon(SANDHOG, 1, 1)]);
 export const SIGN = action("sign", "Sign", [attack(8)], "club");
 const rally = action("rally", "Rally", [apply("grit", 1, allEnemies)]);
 const nightstick = action("nightstick", "Nightstick", [attack(9)], "club");
@@ -98,7 +99,8 @@ export const act2Elites: readonly EnemyDef[] = [
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Have a Drink, Augie", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
       action("pistol_whip", "Pistol-Whip", [attack(12), apply("shaken", 2, player)], "club"),
-      action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 2)]),
+      // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
+      action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
       action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),
     ]),
     triggers: [],

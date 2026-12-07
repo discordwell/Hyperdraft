@@ -57,7 +57,7 @@ const withWindow = (s: GameState, uids: number[]) =>
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
-    lead_pipe: "Whenever an enemy is defeated on your turn, if you have 3 or fewer Grit, gain 1 Grit.",
+    lead_pipe: "Whenever an enemy is defeated on your turn, gain 1 Grit.",
     prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 2 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy.",
@@ -128,12 +128,11 @@ describe("Bruiser", () => {
     expect(enc(s).player.statuses.grit).toBe(2);
   });
 
-  // The maintainer's ruling 13 (2026-12-04): "Per-kill relics (Lead Pipe, Prize Belt) fed by an elite's returning wave
-  // reach Grit 17 by turn 12. Each gets a cap or a once-a-turn limit in its words."
-  it("Lead Pipe stops at 4 Grit: two kills from 3 Grit make 4, not 5", () => {
+  // 2026-12-06, BRIEF 5.10: ruling 13's stop at 4 Grit is gone (no cap kept only for safety; Grit dies with the fight).
+  it("Lead Pipe has no top: two kills from 3 Grit make 5", () => {
     const s = play(G, edit(begin("x_three", ["x_sweep"], ["lead_pipe"]), (c) => void (enc(c).player.statuses.grit = 3)), 1);
     expect(enc(s).enemies).toHaveLength(1);
-    expect(enc(s).player.statuses.grit).toBe(4);
+    expect(enc(s).player.statuses.grit).toBe(5);
   });
 
   it("Lead Pipe: an enemy defeated in the enemy turn gives nothing", () => {
@@ -201,8 +200,10 @@ describe("Legwork", () => {
 });
 
 describe("Grifter", () => {
-  it("Calling Card: every enemy starts with 1 Exposed, which lasts your turn 1", () => {
+  it("Calling Card: every enemy starts with 1 Exposed, which lasts your turns 1 and 2 (rule 76: kept the first time)", () => {
     let s = begin("x_three", ["x_boot"], ["calling_card"]);
+    expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
+    s = end(G, s);
     expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
     s = end(G, s);
     expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([0, 0, 0]);

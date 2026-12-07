@@ -30,9 +30,13 @@ const cellar: Place = { plate: "bg/case/wine_cellar", mirror: false, ways: [{ id
 /** The green door at the top of the stairs, where the last two steps are worked. */
 const theDoor: Mark = { x: 0.53, lift: 0.34 };
 
-// The owner's "1 to 2 more arrive every turn", up to 6 rats (rule 55).
-const oneRat = action(ONE_RAT, "Rats", [summon(SEWER_RAT, 1, 6)]);
-const twoRats = action(TWO_RATS, "Rats", [summon(SEWER_RAT, 2, 6)]);
+// The owner's "1 to 2 more arrive every turn", up to 4 rats (rule 55). tune-summons (2026-12-06; the owner, BRIEF 5.13:
+// "It just feels like the numbers are getting out of hand"): 4, was 6 (the judges' cap, not the owner's). At 6 the cellar
+// was the one room whose head count climbed every turn: on the expert's Hard route a mean of 3.6 people as turn 1 starts
+// and 5.7 by turns 4 and 5, P90 7, 9 at most, rats at their cap in more than a tenth of fights (Spire's largest Act 1
+// room holds 5). The owner's two-rat roll stays: a room, not one man calling two.
+const oneRat = action(ONE_RAT, "Rats", [summon(SEWER_RAT, 1, 4)]);
+const twoRats = action(TWO_RATS, "Rats", [summon(SEWER_RAT, 2, 4)]);
 
 export const wineCellar: CaseDef = {
   id: WINE_CELLAR,
@@ -53,8 +57,9 @@ export const wineCellar: CaseDef = {
   // so that stays the case's one later wave, as part 1 section 7's replay states it.
   enemies: [rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)],
   // The drain backs up: three rats at once, in the room on turn 4 or 5 (rule 178) or at once when the room is cleared
-  // (rule 180), still under the owner's 6. The owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."
-  waves: [wave([rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)], LAST_WAVE_TURN.normal, 6, { via: DRAIN })],
+  // (rule 180), up to the drain's 4 (tune-summons, 2026-12-06). The owner, 2026-12-04: "Maybe around turn 5, more or
+  // harder enemies show up."
+  waves: [wave([rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)], LAST_WAVE_TURN.normal, 4, { via: DRAIN })],
   // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).
   scene: { name: "The Drain", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },
   // In order, as the owner wrote it: she has to be calm enough to say which bottle, and the door is at the top of the

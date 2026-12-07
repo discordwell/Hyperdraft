@@ -14,7 +14,8 @@
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
 // unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
 //
-//   pnpm game:frames [--workers N] [--force]
+//   pnpm game:frames [--workers N] [--force] [--tuning NAME]
+//       --tuning plays the game under one of its named tunings (BRIEF 5.11) and writes loops/frames.<NAME>.jsonl
 //   pnpm game:frames --seed N --every K [--skill expert] [--hard] [--out PATH]
 //       one whole run, every K-th state and the last, to draw whatever real play reaches (written to --out, by
 //       default loops/.cache/run-<skill>-<seed>-every-<K>.jsonl)
@@ -23,21 +24,26 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DISTRICT_IDS, noir, noirCity } from "../packages/content-noir/src/index.ts";
+import { DISTRICT_IDS, noir as noirAsWritten, noirCity } from "../packages/content-noir/src/index.ts";
+import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { NOIR, SKILLS, TRACE_SKILLS, everyFrames, frameId, runJobs, seedsOf } from "../packages/sim/src/index.ts";
 import { workersOf } from "./steps.ts";
-
-const YARD = fileURLToPath(new URL("..", import.meta.url));
-const CACHE = join(YARD, "loops/.cache");
-const OUT = join(YARD, "loops/frames.jsonl");
-const CACHE_KEEP = 5;
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
   const i = argv.indexOf(name);
   return i < 0 ? undefined : argv[i + 1];
 };
+const tuningFlag = flag("--tuning");
+const named = tuningFlag === undefined || tuningFlag === defaultTuning(noirAsWritten) ? undefined : tuningFlag;
+const noir = named === undefined ? noirAsWritten : withNamedTuning(noirAsWritten, named);
+const GAME = named === undefined ? NOIR : { ...NOIR, tuning: named };
+
+const YARD = fileURLToPath(new URL("..", import.meta.url));
+const CACHE = join(YARD, "loops/.cache");
+const OUT = join(YARD, named === undefined ? "loops/frames.jsonl" : `loops/frames.${named}.jsonl`);
+const CACHE_KEEP = 5;
 const workers = workersOf(argv);
 const t0 = performance.now();
 const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
@@ -54,6 +60,7 @@ function gameHash(): string {
   };
   for (const d of ["packages/core/src", "packages/mechanics/src", "packages/content-noir/src", "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
   h.update(readFileSync(fileURLToPath(import.meta.url)));
+  h.update(`tuning ${named ?? "default"}\n`);
   return h.digest("hex").slice(0, 16);
 }
 
@@ -75,7 +82,7 @@ if (every !== undefined) {
   if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
   const difficulty = argv.includes("--hard") ? "hard" : "regular";
   const frames = everyFrames(noir, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
-  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
+  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}${named === undefined ? "" : `-${named}`}.jsonl`);
   writeFrames(out, frames);
   console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
   process.exit(0);
@@ -150,7 +157,8 @@ for (const when of ["early", "middle", "late"] as const) targets.push({ name: `c
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
 // round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
-const ROUNDS = 5;
+// 10 (was 5) since tune-cards (2026-12-06): with the refit table and Black Coffee greedy reaches Drunk 10 less often.
+const ROUNDS = 10;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;
@@ -173,7 +181,7 @@ for (let r = 0; r < ROUNDS; r++) {
   });
   // Long jobs first, so the pool ends together; the results back in play order.
   const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
-  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);
+  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: GAME, runs: [w] })), workers);
   const byIndex: Tagged[][] = [];
   jobs.forEach(({ i }, j) => (byIndex[i] = scanned[j] ?? []));
   states.push(...byIndex.flat());
@@ -231,7 +239,7 @@ for (const t of chosen) {
   const k = frameId({ ...t.where, at: -1 });
   groups.set(k, [...(groups.get(k) ?? []), t.where].sort((a, b) => a.at - b.at));
 }
-const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: NOIR, wanted })), workers)).flatMap((r) => r ?? []);
+const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: GAME, wanted })), workers)).flatMap((r) => r ?? []);
 const order = new Map(chosen.map((t, i) => [frameId(t.where), i]));
 taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 

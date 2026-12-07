@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import type { GameState, LegalAction } from "@yard/core";
-import { legalActions, newRun, seed, step, withTuning } from "@yard/core";
+import { gameForRun, legalActions, newRun, seed, step, withTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { RecorderStart, RunLog, RunLogAction, RunLogLine, TallyState } from "../src/index.ts";
 import {
@@ -378,5 +378,36 @@ describe("the text game writes the same format", () => {
     expect(log.actions).toHaveLength(3);
     expect(log.footer?.summary.result).toBe("abandoned");
     expect(replayRunLog(noir, log).ok).toBe(true);
+  });
+});
+
+// The join of the retune (2026-12-07): a run under a named tuning (BRIEF 5.11) keeps it in its log's setup, so a
+// replay plays that tuning's game. Before, the setup had no tuning: an extra-loose run's log replayed on loose and was
+// refused at its content hash, and a log built from a session's keys replayed the run on loose.
+describe("a run under a named tuning", () => {
+  it("the text game's log names the tuning and replays on it; without the name it is refused", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const file = join(mkdtempSync(join(tmpdir(), "yard-play-tuned-")), "run.jsonl");
+    const bin = new URL("../bin/play.ts", import.meta.url).pathname;
+    execFileSync("node", [bin, "--seed", "3", "--tuning", "extra-loose", "--runlog", file], { input: "1\n1\nquit\n", encoding: "utf8" });
+    const log = parseRunLog(readFileSync(file, "utf8"));
+    expect(log.header.setup.tuning).toBe("extra-loose");
+    expect(replayRunLog(noir, log).ok).toBe(true);
+    const { tuning: _, ...untuned } = log.header.setup;
+    const r = replayRunLog(noir, { ...log, header: { ...log.header, setup: untuned } });
+    expect(r.ok ? "" : r.refusal.reason).toMatch(/content hash/);
+  });
+
+  it("a log built from the keys plays the setup's tuning", () => {
+    const state = newRun(noir, { seed: seed(5), difficulty: "regular", tuning: "extra-loose" });
+    const game = gameForRun(noir, state.run);
+    const keys = [legalActions(game, state)[0]!.key];
+    const init: RecorderStart = { runId: "run-tuned-5", playerId: "player-test-0001", who: { kind: "bot", name: "random" }, commit: COMMIT, startedAt: null, setup: { seed: 5, difficulty: "regular", coldOpen: state.run.coldOpen, tuning: "extra-loose" } };
+    const built = runLogFromActions(noir, init, "live", keys.map((key) => ({ key })));
+    expect(built.ok && built.log.header.build.contentHash).toBe(state.contentHash);
+    expect(built.ok && replayRunLog(noir, built.log).ok).toBe(true);
   });
 });

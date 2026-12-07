@@ -15,7 +15,7 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import type { DamageOp, Sel } from "../ops.ts";
 import { noStatuses } from "../statuses.ts";
 import { statusesOf } from "../engine/statuses.ts";
-import { computeHit, dealHit, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
 import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
@@ -28,7 +28,8 @@ export const damage: OpModule<"damage"> = {
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
     if (only !== undefined && targets.length === 1 && hits === 1) {
-      dealHit(es, ctx.source, actorOf(ctx), only, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "damage"));
+      // The amount aimed at the one target, as the many-target path reads it (rule 68).
+      dealHit(es, ctx.source, actorOf(ctx), only, evalAmount(es, op.amount, aimedAt(ctx, only).ctx), isAttack(ctx.source, "damage"));
       return;
     }
     const parts = [];
@@ -69,7 +70,7 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   const attacker = actorOf(combat.ctx);
   const you = attacker === null ? null : statusesOf(combat.es, attacker);
   const attack = isAttack(combat.ctx.source, "damage");
-  if (landed.every((h) => h.amount === computeHit(base, you, h.on, attack))) return null;
+  if (landed.every((h) => h.amount === computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning)))) return null;
   // Hits go round by round over the targets the part started with (rule 68), so a round ends where the order starts again.
   const order = selectUnits(combat.es, op.target, combat.ctx).map((u) => (u.unit === "enemy" ? u.uid : null));
   const rounds: number[][] = [];
@@ -93,5 +94,5 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const targets = selectUnits(es, target, ctx);
   const only = targets[0];
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses();
-  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage"));
+  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage"), hitFactors(es.game.content.tuning));
 }

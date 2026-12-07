@@ -40,6 +40,11 @@ export type RunLogSetup = {
   readonly seed: number;
   readonly difficulty: Difficulty;
   readonly coldOpen: string;
+  /**
+   * The named tuning the run plays under (core RunState.tuning; BRIEF 5.13: "a run is its start (build, seed,
+   * difficulty, tuning)"); absent: the game's default. A replay plays the game under it.
+   */
+  readonly tuning?: string;
   /** The player's profile as newRun read it (rule 150): kept for the reader (how many runs before this one); the replay names `coldOpen` instead. */
   readonly profile?: Profile;
   // A sim's overrides, as RunSetup takes them; absent for a player's run.
@@ -210,7 +215,7 @@ export function parseLine(v: unknown): RunLogLine | string {
       const b = v["build"];
       const s = v["setup"];
       if (!isObject(b) || typeof b["contentHash"] !== "string" || typeof b["schema"] !== "number") return "a header without its build";
-      if (!isObject(s) || typeof s["seed"] !== "number" || (s["difficulty"] !== "regular" && s["difficulty"] !== "hard") || typeof s["coldOpen"] !== "string") return "a header without its setup";
+      if (!isObject(s) || typeof s["seed"] !== "number" || (s["difficulty"] !== "regular" && s["difficulty"] !== "hard") || typeof s["coldOpen"] !== "string" || (s["tuning"] !== undefined && typeof s["tuning"] !== "string")) return "a header without its setup";
       if (typeof v["game"] !== "string" || typeof v["runId"] !== "string" || typeof v["playerId"] !== "string" || typeof v["start"] !== "string" || !isObject(v["who"])) return "a header missing a field";
       return v as RunLogHeader;
     }

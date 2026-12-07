@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto";
 import type { Difficulty, Game, GameState } from "@yard/core";
-import { legalAction, observe, step } from "@yard/core";
+import { defaultTuning, legalAction, observe, step, withNamedTuning } from "@yard/core";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
 import { benchBuild, benchGame, buildOf } from "./bench.ts";
 import type { Stats } from "./metrics.ts";
@@ -134,8 +134,37 @@ export async function traceJob(job: TraceJob): Promise<string[]> {
   return job.items.map((it) => traceLine(game, it));
 }
 
-/** Where the gate's lines are recorded. */
+/** Where the gate's lines are recorded: the default tuning's. */
 export const TRACE_FILE = new URL("../test/trace/digest.txt", import.meta.url);
+
+/**
+ * Where the gate's lines for a named tuning are recorded (BRIEF 5.11): the default's file when `tuning` is absent, and
+ * `digest.<name>.txt` for any other, so each tuning keeps its own gate.
+ */
+export function traceFile(tuning: string | undefined): URL {
+  return tuning === undefined ? TRACE_FILE : new URL(`../test/trace/digest.${tuning}.txt`, import.meta.url);
+}
+
+/**
+ * The named tuning a slow test or the gameplay loop's soak plays (`pnpm game:soak --tuning NAME` sets YARD_TUNING), or
+ * undefined for the game's default. A name equal to the default is the default.
+ */
+export function tuningFromEnv(game: Game): string | undefined {
+  const name = process.env["YARD_TUNING"];
+  return name === undefined || name === "" || name === defaultTuning(game) ? undefined : name;
+}
+
+/** The game under YARD_TUNING's tuning (tuningFromEnv), for the slow tests. */
+export function gameFromEnv(game: Game): Game {
+  const name = tuningFromEnv(game);
+  return name === undefined ? game : withNamedTuning(game, name);
+}
+
+/** The flags that start the text game (`pnpm play`, `pnpm play:session new`) under YARD_TUNING's tuning: none for the default. */
+export function tuningFlagsFromEnv(game: Game): string[] {
+  const name = tuningFromEnv(game);
+  return name === undefined ? [] : ["--tuning", name];
+}
 
 /** The recorded lines, without the file's comment lines. */
 export function traceLines(text: string): string[] {

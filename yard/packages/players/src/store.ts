@@ -64,7 +64,7 @@ export function readMeta(dir: string): SessionMeta {
   const path = join(dir, FILES.meta);
   if (!existsSync(path)) throw new StoreError(`${dir} holds no session (no ${FILES.meta}); start one with "new --dir ${dir} --seed N"`);
   const m = readJson(path);
-  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string")
+  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string" || (m["tuning"] !== undefined && typeof m["tuning"] !== "string"))
     throw new StoreError(`${path} is not a session file`);
   return m as SessionMeta;
 }
@@ -158,7 +158,7 @@ export function writeSessionRunLog(game: Game, dir: string, meta: SessionMeta, l
   const id = `s-${name}`.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 64).padEnd(8, "0");
   const built = runLogFromActions(
     game,
-    { runId: id, playerId: "model-session-0000", who: whoOf(dir), commit, startedAt: null, setup: { seed: meta.seed, difficulty: meta.difficulty, coldOpen: meta.coldOpen } },
+    { runId: id, playerId: "model-session-0000", who: whoOf(dir), commit, startedAt: null, setup: { seed: meta.seed, difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) } },
     "live",
     lines.map((l) => ({ key: l.key })),
   );

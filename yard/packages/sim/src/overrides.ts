@@ -5,10 +5,13 @@
 // bare word is a string only if JSON cannot read it.
 
 import type { Game } from "@yard/core";
+import { setContentPath, withNamedTuning } from "@yard/core";
 
 export type Override = { readonly path: readonly string[]; readonly value: unknown };
 
 export type Overrides = {
+  /** The game's named tuning to play (core tunings.ts; `--tuning extra-loose`), applied before the paths below. */
+  readonly named?: string;
   /** Paths inside `content.tuning`. */
   readonly tuning: readonly Override[];
   /** Paths inside `content`. */
@@ -37,24 +40,26 @@ export function parseOverride(text: string): Override {
 }
 
 /** A copy of `obj` with `path` set to `value`, copying only the objects along the path. Fails on a path that does not exist, so a typo cannot pass silently. */
-export function setPath(obj: unknown, path: readonly string[], value: unknown, whole = path): unknown {
-  if (path.length === 0) return value;
-  const [head, ...rest] = path as [string, ...string[]];
-  if (obj === null || typeof obj !== "object" || !(head in (obj as object))) throw new Error(`override path ${whole.join(".")} does not exist (at "${head}")`);
-  if (Array.isArray(obj)) {
-    const copy = [...obj];
-    copy[Number(head)] = setPath(copy[Number(head)], rest, value, whole);
-    return copy;
-  }
-  const record = obj as Record<string, unknown>;
-  return { ...record, [head]: setPath(record[head], rest, value, whole) };
-}
+export const setPath: (obj: unknown, path: readonly string[], value: unknown) => unknown = setContentPath;
+
+/**
+ * Core's probe knobs (core content.ts Tuning, tune-damage-census 2026-12-06): optional tuning fields that play the rules
+ * as written when absent, so noir states none of them; an override may set one though its path is not in the content.
+ */
+export const PROBE_TUNING: ReadonlySet<string> = new Set(["exposedBps", "shakenBps", "exposedExtra", "shakenExtra"]);
 
 /** The game with the overrides applied. Content stays immutable: only the copied path changes. */
-export function applyOverrides(game: Game, o: Overrides): Game {
+export function applyOverrides(base: Game, o: Overrides): Game {
+  const game = o.named === undefined ? base : withNamedTuning(base, o.named);
   if (o.tuning.length === 0 && o.content.length === 0) return game;
   let content: unknown = game.content;
-  for (const t of o.tuning) content = setPath(content, ["tuning", ...t.path], t.value);
+  for (const t of o.tuning) {
+    const c = content as Game["content"];
+    if (t.path.length === 1 && PROBE_TUNING.has(t.path[0]!) && !(t.path[0]! in c.tuning)) {
+      if (typeof t.value !== "number" || !Number.isInteger(t.value) || t.value < 0) throw new Error(`tuning ${t.path[0]} needs a whole number of 0 or more, got ${JSON.stringify(t.value)}`);
+      content = { ...c, tuning: { ...c.tuning, [t.path[0]!]: t.value } };
+    } else content = setPath(content, ["tuning", ...t.path], t.value);
+  }
   for (const c of o.content) content = setPath(content, c.path, c.value);
   return { ...game, content: content as Game["content"] };
 }
@@ -79,6 +84,7 @@ export function parseNumber(text: string): [string, number] {
 
 export function describeOverrides(o: Overrides): string {
   const parts = [
+    ...(o.named === undefined ? [] : [`tuning=${o.named}`]),
     ...o.tuning.map((t) => `tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`),
     ...o.content.map((c) => `${c.path.join(".")}=${JSON.stringify(c.value)}`),
     ...(o.relics ?? []).map((r) => `relic=${r}`),

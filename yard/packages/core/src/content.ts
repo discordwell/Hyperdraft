@@ -598,6 +598,17 @@ export type Tuning = {
   readonly pairs?: boolean;
   /** Fork 6's alternative: every wave's turn this many turns later (negative: earlier), never before turn 2 (rules 134, 177). Absent is 0. */
   readonly waveOffset?: number;
+  // Probes of rules 74-76 (tune-damage-census, 2026-12-06; the owner, BRIEF 5.8: "Expose, that ends after the turn
+  // ends, is fairly weak. Weaken, the status effect, should probably do a little bit more."). Absent plays the rules as
+  // written; noir states none of them, and the sim's overrides may set them (sim overrides.ts PROBE_TUNING).
+  /** Rule 74's factor in basis points: absent is 15000 (50% more). */
+  readonly exposedBps?: Bps;
+  /** Rule 75's factor in basis points: absent is 6667 (a third less). */
+  readonly shakenBps?: Bps;
+  /** Stacks added to every Exposed applied to an enemy, so it outlasts the turn it is applied in. Absent is 0. */
+  readonly exposedExtra?: number;
+  /** Stacks added to every Shaken applied to an enemy. Absent is 0. */
+  readonly shakenExtra?: number;
 };
 
 // ---------------------------------------------------------------------------

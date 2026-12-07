@@ -165,6 +165,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.hand.filter((h) => h.paired).length;
     case "exhausted":
       return enc.piles.exhausted.length;
+    case "scriedThisEncounter":
+      return enc.scried;
     case "spendLimit":
       return es.game.rules.caseTrack.spendLimit(es);
   }

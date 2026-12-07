@@ -99,9 +99,11 @@ export const onFillAndSwap: RunExample = {
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
     // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs for 11 as turn 3 ends and lifts his lantern again as
-    // turn 4 ends, when his stoolie and the last bull come in. Closed on turn 5 before they act, and healed 3 (rule 96).
+    // turn 4 ends, when his stoolie and the last bull come in. Closed on turn 5 before they act, and healed 5 (rule 96).
     endTurn("Shot", "SweetTalk"),
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 62 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 64 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    act({ do: "skipCard" }),
+    // Learning the marks gave a second card to choose (2026-12-06, BRIEF 5.14: every optional step pays something small).
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
@@ -258,7 +260,8 @@ export const hardCase: RunExample = {
     expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
     // Two keys fill Talk terms, and Big Sal stands from behind his desk (rule 176).
     endTurn("Duck", "Gumshoe"),
-    expect({ check: "enemyHp", enemy: "Sal", is: 40 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
+    // 50 HP and Hard's 10% more (rule 137): 55 (50 since tune-cards, 2026-12-06).
+    expect({ check: "enemyHp", enemy: "Sal", is: 55 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
   ],
 };
 
@@ -286,7 +289,7 @@ export const passedByFighting: RunExample = {
     expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
     play("BrawlB"),
-    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 63 }, { check: "gold", is: 114 }),
+    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),
   ],
 };
 
@@ -314,16 +317,18 @@ export const eliteWaveAgain: RunExample = {
     play("DC1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
     play("DC2", "Sal"),
-    // Sal down: "Talk terms, or put Sal down" fills as he falls, and its call brings the next wave, his collectors, the
-    // last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens (rule 35).
     play("DC3", "Sal"),
+    // Sal down (50 HP, three Paired hits of 18): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
+    // (rule 35).
+    play("DC4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
-    play("DC4", "Collector"),
     endTurn(),
     play("Bourbon"),
-    play("DC1", "Mugger"),
-    // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
+    play("DC1", "Collector"),
     play("DC2", "Mugger"),
+    // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
+    play("DC3", "Mugger"),
     expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };

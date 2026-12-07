@@ -170,9 +170,14 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "drink", op.n * mult);
         break;
       case "applyStatus": {
-        const n = amountOf(op.stacks, rates) * mult;
+        const stacks = amountOf(op.stacks, rates);
+        const n = stacks * mult;
+        const targets = op.target.sel === "allEnemies" ? enemies : 1;
         if (SELF.has(op.target.sel)) add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
-        else add(x, op.status === "grit" ? "enemyGrit" : "debuff", op.target.sel === "allEnemies" ? n * enemies : n);
+        // Bleeding on an enemy is damage: n stacks tick n, n-1, ... 1 (rule 77). As a "debuff" beside Exposed and Shaken
+        // its weight fitted to 0 and the expert took The Long Con on 0 of 57 offers (tune-cards, 2026-12-06).
+        else if (op.status === "bleeding") add(x, "dmg", ((stacks * (stacks + 1)) / 2) * mult * targets);
+        else add(x, op.status === "grit" ? "enemyGrit" : "debuff", n * targets);
         break;
       }
       case "gainGrit":

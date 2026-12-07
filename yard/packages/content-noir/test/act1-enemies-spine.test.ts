@@ -53,7 +53,7 @@ const lineups = [
   arena("t_ragpicker", [RAGPICKER]),
   arena("t_peacoat", [PEACOAT]),
   arena("t_professor", [PROFESSOR]),
-  arena("t_class_full", [PROFESSOR, PICKPOCKET, PICKPOCKET]),
+  arena("t_class_full", [PROFESSOR, PICKPOCKET]),
   arena("t_debtor", [DEBTOR]),
   // The Ragman's swap on Read the debts, with the step first so one spend fills it.
   caseOf("t_debts", {
@@ -213,10 +213,10 @@ describe("Act 1 enemies (story section 10)", () => {
     };
     expect(text(NIGHTBIRD, "whistle")).toBe("Whistle: 1 Mack arrives, up to 1 Mack");
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
-    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets");
+    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
     expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 1 Grit");
-    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
+    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
     expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
   });
 });
@@ -234,30 +234,31 @@ describe("Act 1 elites (story section 10)", () => {
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 2)", () => {
+  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 2 Grit since tune-cards, 2026-12-06), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
-    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 10 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
-    // Turn 4: Rap 9 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
-    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 48]);
+    // Turn 4: Rap 10 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 47]);
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
-    expect(enc(s).enemies[0]!.maxHp).toBe(44);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
+    expect(enc(s).enemies[0]!.maxHp).toBe(62);
   });
 
-  it("The Professor: the class holds 2 Pickpockets at most", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
+  it("The Professor: the class holds 1 Pickpocket at most", () => {
     const { log } = watch(begin("t_class_full"), 6);
-    expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(col(log, "enemies").map((e) => e.length)).toEqual([2, 2, 2, 2, 2, 2]);
     // Rule 155: a full class makes Class Is in Session do nothing, so it shows with 0, as written.
-    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)"]);
+    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)"]);
   });
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Batch B3 (2026-12-04): Call in a Debt also gains him 1 Grit, so his first pattern grows (lint 17), and Open the Ledger
-  // brings a Debtor only while fewer than 3 stand.
-  it("the Ragman: 150 HP; Open the Ledger (a Debtor, up to 3), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
+  // brings a Debtor only while fewer than 3 stand (2 since tune-summons, 2026-12-06, the owner's BRIEF 5.13).
+  it("the Ragman: 180 HP (tune-cards, 2026-12-06); Open the Ledger (a Debtor, up to 2), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
     // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow.
     expect(log.map((l) => l.intents)).toEqual([
@@ -272,7 +273,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     // A player who does nothing falls on the enemy turn 6 (70 HP against 72).
     expect(s.screen.screen).toBe("over");
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
-    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 150], [DEBTOR, 8]]);
+    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 180], [DEBTOR, 8]]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
@@ -576,12 +577,16 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
   it("the optional step Learn the marks (1 of book) sets tuesday_taught", () => {
     const o = observe(g, begin(THE_JUNGLE_UNDER_THE_VIADUCT));
     if (o.screen.view !== "encounter") throw new Error("not in the case");
-    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "sets *tuesday_taught*"]);
+    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "gives a card and sets *tuesday_taught*"]);
     const deck = ["case_file", ...Array<string>(9).fill("duck")];
     const s = start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck });
     const r = step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: true });
     if (!r.ok) throw new Error("rejected");
     expect(r.state.run.flags).toContain(TUESDAY_TAUGHT);
+    // Rule 43 (act1-tuned, 2026-12-07; the rule read "happens at once", break-multi measured otherwise): the flag is set
+    // at once, but the card it gives waits for the case to close, after the case's own card (rule 96).
+    if (r.state.screen.screen !== "encounter") throw new Error("the case should still be open");
+    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal" }]);
   });
 });
 

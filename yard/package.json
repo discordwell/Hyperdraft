@@ -30,6 +30,7 @@
     "sim:bench": "node packages/sim/bin/sim-bench.ts",
     "sim:spread": "node packages/sim/bin/sim-spread.ts",
     "sim:cases": "node packages/sim/bin/sim-cases.ts",
+    "sim:damage": "node packages/sim/bin/damage.ts",
     "sim:runlog": "node packages/sim/bin/runlog.ts",
     "anchor:baseline": "node packages/content-anchor/bin/baseline.ts",
     "discover": "node packages/discover/bin/discover.ts",
