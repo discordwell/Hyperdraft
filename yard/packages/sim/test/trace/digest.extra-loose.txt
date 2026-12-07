@@ -7,7 +7,7 @@ run expert regular 1063031: won act 1 day 12 actions 165 67fce417dd54bfde47ae972
 run expert regular 1063038: won act 1 day 12 actions 143 0c2e93808898a8bf27a1ce60
 run expert hard 1063045: won act 1 day 12 actions 202 0acc398a2fdf05d7bae94259
 run expert hard 1063052: won act 1 day 12 actions 153 da0c92d37d9cf4a7062a8d7c
-encounter expert 7300001: victory actions 8 e4521a70e0d88f8f97d95a8a
+encounter expert 7300001: victory actions 8 2d45211c76ebb4408e132ea6
 encounter expert 7300002: victory actions 62 9edbed9599cf179a41671be5
 encounter expert 7300003: victory actions 14 5e171745bf9942af44f04a71
 encounter expert 7300004: victory actions 18 f59837a7c17daf2469b80349
@@ -27,7 +27,7 @@ run mid regular 1063031: lost act 1 day 12 actions 198 a48c380706618e6394d488c5
 run mid regular 1063038: won act 1 day 12 actions 158 fdffb3638873f139fcb54aea
 run mid hard 1063045: lost act 1 day 8 actions 128 2c11018d9d0ba9f10c9710b5
 run mid hard 1063052: won act 1 day 12 actions 189 1004321c20852d67408ddae4
-encounter mid 7300001: victory actions 10 c89ba43ce85f8ba33ae0af2e
+encounter mid 7300001: victory actions 8 e81763a87e90fb33e26f723b
 encounter mid 7300002: loss actions 57 ab337edf0166bbc74a0a10db
 encounter mid 7300003: victory actions 11 9f1f03f7d3d8eb8ef04e65c0
 encounter mid 7300004: victory actions 19 9bbc4b87b798758838efaca8
@@ -47,7 +47,7 @@ run newcomer regular 1063031: won act 1 day 12 actions 333 2a2d0fb853c13dee2bf0b
 run newcomer regular 1063038: lost act 1 day 12 actions 246 e4406277d62678516380b37e
 run newcomer hard 1063045: won act 1 day 12 actions 260 6e29519391ebd5c57a83ecb4
 run newcomer hard 1063052: lost act 1 day 12 actions 173 5a64b3e275d02ffbf18bf1cd
-encounter newcomer 7300001: victory actions 9 09b2248f3614fdb703e4e51c
+encounter newcomer 7300001: victory actions 8 4ec975b8829d85099a8cf4d4
 encounter newcomer 7300002: loss actions 57 ffd4957d974225744406f10f
 encounter newcomer 7300003: victory actions 16 60c6db675afb5493c66f7fd0
 encounter newcomer 7300004: victory actions 40 6778b1e543cae4d1f1a5ae87
@@ -67,7 +67,7 @@ run careless regular 1063031: won act 1 day 12 actions 244 df44088c990d541b043ee
 run careless regular 1063038: won act 1 day 12 actions 211 ebc28a64ccaad06d3fa2b4a5
 run careless hard 1063045: lost act 1 day 10 actions 187 fb16e5d424ca7918f760b0e2
 run careless hard 1063052: lost act 1 day 12 actions 167 3e0ec1afc8adf1f3334c1e5f
-encounter careless 7300001: victory actions 10 c89ba43ce85f8ba33ae0af2e
+encounter careless 7300001: victory actions 8 e81763a87e90fb33e26f723b
 encounter careless 7300002: loss actions 67 d391210f662e814872fa76ce
 encounter careless 7300003: victory actions 21 479136b63872d5a1d669840d
 encounter careless 7300004: victory actions 25 cb44ad26497a2acf140f38e9

@@ -140,4 +140,19 @@ describe("step", () => {
     expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
     expect(s.screen.enc.progress.beats[0]!.steps[0]!.placed).toBe(0);
   });
+
+  // Regression (wave 3b, found by X2's behaviour digest): the copy shared turnState.bothDead, so a play of a Both card
+  // marked dead (rule 168) pushed into the state it was stepped from, and every search that tried one changed the
+  // state it was shown. A copy may share only what state.ts marks readonly: the forced rolls, the cards, the defs.
+  it("a copy shares no object with its state but the readonly ones", () => {
+    const s = fight();
+    const sharedPaths: string[] = [];
+    const walk = (a: unknown, b: unknown, path: string): void => {
+      if (a === null || typeof a !== "object") return;
+      if (a === b) return void sharedPaths.push(path);
+      for (const k of Object.keys(a)) walk((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`);
+    };
+    walk(s, cloneState(s), "state");
+    expect(sharedPaths.filter((p) => !/^state\.run\.forced$|^state\.run\.deck\.\d+$|\.def$/.test(p))).toEqual([]);
+  });
 });
