@@ -1,0 +1,119 @@
+# motion: notes (measure and design stage)
+
+Stage task: measure what moves today, count poses, read references, design the motion. No client code changes.
+Deliverable: yard/notes/motion-design.md.
+
+## 2026-12-07, reading the code
+
+- rig.ts: breath = vertical scale 1 + 0.012*0.5*(1+sin) over 3200 ms, so sy runs 1.000..1.012. Scale is about the feet
+  anchor (actors.ts sets anchor on the feet), so the head moves 1.2% of drawn height peak to peak, chest ~0.7%, feet 0.
+  Bystander sway 1.5 px x scale over 5000 ms; waiting figures at half; fighters get NO sway (drift 0 for kind fighter).
+  Drunk sway 2 deg on Augie at Drunk >= 3, idle pose only.
+- phase per figure: enemy uid*977 ms, string hash for others. Rate is the same for every figure (3200 ms).
+- skin A motion (B spreads A): hitStop 40 + 6/pt, max 100; shake 4 px; knockback 20 px eased back 300 ms after
+  hit-stop; breathScale 0.012; breathPeriod 3200; flashes 3/s.
+- director.hit: attacker pose cut to attack at cue t; lunge to REACH 90*scale over 30 ms (ease.in), recoil at
+  impact+hs over 90 to 0.7*reach, then home at t+dur over 150. Wind-up (actStart for attack intent): pull -22*scale,
+  squash 0.06, tilt -0.07 rad over 100 ms. Victim: knock set 20 px at impact (a cut, not a tween), eased back over 300
+  from impact+hs; squash 0.06 cut, back over 220; shake 4 px alternating every 30 ms for hs+160 decaying; paper flash
+  48 ms; pose cut to hit/hurt for hs+120.
+- Knock and shake are NOT scaled by canvas width (knockback 20 raw px; shake 4 raw px); lunge is.
+- Blocked (absorbed all): knock 6, squash 0.02, shake 2, no pose, no flash.
+- Bleed tick: drip fx, squash 0.03 at +100 back over 130, hurt pose 140 ms.
+- app.ts renders only when something moves; idles render when they move >= 0.25 px, at most 60/s. ?frozen=1 stops
+  idles. Reduced motion drops every move.
+
+## Pose census (catalog.gen.ts + final/B on disk; scratchpad census.ts)
+
+- 47 characters in the manifest; every enemy kind has idle/attack/hit, bosses idle/attack1/attack2/hit/defeat.
+  Augie: idle boot lens lips key book drink hurt force look (+6 .left). No enemy has a hurt pose distinct from
+  "hit"; no enemy has a wind-up (anticipation) painting; no enemy has a death painting but the 3 bosses' "defeat".
+- Derived: debtor -> mugger art (or 7 cast figures), runner -> pickpocket, hales_shadow -> hale, benny_lusk -> benny.
+- 24 bystanders (person/<id>): ONE painting each. Waiting figures are enemy idles drawn dark.
+- Summons: sewer_rat (swarm, the cellar/pier/homburg), debtor (Ragman's ledger, 7 faces); callers bring others.
+
+## Pose swap geometry (scratchpad poses.py; px at 1440x900, figure ~340 px tall)
+
+- Swapping idle -> hit moves the head 20-110 px back and 10-55 px down for most enemies (Goon -108, Mack -113,
+  Dunne -98). idle -> attack moves the head 1-87 px, often BACK (Mack -75, Mugger -84, Benny -86): many attack
+  paintings are wind-ups, not contact frames. Leading edge forward on attack: -65 (Benny) to +136 (Ragpicker).
+- So the pose cut is by far the largest thing that happens to a figure (50-110 px in one frame) and the rig's
+  lunge (90 px over 30 ms) and knock (20 px) ride on top of it: the transform reads as noise under the cut.
+
+## Web reads (step 3)
+
+- critpoints.net hitstop: both fighters freeze at contact; SF2 about 10 frames (~165 ms); Smash shakes the victim
+  during hitlag; absence makes hits weaker and harder to read.
+- Search summary of fan frame data (SF/GG/Smash): light ~9 f, medium ~11, heavy ~13 at 60 fps (150/183/217 ms);
+  Smash scales hitlag with damage; projectiles freeze only the defender.
+- Cattenburg devlog (Darkest Dungeon-style, 3 frames): attacker pans forward, victim pans back, the pair enlarges
+  toward the centre, background darkens, screen shake.
+- gamedeveloper "role of animations in hit effects": a hit reaction starts very fast and ends slowly; cut into it
+  with no crossfade; camera shake amplitude/frequency up for heavy hits; FOV punch only 1-on-1.
+- gamedeveloper "12 principles in games": enemies get longer, exaggerated anticipation for readability; squash
+  and stretch brief and volume-preserving; overlapping action (head/torso lead, arm/cloth lag).
+- pixijs.com mesh guide: MeshPlane (subdivided quad, verticesX/Y), MeshSimple (vertices/uvs/indices,
+  autoUpdate re-processes geometry each frame).
+- BaseMod wiki: StS animates in Spine at 30 fps; a static image character must be split into parts (or quads).
+
+## Capture (notes/motion-tools/capture.ts; clock held, 1000/30 ms a frame, probe + JPEG per frame)
+
+- First pass drew the hit pose late: the pose paintings were still decoding when the clock was frozen; the photo
+  also needs two rAFs after the step. Fixed in the tool (1.5 s settle before freezing, 2 rAF before each photo).
+- Rest (v2-crowd, v2-crowd5, 6 s): every fighter head 3.6-3.9 px peak to peak in y only (Big Sal 4.7), chest
+  2.1-2.8, feet 0, head x 0; top speed 3.5-4.6 px/s. Bystander (Tuesday) 3.0 px x sway + 2.8-3.2 y. Waiting
+  1.0-1.5 px. Every fighter on the same 3200 ms rate.
+- DEFECT (real, owner-visible, BRIEF 5.13 "pops"): v2-sal end turn, frames 39-44 (t 3439-3606): Big Sal walks
+  from behind his desk (x 720) to his slot (x 1109) THROUGH the Goon (x 893); rowFit (layout/encounter.ts, fed
+  slot.at(t) by actors.ts rowFigure) shrinks the whole row until neighbours overlap < 1/5: both figures drop to
+  ~70% (f39-40), to 5% (h 18 px, f41-42: they vanish and their intent chips fall to the floor line), back to
+  70% (f43-44), and pop to full at f45. Strip: scratchpad arrive-strip.jpg. Needs a regression test.
+- Jab (v2-sal): Augie walks 343 px in 160 ms (idle pose), waits ~170 ms at the target in idle, the hit cue cuts
+  him to "boot" with the -6 pop on the same frame (f14); the Goon reacts one frame later (f15: +24 px knock with
+  shake, hit pose, 2 frames of flash), holds the hit pose 200 ms (f15-20) and cuts back to idle. Augie holds boot
+  270 ms at the target, then stands in his rest pose ("lips") at the target ~200 ms, then walks back 200 ms.
+- Goon's punch on Augie (sal-hit): wind-up 100 ms (pull back 15 px + tilt 0.07 rad), attack pose at the cue with
+  -7 pop (f20), Goon at +90 px lunge... Augie hurt pose + flash 2f at f21, knock 24 px, hurt pose 200 ms.
+- Peacoat's two swings (elite-turn f46, f53): two identical copies (same pose, same 90 px lunge, same victim
+  reaction), 233 ms apart; the second flash only because the 3/s cap allows it.
+- Debuff on Augie (+2 EXPOSED): knock 8 + tilt 0.06, 100 ms visible. Debuffs on the Goon: Exposed 21 px for
+  100 ms, Shaken a 2.5 px shake for 67 ms. Enemy Block gain (Pickpockets +6): 12 px step + squash, ~370 ms.
+  Augie's Grit (Knuckle Up): book pose, 8 px lift.
+- Blocked whole (sal-blocked rerun with Duck + Gumshoe): Augie head 7-8 px for 133 ms; no pose, no flash.
+- Kill (aim-kill, Haymaker+ 20): Ragpicker hit pose, 2 f flash, ink at +100, drained by +400 (700 ms event).
+  Rat kill (cellar): same 24 px knock as a man; the row slides 211 px after.
+- Rats' bites: lunge 54-59 px (0.6 reach), 433 ms; bystander Bridget flinches 6 px for 67-100 ms.
+- Budget (budget.ts, v2-crowd5, live clock, M4 Max ANGLE Metal): rest 44.6 renders/s (the idles), tick median
+  0.2 ms p95 0.3; enemy turn 56.9 renders/s, tick median 0.3, max 0.5 ms (timer resolution 0.1 ms).
+
+## Mesh prototype (mesh-proto.html/.ts)
+
+- MeshPlane 4x16 (64 vertices: under Pixi's 100-vertex batch limit), feet pinned, chest rise 1.6%, nod 0.5% a
+  quarter cycle late, hit lean 9% at the head with the hem 70 ms late. 6 meshes each under its own filter:
+  deform median 0.0 ms (p95 0.1), tick median 0.2 ms vs 0.1 ms for 6 sprites. Cost is nothing.
+- Breath: mesh changes 7185 px over rows 134-461 between phases vs the sprite's 959 px over 134-300: ~7x more
+  visible at the same feet.
+- Lean via smooth shear BENDS rigid props (the Lamplighter's pole curves at +33..+67 ms). A lean must be affine
+  (skew about the feet: Pixi's skew, no mesh) so lines stay straight; the mesh is for vertical-only breath and
+  secondary lag (hem, head), with a per-figure "rigid prop" flag that keeps the mesh to breath.
+- FINDING (loop order): clock.advance runs the stage's tick before the timeline delivers a cue in the same step,
+  so the canvas shows a cue's first frame one tick late (in play: one 60 Hz frame). With the 30 ms strike, the
+  victim reacts ~46 ms after the pop at 60 Hz (one frame after it at 30). capture.ts now runs advance(0) after each
+  step so photo and probe agree; the first capture's photos were a frame behind on cue frames (numbers unaffected,
+  they come from the probe). Recapturing everything.
+- Attack paintings come in two kinds (contact sheets, scratchpad poses-*.jpg): contact (Goon, Peacoat, Bouncer,
+  Big Sal, Pickpocket, Mack, Ragpicker, Ragman, Coyle, Torpedo, rats...) and RAISE (the weapon up, a wind-up):
+  Yard Bull, Flatfoot, Benny, Picket Captain, Sandhog, Bootlegger, Hale attack1+2; Dunne attack1 raise/attack2 down.
+- Actions carry `how` (core HowDone): fist knife club hook bite bottle gun flame water earth reach. Multi-hits:
+  attack(3,3) Torpedo's Spray (gun), the Peacoat's two swings.
+- Recaptured with photo = probe; every number unchanged. Bleed tick: the hit painting shows 100 ms after the -3
+  (director.hp schedules it at t+100). Row collapse also in the marked scene (Sal's entrance).
+- Hit pause: kept at today's hitStop for small/medium attackers, since the hit window is 220 + hitStop; only a
+  heavy blow (heavy/boss attacker or 15+) goes past it, to 140 ms (named).
+
+## State
+
+- Deliverable written: notes/motion-design.md. Tools: notes/motion-tools/ (capture.ts, measure.py, strip.py,
+  budget.ts, mesh-proto.html, mesh-proto.ts). Strips: notes/motion-strips/ (today-*, defect-*, mesh-proto-*).
+- Client build in packages/client/dist was finished by hand (vite build) after the music download stalled on the
+  network in music.ts --ensure (a fetch with no timeout); the art and the stage do not depend on it.
