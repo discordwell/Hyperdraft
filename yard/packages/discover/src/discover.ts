@@ -56,6 +56,11 @@ export type Budget = {
   readonly regret: number;
   /** Whether the pilot's leaf is refit on the best builds (pilot.ts). */
   readonly refit: boolean;
+  /**
+   * Whether the pilot is studied (its refit, its regret) on the best build as well as the shell. The best build's
+   * fights can cost ten times the shell's to play; without it the study is of the pilot on a typical deck only.
+   */
+  readonly pilotOnBest: boolean;
   /** Read only the first so many reward cards and relics (0: all of them). For a quick check of the tool itself. */
   readonly poolCap: number;
   /** Cases of each tier in the gauntlet, the costliest to the reference first. */
@@ -76,8 +81,8 @@ export type Budget = {
 };
 
 export const BUDGETS = {
-  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 0, laterGenerations: 2 },
-  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 1.5, laterGenerations: 4 },
+  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, pilotOnBest: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 0, laterGenerations: 2 },
+  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, pilotOnBest: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 1.5, laterGenerations: 4 },
 } as const satisfies Record<string, Budget>;
 
 export type Config = {
@@ -173,6 +178,8 @@ export type Report = {
   readonly findings: readonly Finding[];
   /** The pilot's leaf refit on the best builds, and the pilot ladder; null when the budget skips it. */
   readonly refit: PilotReport | null;
+  /** Whether the pilot was studied on the best build as well as the shell (the budget's pilotOnBest). */
+  readonly pilotOnBest: boolean;
   /** Uses read again by the refit pilot, when it was adopted: in the shell and in the best build. */
   readonly refitModes: { readonly shell: readonly ModeRow[]; readonly best: readonly ModeRow[] };
   readonly runs: RunsReport | null;
@@ -510,7 +517,7 @@ export async function discover(cfg: Config): Promise<Report> {
     let refitShell: ModeRow[] = [];
     let refitBest: ModeRow[] = [];
     if (B.refit && !late("the pilot refit")) {
-      refit = await refitPilot(lab, [best, shell], pilot, quickG, confirmG, cfg.ladder ?? [], log);
+      refit = await refitPilot(lab, B.pilotOnBest ? [best, shell] : [shell], pilot, quickG, confirmG, cfg.ladder ?? [], log);
       stage("the pilot refit", refit);
       if (refit.adopted) {
         finalPilot = refit.pilot;
@@ -548,8 +555,9 @@ export async function discover(cfg: Config): Promise<Report> {
     let regret: RegretReport | null = null;
     let regretBefore: RegretReport | null = null;
     if (B.regret > 0 && !late("the pilot's regret")) {
-      regret = await regretStage({ pool, game: cfg.game, shape, pilot: finalPilot, build: best, gauntlet, positions: B.regret, log });
-      if (finalPilot !== pilot) regretBefore = await regretStage({ pool, game: cfg.game, shape, pilot, build: best, gauntlet, positions: B.regret, log });
+      const on = B.pilotOnBest ? best : shell;
+      regret = await regretStage({ pool, game: cfg.game, shape, pilot: finalPilot, build: on, gauntlet, positions: B.regret, log });
+      if (finalPilot !== pilot) regretBefore = await regretStage({ pool, game: cfg.game, shape, pilot, build: on, gauntlet, positions: B.regret, log });
       stage("regret", { regret, regretBefore });
     }
 
@@ -600,6 +608,7 @@ export async function discover(cfg: Config): Promise<Report> {
       skipped,
       findings,
       refit,
+      pilotOnBest: B.pilotOnBest,
       refitModes: { shell: refitShell, best: refitBest },
       runs,
       regret,

@@ -199,13 +199,13 @@ export function renderReport(r: Report): string {
     const p = r.refit;
     out.push("## The pilot");
     out.push("");
-    out.push(`Every number of the pilot's leaf was doubled and halved on a few fights of the best build and the shell; the third that moved the result most were then stepped up to four times each way on the working fights (${p.tried} arms in all). ${p.moves.length} moves won on the working fights${p.together === null ? "" : `; together ${est(p.together)}, on the held-out fights ${est(p.confirm)}: ${p.adopted ? "adopted" : "not adopted"}`}.`);
+    out.push(`Every number of the pilot's leaf was doubled and halved on a few fights of ${r.pilotOnBest ? "the best build and the shell" : "the shell"}; the third that moved the result most were then stepped up to four times each way on the working fights (${p.tried} arms in all). ${p.moves.length} moves won on the working fights${p.together === null ? "" : `; together ${est(p.together)}, on the held-out fights ${est(p.confirm)}: ${p.adopted ? "adopted" : "not adopted"}`}.`);
     out.push("");
     if (p.moves.length > 0) {
       out.push(table(["number", "from", "to", "worth a fight"], p.moves.map((m) => [m.path, String(m.from), String(m.to), est(m.est)])));
       out.push("");
     }
-    out.push("The ladder, on the held-out fights (best build and shell):");
+    out.push(`The ladder, on the held-out fights (${r.pilotOnBest ? "best build and shell" : "the shell"}):`);
     out.push("");
     out.push(table(["pilot", "value", "wins", "against the pilot before", "ms a fight"], p.ladder.map((l) => [l.name, f1(l.value), pct(l.wins), est(l.est), Number.isFinite(l.msAFight) ? l.msAFight.toFixed(0) : ""])));
     out.push("");
@@ -215,7 +215,7 @@ export function renderReport(r: Report): string {
     if (x === null) continue;
     out.push(`## Regret of ${who}`);
     out.push("");
-    out.push(`${x.positions} turn-start positions from the best build's gauntlet fights. Judge: the pilot's search with ${x.judge.beamTimes} times the beam and ${x.judge.nodesTimes} times the nodes; its ${x.judge.candidates} best different plans, the pilot's own, and the pilot's plays ended with up to ${x.judge.spends} other spends, each played to the end of the fight on ${x.judge.rollouts} re-drawn worlds with the pilot carrying on; the best is chosen on half of the worlds and its lead read on the other half. Mean regret ${est(x.mean)} HP a turn; the judge chose another plan at ${x.changed} positions; ${x.over3} positions over 3.`);
+    out.push(`${x.positions} turn-start positions from the gauntlet fights of ${r.pilotOnBest ? "the best build" : "the shell"}. Judge: the pilot's search with ${x.judge.beamTimes} times the beam and ${x.judge.nodesTimes} times the nodes; its ${x.judge.candidates} best different plans, the pilot's own, and the pilot's plays ended with up to ${x.judge.spends} other spends, each played to the end of the fight on ${x.judge.rollouts} re-drawn worlds with the pilot carrying on; the best is chosen on half of the worlds and its lead read on the other half. Mean regret ${est(x.mean)} HP a turn; the judge chose another plan at ${x.changed} positions; ${x.over3} positions over 3.`);
     out.push("");
     out.push(table(["cards in hand carry", "mean regret"], x.byTag.slice(0, 10).map((t) => [t.tag, est(t.est)])));
     out.push("");
