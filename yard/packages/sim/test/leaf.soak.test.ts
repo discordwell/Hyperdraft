@@ -5,9 +5,12 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { legalActions, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import { enc } from "../../content-noir/test/verify/helpers.ts";
-import { T2_DEFAULTS, determinize, encounterState, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
+import { T2_DEFAULTS, determinize, encounterState, gameFromEnv, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 function stepOk(game: Game, s: GameState, a: Action): GameState {
   const r = step(game, s, a, { events: false });

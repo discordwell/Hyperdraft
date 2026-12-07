@@ -15,10 +15,13 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cloneState, enemyDef, newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { BOT_DEFAULTS, SearchBot, encounterState, makeBot, parseFlags, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
+import { noir as noirAsWritten } from "@yard/content-noir";
+import { BOT_DEFAULTS, SearchBot, encounterState, gameFromEnv, makeBot, parseFlags, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
 import type { Bot } from "../src/index.ts";
 import { seedsOf } from "../src/seeds.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 type Twin = { readonly kind: string; readonly state: GameState };
 

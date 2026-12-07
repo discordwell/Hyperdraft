@@ -4,7 +4,7 @@
 // test checks the two give the same results.
 
 import type { Difficulty, Game, Sym } from "@yard/core";
-import { SYMBOLS } from "@yard/core";
+import { SYMBOLS, withNamedTuning } from "@yard/core";
 import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
 import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
@@ -47,8 +47,8 @@ export type BotSpec = {
   readonly lookahead?: Partial<LookaheadParams>;
 };
 
-/** Where a worker finds the game: a module and its export. */
-export type GameRef = { readonly module: string; readonly export: string };
+/** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
+export type GameRef = { readonly module: string; readonly export: string; readonly tuning?: string };
 
 export const NOIR: GameRef = { module: "@yard/content-noir", export: "noir" };
 
@@ -117,16 +117,17 @@ export function lookaheadParams(over: Partial<LookaheadParams> | undefined): Loo
 
 const games = new Map<string, Game>();
 
-/** Loads (once per thread) the game a task names, before overrides. */
+/** Loads (once per thread) the game a task names, under the ref's tuning, before overrides. */
 export async function loadGame(ref: GameRef): Promise<Game> {
   const id = `${ref.module}#${ref.export}`;
-  const known = games.get(id);
-  if (known !== undefined) return known;
-  const mod = (await import(ref.module)) as Record<string, unknown>;
-  const game = mod[ref.export] as Game | undefined;
-  if (game === undefined) throw new Error(`module ${ref.module} has no export ${ref.export}`);
-  games.set(id, game);
-  return game;
+  let game = games.get(id);
+  if (game === undefined) {
+    const mod = (await import(ref.module)) as Record<string, unknown>;
+    game = mod[ref.export] as Game | undefined;
+    if (game === undefined) throw new Error(`module ${ref.module} has no export ${ref.export}`);
+    games.set(id, game);
+  }
+  return ref.tuning === undefined ? game : withNamedTuning(game, ref.tuning);
 }
 
 /** Runs a task on this thread. */

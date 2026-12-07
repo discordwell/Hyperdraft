@@ -83,6 +83,9 @@ export type PageSpec = {
   readonly kind?: string;
 };
 
+/** Where buildPages puts the sentence naming the tuning the numbers are for (site/tunings.ts tuningNote). */
+export const TUNING_MARK = "<!--tuning-->";
+
 const NAV: readonly (readonly [string, string])[] = [
   ["manual.html", "Manual"],
   ["cards/index.html", "Cards"],
@@ -140,7 +143,7 @@ ${p.lede === undefined ? "" : `<p class="lede">${p.lede}</p>`}
 ${p.body}
 </main>
 <footer class="colophon">
-  <p>Built from the game's own content and rules. Every rule here is quoted from the rulebook, every card and intent text is the text the game prints, and every example ran through the engine when this site was built.</p>
+  <p>Built from the game's own content and rules. Every rule here is quoted from the rulebook, every card and intent text is the text the game prints, and every example ran through the engine when this site was built.</p>${TUNING_MARK}
 </footer>
 </body>
 </html>

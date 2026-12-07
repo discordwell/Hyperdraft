@@ -15,10 +15,13 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { Bot, Decision, PublicModel } from "../src/index.ts";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, gameFromEnv, publicModel } from "../src/index.ts";
 import { seedsOf } from "../src/seeds.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 type Roll = { f: string; key: string; n: number; inp: unknown; out: unknown };
 

@@ -300,7 +300,8 @@ function fence(v: FenceView): string[] {
 export function renderObservation(obs: Observation, opts: RenderOptions = {}): string {
   const r = obs.run;
   const relics = r.relics.length === 0 ? "" : `, relics: ${r.relics.map((x) => x.name).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
+  const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
   switch (s.view) {
     case "encounter":

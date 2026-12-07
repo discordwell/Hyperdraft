@@ -60,7 +60,7 @@ export function readMeta(dir: string): SessionMeta {
   const path = join(dir, FILES.meta);
   if (!existsSync(path)) throw new StoreError(`${dir} holds no session (no ${FILES.meta}); start one with "new --dir ${dir} --seed N"`);
   const m = readJson(path);
-  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string")
+  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string" || (m["tuning"] !== undefined && typeof m["tuning"] !== "string"))
     throw new StoreError(`${path} is not a session file`);
   return m as SessionMeta;
 }

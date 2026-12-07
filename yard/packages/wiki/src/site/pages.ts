@@ -19,7 +19,8 @@ import type { ClaimResult } from "../simulate.ts";
 import type { Term } from "../terms.ts";
 import { slugOf } from "../terms.ts";
 import type { RichOpts } from "./html.ts";
-import { a, esc, page, rich, rulePath, sectionPath, spoiler, symbolTags, table, termPath } from "./html.ts";
+import { TUNING_MARK, a, esc, page, rich, rulePath, sectionPath, spoiler, symbolTags, table, termPath } from "./html.ts";
+import { tuningNote, tuningsPage } from "./tunings.ts";
 
 /** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
 export type SearchEntry = { readonly t: string; readonly k: string; readonly u: string; readonly x: string; readonly m?: string };
@@ -744,6 +745,7 @@ function home(model: Model, coverage: { covered: number; total: number }): strin
     ["examples/index.html", "Worked examples", `${model.examples.length} examples played through the engine`],
     ["cases/index.html", "Cases", `${model.cases.length} cases, folded away by act`],
     ["flags.html", "Flags", `${model.flags.length} flags: what sets each and what it changes`],
+    ...(model.game.tunings !== undefined && model.game.tunings.list.length > 1 ? [["tunings.html", "Tunings", tuningNote(model.game)] as [string, string, string]] : []),
   ];
   const body = `<div class="tiles">${tiles.map(([to, title, sub]) => `<a class="tile" href="${esc(to)}"><span class="tile-title">${esc(title)}</span><span class="tile-sub">${esc(sub)}</span></a>`).join("")}</div>
 <section class="home-note">
@@ -759,12 +761,20 @@ function home(model: Model, coverage: { covered: number; total: number }): strin
 export function buildPages(model: Model, claims: ClaimResults | null, seeds: number, manual: Manual): Pages {
   const files = new Map<string, string>();
   const search: SearchEntry[] = [];
+  const note = tuningNote(model.game);
+  const mark = note === "" ? "" : `\n  <p class="tuning">${esc(note.replace(/see Tunings\.$/, ""))}<a href="${"${root}"}tunings.html">see Tunings</a>.</p>`;
   const add = (path: string, html: string) => {
     if (files.has(path)) throw new Error(`two pages at ${path}`);
-    files.set(path, html);
+    const root = "../".repeat(path.split("/").length - 1);
+    files.set(path, html.replace(TUNING_MARK, mark.replace("${root}", root)));
   };
   const cov = { covered: model.book.rules.filter((r) => model.covers.has(r.n)).length, total: model.book.rules.length };
   add("index.html", home(model, cov));
+  const tunings = tuningsPage(model);
+  if (tunings !== null) {
+    add("tunings.html", tunings);
+    search.push({ t: "Tunings", k: "Tunings", u: "tunings.html", x: note });
+  }
   add("manual.html", manualPage(model, manual));
   search.push({ t: "The manual", k: "Manual", u: "manual.html", x: manual.lede, m: manual.sections.map((x) => x.title).join(" ") });
   add("cases/index.html", casesIndex(model));

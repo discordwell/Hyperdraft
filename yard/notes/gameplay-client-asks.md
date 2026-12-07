@@ -81,3 +81,31 @@ this turn and the next. `SCHEMA` is 11 (a save of 10 is refused).
   and "+3", then the clue). The printed sentence speaks about the step: "gives 10 gold and sets *cufflink*", "heals 4".
 - **Rule 101** heals all your missing HP after the Act 1 boss (Hard 90%, rule 133): the boss's reward screen shows the
   heal as it now is.
+
+## Named tunings: loose and extra loose (tune-extra-loose, 2026-12-07)
+
+The owner, BRIEF 5.11: "I want you to make a mode where you take that and then you go a bit further ... let me play
+both the loose and the extra loose ones." One source tree carries two named tunings of the noir game: **loose** (the
+content as written, the default) and **extra loose** (numbers set on top of it; the wiki's Tunings page lists every
+one). A run is started under one and keeps it. No protocol type broke and `SCHEMA` stays 11.
+
+- **Starting a run under a tuning** (the new-run action): `newRun(game, { seed, difficulty, tuning: "extra-loose" })`
+  (`RunSetup.tuning`, `packages/core/src/run/new-run.ts`). The state then plays on `gameForRun(noir, state.run)` (core
+  `tunings.ts`), which is `withNamedTuning(noir, "extra-loose")`: the client's Session should keep that game, not
+  `noir`, for every `step`, `observe` and `legalActions` of the run. A loaded save picks its game the same way:
+  `gameForRun(noir, save.state.run)`; `RunState.tuning` is absent for loose, so every loose save already on disk loads
+  as before. The save envelope's `contentHash` must then be read against that game's content
+  (`contentHash(gameForRun(noir, state.run).content)`), since each tuning has its own hash.
+- **A build per tuning, or a choice on the new-run screen** (the client branch picks one or both):
+  - a build default: `VITE_YARD_TUNING=extra-loose` at build time (as `VITE_YARD_HOME` is read in `run/Title.tsx`)
+    names the tuning `store.newRun` passes when the player does not choose; unset, loose;
+  - a choice: the new-run screen (`run/NewRun.tsx`) shows the tunings as `noir.tunings.list` gives them (each has
+    `name`, `title` and a one-sentence `about`), loose first, beside Regular and Hard; `store.newRun(difficulty,
+    { tuning })` passes the choice to `Session.newRun`, and "Play again" on the Over screen keeps the run's tuning.
+- **The tuning's name on the top bar**: `RunView.tuning: { name, title, isDefault } | null` on every observation
+  (`packages/core/src/observe.ts`). The run bar (`shared/ui/RunBar.tsx`) shows `title` ("Extra loose") beside the
+  difficulty; it may leave loose unmarked (`isDefault`), as the text game does ("Act 1, day 3 (hard, extra loose)").
+- Frames for the graphics loop: `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`;
+  `loops/frames.jsonl` stays loose's.
+- Extra loose changes card numbers and some costs and rarities, never a card's art, name or type, so no new picture is
+  needed for it.

@@ -43,6 +43,7 @@ import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
+import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
@@ -446,6 +447,11 @@ export type RunView = {
   readonly act: ActNo;
   readonly day: number;
   readonly difficulty: Difficulty;
+  /**
+   * The named tuning the run plays under (tunings.ts, BRIEF 5.11), for the top bar: its name, its title ("Extra
+   * loose") and whether it is the game's default. Null for a game with no named tunings.
+   */
+  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean } | null;
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
@@ -962,6 +968,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
   }
 }
 
+function tuningView(game: Game): RunView["tuning"] {
+  const t = namedTuningOf(game);
+  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game) };
+}
+
 export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
   const legal = legalActions(game, state);
@@ -971,6 +982,7 @@ export function observe(game: Game, state: GameState): Observation {
       act: run.act,
       day: run.day,
       difficulty: run.difficulty,
+      tuning: tuningView(game),
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,

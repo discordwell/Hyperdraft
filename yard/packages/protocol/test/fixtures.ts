@@ -159,6 +159,7 @@ export function encounterObservation(): Observation {
       act: 1,
       day: 1,
       difficulty: "regular",
+      tuning: null,
       hp: 68,
       maxHp: 70,
       gold: 99,

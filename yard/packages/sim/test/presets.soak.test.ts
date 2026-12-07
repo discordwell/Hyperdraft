@@ -2,10 +2,13 @@
 // presets are presets.test.ts). The slow tier (loops-game, 2026-12-05): 60 positions searched by T2.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import { legalActions, step } from "@yard/core";
 import { enc } from "../../content-noir/test/verify/helpers.ts";
-import { T2_DEFAULTS, botOptions, determinize, encounterState, parseFlags, pickNear, rand, randomEncounterSetup, randomPolicy, searchTurn, splitFlags } from "../src/index.ts";
+import { T2_DEFAULTS, botOptions, determinize, encounterState, gameFromEnv, parseFlags, pickNear, rand, randomEncounterSetup, randomPolicy, searchTurn, splitFlags } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 describe("the newcomer's fight dial (bots-calibrate's fit, fallible 7)", () => {
   // The dial picks among turn plans within its epsilon of the best, at random by a keyed roll. Over random positions

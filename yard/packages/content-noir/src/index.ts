@@ -22,6 +22,7 @@ import { flags } from "./flags.ts";
 import { people } from "./people.ts";
 import { acts } from "./acts.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
+import { noirTunings } from "./tunings/index.ts";
 
 export const content: Content = {
   name: "noir",
@@ -39,7 +40,8 @@ export const content: Content = {
   hardJunk: HANGOVER,
 };
 
-export const noir: Game = { content, rules };
+/** The noir game under its default tuning (loose); withNamedTuning(noir, "extra-loose") gives the other (BRIEF 5.11). */
+export const noir: Game = { content, rules, tunings: noirTunings(content) };
 
 /** Every executable example the noir content carries; the build and the wiki run them all (lint 10). */
 export const examples: readonly Example[] = [wineCellarExample];
@@ -61,3 +63,4 @@ export * from "./flags.ts";
 export * from "./people.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
 export * from "./act1/hooks.ts";
+export { EXTRA_LOOSE, LOOSE } from "./tunings/index.ts";

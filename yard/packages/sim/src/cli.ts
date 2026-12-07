@@ -4,6 +4,7 @@
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
+//   --tuning NAME               play the game under its named tuning (loose, extra-loose; BRIEF 5.11), before any override
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
 //   --relic id                  hold the relic from the run's start, repeatable
@@ -113,6 +114,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let out: string | null = null;
   let tier0: RunFlags["tier0"] = "off";
   let difficulty: Difficulty = "regular";
+  let named: string | undefined;
   const tuning: Override[] = [];
   const content: Override[] = [];
   const relics: string[] = [];
@@ -164,9 +166,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--from":
         from = int(flag, next());
         break;
-      case "--tuning":
-        tuning.push(parseOverride(next()));
+      case "--tuning": {
+        // A bare name picks a named tuning (core tunings.ts); path=value overrides one of content.tuning's numbers.
+        const v = next();
+        if (v.includes("=")) tuning.push(parseOverride(v));
+        else named = v;
         break;
+      }
       case "--content":
         content.push(parseOverride(next()));
         break;
@@ -295,7 +301,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
+  return { spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
 }
 
 /**
@@ -331,6 +337,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null }):
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
+  if (c.overrides.named !== undefined) parts.push(`tuning=${c.overrides.named}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const r of c.overrides.relics ?? []) parts.push(`relic=${r}`);

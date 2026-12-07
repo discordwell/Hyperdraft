@@ -4,11 +4,16 @@
 // The seed pools and overrides are pools.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { BotKind, RunRow, Stats, Task, TaskResult } from "../src/index.ts";
-import { NOIR, NO_OVERRIDES, chunk, runPool, runTaskWith, seedsOf, summarise } from "../src/index.ts";
+import { NOIR, NO_OVERRIDES, chunk, gameFromEnv, runPool, runTaskWith, seedsOf, summarise, tuningFromEnv } from "../src/index.ts";
 
-const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: NOIR, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
+
+const named = tuningFromEnv(noirAsWritten);
+const GAME = named === undefined ? NOIR : { ...NOIR, tuning: named };
+const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: GAME, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
 
 /** Stats and rows with every timing field zeroed. */
 function untimed(r: TaskResult): unknown {

@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { observe } from "@yard/core";
+import { observe, withNamedTuning } from "@yard/core";
 import type { ActionKey, GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
@@ -167,5 +167,25 @@ describe("session driver", () => {
     const text = brief.join("\n");
     for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
     for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
+  });
+  it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
+    const dir = freshDir("yard-session-");
+    const { meta, state } = newSession(noir, "noir", 11, "hard", "extra-loose");
+    expect(meta.tuning).toBe("extra-loose");
+    expect(state.run.tuning).toBe("extra-loose");
+    createStore(dir, meta, state);
+    const game = withNamedTuning(noir, "extra-loose");
+    expect(readMeta(dir).tuning).toBe("extra-loose");
+    const r = rand(11);
+    let live = load(game, dir).state;
+    for (let i = 0; i < 40 && live.screen.screen !== "over"; i++) {
+      const loaded = load(game, dir);
+      const batch = applyBatch(game, loaded.state, [greedyCommand(loaded.state, r)], loaded.lines.length + 1);
+      record(dir, batch.lines, batch.state);
+      live = batch.state;
+    }
+    expect(replay(noir, readMeta(dir), readLog(dir))).toEqual(live);
+    expect(observe(game, live).run.tuning?.name).toBe("extra-loose");
+    expect(newSession(noir, "noir", 11, "hard").meta.tuning).toBeUndefined();
   });
 });

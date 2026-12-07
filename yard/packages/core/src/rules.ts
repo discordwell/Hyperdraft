@@ -11,6 +11,7 @@ import type { CardUid, EnemyUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
+import type { TuningName, Tunings } from "./tunings.ts";
 
 /** Builds the event log during one `step`. Not state. */
 export interface EventLog {
@@ -144,6 +145,10 @@ export type Rules = {
 export type Game = {
   readonly content: Content;
   readonly rules: Rules;
+  /** The named tunings the game offers (tunings.ts; BRIEF 5.11). Absent: the content is the only tuning. */
+  readonly tunings?: Tunings;
+  /** The named tuning `content` is under (tunings.ts withNamedTuning). Absent: the default. */
+  readonly tuningName?: TuningName;
 };
 
 /** The game with some of section 9's tuning numbers changed, for the playtest bots' forks. Content stays immutable. */
