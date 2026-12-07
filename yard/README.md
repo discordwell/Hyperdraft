@@ -53,8 +53,8 @@ and who owns which path are in [`loops/README.md`](loops/README.md).
 **extra loose**, which sets numbers on top of it (`packages/content-noir/src/tunings/`; the wiki's Tunings page lists
 every difference). A run is started under one and keeps it in its state. Every sim command takes `--tuning
 extra-loose` (a bare name; `--tuning path=value` stays a number override), as do `pnpm play`, `pnpm play:session new`,
-`pnpm game:soak`, `pnpm game:frames`, `pnpm wiki:build` and `pnpm wiki:check`; the bots play a tuning's own run policy
-table when one was fitted (`packages/sim/policy/run-policy.<name>.json`).
+`pnpm game:soak` and `pnpm game:frames`. The wiki is loose's (its worked examples check loose's numbers); every
+page says so, and its Tunings page shows every number extra loose changes, cards and relics in the text each prints.
 
 `pnpm play` takes `--seed N`, `--hard`, `--tuning NAME`, `--example ID` and `--json`. With
 `--json`, each state is one JSON line holding what happened, the observation

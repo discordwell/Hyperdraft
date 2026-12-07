@@ -3,7 +3,8 @@
 // of numbers for one game. A tuning sets numbers, costs, caps, rarities, the economy and enemy sizes by content path;
 // it never forks the card list or the rules' structure, so each value it sets replaces a value of the same kind (a
 // number by a number, a word by a word, a list of words or numbers by another). Card text is rendered from the
-// numbers, so a tuned card says what it does.
+// numbers, so a tuned card says what it does. A number a numbered rule states as text (noir's economy, its status
+// factors) is the exception: a tuning that moved it would make that rule lie, so it stays until the rules read it.
 //
 // A run is started under one tuning and keeps it: the run's state names it (RunState.tuning, absent for the game's
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they

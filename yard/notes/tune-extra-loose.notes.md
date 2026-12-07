@@ -73,3 +73,17 @@ guess.
   x2a), ordinary 4.5 HP, clean 31%, days 1-4 ordinary 4.2 HP (3.7). Disproved for extra loose: it makes the first cases
   harder in the tuning meant to feel looser; a built deck should pay less in late ordinary fights, as x2a's does.
 - 03:08 the refit restarted on v2 (the same command, a fresh dir).
+- The wiki under extra loose fails its own worked examples (48 of 58 pass: they check loose's numbers, as Shakedown 12
+  and Bleeding 4 do), so the wiki stays loose's: `wiki:build --tuning` is removed again; every page's footer says the
+  numbers are loose's and links the Tunings page, which lists every number extra loose changes (cards and relics in
+  the text each prints, enemies' HP and changed intents).
+- 05:04 the refit finished (785 labels, 6,963 s; held-out decisions lost 47.7 HP of act-and-bench value against the
+  start table's 49.0: cards 60.4 against 73.6, the board days 41.0 against 34.4, lambda 1000). Played on extra loose
+  (x2r, paired with x2a on dev[0..300), Hard): won 88.3% against the shipped table's 93.0% (-4.7 [-9.3, -0.1]),
+  elites 7.9 turns (6.0), the boss 11.0 (8.5), 15 deaths at Big Sal's office. Measured: the refit table is the weaker
+  player on extra loose, so it is not installed, and extra loose is measured with the shipped table (the strongest
+  expert found for it). The per-tuning table code (bots play `policy/run-policy.<name>.json` when present) went out
+  with it: nothing would use it. Inferred why: loose's build model reads every extra-loose card at its loose worth,
+  and 40 runs' labels are too few to move the board days (Open).
+- v3: the window's 3 at 2 on Eyes Open, Case Board, Telegraphed and Flashlight (legwork's identity, not a cap for
+  safety: one Snoop opens it). The measuring battery runs on v3 with the shipped table (`out/xl/after.sh`).

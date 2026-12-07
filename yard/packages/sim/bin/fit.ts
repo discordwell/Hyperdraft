@@ -107,7 +107,7 @@ const secs = () => ((performance.now() - t0) / 1000).toFixed(0);
 const log = (s: string) => console.log(`[${secs()} s] ${s}`);
 const setup = { game: NOIR, overrides: flags.overrides, difficulty: flags.difficulty };
 const game = applyOverrides(await loadGame(NOIR), flags.overrides);
-const start = tableOf(spec, game);
+const start = tableOf(spec);
 log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
 
 /** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */

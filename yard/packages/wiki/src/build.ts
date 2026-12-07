@@ -18,8 +18,6 @@ export type BuildOptions = {
   readonly seeds?: number;
   /** Record today's coverage as the new floor before checking. */
   readonly raiseBaseline?: boolean;
-  /** Build the wiki under one of the game's named tunings (BRIEF 5.11); default its own. Every page says which. */
-  readonly tuning?: string;
 };
 
 export type BuildResult = {
@@ -33,7 +31,7 @@ export type BuildResult = {
 
 export function buildWiki(opts: BuildOptions = {}): BuildResult {
   const seeds = opts.seeds ?? SEEDS;
-  const source = loadSource(opts.tuning);
+  const source = loadSource();
   const book = loadRules();
   const model = buildModel(source.game, book, source.examples, loadNoExample());
   const cov = coverage(model);

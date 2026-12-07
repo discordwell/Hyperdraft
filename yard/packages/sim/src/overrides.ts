@@ -40,9 +40,7 @@ export function parseOverride(text: string): Override {
 }
 
 /** A copy of `obj` with `path` set to `value`, copying only the objects along the path. Fails on a path that does not exist, so a typo cannot pass silently. */
-export function setPath(obj: unknown, path: readonly string[], value: unknown): unknown {
-  return setContentPath(obj, path, value);
-}
+export const setPath: (obj: unknown, path: readonly string[], value: unknown) => unknown = setContentPath;
 
 /**
  * Core's probe knobs (core content.ts Tuning, tune-damage-census 2026-12-06): optional tuning fields that play the rules

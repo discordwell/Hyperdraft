@@ -82,7 +82,7 @@ if (every !== undefined) {
   if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
   const difficulty = argv.includes("--hard") ? "hard" : "regular";
   const frames = everyFrames(noir, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
-  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
+  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}${named === undefined ? "" : `-${named}`}.jsonl`);
   writeFrames(out, frames);
   console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
   process.exit(0);

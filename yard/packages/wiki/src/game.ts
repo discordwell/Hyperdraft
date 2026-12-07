@@ -5,7 +5,6 @@
 // example (or an exported list of them) shows up without a wiki change.
 
 import type { Game } from "@yard/core";
-import { withNamedTuning } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
 import type { AnyExample } from "./examples.ts";
 import { wikiExamples } from "./examples/index.ts";
@@ -39,10 +38,13 @@ export type Source = {
   readonly examples: readonly AnyExample[];
 };
 
-/** The game (under `tuning`, one of its named tunings, when given) and every example. */
-export function loadSource(tuning?: string): Source {
+/**
+ * The game under its default tuning and every example. The wiki is the default tuning's: its worked examples check
+ * that tuning's numbers, and its Tunings page shows every number another tuning changes (BRIEF 5.11).
+ */
+export function loadSource(): Source {
   const fromContent = contentExamples(noirIndex as unknown as Record<string, unknown>);
   const ids = new Set(fromContent.map((e) => e.id));
   const examples = [...fromContent, ...wikiExamples.filter((e) => !ids.has(e.id))];
-  return { game: tuning === undefined ? noirIndex.noir : withNamedTuning(noirIndex.noir, tuning), examples };
+  return { game: noirIndex.noir, examples };
 }

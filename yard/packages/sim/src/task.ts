@@ -4,9 +4,7 @@
 // test checks the two give the same results.
 
 import type { Difficulty, Game, Sym } from "@yard/core";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { SYMBOLS, defaultTuning, tuningOf, withNamedTuning } from "@yard/core";
+import { SYMBOLS, withNamedTuning } from "@yard/core";
 import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
 import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
@@ -74,30 +72,17 @@ export function isArchetype(s: string): s is Sym {
 
 const tables = new Map<string, PolicyTable>();
 
-/**
- * The run policy table a spec plays by: its `policy` file (read once per thread); else, for a game under a named
- * tuning other than the default, that tuning's own table when one was fitted (policy/run-policy.<name>.json, BRIEF
- * 5.11: each tuning's cards are worth what they are worth there); else the default.
- */
-export function tableOf(spec: BotSpec, game?: Game): PolicyTable {
-  const name = spec.policy ?? (game === undefined ? undefined : tunedTableName(game));
-  if (name === undefined) return RUN_TABLE;
-  let t = tables.get(name);
-  if (t === undefined) tables.set(name, (t = loadTable(name)));
+/** The run policy table a spec plays by: its `policy` file (read once per thread), or the default. */
+export function tableOf(spec: BotSpec): PolicyTable {
+  if (spec.policy === undefined) return RUN_TABLE;
+  let t = tables.get(spec.policy);
+  if (t === undefined) tables.set(spec.policy, (t = loadTable(spec.policy)));
   return t;
 }
 
-/** The name of a named tuning's own run policy table in policy/, if the game is under one that has a table. */
-export function tunedTableName(game: Game): string | undefined {
-  const name = tuningOf(game);
-  if (name === null || name === defaultTuning(game)) return undefined;
-  const table = `run-policy.${name}`;
-  return existsSync(fileURLToPath(new URL(`../policy/${table}.json`, import.meta.url))) ? table : undefined;
-}
-
-/** The options a spec builds a bot with: its search numbers, weights, variant and fallibility; `game` picks a tuning's table. */
-export function botOptions(spec: BotSpec, game?: Game): BotOptions {
-  const table = tableOf(spec, game);
+/** The options a spec builds a bot with: its search numbers, weights, variant and fallibility. */
+export function botOptions(spec: BotSpec): BotOptions {
+  const table = tableOf(spec);
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
@@ -109,7 +94,7 @@ export function botOptions(spec: BotSpec, game?: Game): BotOptions {
 }
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
-  const o = botOptions(spec, game);
+  const o = botOptions(spec);
   switch (spec.bot) {
     case "random":
       return new RandomBot();
