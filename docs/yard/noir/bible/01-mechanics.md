@@ -865,6 +865,7 @@ The owner (BRIEF 5.10): "enemies spawning their equal-power-level enemies feels 
 - **The Ragman**'s Open the Ledger keeps up to 2 Debtors (was 3); the vault's three are its own guards. His two are his first turns' band (lint 8), not safety.
 - **The wine cellar**'s drain and its backup keep up to 4 rats (was 6), and the coal cellar's backup up to 4 (was 6): the cellar was the one room whose head count climbed every turn.
 - **Unchanged**: Big Sal's Call the Boys (a Goon, up to 1) and the Nightbird, 8 HP and never attacking, who whistles in one Mack at a time: put her down before she whistles and no Mack comes; once he is in, he fights on without her. A first answer made Sal's man a Bagman, the Professor's a Greenhorn and the Nightbird's Mack a wave she called; measured, neither new enemy made its fight better, and they are gone.
+- Measured on the expert, Hard, every elite, paired over 300 dev seeds: the School 1.9 HP and half a turn cheaper (21.8 to 19.8) with 4 points fewer deaths; nothing else moved past its interval (Act 1 fight damage +0.4 [-0.4, 1.2]). The elites on Hard stay over the elite band and the boss inside his, as they were: sizing them is the Hard step's.
 
 ## 12. Referee
 

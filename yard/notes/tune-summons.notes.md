@@ -330,3 +330,123 @@ cellar top (12 -> 8), lint 20's rows and the redraw list (row 6 -> 4), the Profe
 coal cellar's board and tell, the cellar's backup tell (now "up to 4 Sewer Rats on the board", rule 179), the
 publicSample cellar, verify-4a's caps, the wiki's Scene and wave sentences. Bible 6.5 (the cellar), 11.24 (new), story
 (cellar, Professor, Ragman, Night Court's Nightbird). `pnpm game` green at 18:30; manual 11,999 words.
+
+## What the counts move (measured, 18:18-18:33)
+
+`sim:fights` on `rest` (e999d9f6 reversed), the expert on Hard, every elite (`--run elite=1000`), dev[0..300), paired by
+seed; A = `rest` as it stands (it reproduces the first A/B's A exactly: won 110, act damage 92.1), B = the counts by
+override (`final.flags`: the Professor up to 1, Open the Ledger up to 2, the cellar's drain and backup up to 4, the coal's
+backup up to 4), which is the content committed at 5b18dbed. B - A, 95%:
+
+| | A | B | B - A |
+|---|---|---|---|
+| Act 1 won (every elite) | 110 | 118 | +2.7 [-0.1, 5.4] points |
+| Act 1 fight damage | 92.1 | 92.6 | +0.4 [-0.4, 1.2] |
+| HP as the boss starts / as it ends | 35.8 / 18.8 | 36.0 / 18.9 | +1.0 [-0.3, 2.3] / +0.8 [-0.3, 1.9] |
+| the School: HP, turns (median), deaths | 21.8, 8, 44 of 236 | 19.8, 8, 35 of 237 | -1.9 [-2.6, -1.3] HP; -0.5 [-0.8, -0.3] turns; -3.8 [-6.5, -1.1] points |
+| Big Sal: HP, turns, deaths | 30.6, 7, 31 of 298 | 30.8, 7, 30 of 298 | +0.2 [-0.1, 0.6] |
+| Twelve Dollars | 24.2, 7, 59 of 230 | 24.2, 7, 62 of 239 | +0.2 [-0.5, 0.9] |
+| the Ledger Cage (boss) | 17.3, 8, 32 of 131 | 17.2, 8, 37 of 142 | -0.1 [-0.8, 0.7]; deaths -2.3 [-7.3, 2.7] points paired |
+| Sorkin's Vault | 15.1, 12, 2 of 13 | 15.5, 11, 2 of 14 | +0.6 [-0.9, 2.1] |
+| the wine cellar | 4.2, 3 | 3.9, 3 | -0.3 [-1.0, 0.3] |
+| the coal cellar | 5.9 | 5.0 | -0.9 [-2.3, 0.6] (7 fights) |
+
+Read (inferred): only the School moves, and the right way: a Professor who never keeps two of his own is 1.9 HP and half
+a turn cheaper, with 4 points fewer deaths. The cellar's cap cuts its crowd (most at once -1.1, measured on the probe)
+for 0.3 HP. The Ragman's 3 -> 2 moves nothing measurable. No band is reached or left by this step: on Hard every elite is
+over the elite band (10 to 18 HP, 5 to 6 turns) as it stood (Sal 30.8 over 7, Twelve 24.2 over 7, the School 19.8 over
+8), the boss inside the boss band on HP and turns (the Cage 17.2 over 8); Act 1 survival on the every-elite route 39%.
+Those are the Hard step's sizing. Refit: not run (no card, relic, day or reward changed; one elite 1.9 HP cheaper).
+
+## Head counts after (measured, `headcount.ts` on `rest` + `final.flags`, the expert on Hard, every elite, dev[0..300), 2013 fights)
+
+| room | before: most at once (mean/P90/max); by turn (mean/P90) | after |
+|---|---|---|
+| the wine cellar | 5.0/7/9; 3.6/5, 3.4/5, 4.8/7, 5.7/7, 5.7/7; rats at once 4.4/6/6 | **4.3/5/7**; 3.6/5, 3.4/5, 3.9/5, 4.3/6, 4.0/5; rats at once 3.7/4/4 |
+| the School | 4.0/4/4; the Professor's calls 1.3 a fight (P90 3, max 6), **two of his own at once** | 3.9/4/4; his calls 0.5 (P90 1, max 3), **one at a time**; 9.6 -> 9.1 turns (mean) |
+| the coal cellar | 4.4/6/6; rats at once 4.0/6/6 (7 fights) | 4.0/5/5; rats 3.6/4/4 |
+| Big Sal's office | 3.5/4/4; Goons at once 1.6/2/2, his own at once 1 | the same |
+| the Ledger Cage | 2.1/3/3; Debtors at once 1.1/2/2, his own at once 1 | the same |
+| Night Court | 2.6/3/4; Leon called in 0.2 a fight | the same |
+
+Every Act 1 caller now has at most one of his own up at once in practice, and no room's head count climbs turn on turn.
+The rooms still holding 6 or 7 at their P90 peak do so by rule 185's calendar people and their waves, not by a call:
+Sorkin Writes Everything Down (7 at turn 3, 20 fights), Chalk on the Water Tower (6 at turn 3), Ninth Street (5). Crowds
+stay (BRIEF 5.10); the Hard step reads them against the band.
+
+## Acts 2 and 3, and who called two dudes (measured on yard-hub 17a6f39b, read only; 18:13-18:25)
+
+`headcount.ts` on an export of yard-hub 17a6f39b (the build the owner played) with its own sim, the expert on Hard, its
+own route, dev[0..300): 3651 fights, 206 runs reach Act 2, 26 Act 3. The table and the fixes are in
+`notes/acts-growth-targets.md`. In short (inferred): the likeliest "one guy calling two dudes" is **Big Sal on yard-hub**
+(two Goons at his door, Call the Boys up to 2, two of his own up at once in practice; the forced first elite on Hard, so
+met in both of the owner's runs), which yard-core2 had already cut (tune-fights); then, in Acts 2 and 3, **the Picket
+Captain at Union Hall** (every run's Act 2 midpoint; calls a 30-HP Sandhog to the one there on his first action; 39
+deaths in 144 Hard fights), **Benny Lusk** (Flatfoots up to 2, two of his own at once) and **the Masked Guest**
+(Lamplighters up to 2, two of his own at once). Also found: the story's Harlan Dunne says "up to 2" where the content
+says up to 1.
+
+## The strongest line (measured, 17:35-17:49)
+
+The census step's "owner's deck" (its forced build, the strongest line it found on the expert's own route: 96.3% Act 1
+survival on Hard against 91.7%) on the every-elite route, against the expert preset, `rest`, paired: died in Act 1 210
+against 190 (+6.7 [0.5, 12.8] points), Big Sal +5.4 [3.4, 7.4] HP with 55 deaths against 31. Forced into the first elite
+before its draw and Block come online, it is weaker than the expert there. So the elites' bands are read on the expert
+first, and the owner's deck on its own route (below).
+
+## The strongest line on its own route, Hard (measured, 18:33-18:50)
+
+The owner's deck (`--prefer` its 29 cards, `--upgrade-first` its five and Attacks; the census step's flags), the expert's
+run policy, Hard, its own route, dev[0..300), `rest` against `rest` + `final.flags`, paired. B - A, 95%:
+
+| | A | B | B - A |
+|---|---|---|---|
+| Act 1 won | 288 (96.0%) | 289 | +0.3 [-0.8, 1.5] points |
+| Act 1 fight damage | 66.3 | 65.6 | -0.7 [-1.4, -0.0] |
+| HP into the boss / out of it | 54.7 / 34.4 | 55.1 / 34.7 | +0.4 [-0.0, 0.9] / +0.4 [-0.1, 0.9] |
+| elites (345 fights, 1 death) | 9.9 HP over 4 turns (median) | 9.7 | -0.3 [-0.8, 0.1] a run |
+| Big Sal (299, taken by day 10 when the build is on) | 8.9, 4 turns | 8.7 | -0.2 [-0.7, 0.2] |
+| Twelve Dollars (33) / the School (13) | 17.1, 7 / 15.3, 8 | 16.4 / 15.8, 9 | -0.3 / +0.5 [-2.8, 3.9] |
+| the boss: the Cage (210) / the Vault (72) / the Roofs (16) | 20.3, 9 / 20.1, 11 / 22.0, 9; 10 deaths of 298 | the same | +0.1 [-0.4, 0.5] / -0.2 / +0.4 |
+| the wine cellar (233) / the coal cellar (11) | 4.9 / 7.7 | 4.2 / 5.5 | -0.7 [-1.1, -0.2] / -2.3 [-4.0, -0.5] |
+
+Read (inferred): on the strongest line's own route the counts move only the two rat rooms (0.7 and 2.3 HP cheaper) and
+nothing in the elites or the boss. Its elites are cheap (Sal 8.7 over 4 turns: it takes him late with its deck online);
+its boss sits in the boss band (20.3 over 9, 3% deaths). Its Act 1 is easy on Hard at 96%: the Hard step's.
+
+## The check that skill pays: mid, Hard, every elite (measured, 18:50-19:05)
+
+`rest` against `rest` + `final.flags`, mid (T2, `--fallible 10`), dev[0..300), paired: Act 1 won 1 and 1; act damage
+81.7 -> 81.7 (-0.0 [-0.7, 0.7]); Big Sal 48.1 -> 48.3 HP with 183 -> 187 deaths of 291 (+0.3 [-0.6, 1.1]); Twelve Dollars
+29.1 -> 30.3; the School 29.5 -> 28.7 (-0.2 [-1.6, 1.3]; deaths -4.5 [-9.5, 0.5] points); the wine cellar 5.6 -> 4.2
+(-1.4 [-2.2, -0.6]), the coal cellar 9.2 -> 4.0 (5 fights). Mid pays clearly more than the expert at every elite (Sal 48
+against 31, the School 29 against 20) before and after: skill pays. Mid dies at Big Sal in 63% of its every-elite runs on
+Hard: the Hard step's, as the anchor found (yard-hub: mid's 134 deaths of 300 at Sal).
+
+## Done (2026-12-06, 19:15)
+
+- 5b18dbed: the correction (e999d9f6's content, tests, wiki, bible, story, art and client lines reversed; the counts;
+  summons.test.ts as counts; the old tests following the caps; Acts 2 and 3's list; trace re-recorded, 101 of 101 items,
+  the content changed). `pnpm game` green (the three random-encounter truth tests timed out once under a load of 150
+  and passed on the next run), `pnpm game:soak` green, `pnpm game:frames` written.
+- Fire census (`coverage.ts 1500 150 300`, 19:05): problems 0, stalemates 0; every enemy action shown in whole runs but
+  the Act 3 Chorister's two, as before; every Scene action shown.
+- No refit: no card, relic, day or reward changed, and the one fight that moved (the School, -1.9 HP for the expert)
+  is the Hard-only third elite.
+- Art: nothing new; `art-topup-2.md` withdraws `char.bagman.*` and `char.greenhorn.*`. Client:
+  `gameplay-client-asks.md` withdraws the Bagman, Greenhorn and call ask (no protocol type changed; SCHEMA 10).
+- `owner-late-notes.md` (BRIEF 5.14) read at the start of the finish: nothing in it is about summons; its heal between
+  acts, optional steps that pay and rarity are other steps'.
+
+## Open
+
+- **Hard's elites are over the elite band for the expert on the every-elite route** (Sal 30.8 HP over 7 turns, Twelve
+  Dollars 24.2 over 7, the School 19.8 over 8; Act 1 survival 39%), and under it for the strongest line on its own route
+  (Sal 8.7 over 4; Act 1 96%). The boss sits in the boss band (the Cage 17.2 over 8 for the expert, 20.3 over 9 for the
+  owner's deck). The Hard step sizes them.
+- **Rooms that crowd by the calendar, not by calls**: Sorkin Writes Everything Down (P90 7 at turn 3), Chalk on the
+  Water Tower (6), Coffee in the Jungle (9 killing nothing with both flags). Crowds stay; read against the band.
+- **Acts 2 and 3**: the list in `notes/acts-growth-targets.md` (the Picket Captain, Benny Lusk and the Masked Guest to up
+  to 1; the Tunnel Mouth; Hale's Shadow's missing cap; the Act 3 coal cellar; the story's Harlan Dunne "up to 2").
+- `summons.test.ts` lets one room bring two at once, the owner's cellar ("1 to 2 more arrive every turn", BRIEF 1.4); if
+  the owner meant 5.13's "one call brings one" for rooms too, that is the one line to change.
