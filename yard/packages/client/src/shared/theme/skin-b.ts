@@ -30,8 +30,13 @@ const CHIP_RED = "#C62C27";
 const GREY = "#8A8D90";
 // Two the interface needs that B3 does not name: a third card type's bar, and Act 3's spot (not in the client's Act 1).
 const GREEN = "#3D6B45";
-// A rarity's two inks (card/rarity.tsx): steel and a printed gold.
-const STEEL = "#A3B3C4";
+// A rarity's inks (card/rarity.tsx): blue and a printed gold, Slay the Spire's uncommon and rare. An uncommon's frame
+// is a middle blue, a middle grey in greyscale between the slate frame and the gold (luminance 0.03, 0.18, 0.40), so a
+// hand's overlapped left edges part the three without colour: the light steel frame was the gold's grey (0.44 to 0.40)
+// and 1.8:1 on the cream face (the tidy look, 2026-12-06). Its corner stays light, a pale blue, so it stands off the
+// type's bar under it in greyscale as the gold corner does.
+const BLUE = "#3F78B0";
+const PALE_BLUE = "#A6C8EA";
 // The gold's hue (46 degrees) stays out of the palette check's orange (15 to 45): at 42 it made a hand of rares 2.1%
 // orange (tidy, 2026-12-06); its depth, not its hue, parts it from the cost disc's lemon.
 const GOLD = "#C9A52C";
@@ -76,9 +81,10 @@ export const skinB: Skin = {
       // B3's card back (compose.py card_back): deep red, a yellow diamond.
       back: { fill: DEEP_RED, text: YELLOW },
       bar: { attack: { fill: RED, text: CREAM }, skill: { fill: SLATE, text: CREAM }, habit: { fill: GREEN, text: CREAM }, junk: { fill: GREY, text: INK } },
-      // A marked rarity's frame and corner (card/rarity.tsx; tidy, 2026-12-06): a light steel for an uncommon, a printed
-      // gold for a rare, a shade deeper than the cost disc's lemon so the two never read as one; the glyph in ink.
-      rarity: { uncommon: { fill: STEEL, text: SLATE_DARK }, rare: { fill: GOLD, text: INK } },
+      // A marked rarity's corner and frame (card/rarity.tsx; tidy, 2026-12-06): an uncommon's corner pale blue with its
+      // diamond in slate, its frame a middle blue; a rare's both a printed gold, a shade deeper than the cost disc's
+      // lemon so the two never read as one, its star in ink.
+      rarity: { uncommon: { fill: PALE_BLUE, text: SLATE_DARK, frame: BLUE }, rare: { fill: GOLD, text: INK, frame: GOLD } },
     },
     // B3's case track (compose.py case_track) as ui-v2's band draws it (final/tools/screen.css #band): solved yellow,
     // open cream in a red ring with a yellow halo, locked slate, on a slate panel; a tray's rim and the joins cream, a

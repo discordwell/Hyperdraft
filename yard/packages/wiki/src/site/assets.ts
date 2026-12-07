@@ -17,8 +17,9 @@ export const CSS = `
   --spot-soft: #9b1c1c1a;
   --night: #0f0d0b;
   --cream: #efe3c8;
-  --rarity-uncommon: #7d8d9e;
-  --rarity-rare: #c9962a;
+  --rarity-uncommon: #3f78b0;
+  --rarity-uncommon-corner: #a6c8ea;
+  --rarity-rare: #c9a52c;
   --mono: "Courier Prime", "Courier New", Courier, monospace;
   --serif: "Libre Caslon Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   color-scheme: light;
@@ -126,14 +127,16 @@ a.rule-ref { font-family: var(--mono); font-size: 0.92em; }
 .card-syms { display: flex; gap: 4px; flex-wrap: wrap; }
 .card figcaption { position: absolute; top: -11px; left: 10px; background: var(--paper); padding: 0 6px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-2); }
 .card-up figcaption { color: var(--spot); }
-/* A card's rarity (pages.ts rarityCorner; the game's shared/ui/card/rarity.tsx): a printed corner on the face's top right
-   and the frame in its ink, an uncommon's small and steel with a diamond, a rare's large and gold with a star. */
-.card[data-rarity="uncommon"]:not(.card-up) { border-color: var(--rarity-uncommon); }
-.card[data-rarity="rare"]:not(.card-up) { border-color: var(--rarity-rare); }
+/* A card's rarity (pages.ts rarityCorner; the game's shared/ui/card/rarity.tsx and skin B's inks): a printed corner on
+   the face's top right and the frame in its ink, an uncommon's corner small and pale blue with a diamond in a blue
+   frame, a rare's large and gold with a star in a gold frame. An upgraded face keeps its rarity's frame and shows the
+   upgrade by its red shadow, cost and caption (the tidy look, 2026-12-06: it took the red frame in place of the gold). */
+.card[data-rarity="uncommon"] { border-color: var(--rarity-uncommon); }
+.card[data-rarity="rare"] { border-color: var(--rarity-rare); }
 .rarity-corner { position: absolute; top: -2px; right: -2px; width: 28px; height: 28px; display: block; }
 .card[data-rarity="rare"] > .rarity-corner { width: 40px; height: 40px; }
 .rarity-corner svg { display: block; width: 100%; height: 100%; }
-.rarity-corner path { fill: var(--rarity-uncommon); }
+.rarity-corner path { fill: var(--rarity-uncommon-corner); }
 .rarity-corner[data-rarity-mark="rare"] path { fill: var(--rarity-rare); }
 .rarity-corner path.g { fill: #17130f; }
 .rarity-glyph[data-rarity="uncommon"] { color: var(--rarity-uncommon); }

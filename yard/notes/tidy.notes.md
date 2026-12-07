@@ -168,3 +168,17 @@ Done:
    (the look's 1024 office caption and 1440 page, in design px); gfx/input/notes.spec.ts walks every note shown in the
    first office, the map and a three-enemy fight at 1024, 1440 and 1920 and holds each clear (on the old placement the
    office's note on the caption at 1024 and the spend note on three plates fail). shots/tidy/notes/.
+4. Greyscale uncommon against rare in an overlapped hand (theme/skin-b.ts, card/rarity.tsx). Cause: both frames were
+   light (steel 0.44, gold 0.40 luminance), and the steel 1.8:1 on the cream face. Fix: Spire's convention in this
+   skin's print: an uncommon's frame is a middle blue (#3F78B0, 0.18), between the slate frame (0.03) and the gold
+   (0.40), 3.9:1 on the face; its corner stays light, a pale blue (#A6C8EA) with a slate diamond, so it stands off the
+   type bar under it as the gold corner does. The skin's rarity ink has a frame apart from its corner (skin A keeps
+   one steel). The tooltip's legend speaks in shapes ("A small corner and a diamond."), true in either skin.
+   test/shared/contrast.test.ts: the three frames 1.5:1 or more apart, each marked frame 2:1 on the face (steel failed
+   both). rarity.spec.ts's greyscale corner measure used one mid-grey threshold, which measured the frame's colour
+   (the old steel frame inside the crop was most of its difference); it now parts three tones (dark ink, light ink,
+   paper) and holds the corners apart by shape.
+8. The wiki (packages/wiki/src/site): its inks are the game's (blue frame, pale blue corner, #C9A52C gold; a client test
+   holds them equal), an upgraded face keeps its rarity's frame (its `:not(.card-up)` gave it the red frame) and shows
+   the upgrade by its red shadow, cost and caption, and the legend says only what is true ("Offered seldom."; "the
+   swingiest cards" is gone).

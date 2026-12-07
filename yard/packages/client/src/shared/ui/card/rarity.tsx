@@ -1,8 +1,9 @@
 // A card's rarity on its face (the owner, 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication.
 // Some sort of visual indication"). Chosen by looking at three treatments drawn as real cards (shots/rarity/,
 // notes/tidy.notes.md): a mark by the cost, the name bar's trim, and a printed corner with the frame in the rarity's
-// ink. The corner won: a common or a starter keeps the plain slate frame; an uncommon's frame is steel with a small
-// steel corner on its top right and a diamond in it; a rare's frame is gold with a large gold corner and a star. So the
+// ink. The corner won: a common or a starter keeps the plain slate frame; an uncommon's frame is a middle blue with a
+// small pale blue corner on its top right and a diamond in it (skin B; skin A's both a steel); a rare's frame is gold
+// with a large gold corner and a star. So the
 // three differ by shape as well as colour (no corner, a small corner and a diamond, a large corner and a star), the
 // frame carries it where a hand's overlap hides the corner, and the marks sit clear of the type's bar and the cost.
 // A Junk card and a card given (rarity special) are plain.
@@ -25,15 +26,15 @@ export function rarityOf(content: Content, card: CardId | string): Rarity {
 }
 
 /** Each marked rarity's ink (the skin's `card.rarity`) and its glyph's. */
-const INK: { readonly [M in Marked]: { readonly fill: string; readonly glyph: string } } = {
-  uncommon: { fill: "var(--rarity-uncommon)", glyph: "var(--on-rarity-uncommon)" },
-  rare: { fill: "var(--rarity-rare)", glyph: "var(--on-rarity-rare)" },
+const INK: { readonly [M in Marked]: { readonly fill: string; readonly glyph: string; readonly frame: string } } = {
+  uncommon: { fill: "var(--rarity-uncommon)", glyph: "var(--on-rarity-uncommon)", frame: "var(--rarity-uncommon-frame)" },
+  rare: { fill: "var(--rarity-rare)", glyph: "var(--on-rarity-rare)", frame: "var(--rarity-rare-frame)" },
 };
 
 /** The frame's ink for a rarity, or null to keep the card's own frame. */
 export function rarityFrame(r: Rarity): string | null {
   const m = marked(r);
-  return m === null ? null : INK[m].fill;
+  return m === null ? null : INK[m].frame;
 }
 
 /** A diamond and a five-pointed star, each in a 10 by 10 box. */
@@ -60,8 +61,8 @@ export function rarityCornerRoom(r: Rarity, w: number): number {
 
 /** What a mark's tooltip says: the legend, where a player points. */
 export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
-  uncommon: { title: "Uncommon", line: "Steel corner, a diamond. Rarer than a common." },
-  rare: { title: "Rare", line: "Gold corner, a star. Seldom offered; a boss offers only rares." },
+  uncommon: { title: "Uncommon", line: "A small corner and a diamond. Rarer than a common." },
+  rare: { title: "Rare", line: "A large corner and a star. Seldom offered; a boss offers only rares." },
 };
 
 /**

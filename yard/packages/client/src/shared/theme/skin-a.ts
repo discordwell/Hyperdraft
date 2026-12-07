@@ -50,7 +50,7 @@ export const skinA: Skin = {
       bar: { attack: { fill: PAPER, text: INK }, skill: { fill: PAPER, text: INK }, habit: { fill: PAPER, text: INK }, junk: { fill: PAPER, text: INK } },
       // A marked rarity's frame and corner (card/rarity.tsx): steel for an uncommon, the act's spot for a rare, so the
       // interface stays one hue (the amber in Acts 2 and 3 made it two; tidy, 2026-12-06).
-      rarity: { uncommon: { fill: "#8E9AA6", text: INK }, rare: { fill: "var(--spot)", text: "var(--on-spot)" } },
+      rarity: { uncommon: { fill: "#8E9AA6", text: INK, frame: "#8E9AA6" }, rare: { fill: "var(--spot)", text: "var(--on-spot)", frame: "var(--spot)" } },
     },
     step: {
       done: { fill: PAPER, text: INK },

@@ -185,7 +185,7 @@ function computed(colour: string): string {
 export function rarity(store: Store): string[] {
   const out: string[] = [];
   const content = store.game.content;
-  const ink = { uncommon: computed("var(--rarity-uncommon)"), rare: computed("var(--rarity-rare)"), none: computed("var(--card-frame)") };
+  const ink = { uncommon: computed("var(--rarity-uncommon-frame)"), rare: computed("var(--rarity-rare-frame)"), none: computed("var(--card-frame)") };
   for (const face of all(".enc-card[data-card], .face[data-card], [data-window-index][data-card]")) {
     const card = face.getAttribute("data-card")!;
     const want = content.cards[card as keyof typeof content.cards]?.rarity ?? "special";

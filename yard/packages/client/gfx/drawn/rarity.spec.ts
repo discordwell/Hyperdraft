@@ -58,7 +58,7 @@ for (const size of SIZES)
       masks[card] = png.toString("base64");
     }
     const apart = await page.evaluate(async (pngs: Record<string, string>) => {
-      const ink = async (b64: string): Promise<Uint8Array> => {
+      const grey = async (b64: string): Promise<Uint8Array> => {
         const img = new Image();
         img.src = `data:image/png;base64,${b64}`;
         await img.decode();
@@ -68,9 +68,18 @@ for (const size of SIZES)
         const g = c.getContext("2d", { willReadFrequently: true })!;
         g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, c.width, c.height).data;
-        return new Uint8Array(c.width * c.height).map((_, i) => (d[i * 4]! > 128 ? 1 : 0));
+        return new Uint8Array(c.width * c.height).map((_, i) => d[i * 4]!);
       };
-      const m = Object.fromEntries(await Promise.all(Object.entries(pngs).map(async ([k, v]) => [k, await ink(v)] as const)));
+      const greys = Object.fromEntries(await Promise.all(Object.entries(pngs).map(async ([k, v]) => [k, await grey(v)] as const)));
+      // Three tones a reader parts: dark ink (under mid grey), light ink (24 or more levels off the paper), and the
+      // paper itself (the card's face, in greyscale as the sheet's filter makes it). A light corner shows on a dark bar
+      // and on the paper alike; a single threshold at mid grey measured the frame's colour instead (the uncommon's blue
+      // frame, tidy look, 2026-12-06).
+      const face = getComputedStyle(document.documentElement).getPropertyValue("--card").trim();
+      const rgb = [1, 3, 5].map((i) => parseInt(face.slice(i, i + 2), 16));
+      const paper = Math.round(0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!);
+      const tone = (v: number) => (v < 128 ? 0 : Math.abs(v - paper) >= 24 ? 1 : 2);
+      const m = Object.fromEntries(Object.entries(greys).map(([k, g]) => [k, g.map(tone)] as const));
       const differ = (a: Uint8Array, b: Uint8Array): number => a.reduce((n, v, i) => n + (v === b[i] ? 0 : 1), 0) / a.length;
       return { common: differ(m["jab"]!, m["cheap_shot"]!), commonUncommon: differ(m["cheap_shot"]!, m["combination"]!), uncommonRare: differ(m["combination"]!, m["smoking_gun"]!), commonRare: differ(m["cheap_shot"]!, m["smoking_gun"]!) };
     }, masks);

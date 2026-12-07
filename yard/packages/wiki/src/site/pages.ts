@@ -107,12 +107,12 @@ function termLinks(from: string, terms: readonly Term[]): string {
 
 /**
  * A card's rarity mark as the game prints it on every face (the client's shared/ui/card/rarity.tsx; the owner,
- * 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication"): an uncommon's small steel corner with a
- * diamond, a rare's large gold corner with a star. A common, a starter or a special card is plain.
+ * 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication"): an uncommon's small pale blue corner
+ * with a diamond, a rare's large gold corner with a star. A common, a starter or a special card is plain.
  */
 const RARITY_MARK: Readonly<Record<string, { readonly title: string; readonly glyph: string; readonly path: string }>> = {
-  uncommon: { title: "Uncommon: a steel corner, a diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
-  rare: { title: "Rare: a gold corner, a star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
+  uncommon: { title: "Uncommon: a small blue corner, a diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
+  rare: { title: "Rare: a large gold corner, a star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
 };
 
 /** The printed corner, for a face's top right; nothing for an unmarked rarity. */
@@ -670,8 +670,8 @@ function glossaryPage(model: Model): string {
 <p>Every card face shows its rarity in its top right corner and its frame. A card reward offers commons, uncommons and rares (${a(from, rulePath(model.book, 123), "rule 123", "rule-ref")}); a boss offers only rares (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")}).</p>
 <dl class="glossary rarity-legend">
 <dt><span class="rarity-sample" data-rarity="common"></span>Common, starter, Junk</dt><dd>No corner; the card's own frame.</dd>
-<dt><span class="rarity-sample" data-rarity="uncommon">${rarityCorner("uncommon")}</span>Uncommon</dt><dd>A small steel corner with a diamond, and a steel frame.</dd>
-<dt><span class="rarity-sample" data-rarity="rare">${rarityCorner("rare")}</span>Rare</dt><dd>A large gold corner with a star, and a gold frame. Offered seldom, and the swingiest cards.</dd>
+<dt><span class="rarity-sample" data-rarity="uncommon">${rarityCorner("uncommon")}</span>Uncommon</dt><dd>A small pale blue corner with a diamond, and a blue frame.</dd>
+<dt><span class="rarity-sample" data-rarity="rare">${rarityCorner("rare")}</span>Rare</dt><dd>A large gold corner with a star, and a gold frame. Offered seldom.</dd>
 </dl>`;
   return page({ path: from, title: "Glossary", crumbs: [["index.html", "Wiki"]], lede: "Every bolded term of the rules, A to Z, and the marks on a card.", body: `<dl class="glossary">${items}</dl>\n${rarity}` });
 }
