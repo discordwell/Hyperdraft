@@ -157,8 +157,7 @@ describe("the tell with a spend staged", () => {
   });
 
   // Rule 54 (2026-12-06, BRIEF 5.8): one who comes in during your turn is just in and does not act in the enemy turn
-  // that follows, so the bull the spend brings in wears no chip of this turn (its next turn's move is the client's ask
-  // in notes/gameplay-client-asks.md).
+  // that follows, so the bull the spend brings in walks in behind the just-in mark with his move for the turn after.
   it("is gone with a spend staged that brings its wave in now: Not a bull scatters the jungle and the bull comes through the arch at once, just in", async () => {
     await assets();
     const s = edit(start(noir, { case: "the_jungle_under_the_viaduct", deck: Array<string>(10).fill("sweet_talk"), hp: 200 }), (c) => {
@@ -175,6 +174,9 @@ describe("the tell with a spend staged", () => {
     expect(tagsWith(markup, { "data-tell-wave": "1" })).toHaveLength(0);
     const plan = t.store.currentSession()!.plan(enc(s).piles.hand.slice(0, 2).map((h) => h.uid), false)!;
     expect(plan.actors.filter((a) => a.arrival?.enemy === "yard_bull").map((a) => [a.acts, a.justIn, a.hits])).toEqual([[false, true, 0]]);
-    expect(tagsWith(markup, { "data-arrival-of": "yard_bull" })).toHaveLength(0);
+    const bull = tagsWith(markup, { "data-arrival-of": "yard_bull" });
+    expect(bull).toHaveLength(1);
+    expect(bull[0]).toContain('data-just-in="true"');
+    expect(tagsWith(markup, { "data-just-in-mark": "true" })).toHaveLength(1);
   });
 });

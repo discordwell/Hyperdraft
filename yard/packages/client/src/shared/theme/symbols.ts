@@ -285,6 +285,16 @@ export const SYMBOLS = {
     title: "Hidden",
     line: "Your glasses hide what it will do.",
   },
+  justIn: {
+    family: "board",
+    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): a hat hung on a peg, someone in the room
+    // who is not in the fight yet. A stand-in for `ui/glyph.just_in` (notes/art-topup-2.md) until it is painted. The
+    // words are the gameplay side's (notes/gameplay-client-asks.md).
+    svg: `<path d="M3.4 3h17.2" ${S} stroke-width="2.4"/><path d="M12 3v5.8" ${S} stroke-width="2.6"/><path d="M6.8 17 8.4 10.2C9.4 8.6 11 9.6 12 8.8 13 9.6 14.6 8.6 15.6 10.2L17.2 17Z"/><path d="M1.6 17.4C5 15.2 19 15.2 22.4 17.4 19.6 20.8 4.4 20.8 1.6 17.4Z"/><path d="M7.6 14.6C10 13.8 14 13.8 16.4 14.6" ${CUT(1.6)}/>`,
+    name: "Just in",
+    title: "Just in",
+    line: "He came in during your turn, so he does not act this turn. Next turn he does this.",
+  },
   // --- the case
   advance: {
     family: "case",
@@ -575,7 +585,7 @@ export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */

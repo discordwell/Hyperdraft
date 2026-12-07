@@ -466,6 +466,10 @@ function rows(p: StageProbe, e: EncounterView): string[] {
     for (const g of figs) if (g.who !== r.uid && g.kind === "fighter" && g.who !== "augie" && Math.abs(g.x - mid) < Math.abs(f.x - mid)) out.push(`enemy ${r.uid}'s chips stand nearer ${String(g.who)} than it`);
     // chips.spec: every hit the enemy's intent shows, drawn on its row as per-hit by hits.
     const enemy = e.enemies.find((x) => x.uid === r.uid);
+    // Rule 54: one just in leads his row with the just-in mark, his move the turn after's; no other row does (trunk check
+    // A, 2026-12-07, defect 1: his move was drawn as this turn's hit).
+    const marked = r.el.querySelector("[data-just-in-mark]") !== null && r.el.getAttribute("data-just-in") === "true";
+    if (enemy !== undefined && marked !== enemy.justIn) out.push(`enemy ${r.uid} is ${enemy.justIn ? "" : "not "}just in and its chips ${marked ? "say" : "do not say"} so`);
     if (enemy?.intent !== null && enemy?.intent !== undefined) {
       const hits = enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.hits > 0 ? [`${q.perHit}x${q.hits}`] : []));
       // A move that does nothing draws its hit with its true 0 (rule 155), as the intent's hit of no hits, which the line

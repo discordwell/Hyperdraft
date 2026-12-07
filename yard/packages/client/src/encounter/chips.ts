@@ -278,6 +278,14 @@ export function aimChip(c: IfClearedView): Chip {
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
+/** Rule 54's mark: the words of the hat on its peg at the head of a just-in row (IntentChips.tsx ChipRow). */
+export const JUST_IN_TIP: TipWords = words("justIn");
+
+/** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
+export function nextTurnChips(chips: readonly Chip[]): Chip[] {
+  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}` } }));
+}
+
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */
 export function statusChips(s: Statuses): { readonly status: StatusId; readonly n: number; readonly tip: TipWords }[] {
   return STATUSES.filter((k) => s[k] > 0).map((k) => ({ status: k, n: s[k], tip: words(STATUS_SYMBOL[k], { n: s[k] }) }));

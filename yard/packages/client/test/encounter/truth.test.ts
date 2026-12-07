@@ -57,7 +57,10 @@ function landed(events: readonly EventBlock[]): Landed {
   return { hits, lost };
 }
 
-/** The hits the page's chip rows draw, read from its markup in the order the rows stand: each row's chips, 2×n as n twice. */
+/**
+ * The hits the page's chip rows draw for the coming enemy turn, read from its markup in the order the rows stand: each
+ * row's chips, 2×n as n twice. A row marked just in (rule 54) is the turn after's, and is left out.
+ */
 function drawnHits(markup: string): Map<number, number[]> {
   const out = new Map<number, number[]>();
   let row: number | null = null;
@@ -65,8 +68,8 @@ function drawnHits(markup: string): Map<number, number[]> {
     const tag = m[0];
     const of = tag.match(/data-intent-of="(\d+)"/);
     if (of !== null) {
-      row = Number(of[1]);
-      out.set(row, []);
+      row = tag.includes('data-just-in="true"') ? null : Number(of[1]);
+      if (row !== null) out.set(row, []);
     }
     const hit = tag.match(/data-chip-hit="(\d+)"/);
     const hits = tag.match(/data-chip-hits="(\d+)"/);
@@ -140,8 +143,8 @@ const endTurns = (o: Observation): LegalAction[] => o.legal.filter((l) => l.acti
 /** The hits the screen's model draws for a plan, in the order the actors act (plan.ts plannedIntent, chips.ts). */
 function modelHits(sp: ScreenPlan, enc: EncounterView): number[] {
   return sp.plan.actors.flatMap((a) => {
-    // One just in (rule 54, 2026-12-06) sits the coming enemy turn out; the chips the screen draws for him are his next
-    // turn's, which the client does not yet mark as such (notes/gameplay-client-asks.md).
+    // One just in (rule 54, 2026-12-06) sits the coming enemy turn out; his row is drawn as the turn after's, behind the
+    // just-in mark (ChipRow), so none of its hits is among those that land.
     if (a.justIn) return [];
     const intent = a.unknown ? null : plannedIntent(sp, a);
     if (intent === null) return [];
@@ -167,6 +170,9 @@ function checkEveryEnd(game: Game, state: GameState, session: Session, at: strin
     expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
     const sp: ScreenPlan = { plan: plan!, staged: l.action.spend.length > 0 };
     const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
+    // Rule 54: one just in who stands to act in the turn after shows that move, staged or not (trunk check A, defect 1:
+    // a staged spend's arrival with a known move drew no chip at all).
+    for (const a of plan!.actors) if (a.justIn && a.intent !== null && a.intent.nothing === null) expect(plannedIntent(sp, a), `${at} ${l.key}: a just-in move not drawn`).toBe(a.intent);
     const r = step(game, state, l.action);
     if (!r.ok) throw new Error("the real step refused a legal end of turn");
     const got = landed(r.events);
@@ -419,6 +425,13 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     const markup = render(store);
     const tag = drawnTag(markup);
     expect(tag.floor).toBe(false);
+    // He walks in behind the just-in mark with his move for the turn after (trunk check A, 2026-12-07, defect 1: his
+    // row was drawn with no chip at all).
+    const row = innerOf(markup, 'data-arrival-of="big_sal"');
+    expect(row, "Big Sal's row").not.toBeNull();
+    expect(tagsWith(markup, { "data-arrival-of": "big_sal" })[0]).toContain('data-just-in="true"');
+    expect(row).toContain("data-just-in-mark=");
+    expect(row).toMatch(/data-chip-hit="\d+"/);
     const r = step(noir, mirror, talk.action);
     if (!r.ok) throw new Error("refused");
     const after = landed(r.events);
@@ -505,6 +518,36 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     expect(row[0]).toContain("comes in and waits");
     expect(markup).toContain('data-chip-sym="hidden"');
     expect(markup).not.toMatch(/data-heart-tag="\d+"[^>]*>[^<]*\?/);
+  });
+});
+
+describe("one just in (rule 54; BRIEF 5.8)", () => {
+  // Regression (trunk check A, 2026-12-07, defect 1): an enemy who came in during your turn had his move drawn as this
+  // turn's hit, unmarked, while the heart tag rightly left him out (run/expert/regular/1056038/572, the Guest from
+  // Below; run/greedy/regular/1058362/121, a Ragpicker). Every recorded fight state with one just in, nothing staged.
+  it("is drawn behind the just-in mark with his move as the turn after's, every other row unmarked, and the tag leaves him out", async () => {
+    await assets();
+    let seen = 0;
+    for (const { frame, session, obs } of frameSessions((o) => o.screen.view === "encounter" && o.screen.pending === null && o.screen.enemies.some((e) => e.justIn))) {
+      if (obs.screen.view !== "encounter") continue;
+      const enc = obs.screen;
+      const markup = render(shown(session));
+      for (const e of enc.enemies) {
+        if (e.intent === null && !enc.intentsHidden) continue;
+        const row = tagsWith(markup, { "data-intent-of": String(e.uid) }).filter((t) => !t.includes("data-arrival-of="));
+        expect(row, `${frame.id}: enemy ${e.uid}'s row`).toHaveLength(1);
+        expect(row[0]!.includes('data-just-in="true"'), `${frame.id}: enemy ${e.uid}'s row marked just in`).toBe(e.justIn);
+        if (!e.justIn) continue;
+        seen++;
+        const inner = innerOf(markup, `data-intent-of="${e.uid}"`)!;
+        expect(inner, `${frame.id}: enemy ${e.uid}'s mark`).toContain('data-just-in-mark="true"');
+        const chips = [...inner.matchAll(/<span\b[^>]*data-chip-sym="[^"]*"[^>]*>/g)].map((m) => m[0]);
+        expect(chips.length, `${frame.id}: enemy ${e.uid}'s chips`).toBeGreaterThan(0);
+        for (const c of chips) expect(c, `${frame.id}: enemy ${e.uid}'s chip`).toContain('data-chip-later="true"');
+      }
+      expect(drawnTag(markup).loss, `${frame.id}: the tag`).toBe(enc.incoming.afterBlock);
+    }
+    expect(seen, "enemies just in among the recorded states").toBeGreaterThan(0);
   });
 });
 

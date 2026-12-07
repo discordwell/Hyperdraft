@@ -84,12 +84,18 @@ export function SymChip(props: {
   readonly mark?: { readonly sym: SymbolName; readonly n: number } | null;
   /** Rule 155: the action would do nothing now; its glyph and faces are struck out. */
   readonly struck?: boolean;
+  /**
+   * Rule 54: a move for the turn after the coming one (one just in). Drawn grey and flat, its colours' lightness kept so
+   * its number reads as well as any chip's, beside the just-in mark that says why.
+   */
+  readonly later?: boolean;
   readonly attrs?: PartAttrs;
   readonly children?: ReactNode;
 }) {
   const u = props.scale ?? 1;
+  const later = props.later === true ? { filter: "grayscale(0.9)", boxShadow: RING } : {};
   return (
-    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap" }}>
+    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), ...later, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap" }}>
       {props.struck === true ? (
         <span data-struck="true" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u }}>
           <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
@@ -125,6 +131,20 @@ export function SymChip(props: {
   );
 }
 
+/**
+ * A mark on the left edge of the chip after it in a row (rule 54's just-in hat): one glyph on a family's paint, laid over
+ * that chip's left padding (`overlap`, the row's gap plus the padding), so the row grows by about half a chip's width
+ * (ways.ts `MARK_W`) and keeps its place over its figure.
+ */
+export function MarkChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly label: string; readonly scale?: number; readonly overlap: number; readonly attrs?: PartAttrs }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-chip-mark={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), position: "relative", zIndex: 1, alignSelf: "center", flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28 * u, height: 32 * u, marginRight: -props.overlap, borderRadius: 5 * u, boxSizing: "border-box" }}>
+      <Sym name={props.sym} size={22 * u} style={{ color: "var(--glyph)" }} />
+    </span>
+  );
+}
+
 /** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
 function Strike() {
   return (
@@ -150,8 +170,7 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 /**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
- * cause (`causes`: the face of an arriver whose move is not picked yet, the hidden glyph, the draw pile's), never a
- * bare "?"; the tooltip says what is not known and why.
+ * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
  */
 export function HeartTag(props: { readonly loss: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;

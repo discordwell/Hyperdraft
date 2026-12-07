@@ -72,13 +72,16 @@ async function shootTag(page: Page, name: string, size: Size): Promise<void> {
 const ref = (id: ReferenceId) => ({ reference: id });
 
 // Rule 54 (2026-12-06, BRIEF 5.8): Talk terms calls Big Sal in during your turn, so he is just in and acts only in the
-// enemy turn after; the tag leaves him out (before, it counted his Shakedown).
+// enemy turn after; the tag leaves him out (before, it counted his Shakedown). He walks in behind the just-in mark with
+// his move for the turn after (trunk check A, 2026-12-07, defect 1: no chip at all).
 test("Talk terms staged: Big Sal comes in just in, the tag leaves him out, and the end of turn takes the tag", async ({ page }) => {
   const talk = spendWhere(referenceSession("v2-sal"), (p) => p.landing.filled.some((f) => f.step === "talk_terms"));
   for (const size of SIZES) {
     const errors = await open(page, ref("v2-sal"), size);
     await stage(page, talk);
-    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]")).toHaveCount(0);
+    await expect(page.locator("[data-arrival-of=big_sal][data-just-in=true] [data-just-in-mark]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]").first()).toHaveAttribute("data-chip-later", "true");
+    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]:not([data-chip-later=true])")).toHaveCount(0);
     const loss = await tagLoss(page);
     expect(await page.locator("[data-heart-floor]").count()).toBe(0);
     await shootTag(page, "plan-sal-talk", size);
@@ -139,6 +142,7 @@ test("a Goon the staged spend brings in is just in: the tag is whole, and his ch
     await expect(page.locator("[data-heart-floor]")).toHaveCount(0);
     await expect(page.locator("[data-heart-unknown]")).toHaveCount(0);
     await expect(page.locator("[data-arrival-of=goon] [data-chip-sym=hidden]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=goon][data-just-in=true] [data-just-in-mark]")).toHaveCount(1);
     await expect(page.locator("[data-arrival-of=goon]")).toHaveAttribute("aria-label", /comes in and waits/);
     await shootTag(page, "plan-jungle-goon", size);
     expect(errors).toEqual([]);

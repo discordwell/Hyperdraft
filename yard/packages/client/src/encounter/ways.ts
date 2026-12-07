@@ -24,6 +24,19 @@ const FIT = 0.62;
 export const ROOM_W = 96;
 /** About a door chip's width with one or two faces and a count, at u = 1. */
 export const DOOR_W = 120;
+/** About an intent chip's width at u = 1 (a glyph and a number, its small print), and the gap between two in a row. */
+const CHIP_W = 84;
+const CHIP_GAP = 6;
+/** What rule 54's just-in mark adds to a row at u = 1 (half of it lies over the first chip's edge; ChipRow). */
+const MARK_W = 22;
+
+/**
+ * About how wide an arrival's row is drawn at u = 1: its chips and the just-in mark before them, never under a door's.
+ * Placed as a door's 120, a Guest from Below's two chips behind the mark (about 190) reached over a fighter's chips.
+ */
+export function arrivalW(chips: number, justIn: boolean): number {
+  return Math.max(DOOR_W, chips * CHIP_W + Math.max(0, chips - 1) * CHIP_GAP + (justIn ? MARK_W : 0));
+}
 
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {

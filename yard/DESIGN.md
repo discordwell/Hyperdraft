@@ -924,12 +924,13 @@ rerun after any content change. The results and recommendations are in
   spend brings in among them, with where its figure waits), the total past
   Block, the hand cards kept, and the next turn's Bleeding. The observation's
   intents and Incoming are this plan with no spend (`planOf`), so the chips,
-  the heart tag and the hatch read one call staged or not. An arrival's move
-  is shown when its pattern fixes it (an opener, a cycle); a pick it rolls as
-  it comes in (rule 48) is not rolled yet, so on the copy it does nothing, its
-  hits are left out, and the plan names it in `unknown` (`hiddenPick`, beside
-  `hiddenIntents` and `unseenCard`): the totals are then the known part, a
-  floor, and nothing is guessed.
+  the heart tag and the hatch read one call staged or not. An arrival the end
+  of your turn brings in is just in (rule 54): it lands nothing in the coming
+  enemy turn, and its move shown is the turn after's when its pattern fixes
+  it (an opener, a cycle); a pick it rolls as it comes in (rule 48) is not
+  rolled yet and shows as not known. What the plan cannot know it names in
+  `unknown` (`hiddenIntents`, `unseenCard`): the totals are then the known
+  part, a floor, and nothing is guessed.
 - **Rule 155: does nothing.** An action whose intent ran in the forecast
   with no event and no swap shows no intent: an Advance on a full meter, a
   Rewrite of a filled step. One that never comes to act is judged from its

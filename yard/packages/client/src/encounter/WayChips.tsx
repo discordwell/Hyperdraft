@@ -12,14 +12,16 @@
 //   that wave (their rims lit, stage/actors.ts), else over the way in it comes
 //   by, else at the picture's right edge. No words and no count of turns; its
 //   tooltip and its accessible name say it.
-// - An enemy the staged spend brings in, who acts in the coming enemy turn
-//   (core's endTurnPlan): its chips over its waiting figure (Big Sal behind his
-//   desk while "Talk terms" is staged), else at the way it comes in by, else at
-//   the right edge, so the plan the heart tag counts is the plan the chips show.
-//   A move its pattern picks as it comes in (rule 48) is not known yet: its chip
-//   is its face and the hidden glyph. Regression (screen look 1, defect 1): with
-//   "Talk terms" staged the tag read −3 and Big Sal, called in by it, hit for 12
-//   more, drawn nowhere.
+// - An enemy the end of your turn brings in (core's endTurnPlan), just in
+//   (rule 54): he sits the coming enemy turn out, so his row leads with the
+//   just-in mark and shows his move for the turn after, over his waiting figure
+//   (Big Sal behind his desk while "Talk terms" is staged), else at the way he
+//   comes in by, else at the right edge; the heart tag leaves him out. A move
+//   his pattern picks as he comes in (rule 48) is not known yet: its chip is his
+//   face and the hidden glyph. Regressions: screen look 1, defect 1 (with "Talk
+//   terms" staged the tag read −3 and Big Sal, called in by it, hit for 12 more,
+//   drawn nowhere); trunk check A, defect 1 (a staged spend's arrival with a
+//   known move drew no chip at all).
 //
 // Once settled each is the plan's (plan.ts): the room's move and the arrivals
 // as they land after the staged spend, and the tell the wave the spend leaves
@@ -38,7 +40,7 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -86,6 +88,8 @@ type Row = {
   readonly chips: readonly Chip[];
   readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick" | "onContextMenu">;
   readonly cursor?: string;
+  /** Rule 54: the row of one just in, drawn as the turn after's (ChipRow). */
+  readonly justIn?: boolean;
 };
 
 export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
@@ -128,8 +132,9 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
       const name = a.arrival.cast ?? a.arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,
-        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy)),
+        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy), arrivalW(chips.length, a.justIn)),
         chips,
+        justIn: a.justIn,
         row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
       });
     }
@@ -142,7 +147,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
       ))}
       {rows.map((r, i) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
       ))}
     </>
   );

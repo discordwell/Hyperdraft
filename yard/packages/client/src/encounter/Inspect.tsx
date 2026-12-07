@@ -17,7 +17,7 @@ import { stepsOf } from "./beats.ts";
 import { StatusRow } from "./PlateParts.tsx";
 import { useStore } from "../shared/app/context.tsx";
 import type { IntentContext } from "./chips.ts";
-import { intentChips } from "./chips.ts";
+import { intentChips, nextTurnChips } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
 import { PatternRow } from "./Pattern.tsx";
 import { standerWords } from "./Standers.tsx";
@@ -84,9 +84,10 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
       </div>
       {i !== null && (
         <div data-inspect-now="true" style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <span className="display small">NOW</span>
-          {intentChips(i, ctx).map((c, k) => (
-            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced />
+          {/* Rule 54: one just in sits the coming enemy turn out; what he shows is the turn after's. */}
+          <span className="display small">{e.justIn ? "NEXT TURN" : "NOW"}</span>
+          {(e.justIn ? nextTurnChips(intentChips(i, ctx)) : intentChips(i, ctx)).map((c, k) => (
+            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced later={e.justIn} />
           ))}
         </div>
       )}

@@ -79,13 +79,7 @@ export type PlanUnknown =
   /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" }
-  /**
-   * Retired by rule 54 (2026-12-06, BRIEF 5.8): an enemy the end of your turn brings in is just in and lands nothing in
-   * the coming enemy turn, so no move of its is ever left out of what lands, and nothing gives this any more. Kept in the
-   * type until the client stops reading it (notes/gameplay-client-asks.md).
-   */
-  | { readonly why: "hiddenPick"; readonly enemy: EnemyId; readonly name: string };
+  | { readonly why: "unseenCard" };
 
 /**
  * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
