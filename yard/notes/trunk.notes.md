@@ -193,3 +193,10 @@ No enemy is new on yard-core2 (the Bagman and the Greenhorn were withdrawn), so 
   says he waits); run-screens' Study test pressed the first of one upgrade, so the visit ended (it now owns the Forged
   Library Card, Study 2); the tooltip test adapted in merge 2 long-pressed the closed sign's span, whose words ride
   its button. Then green: 159 passed in 138 s.
+
+## At the head (8cc406a1), pushed as origin/yard-trunk
+
+`pnpm game` green (166 files, 3,247 tests; wiki:check 359 pages, coverage 167 of 185); trace gate identical (101);
+`pnpm wiki:build` clean; `pnpm gfx` green (366 frames, 717 pictures, 0 failing); `pnpm gfx:input` green (159);
+discover's soak tier green at merge 1 (nothing since touched it). Not merged into main: the maintainer joins yard-core2
+first. No owner-late-notes.md appeared.
