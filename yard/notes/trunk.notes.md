@@ -235,3 +235,14 @@ type, a comment and wiki text), so the frames file stands. The skin-A picture of
 
 Left: item 3 of the client asks (`BoardView.restHeals`) and the retune's items 4 to 10 (yard-core2). The hat is a
 stand-in glyph until `ui/glyph.just_in` is painted.
+
+# Trunk, second half: the retune joined (branch yard-join)
+
+Branch `yard-join` from `yard-trunk` at fecdac57 (wave 1a's units H1, E2, S1, Q1 on it). Merges yard-core2 at
+d4c8900f (its head on 2026-12-07). Runs at 4 workers or fewer.
+
+## Progress
+
+- 2026-12-07: started. No owner-late-notes.md in yard-join or yard-trunk.
+- Start green: `pnpm game --workers 4` at fecdac57, 170 files, 3,343 tests; wiki:check 359 pages, coverage 167 of 185;
+  harness tests 57; play-server 5.
