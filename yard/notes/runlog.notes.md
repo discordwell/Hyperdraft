@@ -179,3 +179,6 @@ is recorded live and read here directly.
 - 19:17 sim:runlog: a greedy bot compared with its own run agrees on every decision (the comparison is sound).
 - 19:19 pnpm game green (357 s on a load of 21-45; 3103 tests). The manual is at its 12,000-word budget, so the
   recording note is on the wiki's home page instead.
+- 19:36 Storage budgets: the history keeps at most 30 runs and 1.2 M characters, the outbox 0.4 M, oldest first out,
+  so the save always fits in the browser's ~5 MB beside them (regression test). Look-ups between two actions capped at
+  64, then one "more". Targeted tests green after both; pushed.
