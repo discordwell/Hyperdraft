@@ -87,3 +87,28 @@ guess.
   and 40 runs' labels are too few to move the board days (Open).
 - v3: the window's 3 at 2 on Eyes Open, Case Board, Telegraphed and Flashlight (legwork's identity, not a cap for
   safety: one Snoop opens it). The measuring battery runs on v3 with the shipped table (`out/xl/after.sh`).
+- 05:27 the battery on v3 (measured, the shipped table, Hard, dev[0..300)): the expert 93.0% (-0.7 [-4.5, 3.1] against
+  loose), but every committed line fell further behind it than on loose: the owner's deck 83.7% (-9.3 [-14.4, -4.3]
+  against the expert; loose -2.7), the forced bruiser 77.0% (-16.0), grifter 85.7% (-7.3), fixer 85.3% (-7.7), scholar
+  77.3% (-15.7), legwork 55.0% (-38.0). They kill the Ragman sooner than the expert (7.3-8.4 turns against 8.5) and pay
+  more for it (24-27 HP against 18.3): the boss's raised hits land on decks with less Block, so the growth punished the
+  bold builds and spared the cautious one, the opposite of BRIEF 5.10's "a deck that never built falls behind". The
+  battery stopped there (its fight-only and bench parts would read stale content). Next: teeth that punish a long
+  fight only (enemy Grit), the hits back at loose's.
+- Teeth probes on three bracketing lines (measured, the shipped table, Hard, dev[0..300); `out/xl/lines.sh`):
+
+  | growth | expert | forced bruiser | owner's deck | expert's boss t / HP | owner's boss t / HP |
+  |---|---|---|---|---|---|
+  | loose (tc fin, for reference) | 93.7% | 88.3% (-5.3) | 91.0% (-2.7) | 11.6 / 14.0 | 9.2 / 18.3 |
+  | v3: HP x1.45 and 250, hits and Grit up | 93.0% | 77.0% (-16.0) | 83.7% (-9.3) | 8.5 / 18.3 | 8.4 / 24.9 |
+  | v4a: hits back at loose's, Grit up as v3 | 97.3% | 88.0% | 90.3% | 8.5 / 14.3 | 8.5 / 20.5 |
+  | v4b: v4a, elites' Grit 4/4/3, the Ragman's 3/3 | 94.7% | 86.3% (-8.4) | 85.3% (-9.4) | 8.5 / 14.5 | 8.5 / 22.4 |
+  | **v5**: v4a's elites with Grit 4/4/3, the Ragman 220 with Grit 2/2 | 96.3% | 90.3% (-6.0 [-9.9, -2.1]) | 93.0% (-3.3 [-6.8, 0.1]) | 7.9 / 12.1 | 8.0 / 17.9 |
+
+  Raised hits punish decks with less Block whatever their speed; Grit teeth punish length, but the turn gap between the
+  fast and the slow lines at the boss is about one turn, so teeth alone cannot part them; the Ragman's HP moves every
+  line together. v5 is built: the committed lines sit at loose's gaps behind the expert (the bold lines are not
+  punished), the owner's deck inside the boss band (8.0 turns, 17.9 HP), the expert a little easy (96.3%, the boss
+  12.1 HP, under the 15-22 band): the expert's Block-and-draw build is the cautious deck the growth cannot reach
+  without reaching the bold ones first (Open).
+- 05:45 the battery on v5 (`out/xl/after2.sh`; suffix x2).

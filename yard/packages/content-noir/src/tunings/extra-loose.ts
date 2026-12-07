@@ -166,21 +166,17 @@ export const EXTRA_LOOSE: NamedTuning = {
     "cards.brass_tacks.upgraded.effect.0.amount": 13,
 
     // Enemies grown again for the bold build (BRIEF 5.10, 2026-12-06: "you need to both allow for bolder play and plan for
-    // bolder play"): the elites about x1.45 and the Ragman 250 (loose 180), and teeth a long fight brings (each elite's
-    // and the boss's Grit gain up by 1, their hits up), so a deck that only outlasts them pays. Measured in the notes.
+    // bolder play"): the elites about x1.45 and the Ragman 220 (loose 180), with teeth only a long fight brings (each
+    // elite's Grit gain doubled, the Ragman's two Grit gains 2), their hits as loose's, so a deck that kills fast pays
+    // little more and a deck that only outlasts them pays. Measured in the notes (v5).
     "enemies.big_sal.hp": 72,
-    "enemies.big_sal.pattern.actions.0.effect.0.amount": 10,
-    "enemies.big_sal.pattern.actions.2.effect.1.stacks": 3,
+    "enemies.big_sal.pattern.actions.2.effect.1.stacks": 4,
     "enemies.peacoat.hp": 70,
-    "enemies.peacoat.pattern.actions.0.effect.0.amount": 6,
-    "enemies.peacoat.pattern.actions.1.effect.1.stacks": 2,
+    "enemies.peacoat.pattern.actions.1.effect.1.stacks": 3,
     "enemies.professor.hp": 90,
-    "enemies.professor.pattern.actions.0.effect.0.amount": 10,
-    "enemies.professor.pattern.actions.1.effect.1.stacks": 3,
-    "enemies.ragman.hp": 250,
-    "enemies.ragman.pattern.actions.1.effect.0.amount": 12,
+    "enemies.professor.pattern.actions.1.effect.1.stacks": 4,
+    "enemies.ragman.hp": 220,
     "enemies.ragman.pattern.actions.3.effect.1.stacks": 2,
-    "enemies.ragman.pattern.actions.4.effect.0.amount": 8,
     "enemies.ragman.pattern.actions.4.effect.1.stacks": 2,
 
     // Relics that feed a system feed it more.
