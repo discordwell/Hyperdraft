@@ -109,8 +109,10 @@ export function installRecorder(): void {
     rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: document.body.dataset["screen"] ?? "", app: app === null ? null : box(app.getBoundingClientRect()), canvas: c, figures, els });
   };
   const start = () => {
+    // A speck in the window's corner, all but transparent: it changes size every frame, so the observer below fires
+    // each frame, and colour, so each frame is painted and the screencast films every one.
     const sentinel = document.createElement("div");
-    sentinel.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;visibility:hidden";
+    sentinel.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;pointer-events:none;opacity:0.02;z-index:2147483647";
     document.documentElement.append(sentinel);
     let flip = false;
     // After layout, before paint, each frame the sentinel changed size.
@@ -120,6 +122,7 @@ export function installRecorder(): void {
     const pump = () => {
       flip = !flip;
       sentinel.style.width = flip ? "2px" : "1px";
+      sentinel.style.background = flip ? "#000" : "#fff";
       requestAnimationFrame(pump);
     };
     requestAnimationFrame(pump);

@@ -7,10 +7,11 @@ The owner: "it'd be nice to handle resizing much more gracefully because right n
 - [x] frames recorded (`pnpm game:frames`, 17 min on the loaded machine), client built with the real art (dist kept
   as the before build in the scratchpad: dist-before)
 - [x] recorder + capture tool: packages/client/gfx/resize.ts, gfx/resize-capture.ts (`--label before --dist DIR`)
-- [ ] reproduce: before capture running over every screen and motion (shots/resize/before/)
-- [ ] fix at the cause
-- [ ] gfx check: resize sweep (blank frame, stage vs DOM size, figure jump)
-- [ ] pnpm gfx, pnpm gfx:input green; after captures; commit; push
+- [x] reproduce: before capture over 14 screens x 5 motions (shots/resize/before/findings.txt)
+- [x] fix at the cause (13147d78): viewport store, stage layout in the layout effect, director relayout, glide
+- [x] gfx check: gfx/input/resize.spec.ts, 14 of 14 fail on the before build, 14 pass after
+- [ ] pnpm gfx, pnpm gfx:input green; after captures (recorder now paints a speck each frame so the screencast
+  films DOM-only screens too: the first before films of those were 5 to 30 frames); push
 
 ## Reading of the code (before)
 
@@ -40,3 +41,30 @@ zoom too), a step a frame, the client's clock held and stepped 16 ms per frame.
   frame here), then Augie and the enemies walk and slide for ~50 frames to their new places.
 - the screencast skips frames where the compositor has nothing new; the DOM-only screens film sparsely, so the
   recorder's readings are the evidence and the films are illustration.
+
+## What the owner saw (before build, recorder readings, every screen x drag-slow/drag-fast/snap/fullscreen/zoom)
+
+- Every screen: the layout one frame behind the window, two at times on a slow drag (`box` findings, 3 to 53 per
+  motion): the new window painted with the old layout, cut or off centre, then popping into place.
+- Fight, scry, intro, case card, act card, rest (anything over the fight's stage): the figures walk/slide up to
+  900 ms after the picture and the plates have moved (`jump` findings, 100 to 600 per motion), Augie with his walk
+  bob. The stage's canvas and the DOM box resized in the same frame in these readings (no `stretch`), and no blank
+  frame was caught: the canvas resize ran in the passive effect before the next frame here. Both could still show in
+  a real window drag (a passive effect is not promised before paint), which the layout-effect draw now rules out.
+- Card reward and Fence: at 1280 wide (run/style.ts's `max-width: 1279px` grid) the options moved 158 px and the
+  Fence's shelves 124/69 px in one frame, both ways.
+- Office: the passage box moved 10 px in a frame when its text re-wrapped (1212 -> 1208 wide).
+- Art: no picture fetched again; the opening's and the ending's next pictures load as the clock moves them on (the
+  check counts only re-fetches).
+
+## Fixes
+
+- shared/app/viewport.ts: window size + dpr as an external store, read once per animation frame (rAF scheduled from
+  the resize event runs in the same frame's callbacks), React renders useSyncExternalStore changes synchronously.
+- StageCanvas: one layout effect -> StageApp.layout(w, h, res, scene): resize + update + draw now when the size moved.
+- Director.place: a new scene size runs `relayout` first: every rig's slot mapped about its end to the new target,
+  lunge/knock by kx, dy/lift by ky, feetY/height set; leaving rigs and wave entries go with the picture.
+- shared/ui/glide.ts: in App, after each commit (microtask, after the commit's measuring follow-ups) each region and
+  the grids' cells are measured; on a viewport change, a piece whose centre moved more than 1 + 1.2 x (dw + dh) gets
+  a 260 ms FLIP. Skipped: frozen page, reduced motion, Instant, a piece with its own transform or inside an animation.
+- plate.ts shadeTexture: LRU of 6.

@@ -168,6 +168,10 @@ expert's choices (in the slow tier).
    id the loop builds and draws only (no typecheck, unit tests or drawn suite). `--frames <file>` (or
    `YARD_FRAMES=<file>`) draws another frame file alone, such as one whole run from `pnpm game:frames --every 1`.
 4. After a change to input, run `pnpm gfx:input` (a file or `-g "a title"` narrows it).
+5. Resizing (BRIEF 5.13) is gfx:input's `resize.spec.ts`: each kind of screen dragged, flung, snapped, taken full
+   screen and zoomed a frame at a time, every frame read after layout and before paint (`gfx/resize.ts`). To film it
+   for a look, `node packages/client/gfx/resize-capture.ts --label NAME [--dist DIR] [--screens fight,fence]` writes
+   a film, a strip and the findings per screen to `packages/client/shots/resize/NAME/`.
 
 ### How the frames pass works
 
