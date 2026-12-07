@@ -1150,7 +1150,11 @@ What follows (decision, the maintainer's reading):
 
 - **Rarity rules are guidelines.** A rare need not define a build; a card that
   is simply always welcome (Adrenaline) is a good rare too.
-- **A card shows its rarity** at a glance, on every card face.
+- **A card shows its rarity** at a glance, on every card face, by a convention
+  players know. The owner, a little later: "It doesn't have to be super obvious
+  (the rarity) but I feel like there are conventions, like a card border or
+  however Slay the Spire does it. But a card border is like the Magic way. It
+  should be pretty obvious."
 - **The four dollars does not fit as it stands.** Ida Pruitt hiring Augie for
   four dollars is the game's hook and its title, and it is played straight in a
   story that is otherwise straight, which reads as odd rather than wry. The
