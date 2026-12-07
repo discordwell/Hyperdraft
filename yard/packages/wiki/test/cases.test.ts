@@ -133,3 +133,33 @@ describe("flag facts", () => {
     expect(facts.get("joe_named")!.changes).toContain("in The Man in the Rain, the step “Say his name” starts with 3 progress");
   });
 });
+
+// Regression (wiki-v2 look, defect 1): every boss case said it paid gold, a relic and a card "and more besides", with a
+// heal; the last act's boss wins the run and pays nothing (rule 102, core closeCase), and an earlier boss pays its heal of
+// missing HP, 1 of 3 boss relics and 1 of 3 rares (rule 101).
+describe("what a case pays", () => {
+  const facts = caseFacts(noir);
+  const eco = noir.content.economy;
+  const last = Math.max(...noir.content.acts.map((a) => a.act));
+
+  it("is nothing for the last act's boss, which wins the run", () => {
+    const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act === last);
+    expect(bosses.length).toBeGreaterThan(0);
+    for (const c of bosses) expect(c.pays, c.def.name).toBe("Nothing: closing it wins the run (rule 102)");
+  });
+
+  it("is rule 101's heal of missing HP, boss relics and rares for an earlier act's boss, the boss relic counted once", () => {
+    const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
+    expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
+    for (const c of bosses) {
+      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}), then ${eco.bossHealMissing.regular / 100}% of your missing HP (Hard ${eco.bossHealMissing.hard / 100}%); 1 of 3 boss relics; 1 of 3 rare cards (rules 100 and 101)`);
+    }
+  });
+
+  it("is gold, the heal and a card for any other case, and an elite's choice of relics", () => {
+    const elite = facts.find((c) => c.def.tier === "elite")!;
+    const normal = facts.find((c) => c.def.tier === "normal")!;
+    expect(elite.pays).toBe(`${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+  });
+});

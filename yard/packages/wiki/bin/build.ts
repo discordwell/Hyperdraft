@@ -1,9 +1,10 @@
 // `pnpm wiki:build`: builds the wiki into packages/wiki/dist (or --out DIR),
 // running every check; exits 1 if any fails. The output is plain files with
-// relative links: serve the folder from any path, or open index.html.
+// relative links: serve the folder from any path, or open index.html. The
+// build's report (checks.html) goes to report/ beside the output, never into it.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildWiki, report } from "../src/build.ts";
 
@@ -18,8 +19,15 @@ for (const [path, body] of result.files) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
 }
+// The build's report is not a page of the player's site: it is written beside the site, in report/, and its links
+// reach the site's pages through a base.
+const reportDir = join(dirname(out), "report");
+rmSync(reportDir, { recursive: true, force: true });
+mkdirSync(reportDir, { recursive: true });
+const base = `${relative(reportDir, out).split("\\").join("/")}/`;
+writeFileSync(join(reportDir, "checks.html"), result.report.replace("<head>", `<head>\n<base href="${base}">`));
 console.log(report(result));
-console.log(`wrote ${result.files.size} files to ${out}`);
+console.log(`wrote ${result.files.size} files to ${out}, and the build's report to ${join(reportDir, "checks.html")}`);
 if (!result.ok) {
   console.error("wiki build failed: a check above failed");
   process.exit(1);

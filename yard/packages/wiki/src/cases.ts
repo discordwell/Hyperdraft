@@ -7,11 +7,11 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, rewardText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
-import { slugOf } from "./terms.ts";
+import { slugOf } from "./glossary.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -39,8 +39,8 @@ export type CaseFacts = {
   readonly optional: { readonly name: string; readonly text: string; readonly reward: string } | null;
   readonly rival: { readonly name: string; readonly meter: number; readonly advancedBy: string; readonly result: string } | null;
   readonly onClose: string | null;
-  /** Rule 100's gold, relic and card. */
-  readonly reward: string;
+  /** What closing it gives, as the reward screen pays it (rules 96, 100 to 102), its rules cited. */
+  readonly pays: string;
   readonly followUps: readonly string[];
   /** How the case is reached, one sentence each. */
   readonly reachedBy: readonly string[];
@@ -302,7 +302,7 @@ export function caseFacts(game: Game): CaseFacts[] {
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
-      reward: rewardText(game, c.tier, false),
+      pays: paysText(game, c),
       followUps: c.followUps.map((id) => content.leads[id]?.title ?? id),
       reachedBy: reachedBy(game, c),
     };
@@ -404,6 +404,26 @@ export function flagFacts(game: Game): FlagFacts[] {
     }
     return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, setBy, changes, acts: [...acts].sort() };
   });
+}
+
+/**
+ * What closing a case gives, by its tier and act, as core's closeCase pays it: the last act's boss wins the run and pays
+ * nothing (rule 102); every other case heals and pays its gold and its card choice (rules 96, 100), an elite its choice
+ * of relics, and an earlier act's boss its heal of missing HP, boss relics and rares (rule 101).
+ */
+export function paysText(game: Game, c: CaseDef): string {
+  const eco = game.content.economy;
+  const lastAct = Math.max(...game.content.acts.map((a) => a.act));
+  if (c.tier === "boss" && c.act === lastAct) return "Nothing: closing it wins the run (rule 102)";
+  const pct = (bps: number) => `${bps / 100}%`;
+  const heal = `heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})`;
+  const n = eco.offerSize;
+  if (c.tier === "boss") {
+    const missing = eco.bossHealMissing;
+    return `${eco.gold.boss} gold; ${heal}, then ${pct(missing.regular)} of your missing HP (Hard ${pct(missing.hard)}); 1 of ${n} boss relics; 1 of ${n} rare cards (rules 100 and 101)`;
+  }
+  const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
+  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip (rules 96 and 100)`;
 }
 
 /** The tier as a word for the case list. */

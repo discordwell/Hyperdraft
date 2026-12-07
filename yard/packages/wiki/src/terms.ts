@@ -1,8 +1,8 @@
-// Glossary terms: every word the bible's rules set in bold ("**Exhaust:**",
-// "**Fill N**"). The rule that bolds a term defines it; every other rule whose
-// text uses it is listed with it. Statuses (rule 78) get status pages, the
-// rest keyword pages. A term's forms say how it is spotted in card and rule
-// text, so pages can link the words a card prints.
+// The words a card face in the game marks as keywords (client
+// shared/ui/card/keywords.ts): every word the bible's rules set in bold
+// ("**Exhaust:**", "**Fill N**"). The rule that bolds a term defines it. The
+// wiki itself links the game's glossary (glossary.ts), which holds these words
+// and more.
 
 import { STATUSES, statusName } from "@yard/core";
 import type { Rule, RuleBook } from "./rules.ts";

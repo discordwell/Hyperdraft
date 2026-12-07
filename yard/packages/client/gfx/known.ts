@@ -187,6 +187,7 @@ export const KNOWN: readonly Known[] = [
     match: /^the room's chips reach over an enemy's chips at their height$/,
     where: /^(run\/expert\/regular\/1056031\/627|run\/expert\/regular\/1056045\/397|run\/expert\/regular\/1056045\/414|run\/greedy\/regular\/1057074\/747)@/,
     owner: "staging",
+    // 835: the same moment of the expert's won seed once d8434ddd (rule 142) re-recorded the trace.
     why: "Under Crown Hill's beat 4 is the reverse shot (the mirror at the left), but the Landlord still acts at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants'. A Scene's spot that follows the reverse shot is content's (or the engine's: a beat cannot move it).",
   },
   {

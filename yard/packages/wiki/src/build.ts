@@ -5,13 +5,14 @@ import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import { loadSource } from "./game.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
-import { buildPages, checksPage } from "./site/pages.ts";
+import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 
 export type BuildOptions = {
   /** Seeds per case for the behaviour check (default 400). */
@@ -21,7 +22,10 @@ export type BuildOptions = {
 };
 
 export type BuildResult = {
+  /** The player's site: every page and asset. */
   readonly files: ReadonlyMap<string, string>;
+  /** The build's own report (checks.html), kept out of the player's site; it links into the site from beside it. */
+  readonly report: string;
   readonly checks: readonly CheckResult[];
   readonly ok: boolean;
   readonly coverage: Coverage;
@@ -33,28 +37,26 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   const seeds = opts.seeds ?? SEEDS;
   const source = loadSource();
   const book = loadRules();
-  const model = buildModel(source.game, book, source.examples, loadNoExample());
+  const model = buildModel(source, book, source.examples, loadNoExample());
   const cov = coverage(model);
   const baseline = opts.raiseBaseline === true ? raiseBaseline(cov) : readBaseline();
 
-  const checks: CheckResult[] = [checkRulesCurrent(book), checkCoverage(model, baseline), checkExamples(model)];
+  const checks: CheckResult[] = [checkRulesCurrent(book), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
   const claims = claimResults(model, simulateFights(source.game, seeds));
   checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, claims, seeds, manual);
-  checks.push(checkOnFill(model, files), checkPatterns(model, files));
+  const { files, search } = buildPages(model, manual);
+  checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);
-  files.set("assets/search-index.js", searchIndexJs([...search, { t: "How this wiki is checked", k: "Report", u: "checks.html", x: "coverage examples odds links" }]));
-  // The report shows the link check of the whole site, itself included: a first report without the
-  // link check gives the links other pages make into it something to resolve to, then it is rebuilt.
-  files.set("checks.html", checksPage(model, checks));
-  files.set("checks.html", checksPage(model, [...checks, checkLinks(files)]));
+  files.set("assets/tips.js", tipsJs(model));
+  files.set("assets/search-index.js", searchIndexJs(search));
   checks.push(checkLinks(files));
+  const report = checksPage(model, checks);
 
   const pages: Record<string, number> = {};
   for (const path of files.keys()) {
@@ -62,7 +64,7 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
     const folder = path.includes("/") ? path.slice(0, path.indexOf("/")) : "";
     pages[folder] = (pages[folder] ?? 0) + 1;
   }
-  return { files, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
+  return { files, report, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
 }
 
 /** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */

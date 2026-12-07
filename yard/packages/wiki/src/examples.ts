@@ -35,6 +35,8 @@ export type ExampleView = {
   readonly caption: readonly string[];
   /** Card and relic ids the example uses. */
   readonly cards: ReadonlySet<string>;
+  /** Card ids its actions name: played, spent, chosen, upgraded or removed (the rest of the deck only stands by). */
+  readonly played: ReadonlySet<string>;
   readonly relics: ReadonlySet<string>;
   /** Every case the example plays. */
   readonly cases: ReadonlySet<CaseId>;
@@ -295,7 +297,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "deck":
       return `Your deck holds ${check.size} cards.`;
     case "card":
-      return check.inDeck ? `${names(check.card)} is in your deck${check.upgraded === undefined ? "" : check.upgraded ? ", upgraded" : ", not upgraded"}.` : `${names(check.card)} is no longer in your deck.`;
+      return check.inDeck ? `${names(check.card)} is in your deck${check.upgraded === undefined ? "" : check.upgraded ? ", upgraded" : ", not upgraded"}.` : `${names(check.card)} is not in your deck.`;
     case "offer":
       return `You are offered ${check.cards} different cards${check.rarity === undefined ? "" : `, all ${check.rarity}`}${check.rarities === undefined ? "" : ` (${list([...check.rarities])})`}${check.upgraded === undefined ? "" : `, ${check.upgraded} of them upgraded`}.`;
     case "relicOffer":
@@ -415,6 +417,7 @@ function viewEncounterExample(game: Game, ex: Example): ExampleView {
     steps,
     caption: lastCheck?.kind === "check" ? lastCheck.sentences : [],
     cards: new Set(ex.setup.deck.map((d) => d.card)),
+    played: playedCards(ex.script, (label) => deck.get(label)?.card),
     relics: new Set(ex.setup.relics),
     cases: new Set([ex.setup.case]),
   };
@@ -468,7 +471,6 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
     const rolls = rollLines(game, e.case, e.shuffles, e.picks, e.coins);
     if (rolls.length > 0) lines.push(`In ${caseName(game, e.case)}${e.day === null ? "" : ` on day ${e.day}`}: ${rolls.map((r) => r.replace(/\.$/, "")).join("; ")}.`);
   }
-  lines.push(`Rolls not stated come from seed ${setup.seed}.`);
   if (start !== null && startEvents.length > 0) {
     const obs = observe(game, start);
     const said = narrate(startEvents, obs, obs);
@@ -517,15 +519,31 @@ function viewRunExample(game: Game, ex: RunExample): ExampleView {
     steps,
     caption: lastCheck?.kind === "check" ? lastCheck.sentences : [],
     cards: new Set([...report.cards.values()].map((d) => d.card)),
+    played: playedCards(ex.script, (label) => report.cards.get(label)?.card),
     relics: new Set(ex.setup.relics ?? []),
     cases,
   };
 }
 
-/** The game's narration names a flag by its id ("Flag set: cufflink."); the page gives what it means. */
+/** The cards a script's actions name, by their labels: played, spent, chosen, upgraded or removed. */
+function playedCards(script: readonly (Example["script"][number] | RunExample["script"][number])[], card: (label: string) => string | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const s of script) {
+    if (!("act" in s)) continue;
+    const a = s.act;
+    const labels = a.do === "endTurn" ? a.spend : a.do === "play" || a.do === "choose" || a.do === "upgrade" || a.do === "removeCard" ? [a.card] : [];
+    for (const l of labels) {
+      const id = card(l);
+      if (id !== undefined) out.add(id);
+    }
+  }
+  return out;
+}
+
+/** The game's narration names a flag by its id ("Flag set: *cufflink*: ..."); the page gives only what it means. */
 function withFlagMeanings(game: Game, lines: readonly string[]): string[] {
   return lines.map((l) => {
-    const m = /^Flag set: (\w+)\.$/.exec(l);
+    const m = /^Flag set: \*?(\w+)\*?(?::.*|\.)$/.exec(l);
     const meaning = m === null ? undefined : game.content.flags[m[1] as keyof typeof game.content.flags]?.meaning;
     return meaning === undefined ? l : `Flag set: ${meaning.replace(/\.$/, "")}.`;
   });

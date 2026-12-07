@@ -14,6 +14,7 @@
 
 import type { Skin } from "./skin.ts";
 import { skinA } from "./skin-a.ts";
+import { LATER } from "./later.ts";
 
 // B3's palette (compose.py NEW), by its own names.
 const RED = "#D2312B";
@@ -143,7 +144,7 @@ export const skinB: Skin = {
     // ui-v2 D12: "a thin yellow rim"; the cut dips to the band's slate (ui-v2 section 9: "Dip to SLATE_DARK").
     rim: YELLOW,
     dip: SLATE_DARK,
-    later: { shadow: "#4a2652", water: "#2f8f8a", waterEdge: "#bfeee6", concrete: "#8d8a84", concreteEdge: "#c9c4b8", lamp: "#ffe7a3" },
+    later: LATER,
   },
   radius: 6,
   cardRadius: 9,

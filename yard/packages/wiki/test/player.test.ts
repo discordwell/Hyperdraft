@@ -1,0 +1,69 @@
+// What the player reads states the result only (owner, 2026-12-06: "you don't include the process of achieving it"),
+// and every rule in force has the player's text with the figures its design states.
+
+import { describe, expect, it } from "vitest";
+import { wiki } from "@yard/content-noir";
+import { buildWiki } from "../src/build.ts";
+import { loadSource } from "../src/game.ts";
+import { buildModel } from "../src/model.ts";
+import { checkPlayerRules, checkPlayerText, figures, processWords } from "../src/player.ts";
+import { loadNoExample, loadRules } from "../src/rules.ts";
+
+const source = loadSource();
+const book = loadRules();
+const model = buildModel(source, book, [], loadNoExample());
+
+describe("process words", () => {
+  it("are caught in the forms that tell history, quotes and design marks", () => {
+    for (const s of [
+      "Owner, 2026-12-06: make it so.",
+      "This rule was changed after playtests.",
+      "Block no longer lasts.",
+      "Grit is now permanent.",
+      "Per the maintainer's ruling 12.",
+      "Hesitate [J] replaces it.",
+      "Since the rewrite, Hunch gives 2.",
+      "5 of 5 statements above held over 400 seeds of simulated fights.",
+      "(Retired with Heat.)",
+    ]) {
+      expect(processWords("t", s).length, s).toBeGreaterThan(0);
+    }
+  });
+
+  it("let the same words through where they state the game", () => {
+    for (const s of [
+      "The number in a shown intent is the hit as it will land if you end your turn now.",
+      "Block is removed when its owner's turn starts.",
+      "A lead that would sour on the boss's day vanishes instead, since no day is left to follow it.",
+      "Search the study is Rewritten to 4 of lens.",
+      "A seeded replay names that variant, so the profile never changes what a seed deals.",
+    ]) {
+      expect(processWords("t", s), s).toEqual([]);
+    }
+  });
+
+  it("appear nowhere the player reads", () => {
+    const result = buildWiki({ seeds: 20 });
+    expect(result.checks.find((c) => c.id === "playerText")?.details).toEqual([]);
+  });
+
+  it("fail the check when a page carries one", () => {
+    const files = new Map([["cards/x.html", "<main><p>Gain 5 Block. (Owner, 2026-12-03.)</p></main>"]]);
+    expect(checkPlayerText(model, files, "").details).toEqual(["cards/x.html: “2026-12-03” (a date)", "cards/x.html: “(Owner” (the owner's word)"]);
+  });
+});
+
+describe("the player's rules", () => {
+  it("cover every rule in force, with every figure the design states", () => {
+    expect(checkPlayerRules(model, book).details).toEqual([]);
+  });
+
+  it("fail when a figure is dropped", () => {
+    const dropped = buildModel({ ...source, wiki: { ...wiki, rules: { ...wiki.rules, 74: "**Exposed:** its owner takes more attack damage." } } }, book, [], loadNoExample());
+    expect(checkPlayerRules(dropped, book).details).toEqual(["rule 74: the bible states 50%, the player's text does not"]);
+  });
+
+  it("read figures, not cited rule numbers", () => {
+    expect(figures("Exposed (rule 76) takes 50% more, rules 13 and 165 aside, on turn 2.")).toEqual(["50%", "2"]);
+  });
+});

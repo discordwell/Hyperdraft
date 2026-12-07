@@ -148,7 +148,7 @@ export function buildManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own.`,
+          text: `You play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the whole game.`,
         },
         {
           kind: "p",
@@ -193,11 +193,6 @@ export function buildManual(model: Model): Manual {
         { kind: "h3", text: "Randomness and your profile" },
         rules("random"),
       ],
-    },
-    {
-      id: "order-of-play",
-      title: "Order of play",
-      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: rulesInForce(model).filter((r) => r.order), unmarked: true }],
     },
   ];
 
@@ -256,20 +251,9 @@ export function buildManual(model: Model): Manual {
     blocks: [
       {
         kind: "terms",
-        // Terms one rule defines together ("Rest", "Study", "Fence") share one entry, so the rule is quoted once (2026-12-03, to stay under 12,000 words).
-        items: glossaryGroups(model.terms, book.rules).map(({ names, bold, def }) => {
-          if (def === undefined) return [names.join(", "), ""] as const;
-          // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
-          const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
-          // A rule of more than 40 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
-          // the held symbols and the Floor's spend limit, to stay under 12,000 words).
-          const quoted = sections.find((s) => s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (quoted !== undefined && wordCount(plain(def.text)) > 40) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
-          // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
-          const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
-          return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;
-        }),
+        items: [...model.terms]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((t) => [t.name, `${t.short}${t.familiar === null ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
       },
     ],
   });
@@ -279,18 +263,6 @@ export function buildManual(model: Model): Manual {
     lede: "How to play, every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
     sections,
   };
-}
-
-/** The glossary's entries: terms with the same defining rule joined, in the order of their first term. */
-function glossaryGroups(terms: Model["terms"], rules: readonly Rule[]): { names: string[]; bold: string; def: Rule | undefined }[] {
-  const out: { names: string[]; bold: string; def: Rule | undefined }[] = [];
-  for (const t of terms) {
-    const def = rules.find((r) => r.n === t.definedBy[0]);
-    const same = def === undefined ? undefined : out.find((g) => g.def === def);
-    if (same !== undefined) same.names.push(t.name);
-    else out.push({ names: [t.name], bold: t.bold, def });
-  }
-  return out;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */

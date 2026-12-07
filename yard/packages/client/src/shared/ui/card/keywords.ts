@@ -1,8 +1,9 @@
-// Keywords on a card face, defined in the wiki's own words. The wiki builds its
-// glossary from the bible's numbered rules (`packages/wiki/data/rules.json`):
-// the rule that sets a term in bold defines it, and `findTerms` spots the term
-// in card text. The client reads the same data with the same matcher, so a
-// tooltip quotes exactly what the wiki's keyword page says, and cannot drift.
+// Keywords on a card face, defined in the wiki's own words. The words a card
+// face marks are the terms the bible's numbered rules set in bold
+// (`packages/wiki/data/rules.json`, spotted by `findTerms`); each quotes the
+// player's text of its defining rule (content-noir's wiki data, which the wiki
+// prints) and links to its entry in the wiki's glossary, so a tooltip says what
+// the wiki says and cannot drift.
 //
 // Three words a card prints are not bold in the rules but have one rule that
 // says what they mean, which the wiki prints on its rule pages: the card types
@@ -12,6 +13,8 @@ import type { Term } from "../../../../../wiki/src/terms.ts";
 import { buildTerms, findTerms, slugOf } from "../../../../../wiki/src/terms.ts";
 import type { RuleBook } from "../../../../../wiki/src/rules.ts";
 import book from "../../../../../wiki/data/rules.json" with { type: "json" };
+import { wiki } from "@yard/content-noir";
+import { compileTerms, findTerms as findGlossary, termPath } from "../../../../../wiki/src/glossary.ts";
 
 const RULES = book as RuleBook;
 
@@ -30,16 +33,25 @@ function plain(text: string): string {
   return text.replace(/\*\*/g, "").replace(/(^|[^\w])\*([^*]+)\*/g, "$1$2");
 }
 
+/** A rule as the player reads it. */
 function ruleText(n: number): { readonly n: number; readonly text: string } {
   const r = RULES.rules.find((x) => x.n === n);
-  return { n, text: r === undefined ? "" : plain(r.text) };
+  return { n, text: plain(wiki.rules[n] ?? r?.text ?? "") };
 }
 
 /** A numbered rule's place in the wiki, relative to the wiki's index: its section's page, at the rule. */
 export function rulePage(n: number): string {
   const r = RULES.rules.find((x) => x.n === n);
   const s = RULES.sections.find((x) => x.id === r?.section);
-  return `mechanics/${slugOf(s?.title ?? "")}.html#rule-${n}`;
+  return `rules/${slugOf((s === undefined ? undefined : wiki.sectionTitles[s.id]) ?? s?.title ?? "")}.html#rule-${n}`;
+}
+
+const glossary = compileTerms(wiki.terms);
+
+/** A word's entry in the wiki's glossary, or its defining rule's place when the glossary has none. */
+function pageOf(name: string, rule: number): string {
+  const hit = findGlossary(glossary, name)[0] ?? findGlossary(glossary, name.toLowerCase())[0];
+  return hit === undefined ? rulePage(rule) : termPath(hit.term);
 }
 
 const terms: readonly Term[] = buildTerms(RULES);
@@ -50,7 +62,7 @@ const keywordOf = new Map<Term, Keyword>(
     {
       name: t.name,
       rules: t.definedBy.map(ruleText),
-      page: `${t.kind === "status" ? "statuses" : "keywords"}/${t.slug}.html`,
+      page: pageOf(t.name, t.definedBy[0] ?? 1),
     },
   ]),
 );
@@ -63,7 +75,7 @@ const EXTRA: readonly { readonly name: string; readonly rule: number; readonly r
   { name: "Skill", rule: 4, re: /(?<![\w-])Skills?(?![\w-])/g },
 ];
 
-const extraKeyword = new Map<string, Keyword>(EXTRA.map((x) => [x.name, { name: x.name, rules: [ruleText(x.rule)], page: rulePage(x.rule) }]));
+const extraKeyword = new Map<string, Keyword>(EXTRA.map((x) => [x.name, { name: x.name, rules: [ruleText(x.rule)], page: pageOf(x.name, x.rule) }]));
 
 /** The defined words in `text`, leftmost first, never overlapping. */
 export function keywordsIn(text: string): KeywordHit[] {

@@ -2,11 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import { loadSource } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import { loadRules } from "../src/rules.ts";
-import { slugOf } from "../src/terms.ts";
+import { slugOf } from "../src/glossary.ts";
 
 const result = buildWiki();
 
@@ -22,16 +23,23 @@ describe("wiki build", () => {
     for (const id of Object.keys(c.cards)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
-    for (const p of ["index.html", "order.html", "glossary.html", "checks.html", "cards/index.html", "relics/index.html", "enemies/index.html", "statuses/grit.html", "keywords/exhaust.html", "assets/search-index.js"]) {
+    for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
       expect(result.files.has(p), p).toBe(true);
     }
   });
 
   // Regression: the report ran its link check before it existed itself, so it printed "Fails" for the home page's link to it.
   it("reports on its checks page exactly what the build found", () => {
-    const page = result.files.get("checks.html")!;
     expect(result.ok).toBe(true);
-    expect(page).not.toContain('<span class="stamp">Fails</span>');
+    expect(result.report).not.toContain('<span class="stamp">Fails</span>');
+  });
+
+  // Regression (wiki-v2 look, defect 10): the build's report, with its retired rules, dates and seeds, shipped in the
+  // player's site at checks.html.
+  it("keeps its report out of the player's site", () => {
+    expect(result.files.has("checks.html")).toBe(false);
+    expect(result.report).toContain("How this wiki is checked");
+    for (const [path, html] of result.files) expect(html.includes("checks.html"), path).toBe(false);
   });
 
   it("prints card text as the engine renders it", () => {
@@ -48,26 +56,26 @@ describe("wiki build", () => {
 
 // Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was.
 describe("on-fill check", () => {
-  const model = buildModel(noir, loadRules(), []);
+  const model = buildModel(loadSource(), loadRules(), []);
   const page = "cases/the-ledger-cage.html";
   const withPage = (html: string) => new Map([...result.files, [page, html]]);
   const html = result.files.get(page)!;
 
   it("fails a case page that leaves out what a step does when it fills", () => {
-    expect(checkOnFill(model, withPage(html.replace(/<br><span class="on-fill">.*?<\/span>/s, ""))).details).toEqual([
+    expect(checkOnFill(model, withPage(html.replace(/<br><span class="on-fill">.*?<!--\/on-fill--><\/span>/s, ""))).details).toEqual([
       "The Ledger Cage, step “Read the debts”: it does something when it fills, and its page says nothing",
     ]);
   });
 
   it("fails one that words it apart from the screen, as the wiki once did", () => {
-    expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
+    expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<!--\/on-fill--><\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
       "The Ledger Cage, step “Read the debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.”",
     ]);
   });
 
   it("fails one that gives an on-fill effect to a step that has none", () => {
     const wire = /(<li data-step="the_wire_cage">.*?)(<\/li>)/s;
-    expect(checkOnFill(model, withPage(html.replace(wire, '$1<br><span class="on-fill">When it fills, the Ragman leaves.</span>$2'))).details).toEqual([
+    expect(checkOnFill(model, withPage(html.replace(wire, '$1<br><span class="on-fill">When it fills, the Ragman leaves.<!--/on-fill--></span>$2'))).details).toEqual([
       "The Ledger Cage, step “The wire cage”: it does nothing when it fills, and its page says “When it fills, the Ragman leaves.”",
     ]);
   });

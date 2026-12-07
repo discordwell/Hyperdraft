@@ -99,3 +99,4 @@ export type { ActCity, Building, BuildingId, City, District, DistrictId as CityD
 export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
+export { wiki } from "./wiki/index.ts";

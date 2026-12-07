@@ -159,7 +159,7 @@ function swappersOn(content: Content, def: CaseDef, step: StepKey): ("scene" | E
 /** The on-fill sentence a case page prints under the step, as plain text, or null for none. */
 function onFillOnPage(html: string, step: StepKey): string | null {
   const start = html.indexOf(`<li data-step="${step}">`);
-  const span = start < 0 ? undefined : html.slice(start, html.indexOf("</li>", start)).match(/<span class="on-fill">(.*?)<\/span>/s)?.[1];
+  const span = start < 0 ? undefined : html.slice(start, html.indexOf("</li>", start)).match(/<span class="on-fill">(.*?)<!--\/on-fill--><\/span>/s)?.[1];
   return span === undefined ? null : span.replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
@@ -204,13 +204,26 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
   };
 }
 
-/** A page's section from its heading to the next, as plain text; null when the page has no such heading. */
-function sectionText(html: string, heading: RegExp): string | null {
+/**
+ * A page's section from its heading to the next, as plain text; null when the page has no such heading. An inline tag
+ * goes without a trace (a term linked inside a word, "case's", reads as the word), any other tag as a space.
+ */
+export function sectionText(html: string, heading: RegExp): string | null {
   const m = heading.exec(html);
   if (m === null) return null;
   const rest = html.slice(m.index + m[0].length);
   const end = rest.search(/<h2[\s>]/);
-  return (end < 0 ? rest : rest.slice(0, end)).replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  return (end < 0 ? rest : rest.slice(0, end))
+    .replace(/<svg\b[\s\S]*?<\/svg>/g, "")
+    .replace(/<\/?(a|span|strong|em|b|i|abbr)\b[^>]*>/g, "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -323,7 +336,8 @@ export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
       const raw = m[1]!.replace(/&amp;/g, "&");
       if (/^(https?:|mailto:|data:)/.test(raw)) continue;
       n++;
-      const [target, frag] = raw.split("#") as [string, string | undefined];
+      const [withQuery, frag] = raw.split("#") as [string, string | undefined];
+      const target = withQuery.split("?")[0]!;
       let resolved = path;
       if (target !== "") {
         const parts = path.split("/").slice(0, -1);

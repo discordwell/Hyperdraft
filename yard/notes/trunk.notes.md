@@ -90,3 +90,30 @@ without a frame gets 40 of its case. Test: sim frames.test.ts (fails without `ca
 
 At the merge 2 head: client unit tests 63 files, 425 passed; the client soak tier 6 files, 11 passed; `pnpm game`
 green (162 files, 3,205 tests); trace identical; wiki:build clean.
+
+Merge 2 committed as ac2a57b5.
+
+## Merge 3: yard-wiki (fee5fb78)
+
+The wiki branch rebuilt the site in skin B with the game's pictures, a player's text for every rule
+(`content-noir/src/wiki/rules.ts`), a glossary and "How this game differs". It branched at 9ce6ae1e, before the hub's
+one-panel scry and the gameplay's numbers, so 7 files conflicted and its player's text was stale.
+
+- pages.ts and assets.ts: the wiki's. Ported from the hub into them: the rarity marks (now on the new card faces,
+  `faces.ts`, with the game's inks, an upgraded face keeping its rarity's frame), the glossary's Rarity legend, the case
+  page's `id="scene"` the pattern check reads, and the home page's note on recording runs.
+- build.ts: the hub's pattern check beside the wiki's player checks; manual.ts: the wiki's opening (Augie named).
+- known.ts: the hub's frame ids (the frames are recorded again for gfx); package.json: both build steps;
+  content-noir index: both exports.
+- The player's text, rewritten from the trunk's bible: rules 54 (just in), 85, 86, 87, 90 (the one-panel scry), 96 and
+  133 (heal 3, Hard 2 and 25%), 101 (50%), 110 (Study 1, looking free), 146 (a name an encounter has shown). The
+  glossary's Scry and Study, a new "Just in" term, and "How this game differs" follow. The figures check had caught
+  101, 110 and 133; the rest had no figure to catch.
+- The case-pays test read the heal as 5 (3 on Hard); it reads the economy now.
+
+Fixed with a regression test (wiki patterns.test.ts): the pattern check read a page with every tag as a space, so a
+term linked inside a word ("Its <a>case</a>'s step") or a symbol drawn as a glyph broke the move's words, and seven
+enemies and one Scene failed though their pages print every move. Inline tags now read as nothing.
+
+At the merge 3 head: `pnpm game` green (166 files, 3,247 tests), trace identical, wiki:check and wiki:build clean
+(359 pages, the manual 11,914 words of 12,000), client unit tests 64 files, 428 passed.
