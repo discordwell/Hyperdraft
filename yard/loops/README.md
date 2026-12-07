@@ -7,10 +7,10 @@ enough to run after every change, and neither needs the other.
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 70 s. | Before a step is called done |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, a small fire census and the harness runner's dry run. About 70 s. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
-| `pnpm gfx:input` | graphics | Builds the client and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 1 minute. | After a change to input |
+| `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
 | `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
 
 How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
@@ -109,11 +109,13 @@ belong to its owner.
   loops, and the client (the contract: compiled, never built or tested); vitest's `game` project (every gameplay
   package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules' examples, the
   text game, the players' and the sims' unit tests); `wiki:check`; and the harness's own steps (`yard ledger check`,
-  the harness's tests, `tsc -p harness`). It prints one line a step and the output of a step that failed.
+  the harness's tests, `tsc -p harness`, the screen checks' and readers' tests, the art check's tests and
+  `tsc -p tools/art/check`). It prints one line a step and the output of a step that failed.
 - **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
   encounters and searches, and the trace gate; beside it the fire census at a small size
-  (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends.
-  Every soak test carries its own timeout, long enough for a loaded machine.
+  (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends;
+  and the harness runner's dry run (`harness/test/dryrun`, about 50 s): the stage graph walked on stubs through every
+  failure path. Every soak test carries its own timeout, long enough for a loaded machine.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
@@ -180,7 +182,11 @@ expert's choices (in the slow tier).
 5. Resizing (BRIEF 5.13) is gfx:input's `resize.spec.ts`: each kind of screen dragged, flung, snapped, taken full
    screen and zoomed a frame at a time, every frame read after layout and before paint (`gfx/resize.ts`). To film it
    for a look, `node packages/client/gfx/resize-capture.ts --label NAME [--dist DIR] [--screens fight,fence]` writes
-   a film, a strip and the findings per screen to `packages/client/shots/resize/NAME/`.
+   a film, a strip and the findings per screen to `packages/client/shots/resize/NAME/`. Before the input tests,
+   gfx:input runs the resize sweep (`loops/resize.ts`, `pnpm gfx:resize` alone, about 2 minutes on 2 pages): every
+   kind of screen walked through the grid's five sizes and back a frame at a time and held to three tests (no blank
+   frame, the layout after a resize equals a fresh page's, nothing moves farther than the window's edge moved), plus
+   three planted faults that must fail. It writes `loops/.cache/resize/record.json`, which `screen.resize-sweep` reads.
 6. Frame facts (`loops/facts.ts`, `pnpm gfx:facts` alone) run after the frames pass: one JSON file of facts for every
    frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/facts/` (not in git), with
    `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the

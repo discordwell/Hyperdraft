@@ -1,0 +1,160 @@
+// `art check`: one verdict for a batch (DESIGN 7.3; BUILD.md M1). It measures the batch's pictures (measure.py),
+// reads them against the game's references and anchors, the game's list of pictures and the finals' manifest, and
+// returns every part's reading and the batch's verdict. `harness/cmd/art.ts` prints it; `harness/checks/art/*`
+// register its parts.
+
+import { existsSync, readFileSync } from "node:fs";
+import type { Batch, Picture } from "./batch.ts";
+import { GROUP, MEASURE_KIND } from "./batch.ts";
+import type { Wanted } from "./game.ts";
+import { GAME_ART, filesOf, referencesPath } from "./game.ts";
+import type { Band, Colour, Measure } from "./pixels.ts";
+import { likeness, measure, method } from "./pixels.ts";
+import type { AcceptedPair, FigureFacts, Part, Reading, References } from "./rules.ts";
+import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, vibrancy, weather } from "./rules.ts";
+
+export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness"];
+
+export type ArtCheckInput = {
+  readonly batch: Batch;
+  /** The game's references and anchors; without them the colour and busyness parts are not read. */
+  readonly refs: References | null;
+  /** The hue margin, `art.hue-margin` in targets.ts (a † number: it is printed and decides nothing). */
+  readonly margin: number;
+  /** The pictures the game asks for; null when no game is named (a style's batch), and coverage is not read. */
+  readonly wanted: readonly Wanted[] | null;
+  /** Pairs a reader accepted as two people. */
+  readonly accepted?: readonly AcceptedPair[];
+  readonly parts?: readonly Part[];
+  readonly workers?: number;
+};
+
+export type ArtReport = {
+  readonly batch: string;
+  readonly dir: string;
+  readonly verdict: "pass" | "fail";
+  readonly parts: Readonly<Partial<Record<Part, Reading>>>;
+  /** The cast's red-plus-orange share and dominant hue, printed for every style (L58). */
+  readonly cast: { readonly n: number; readonly redOrange: number; readonly dominant: Band } | null;
+  /** Pictures measure.py could not read. */
+  readonly unreadable: readonly string[];
+  /** Set when the references were measured by another version of measure.py than this reading's. */
+  readonly stale: string | null;
+};
+
+const isMeasure = (m: Measure | { readonly error: string }): m is Measure => !("error" in m);
+
+/** A painting's person, from the id likeness gives it: `bust/dot`, `person/dot` and `char/dot` are one person. */
+export const personOf = (key: string): string => key.split("/")[1] ?? key;
+
+/** The cast pictures likeness compares: every bust, every bystander's figure, and each character's idle. */
+const likenessPictures = (ps: readonly Picture[]): readonly Picture[] => ps.filter((p) => p.kind === "bust" || p.kind === "person" || (p.kind === "char" && p.pose === "idle"));
+
+export function artCheck(input: ArtCheckInput): ArtReport {
+  const { batch, refs } = input;
+  const want = new Set<Part>(input.parts ?? PARTS);
+  const workers = input.workers ?? 2;
+  const cast = batch.pictures.filter((p) => GROUP[p.kind] === "cast");
+  const plates = batch.pictures.filter((p) => p.kind === "plate");
+  const figures = batch.pictures.filter((p) => p.kind === "char" || p.kind === "person");
+  const needColour = want.has("hue") || want.has("vibrancy");
+  const toMeasure = [...new Set([...(needColour ? cast : []), ...(want.has("busyness") ? plates : []), ...(want.has("consistency") ? figures : [])])];
+  const got = measure(toMeasure.map((p) => ({ path: p.path, kind: MEASURE_KIND[p.kind] })), workers);
+  const byPath = new Map<string, Measure>();
+  const unreadable: string[] = [];
+  got.forEach((m, i) => (isMeasure(m) ? byPath.set(m.path, m) : unreadable.push(`${toMeasure[i]!.file}: ${m.error}`)));
+
+  const colours: Colour[] = cast.flatMap((p) => {
+    const m = byPath.get(p.path);
+    return m === undefined || m.colour.pixels === 0 ? [] : [m.colour];
+  });
+  const parts: Partial<Record<Part, Reading>> = {};
+  const noRefs = (part: string): Reading => ({ state: "not read", examined: 0, line: `${part}: the game has no references recorded`, printed: [], faults: [] });
+  if (want.has("hue")) parts.hue = refs === null ? noRefs("hue spread") : hueSpread(colours, refs, input.margin);
+  if (want.has("vibrancy")) parts.vibrancy = refs === null ? noRefs("vibrancy") : vibrancy(colours, refs);
+  if (want.has("busyness")) {
+    const edges = plates.flatMap((p) => {
+      const e = byPath.get(p.path)?.edges?.edge_share_band;
+      return e === undefined ? [] : [{ file: p.file, edgeBand: e }];
+    });
+    parts.busyness = refs === null ? noRefs("busyness") : busyness(edges, refs);
+  }
+  if (want.has("coverage"))
+    parts.coverage = input.wanted === null ? { state: "not read", examined: 0, line: "coverage: no game named (a style's batch)", printed: [], faults: [] } : coverage(input.wanted, filesOf(batch));
+  if (want.has("consistency")) {
+    const facts: FigureFacts[] = figures.flatMap((p) => {
+      const m = byPath.get(p.path);
+      return m?.matte === undefined ? [] : [{ file: p.file, id: p.id, kind: p.kind === "char" ? "char" : "person", size: m.size, pieces: m.matte.pieces, stray: m.matte.stray, cut: m.matte.cut }];
+    });
+    const facing = new Map<string, "left" | "right">();
+    for (const w of input.wanted ?? []) if (w.need === "enemy" && w.facing !== null) facing.set(w.id, w.facing);
+    parts.consistency = consistency(facts, batch.manifest, facing);
+  }
+  if (want.has("weather")) parts.weather = weather(batch.manifest);
+  if (want.has("likeness")) {
+    const lp = likenessPictures(batch.pictures);
+    parts.likeness = likenessList(likeness(lp.map((p) => ({ id: p.kind === "char" ? `char/${p.id}` : p.key, path: p.path, head: p.kind !== "bust" }))), personOf, input.accepted ?? []);
+  }
+  const bands = colours.length === 0 ? null : meanBands(colours);
+  return {
+    batch: batch.name,
+    dir: batch.dir,
+    verdict: batchVerdict(parts, unreadable.length),
+    parts,
+    cast: bands === null ? null : { n: colours.length, redOrange: bands.red + bands.orange, dominant: dominant(bands) },
+    unreadable,
+    stale: refs === null || refs.method === method() ? null : `the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`,
+  };
+}
+
+export function readReferences(file: string): References {
+  return JSON.parse(readFileSync(file, "utf8")) as References;
+}
+
+/** A game's references, or null when it has none recorded. */
+export function referencesFor(gameId: string): References | null {
+  const name = GAME_ART[gameId]?.references ?? null;
+  if (name === null) return null;
+  const f = referencesPath(name);
+  return existsSync(f) ? readReferences(f) : null;
+}
+
+/** A game's accepted likeness pairs (`references/<game>.accepted.json`, written by a reader), or none. */
+export function acceptedFor(gameId: string): readonly AcceptedPair[] {
+  const name = GAME_ART[gameId]?.references ?? null;
+  if (name === null) return [];
+  const f = referencesPath(name.replace(/\.json$/, ".accepted.json"));
+  return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as AcceptedPair[]) : [];
+}
+
+/** The lines a page prints for one batch. */
+export function formatReport(r: ArtReport): string[] {
+  const out = [`art check: ${r.batch} (${r.dir}): ${r.verdict.toUpperCase()}`];
+  if (r.cast !== null) out.push(`  the cast: ${r.cast.n} pictures, red plus orange ${pct(r.cast.redOrange)}, dominant hue ${r.cast.dominant}`);
+  for (const p of PARTS) {
+    const x = r.parts[p];
+    if (x === undefined) continue;
+    out.push(`  ${x.line}`);
+    for (const l of x.printed) out.push(`    ${l}`);
+    for (const f of x.faults.slice(0, 12)) out.push(`    FAULT ${f.path}: ${f.message}`);
+    if (x.faults.length > 12) out.push(`    ... and ${x.faults.length - 12} more faults`);
+  }
+  if (r.unreadable.length > 0) out.push(`  unreadable: ${r.unreadable.length} (${r.unreadable.slice(0, 4).join("; ")})`);
+  for (const l of batchWhy(r.parts, r.unreadable.length)) out.push(`  FAULT ${l}`);
+  if (r.stale !== null) out.push(`  STALE: ${r.stale}`);
+  return out;
+}
+
+/**
+ * The two readings DESIGN 7.3 prints beside the hue band when styles are compared (L58): each style's red-plus-orange
+ * share beside the two discarded palettes, and whether the candidate styles differ in dominant hue.
+ */
+export function compareStyles(reports: readonly ArtReport[], refs: References | null): string[] {
+  const out: string[] = ["each style's red plus orange, beside the discarded palettes:"];
+  for (const r of reports) out.push(`  ${r.batch.padEnd(16)} ${r.cast === null ? "no cast" : `${pct(r.cast.redOrange).padStart(6)}  dominant ${r.cast.dominant}`}`);
+  for (const d of refs?.discarded ?? []) out.push(`  ${`${d.style} (discarded)`.padEnd(16)} ${pct(d.redOrange).padStart(6)}  dominant ${d.top}: ${d.why}`);
+  if (refs !== null) out.push(`  ${"references".padEnd(16)} ${pct(refs.summary.redOrange.mean).padStart(6)}  (${refs.summary.n} ${refs.named.style})`);
+  const tops = reports.flatMap((r) => (r.cast === null ? [] : [r.cast.dominant]));
+  if (tops.length >= 2) out.push(`the candidate styles' dominant hues: ${tops.join(", ")}: ${new Set(tops).size === tops.length ? "they differ" : "they do not all differ"}`);
+  return out;
+}

@@ -1,11 +1,12 @@
 // `yard ledger check` (DESIGN 3.8): on toy rows, each rule of 3.8; on the real rows.json and targets.ts, it passes,
 // and it fails on each fault H2's validator was proved on (H2.notes.md), so it takes that validator's place.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Registry } from "../checks/registry.ts";
 import { openHarness } from "../checks/registry.ts";
+import { readGraph } from "../cmd/ledger.ts";
 import type { LedgerInput, Sources } from "../ledger/check.ts";
 import { DESIGN_READINGS, ledgerCheck, unitsOf } from "../ledger/check.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
@@ -13,8 +14,6 @@ import { LIMITS, TARGETS } from "../targets.ts";
 import type { Target } from "../targets.ts";
 import type { Toy } from "./toy.ts";
 import { YARD, checkFiles, row, toyHarness } from "./toy.ts";
-
-const EMPTY: Registry = { checks: new Map(), plants: new Map(), files: new Map(), refused: [] };
 
 let toy: Toy | null = null;
 afterEach(() => {
@@ -107,11 +106,14 @@ const SOURCES: Sources = {
   build: readFileSync(join(DOCS, "harness/BUILD.md"), "utf8"),
 };
 const REAL: readonly LedgerRow[] = JSON.parse(readFileSync(join(YARD, "harness/ledger/rows.json"), "utf8"));
+// The real registry and stage graph: rows are bound to registered checks and to graph.ts's edges (wave 2a).
+const REAL_REGISTRY: Registry = (await openHarness(join(YARD, "harness"))).registry;
+const REAL_GRAPH = await readGraph(join(YARD, "harness"));
 
 /** The ledger check on the real rows and targets, with one change planted. */
 function onReal(plant: (rows: LedgerRow[]) => LedgerRow[] = (r) => r, targets: Readonly<Record<string, Target>> = TARGETS, sources: Sources = SOURCES) {
   const rows = plant(structuredClone(REAL) as LedgerRow[]);
-  return ledgerCheck({ raw: rows, targets, limits: LIMITS, registry: EMPTY, exists: () => true, graph: null, sources, readings: DESIGN_READINGS });
+  return ledgerCheck({ raw: rows, targets, limits: LIMITS, registry: REAL_REGISTRY, exists: (p) => existsSync(join(YARD, p)), graph: REAL_GRAPH, sources, readings: DESIGN_READINGS });
 }
 
 const edit = (id: string, change: (r: LedgerRow) => LedgerRow) => (rows: LedgerRow[]) => rows.map((r) => (r.id === id ? change(r) : r));

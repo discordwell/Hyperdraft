@@ -1,0 +1,2065 @@
+{
+ "game": "four-dollars",
+ "method": "6fb7d8d6992a",
+ "named": {
+  "style": "pulp detective covers, 1928-36",
+  "quote": "Go for authentic pupl novel cover"
+ },
+ "covers": {
+  "what": "art zone: rows 25 to 95%, columns 3 to 97% (the masthead left out), as B3 measured them",
+  "crop": [
+   0.25,
+   0.95,
+   0.03,
+   0.97
+  ],
+  "sources": [
+   {
+    "file": "bm_1928_05.jpg",
+    "title": "Black Mask, May 1928",
+    "year": 1928,
+    "commons": "File:Black_Mask_(May,_1928)_cover.jpg"
+   },
+   {
+    "file": "bm_1928_08.jpg",
+    "title": "Black Mask, August 1928",
+    "year": 1928,
+    "commons": "File:Black_Mask_(August,_1928)_cover.jpg"
+   },
+   {
+    "file": "bm_1928_11.jpg",
+    "title": "Black Mask, November 1928",
+    "year": 1928,
+    "commons": "File:Black_Mask_(November,_1928)_cover.jpg"
+   },
+   {
+    "file": "bm_1929_06.jpg",
+    "title": "Black Mask, June 1929",
+    "year": 1929,
+    "commons": "File:Black_Mask_June_1929.jpg"
+   },
+   {
+    "file": "bm_1929_10.jpg",
+    "title": "Black Mask, October 1929",
+    "year": 1929,
+    "commons": "File:Black_Mask_Cover_(October_1929).tif"
+   },
+   {
+    "file": "bm_1930_01.jpg",
+    "title": "Black Mask, January 1930",
+    "year": 1930,
+    "commons": "File:Black_Mask_no._133_(January_1930).jpg"
+   },
+   {
+    "file": "bm_1930_09.jpg",
+    "title": "Black Mask, September 1930",
+    "year": 1930,
+    "commons": "File:Black_Mask_September_1930.jpg"
+   },
+   {
+    "file": "bm_1934_11.jpg",
+    "title": "Black Mask, November 1934",
+    "year": 1934,
+    "commons": "File:Black_Mask_November_1934.jpg"
+   },
+   {
+    "file": "bm_1935_03.jpg",
+    "title": "Black Mask, March 1935",
+    "year": 1935,
+    "commons": "File:Black_Mask_March_1935.jpg"
+   },
+   {
+    "file": "ds_1928_03.jpg",
+    "title": "Detective Story Magazine, 3 March 1928",
+    "year": 1928,
+    "commons": "File:Detective_Story_(March_3_1928).jpg"
+   },
+   {
+    "file": "ds_1928_06.jpg",
+    "title": "Detective Story Magazine, 9 June 1928",
+    "year": 1928,
+    "commons": "File:Detective_Story_Magazine_no._606_(June_9,_1928_).jpg"
+   },
+   {
+    "file": "ds_1930_01.jpg",
+    "title": "Detective Story Magazine, 25 January 1930",
+    "year": 1930,
+    "commons": "File:Detective_Story_Magazine_1930-01-25_cover.jpg"
+   },
+   {
+    "file": "ds_1930_02.jpg",
+    "title": "Detective Story Magazine, 15 February 1930",
+    "year": 1930,
+    "commons": "File:Detective_Story_Magazine_1930-02-15_cover.jpg"
+   },
+   {
+    "file": "ds_1930_03.jpg",
+    "title": "Detective Story Magazine, 1 March 1930",
+    "year": 1930,
+    "commons": "File:Detective_Story_Magazine_1930-03-01_cover.jpg"
+   },
+   {
+    "file": "sd_1934_04.jpg",
+    "title": "Spicy Detective Stories, April 1934",
+    "year": 1934,
+    "commons": "File:Spicy_detective_stories_193404_v1_n1.jpg"
+   },
+   {
+    "file": "sd_1934_08.jpg",
+    "title": "Spicy Detective Stories, August 1934",
+    "year": 1934,
+    "commons": "File:Spicy_detective_stories_193408.jpg"
+   },
+   {
+    "file": "sd_1934_11.jpg",
+    "title": "Spicy Detective Stories, November 1934",
+    "year": 1934,
+    "commons": "File:Spicy_detective_stories_193411.jpg"
+   },
+   {
+    "file": "sd_1935_02.jpg",
+    "title": "Spicy Detective Stories, February 1935",
+    "year": 1935,
+    "commons": "File:Spicy_Detective_Stories_February_1935.jpg"
+   },
+   {
+    "file": "sd_1935_04.jpg",
+    "title": "Spicy Detective Stories, April 1935",
+    "year": 1935,
+    "commons": "File:Spicy_Detective_Stories_April_1935.jpg"
+   },
+   {
+    "file": "bb_1933_06.jpg",
+    "title": "Black Book Detective, June 1933",
+    "year": 1933,
+    "commons": "File:Black_book_detective_193306_v1_n1.jpg"
+   },
+   {
+    "file": "bb_1933_12.jpg",
+    "title": "Black Book Detective, December 1933",
+    "year": 1933,
+    "commons": "File:Black_book_detective_193312.jpg"
+   },
+   {
+    "file": "bb_1934_04.jpg",
+    "title": "Black Book Detective, April 1934",
+    "year": 1934,
+    "commons": "File:Black_book_detective_193404.jpg"
+   },
+   {
+    "file": "bb_1935_02.jpg",
+    "title": "Black Book Detective, February 1935",
+    "year": 1935,
+    "commons": "File:Black_book_detective_193502.jpg"
+   },
+   {
+    "file": "bb_1936_05.jpg",
+    "title": "Black Book Detective, May 1936",
+    "year": 1936,
+    "commons": "File:Black_book_detective_193605.jpg"
+   },
+   {
+    "file": "ad_1932_11.jpg",
+    "title": "All Detective Magazine, November 1932",
+    "year": 1932,
+    "commons": "File:All_detective_193211.jpg"
+   },
+   {
+    "file": "ad_1933_03.jpg",
+    "title": "All Detective Magazine, March 1933",
+    "year": 1933,
+    "commons": "File:All_detective_193303.jpg"
+   },
+   {
+    "file": "ad_1933_10.jpg",
+    "title": "All Detective Magazine, October 1933",
+    "year": 1933,
+    "commons": "File:All_detective_193310.jpg"
+   },
+   {
+    "file": "ad_1934_02.jpg",
+    "title": "All Detective Magazine, February 1934",
+    "year": 1934,
+    "commons": "File:All_Detective_Magazine_February_1934.jpg"
+   },
+   {
+    "file": "ad_1934_11.jpg",
+    "title": "All Detective Magazine, November 1934",
+    "year": 1934,
+    "commons": "File:All_detective_193411.jpg"
+   },
+   {
+    "file": "dm_1933_01.jpg",
+    "title": "Dime Mystery Book Magazine, January 1933",
+    "year": 1933,
+    "commons": "File:Dime_Mystery_Book_Magazine_January_1933.jpg"
+   },
+   {
+    "file": "dm_1933_08.jpg",
+    "title": "Dime Mystery Magazine, August 1933",
+    "year": 1933,
+    "commons": "File:Dime_Mystery_Magazine_August_1933.jpg"
+   },
+   {
+    "file": "dc_1930_07.jpg",
+    "title": "Detective Classics no. 8, July 1930",
+    "year": 1930,
+    "commons": "File:Detective_Classics_no._8.jpg"
+   },
+   {
+    "file": "dc_1930_11.jpg",
+    "title": "Detective Classics no. 12, November 1930",
+    "year": 1930,
+    "commons": "File:Detective_Classics_no._12.jpg"
+   },
+   {
+    "file": "rd_1929_02.jpg",
+    "title": "Real Detective Tales and Mystery Stories no. 61, February 1929",
+    "year": 1929,
+    "commons": "File:Real_Detective_Tales_and_Mystery_Stories_no._61.jpg"
+   },
+   {
+    "file": "rd_1930_03.jpg",
+    "title": "Real Detective Tales and Mystery Stories no. 71, March 1930",
+    "year": 1930,
+    "commons": "File:Real_Detective_Tales_and_Mystery_Stories_no._71.jpg"
+   },
+   {
+    "file": "cd_1929_08.jpg",
+    "title": "Complete Detective Novel Magazine no. 14, August 1929",
+    "year": 1929,
+    "commons": "File:Complete_Detective_Novel_Magazine_no._14.jpg"
+   },
+   {
+    "file": "ba_1932_07.jpg",
+    "title": "Black Aces, July 1932",
+    "year": 1932,
+    "commons": "File:Black_Aces_July_1932.jpg"
+   },
+   {
+    "file": "gg_1934_01.jpg",
+    "title": "Greater Gangster Stories, January 1934",
+    "year": 1934,
+    "commons": "File:Greater_Gangster_Stories_January_1934.jpg"
+   },
+   {
+    "file": "pd_1935_08.jpg",
+    "title": "Popular Detective, August 1935",
+    "year": 1935,
+    "commons": "File:Popular_Detective_August_1935.jpg"
+   },
+   {
+    "file": "td_1935_10.jpg",
+    "title": "Thrilling Detective, October 1935",
+    "year": 1935,
+    "commons": "File:Thrilling_Detective_October_1935.jpg"
+   }
+  ],
+  "measures": [
+   {
+    "file": "bm_1928_05.jpg",
+    "colour": {
+     "pixels": 248320,
+     "bands": {
+      "red": 0.0106,
+      "orange": 0.3467,
+      "yellow": 0.0003,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3576,
+     "muted": 0.2594,
+     "neutral": 0.383,
+     "black": 0,
+     "white": 0,
+     "chroma": 17.81,
+     "L_mean": 57.44,
+     "top_band": "orange",
+     "top_band_share": 0.3467
+    }
+   },
+   {
+    "file": "bm_1928_08.jpg",
+    "colour": {
+     "pixels": 248832,
+     "bands": {
+      "red": 0.0052,
+      "orange": 0.1411,
+      "yellow": 0.061,
+      "lime": 0.0534,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.261,
+     "muted": 0.5772,
+     "neutral": 0.1603,
+     "black": 0,
+     "white": 0.0015,
+     "chroma": 17.22,
+     "L_mean": 71.19,
+     "top_band": "orange",
+     "top_band_share": 0.1411
+    }
+   },
+   {
+    "file": "bm_1928_11.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.0694,
+      "orange": 0.4581,
+      "yellow": 0.0689,
+      "lime": 0.001,
+      "green": 0.0002,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.5976,
+     "muted": 0.3137,
+     "neutral": 0.0809,
+     "black": 0.0073,
+     "white": 0.0004,
+     "chroma": 23.2,
+     "L_mean": 61.39,
+     "top_band": "orange",
+     "top_band_share": 0.4581
+    }
+   },
+   {
+    "file": "bm_1929_06.jpg",
+    "colour": {
+     "pixels": 242176,
+     "bands": {
+      "red": 0.0347,
+      "orange": 0.3065,
+      "yellow": 0.0061,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0002
+     },
+     "saturated": 0.3475,
+     "muted": 0.0835,
+     "neutral": 0.0503,
+     "black": 0.0579,
+     "white": 0.4608,
+     "chroma": 17.36,
+     "L_mean": 67.81,
+     "top_band": "orange",
+     "top_band_share": 0.3065
+    }
+   },
+   {
+    "file": "bm_1929_10.jpg",
+    "colour": {
+     "pixels": 242688,
+     "bands": {
+      "red": 0.0951,
+      "orange": 0.0259,
+      "yellow": 0.0149,
+      "lime": 0.0006,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0061,
+      "blue": 0.003,
+      "violet": 0.0008,
+      "magenta": 0.0004,
+      "rose": 0.0018
+     },
+     "saturated": 0.1487,
+     "muted": 0.1263,
+     "neutral": 0.1739,
+     "black": 0.2514,
+     "white": 0.2996,
+     "chroma": 15.78,
+     "L_mean": 53.89,
+     "top_band": "red",
+     "top_band_share": 0.0951
+    }
+   },
+   {
+    "file": "bm_1930_01.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.0338,
+      "orange": 0.0932,
+      "yellow": 0.0396,
+      "lime": 0.0008,
+      "green": 0.0002,
+      "emerald": 0.0002,
+      "cyan": 0,
+      "azure": 0.0003,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1681,
+     "muted": 0.2215,
+     "neutral": 0.4745,
+     "black": 0.1077,
+     "white": 0.0282,
+     "chroma": 14.47,
+     "L_mean": 56.93,
+     "top_band": "orange",
+     "top_band_share": 0.0932
+    }
+   },
+   {
+    "file": "bm_1930_09.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.0063,
+      "orange": 0.2792,
+      "yellow": 0.1609,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0005,
+      "violet": 0.0001,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.447,
+     "muted": 0.313,
+     "neutral": 0.1213,
+     "black": 0.0403,
+     "white": 0.0784,
+     "chroma": 19.15,
+     "L_mean": 67.91,
+     "top_band": "orange",
+     "top_band_share": 0.2792
+    }
+   },
+   {
+    "file": "bm_1934_11.jpg",
+    "colour": {
+     "pixels": 249344,
+     "bands": {
+      "red": 0.0689,
+      "orange": 0.1395,
+      "yellow": 0.006,
+      "lime": 0.0003,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0064,
+      "blue": 0.0005,
+      "violet": 0.0004,
+      "magenta": 0.0003,
+      "rose": 0.0025
+     },
+     "saturated": 0.2248,
+     "muted": 0.2241,
+     "neutral": 0.3861,
+     "black": 0.1025,
+     "white": 0.0625,
+     "chroma": 14.71,
+     "L_mean": 47.13,
+     "top_band": "orange",
+     "top_band_share": 0.1395
+    }
+   },
+   {
+    "file": "bm_1935_03.jpg",
+    "colour": {
+     "pixels": 247296,
+     "bands": {
+      "red": 0.1328,
+      "orange": 0.1923,
+      "yellow": 0.082,
+      "lime": 0.0007,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0068,
+      "blue": 0.0276,
+      "violet": 0.0059,
+      "magenta": 0.0025,
+      "rose": 0.0098
+     },
+     "saturated": 0.4604,
+     "muted": 0.0634,
+     "neutral": 0.0347,
+     "black": 0.0587,
+     "white": 0.3828,
+     "chroma": 21.27,
+     "L_mean": 75.03,
+     "top_band": "orange",
+     "top_band_share": 0.1923
+    }
+   },
+   {
+    "file": "ds_1928_03.jpg",
+    "colour": {
+     "pixels": 241152,
+     "bands": {
+      "red": 0.0443,
+      "orange": 0.1915,
+      "yellow": 0.0897,
+      "lime": 0.0418,
+      "green": 0.0035,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3708,
+     "muted": 0.1501,
+     "neutral": 0.3996,
+     "black": 0.0061,
+     "white": 0.0734,
+     "chroma": 18.35,
+     "L_mean": 55.97,
+     "top_band": "orange",
+     "top_band_share": 0.1915
+    }
+   },
+   {
+    "file": "ds_1928_06.jpg",
+    "colour": {
+     "pixels": 251392,
+     "bands": {
+      "red": 0.0619,
+      "orange": 0.0927,
+      "yellow": 0.0002,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1549,
+     "muted": 0.1563,
+     "neutral": 0.1438,
+     "black": 0.0925,
+     "white": 0.4524,
+     "chroma": 14.45,
+     "L_mean": 69.93,
+     "top_band": "orange",
+     "top_band_share": 0.0927
+    }
+   },
+   {
+    "file": "ds_1930_01.jpg",
+    "colour": {
+     "pixels": 238080,
+     "bands": {
+      "red": 0.1591,
+      "orange": 0.1958,
+      "yellow": 0.0038,
+      "lime": 0.013,
+      "green": 0.0105,
+      "emerald": 0.0107,
+      "cyan": 0.0001,
+      "azure": 0.0005,
+      "blue": 0.0029,
+      "violet": 0.0109,
+      "magenta": 0.0029,
+      "rose": 0.0062
+     },
+     "saturated": 0.4164,
+     "muted": 0.1423,
+     "neutral": 0.1155,
+     "black": 0.3047,
+     "white": 0.0211,
+     "chroma": 26.35,
+     "L_mean": 45.16,
+     "top_band": "orange",
+     "top_band_share": 0.1958
+    }
+   },
+   {
+    "file": "ds_1930_02.jpg",
+    "colour": {
+     "pixels": 243200,
+     "bands": {
+      "red": 0.3408,
+      "orange": 0.1074,
+      "yellow": 0.0252,
+      "lime": 0.0177,
+      "green": 0.0013,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0009,
+      "blue": 0.0142,
+      "violet": 0.021,
+      "magenta": 0.0025,
+      "rose": 0.0039
+     },
+     "saturated": 0.5351,
+     "muted": 0.0302,
+     "neutral": 0.0291,
+     "black": 0.3962,
+     "white": 0.0094,
+     "chroma": 40.59,
+     "L_mean": 37.11,
+     "top_band": "red",
+     "top_band_share": 0.3408
+    }
+   },
+   {
+    "file": "ds_1930_03.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.2191,
+      "orange": 0.1604,
+      "yellow": 0.1238,
+      "lime": 0.0053,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0013,
+      "blue": 0,
+      "violet": 0.0001,
+      "magenta": 0.0003,
+      "rose": 0.0406
+     },
+     "saturated": 0.551,
+     "muted": 0.0418,
+     "neutral": 0.0545,
+     "black": 0.3343,
+     "white": 0.0183,
+     "chroma": 35.22,
+     "L_mean": 44.28,
+     "top_band": "red",
+     "top_band_share": 0.2191
+    }
+   },
+   {
+    "file": "sd_1934_04.jpg",
+    "colour": {
+     "pixels": 238080,
+     "bands": {
+      "red": 0.1911,
+      "orange": 0.2507,
+      "yellow": 0.027,
+      "lime": 0.0003,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0022,
+      "blue": 0.0108,
+      "violet": 0.0019,
+      "magenta": 0.0033,
+      "rose": 0.0811
+     },
+     "saturated": 0.5684,
+     "muted": 0.1877,
+     "neutral": 0.0934,
+     "black": 0.134,
+     "white": 0.0165,
+     "chroma": 26.1,
+     "L_mean": 48.57,
+     "top_band": "orange",
+     "top_band_share": 0.2507
+    }
+   },
+   {
+    "file": "sd_1934_08.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.1847,
+      "orange": 0.2057,
+      "yellow": 0.0976,
+      "lime": 0.0005,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0016,
+      "violet": 0.0018,
+      "magenta": 0.0009,
+      "rose": 0.004
+     },
+     "saturated": 0.4969,
+     "muted": 0.1581,
+     "neutral": 0.2132,
+     "black": 0.1262,
+     "white": 0.0056,
+     "chroma": 27.53,
+     "L_mean": 56.72,
+     "top_band": "orange",
+     "top_band_share": 0.2057
+    }
+   },
+   {
+    "file": "sd_1934_11.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.3286,
+      "orange": 0.2582,
+      "yellow": 0.0017,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0036,
+      "blue": 0.0526,
+      "violet": 0.0265,
+      "magenta": 0.0239,
+      "rose": 0.0187
+     },
+     "saturated": 0.7137,
+     "muted": 0.1699,
+     "neutral": 0.0526,
+     "black": 0.0003,
+     "white": 0.0635,
+     "chroma": 32.41,
+     "L_mean": 62.91,
+     "top_band": "red",
+     "top_band_share": 0.3286
+    }
+   },
+   {
+    "file": "sd_1935_02.jpg",
+    "colour": {
+     "pixels": 247296,
+     "bands": {
+      "red": 0.3414,
+      "orange": 0.2141,
+      "yellow": 0.0375,
+      "lime": 0.0573,
+      "green": 0.0191,
+      "emerald": 0.0007,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0.0019,
+      "violet": 0.0042,
+      "magenta": 0.0054,
+      "rose": 0.0083
+     },
+     "saturated": 0.69,
+     "muted": 0.0343,
+     "neutral": 0.0056,
+     "black": 0.2701,
+     "white": 0.0001,
+     "chroma": 37.69,
+     "L_mean": 38.71,
+     "top_band": "red",
+     "top_band_share": 0.3414
+    }
+   },
+   {
+    "file": "sd_1935_04.jpg",
+    "colour": {
+     "pixels": 249856,
+     "bands": {
+      "red": 0.5951,
+      "orange": 0.2059,
+      "yellow": 0.0092,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0.002,
+      "violet": 0.0198,
+      "magenta": 0.0255,
+      "rose": 0.0434
+     },
+     "saturated": 0.9009,
+     "muted": 0.0351,
+     "neutral": 0.0048,
+     "black": 0.0592,
+     "white": 0.0001,
+     "chroma": 43.25,
+     "L_mean": 43.16,
+     "top_band": "red",
+     "top_band_share": 0.5951
+    }
+   },
+   {
+    "file": "bb_1933_06.jpg",
+    "colour": {
+     "pixels": 247296,
+     "bands": {
+      "red": 0.0464,
+      "orange": 0.0609,
+      "yellow": 0.0498,
+      "lime": 0.0485,
+      "green": 0.0067,
+      "emerald": 0.0007,
+      "cyan": 0.0003,
+      "azure": 0.0301,
+      "blue": 0.0307,
+      "violet": 0.0149,
+      "magenta": 0.0062,
+      "rose": 0.0121
+     },
+     "saturated": 0.3074,
+     "muted": 0.2976,
+     "neutral": 0.3068,
+     "black": 0.0419,
+     "white": 0.0463,
+     "chroma": 18.86,
+     "L_mean": 42.37,
+     "top_band": "orange",
+     "top_band_share": 0.0609
+    }
+   },
+   {
+    "file": "bb_1933_12.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.1773,
+      "orange": 0.1393,
+      "yellow": 0.0512,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.001,
+      "blue": 0.0154,
+      "violet": 0.0195,
+      "magenta": 0.0036,
+      "rose": 0.0225
+     },
+     "saturated": 0.4299,
+     "muted": 0.1079,
+     "neutral": 0.0656,
+     "black": 0.3822,
+     "white": 0.0143,
+     "chroma": 30.46,
+     "L_mean": 33.01,
+     "top_band": "red",
+     "top_band_share": 0.1773
+    }
+   },
+   {
+    "file": "bb_1934_04.jpg",
+    "colour": {
+     "pixels": 241152,
+     "bands": {
+      "red": 0.1231,
+      "orange": 0.0247,
+      "yellow": 0.0537,
+      "lime": 0.0041,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0051,
+      "violet": 0.0038,
+      "magenta": 0.0001,
+      "rose": 0.0026
+     },
+     "saturated": 0.2173,
+     "muted": 0.166,
+     "neutral": 0.3085,
+     "black": 0.2966,
+     "white": 0.0116,
+     "chroma": 15.24,
+     "L_mean": 32.18,
+     "top_band": "red",
+     "top_band_share": 0.1231
+    }
+   },
+   {
+    "file": "bb_1935_02.jpg",
+    "colour": {
+     "pixels": 247296,
+     "bands": {
+      "red": 0.0791,
+      "orange": 0.1118,
+      "yellow": 0.0347,
+      "lime": 0.0003,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0004,
+      "violet": 0.0012,
+      "magenta": 0.0015,
+      "rose": 0.0023
+     },
+     "saturated": 0.2315,
+     "muted": 0.3883,
+     "neutral": 0.3751,
+     "black": 0.0016,
+     "white": 0.0035,
+     "chroma": 16.72,
+     "L_mean": 51.83,
+     "top_band": "orange",
+     "top_band_share": 0.1118
+    }
+   },
+   {
+    "file": "bb_1936_05.jpg",
+    "colour": {
+     "pixels": 245760,
+     "bands": {
+      "red": 0.2883,
+      "orange": 0.0411,
+      "yellow": 0.0055,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0004,
+      "violet": 0.0036,
+      "magenta": 0.0025,
+      "rose": 0.0101
+     },
+     "saturated": 0.3516,
+     "muted": 0.2849,
+     "neutral": 0.2001,
+     "black": 0.0052,
+     "white": 0.1582,
+     "chroma": 19.43,
+     "L_mean": 52.99,
+     "top_band": "red",
+     "top_band_share": 0.2883
+    }
+   },
+   {
+    "file": "ad_1932_11.jpg",
+    "colour": {
+     "pixels": 252928,
+     "bands": {
+      "red": 0.1446,
+      "orange": 0.0692,
+      "yellow": 0.1521,
+      "lime": 0.0145,
+      "green": 0.0005,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0.0003,
+      "rose": 0.0007
+     },
+     "saturated": 0.3822,
+     "muted": 0.3132,
+     "neutral": 0.1943,
+     "black": 0.0993,
+     "white": 0.011,
+     "chroma": 23.33,
+     "L_mean": 50.97,
+     "top_band": "yellow",
+     "top_band_share": 0.1521
+    }
+   },
+   {
+    "file": "ad_1933_03.jpg",
+    "colour": {
+     "pixels": 246784,
+     "bands": {
+      "red": 0.1702,
+      "orange": 0.066,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.0178,
+      "magenta": 0.0143,
+      "rose": 0.0988
+     },
+     "saturated": 0.3671,
+     "muted": 0.3695,
+     "neutral": 0.1607,
+     "black": 0.1021,
+     "white": 0.0006,
+     "chroma": 20.2,
+     "L_mean": 46.27,
+     "top_band": "red",
+     "top_band_share": 0.1702
+    }
+   },
+   {
+    "file": "ad_1933_10.jpg",
+    "colour": {
+     "pixels": 244224,
+     "bands": {
+      "red": 0.2704,
+      "orange": 0.2996,
+      "yellow": 0.0366,
+      "lime": 0.0024,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0037,
+      "violet": 0.0139,
+      "magenta": 0.0188,
+      "rose": 0.0421
+     },
+     "saturated": 0.6878,
+     "muted": 0.0619,
+     "neutral": 0.0309,
+     "black": 0.1951,
+     "white": 0.0243,
+     "chroma": 35.24,
+     "L_mean": 43.56,
+     "top_band": "orange",
+     "top_band_share": 0.2996
+    }
+   },
+   {
+    "file": "ad_1934_02.jpg",
+    "colour": {
+     "pixels": 247808,
+     "bands": {
+      "red": 0.2201,
+      "orange": 0.1411,
+      "yellow": 0.0019,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0445,
+      "blue": 0.0012,
+      "violet": 0.0014,
+      "magenta": 0.0003,
+      "rose": 0.0036
+     },
+     "saturated": 0.4142,
+     "muted": 0.1489,
+     "neutral": 0.2633,
+     "black": 0.1405,
+     "white": 0.0331,
+     "chroma": 24.24,
+     "L_mean": 45.06,
+     "top_band": "red",
+     "top_band_share": 0.2201
+    }
+   },
+   {
+    "file": "ad_1934_11.jpg",
+    "colour": {
+     "pixels": 246784,
+     "bands": {
+      "red": 0.1134,
+      "orange": 0.3206,
+      "yellow": 0.1524,
+      "lime": 0.1415,
+      "green": 0.0706,
+      "emerald": 0.0762,
+      "cyan": 0.0004,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.8751,
+     "muted": 0.0372,
+     "neutral": 0.0266,
+     "black": 0.0611,
+     "white": 0,
+     "chroma": 46.59,
+     "L_mean": 52.22,
+     "top_band": "orange",
+     "top_band_share": 0.3206
+    }
+   },
+   {
+    "file": "dm_1933_01.jpg",
+    "colour": {
+     "pixels": 246272,
+     "bands": {
+      "red": 0.0196,
+      "orange": 0.4148,
+      "yellow": 0.0327,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0012,
+      "blue": 0.1456,
+      "violet": 0.0454,
+      "magenta": 0.0022,
+      "rose": 0.0007
+     },
+     "saturated": 0.6623,
+     "muted": 0.1507,
+     "neutral": 0.1556,
+     "black": 0,
+     "white": 0.0315,
+     "chroma": 30.54,
+     "L_mean": 65.94,
+     "top_band": "orange",
+     "top_band_share": 0.4148
+    }
+   },
+   {
+    "file": "dm_1933_08.jpg",
+    "colour": {
+     "pixels": 248832,
+     "bands": {
+      "red": 0.213,
+      "orange": 0.1613,
+      "yellow": 0.0108,
+      "lime": 0.0008,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.386,
+     "muted": 0.0767,
+     "neutral": 0.0517,
+     "black": 0.4856,
+     "white": 0,
+     "chroma": 21.77,
+     "L_mean": 25.78,
+     "top_band": "red",
+     "top_band_share": 0.213
+    }
+   },
+   {
+    "file": "dc_1930_07.jpg",
+    "colour": {
+     "pixels": 248832,
+     "bands": {
+      "red": 0.0112,
+      "orange": 0.1427,
+      "yellow": 0.1641,
+      "lime": 0.0007,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.319,
+     "muted": 0.0912,
+     "neutral": 0.0945,
+     "black": 0.3861,
+     "white": 0.1093,
+     "chroma": 21.42,
+     "L_mean": 45.57,
+     "top_band": "yellow",
+     "top_band_share": 0.1641
+    }
+   },
+   {
+    "file": "dc_1930_11.jpg",
+    "colour": {
+     "pixels": 257024,
+     "bands": {
+      "red": 0.0246,
+      "orange": 0.3054,
+      "yellow": 0.3011,
+      "lime": 0.0006,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6318,
+     "muted": 0.0373,
+     "neutral": 0.0152,
+     "black": 0.3071,
+     "white": 0.0086,
+     "chroma": 39.58,
+     "L_mean": 52.26,
+     "top_band": "orange",
+     "top_band_share": 0.3054
+    }
+   },
+   {
+    "file": "rd_1929_02.jpg",
+    "colour": {
+     "pixels": 253440,
+     "bands": {
+      "red": 0.0946,
+      "orange": 0.1696,
+      "yellow": 0.419,
+      "lime": 0.0044,
+      "green": 0.001,
+      "emerald": 0.0003,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0.0004,
+      "magenta": 0.0005,
+      "rose": 0.002
+     },
+     "saturated": 0.6917,
+     "muted": 0.0428,
+     "neutral": 0.0329,
+     "black": 0.2015,
+     "white": 0.031,
+     "chroma": 41.53,
+     "L_mean": 59.08,
+     "top_band": "yellow",
+     "top_band_share": 0.419
+    }
+   },
+   {
+    "file": "rd_1930_03.jpg",
+    "colour": {
+     "pixels": 251904,
+     "bands": {
+      "red": 0.1041,
+      "orange": 0.37,
+      "yellow": 0.0154,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0005,
+      "blue": 0.0102,
+      "violet": 0.0033,
+      "magenta": 0.0008,
+      "rose": 0.0012
+     },
+     "saturated": 0.5056,
+     "muted": 0.1301,
+     "neutral": 0.0675,
+     "black": 0.2928,
+     "white": 0.0039,
+     "chroma": 27.11,
+     "L_mean": 38.02,
+     "top_band": "orange",
+     "top_band_share": 0.37
+    }
+   },
+   {
+    "file": "cd_1929_08.jpg",
+    "colour": {
+     "pixels": 247808,
+     "bands": {
+      "red": 0.161,
+      "orange": 0.2757,
+      "yellow": 0.1343,
+      "lime": 0.0041,
+      "green": 0.0067,
+      "emerald": 0.0018,
+      "cyan": 0.0167,
+      "azure": 0.0349,
+      "blue": 0.0026,
+      "violet": 0.0004,
+      "magenta": 0.0003,
+      "rose": 0.0012
+     },
+     "saturated": 0.6398,
+     "muted": 0.0633,
+     "neutral": 0.0597,
+     "black": 0.2243,
+     "white": 0.013,
+     "chroma": 36.94,
+     "L_mean": 49.54,
+     "top_band": "orange",
+     "top_band_share": 0.2757
+    }
+   },
+   {
+    "file": "ba_1932_07.jpg",
+    "colour": {
+     "pixels": 245248,
+     "bands": {
+      "red": 0.053,
+      "orange": 0.0843,
+      "yellow": 0.0241,
+      "lime": 0.0012,
+      "green": 0.0002,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0351,
+      "blue": 0.0017,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0018
+     },
+     "saturated": 0.2014,
+     "muted": 0.1132,
+     "neutral": 0.1451,
+     "black": 0.1461,
+     "white": 0.3941,
+     "chroma": 13.19,
+     "L_mean": 64.29,
+     "top_band": "orange",
+     "top_band_share": 0.0843
+    }
+   },
+   {
+    "file": "gg_1934_01.jpg",
+    "colour": {
+     "pixels": 249344,
+     "bands": {
+      "red": 0.1559,
+      "orange": 0.206,
+      "yellow": 0.0832,
+      "lime": 0.0004,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4455,
+     "muted": 0.1331,
+     "neutral": 0.1236,
+     "black": 0.2484,
+     "white": 0.0494,
+     "chroma": 21.55,
+     "L_mean": 45.98,
+     "top_band": "orange",
+     "top_band_share": 0.206
+    }
+   },
+   {
+    "file": "pd_1935_08.jpg",
+    "colour": {
+     "pixels": 252928,
+     "bands": {
+      "red": 0.0541,
+      "orange": 0.3955,
+      "yellow": 0.0071,
+      "lime": 0.0006,
+      "green": 0.002,
+      "emerald": 0.0048,
+      "cyan": 0,
+      "azure": 0.0001,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.4642,
+     "muted": 0.1109,
+     "neutral": 0.0371,
+     "black": 0.3876,
+     "white": 0.0002,
+     "chroma": 24.16,
+     "L_mean": 29.61,
+     "top_band": "orange",
+     "top_band_share": 0.3955
+    }
+   },
+   {
+    "file": "td_1935_10.jpg",
+    "colour": {
+     "pixels": 248832,
+     "bands": {
+      "red": 0.1911,
+      "orange": 0.3661,
+      "yellow": 0.0224,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0002
+     },
+     "saturated": 0.5798,
+     "muted": 0.05,
+     "neutral": 0.0473,
+     "black": 0.316,
+     "white": 0.0069,
+     "chroma": 28.19,
+     "L_mean": 41.61,
+     "top_band": "orange",
+     "top_band_share": 0.3661
+    }
+   }
+  ]
+ },
+ "summary": {
+  "n": 40,
+  "bands": {
+   "red": {
+    "mean": 0.14095,
+    "p10": 0.018760000000000002,
+    "median": 0.11825,
+    "p90": 0.29233000000000003
+   },
+   "orange": {
+    "mean": 0.20076500000000003,
+    "p10": 0.06549,
+    "median": 0.19190000000000002,
+    "p90": 0.36649
+   },
+   "yellow": {
+    "mean": 0.06518750000000001,
+    "p10": 0.0018800000000000002,
+    "median": 0.03565,
+    "p90": 0.15325000000000003
+   },
+   "lime": {
+    "mean": 0.01043,
+    "p10": 0,
+    "median": 0.0006,
+    "p90": 0.04247000000000001
+   },
+   "green": {
+    "mean": 0.0030875,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0067
+   },
+   "emerald": {
+    "mean": 0.0023875,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0008100000000000016
+   },
+   "cyan": {
+    "mean": 0.00043749999999999995,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.000010000000000000143
+   },
+   "azure": {
+    "mean": 0.0043950000000000005,
+    "p10": 0,
+    "median": 0.00005,
+    "p90": 0.009130000000000032
+   },
+   "blue": {
+    "mean": 0.0083675,
+    "p10": 0,
+    "median": 0.00045,
+    "p90": 0.016620000000000017
+   },
+   "violet": {
+    "mean": 0.005474999999999999,
+    "p10": 0,
+    "median": 0.0004,
+    "p90": 0.019530000000000002
+   },
+   "magenta": {
+    "mean": 0.0029825,
+    "p10": 0,
+    "median": 0.0003,
+    "p90": 0.007010000000000011
+   },
+   "rose": {
+    "mean": 0.010562499999999999,
+    "p10": 0,
+    "median": 0.0018,
+    "p90": 0.04075
+   }
+  },
+  "redOrange": {
+   "mean": 0.34171500000000005,
+   "p10": 0.14540000000000003,
+   "median": 0.34804999999999997,
+   "p90": 0.55567
+  },
+  "chroma": {
+   "mean": 25.480000000000004,
+   "p10": 15.187000000000001,
+   "median": 23.265,
+   "p90": 39.681
+  },
+  "saturated": {
+   "mean": 0.45504999999999995,
+   "p10": 0.21571,
+   "median": 0.4377,
+   "p90": 0.69017
+  }
+ },
+ "picked": {
+  "style": "B",
+  "batch": "raw/B, the cast (model sheets, figures, busts, bystanders)",
+  "n": 221,
+  "saturated": {
+   "mean": 0.3617,
+   "se": 0.0152,
+   "floor": 0.3314
+  },
+  "chroma": 20.8302,
+  "redOrange": 0.2632
+ },
+ "accepted": {
+  "what": "the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
+  "plates": [
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_alley",
+    "edgeBand": 0.0021
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_office",
+    "edgeBand": 0.0038
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_rooftop",
+    "edgeBand": 0.0075
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0115
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.007
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0421
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.049
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0309
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0118
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.025
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0244
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0337
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0099
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0326
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.03
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0214
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0383
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0127
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0324
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0549
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0005
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0203
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0084
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0279
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0083
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0465
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0175
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.0349
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0152
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0645
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0213
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0034
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0655
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.012
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0059
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.021
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0239
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0198
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0323
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0251
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0618
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.01
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0121
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0109
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.0062
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0227
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0415
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.0462
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0299
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0113
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.0235
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0224
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0314
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0315
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.0253
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0375
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0123
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0296
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0516
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0003
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0188
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0266
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0069
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0456
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.005
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0167
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.034
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0146
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0634
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0025
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0648
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.0114
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.0225
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0194
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0601
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0103
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.0081
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0196
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0186
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0287
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0094
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0117
+   }
+  ],
+  "edgeBandMax": 0.0655
+ },
+ "discarded": [
+  {
+   "style": "B-orange",
+   "why": "the cleared batch, set aside at \"maybe a bit less orange--for whatever reason all of your designs are primarily orange/black\" (2026-12-03)",
+   "n": 87,
+   "redOrange": 0.6229,
+   "top": "red"
+  },
+  {
+   "style": "C",
+   "why": "the Dark Deco cel batch, set aside when the owner took C back: \"I love the vibrancy of B I just wish it weren't so busy\" (2026-12-03)",
+   "n": 50,
+   "redOrange": 0.2415,
+   "top": "orange"
+  }
+ ]
+}
