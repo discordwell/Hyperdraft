@@ -270,6 +270,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   let heldOut = false;
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
+  // Enemies that came in during this step: their first intent is not a change.
+  const arrivedNow = new Set<number>();
   const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
   let grouped: { at: number; head: string; cards: string[] } | null = null;
@@ -341,6 +343,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
         break;
       case "arrived":
+        arrivedNow.add(e.enemy);
         lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (HP ${e.hp}).`);
         break;
       case "waveIn":
@@ -466,7 +469,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
         if (within.includes("play") && e.actor !== null) {
           const now = n.intentNow(e.actor);
-          lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
+          // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
+          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : now === null ? "shows its intent" : `intends ${now}`}.`);
+          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
         }
         break;
       case "encounterStarted":

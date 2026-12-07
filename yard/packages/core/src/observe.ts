@@ -17,6 +17,7 @@ import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
+import { stepSwapChanges } from "./engine/intents.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -39,6 +40,7 @@ import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { EndingPanel } from "./events.ts";
+import { restHealOf } from "./run/off-duty.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -143,7 +145,17 @@ export type EnemyView = {
   readonly maxHp: number;
   readonly block: number;
   readonly statuses: Statuses;
+  /**
+   * Its move (rule 47). For one `justIn`, its move in the enemy turn after the coming one, with the numbers that turn
+   * would land.
+   */
   readonly intent: IntentView | null;
+  /**
+   * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
+   * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
+   * leaves it out. The screen says so beside it: it will not act this turn.
+   */
+  readonly justIn: boolean;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -410,6 +422,11 @@ export type BoardView = {
   readonly offDutyNot: string | null;
   /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
   readonly offDutyUsable: number;
+  /**
+   * Rule 110: the HP Rest would heal today (30% of max HP rounded down, no more than is missing; 0 at full HP), whether
+   * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
+   */
+  readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
@@ -763,7 +780,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn };
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
@@ -775,7 +792,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const swapsOn = (key: StepKey): Op[] => {
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
-      for (const sw of pattern?.swaps ?? []) if (sw.when.swap === "stepFilled" && sw.when.step === key) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+      if (pattern === null) return;
+      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
     const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
@@ -942,6 +960,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
+        restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);

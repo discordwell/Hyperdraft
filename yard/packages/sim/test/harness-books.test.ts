@@ -71,9 +71,9 @@ describe("the harness books each fight", () => {
   // row.bossHp stayed null. It now books by the encounterStarted and
   // encounterEnded events.
   it("R23/R39: when a day-11 case and the boss share one step, the boss gets its own row and its start HP", () => {
-    // Dev seed 1000009 with SteerBot: twelve_dollars_and_a_watch (soured) closes on day 11 and the_roofs starts in the same
-    // step (found again by its finder after tune-attrition, 2026-12-05, moved the runs: it was 1000010).
-    const { row, stats, steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
+    // Dev seed 1000164 with SteerBot: a day-11 case closes and the boss starts in the same step (found again by its finder
+    // after tune-economy's heal of 2, 2026-12-06, moved the runs: it was 1000009, and before tune-attrition 1000010).
+    const { row, stats, steps } = playOne(1_000_164, new SteerBot(), [], NO_ELITE_RELIC);
     const events = steps.flatMap((s) => flat(s.events));
     const chained = steps.filter((s) => s.before.screen.screen === "encounter" && s.after.screen.screen === "encounter" && s.after.screen.enc.key !== s.before.screen.enc.key);
     expect(chained.length).toBe(1);
@@ -96,11 +96,11 @@ describe("the harness books each fight", () => {
   // R23: bot.ts playRun counted an encounter only on a step from another
   // screen into one, so the chained boss was missing from its count and list.
   it("R23: playRun counts the boss that starts in the day-11 case's closing step", () => {
-    const { steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
+    const { steps } = playOne(1_000_164, new SteerBot(), [], NO_ELITE_RELIC);
     const keys = steps.map((s) => s.decision.key);
     let i = 0;
     const replay: Policy = (_r, _legal, state, game) => legalAction(game, state, keys[i++]!)!;
-    const run = playRun(NO_ELITE_RELIC, 1_000_009, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
+    const run = playRun(NO_ELITE_RELIC, 1_000_164, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
     expect(run.result).not.toBe("capped");
     const started = 1 + steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "encounterStarted").length;
     expect(run.encounters).toBe(started);
@@ -137,8 +137,8 @@ describe("A/B final HP", () => {
   // closed the boss case, so it is after rule 96's heal and rule 101's boss
   // heal. A won run's "final HP" then lands near max HP whatever the fight cost.
   it("R26/R40: a won run's final HP is the HP when its last fight ended, before the case's heals", () => {
-    // Dev seed 1000003, greedy: won; the boss fight ends on 48 HP and the heals take it to 65.
-    const { row, steps } = playOne(1_000_003, greedy(), [], ACT1);
+    // Dev seed 1000010, greedy: won (1000003 until tune-economy's heal of 2, 2026-12-06, which it now loses).
+    const { row, steps } = playOne(1_000_010, greedy(), [], ACT1);
     expect(row.result).toBe("won");
     const last = steps.filter((s) => flat(s.events).some((e) => e.e === "encounterEnded")).at(-1)!;
     const atFightEnd = hpAfterFight(flat(last.events), last.before.run.hp);
@@ -155,7 +155,7 @@ describe("the relic table", () => {
     // The run holds Umbrella from its start, so it ends with a relic held in every fight whether or not it takes an
     // elite (the refit of game2-players, 2026-12-04, skips them). Since rule 102's rewording (run-whole.md R9,
     // 2026-12-06) the last act's boss pays nothing, so no boss relic comes after the last fight at all.
-    const { row, stats, steps } = playOne(1_000_003, greedy(), ["umbrella"], ACT1);
+    const { row, stats, steps } = playOne(1_000_010, greedy(), ["umbrella"], ACT1);
     expect(row.result).toBe("won");
     const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
     const taken = bossRelics.filter((id) => (stats.relics[id]?.taken ?? 0) > 0);
@@ -173,7 +173,7 @@ describe("the relic table", () => {
   // the order the offer was rolled in. Relics that score alike still must not
   // go by the order listed.
   it("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
-    const { steps } = playOne(1_000_003, greedy());
+    const { steps } = playOne(1_000_010, greedy());
     const at = steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic")!.before;
     const obs = observe(noir, at);
     if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");

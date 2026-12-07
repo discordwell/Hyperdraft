@@ -9,7 +9,8 @@
 // 2. Labels by lookahead: runs played by the policy; at each card reward,
 //    board day and Fence screen, every option (the Fence's best few buys) is
 //    taken on the same public samples (common random numbers) and the act is
-//    played to its end by T2 with the policy. An option's value on a sample is
+//    played to its end by T2 with the policy; with a race (raceOptions) the
+//    options plainly worse stop early and the close ones play on. An option's value on a sample is
 //    minus the HP lost over the act's fights from the decision on (a death
 //    counting the HP going in) minus `death` for a death: survival first, then
 //    act damage. The build each sample's act leaves (cards, relics) is played
@@ -36,6 +37,8 @@ import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
 import { SIGNS, optionFeatures } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
+import type { BuildModel } from "./build-value.ts";
+import { buildValue } from "./build-value.ts";
 import { runChoice } from "./run-policy.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
@@ -44,12 +47,27 @@ import type { T2Params } from "./turn-search.ts";
 export type LabelKind = "card" | "board" | "fence";
 
 export type FitParams = {
-  /** Public samples per decision; every option plays each. */
+  /** Public samples every option plays first (the samples a decision's options share). */
   readonly samples: number;
+  /**
+   * The race (raceOptions): the label is two halves on their own samples, each a race in which every option plays
+   * `samples` and the leader's rivals stop once plainly worse, the rest playing on to `race.cap`. The halves are the
+   * label's split-half: two labels at half the price that never saw each other's samples. Null plays every option on
+   * `samples` alone, the split-half then the first and second half of them.
+   */
+  readonly race: Race | null;
   /** HP a death costs on top of the HP it ends. */
   readonly death: number;
-  /** The rollouts' T2 numbers (its weights are the spec's). */
+  /**
+   * The rollouts' T2 numbers (its weights are the spec's). One chance sample by default (tune-fit, 2026-12-05): a
+   * rollout 2.6 to 3 times cheaper, its labels ranking options as the expert's T2 does (the two rollers' labels on the
+   * same 184 decisions correlate as their own noise allows), and the expert playing with it inside the noise of the
+   * expert (act damage -1.1 [-2.4, 0.3] HP; made to take every elite, survival -1.3 [-8.7, 6.1] points). Beam 5 with
+   * 60 nodes as well made a weaker player where it counts (every elite: survival -8.7 [-16.1, -1.3] points).
+   */
   readonly rollout: Partial<Omit<T2Params, "weights">>;
+  /** The case tiers whose fights a rollout plays with the spec's own T2, not `rollout`'s numbers (labelRoller). */
+  readonly fullTiers?: readonly string[];
   /** Fence purchases labeled on a Fence screen: the policy's best this many, besides leaving. */
   readonly fenceBuys: number;
   /**
@@ -70,10 +88,110 @@ export type FitParams = {
   readonly explore: number;
 };
 
-export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15, bench: false };
+/**
+ * The label a refit makes by default (tune-fit, 2026-12-05): two races of 3 to 8 samples an option (rivals 1 paired SE
+ * behind the leader, the SD floored at 12, stopped) with one chance sample a rollout (an elite's fight at the expert's
+ * T2). Against the label before it (4 samples by the expert's T2), on the decisions that matter (a held-out 16 samples
+ * of the expert's T2 as the judge) its two races agree 73% against 49%, at 0.83x of the compute.
+ */
+export const FIT_DEFAULTS: FitParams = { samples: 3, race: { cap: 8, z: 1, floor: 12 }, death: 100, rollout: { chanceSamples: 1 }, fullTiers: ["elite"], fenceBuys: 4, explore: 0.15, bench: false };
 
-/** An option's act result on each sample, and the bench's value (bench.ts benchMean) of the build each sample's act left. */
-export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number; readonly bench?: readonly number[] };
+/** How a label races its options (raceOptions). */
+export type Race = {
+  /** The most samples an option plays in each half. */
+  readonly cap: number;
+  /** A rival is dropped when its mean trails the leader's, paired by sample, by more than this many standard errors. */
+  readonly z: number;
+  /** The least SD a paired difference is read at: two or three samples can agree by chance, and one act's HP lost varies by about 13. */
+  readonly floor: number;
+};
+
+/** Each option's values, and the sample each was played on. */
+export type Raced = { readonly values: number[][]; readonly at: number[][] };
+
+/**
+ * Races the options of one decision on shared samples (common random numbers). With no race every option plays samples
+ * 0..first-1. With one, each half h plays samples h*cap.. on its own: every option plays `first` of them; then, while
+ * two or more are in and they have played fewer than `race.cap`, each rival of the leader (the best mean so far) whose
+ * deficit to it, paired by sample, is past `race.z` standard errors (its SD floored at `race.floor`) stops, and every
+ * option still in plays the next sample. A half whose options are alike on every sample so far stops at once (a choice
+ * with no consequence). `value(i, k)` plays option i on sample k.
+ */
+export function raceOptions(n: number, first: number, race: Race | null, value: (i: number, k: number) => number): Raced {
+  if (race === null) {
+    const at = Array.from({ length: n }, () => Array.from({ length: first }, (_, k) => k));
+    return { values: at.map((ks, i) => ks.map((k) => value(i, k))), at };
+  }
+  const values: number[][] = Array.from({ length: n }, () => []);
+  const at: number[][] = Array.from({ length: n }, () => []);
+  for (let h = 0; h < 2; h++) {
+    const base = h * race.cap;
+    const vals = Array.from({ length: n }, (_, i) => Array.from({ length: first }, (_, k) => value(i, base + k)));
+    const alive = new Set(vals.map((_, i) => i));
+    for (let k = first; n >= 2; k++) {
+      const ids = [...alive];
+      const lead = ids.reduce((b, i) => (avg(vals[i]!) > avg(vals[b]!) + 1e-9 ? i : b), ids[0]!);
+      if (ids.every((i) => vals[i]!.every((x, j) => x === vals[lead]![j]))) break;
+      for (const i of ids) {
+        if (i === lead) continue;
+        const d = vals[lead]!.map((x, j) => x - vals[i]![j]!);
+        const m = avg(d);
+        const sd = Math.sqrt(d.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, d.length - 1));
+        if (m > (race.z * Math.max(sd, race.floor)) / Math.sqrt(d.length)) alive.delete(i);
+      }
+      if (alive.size < 2 || k >= race.cap) break;
+      for (const i of alive) vals[i]!.push(value(i, base + k));
+    }
+    vals.forEach((v, i) => {
+      values[i]!.push(...v);
+      at[i]!.push(...v.map((_, k) => base + k));
+    });
+  }
+  return { values, at };
+}
+
+/** The samples an option played: its `at`, or 0..n-1 for a label made before races. */
+export function samplesOf(o: { readonly values: readonly number[]; readonly at?: readonly number[] }): readonly number[] {
+  return o.at ?? o.values.map((_, k) => k);
+}
+
+/** Two options' values on the samples both played, in sample order: the pairs common random numbers make. */
+export function paired(a: { readonly values: readonly number[]; readonly at?: readonly number[] }, b: { readonly values: readonly number[]; readonly at?: readonly number[] }): [number[], number[]] {
+  const bAt = new Map(samplesOf(b).map((k, j) => [k, j]));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  samplesOf(a).forEach((k, i) => {
+    const j = bAt.get(k);
+    if (j === undefined) return;
+    xs.push(a.values[i]!);
+    ys.push(b.values[j]!);
+  });
+  return [xs, ys];
+}
+
+/** An option's values in the label's two halves: the two races, or for a label made before races its first and second half. */
+export function halvesOf(o: { readonly values: readonly number[]; readonly at?: readonly number[] }, half: number | undefined): [number[], number[]] {
+  if (half === undefined || o.at === undefined) {
+    const h = Math.floor(o.values.length / 2);
+    return [o.values.slice(0, h), o.values.slice(h)];
+  }
+  const at = o.at;
+  return [o.values.filter((_, i) => at[i]! < half), o.values.filter((_, i) => at[i]! >= half)];
+}
+
+export type LabelOption = {
+  readonly key: ActionKey;
+  readonly values: readonly number[];
+  /** The sample each value was played on (raceOptions); absent, 0..n-1. */
+  readonly at?: readonly number[];
+  readonly deaths: number;
+  readonly bench?: readonly number[];
+  /**
+   * The build each rollout left Act 1 with, sample by sample, null where it died (tune-fights, 2026-12-06), so a build
+   * model (build-value.ts) can value what the decision leaves for later acts at fit time (withBuildValue).
+   */
+  readonly ends?: readonly (BenchBuild | null)[];
+};
 
 export type FitLabel = {
   readonly seed: number;
@@ -82,6 +200,8 @@ export type FitLabel = {
   readonly kind: LabelKind;
   readonly obs: Observation;
   readonly options: readonly LabelOption[];
+  /** A raced label's second half starts at this sample (raceOptions); absent, each option's values split in two. */
+  readonly half?: number;
 };
 
 export type GameSetup = { readonly game: GameRef; readonly overrides?: Overrides; readonly difficulty: Difficulty };
@@ -124,6 +244,31 @@ export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: Fit
   const leave = ranked.filter((s) => s.legal.action.t === "leaveFence");
   const buys = ranked.filter((s) => s.legal.action.t !== "leaveFence" && s.score > -1000).slice(0, p.fenceBuys);
   return [...leave, ...buys].map((s) => s.legal.action);
+}
+
+/**
+ * The bot a label's rollouts play by: T2 at the spec's numbers with `params.rollout` over them, never fallible; in the
+ * fights of the tiers `params.fullTiers` names, the spec's own T2. One chance sample plays an elite a little worse than
+ * the expert (tune-fit, 2026-12-05: on 83 decisions with an elite lead its labels priced the elite 3.1 [0.7, 5.4] HP
+ * lower than the expert's T2 did), and an elite is the risk the labels must price right; it is a few turns of a rollout.
+ */
+export function labelRoller(game: Game, o: BotOptions, params: FitParams): Bot {
+  const plain = { ...o, fallible: null, spread: null };
+  const cheap = new SearchBot(game, { ...plain, t2: { ...o.t2, ...params.rollout } });
+  const tiers = params.fullTiers ?? [];
+  if (tiers.length === 0 || Object.keys(params.rollout).length === 0) return cheap;
+  const full = new SearchBot(game, plain);
+  return {
+    name: "fit-rollout",
+    reset: () => {
+      cheap.reset();
+      full.reset();
+    },
+    decide: (obs, model) => {
+      const s = obs.screen;
+      return (s.view === "encounter" && tiers.includes(caseDef(game.content, s.case.id).tier) ? full : cheap).decide(obs, model);
+    },
+  };
 }
 
 /**
@@ -216,7 +361,7 @@ export function labelDecisions(game: Game, job: FitDecisionJob): FitDecisions[] 
 export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
   const o = playerOptions(job);
   const player = new SearchBot(game, o);
-  const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null, spread: null });
+  const roller = labelRoller(game, o, job.params);
   const bench = job.params.bench ? benchGame(game) : null;
   const bencher = bench === null ? null : new SearchBot(bench, { ...o, fallible: null, spread: null }, true);
   const benched = (end: BenchBuild | null, k: number): number => benchMean(end === null ? null : benchBuild(bench!, end, bencher!, k));
@@ -225,18 +370,26 @@ export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
     if (i < job.at) return false;
     if (i > job.at) return true;
     const model = publicModel(game, state);
-    const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
-    const rows = options.map((action) => {
-      const runs = samples.map((smp) => rollout(game, smp, action, roller));
-      return {
-        key: actionKey(action),
-        values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)),
-        deaths: runs.filter((r) => r.died).length,
-        ...(bench === null ? {} : { bench: runs.map((r, k) => benched(r.end, k)) }),
-      };
+    const samples: GameState[] = [];
+    const sample = (k: number) => (samples[k] ??= model.sample(1000 + k));
+    const runs: ReturnType<typeof rollout>[][] = options.map(() => []);
+    const valueOf = (r: ReturnType<typeof rollout>) => -r.lost - (r.died ? job.params.death : 0);
+    const race = job.params.race ?? null;
+    const raced = raceOptions(options.length, job.params.samples, race, (i, k) => {
+      const r = rollout(game, sample(k), options[i]!, roller);
+      runs[i]!.push(r);
+      return valueOf(r);
     });
+    const rows = options.map((action, i) => ({
+      key: actionKey(action),
+      values: raced.values[i]!,
+      ...(race === null ? {} : { at: raced.at[i]! }),
+      deaths: runs[i]!.filter((r) => r.died).length,
+      ends: runs[i]!.map((r) => r.end),
+      ...(bench === null ? {} : { bench: runs[i]!.map((r, k) => benched(r.end, raced.at[i]![k]!)) }),
+    }));
     // A choice with no consequence (every option alike on every sample) is no label.
-    if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) label = { seed: job.seed, act: state.run.act, day: state.run.day, kind: kindOf(obs)!, obs, options: rows };
+    if (!rows.every((r) => r.values.length === rows[0]!.values.length && r.values.every((v, k) => v === rows[0]!.values[k]))) label = { seed: job.seed, act: state.run.act, day: state.run.day, kind: kindOf(obs)!, obs, options: rows, ...(race === null ? {} : { half: race.cap }) };
     return true;
   });
   return label;
@@ -477,7 +630,7 @@ export function quantiles(xs: readonly number[], k: number): number[] {
 export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk", "gold"]);
 
 /** An option: its features, its value on each sample (the act's result plus the bench's), and their mean. */
-type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly y: number };
+type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly at?: readonly number[]; readonly y: number };
 type Decision = { readonly label: FitLabel; readonly rows: readonly Row[] };
 
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -504,7 +657,7 @@ export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolic
       const x = feats.get(o.key);
       if (x === undefined) return [];
       const vals = labelValues(o, benchActs);
-      return [{ key: o.key, x, vals, y: avg(vals) }];
+      return [{ key: o.key, x, vals, ...(o.at === undefined ? {} : { at: o.at }), y: avg(vals) }];
     });
     if (rows.length >= 2) out.push({ label, rows });
   }
@@ -622,8 +775,16 @@ export type Agreement = {
   readonly strict: number;
   /** The pick is within two paired standard errors of the label's best. */
   readonly tied: number;
-  /** The label's own repeatability: its first half of samples picks the same best as its second. */
+  /** The label's own repeatability: its first half of samples picks the same best as its second (a raced label: its two races). */
   readonly splitHalf: number;
+  /**
+   * The split-half on the decisions that matter: those whose best option (all samples) beats its second by more than
+   * MATTERS paired standard errors. Read on the label's own samples, so it leans toward agreement; tune-fit's clean
+   * reading holds a separate set of samples out as the judge.
+   */
+  readonly splitHalfMatters: number;
+  /** How many decisions matter, as splitHalfMatters reads them. */
+  readonly matters: number;
   /** Share of the centered values' variance the scores' centered values explain (labels are noisy, so this is low). */
   readonly r2: number;
 };
@@ -632,6 +793,59 @@ function argmax(xs: readonly number[]): number {
   let b = 0;
   for (let i = 1; i < xs.length; i++) if (xs[i]! > xs[b]! + 1e-9) b = i;
   return b;
+}
+
+const rowSamples = (r: Row) => ({ values: r.vals, ...(r.at === undefined ? {} : { at: r.at }) });
+
+/** Paired standard errors a decision's best option must beat its second by for the decision to matter (Agreement.splitHalfMatters). */
+export const MATTERS = 1.5;
+
+/** How far the best row leads the next best, in paired standard errors over the samples both played. */
+function separation(rows: readonly Row[], best: number): number {
+  let second = -1;
+  rows.forEach((r, i) => {
+    if (i !== best && (second < 0 || r.y > rows[second]!.y)) second = i;
+  });
+  if (second < 0) return 0;
+  const [a, b] = paired(rowSamples(rows[best]!), rowSamples(rows[second]!));
+  const d = a.map((x, k) => x - b[k]!);
+  if (d.length < 2) return 0;
+  const m = avg(d);
+  const sd = Math.sqrt(d.reduce((p, x) => p + (x - m) ** 2, 0) / (d.length - 1));
+  return sd === 0 ? (m > 0 ? Infinity : 0) : m / (sd / Math.sqrt(d.length));
+}
+
+/**
+ * The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least's.
+ * Held-out decisions rarely show a rare state (a hurt board day), so the least loss alone would let a handful of labels
+ * set that state's weights. The error is the paired one (tune-fit, 2026-12-05): every lambda is read on the same
+ * held-out decisions (`losses`, one a decision, in the same order), so what varies between two is their difference
+ * decision by decision; the spread of one lambda's losses over decisions (how much each decision can lose at all) kept
+ * every lambda within one SE and the largest won every refit before.
+ */
+export function chooseLambda(tried: readonly { readonly lambda: number; readonly losses: readonly number[] }[]): number {
+  const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  const least = tried.reduce((a, b) => (mean(b.losses) < mean(a.losses) - 1e-9 ? b : a));
+  const within = tried.filter((t) => {
+    const d = t.losses.map((x, i) => x - least.losses[i]!);
+    const m = mean(d);
+    const sd = Math.sqrt(d.reduce((q, x) => q + (x - m) ** 2, 0) / Math.max(1, d.length - 1));
+    return m <= sd / Math.sqrt(Math.max(1, d.length)) + 1e-9;
+  });
+  return within.reduce((a, b) => (b.lambda > a.lambda ? b : a)).lambda;
+}
+
+/** The value each decision's pick by weights `w` loses against the label's best option. */
+function pickLosses(decisions: readonly Decision[], w: RunWeights): number[] {
+  return decisions.map((d) => {
+    const scores = d.rows.map((r) => {
+      let s = 0;
+      for (const k in r.x) s += (w[k] ?? 0) * r.x[k]!;
+      return s;
+    });
+    const ys = d.rows.map((r) => r.y);
+    return ys[argmax(ys)]! - ys[argmax(scores)]!;
+  });
 }
 
 /** Agreement of the policy with weights `w` on these decisions. */
@@ -643,6 +857,8 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
   let tied = 0;
   let half = 0;
   let halves = 0;
+  let halfM = 0;
+  let halvesM = 0;
   let sse = 0;
   let sst = 0;
   for (const d of decisions) {
@@ -658,18 +874,23 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
     losses.push(ys[best]! - ys[pick]!);
     lostRandom += ys[best]! - avg(ys);
     if (pick === best) strict++;
-    const vb = d.rows[best]!.vals;
-    const vp = d.rows[pick]!.vals;
+    // Paired by sample over the samples both played (a raced label's dropped option played fewer).
+    const [vb, vp] = paired(rowSamples(d.rows[best]!), rowSamples(d.rows[pick]!));
     const diff = vb.map((v, k) => v - vp[k]!);
     const md = avg(diff);
     const sd = Math.sqrt(diff.reduce((a, x) => a + (x - md) ** 2, 0) / Math.max(1, diff.length - 1));
     if (pick === best || md <= (2 * sd) / Math.sqrt(diff.length)) tied++;
-    const h = Math.floor(vb.length / 2);
-    if (h > 0) {
-      const first = d.rows.map((r) => avg(r.vals.slice(0, h)));
-      const second = d.rows.map((r) => avg(r.vals.slice(h)));
+    // The label's two halves: a raced label's two races, or each option's first and second half of its samples.
+    const hs = d.rows.map((r) => halvesOf(rowSamples(r), d.label.half));
+    if (hs.every(([a, b]) => a.length > 0 && b.length > 0)) {
+      const first = hs.map(([a]) => avg(a));
+      const second = hs.map(([, b]) => avg(b));
       halves++;
       if (argmax(first) === argmax(second)) half++;
+      if (separation(d.rows, best) > MATTERS) {
+        halvesM++;
+        if (argmax(first) === argmax(second)) halfM++;
+      }
     }
     const my = avg(ys);
     const ms = avg(scores);
@@ -681,7 +902,7 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
   const n = Math.max(1, decisions.length);
   const ml = lost / n;
   const lostSe = Math.sqrt(losses.reduce((a, x) => a + (x - ml) ** 2, 0) / Math.max(1, n - 1) / n);
-  return { n: decisions.length, lost: ml, lostSe, lostRandom: lostRandom / n, strict: strict / n, tied: tied / n, splitHalf: half / Math.max(1, halves), r2: sst === 0 ? 0 : 1 - sse / sst };
+  return { n: decisions.length, lost: ml, lostSe, lostRandom: lostRandom / n, strict: strict / n, tied: tied / n, splitHalf: half / Math.max(1, halves), splitHalfMatters: halfM / Math.max(1, halvesM), matters: halvesM, r2: sst === 0 ? 0 : 1 - sse / sst };
 }
 
 export type FitResult = {
@@ -722,14 +943,11 @@ export function fitWeights(
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
     const p = { weights: w, rates: start.rates };
-    const a = agreement(decisionsOf(game, test, p, benchActs), w);
-    return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w };
+    const ds = decisionsOf(game, test, p, benchActs);
+    const a = agreement(ds, w);
+    return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w, losses: pickLosses(ds, w) };
   });
-  // The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least.
-  // Held-out decisions rarely show a rare state (a hurt board day), so the least loss alone would let a handful of
-  // labels set that state's weights.
-  const least = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
-  const bestTry = tried.filter((t) => t.lost <= least.lost + least.lostSe).reduce((a, b) => (b.lambda > a.lambda ? b : a));
+  const bestTry = tried.find((t) => t.lambda === chooseLambda(tried))!;
   const heldOutReport: Record<string, { start: Agreement; fitted: Agreement }> = {};
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
@@ -776,7 +994,10 @@ export function cardVerdicts(game: Game, labels: readonly FitLabel[], policies: 
       if (legal?.action.t !== "takeCard") continue;
       const e = by.get(legal.action.card) ?? { diffs: [], best: 0, offers: 0, picked: {} };
       e.offers++;
-      if (skip !== undefined) o.values.forEach((v, k) => e.diffs.push(v - skip.values[k]!));
+      if (skip !== undefined) {
+        const [xs, ys] = paired(o, skip);
+        xs.forEach((v, k) => e.diffs.push(v - ys[k]!));
+      }
       if (best === o.key) e.best++;
       for (const [name, key] of Object.entries(picks)) if (key === o.key) e.picked[name] = (e.picked[name] ?? 0) + 1;
       by.set(legal.action.card, e);
@@ -822,7 +1043,8 @@ export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
       if (name === null) continue;
       const g = groups.get(`${name}|${when}`) ?? { d: [], n: 0, best: 0 };
       g.n++;
-      o.values.forEach((v, k) => g.d.push(v - bestLead.values[k]!));
+      const [xs, ys] = paired(o, bestLead);
+      xs.forEach((v, k) => g.d.push(v - ys[k]!));
       if (bestAll === o.key) g.best++;
       groups.set(`${name}|${when}`, g);
     }
@@ -835,6 +1057,20 @@ export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
       return { option, when, n: g.n, lessBestLead: m, se: sd / Math.sqrt(Math.max(1, g.d.length)), best: g.best / g.n };
     })
     .sort((a, b) => a.option.localeCompare(b.option) || a.when.localeCompare(b.when));
+}
+
+/**
+ * The labels with each option's bench read off the builds its rollouts left (a build model, build-value.ts) in place of
+ * a bench played inside the label: a label made before rollouts kept their builds has none to read, and is an error.
+ */
+export function withBuildValue(game: Game, labels: readonly FitLabel[], model: BuildModel): FitLabel[] {
+  return labels.map((l) => ({
+    ...l,
+    options: l.options.map((o) => {
+      if (o.ends === undefined) throw new Error(`label ${l.seed}/${l.day}: no rollout builds to value (made before tune-fights)`);
+      return { ...o, bench: o.ends.map((b) => buildValue(game, model, b)) };
+    }),
+  }));
 }
 
 /** The labels with each option's values replaced by the act's result plus `benchActs` acts of bench fights (labelValues). */

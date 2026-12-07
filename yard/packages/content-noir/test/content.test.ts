@@ -505,7 +505,9 @@ describe("authoring lints (part 1 section 5)", () => {
     const only1 = <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === 1));
     const old = flagRuns({ ...content, acts: [vaultFirst], cases: only1(content.cases) as typeof content.cases, leads: only1(content.leads) as typeof content.leads });
     expect(dead(old.reads)).toEqual(["ragman_warned @ act 1 boss variant the_roofs"]);
-    expect(dead(old.writes)).toContain("ragman_warned @ case sorkin_writes_everything_down rival");
+    // Since tune-fights (2026-12-06) the Ragman's own swaps read ragman_warned (warned, he fights from his first turn), so
+    // the flag's writes are read in whichever of his cases is met; the finding is the dead variant and the dead case.
+    expect(dead(old.writes).filter((w) => w.startsWith("ragman_warned"))).toEqual([]);
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
   });
 
@@ -623,7 +625,7 @@ describe("section 6.1 to 6.3 tables", () => {
     const t = content.tuning;
     expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
-    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
+    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 3, hard: 2 }, { regular: 5000, hard: 2500 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
     ]);
@@ -671,10 +673,11 @@ describe("section 6.4: seven enemies", () => {
     expect(sequence("goon", 2, ["punch", "punch"])).toEqual(["Punch", "Punch"]);
   });
 
-  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
     expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
-    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 2 }]);
+    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 1 }]);
     expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
   });
 
@@ -730,11 +733,12 @@ describe("section 6.5: four encounters", () => {
     expect(c.scene.pattern?.swaps).toEqual([{ when: { swap: "stepFilled", step: "the_jammed_door" }, from: "fire", to: "fire_through_the_door" }]);
   });
 
-  it("Big Sal's Back Office: two Goons (36 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
+  // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest.
+  it("Big Sal's Back Office: a Goon (18 HP), Big Sal (36) waiting behind his desk until turn 2, the talk or his boy's fall, his collectors last, elite", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 36]);
-    // Wave 2 is Sal: no turn of his own, he comes when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], null], [["goon", "mugger"], [5, 6]]]);
+    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon"], 18]);
+    // Wave 2 is Sal: on turn 2, or sooner when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], 2], [["goon", "mugger"], [5, 6]]]);
     expect(c.waves[0]!.waits).toBeDefined();
     expect(c.scene.pattern).toBe(null);
     // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down."
@@ -791,16 +795,15 @@ describe("section 6.5: four encounters", () => {
       expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([5, 5, 5]);
     });
 
-    it("Big Sal's Back Office: 14, 14, 14 with the Goons punching; Sal stays behind his desk while nobody talks terms", () => {
-      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "punch", "2/2": "punch", "2/3": "punch" });
-      expect(run.incoming).toEqual([14, 14, 14]);
-      expect(run.enemies).toEqual(["goon", "goon"]);
+    it("Big Sal's Back Office: 7, 15, 7 with the Goon punching; Sal gets up on turn 2 and shakes Augie down, and calls no boy while one stands", () => {
+      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch" });
+      expect(run.incoming).toEqual([7, 15, 7]);
     });
 
     it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
-      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "grab", "2/2": "punch", "2/3": "punch" });
-      // Turn 1: 7 + 3. Turn 2: two punches, 7 × 1.5 = 10.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
-      expect(grab.incoming).toEqual([10, 20, 14]);
+      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "grab", "1/2": "punch", "1/3": "punch" });
+      // Turn 1: the grab's 3. Turn 2: (7 + 8) × 1.5 = 22.5, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([3, 22, 7]);
     });
   });
 });

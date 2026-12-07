@@ -192,7 +192,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const e of v.enemies) {
     const st = statusText(e.statuses);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, v.intentsHidden)}`);
+    // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
+    const shown = intent(e.intent, v.intentsHidden);
+    const move = e.justIn ? `just in, does not act this turn (rule 54); next turn: ${shown}` : shown;
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
@@ -260,6 +263,7 @@ function board(v: BoardView): string[] {
   const lines = [`Leads (${v.offDutyLeft} off-duty actions left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot} (rule 109).`);
+  if (v.offDutyLeft > 0) lines.push(`  Rest would heal ${v.restHeals} HP (rule 110).`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);

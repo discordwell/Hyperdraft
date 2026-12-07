@@ -98,7 +98,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 51. **(order)** The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
 53. **(order)** After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.
-54. Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.
+54. Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** ("not this turn"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.
 55. An arrival that says "up to N" brings enemies only until N of that enemy are on the board.
 56. A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.
 57. **Hesitate** is an intent that does nothing.
@@ -178,12 +178,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
 175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
-96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
+96. **(order)** When you close a case, you heal 3 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
 100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
-101. After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
+101. After the Act 1 and Act 2 bosses you also heal 50% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
@@ -195,7 +195,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
-110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
+110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 1 card) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
@@ -229,7 +229,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 130. You choose Regular or Hard at the start of a run.
 131. On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.
 132. On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.
-133. On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.
+133. On Hard, you heal 2 HP after a case and 25% of your missing HP after a boss.
 134. On Hard, every wave's turn comes 1 turn earlier, never before turn 2.
 135. On Hard, your starting deck holds Hangover, a Junk card that can never be removed.
 136. On Hard, in Acts 2 and 3 the largest symbol step of every case, counting a two-way step's symbol way and taking the earliest on a tie, asks for 1 more symbol.
@@ -247,7 +247,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 143. Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
 145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes; an encounter's second and later are temporary.
-146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.
+146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy of the encounter shows or has shown, defeated or fled: a person is one person.
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.
 149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.
@@ -266,12 +266,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Drunk | free to 2, refused at 10, −1 a turn; read as the next turn starts: each Attack of that draw misses and each card's symbols are dead on 20/0 at 3, 20/20 at 4, 40/20 at 5, 40/40 at 6, up to 80/80 at 10 | owner (2026-12-04, BRIEF 5.3); the tables in core `tuning` |
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
-| Heal after a case | 5 (Hard 3) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
+| Heal after a case | 3 (Hard 2) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
 | Rest | 30% of max HP (21) | R: spire-economy rec 8 |
-| Heal after a boss | 75% of missing (Hard 50%) | R: spire-economy rec 8 |
+| Heal after a boss | 50% of missing (Hard 25%) | R: spire-economy rec 8 |
 | Gold | start 99; per case 15, elite 30, boss 100; about 235 an act | R: spire-economy recs 3, 7; D |
 | Prices | cards 50/75/150; relics 150/250/300; removal 75, +25 each | R: spire-economy rec 7 |
-| Study | upgrade 2 cards | J: a day costs a whole case |
+| Study | upgrade 1 card | owner (BRIEF 1.4: "Upgrade a card"); tune-economy measured 2 against 1 |
 | Offer odds | 60/37/3 normal, 50/40/10 elite, rare after boss | R: gap-spire-run-data F5, measured |
 | Rare pity, upgraded offers | −5, +1 per common; 0/25/50% by act | R: spire-economy §6 |
 | Card rewards per winning run | 23, so each common is offered about 1.2 times, each rare 0.4 | D: 24 cases less the final boss; Spire's measured split (gap F5) |
@@ -310,7 +310,7 @@ Enemy HP counts every enemy over a typical case, every wave and arrival included
 | | Normal | Elite | Boss |
 |---|---|---|---|
 | Enemy HP on board | 18–50 in a first wave before day 5, a person more from day 5 and from day 9 (rule 185) | 60–84 | 100–170 |
-| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–20 | 10–16 |
+| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–22 | 10–16 |
 | Single hit | 2–11 | 8–14 | 10–16 |
 | Case | 4–7 symbols in 2–4 steps | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
 | Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
 | Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 1 Goon), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -500,7 +500,7 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 13 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: two Goons (36 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 14 a turn when they punch, and 20 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Enemies: a Goon (18 HP), his boy at the door. Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in on turn 2, or sooner when *Talk terms* fills and calls him (rules 138, 176) or the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3: 7, 15, 7 when the Goon punches, 22 on turn 2 after a grab (rule 65); his Call the Boys brings a Goon only while none stands, so a boy put down while Sal stands comes back. Resized to the expert's elite by tune-fights (2026-12-06): it was two Goons and a Sal who kept two in the room.
 - Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
@@ -553,7 +553,7 @@ End of turn: Case File and Gumshoe, lens, book and key, no Hunch. Step 2 fills a
 
 **Turn 3.** Block is removed, and Drunk is 0. The draw pile is empty, so all ten cards are shuffled [19] and Snoop, Duck A, Duck B, Jab A and Rough Up are drawn. The Ducks share key and Jab A and Rough Up share boot, so all four are Paired [91]. The last wave's coin came up turn 5, so the drain shows no tell [178, 179]. Spend Duck A and Jab A: the key fills step 3, and the boot moves on and fills step 4, the last step [33], so the encounter ends at once [39, 40], before the rats act.
 
-**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 5, capped at 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
+**Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 3, back to 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
 ### 7.3 What it shows
 
@@ -849,6 +849,12 @@ The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave sho
 - **Section 3.3**: Act 1's ordinary band is 5 to 12 (was 4 to 8), with its own tops for the calendar's versions, and an elite's top 20 (was 14), moved by the regulars it calls.
 - **Section 6.5**: Ninth Street's last step 5 (was 4), Tar Street's window 3 (was 2) and its fire 5 and 8 (were 4 and 6); every last wave holds at least its first wave's HP (lint 25).
 
+### 11.23 People who come in during your turn (2026-12-06)
+
+The owner (BRIEF 5.8): "when you defeat the current enemy and new enemies come in, they should not attack right away." The retuning's notes are `yard/notes/tune-arrivals.notes.md`.
+
+- **Rule 54**: one who arrives during your turn (a cleared room, rule 180; a step's call, rule 138; an elite's or boss's last wave coming again, rule 182; anyone a card brings) is just in, marked "not this turn": he sits out the enemy turn that follows (rules 72 and 77 already say an enemy loses Block and bleeds only when it acts), and his intent, shown at once, is his move in the turn after; rule 53 keeps it. One who arrives during the enemy turn (a wave on its turn, the drain's rats, Call the Boys) already first acted a turn later and is unchanged. Rules 47, 51, 53 and 154 keep their words: rule 54 is their exception, as it already was for arrivals in the enemy turn, and Incoming counts only enemies that will act.
+- Measured on the expert, paired over 300 dev seeds: an ordinary fight costs 0.5 HP less (5.4 to 4.9; clean 24% to 28%, median 4 to 3), the act 4.2 HP less, the boss 1.0 HP and a turn less; on the every-elite route Big Sal's office costs 14.9 HP (was 18.3) over a mean of 5.5 turns, still in the elite band. No case was resized.
 ### 11.24 A scry shows everything at once (2026-12-06)
 
 The owner (BRIEF 5.12): "When I scry it should pop out and then I see all the cards at once. I don't have to click through them one by one. And remember that it's stacking", and "when my draw pile is too small, scrying should force a shuffle."
@@ -883,4 +889,4 @@ A consistency pass against `02-story.md` and BRIEF.md on 2026-12-02. The section
 
 **For the owner.**
 - BRIEF §5 asks for "25 enemy types, 3 bosses". This file now reads the 25 as regular types, with 9 elites beside them. With elites included, the count is 34. Please confirm the reading.
-- BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgrades 2 cards (§3.1). Left as written for the owner to rule on.
+- BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgraded 2 cards until tune-economy (2026-12-06) measured that two outvalued Rest and an elite's relic for the strongest player; it now upgrades 1, as the owner wrote.

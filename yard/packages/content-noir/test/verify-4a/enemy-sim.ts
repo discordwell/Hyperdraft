@@ -57,7 +57,7 @@ const isBlock = (n: Node): n is EventBlock => (n as EventBlock).block !== undefi
 
 export function playFight(game: Game, caseId: string, n: number, opts: { difficulty: "regular" | "hard"; policy: "passive" | "random" | "duck"; flags?: string[] }): Fight {
   const run = initialRun(game, { seed: seed(n), difficulty: opts.difficulty, forced: {}, flags: (opts.flags ?? []) as never });
-  let state: GameState = { schema: 10, contentHash: "", run, screen: { screen: "board" } } as GameState;
+  let state: GameState = { schema: 11, contentHash: "", run, screen: { screen: "board" } } as GameState;
   const log = createLog(true);
   startEncounter({ game, state, log }, { caseId: caseId as CaseId, soured: false, street: null });
   // contentHash: copy from a fresh newRun-like state so step accepts it.
@@ -69,11 +69,16 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
   const enc = () => (state.screen.screen === "encounter" ? state.screen.enc : null);
 
   // `onlyNew`: an enemy that came in during your turn (a wave the room's clearing brought, rule 180) shows its first intent at once (rule 54).
+  // It is just in, so that intent is its move in the enemy turn after the next, and rule 53 keeps it: the intents shown
+  // after that enemy turn hold it again, not a new one (`heldOver`, 2026-12-06, BRIEF 5.8).
+  const heldOver = new Set<number>();
   const recordShown = (onlyNew = false) => {
     const e = enc();
     if (e === null) return;
     for (const x of e.enemies) {
       if (onlyNew && shownSeq.has(x.uid)) continue;
+      if (!onlyNew && heldOver.delete(x.uid)) continue;
+      if (onlyNew && x.justIn) heldOver.add(x.uid);
       const def = enemyDef(game.content, x.enemy);
       const name = x.intent === null ? "(none)" : x.intent.hesitate ? "Hesitate" : def.pattern.actions.find((a) => a.id === x.intent!.action)?.name ?? "?";
       const rec = shownSeq.get(x.uid) ?? { enemy: x.enemy as string, seq: [], arrivedTurn: e.turn, maxHp: x.maxHp };
@@ -103,7 +108,8 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
       const before = JSON.parse(JSON.stringify(e)) as typeof e;
       const res = step(game, state, action);
       if (!res.ok) throw new Error(`rejected ${JSON.stringify(action)}`);
-      // An enemy that came in during the end of your turn (a wave a step's on-fill effect brought, rules 138, 180) showed its first intent then (rule 54).
+      // An enemy that came in during the end of your turn (a wave a step's on-fill effect brought, rules 138, 180) showed its first intent then,
+      // the move it makes in the enemy turn after this one (rule 54: it is just in), which rule 53 keeps.
       for (const b of res.events.filter((x) => x.block === "endTurn")) {
         for (const ev of flat([b])) {
           if (ev.e !== "intent" || ev.actor === null || shownSeq.has(ev.actor) || before.enemies.some((x) => x.uid === ev.actor)) continue;
@@ -111,6 +117,7 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
           if (arrived === undefined || arrived.e !== "arrived") continue;
           const def = enemyDef(game.content, arrived.def);
           shownSeq.set(ev.actor, { enemy: arrived.def as string, seq: [ev.hesitate ? "Hesitate" : (def.pattern.actions.find((a) => a.id === ev.action)?.name ?? "?")], arrivedTurn: before.turn, maxHp: arrived.hp });
+          heldOver.add(ev.actor);
         }
       }
       parseEnemyTurn(game, before, res.events, executed, shown);
@@ -171,6 +178,9 @@ function parseEnemyTurn(game: Game, before: EncSnap, blocks: readonly Node[], ou
   }
   let order: number[] | null = null;
   let actIdx = 0;
+  // Rule 54: an enemy just in, on the board before the turn ended or brought in as it ended, sits the enemy turn out.
+  const justIn = new Set<number>(before.enemies.filter((e) => e.justIn).map((e) => e.uid));
+  let enemyTurn = false;
   const apply = (ev: GameEvent & Record<string, unknown>) => {
     if (ev.e === "status") {
       const u = ev["unit"] as { unit: string; uid?: number };
@@ -178,17 +188,21 @@ function parseEnemyTurn(game: Game, before: EncSnap, blocks: readonly Node[], ou
       else { const x = en.get(u.uid!); if (x) x.st[ev["status"] as string] = ev["after"] as number; }
     } else if (ev.e === "arrived") {
       en.set(ev["enemy"] as number, { enemy: ev["def"] as string, st: {} });
+      if (!enemyTurn) justIn.add(ev["enemy"] as number);
     } else if (ev.e === "defeated") {
       en.delete(ev["enemy"] as number);
     } else if (ev.e === "intent" && ev["actor"] !== null && !intents.has(ev["actor"] as number)) {
-      // An enemy that came in at the end of your turn (a wave, rules 138, 180) shows its intent then and acts on it (rule 54).
+      // An enemy that came in at the end of your turn (a wave, rules 138, 180) shows its intent then, for the turn after (rule 54).
       const who = en.get(ev["actor"] as number);
       if (who !== undefined) intents.set(ev["actor"] as number, ev["hesitate"] === true ? "Hesitate" : (enemyDef(game.content, who.enemy as never).pattern.actions.find((a) => a.id === ev["action"])?.name ?? "?"));
     }
   };
   const walk = (n: Node) => {
     if (!isBlock(n)) { apply(n as GameEvent & Record<string, unknown>); return; }
-    if (n.block === "enemyTurn") order = [...en.keys()];
+    if (n.block === "enemyTurn") {
+      enemyTurn = true;
+      order = [...en.keys()].filter((uid) => !justIn.has(uid));
+    }
     if (n.block !== "enemyAct") { n.children.forEach(walk); return; }
     const uid = order![actIdx++]!;
     const me = en.get(uid);

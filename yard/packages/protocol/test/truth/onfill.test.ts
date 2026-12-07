@@ -2,7 +2,7 @@
 // case track before the step fills (review R33).
 
 import { describe, expect, it } from "vitest";
-import { caseId, observe } from "@yard/core";
+import { caseId, flagId, observe } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { encounterOf, noir, screen, starter } from "./helpers.ts";
 
@@ -27,6 +27,17 @@ describe("on-fill effects on the case track (rule 138)", () => {
     expect(step?.onFill).toBe(sentence);
     expect(renderObservation(observe(noir, s))).toContain(`${stepName}: `);
     expect(renderObservation(observe(noir, s)).split("\n").find((l) => l.includes(`${stepName}: `))).toContain(sentence);
+  });
+
+  // Regression (tune-midcheck T1, 2026-12-06): the Roofs is met only warned (rule 107), and the warned Ragman swings
+  // Count It Twice and Hooked Pole from turn 1 (rule 139's flag swaps), so reading the debts changes nothing of his;
+  // the screen said it made him dearer.
+  it("a step swap that a flag swap in force already makes is not told", () => {
+    const s = encounterOf(noir, { ...starter(noir, caseId("the_roofs")), flags: [flagId("ragman_warned")] }, 5);
+    const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === "Read the debts");
+    expect(step?.onFill).toBe("When it fills, every Debtor flees.");
+    const ragman = screen(noir, s).enemies.find((e) => e.name === "The Ragman");
+    expect(ragman).toBeDefined();
   });
 
   it("a step without an on-fill effect says nothing more", () => {

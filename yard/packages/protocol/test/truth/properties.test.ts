@@ -290,7 +290,10 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const parts = intent.parts;
   const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
   if (intent.nothing !== null) {
-    if (by.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${by.map((t) => t.e.e).join(", ")}`);
+    // One that falls before it acts may go by its own reaction (Act 3's Guest from Below flees as a step fills at the end
+    // of your turn, rule 140): its going is the falling, not its intent.
+    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated") : by;
+    if (did.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${did.map((t) => t.e.e).join(", ")}`);
     if (!zeroes) bad.push(`${who} showed "${intent.text}" doing nothing with numbers ${JSON.stringify(parts)}`);
     return bad;
   }
@@ -350,6 +353,12 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
     const by = acting.filter((t) => t.by?.src === "enemy" && t.by.enemy === e.uid);
     if (v.intentsHidden) {
       if (e.intent !== null) bad.push(`${where}: ${e.name} ${e.uid} shows an intent under Smoked Glasses`);
+      continue;
+    }
+    if (e.justIn) {
+      // Rule 54: one just in sits this enemy turn out, and its intent is its move in the turn after (just-in.test.ts).
+      const did = by.filter((t) => t.e.e !== "defeated");
+      if (did.length > 0) bad.push(`${where}: ${e.name} ${e.uid} is just in and did ${did.map((t) => t.e.e).join(", ")}`);
       continue;
     }
     bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));

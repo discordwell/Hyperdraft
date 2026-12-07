@@ -17,8 +17,9 @@
 //   (`fastPace().wilds`), as a Fill (rule 38), so they move on from a filled
 //   step as spent symbols do (rule 33) and every on-fill effect happens.
 // Incoming is read as the turn starts (lint 8's reading) and again after those
-// fills, when an arrival already shows the intent it acts on this enemy turn
-// (rule 54); the turn counts the larger. The wilds and the damage are an upper
+// fills; the turn counts the larger. An arrival in your turn is just in (rule
+// 54, 2026-12-06): it adds nothing to this turn's Incoming and is read from the
+// next turn's start. The wilds and the damage are an upper
 // bound on the starting deck (both from one hand, in any order), so an arrival
 // comes as early as any player could bring it.
 
@@ -29,11 +30,13 @@ import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEn
  * Part 1 section 3.3's incoming bands, Act 1, re-derived by tune-attrition (2026-12-05) from the expert's measured cost
  * (rulings 17 and 22): an ordinary case's first three turns at 5 to 12 (was 4 to 8, which kept every hit under one
  * Block card), and an elite's top at 20 (was 14), moved by the regulars it calls (the Goon's Punch 7); its elites'
- * own sizes are the next step's.
+ * own sizes are the next step's. tune-fights (2026-12-06) resized the elites to the expert and moved the elite's top to
+ * 22: Big Sal now gets up from his desk on turn 2 beside his one boy, and his Shakedown 8 lands with the Goon's Punch 7
+ * on the turn after a Grab's Exposed (rule 65).
  */
 export const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
   normal: { low: 5, high: 12 },
-  elite: { low: 9, high: 20 },
+  elite: { low: 9, high: 22 },
   boss: { low: 10, high: 16 },
 };
 
@@ -237,12 +240,17 @@ export function startFlags(content: Content, c: CaseDef): FlagId[] {
  */
 export function caseVersions(content: Content): (readonly [CaseDef, readonly FlagId[]])[] {
   const calendar = content.acts.flatMap((a) => (a.calendar ?? []).map((x) => x.flag));
+  // A boss case chosen by flags (rule 107) is met only with them set (tune-fights, 2026-12-06: the Roofs' warned Ragman
+  // fights from his first turn), so they are in every version of it.
+  const choosing = (c: CaseDef): FlagId[] =>
+    content.acts.flatMap((a) => a.boss.variants.filter((v) => v.case === c.id).flatMap((v) => v.when.flatMap((w) => (w.cond === "flag" && w.set ? [w.flag] : []))));
   return Object.values(content.cases).flatMap((c) => {
-    const flags = startFlags(content, c);
-    const own = flags.filter((f) => !calendar.includes(f)).map((f) => [c, [f]] as const);
+    const base = choosing(c);
+    const flags = startFlags(content, c).filter((f) => !base.includes(f));
+    const own = flags.filter((f) => !calendar.includes(f)).map((f) => [c, [...base, f]] as const);
     const read = calendar.filter((f) => flags.includes(f));
-    const days = read.map((_, i) => [c, read.slice(0, i + 1)] as const);
-    return [[c, [] as FlagId[]] as const, ...own, ...days];
+    const days = read.map((_, i) => [c, [...base, ...read.slice(0, i + 1)]] as const);
+    return [[c, base] as const, ...own, ...days];
   });
 }
 

@@ -44,6 +44,7 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  * - in an encounter: `case:<id>`, `beat:<n>` (the open beat, 1-based; the last once every step is filled),
  *   `tier:<tier>`, `turn-start` (a player turn has just started: nothing played yet), `tell` (a wave's tell shows:
  *   the Scene's, or a waiting enemy due next turn), `wave-in` (a wave came in at the end of the last enemy turn),
+ *   `just-in` (an enemy came in during this turn and will not act in the coming enemy turn, rule 54),
  *   `choice:<kind>` (a scry to place, or cards to put on top or Exhaust), `drunk:<n>`, `hand:<n>`, `enemies:<n>`,
  *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP);
  * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `screen:rest` (the board as a
@@ -62,6 +63,8 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       if (moment.turnStart) tags.push("turn-start");
       if (s.scene.tell !== null || s.stage.waiting.some((w) => w.due)) tags.push("tell");
       if (moment.waveIn) tags.push("wave-in");
+      // Rule 54 (2026-12-06, BRIEF 5.8): someone came in during this turn and sits the coming enemy turn out.
+      if (s.enemies.some((e) => e.justIn)) tags.push("just-in");
       if (s.pending !== null) tags.push(`choice:${s.pending.choice}`);
       tags.push(`drunk:${s.drunk}`, `hand:${s.hand.length}`, `enemies:${s.enemies.length}`);
       if (s.incoming.afterBlock >= obs.run.hp) tags.push("dying");

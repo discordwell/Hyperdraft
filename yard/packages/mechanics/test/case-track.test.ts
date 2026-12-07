@@ -260,6 +260,7 @@ function enemyState(uid: number, id: EnemyId, ownStep: string | null = null): En
     statuses: noStatuses(),
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
+    justIn: false,
   };
 }
 
@@ -394,7 +395,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 10, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 11, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

@@ -29,16 +29,12 @@ describe("rare relics", () => {
   });
 
   // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
-  it("Bellboy's Tip: the rightmost card left is next turn's first card", () => {
-    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["bellboys_tip"] });
+  // tune-fights (2026-12-06): "At the start of your turn, if it is turn 1, draw 2 cards."
+  it("Bellboy's Tip: turn 1's hand is 7 cards, turn 2's is 5", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens"], { relics: ["bellboys_tip"] });
+    expect(hand(s)).toHaveLength(7);
     s = end(s);
-    expect(hand(s)[0]).toBe(5);
-  });
-  it("Bellboy's Tip skips Junk on the right", () => {
-    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "bruise"], { relics: ["bellboys_tip"] });
-    s = end(s);
-    expect(hand(s)[0]).toBe(4);
-    expect(enc(s).piles.discard).toContain(cardUid(5));
+    expect(hand(s)).toHaveLength(5);
   });
 
   // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
@@ -235,18 +231,18 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's 75% of missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then 75% of the 35 missing, rounded down.
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(61);
+  it("Four Dollars: closing a boss case heals nothing either, neither the 3 nor rule 101's 50% of missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 3, then 50% of the 37 missing, rounded down.
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(51);
     const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
   });
-  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while Pawn Ticket's gold still comes", () => {
-    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit", "pawn_ticket"], hp: 50 }), [1]);
+  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
-    expect(s.run.gold).toBe(99 + 10 + 15);
+    expect(s.run.gold).toBe(99 + 15);
   });
 });
 
@@ -403,15 +399,11 @@ describe("relics with part 4 vocabulary", () => {
     expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
-  // "When you close a case, gain 10 gold."
-  it("Pawn Ticket: closing a case gives 10 more gold", () => {
-    const a = end(begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] }), [1]);
-    const b = end(begin("v4_short", ["f_book"]), [1]);
-    expect(a.run.gold - b.run.gold).toBe(10);
-  });
-  it("Pawn Ticket: a lost encounter gives nothing", () => {
-    const a = end(begin("v4_biter", [], { relics: ["pawn_ticket"], hp: 3 }));
-    expect(a.run.gold).toBe(99);
+  // "At the start of your turn, if it is turn 1, gain 1 energy." (tune-fights, 2026-12-06)
+  it("Pawn Ticket: 1 more energy on turn 1 and none on turn 2", () => {
+    const a = begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] });
+    expect(enc(a).player.energy).toBe(4);
+    expect(enc(end(a)).player.energy).toBe(3);
   });
 
   // "Whenever the Floor gives you a wild, gain 5 Block."
@@ -447,17 +439,12 @@ describe("relics with part 4 vocabulary", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter."
-  it("Ward Boss's Card: turn 3 starts with the meter 2 lower", () => {
-    let s = begin("v4_rival", [], { relics: ["ward_bosss_card"] });
-    s = end(end(s));
-    expect(meter(s)).toBe(0);
-    s = end(s);
-    expect(meter(s)).toBe(1);
-  });
-  it("Ward Boss's Card: nothing on turn 2", () => {
-    const s = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
-    expect(meter(s)).toBe(1);
+  // "At the start of each encounter, apply 2 Shaken to all enemies." (tune-fights, 2026-12-06)
+  it("Ward Boss's Card: the rival's meter fills as without it, and the Butler starts Shaken", () => {
+    const with_ = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
+    const without = end(begin("v4_rival", []));
+    expect(meter(with_)).toBe(meter(without));
+    expect(enc(begin("v4_rival", [], { relics: ["ward_bosss_card"] })).enemies.every((e) => e.statuses.shaken === 2)).toBe(true);
   });
 
   // "Whenever the optional step fills, heal 6."
@@ -518,16 +505,16 @@ describe("relics with part 4 vocabulary", () => {
     expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(3);
   });
 
-  // "Study upgrades 3 cards, not 2." / "Leads stay open 1 day longer."
-  it("Forged Library Card and Wanted Poster read as 3 upgrades and +1 lead day", () => {
+  // "Study upgrades 2 cards, not 1." / "Leads stay open 1 day longer."
+  it("Forged Library Card and Wanted Poster read as 2 upgrades and +1 lead day", () => {
     const s = begin("v4_post", [], { relics: ["forged_library_card", "wanted_poster"] });
-    expect(economyValue(G, s.run, "studyUpgrades")).toBe(3);
+    expect(economyValue(G, s.run, "studyUpgrades")).toBe(2);
   });
 
   // "When you close a case, heal 3."
-  it("Shoeshine Kit: closing a case heals 5 + 3", () => {
+  it("Shoeshine Kit: closing a case heals 3 + 3", () => {
     const s = end(begin("v4_short", ["f_book"], { relics: ["shoeshine_kit"], hp: 50 }), [1]);
-    expect(s.run.hp).toBe(58);
+    expect(s.run.hp).toBe(56);
   });
   it("Shoeshine Kit: no heal on a lost encounter (the run is over)", () => {
     const s = end(begin("v4_biter", [], { relics: ["shoeshine_kit"], hp: 3 }));

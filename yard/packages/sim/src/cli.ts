@@ -21,7 +21,7 @@
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
-//   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
+//   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N --la-chance N   P4's lookahead numbers (and the fit's rollouts')
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
 //   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
@@ -131,7 +131,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
   let policy: string | undefined;
-  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number } } = {};
+  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number } } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
     const next = (): string => {
@@ -253,6 +253,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--la-nodes":
         la.rollout = { ...la.rollout, maxNodes: Math.max(1, int(flag, next())) };
+        break;
+      case "--la-chance":
+        la.rollout = { ...la.rollout, chanceSamples: Math.max(0, int(flag, next())) };
         break;
       case "--hard":
         difficulty = "hard";

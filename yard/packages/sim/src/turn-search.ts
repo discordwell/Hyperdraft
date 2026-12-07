@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openSteps, playActionsOf, scryShown, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
+import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openBeatIndex, openSteps, playActionsOf, scryShown, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -409,6 +409,55 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
 }
 
 /**
+ * Whether a kill this turn can end the encounter: every step still unfilled is in the open beat and has a Defeat way
+ * (rule 35), or an ordinary case has no wave left to come, so clearing the room passes it (rule 181).
+ */
+function killCanWin(es: EncSim): boolean {
+  const enc = es.enc;
+  if (enc.enemies.length === 0) return false;
+  const open = openBeatIndex(enc.progress.beats);
+  const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
+  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
+  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+}
+
+/**
+ * A line of plays that wins the encounter this turn, found depth first over the plays that meet no hidden information,
+ * or null. The beam keeps a depth's best leaves, so a winning line that needs a set-up play whose own leaf looks poor
+ * (an energy card before the blow, an Exposed before the second hit) can fall out of it; no competent player misses a
+ * kill that closes the case (tune-midcheck, 2026-12-06: Big Sal at 18 HP, Rough Up, Shot of Rye and Jab in hand, T2 at
+ * beam 10 put the Rough Up on a Goon and died four turns later). Bounded by `cap` expansions.
+ */
+function closingLine(game: Game, root: GameState, cap: number, counter: SearchCounter): { plays: Action[]; state: GameState } | null {
+  if (!killCanWin(simIn(game, root))) return null;
+  const seen = new Set<string>();
+  let expanded = 0;
+  const dfs = (state: GameState, plays: Action[]): { plays: Action[]; state: GameState } | null => {
+    if (expanded >= cap) return null;
+    expanded++;
+    const es = simIn(game, state);
+    for (const play of playActionsOf(es)) {
+      const child = cloneState(state);
+      const ces = simIn(game, child);
+      const mark = chanceMark(ces);
+      applyInPlace(ces, play);
+      counter.steps++;
+      if (metChance(mark, ces)) continue;
+      resolvePending(ces, counter);
+      if (ces.enc.outcome === "victory") return { plays: [...plays, play], state: child };
+      if (ces.enc.outcome !== null) continue;
+      const key = nodeKey(ces);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const found = dfs(child, [...plays, play]);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  return dfs(root, []);
+}
+
+/**
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
  * searches use it, so they never recurse). `ctx` is the root's LeafContext,
@@ -425,6 +474,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   let level: Node[] = [rootNode];
   let expanded = 0;
   let capHit = false;
+  let won = false;
   const salt = mix(root.run.seed, rootEs.enc.turn, rootEs.enc.piles.hand.length);
   while (level.length > 0) {
     const next: Node[] = [];
@@ -445,6 +495,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
         const plays = [...node.plays, play];
         let value: number;
         if (ces.enc.outcome !== null) {
+          if (ces.enc.outcome === "victory") won = true;
           value = evaluate(ces, w);
           plans.push({ plays, end: null, value, chance: false, kind: outcomeKey(ces) });
         } else if (params.chanceSamples > 0 && metChance(mark, ces)) {
@@ -484,6 +535,11 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
     greedy = g.bestChildValue;
     if (g.bestChild === null) break;
     g = g.bestChild;
+  }
+  // G1 (maxNodes 1) stays one play at a time.
+  if (!won && params.maxNodes > 1) {
+    const line = closingLine(game, root, params.maxNodes * 4, counter);
+    if (line !== null) plans.push({ plays: line.plays, end: null, value: evaluate(simIn(game, line.state), w), chance: false, kind: outcomeKey(simIn(game, line.state)) });
   }
   plans.sort((a, b) => b.value - a.value);
   const best = plans[0]!.kind;

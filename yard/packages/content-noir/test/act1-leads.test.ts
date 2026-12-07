@@ -172,7 +172,8 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
     [C.GRAY_HOMBURG, [4, 6, 8]],
     [C.CLEAN_HANDS, [6, 6, 6]],
     [C.SORKIN, [6, 5, 6]],
-    [C.TWELVE_DOLLARS, [10, 14, 10]],
+    // tune-fights (2026-12-06): Two Swings 5 twice (was 7).
+    [C.TWELVE_DOLLARS, [10, 10, 10]],
     [C.CABLE_STREET_SCHOOL, [15, 8, 15]],
     [S.SHELL_GAME, [8, 5, 12]],
     [S.COAL_CELLAR, [6, 8, 8]],
@@ -369,7 +370,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { enc(c).turnState.spendDelta = 1; });
     expect(enemiesOf(s)).not.toContain("peacoat");
     s = end(game, s, enc(s).piles.hand.slice(0, 3).map((h) => h.uid));
-    expect(caseShape(s)).toEqual(["done", "0/3", "open"]);
+    expect(caseShape(s)).toEqual(["done", "0/4", "open"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
   it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
@@ -378,13 +379,13 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "peacoat")!.uid);
     expect(enemiesOf(s)).not.toContain("peacoat");
-    expect(caseShape(s)).toEqual(["0/3", "0/3", "open"]);
+    expect(caseShape(s)).toEqual(["0/3", "0/4", "open"]);
     s = end(game, s, [7, 8, 9]);
-    expect(caseShape(s)).toEqual(["done", "0/3", "done"]);
+    expect(caseShape(s)).toEqual(["done", "0/4", "done"]);
   });
   it("its steps read as the story writes them", () => {
     // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["3 of boot or lips", "Defeat the Peacoat"]]);
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["4 of boot or lips", "Defeat the Peacoat"]]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });

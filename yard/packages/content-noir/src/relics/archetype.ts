@@ -49,8 +49,11 @@ export const FLASHLIGHT = relic("flashlight", "Flashlight", "uncommon", [
   { on: "turnEnd", when: atLeast({ count: "windowSize" }, 3), effect: nextTurn(gainEnergy(1)) },
 ]);
 
-export const BELLBOYS_TIP = relic("bellboys_tip", "Bellboy's Tip", "rare", [], [
-  { mod: "endOfTurnKeep", which: "rightmost", to: "drawTop" },
+// tune-fights (2026-12-06): an elite's relic must be worth its fight (the maintainer's ruling 23). Putting the rightmost
+// card back on the draw pile every turn was worth -1.7 a STAND-IN bench fight and -1.2 HP over Act 1 (the expert's 24
+// leaving builds; 150 dev runs): it stopped the deck cycling. The bellboy tips you off: a fuller first hand.
+export const BELLBOYS_TIP = relic("bellboys_tip", "Bellboy's Tip", "rare", [
+  { on: "turnStart", when: turnOne, effect: [draw(2)] },
 ]);
 
 // Grifter (lips)
@@ -77,8 +80,10 @@ export const MATCHBOOK = relic("matchbook", "Matchbook", "common", [
   { on: "cardDrawnPaired", when: null, effect: [block(2)] },
 ]);
 
+// tune-fights (2026-12-06): 2 more on turn 1 (was 1): at 1 it was worth 0.5 a bench fight, inside the noise of a relic
+// that does nothing; the key opens a case's first step at once.
 export const SKELETON_KEY = relic("skeleton_key", "Skeleton Key", "common", [
-  { on: "turnStart", when: turnOne, effect: spendOneMore },
+  { on: "turnStart", when: turnOne, effect: [{ op: "spendLimit", delta: 2, lasts: "turn" }] },
 ]);
 
 export const MARKED_DECK = relic("marked_deck", "Marked Deck", "uncommon", [

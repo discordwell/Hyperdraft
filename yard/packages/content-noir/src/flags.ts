@@ -33,5 +33,7 @@ export const flags: readonly FlagDef[] = [
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
   { id: WORD_OUT, meaning: "Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up." },
   { id: RAGMAN_PAYING, meaning: "The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money." },
-  { id: RAGMAN_WARNED, meaning: "Word reached the Ragman first: his runner got out of Sorkin's, or the brawl there was heard uptown." },
+  // tune-fights (2026-12-06): the Ragman's own swaps read it now, so it is said as a condition ("if the Ragman was
+  // warned"); how he was warned is Sorkin's case's to say (its rival's result, and its close when passed by fighting).
+  { id: RAGMAN_WARNED, meaning: "The Ragman was warned." },
 ];

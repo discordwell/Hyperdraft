@@ -6,9 +6,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, EnemyDef, GameState } from "@yard/core";
-import { actionId, enemyId, step } from "@yard/core";
+import { actionId, enemyId, observe, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { readFileSync } from "node:fs";
 import { caseOf, edit, enc, flatEvents, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
-import { EVAL_WEIGHTS, T2_DEFAULTS, determinize, drunkCost, evaluate, searchTurn, simIn } from "../src/index.ts";
+import { EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, determinize, drunkCost, evaluate, publicModel, searchTurn, simIn } from "../src/index.ts";
 
 /**
  * Ninth Street as these tests were written on it, before encounter v2's batch B2 (2026-12-04) gave it two steps: a
@@ -142,5 +144,31 @@ describe("the expert drinks past 2 when it pays, and not otherwise", () => {
     const hand = ["bourbon", "duck", "duck", "duck", "duck"];
     expect(drinksTo(at("drunk_hit", hand, 4)).drunk).toBe(5);
     expect(drinksTo(at("drunk_calm", hand, 4)).drunk).toBe(4);
+  });
+});
+
+// Regression (tune-midcheck B2, 2026-12-06): the expert drank itself to Drunk 9-10 in a long elite and kept drinking
+// (confirm seed 2007570, Twelve Dollars and a Watch on day 11). The fixture is its turn 4, as the expert's run reached
+// it: Drunk 5, a 15-card deck holding five drinks, the Peacoat behind his Goons. With 0.7 for each later turn of Drunk
+// (drunkLater) it spent its 3 energy on Gumshoe and Rough Up, drew Absinthe with Case File and drank it, to Drunk 7,
+// for three cards it had no energy left to play. A competent player does not drink for cards it cannot use.
+describe("T2 does not drink for cards it cannot use", () => {
+  it("at Drunk 5 in a long elite, with no energy left for what Absinthe draws, it does not drink it", () => {
+    const s = JSON.parse(readFileSync(new URL("./fixtures/drunk-lock-turn4.json", import.meta.url), "utf8")) as GameState;
+    expect(enc(s).player.drunk).toBe(5);
+    const bot = new SearchBot(noir);
+    const played: string[] = [];
+    let state = s;
+    for (let g = 0; g < 30 && state.screen.screen === "encounter" && enc(state).turn === 4; g++) {
+      const obs = observe(noir, state);
+      const key = bot.decide(obs, publicModel(noir, state)).key;
+      const action = obs.legal.find((l) => l.key === key)!.action;
+      if (action.t === "play") played.push(state.run.deck[action.card]!.card);
+      const r = step(noir, state, action);
+      if (!r.ok) throw new Error(`rejected ${key}`);
+      state = r.state;
+    }
+    expect(played.length).toBeGreaterThan(1);
+    expect(played).not.toContain("absinthe");
   });
 });

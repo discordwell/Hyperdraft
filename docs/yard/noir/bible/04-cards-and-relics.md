@@ -193,13 +193,13 @@ Neutral symbols: 29 in all, 8 wild.
 | Pocket Loupe | Common | Legwork | Whenever you scry, scry 1 more. | Sample. |
 | Field Glasses | Common | Legwork | Whenever you scry, deal 2 damage to all enemies. **(V24)** | Not an attack (rule 64), so no status changes it; scry cards now clear rats. |
 | Flashlight | Uncommon | Legwork | At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy. **(V20, V8, V11)** | Read at the end of the turn, before the draw takes the window: a window left standing becomes next turn's energy. |
-| Bellboy's Tip | Rare | Legwork | At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile. **(V31)** | Rule change: hand order now decides next turn's first card and its pair. |
+| Bellboy's Tip | Rare | Legwork | At the start of your turn, if it is turn 1, draw 2 cards. | A fuller first hand: the opening spend and the first block both come sooner. Reworked by tune-fights (2026-12-06): putting the rightmost card back on the draw pile was worth -1.7 a STAND-IN bench fight. |
 | Calling Card | Common | Grifter | At the start of each encounter, apply 1 Exposed to all enemies. | Exposed lasts your turn 1, so the first turn is a hitting turn. |
 | Switchblade | Common | Grifter | Whenever you apply Bleeding to an enemy, deal 2 damage to it. **(V28)** | A narrow Con Artist; damage, not a status, so no loop. |
 | Rap Sheet | Uncommon | Grifter | At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy. | Sample. |
 | Forged Warrant | Rare | Grifter | At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate. **(V17)** | Rule change: every fight opens with a free turn. Turn 1, not the encounter start, because rule 95 shows intents after start-of-encounter effects. |
 | Matchbook | Common | Fixer | Whenever a card you draw becomes Paired, gain 2 Block. | Sample. |
-| Skeleton Key | Common | Fixer | At the start of your turn, if it is turn 1, your spend limit is 1 higher this turn. | Three spends on turn 1 crack a first step before the enemies have hit. |
+| Skeleton Key | Common | Fixer | At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn. | Four spends on turn 1 crack a first step before the enemies have hit (2 higher since tune-fights, 2026-12-06: at 1 it was worth nothing measurable). |
 | Marked Deck | Uncommon | Fixer | Whenever you spend a Paired card, next turn, draw 1 card. **(V19, V11)** | A Paired Pick the Lock now asks a real question: play it for 2 cards now, or spend it for its key and a card next turn. |
 | Sleeve Holdout | Rare | Fixer | At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand. **(V31)** | Pocket for any card: the left card waits and pairs with the first card drawn. |
 | Reading Glasses | Common | Scholar | Whenever you get a Hunch, gain 4 Block. **(V21)** | Block arrives before the enemy turn, so a Hunch turn is a safe turn. |
@@ -224,13 +224,13 @@ Neutral symbols: 29 in all, 8 wild.
 
 | Relic | Rarity | Job | Text | Design note |
 |---|---|---|---|---|
-| Pawn Ticket | Common | Case | When you close a case, gain 10 gold. **(V27)** | About 80 more gold an act: one more Fence card. |
+| Pawn Ticket | Common | Case | At the start of your turn, if it is turn 1, gain 1 energy. | Ready money: every fight opens with 4 energy. Reworked by tune-fights (2026-12-06): 10 gold a case was worth nothing in a fight and -1.3 HP over Act 1. |
 | Rabbit's Foot | Common | Case | Whenever the Floor gives you a wild, gain 5 Block. **(V22)** | A dead spend turn is now a defensive one. |
 | Umbrella | Common | Neutral | At the start of each encounter, gain 8 Block. | Encounter-start Block lasts through turn 1 (rule 13). |
 | Ashtray | Common | Neutral | At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy. **(V7, V8)** | Exhaust support: burning cards early buys energy late. |
 | Press Card | Uncommon | Case | At the start of each encounter, Fill 1. | Sample. |
 | Telephone Slug | Uncommon | Case | Whenever a step fills, next turn, gain 1 energy. **(V26, V11)** | Filling a step is tempo, so splitting symbols to fill a small step now pays. |
-| Ward Boss's Card | Uncommon | Case | At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter. **(V14)** | A rival race gets two turns longer. |
+| Ward Boss's Card | Uncommon | Case | At the start of each encounter, apply 2 Shaken to all enemies. | The first two enemy turns hit a quarter softer. Reworked by tune-fights (2026-12-06): two boxes off a rival's meter mattered in two cases of the act and was worth nothing measurable. |
 | Dime Novel | Uncommon | Case | Whenever the optional step fills, heal 6. **(V26)** | Optional steps now pay in HP too. |
 | Rubber Stamp | Uncommon | Case | The Floor gives you 2 wilds, not 1, if you spent 2 or more cards. **(V30)** | Rule change: a turn of wrong symbols is now a good turn. The clause keeps it from stacking with Loaded Dice into 2 wilds for one card. |
 | Getaway Car | Uncommon | Case | Whenever a step fills, apply 1 Shaken to all enemies. **(V26)** | A case-cracker's progress softens the coming enemy turn, and the Shaken feeds the Grifter's payoffs. |
@@ -246,7 +246,7 @@ Sold only at the Fence, at the common price.
 |---|---|---|---|---|
 | Loaded Dice | Fence | Case | The Floor needs only 1 spent card. **(V30)** | One wrong card still places a wild. |
 | Pawnbroker's Loupe | Fence | Run | Card rewards offer 4 cards, not 3. **(V32)** | More choice, the only relic that touches offers upward. |
-| Forged Library Card | Fence | Run | Study upgrades 3 cards, not 2. **(V32)** | Makes Study a real rival to Rest. |
+| Forged Library Card | Fence | Run | Study upgrades 2 cards, not 1. **(V32)** | Makes Study a real rival to Rest. |
 | Wanted Poster | Fence | Run | Leads stay open 1 day longer. **(V32)** | Routing slack; fewer leads go cold. Leads already on the board gain the day too. |
 | Shoeshine Kit | Fence | Run | When you close a case, heal 3. **(V27)** | 24 HP a run for the attrition deck. |
 
@@ -325,7 +325,7 @@ Each is a `Trigger` `{ on, when, effect }` with passive operations and V11. Seve
 24. **V24 `scried`.** After a `scry` operation has placed its last card, once per operation, a scry bonus included; it fires only when the scry revealed at least one card (rule 90). Text: "Whenever you scry, ...". Users: Long Way Round, Field Glasses.
 25. **V25 `enemyDefeated`.** Fires only on your turn, which lasts until rule 21 ends: after rule 69 removes the defeated enemy (fleeing counts, rule 58), fills Defeat steps, checks for victory and checks whether the room is cleared (rule 180), so a wave the kill brings in is already on the board; a won encounter, a case passed by fighting included, fires nothing. Once per enemy. Enemies defeated in the enemy turn (Bleeding, flees) fire nothing, so its energy, cards and spends are never wasted. Text: "Whenever an enemy is defeated on your turn, ...". Users: Back Alley Rules, Lead Pipe, Prize Belt.
 26. **V26 `{ on: "playerStepFilled"; optional: boolean }`.** Named apart from `Hook`'s `stepFilled`, which is a step's own on-fill effect. With `optional: false`, after a case step's own on-fill effect and the enemies' `anyStepFilled` reactions (rules 138, 140), never for the last step, since victory comes first (rule 39). With `optional: true`, after the optional step's reward (rule 43). `heal` joins the passive slot for it. Text: "Whenever a step fills, ..." / "Whenever the optional step fills, ...". Users: Telephone Slug, Getaway Car, Dime Novel.
-27. **V27 `caseClosed`.** A run hook in rule 96, after the heal and before the gold. Its effect takes `heal` and `reward` (gold) only. Text: "When you close a case, ...". Users: Pawn Ticket, Shoeshine Kit.
+27. **V27 `caseClosed`.** A run hook in rule 96, after the heal and before the gold. Its effect takes `heal` and `reward` (gold) only. Text: "When you close a case, ...". Users: Shoeshine Kit (Pawn Ticket until tune-fights, 2026-12-06).
 28. **V28 `statusApplied` filters: `status?: StatusId` and `by?: "enemy"`.** `status` narrows the hook to one status; `by: "enemy"` on `to: "player"` counts only statuses an enemy's intent applies, so Grit and statuses you give yourself never fire it. Rule 156 gains ", unless it names an enemy". Text: "Whenever you apply <Status> to an enemy, ..." and "Whenever an enemy applies a status to you, ...". A content lint fails any trigger whose effect can fire its own hook without such a filter (Bad Temper unfiltered looped forever: `gainGrit` fires `statusApplied` on the player), and a Tier 0 regression test plays Bad Temper with Knuckle Up and asserts the turn ends. Users: Switchblade, Bad Temper, Mouthguard.
 
 ### Static modifiers

@@ -4,7 +4,7 @@
 import type { CastRef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
 import { ANCHOR, CABLE_STREET_SCHOOL } from "./cases.ts";
-import { CUFFLINK } from "../flags.ts";
+import { CUFFLINK, RAGMAN_WARNED } from "../flags.ts";
 import { action, always, apply, attack, cycle, self } from "../dsl.ts";
 
 export const RAGMAN = enemyId("ragman");
@@ -39,6 +39,7 @@ const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summo
 const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 1, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
+const countItTwice = action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 1, self)], "hook");
 const foreclose = action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
 
 export const act1Boss: readonly EnemyDef[] = [
@@ -57,11 +58,19 @@ export const act1Boss: readonly EnemyDef[] = [
     // a Grit so he grows (encounter v2 6.5, lint 17); Foreclose, which counts
     // Debtors and so does nothing once they leave, becomes a second Hooked Pole;
     // 140 HP. His first three turns are as before, so lint 8 reads the same.
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 140,
+    // tune-fights (2026-12-06): 150 HP, with each case's step beside his Defeat larger (spine.ts), so his fight is 8 to
+    // 10 turns with the case moving in most of them. Warned (ruling 18's Roofs), he does not hide behind his Debtors:
+    // he swings from his first turn (Hooked Pole for Open the Ledger) and fights as he does once the debts are read,
+    // with both Debtors already on the roof (spine.ts; the maintainer's ruling 29: the warned Ragman must not be the
+    // easiest of his three forms). With the cufflink he still hesitates first: that swap is listed first (rule 139).
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 150,
     pattern: cycle([openTheLedger], [hookedPole, foreclose, callInADebt], [
-      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 1, self)], "hook") },
+      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },
       { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: action("hesitate", "Hesitate", []) },
+      { when: { swap: "flag", flag: RAGMAN_WARNED }, from: openTheLedger, to: hookedPole },
+      { when: { swap: "flag", flag: RAGMAN_WARNED }, from: callInADebt, to: countItTwice },
+      { when: { swap: "flag", flag: RAGMAN_WARNED }, from: foreclose, to: hookedPole },
     ]),
     triggers: [],
   },

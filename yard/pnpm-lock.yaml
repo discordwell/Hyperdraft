@@ -88,7 +88,44 @@ importers:
         specifier: workspace:*
         version: link:../mechanics
 
+  packages/content-plant:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/mechanics':
+        specifier: workspace:*
+        version: link:../mechanics
+
+  packages/content-probe:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/mechanics':
+        specifier: workspace:*
+        version: link:../mechanics
+
   packages/core: {}
+
+  packages/discover:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/sim':
+        specifier: workspace:*
+        version: link:../sim
+    devDependencies:
+      '@yard/content-noir':
+        specifier: workspace:*
+        version: link:../content-noir
+      '@yard/content-plant':
+        specifier: workspace:*
+        version: link:../content-plant
+      '@yard/content-probe':
+        specifier: workspace:*
+        version: link:../content-probe
 
   packages/mechanics:
     dependencies:

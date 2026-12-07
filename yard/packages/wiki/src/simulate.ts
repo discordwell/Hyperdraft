@@ -142,23 +142,19 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[]): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
-  const shadowing = new Set<FlagId>();
-  for (const e of Object.values(game.content.enemies)) {
-    const flagSwaps = e.pattern.swaps.filter((w) => w.when.swap === "flag");
-    flagSwaps.forEach((w, i) => {
-      if (w.when.swap === "flag" && flagSwaps.slice(i + 1).some((x) => x.from === w.from)) shadowing.add(w.when.flag);
-    });
-  }
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
-      // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up; every other one of those
-      // leaves out the flags whose swap an earlier flag swap of the same action shadows (Ashworth's letter_found and
-      // letter_burned, which never both hold in a run: run-whole.md R4), so the later swap shows too.
-      const flags = s % 2 !== 0 ? [] : s % 4 === 0 ? flagIds : flagIds.filter((f) => !shadowing.has(f));
+      // Half the fights run with flags set, so flag swaps and flag-gated enemies show up: every flag on every fourth
+      // seed, and on the others between them each flag at even odds, so two flag swaps on one action (the Ragman's
+      // cufflink and his warning, tune-fights 2026-12-06; Ashworth's letter_found and letter_burned, which never both
+      // hold in a run, run-whole.md R4) are each seen deciding without the other. The odds come from a generator, not a
+      // hash of the flag's place: a hash of neighbouring places set Ashworth's two flags together on every seed.
+      const odds = rand(Math.imul(s, 0x9e3779b1));
+      const flags = s % 4 === 0 ? flagIds : s % 2 === 0 ? flagIds.filter(() => odds.chance(0.5)) : [];
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
       const started = new Set(flags);
       const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started }, flags: started };
@@ -239,22 +235,21 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       return { claim, ok, seen, measured, detail: `stated about ${claim.percent}%${which}, simulated ${measured.toFixed(1)}% over ${seen}` };
     }
     case "swap": {
-      // Every look at a position the pattern gives `from`: it shows `to` while the swap holds and `from` otherwise.
-      // The swap must be seen both holding and not, or the sentence was never tested.
-      // Rule 139's chain, as the engine applies it (intents.ts): the step swaps that hold, then the flag swaps, each taken
-      // in turn from the action the last gave. Act 3's Hale chains them (Recite, struck by a flag, then smashed by a step),
-      // and Ashworth's two flag swaps of one action never both hold in a run (run-whole.md R4), the first winning here.
-      const { from, to } = claim.swap;
+      // Every look whose chain comes to `from`: it shows what the swaps give, tried in the engine's order with the first
+      // that holds taking each action in turn (rule 139, intents.ts: the step swaps that hold, then the flag swaps), so
+      // `to` while this swap holds and decides. The swap must be seen both deciding and not holding, or the sentence was
+      // never tested. Act 3's Hale chains them (Recite, struck by a flag, then smashed by a step).
+      const { from } = claim.swap;
       let seen = 0;
       let held = 0;
+      let none = 0;
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
           if (s.base === null) continue;
           const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : s.filled.has(w.when.step));
-          const all = claim.all ?? [claim.swap];
-          const steps = all.filter((w) => w.when.swap === "stepFilled" && live(w));
-          const flagged = all.filter((w) => w.when.swap === "flag" && live(w));
+          const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
+          const flagged = claim.order.filter((w) => w.when.swap === "flag" && live(w));
           // Two orders: the engine's as an intent is picked (step swaps, then flag swaps), and a step filling on a shown
           // intent, which swaps the flag's form at once (rule 139).
           // A case's own swap (a swapAction) may have replaced the pattern's action first, so a chain may start from its
@@ -277,11 +272,12 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
           if (!chains.some((c) => c.passes)) continue;
           seen++;
           if (chains.some((c) => c.passes && c.holds)) held++;
+          if (!live(claim.swap)) none++;
           // A case's own swap (swaps: a swapAction on a step's fill) may change what shows on top of the pattern's.
           const fits = (a: ActionId) => s.action === a || (caseSwaps.get(a)?.includes(s.action as ActionId) ?? false);
           if (!chains.some((c) => fits(c.action))) bad++;
         }
-      const ok = bad === 0 && held > 0 && held < seen;
+      const ok = bad === 0 && held > 0 && none > 0;
       return { claim, ok, seen, measured: null, detail: `${bad} of ${seen} looks wrong; it held in ${held} of them` };
     }
     case "neverTwice": {

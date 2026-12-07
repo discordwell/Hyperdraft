@@ -80,11 +80,15 @@ export type PlanUnknown =
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
   | { readonly why: "unseenCard" }
-  /** An enemy the end of your turn brings in acts with a move it picks as it comes in (rule 48), not rolled yet; its hits are left out. */
+  /**
+   * Retired by rule 54 (2026-12-06, BRIEF 5.8): an enemy the end of your turn brings in is just in and lands nothing in
+   * the coming enemy turn, so no move of its is ever left out of what lands, and nothing gives this any more. Kept in the
+   * type until the client stops reading it (notes/gameplay-client-asks.md).
+   */
   | { readonly why: "hiddenPick"; readonly enemy: EnemyId; readonly name: string };
 
 /**
- * An enemy the end of your turn brings in: the wave it comes with (null for a summon), where its figure waits now
+ * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
  * (an index of `stage.waiting`), else the way it comes in by (null: the right edge).
  */
 export type PlanArrival = { readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly wave: number | null; readonly waiting: number | null; readonly from: Mark | null };
@@ -98,8 +102,13 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
-  /** It comes to act and its move lands: false when it falls or flees first, or the case closes first. */
+  /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
+  /**
+   * Rule 54 (2026-12-06, BRIEF 5.8): it came in during your turn, or the end of your turn brings it in, so it takes no
+   * part in the coming enemy turn; `intent` is its move in the enemy turn after, numbers as that turn would land them.
+   */
+  readonly justIn: boolean;
   /** Its move cannot be known (`unknown` names why). */
   readonly unknown: boolean;
   /** Its hits on you, before Block and past it, as they land in order. */
@@ -113,7 +122,7 @@ export type EndTurnPlan = {
   readonly landing: SpendLanding;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
   readonly closes: boolean;
-  /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in, the Scene. */
+  /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in (just in, rule 54: they do not act), the Scene. */
   readonly actors: readonly PlanActor[];
   /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
   readonly total: number;
@@ -168,25 +177,25 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
     // A hidden intent (V34f) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
     const e = uid === null ? null : enemyByUid(f.at, uid);
-    if (e === null || f.arrival === null) throw new Error("an arrival is not on the board as it comes to act");
+    if (e === null || f.arrival === null) throw new Error("an arrival is not on the board as the enemy turn ends");
     const ws = waveSlot(f.arrival.origin);
     const at = ws === null ? -1 : waiting.findIndex((w) => w.wave === ws.wave && w.slot === ws.slot);
     const slot = ws === null ? undefined : kase.waves[ws.wave]?.enemies[ws.slot];
     // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in, on the real seed.
     const cast = slot?.cast?.cast === "fixed" ? slot.cast.name : null;
     const arrival: PlanArrival = { enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast, wave: ws?.wave ?? null, waiting: at === -1 ? null : at, from: f.arrival.from };
-    return { uid, arrival, intent: intentView(es, f), acts: !f.unknown && acts(f), unknown: f.unknown, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid, arrival, intent: intentView(es, f), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
-  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
+  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
   const unknown: PlanUnknown[] = [];
-  if (hidden && (board.length > 0 || arrivals.length > 0)) unknown.push({ why: "hiddenIntents" });
+  // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
+  if (hidden && board.some((a) => !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
-  if (!hidden) for (const a of arrivals) if (a.unknown && a.arrival !== null) unknown.push({ why: "hiddenPick", enemy: a.arrival.enemy, name: a.arrival.name });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
 

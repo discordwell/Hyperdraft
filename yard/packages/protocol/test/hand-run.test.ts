@@ -1,4 +1,4 @@
-// A whole run (seed 16, Regular, verify-4a/hand-run-seed16.txt) replayed through
+// A run to Act 2's cold open (seed 16, Regular, verify-4a/hand-run-seed16.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -10,8 +10,9 @@
 // situation, seed 18 was the first that did; the maintainer's rulings 16 to 29
 // (2026-12-04: days off earned, an elite's relic chosen of two) moved them
 // again, and seed 1 was the first that did; the retuning's regulars and rule
-// 185 (2026-12-05) moved them again, and seed 16 is the first that does; a scry answered once with the whole window
-// (rules 86-90, 2026-12-06) changed its scries, and seed 16 still meets every situation, so it was recorded again.
+// 185 (2026-12-05) moved them again, and seed 16 was the first that did; the elites and the boss resized (tune-fights,
+// 2026-12-06) moved them again, and seed 19 was the first that did; the trunk (2026-12-07), with the one-panel scry
+// (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -68,7 +69,7 @@ describe("the seed 16 run, replayed", () => {
   });
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {
     const all = screens.join("\n");
-    expect(all).toContain("intends Two Swings 7x2\n");
+    expect(all).toContain("intends Two Swings 5x2\n");
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });
@@ -76,7 +77,7 @@ describe("the seed 16 run, replayed", () => {
     expect(screens.join("\n")).not.toContain("Open until day 12");
   });
   it("Study prints each upgrade's text", () => {
-    const study = screens.find((s) => s.includes("Study: 2 upgrades left"))!;
+    const study = screens.find((s) => s.includes("Study: 1 upgrade left"))!;
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {

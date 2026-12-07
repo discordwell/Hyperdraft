@@ -738,9 +738,11 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.",
       "order": false,
-      "terms": [],
+      "terms": [
+        "just in"
+      ],
       "cites": [
         53
       ]
@@ -1118,7 +1120,7 @@
     {
       "n": 96,
       "section": "2.10",
-      "text": "When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+      "text": "When you close a case, you heal 3 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1158,7 +1160,7 @@
     {
       "n": 101,
       "section": "2.10",
-      "text": "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "text": "After the Act 1 and Act 2 bosses you also heal 50% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1236,7 +1238,7 @@
     {
       "n": 110,
       "section": "2.11",
-      "text": "The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.",
+      "text": "The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 1 card) and **the Fence**.",
       "order": false,
       "terms": [
         "Rest",
@@ -1438,7 +1440,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
+      "text": "On Hard, you heal 2 HP after a case and 25% of your missing HP after a boss.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1551,7 +1553,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy of the encounter shows or has shown, defeated or fled: a person is one person.",
       "order": false,
       "terms": [],
       "cites": []

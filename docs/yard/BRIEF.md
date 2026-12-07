@@ -702,6 +702,106 @@ cases the player is in Augie's office with a painted map of Harrow's five
 districts; leads show in their districts; Study, Rest and the Fence are
 buildings on the map; the shop is a scene with a counter and wares.
 
+### 5.8 The owner on damage, statuses and arrivals (2026-12-06)
+
+After playing Act 1 of the three-act build:
+
+> damage feels low and more to the point, it feels like there are not a lot of
+> options for scaling damage. in general it's much easier to finish the cases
+> than it is to fight. Which is fine. But the giving one, Expose, that ends
+> after the turn ends, is fairly weak. Weaken, the status effect, should
+> probably do a little bit more. Again it feels like even if I built a
+> super-optimized deck, what would be my option for doing a big chunk of damage
+> very quickly? It does not feel like there's anything whereas in Slay the
+> Spire there's a lot, relatively speaking.
+
+> when you defeat the current enemy and new enemies come in, they should not
+> attack right away.
+
+What follows (decision, the maintainer's reading): cracking a case stays the
+easier path. A committed build must have real routes to damage that scales
+over a fight and over a run, and to a big turn, in every deck, on the scale
+Slay the Spire offers. Exposed must outlast the turn it is applied in, and
+Shaken must cut more than it does. The owner's sentences set the direction;
+the numbers are the maintainer's, set by measurement. People who come in
+during your turn, because the room was cleared or a step called them, do not
+act in the enemy turn that follows; they show what they will do on the turn
+after.
+
+### 5.9 The owner on looking before you spend (2026-12-06)
+
+> when I right-click on a card, I should be able to see the upgraded version or
+> what it would look like upgraded. I should be able to back out if I want to
+> check the study to see what I can upgrade before forcing a spend. Now if I see
+> the shop once I've seen the inventory, you can't really back out, and same for
+> healing.
+
+What follows (decision, the maintainer's reading): right-click or long-press on
+any card shows its upgraded face. Study, Rest and the Fence can be entered and
+looked at without spending the day, and backed out of; the day is spent by the
+first thing done there. Backing out never rerolls what the Fence offers.
+
+### 5.10 The owner on building bold: power that spikes, scaling that combines, enemies that grow (2026-12-06)
+
+After two runs on Hard (the build at 4832, yard-hub 17a6f39b), the second lost
+close at the final boss:
+
+> Okay the frustrating thing is that the only way to scale damage is the grit,
+> the card that, when you discard it, boosts grit. That's an incredibly powerful
+> card. I died on the final boss, hard mode, second run, and it was close. I feel
+> like the overall difficulty is well-tuned for hard mode. The thing with damage:
+> you can look at Slay the Spire, you can look at other roguelike deck builders.
+> But it's more like there are multiple systems combining. In my run I had cards
+> that hit multiple times, plus strength gain. This felt like the only way,
+> really, because there's just not enough bleed. This is where you might want to
+> look at, say, enemy scaling in other deck builder roguelikes. The thing is you
+> actually balanced it reasonably well in terms of the enemies because the
+> enemies don't get that much tougher over time.
+>
+> On a broader level the problem is that I want to say this is all built very
+> conservatively, in the sense that there's nothing that feels like it's going to
+> absolutely pop off and make your power level really spike. Like a demon form in
+> Slay the Spire. everything that is excitingly overpowered is also balanced in
+> the sense that you have to have the right conditions for it to be good. even
+> the design of Mean Drunk: you put in a limit that said, "as long as your grit
+> is no more than 3." Why? Why not just let Mean Drunk scale indefinitely? I'm
+> not just saying that, as this is a request for a specific card. I'm saying
+> that, as this is kind of the design philosophy: games are meant to feel like
+> you're breaking the game a little bit, even if that's the design, if that makes
+> sense.
+>
+> Also there are scenarios where you could absolutely get overwhelmed by a crowd
+> of enemies. I'm not going to complain because this is fine as a design decision
+> because one detective would get surrounded and I did kind of explicitly endorse
+> it. But enemies spawning their equal-power-level enemies feels a little bit
+> broken.
+
+And straight after (dictated; "Slay the Slayer" is Slay the Spire and "boulder"
+is "bolder"):
+
+> Slay the Slayer enemies gain significantly in health over each act. The enemies
+> here don't, not really. Which is kind of to be expected because you are doing a
+> good job of balancing but you need to both allow for boulder play and plan for
+> boulder play.
+
+What follows (decision, the maintainer's reading):
+
+- **Design philosophy: build bold.** A built deck should feel like it breaks the
+  game a little. No cap or condition exists only to keep a card safe (Mean
+  Drunk's "Grit at most 3" is the example); every remaining cap states the job
+  it does. Each deck gets at least one power that spikes (Demon Form's shape: a
+  play that changes every turn after it) without needing narrow conditions.
+- **Scaling comes from several systems that multiply**, not from Grit alone:
+  multi-hits times Grit, Bleeding that stacks enough to be a plan, and statuses
+  that pay in damage. Spending Spit on Your Hands for Grit stays strong.
+- **Enemies grow by act, on Spire's shape**, sized for the bold build rather
+  than the cautious one. A deck that never built falls behind; a deck that
+  built still feels broken.
+- **Hard's overall difficulty is right as the owner played it** (a close loss
+  at the final boss on the second run). Player power and enemy growth rise
+  together so that verdict holds.
+- **Crowds stay.** A summoned person is lesser than whoever summons them.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

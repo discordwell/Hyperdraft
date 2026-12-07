@@ -56,6 +56,20 @@ describe("sim:cases", () => {
     expect(long!.fights.map((f) => f.hpStart)).toEqual(plain!.fights.map((f) => f.hpStart));
   }, 120_000);
 
+  // tune-fights (2026-12-06): elites and the boss read on their boards too, at the HP they were met with or at a set HP,
+  // and under content that chooses another form of the boss (rule 107).
+  it("keeps the boss's board when asked, plays it again at a set HP, and plays the form the content chooses", () => {
+    const boss = harvestBoards(noir, makeBot(noir, spec), seedsOf("dev", 3, 4500), "regular", ["boss"]);
+    expect(boss.length).toBeGreaterThan(0);
+    for (const b of boss) expect(caseDef(noir.content, b.caseId as never).tier).toBe("boss");
+    const b = boss[0]!;
+    const [at40] = replayBoards(noir, spec, [b], 2, "regular", 40);
+    expect(at40!.fights.map((f) => f.hpStart)).toEqual([40, 40]);
+    const roofs = applyOverrides(noir, { tuning: [], content: [{ path: ["acts", "0", "boss", "variants"], value: [] }, { path: ["acts", "0", "boss", "fallback"], value: "the_roofs" }] });
+    const [r] = replayBoards(roofs, spec, [b], 1, "regular");
+    expect(r!.fights.map((f) => f.case)).toEqual(["the_roofs"]);
+  }, 120_000);
+
   it("reads the draw's spread over each board's shuffles", () => {
     const row = (lost: number): FightRow => ({ hpStart: 70, hpEnd: 70 - lost } as FightRow);
     const s = drawSpread([

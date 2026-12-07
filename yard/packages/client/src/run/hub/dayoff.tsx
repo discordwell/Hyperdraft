@@ -63,7 +63,7 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
         ? `${place}. You are at full HP.`
         : `${place}. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`
       : off === "study"
-        ? `${place}. Upgrade ${economy.studyUpgrades} cards.`
+        ? `${place}. Upgrade ${economy.studyUpgrades} ${economy.studyUpgrades === 1 ? "card" : "cards"}.`
         : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
   return {
     off,

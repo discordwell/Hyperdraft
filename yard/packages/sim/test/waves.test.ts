@@ -113,7 +113,7 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     expect(passed.way).toBe("passed");
     expect(cracked.way).toBe("cracked");
     expect({ ...passed, way: null }).toEqual({ ...cracked, way: null });
-    expect(passed).toMatchObject({ gold: 15, healed: 5, reward: "card", offered: 3 });
+    expect(passed).toMatchObject({ gold: 15, healed: noir.content.economy.healAfterCase.regular, reward: "card", offered: 3 });
   });
 
   it("passing the Anchor by fighting sets letter_found, its on-close flag (the owner's docks route: \"beat it out of him\")", () => {
@@ -246,7 +246,7 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
 describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a case with enemies", () => {
   it("catches an elite case with no wave left to bring, whose cleared room stays empty", () => {
     const sal = noir.content.cases[caseId("big_sals_back_office")]!;
-    const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[1]!.enemy, cast: null, ownStep: null }], waves: [] };
+    const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[0]!.enemy, cast: null, ownStep: null }], waves: [] };
     const game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, ...indexById([bare]) } } };
     let s = encounterState(game, setup("t_bare_elite"), 1);
     for (let i = 0; i < 2; i++) {

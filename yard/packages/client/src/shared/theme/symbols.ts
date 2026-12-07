@@ -510,7 +510,7 @@ export const SYMBOLS = {
     svg: `<rect x="4.6" y="2.2" width="14.8" height="19.6" rx="2"/><path d="M7.8 13.2 12 8.6l4.2 4.6M12 9.2v8.2" ${CUT(2.4)}/>`,
     name: "Upgrades",
     title: "Upgrade {n}",
-    line: "Study upgrades {n} cards of your deck.",
+    line: "Study upgrades {n} of your deck's cards.",
   },
   remove: {
     family: "run",

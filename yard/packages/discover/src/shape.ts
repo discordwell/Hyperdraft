@@ -1,0 +1,88 @@
+// Changes to a game's content that the lab plays under: usage masks (audit-players method C: "a mode mask on a card
+// face") and stress. A mask changes the card for the engine and the pilot alike, so "never play this card" is a rule
+// the pilot plans with, not a filter laid over a plan made without it.
+
+import type { CardDef, CardFace, EnemyDef, Game, PatternDef } from "@yard/core";
+import type { Mask, MaskMode, Shape } from "./types.ts";
+
+/** A cost no turn's energy reaches. */
+const OUT_OF_REACH = 99;
+
+function maskFace<F extends CardFace>(face: F, mode: MaskMode): F {
+  let out: F = face;
+  if (mode === "noPlay" || mode === "inert") out = { ...out, cost: OUT_OF_REACH };
+  if (mode === "noSpent" || mode === "inert") {
+    const { spent: _gone, ...rest } = out;
+    out = rest as F;
+  }
+  return out;
+}
+
+function maskCard(def: CardDef, mode: MaskMode): CardDef {
+  if (def.type === "junk") return def;
+  const faces = { base: maskFace(def.base, mode), upgraded: maskFace(def.upgraded, mode) };
+  const marks = mode === "noMarks" || mode === "inert" ? { symbols: [] as never } : {};
+  return { ...def, ...faces, ...marks } as CardDef;
+}
+
+export function shapeKey(shape: Shape): string {
+  return `${shape.stress}|${shape.hits ?? 1}|${[...shape.masks].map((m) => `${m.card}:${m.mode}`).sort().join(",")}`;
+}
+
+type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
+
+function scaled(amount: Json, k: number): Json {
+  if (typeof amount === "number") return Math.ceil(amount * k);
+  if (typeof amount === "object" && amount !== null && !Array.isArray(amount)) {
+    const a = amount as { readonly [k: string]: Json };
+    return { ...a, base: scaled(a["base"] ?? 0, k), per: scaled(a["per"] ?? 0, k) };
+  }
+  return amount;
+}
+
+/**
+ * An effect with every hit on the player times `k`: an enemy's attack, and damage aimed at the player, wherever in the
+ * effect it sits (inside a condition, a delayed effect). Read by the shape of an operation, not by what uses it.
+ */
+function harder(effect: Json, k: number): Json {
+  if (Array.isArray(effect)) return (effect as readonly Json[]).map((x) => harder(x, k));
+  if (typeof effect !== "object" || effect === null) return effect;
+  const op = effect as { readonly [k: string]: Json };
+  const aim = op["target"];
+  const atPlayer = typeof aim === "object" && aim !== null && !Array.isArray(aim) && (aim as { readonly [k: string]: Json })["sel"] === "player";
+  const hit = op["op"] === "attack" || (op["op"] === "damage" && atPlayer);
+  const out: Record<string, Json> = {};
+  for (const [key, v] of Object.entries(op)) out[key] = hit && key === "amount" ? scaled(v, k) : key === "target" ? v : harder(v, k);
+  return out;
+}
+
+function harderPattern<P extends PatternDef | null>(pattern: P, k: number): P {
+  if (pattern === null) return pattern;
+  return { ...pattern, actions: pattern.actions.map((a) => ({ ...a, effect: harder(a.effect as unknown as Json, k) })) } as unknown as P;
+}
+
+/** The game as `shape` changes it. Masks on one card stack. */
+export function shaped(game: Game, shape: Shape): Game {
+  if (shape.masks.length === 0 && shape.stress === 1 && (shape.hits ?? 1) === 1) return game;
+  const cards = { ...game.content.cards } as Record<string, CardDef>;
+  for (const m of shape.masks) {
+    const def = cards[m.card];
+    if (def === undefined) throw new Error(`mask names a card the game does not have: ${m.card}`);
+    cards[m.card] = maskCard(def, m.mode);
+  }
+  let enemies = game.content.enemies;
+  let cases = game.content.cases;
+  const hits = shape.hits ?? 1;
+  if (shape.stress !== 1 || hits !== 1) {
+    enemies = Object.fromEntries(
+      Object.entries(game.content.enemies as Record<string, EnemyDef>).map(([id, e]) => [id, { ...e, hp: Math.ceil(e.hp * shape.stress), pattern: hits === 1 ? e.pattern : harderPattern(e.pattern, hits) }]),
+    ) as typeof enemies;
+  }
+  // A room that hits (its own pattern) hits harder too.
+  if (hits !== 1) cases = Object.fromEntries(Object.entries(game.content.cases).map(([id, c]) => [id, { ...c, scene: { ...c.scene, pattern: harderPattern(c.scene.pattern, hits) } }])) as typeof cases;
+  return { ...game, content: { ...game.content, cards: cards as typeof game.content.cards, enemies, cases } };
+}
+
+export function withMasks(shape: Shape, masks: readonly Mask[]): Shape {
+  return { ...shape, masks: [...shape.masks, ...masks] };
+}

@@ -70,6 +70,22 @@ describe("playerEvents and playerView", () => {
     });
   });
 
+  // Regression (tune-midcheck, 2026-12-06): an enemy that came in during a play was narrated as "changes its intent"
+  // ("Ragpicker 3 changes its intent: now Hook 6."), though it had no intent to change.
+  it("an enemy that comes in during a play is never said to change its intent", () => {
+    let arrivals = 0;
+    eachStep(80, [], (before, after, events) => {
+      const lines = narrate(events, observe(noir, before), observe(noir, after));
+      for (const [i, line] of lines.entries()) {
+        const m = /^(?:.*: )?(.+) arrives \(HP \d+\)\.$/.exec(line);
+        if (m === null) continue;
+        arrivals++;
+        for (const later of lines.slice(i + 1)) expect(later.startsWith(`${m[1]} changes its intent`)).toBe(false);
+      }
+    });
+    expect(arrivals).toBeGreaterThan(0);
+  });
+
   it("with Forged Warrant the turn-1 pick under the Hesitate never reaches the player: only Hesitate does", () => {
     const run = initialRun(noir, { seed: seed(7), difficulty: "regular", forced: {}, deck: starter(noir, caseId("big_sals_back_office")).deck, hp: 70, relics: [relicId("forged_warrant")] });
     const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
