@@ -9,7 +9,7 @@ import type { Build, FightOut, Gauntlet, Mask, Pilot, Shape, Slot } from "./type
 import { PLAIN } from "./types.ts";
 
 /** An arm's differences from the lab's defaults: masks, another stress, pilot or gauntlet. */
-export type ArmOptions = { readonly masks?: readonly Mask[]; readonly stress?: number; readonly pilot?: Pilot; readonly gauntlet?: Gauntlet };
+export type ArmOptions = { readonly masks?: readonly Mask[]; readonly stress?: number; readonly hits?: number; readonly pilot?: Pilot; readonly gauntlet?: Gauntlet };
 
 export function buildKey(b: Build): string {
   const deck = b.deck.map(([c, u]) => `${c}${u ? "+" : ""}`).sort().join(" ");
@@ -27,27 +27,31 @@ export class Lab {
   readonly game: GameRef;
   readonly gauntlet: Gauntlet;
   pilot: Pilot;
-  /** Every enemy's HP times this, in every arm that does not say otherwise. */
+  /** Every enemy's HP times this, and every hit on the player times `hits`, in every arm that does not say otherwise. */
   readonly stress: number;
+  readonly hits: number;
 
-  constructor(pool: Pool, game: GameRef, gauntlet: Gauntlet, pilot: Pilot, stress = 1, cache = new Map<string, Promise<FightOut[]>>()) {
+  constructor(pool: Pool, game: GameRef, gauntlet: Gauntlet, pilot: Pilot, stress = 1, cache = new Map<string, Promise<FightOut[]>>(), hits = 1) {
     this.pool = pool;
     this.game = game;
     this.gauntlet = gauntlet;
     this.pilot = pilot;
     this.stress = stress;
     this.cache = cache;
+    this.hits = hits;
   }
 
-  /** The same lab with every enemy's HP times `stress`: the same fights, pilot and arms already played. */
-  under(stress: number): Lab {
-    return new Lab(this.pool, this.game, this.gauntlet, this.pilot, stress, this.cache);
+  /** The same lab with every enemy's HP times `stress` and every hit on the player times `hits`: the same fights, pilot and arms already played. */
+  under(stress: number, hits = 1): Lab {
+    return new Lab(this.pool, this.game, this.gauntlet, this.pilot, stress, this.cache, hits);
   }
 
   /** Every fight of the arm, row-major (fight 0's shuffles first). One job a fight, so an arm spreads over the workers. */
   outs(build: Build, o: ArmOptions = {}): Promise<FightOut[]> {
     const g = o.gauntlet ?? this.gauntlet;
-    const shape: Shape = { masks: o.masks ?? PLAIN.masks, stress: o.stress ?? this.stress };
+    const hits = o.hits ?? this.hits;
+    // `hits` is left out when it is 1, so a result kept on disk before hits could be scaled is still found.
+    const shape: Shape = { masks: o.masks ?? PLAIN.masks, stress: o.stress ?? this.stress, ...(hits === 1 ? {} : { hits }) };
     const pilot = o.pilot ?? this.pilot;
     const key = `${buildKey(build)} # ${shapeKey(shape)} # ${JSON.stringify(pilot)} # ${gauntletKey(g)}`;
     let p = this.cache.get(key);

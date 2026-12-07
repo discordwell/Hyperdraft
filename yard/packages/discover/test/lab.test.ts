@@ -57,6 +57,16 @@ describe("the lab", () => {
     for (const [id, e] of Object.entries(game.content.enemies)) expect((hard.content.enemies as Record<string, { hp: number }>)[id]!.hp).toBe(Math.ceil(e.hp * 1.5));
   });
 
+  it("harder hits scale what enemies do to the player and nothing a card does", () => {
+    const hard = shaped(game, { masks: [], stress: 1, hits: 2 });
+    const hitsOf = (g: typeof game): number[] => Object.values(g.content.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []))));
+    expect(hitsOf(hard)).toEqual(hitsOf(game).map((n) => n * 2));
+    expect(hitsOf(game).length).toBeGreaterThan(3);
+    expect(hard.content.cards).toEqual(game.content.cards);
+    for (const [id, e] of Object.entries(game.content.enemies)) expect((hard.content.enemies as Record<string, { hp: number }>)[id]!.hp).toBe(e.hp);
+    expect(shaped(game, { masks: [], stress: 1 })).toBe(game);
+  });
+
   it("refuses a mask on a card the game does not have", () => {
     expect(() => shaped(game, { masks: [{ card: "no_such_card", mode: "noPlay" }], stress: 1 })).toThrow(/does not have/);
   });

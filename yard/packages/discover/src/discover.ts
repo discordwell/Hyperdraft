@@ -67,8 +67,8 @@ export type Budget = {
   readonly neighbours: number;
   readonly neighbourRelics: number;
   /**
-   * The horizon (later.ts): mechanics and a short build search read again with every enemy's HP times this, the
-   * stand-in for the acts after. 0 skips it.
+   * The horizon (later.ts): mechanics and a short build search read again with every enemy's HP and every hit on the
+   * player times this, the stand-in for the acts after. 0 skips it.
    */
   readonly laterStress: number;
   /** Generations of the build search under that stress. */

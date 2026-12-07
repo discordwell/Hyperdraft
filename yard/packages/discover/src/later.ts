@@ -1,6 +1,7 @@
 // The horizon. An act's own fights say what wins that act. A build that only has to last through them need not grow,
 // and the owner's rule is that an act is judged by the build that leaves it (BRIEF 5.2). With no later act to play,
-// the stand-in is the same fights with every enemy's HP times K: longer fights, where what grows over a fight pays.
+// the stand-in is the same fights with every enemy's HP and every hit on the player times K: longer fights against
+// harder hits, where what grows over a fight pays and what only just holds the act's hits no longer does.
 // Two readings, both in the lab:
 //   mechanics  for each thing cards do (a tag read from card data), the shell with the best cards that do it, as the
 //              act stands and under stress: which mechanics gain when fights are longer (audit-players method F);
@@ -66,7 +67,7 @@ const PACKAGE = 2;
 
 export async function laterStage(x: LaterInput): Promise<LaterReport> {
   const { lab, game, shell, stress } = x;
-  const at = { stress };
+  const at = { stress, hits: stress };
   const ranked = [...x.weak].sort((a, b) => b.est.mean - a.est.mean);
   const byTag = new Map<string, string[]>();
   for (const v of ranked) for (const t of cardTags(game, v.card, false)) byTag.set(t, [...(byTag.get(t) ?? []), v.card]);
@@ -81,7 +82,7 @@ export async function laterStage(x: LaterInput): Promise<LaterReport> {
     }),
   );
   mechanics.sort((a, b) => b.later.mean - a.later.mean);
-  x.log(`later: ${mechanics.length} mechanics read as the act stands and at ${stress} times the enemy HP; most gained: ${mechanics.slice(0, 4).map((m) => `${m.tag} ${m.later.mean.toFixed(1)}`).join(", ")}`);
+  x.log(`later: ${mechanics.length} mechanics read as the act stands and with enemy HP and hits times ${stress}; most gained: ${mechanics.slice(0, 4).map((m) => `${m.tag} ${m.later.mean.toFixed(1)}`).join(", ")}`);
 
   // The search again, under stress: from the first search's best, each leading mechanic's package, and their pairs.
   const all = x.bounds.map((b) => b.bounds);
@@ -89,7 +90,7 @@ export async function laterStage(x: LaterInput): Promise<LaterReport> {
   const seeds: Build[] = [...x.firstBest, shell, ...lead.map((m) => m.cards.reduce((b, c) => add(b, c, COPIES), x.start))];
   for (let i = 0; i < lead.length; i++) for (let k = i + 1; k < lead.length; k++) seeds.push([...new Set([...lead[i]!.cards, ...lead[k]!.cards])].reduce((b, c) => add(b, c, COPIES), x.start));
   // A search under stress is its own lab: every arm it plays is at the stress.
-  const stressed = lab.under(stress);
+  const stressed = lab.under(stress, stress);
   const prior: Record<string, number> = {};
   for (const m of mechanics) for (const c of m.cards) prior[c] = Math.max(prior[c] ?? -Infinity, m.later.mean / PACKAGE);
   for (const v of x.weak) prior[v.card] ??= v.est.mean / COPIES;

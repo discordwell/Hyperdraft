@@ -31,8 +31,11 @@ export type Gauntlet = { readonly fights: readonly Fight[]; readonly shuffles: n
 export type MaskMode = "noPlay" | "noSpent" | "noMarks" | "inert";
 export type Mask = { readonly card: string; readonly mode: MaskMode };
 
-/** How the game a lab job plays differs from the game as shipped: masks, and every enemy's HP times `stress`. */
-export type Shape = { readonly masks: readonly Mask[]; readonly stress: number };
+/**
+ * How the game a lab job plays differs from the game as shipped: masks, every enemy's HP times `stress`, and every hit
+ * on the player times `hits` (absent: as shipped).
+ */
+export type Shape = { readonly masks: readonly Mask[]; readonly stress: number; readonly hits?: number };
 export const PLAIN: Shape = { masks: [], stress: 1 };
 
 /** The in-fight pilot: one of the engine's search players as data, with usage rules it has learned (masks). */
