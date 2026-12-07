@@ -20,6 +20,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { Find, rarityOf } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -143,7 +144,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
   const k = fenceFaceScale(props.frame.size.w);
   const removeShort = Math.max(0, f.removalPrice - gold);
   const listOf = (c: CardFaceView) => {
-    const rarity = content.cards[c.card]?.rarity;
+    const rarity = rarityOf(content, c.card);
     return rarity === "common" || rarity === "uncommon" || rarity === "rare" ? content.economy.cardPrice[rarity] : null;
   };
   return (
@@ -172,7 +173,9 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       data={{ ware: c.card.card }}
                       tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, cut from ${list}` : ""}. It goes into your deck.` }}
                     >
-                      <ScaledCard face={c.card} act={act} />
+                      <Find rarity={rarityOf(content, c.card.card)}>
+                        <ScaledCard face={c.card} act={act} />
+                      </Find>
                       <Price price={c.price} list={list} short={short} />
                     </Ware>
                   )}

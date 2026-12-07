@@ -263,6 +263,16 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
 [data-anim="off"] .rain g { animation: none; }
+
+/* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
+   card and, once as the screen opens, a glint across it. */
+.find { position: relative; display: block; isolation: isolate; }
+.find-rays { position: absolute; left: -26%; right: -26%; top: -16%; bottom: -16%; width: 152%; height: 132%; z-index: -1; pointer-events: none; }
+.find-glint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--radius-card); }
+/* The glint is a band of light: off the card's left as the screen opens, off its right (and so not drawn) once it has crossed. */
+.find-glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -80%; width: 40%; transform: translateX(600%) skewX(-16deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 75%, transparent), transparent); }
+[data-anim="on"] .find-glint::after { animation: yard-glint 900ms var(--ease-out) 300ms both; }
+@keyframes yard-glint { from { transform: translateX(0) skewX(-16deg); } to { transform: translateX(600%) skewX(-16deg); } }
 `;
 
 let installed = false;

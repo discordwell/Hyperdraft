@@ -105,11 +105,34 @@ function termLinks(from: string, terms: readonly Term[]): string {
 // ---------------------------------------------------------------------------
 // Cards
 
+/**
+ * A card's rarity mark as the game prints it on every face (the client's shared/ui/card/rarity.tsx; the owner,
+ * 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication"): an uncommon's small steel corner with a
+ * diamond, a rare's large gold corner with a star. A common, a starter or a special card is plain.
+ */
+const RARITY_MARK: Readonly<Record<string, { readonly title: string; readonly glyph: string; readonly path: string }>> = {
+  uncommon: { title: "Uncommon: a steel corner, a diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
+  rare: { title: "Rare: a gold corner, a star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
+};
+
+/** The printed corner, for a face's top right; nothing for an unmarked rarity. */
+export function rarityCorner(rarity: string): string {
+  const m = RARITY_MARK[rarity];
+  if (m === undefined) return "";
+  return `<span class="rarity-corner" data-rarity-mark="${rarity}" role="img" aria-label="${esc(m.title)}" title="${esc(m.title)}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0H10V10Z"/><path class="g" d="${m.path}" transform="translate(5.1 0.9) scale(0.4)"/></svg></span>`;
+}
+
+/** The rarity in a table or a fact: its glyph in its ink, then its name. */
+function rarityName(rarity: string): string {
+  const m = RARITY_MARK[rarity];
+  return m === undefined ? esc(cap(rarity)) : `<span class="rarity-glyph" data-rarity="${rarity}" title="${esc(m.title)}" aria-hidden="true">${m.glyph}</span> ${esc(cap(rarity))}`;
+}
+
 function cardFace(model: Model, from: string, c: CardFacts, upgraded: boolean): string {
   const text = upgraded ? c.upgraded : c.text;
   if (text === null) return "";
   const cost = upgraded ? c.upgradedCost : c.cost;
-  return `<figure class="card${upgraded ? " card-up" : ""}">
+  return `<figure class="card${upgraded ? " card-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
 <div class="card-head"><span class="card-cost" title="Energy cost">${cost === null ? "–" : cost}</span><span class="card-name">${esc(c.def.name)}${upgraded ? "+" : ""}</span></div>
 <div class="card-type">${esc(c.typeName)}</div>
 <p class="card-text">${rich(text, ro(model, from))}</p>
@@ -124,7 +147,7 @@ function cardPage(model: Model, c: CardFacts): string {
   const facts = [
     ["Type", esc(c.typeName)],
     ["Cost", c.cost === null ? "cannot be played" : c.upgradedCost !== c.cost ? `${c.cost} (upgraded ${c.upgradedCost})` : String(c.cost)],
-    ["Rarity", esc(cap(d.rarity))],
+    ["Rarity", `${rarityName(d.rarity)} <span class="muted small">(${a(from, "glossary.html#rarity", "the marks")})</span>`],
     ...(d.type === "junk" ? [] : [["Archetype", esc(cap(d.archetype))]]),
     ["Symbols", symbolTags(c.symbols)],
   ];
@@ -150,7 +173,7 @@ function cardsIndex(model: Model): string {
     [a(from, cardPath(c), esc(c.def.name)), c.def.name] as const,
     esc(c.typeName),
     [c.cost === null ? "–" : String(c.cost), c.cost ?? 99] as const,
-    [esc(cap(c.def.rarity)), RARITY_ORDER.indexOf(c.def.rarity)] as const,
+    [rarityName(c.def.rarity), RARITY_ORDER.indexOf(c.def.rarity)] as const,
     c.def.type === "junk" ? "" : esc(cap(c.def.archetype)),
     [symbolTags(c.symbols), c.symbols.join(" ")] as const,
     rich(c.text, ro(model, from)),
@@ -641,7 +664,16 @@ function glossaryPage(model: Model): string {
       return `<dt id="${esc(t.slug)}">${a(from, termPath(t), esc(t.name))}</dt><dd>${def === undefined ? "" : rich(def.text, ro(model, from, t.slug))} <span class="muted small">(${a(from, rulePath(model.book, def?.n ?? 1), `rule ${def?.n ?? ""}`, "rule-ref")})</span></dd>`;
     })
     .join("\n");
-  return page({ path: from, title: "Glossary", crumbs: [["index.html", "Wiki"]], lede: "Every bolded term of the rules, A to Z.", body: `<dl class="glossary">${items}</dl>` });
+  // The legend of the rarity marks every card face prints (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a
+  // visual indication").
+  const rarity = `<h2 id="rarity">Rarity</h2>
+<p>Every card face shows its rarity in its top right corner and its frame. A card reward offers commons, uncommons and rares (${a(from, rulePath(model.book, 123), "rule 123", "rule-ref")}); a boss offers only rares (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")}).</p>
+<dl class="glossary rarity-legend">
+<dt><span class="rarity-sample" data-rarity="common"></span>Common, starter, Junk</dt><dd>No corner; the card's own frame.</dd>
+<dt><span class="rarity-sample" data-rarity="uncommon">${rarityCorner("uncommon")}</span>Uncommon</dt><dd>A small steel corner with a diamond, and a steel frame.</dd>
+<dt><span class="rarity-sample" data-rarity="rare">${rarityCorner("rare")}</span>Rare</dt><dd>A large gold corner with a star, and a gold frame. Offered seldom, and the swingiest cards.</dd>
+</dl>`;
+  return page({ path: from, title: "Glossary", crumbs: [["index.html", "Wiki"]], lede: "Every bolded term of the rules, A to Z, and the marks on a card.", body: `<dl class="glossary">${items}</dl>\n${rarity}` });
 }
 
 // ---------------------------------------------------------------------------

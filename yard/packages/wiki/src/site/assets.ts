@@ -17,6 +17,8 @@ export const CSS = `
   --spot-soft: #9b1c1c1a;
   --night: #0f0d0b;
   --cream: #efe3c8;
+  --rarity-uncommon: #7d8d9e;
+  --rarity-rare: #c9962a;
   --mono: "Courier Prime", "Courier New", Courier, monospace;
   --serif: "Libre Caslon Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   color-scheme: light;
@@ -122,8 +124,25 @@ a.rule-ref { font-family: var(--mono); font-size: 0.92em; }
 .card-type { font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-2); margin: 8px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .card-text { flex: 1; font-size: 17px; margin: 10px 0; }
 .card-syms { display: flex; gap: 4px; flex-wrap: wrap; }
-.card figcaption { position: absolute; top: -11px; right: 10px; background: var(--paper); padding: 0 6px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-2); }
+.card figcaption { position: absolute; top: -11px; left: 10px; background: var(--paper); padding: 0 6px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-2); }
 .card-up figcaption { color: var(--spot); }
+/* A card's rarity (pages.ts rarityCorner; the game's shared/ui/card/rarity.tsx): a printed corner on the face's top right
+   and the frame in its ink, an uncommon's small and steel with a diamond, a rare's large and gold with a star. */
+.card[data-rarity="uncommon"]:not(.card-up) { border-color: var(--rarity-uncommon); }
+.card[data-rarity="rare"]:not(.card-up) { border-color: var(--rarity-rare); }
+.rarity-corner { position: absolute; top: -2px; right: -2px; width: 28px; height: 28px; display: block; }
+.card[data-rarity="rare"] > .rarity-corner { width: 40px; height: 40px; }
+.rarity-corner svg { display: block; width: 100%; height: 100%; }
+.rarity-corner path { fill: var(--rarity-uncommon); }
+.rarity-corner[data-rarity-mark="rare"] path { fill: var(--rarity-rare); }
+.rarity-corner path.g { fill: #17130f; }
+.rarity-glyph[data-rarity="uncommon"] { color: var(--rarity-uncommon); }
+.rarity-glyph[data-rarity="rare"] { color: var(--rarity-rare); }
+.rarity-sample { position: relative; display: inline-block; vertical-align: middle; width: 46px; height: 34px; margin-right: 10px; background: var(--paper-2); border: 2px solid var(--ink); }
+.rarity-sample[data-rarity="uncommon"] { border-color: var(--rarity-uncommon); }
+.rarity-sample[data-rarity="rare"] { border-color: var(--rarity-rare); }
+.rarity-sample[data-rarity="rare"] > .rarity-corner { width: 30px; height: 30px; }
+.rarity-sample[data-rarity="uncommon"] > .rarity-corner { width: 21px; height: 21px; }
 
 dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0; }
 dl.facts dt { font: 13px/1.9 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }

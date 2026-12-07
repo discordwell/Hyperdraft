@@ -48,6 +48,8 @@ export const skinA: Skin = {
       back: { fill: INK, text: PAPER },
       // Skin A says a card's type by its frame's shape; the bars are not drawn.
       bar: { attack: { fill: PAPER, text: INK }, skill: { fill: PAPER, text: INK }, habit: { fill: PAPER, text: INK }, junk: { fill: PAPER, text: INK } },
+      // A marked rarity's frame and corner (card/rarity.tsx): steel for an uncommon, the amber for a rare.
+      rarity: { uncommon: { fill: "#8E9AA6", text: INK }, rare: { fill: AMBER, text: INK } },
     },
     step: {
       done: { fill: PAPER, text: INK },

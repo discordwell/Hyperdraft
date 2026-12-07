@@ -165,6 +165,53 @@ function cut(): string[] {
   return out;
 }
 
+/** A colour as the page computes it, so a token and a drawn stroke compare. */
+function computed(colour: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = colour;
+  document.body.appendChild(probe);
+  const c = getComputedStyle(probe).color;
+  probe.remove();
+  return c;
+}
+
+/**
+ * Every card face carries its card's rarity (the owner, 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual
+ * indication. Some sort of visual indication"; shared/ui/card/rarity.tsx): its `data-rarity` is content's; an uncommon's
+ * or a rare's face carries that rarity's corner, drawn and inside the face, and its frame in that rarity's ink; any
+ * other carries no corner and the card's own frame. A face is the hand's and every run screen's card (`.enc-card`),
+ * the compact face of the drawers, Study and the Fence's removal (`.face`), and a window chip (`[data-window-index]`).
+ */
+export function rarity(store: Store): string[] {
+  const out: string[] = [];
+  const content = store.game.content;
+  const ink = { uncommon: computed("var(--rarity-uncommon)"), rare: computed("var(--rarity-rare)"), none: computed("var(--card-frame)") };
+  for (const face of all(".enc-card[data-card], .face[data-card], [data-window-index][data-card]")) {
+    const card = face.getAttribute("data-card")!;
+    const want = content.cards[card as keyof typeof content.cards]?.rarity ?? "special";
+    const name = `${card} (${want})`;
+    if (face.getAttribute("data-rarity") !== want) out.push(`${name} is drawn as ${face.getAttribute("data-rarity") ?? "no rarity"}`);
+    const marks = [...face.querySelectorAll("[data-rarity-mark]")];
+    const marked = want === "uncommon" || want === "rare" ? want : null;
+    const frame = face.matches(".enc-card") ? face.querySelector(":scope > svg > path") : face;
+    const drawn = frame === null ? null : face.matches(".enc-card") ? getComputedStyle(frame).stroke : getComputedStyle(frame).borderTopColor;
+    if (drawn !== null && drawn !== ink[marked ?? "none"]) out.push(`${name}'s frame is ${drawn}, not ${marked ?? "the card's own"} ink ${ink[marked ?? "none"]}`);
+    if (marked === null) {
+      if (marks.length > 0) out.push(`${name} carries a ${marks[0]!.getAttribute("data-rarity-mark")} corner`);
+      continue;
+    }
+    if (marks.length !== 1 || marks[0]!.getAttribute("data-rarity-mark") !== marked) {
+      out.push(`${name} carries ${marks.length === 0 ? "no corner" : marks.map((m) => m.getAttribute("data-rarity-mark")).join(", ")}`);
+      continue;
+    }
+    const f = face.getBoundingClientRect();
+    const m = marks[0]!.getBoundingClientRect();
+    if (m.width < 6 || m.height < 6) out.push(`${name}'s corner is not drawn (${Math.round(m.width)} by ${Math.round(m.height)})`);
+    else if (m.left < f.left - 1 || m.right > f.right + 1 || m.top < f.top - 1 || m.bottom > f.bottom + 1) out.push(`${name}'s corner stands outside its face`);
+  }
+  return out;
+}
+
 /** The relative luminance of an sRGB colour (WCAG 2). */
 function luminance(r: number, g: number, b: number): number {
   const lin = (v: number) => {
@@ -823,6 +870,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   run("cut", cut());
   run("off-screen", offScreen());
   run("move-on", moveOn());
+  run("rarity", rarity(store));
   run("errors", errors(store, since));
   return { screen, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
 }

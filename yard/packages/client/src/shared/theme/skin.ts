@@ -103,6 +103,11 @@ export type Skin = {
       readonly back: Fill;
       /** The name bar of each card type (B), and the text on it. */
       readonly bar: { readonly attack: Fill; readonly skill: Fill; readonly habit: Fill; readonly junk: Fill };
+      /**
+       * A marked rarity's ink (card/rarity.tsx): its frame and its corner, and the corner's glyph. A common or a starter
+       * keeps the card's own frame. The owner, 2026-12-06 (BRIEF 5.14): "card rarity should have a visual indication".
+       */
+      readonly rarity: { readonly uncommon: Fill; readonly rare: Fill };
     };
     /**
      * The case band (ui-v2 D9): a tile done, open (cream in its ring with the halo) or waiting; the panel the tiles

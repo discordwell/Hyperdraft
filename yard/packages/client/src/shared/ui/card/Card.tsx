@@ -30,6 +30,7 @@ import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 import { usePeek } from "../Peek.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame, rarityOf } from "./rarity.tsx";
 
 installCardCss();
 
@@ -294,7 +295,7 @@ export function Card(props: CardProps) {
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
-  const rarity = store.game.content.cards[f.card]?.rarity ?? "special";
+  const rarity = rarityOf(store.game.content, f.card);
   const junk = f.type === "junk";
   // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
   const bar = skin.parts.cardFrame === "bar";
@@ -324,19 +325,22 @@ export function Card(props: CardProps) {
       className="enc-card"
       data-card={f.card}
       data-card-type={f.type}
+      data-rarity={rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-paired={props.paired === true ? "true" : undefined}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
-        <path d={bar ? barFramePath(f.type, w, h, stroke, radius) : framePath(f.type, w, h, stroke)} style={{ fill: "var(--card)", stroke: "var(--card-frame)", strokeWidth: stroke }} />
+        <path d={bar ? barFramePath(f.type, w, h, stroke, radius) : framePath(f.type, w, h, stroke)} style={{ fill: "var(--card)", stroke: rarityFrame(rarity) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={bar ? barFramePath(f.type, w - 10, h - 10, 1.5, Math.max(1, radius - 4)) : framePath(f.type, w - 10, h - 10, 1.5)} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
+      {/* The owner, 2026-12-06 (BRIEF 5.14): "Also card rarity should have a visual indication." */}
+      <RarityCorner rarity={rarity} w={w} radius={bar ? radius + stroke / 2 : 0} cut={!bar && f.type === "attack" ? Math.round(w * 0.11) : undefined} />
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + (junk ? pad : 8), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
         <div
           className={bar ? "enc-bar" : undefined}
           data-bar={bar ? f.type : undefined}
-          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", ...(bar ? { ...BAR[f.type], paddingRight: 4, borderRadius: Math.max(2, radius - 4) } : {}) }}
+          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: (bar ? 4 : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}) }}
         >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
@@ -372,11 +376,6 @@ export function Card(props: CardProps) {
               </span>
             )}
           </span>
-          {rarity === "rare" || rarity === "uncommon" ? (
-            <svg width={10} height={10} viewBox="0 0 10 10" aria-label={rarity} style={{ flex: "none" }}>
-              <path d="M5 0.8L9.2 5L5 9.2L0.8 5Z" style={{ fill: rarity === "rare" ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 1.5 }} />
-            </svg>
-          ) : null}
         </div>
         {!bar && (
           <div

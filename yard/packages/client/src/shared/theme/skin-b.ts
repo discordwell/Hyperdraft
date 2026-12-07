@@ -30,6 +30,9 @@ const CHIP_RED = "#C62C27";
 const GREY = "#8A8D90";
 // Two the interface needs that B3 does not name: a third card type's bar, and Act 3's spot (not in the client's Act 1).
 const GREEN = "#3D6B45";
+// A rarity's two inks (card/rarity.tsx): steel and a printed gold.
+const STEEL = "#A3B3C4";
+const GOLD = "#DCA935";
 const LIME = "#8FC43A";
 /** B3's case band rule: cream at 150 of 255 (compose.py case_track). */
 const LINE = `${CREAM}96`;
@@ -71,6 +74,9 @@ export const skinB: Skin = {
       // B3's card back (compose.py card_back): deep red, a yellow diamond.
       back: { fill: DEEP_RED, text: YELLOW },
       bar: { attack: { fill: RED, text: CREAM }, skill: { fill: SLATE, text: CREAM }, habit: { fill: GREEN, text: CREAM }, junk: { fill: GREY, text: INK } },
+      // A marked rarity's frame and corner (card/rarity.tsx; tidy, 2026-12-06): a light steel for an uncommon, a printed
+      // gold for a rare, a shade deeper than the cost disc's lemon so the two never read as one; the glyph in ink.
+      rarity: { uncommon: { fill: STEEL, text: SLATE_DARK }, rare: { fill: GOLD, text: INK } },
     },
     // B3's case track (compose.py case_track) as ui-v2's band draws it (final/tools/screen.css #band): solved yellow,
     // open cream in a red ring with a yellow halo, locked slate, on a slate panel; a tray's rim and the joins cream, a

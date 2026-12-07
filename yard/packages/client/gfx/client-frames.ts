@@ -75,6 +75,9 @@ const EXAMPLES: readonly { readonly id: string; readonly at: "start" | "end" | n
   { id: "junk-and-targets", at: "start" },
   { id: "passed-by-fighting", at: "start" },
   { id: "on-fill-and-swap", at: "start" },
+  // A boss's reward of three rares, each a find (shared/ui/card/rarity.tsx; the owner, 2026-12-06, BRIEF 5.14: "card
+  // rarity should have a visual indication"): no real play's frames reach a rare offered.
+  { id: "the-boss", at: 12 },
 ];
 
 /** Builds the client's frames (each recipe stepped through the engine). */
