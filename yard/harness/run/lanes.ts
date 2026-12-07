@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, 
 import { join, resolve } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
+import type { BenchOptions } from "./bench.ts";
 
 export const LANES: readonly Lane[] = ["gameplay", "graphics", "words", "harness"];
 
@@ -178,13 +179,14 @@ export type LaneConfig = {
   /** The four standing worktrees, absolute. */
   readonly worktrees: Readonly<Record<Lane, string>>;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
-  /** The scale `pnpm bench` gives a loop's budget for load from outside the harness, at most loop.bench-scale (N4). */
-  readonly budgetScale?: number;
+  /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
+   * slots. A test gives a small workload, a file for its best speed, and the load split it means. */
+  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load">;
   /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
   readonly push?: { readonly limit?: number; readonly tries?: number };
   /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
   readonly renew?: readonly string[] | null;
-  /** Rebuilds the play copy after a merge (2.4, N4's play server). */
+  /** Rebuilds the play copy after a merge (2.4, N4b's play server). */
   readonly play?: readonly string[] | null;
   /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
   readonly standing?: readonly string[];
@@ -219,11 +221,10 @@ export function readConfig(repo: string): LaneConfig {
   return c;
 }
 
-export function loopOf(c: LaneConfig, lane: Lane): LoopSpec {
-  const l = c.loops?.[lane] ?? defaultLoop(lane);
-  const scale = Math.min(Math.max(c.budgetScale ?? 1, 1), LIMITS["loop.bench-scale"].value);
-  return { ...l, budget: l.budget * scale };
-}
+export const loopOf = (c: LaneConfig, lane: Lane): LoopSpec => c.loops?.[lane] ?? defaultLoop(lane);
+
+/** A loop's budget under the bench's scale (2.5, L86): at least the budget, at most loop.bench-scale times it. */
+export const scaledBudget = (budget: number, scale: number): number => budget * Math.min(Math.max(scale, 1), LIMITS["loop.bench-scale"].value);
 
 /**
  * Makes the four standing worktrees under `folder`, each detached at the trunk, and writes the config. Run again,

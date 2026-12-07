@@ -54,6 +54,12 @@ harness/brief/late-notes.ts
 harness/intake/rules.ts
 harness/intake/fixtures.ts
 
+# The machine (N4a): the bench's rule that only load from outside the harness scales a budget, by at most 2; the disk
+# plan, the floor check and what pruning keeps; who a reap may stop and who it never touches.
+harness/run/bench.ts
+harness/run/disk.ts
+harness/run/reap.ts
+
 # Human runs (Q5): what reopens discovery, what is a claim, the held-out size; C0's rule that no flag moves under
 # cert.c0-runs.
 harness/cmd/owner-runs.ts

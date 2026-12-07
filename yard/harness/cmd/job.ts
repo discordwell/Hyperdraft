@@ -1,0 +1,424 @@
+// `pnpm yard job <stage>`: a measuring stage's job (DESIGN 2.1 "Jobs", 2.5, 2.8, 3.6). It has no agent. It prints its
+// bill before it runs, runs under a wall budget, writes its seeds in chunks with one result file a chunk, and continues
+// from what is there when started again. Each chunk runs under the machine's worker lock (packages/lock), so a job
+// waits for its slots whoever else holds them.
+//
+//   pnpm yard job <stage> --game <id> --round <n> --out <file> [--spec <file.json>] [--chunks <folder>] [--bill]
+//
+// The job's definition: `--spec <file.json>`, or the stage's file found by name, `harness/jobs/<stage>.job.ts`, whose
+// `job(ctx)` returns a JobSpec (written by the unit that owns the measurement). A chunk runs its `cmd` with {from},
+// {to}, {chunk}, {workers} and {out} filled in; it writes JSON to {out}, or prints it.
+//
+// What it writes:
+//   <chunks>/<chunk>.json   one a chunk, renamed into place when the chunk is done; a chunk killed half way leaves none
+//   <chunks>/started/       the process id of the chunk running now (harness/run/reap.ts): a killed job's chunk is
+//                           stopped when the job starts again
+//   <chunks>/job.lock       the running job's process id: a second start waits for nothing and refuses
+//   --out                   the stage's result file, written once every chunk is done. A refusal for the disk floor, or
+//                           the harness over its slots for 20 minutes, is written there as a halt (2.8), which `advance`
+//                           reads.
+// <chunks> defaults to runs/<game>/jobs/<stage>/r<n>/p<part>/ beside runs/<game>/results/, so the disk plan prunes
+// it to the last two rounds (`yard reap output`).
+//
+// Exit: 0 done; 1 a chunk failed, the job is already running, or a halt; 2 a usage error; 3 past its wall budget
+// (run it again to continue).
+
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { machineSlots, withSlots } from "../../packages/lock/src/index.ts";
+import { LIMITS } from "../targets.ts";
+import { MB, fits, volumeAt } from "../run/disk.ts";
+import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
+
+export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
+
+const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
+
+// ---- the definition --------------------------------------------------------------------------------------------------
+
+export type JobChunk = {
+  /** A name for the chunk's file: letters, digits and dashes. */
+  readonly id: string;
+  /** The seeds it covers, from and to (to excluded), when it runs seeds. */
+  readonly from?: number;
+  readonly to?: number;
+  /** Its command, with {from} {to} {chunk} {workers} {out} filled in. Default: the job's `cmd`. */
+  readonly cmd?: readonly string[];
+};
+
+export type JobSpec = {
+  /** One line: what is measured. */
+  readonly what: string;
+  /** The bill's declared parts (3.6): arms, seeds, and the interval expected at that count. */
+  readonly arms: number;
+  readonly seeds: number;
+  readonly interval: string;
+  readonly chunks: readonly JobChunk[];
+  /** The command every chunk runs unless it names its own. */
+  readonly cmd?: readonly string[];
+  /** Thread-seconds a chunk costs, as estimated before any chunk ran. */
+  readonly chunkThreadSeconds: number;
+  /** Worker slots a chunk holds; a chunk is told how many it got in {workers}. */
+  readonly workers: number;
+  /** The wall budget of one start of the job, in seconds. */
+  readonly wallBudget: number;
+  /** Bytes the chunks write in all, for the disk floor. Default 50 MB. */
+  readonly outputBytes?: number;
+  /** Where chunks run, from yard/ (default: the folder the job was started in). */
+  readonly cwd?: string;
+  /** Folds the chunks' results into the stage's result (a job file in TypeScript only). */
+  readonly combine?: (results: readonly unknown[]) => unknown;
+};
+
+export type JobCtx = { readonly game: string; readonly stage: string; readonly round: number; readonly yard: string };
+
+const ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
+
+/** A spec read at the boundary: every field checked, so the runner trusts it after. */
+export function parseSpec(raw: unknown, where: string): JobSpec {
+  const o = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const fail = (why: string): never => {
+    throw new Error(`${where}: ${why}`);
+  };
+  const num = (k: string, min: number): number => (typeof o[k] === "number" && Number.isFinite(o[k]) && (o[k] as number) >= min ? (o[k] as number) : fail(`'${k}' must be a number of at least ${min}`));
+  const argv = (v: unknown, k: string): readonly string[] => (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string") ? (v as string[]) : fail(`'${k}' must be a command: a list of strings`));
+  if (typeof o["what"] !== "string" || o["what"] === "") fail("'what' says what is measured");
+  if (typeof o["interval"] !== "string") fail("'interval' says the interval expected at the seed count");
+  if (!Array.isArray(o["chunks"]) || o["chunks"].length === 0) fail("'chunks' lists at least one chunk");
+  const cmd = o["cmd"] === undefined ? undefined : argv(o["cmd"], "cmd");
+  const seen = new Set<string>();
+  const chunks = (o["chunks"] as unknown[]).map((c, i): JobChunk => {
+    const x = (typeof c === "object" && c !== null ? c : {}) as Record<string, unknown>;
+    const id = typeof x["id"] === "string" && ID.test(x["id"]) ? x["id"] : fail(`chunk ${i + 1}: 'id' is letters, digits and dashes`);
+    if (seen.has(id)) fail(`chunk '${id}' is listed twice`);
+    seen.add(id);
+    const own = x["cmd"] === undefined ? undefined : argv(x["cmd"], `chunk ${id}'s cmd`);
+    if (own === undefined && cmd === undefined) fail(`chunk '${id}' has no command and the job names none`);
+    return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}) };
+  });
+  const workers = num("workers", 1);
+  if (!Number.isInteger(workers)) fail("'workers' is a whole number");
+  return {
+    what: o["what"] as string,
+    arms: num("arms", 1),
+    seeds: num("seeds", 1),
+    interval: o["interval"] as string,
+    chunks,
+    ...(cmd ? { cmd } : {}),
+    chunkThreadSeconds: num("chunkThreadSeconds", 0),
+    workers,
+    wallBudget: num("wallBudget", 1),
+    ...(o["outputBytes"] === undefined ? {} : { outputBytes: num("outputBytes", 0) }),
+    ...(typeof o["cwd"] === "string" ? { cwd: o["cwd"] } : {}),
+    ...(typeof o["combine"] === "function" ? { combine: o["combine"] as (results: readonly unknown[]) => unknown } : {}),
+  };
+}
+
+/** The stage's job: --spec, else `harness/jobs/<stage>.job.ts`. Null when neither exists. */
+export async function loadSpec(ctx: JobCtx, specPath: string | null, harness = join(YARD, "harness")): Promise<JobSpec | null> {
+  if (specPath !== null) return parseSpec(JSON.parse(readFileSync(specPath, "utf8")), basename(specPath));
+  const file = join(harness, "jobs", `${ctx.stage.replace(":", "-")}.job.ts`);
+  if (!existsSync(file)) return null;
+  const mod = (await import(pathToFileURL(file).href)) as { job?: (c: JobCtx) => unknown };
+  if (typeof mod.job !== "function") throw new Error(`harness/jobs/${basename(file)} exports no job(ctx)`);
+  return parseSpec(await mod.job(ctx), basename(file));
+}
+
+// ---- the bill ----------------------------------------------------------------------------------------------------------
+
+export type ChunkFile = { readonly id: string; readonly from?: number; readonly to?: number; readonly ms: number; readonly slots: number; readonly at: string; readonly result: unknown };
+
+const hours = (s: number): string => `${(s / 3600).toFixed(s < 360 ? 2 : 1)}`;
+
+/** The bill (3.6), printed before the job runs: declared parts, the estimate, and on a restart what is done and left. */
+export function billLines(stage: string, round: number, spec: JobSpec, done: readonly ChunkFile[]): string[] {
+  const n = spec.chunks.length;
+  const est = spec.chunkThreadSeconds * n;
+  const lines = [
+    `job ${stage}, round ${round}: ${spec.what}`,
+    `  the bill: ${spec.arms} arm${spec.arms === 1 ? "" : "s"} x ${spec.seeds} seeds, expected interval ${spec.interval}; ${n} chunk${n === 1 ? "" : "s"} on ${spec.workers} worker${spec.workers === 1 ? "" : "s"} each`,
+    `  estimate: ${hours(est)} thread-hours (${Math.round(spec.chunkThreadSeconds)} thread-seconds a chunk), about ${hours(est / spec.workers)} h of wall time; wall budget ${hours(spec.wallBudget)} h a start`,
+  ];
+  if (done.length > 0) {
+    const measured = done.reduce((a, c) => a + (c.ms / 1000) * c.slots, 0) / done.length;
+    const left = n - done.length;
+    lines.push(`  done ${done.length} of ${n} chunks at ${Math.round(measured)} thread-seconds a chunk, measured; left ${left}: ${hours(measured * left)} thread-hours, about ${hours((measured * left) / spec.workers)} h`);
+  }
+  return lines;
+}
+
+// ---- the run -----------------------------------------------------------------------------------------------------------
+
+export type JobOptions = {
+  readonly stage: string;
+  readonly game: string;
+  readonly round: number;
+  readonly out: string;
+  readonly spec: JobSpec;
+  readonly chunks: string;
+  /** Where chunks run when the spec names no `cwd`. */
+  readonly cwd: string;
+  /** The harness's own folders, for the over-slots watch (the lanes). */
+  readonly roots?: readonly string[];
+  readonly print?: (line: string) => void;
+  /** For a test: the watch of the harness's own load (DESIGN 2.8). */
+  readonly overSlots?: { readonly windowMs: number; readonly sampleMs: number; readonly slots: number; readonly sample?: () => number };
+};
+
+export type JobOut = { readonly code: 0 | 1 | 3; readonly done: number; readonly of: number };
+
+const fill = (argv: readonly string[], v: Readonly<Record<string, string>>): string[] => argv.map((a) => a.replace(/\{(from|to|chunk|workers|out)\}/g, (_, k: string) => v[k] ?? ""));
+
+function writeAtomic(file: string, value: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(tmp, file);
+}
+
+/** The chunks already on disk that parse: a chunk killed half way left none. */
+export function chunksDone(dir: string, spec: JobSpec): ChunkFile[] {
+  const ids = new Set(spec.chunks.map((c) => c.id));
+  const out: ChunkFile[] = [];
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".json") || !ids.has(f.slice(0, -5))) continue;
+    try {
+      out.push(JSON.parse(readFileSync(join(dir, f), "utf8")) as ChunkFile);
+    } catch {
+      // a file that does not parse is not a chunk: it runs again
+    }
+  }
+  return out;
+}
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+/** Takes the job's lock, or says who holds it. A lock whose process is gone is taken over. */
+function takeLock(file: string): number | null {
+  mkdirSync(dirname(file), { recursive: true });
+  for (let i = 0; i < 2; i++) {
+    try {
+      const fd = openSync(file, "wx");
+      writeSync(fd, `${process.pid}\n`);
+      closeSync(fd);
+      return null;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      const pid = Number(readFileSync(file, "utf8").trim());
+      if (Number.isInteger(pid) && pid > 1 && alive(pid)) return pid;
+      rmSync(file, { force: true });
+    }
+  }
+  return -1;
+}
+
+/** Runs the job: the bill, the floor, the chunks under the lock, the result. */
+export async function runJob(o: JobOptions): Promise<JobOut> {
+  const print = o.print ?? ((l: string) => console.log(l));
+  const spec = o.spec;
+  const n = spec.chunks.length;
+  const lock = join(o.chunks, "job.lock");
+  const holder = takeLock(lock);
+  if (holder !== null) {
+    print(`job ${o.stage}: already running${holder > 0 ? ` (process ${holder})` : ""}; this start does nothing`);
+    return { code: 1, done: 0, of: n };
+  }
+  const started = join(o.chunks, "started");
+  let stopReason: { reason: "over-slots" | "disk-floor"; message: string } | null = null;
+  let watch: ReturnType<typeof setInterval> | null = null;
+  try {
+    // A chunk a killed start left running is stopped first: it would write a chunk this start writes again.
+    const left = await reapStage({ roots: [], recorded: [started] });
+    if (left.stopped.length > 0) print(`stopped ${left.stopped.length} process${left.stopped.length === 1 ? "" : "es"} a killed start of this job left running`);
+    for (const f of existsSync(o.chunks) ? readdirSync(o.chunks) : []) if (f.endsWith(".tmp")) rmSync(join(o.chunks, f), { force: true });
+
+    const done = chunksDone(o.chunks, spec);
+    for (const l of billLines(o.stage, o.round, spec, done)) print(l);
+    const doneIds = new Set(done.map((c) => c.id));
+    const todo = spec.chunks.filter((c) => !doneIds.has(c.id));
+
+    const volume = volumeAt(o.chunks);
+    const outputLeft = ((spec.outputBytes ?? 50 * MB) * todo.length) / n;
+    const room = (): boolean => {
+      const f = fits(volume, outputLeft, `job ${o.stage}'s output`);
+      if (!f.ok) stopReason = { reason: "disk-floor", message: f.lines.join(" ") };
+      return f.ok;
+    };
+    if (todo.length > 0 && !room()) {
+      print(stopReason!.message);
+      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: done.length, of: n }, halt: stopReason, decisions: [] });
+      return { code: 1, done: done.length, of: n };
+    }
+    if (todo.length > 0) print(`  disk: ${fits(volume, outputLeft, "the output left").lines[0]}`);
+
+    // DESIGN 2.8: the harness's own process tree above its slots for 20 minutes halts the run.
+    const os = o.overSlots ?? { windowMs: LIMITS["halt.over-slots"].value * 60_000, sampleMs: 60_000, slots: machineSlots() };
+    let overSince: number | null = null;
+    const sample = os.sample ?? (() => loadSplit({ roots: o.roots ?? [o.cwd] }).own);
+    watch = setInterval(() => {
+      const own = sample();
+      const now = Date.now();
+      if (own <= os.slots) overSince = null;
+      else if (overSince === null) overSince = now;
+      else if (now - overSince >= os.windowMs && stopReason === null) {
+        stopReason = { reason: "over-slots", message: `the harness's own processes held ${own.toFixed(1)} cores against ${os.slots} slots for ${Math.round((now - overSince) / 60_000)} minutes` };
+        void reapStage({ roots: [], recorded: [started] });
+      }
+    }, os.sampleMs);
+    watch.unref();
+
+    const t0 = Date.now();
+    let count = done.length;
+    for (const c of todo) {
+      if (stopReason !== null || !room()) break;
+      const budgetLeft = spec.wallBudget * 1000 - (Date.now() - t0);
+      if (budgetLeft <= 0) {
+        print(`job ${o.stage}: past its wall budget of ${hours(spec.wallBudget)} h; ${count} of ${n} chunks done; start it again to continue`);
+        return { code: 3, done: count, of: n };
+      }
+      const file = join(o.chunks, `${c.id}.json`);
+      const tmp = `${file}.out.${process.pid}.tmp`;
+      const argv = c.cmd ?? spec.cmd!;
+      const r = await withSlots(
+        spec.workers,
+        async ({ slots, env }) => {
+          const vals = { from: String(c.from ?? ""), to: String(c.to ?? ""), chunk: c.id, workers: String(slots), out: tmp };
+          const cmd = fill(argv, vals);
+          const t = Date.now();
+          const res = await runTracked(started, `chunk-${c.id.toLowerCase()}`, cmd[0]!, cmd.slice(1), spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd, budgetLeft, { ...process.env, ...env, YARD_JOB_CHUNK: c.id, YARD_JOB_WORKERS: String(slots) });
+          return { res, slots, ms: Date.now() - t };
+        },
+        { what: `job ${o.stage} ${c.id}` },
+      );
+      if (stopReason !== null) break;
+      if (r.res.hung) {
+        rmSync(tmp, { force: true });
+        print(`job ${o.stage}: chunk ${c.id} ran past the wall budget of ${hours(spec.wallBudget)} h and was stopped; ${count} of ${n} chunks done; start it again to continue`);
+        return { code: 3, done: count, of: n };
+      }
+      if (r.res.code !== 0) {
+        rmSync(tmp, { force: true });
+        print(`job ${o.stage}: chunk ${c.id} failed (exit ${r.res.code}): ${(r.res.err || r.res.out).trim().split("\n").slice(-3).join(" ")}`);
+        return { code: 1, done: count, of: n };
+      }
+      let result: unknown;
+      try {
+        result = JSON.parse(existsSync(tmp) ? readFileSync(tmp, "utf8") : r.res.out);
+      } catch {
+        rmSync(tmp, { force: true });
+        print(`job ${o.stage}: chunk ${c.id} wrote no JSON to {out} or its output`);
+        return { code: 1, done: count, of: n };
+      }
+      rmSync(tmp, { force: true });
+      writeAtomic(file, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), result } satisfies ChunkFile);
+      count++;
+      print(`  chunk ${c.id}: ${count} of ${n} in ${(r.ms / 1000).toFixed(1)} s on ${r.slots} worker${r.slots === 1 ? "" : "s"}`);
+    }
+    if (stopReason !== null) {
+      const why = stopReason as { reason: "over-slots" | "disk-floor"; message: string };
+      print(`job ${o.stage}: halted: ${why.message}`);
+      writeAtomic(o.out, { job: { stage: o.stage, round: o.round, game: o.game, complete: false, done: count, of: n }, halt: why, decisions: [] });
+      return { code: 1, done: count, of: n };
+    }
+
+    const all = chunksDone(o.chunks, spec);
+    const byId = new Map(all.map((c) => [c.id, c]));
+    const ordered = spec.chunks.map((c) => byId.get(c.id)!);
+    const threadSeconds = ordered.reduce((a, c) => a + (c.ms / 1000) * c.slots, 0);
+    const wall = ordered.reduce((a, c) => a + c.ms / 1000, 0);
+    writeAtomic(o.out, {
+      job: {
+        stage: o.stage,
+        round: o.round,
+        game: o.game,
+        what: spec.what,
+        complete: true,
+        chunks: n,
+        bill: { arms: spec.arms, seeds: spec.seeds, interval: spec.interval, estimateThreadHours: (spec.chunkThreadSeconds * n) / 3600, measuredThreadHours: threadSeconds / 3600, wallHours: wall / 3600 },
+      },
+      // Each chunk's file, from the result's own folder: no absolute path enters the run folder git tracks.
+      chunks: ordered.map((c) => ({ id: c.id, file: relative(dirname(o.out), join(o.chunks, `${c.id}.json`)) })),
+      ...(spec.combine ? { measured: spec.combine(ordered.map((c) => c.result)) } : {}),
+      decisions: [],
+    });
+    print(`job ${o.stage}: done, ${n} chunks; ${hours(threadSeconds)} thread-hours measured against ${hours(spec.chunkThreadSeconds * n)} estimated; ${hours(wall)} h of chunk wall time`);
+    return { code: 0, done: n, of: n };
+  } finally {
+    if (watch !== null) clearInterval(watch);
+    rmSync(lock, { force: true });
+  }
+}
+
+/** The chunks' folder for a result file at runs/<game>/results/<stage>/r<n>/p<k>.json: runs/<game>/jobs/<stage>/r<n>/p<k>. */
+export function chunksFor(out: string): string {
+  const m = /^(.*)[/\\]results[/\\]([^/\\]+)[/\\](r\d+)[/\\](p\d+)\.json$/.exec(resolve(out));
+  return m === null ? `${resolve(out)}.chunks` : join(m[1]!, "jobs", m[2]!, m[3]!, m[4]!);
+}
+
+export async function main(argv: readonly string[]): Promise<number> {
+  const usage = "usage: pnpm yard job <stage> --game <id> --round <n> --out <file> [--spec <file.json>] [--chunks <folder>] [--bill]";
+  let values: { game?: string; round?: string; out?: string; spec?: string; chunks?: string; bill?: boolean };
+  let positionals: string[];
+  try {
+    ({ values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, round: { type: "string" }, out: { type: "string" }, spec: { type: "string" }, chunks: { type: "string" }, bill: { type: "boolean" } } }));
+  } catch (e) {
+    console.error(`yard job: ${e instanceof Error ? e.message : String(e)}\n${usage}`);
+    return 2;
+  }
+  const [stage] = positionals;
+  const round = Number(values.round);
+  if (stage === undefined || values.game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(values.game) || !Number.isInteger(round) || round < 1 || values.out === undefined) {
+    console.error(usage);
+    return 2;
+  }
+  const ctx: JobCtx = { game: values.game, stage, round, yard: YARD };
+  let spec: JobSpec | null;
+  try {
+    spec = await loadSpec(ctx, values.spec === undefined ? null : resolve(values.spec));
+  } catch (e) {
+    console.error(`yard job: ${e instanceof Error ? e.message : String(e)}`);
+    return 2;
+  }
+  if (spec === null) {
+    console.error(`yard job: no job is defined for ${stage}: pass --spec <file.json>, or the unit that owns ${stage}'s measurement writes harness/jobs/${stage.replace(":", "-")}.job.ts`);
+    return 2;
+  }
+  const out = resolve(values.out);
+  const chunks = values.chunks === undefined ? chunksFor(out) : resolve(values.chunks);
+  if (values.bill) {
+    for (const l of billLines(stage, round, spec, chunksDone(chunks, spec))) console.log(l);
+    return 0;
+  }
+  if (existsSync(out)) {
+    try {
+      const prior = JSON.parse(readFileSync(out, "utf8")) as { job?: { complete?: boolean } };
+      if (prior.job?.complete === true) {
+        console.log(`job ${stage}, round ${round}: done already (${out})`);
+        return 0;
+      }
+    } catch {
+      // half a file: the job runs and writes it whole
+    }
+  }
+  const { laneRoots } = await import("./bench.ts");
+  const { topOf } = await import("../run/lanes.ts");
+  let roots: readonly string[] = [];
+  try {
+    roots = laneRoots(topOf(process.cwd()));
+  } catch {
+    roots = [];
+  }
+  const r = await runJob({ stage, game: values.game, round, out, spec, chunks, cwd: process.cwd(), roots: roots.length > 0 ? roots : [process.cwd()] });
+  return r.code;
+}
+

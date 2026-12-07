@@ -128,7 +128,7 @@ section that holds it.
 | | A size for the harness | A size on every unit (BUILD.md). |
 | feasible 7.3 | A bill for measuring | Every target declares arms and seeds. The runner prints the bill and will not gate on a band narrower than two intervals (3.6). |
 | | A go or no-go on the reference player | Unit Q4 is that spike. It has three outcomes, each with a number (4.4). |
-| | Load the harness does not control | Tripwires read the harness's own process tree. Budgets are scaled by `pnpm bench` (2.5). |
+| | Load the harness does not control | Tripwires read the harness's own process tree. Budgets are scaled by the bench, `yard bench` (2.5). |
 | | A hosted workflow on every push | The owner has answered: "We're not going to use those." The trunk merge sets the one workflow that fires on a push to manual start. No question is asked (2.3). |
 | | The Codex plan is filled by play | A counter for Codex runs beside the image counter. Codex seats play the lab and single acts (4.5). |
 | | Whole runs are the only unit of model play | A run can start at Act N from a given build (BUILD.md, Q2). |
@@ -551,7 +551,7 @@ lane config, and the agents work only there.
 4. Rebuild the play copy (2.4). Reap what the end itself left in the lane;
    a process the stage left refused the merge in step 1 (L83).
 
-Sim output is pruned to the last two rounds by the disk plan (BUILD.md N4),
+Sim output is pruned to the last two rounds by the disk plan (BUILD.md N4a),
 not by `stage end`.
 
 After any `harness:` stage that runs inside a game, `selftest` and `backtest`
@@ -584,7 +584,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 90 s, 6 min, 6 min. Scaled by `pnpm bench` only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
+| `pnpm game`, `game:soak`, `gfx` | 90 s, 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |

@@ -6,8 +6,11 @@
 //   1. Refuse, before writing anything, when: the lane holds work not in a checkpoint; a process works in the lane
 //      (L83: a stage closes every process it started); the diff leaves the stage's paths, touches a check file,
 //      moves a release pin, shrinks a source file by half with no reason, or adds a secret (guard.ts); a late-note
-//      row is unlisted by a round launched after it was written (1.4, brief/late-notes.ts).
-//   2. Fetch, merge the trunk into the lane, run the lane's loop at the merged head within its budget (L86).
+//      row is unlisted by a round launched after it was written (1.4, brief/late-notes.ts). What an end killed with
+//      its advance left running (its loop, the play copy's rebuild) is stopped first.
+//   2. Fetch, merge the trunk into the lane, run the lane's loop at the merged head within its budget (L86). The bench
+//      is read just before each loop (bench.ts): the budget is scaled for load from outside the harness only, by at
+//      most 2, so a loop slowed by its own tests, or by the harness's own load, still fails.
 //   3. Fast-forward the trunk under a local lock. Push. A rejected push is fetched, merged and retried. A push has a
 //      time limit and fault codes of its own (push.ts). Before a push that carries pictures the art store's token is
 //      renewed.
@@ -29,10 +32,12 @@ import type { Verdict } from "../checks/types.ts";
 import type { Lane } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
+import { type Reading, bench } from "./bench.ts";
 import { type Fault, declaredPaths, guard, matchesAny } from "./guard.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
+import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
@@ -499,14 +504,29 @@ function loopsOf(c: L.LaneConfig, lanes: readonly Lane[]): readonly L.LoopSpec[]
   return [...seen.values()];
 }
 
+/**
+ * The bench, read just before a loop (2.5, L86). The harness's own load is the four lanes' processes and every command
+ * a stage end or a job recorded (`runs`: the run folder, where jobs record their chunks), with their children; only the
+ * rest of the machine's load earns a longer budget. The workload is fixed, so a loop slowed by its own tests earns none.
+ */
+function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promise<Reading> {
+  const recorded = [join(L.yardDir(a.repo), "started"), ...(runs === null ? [] : [runs])].flatMap((d) => records(d)).map((r) => r.pid);
+  return bench({ roots: Object.values(c.worktrees), pids: recorded, ...(c.bench ?? {}) });
+}
+
+const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
+
 /** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
-async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], wt: string, head: string, lines: string[]): Promise<Fault | null> {
+async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
   const cwd = join(wt, "yard");
   for (const loop of loopsOf(c, lanes)) {
-    const r = await runRecorded(leftFile(a, "ending"), loop.cmd, cwd, loop.budget * 1000);
-    if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${loop.budget} s at the merged head and was stopped (L86)` };
+    const reading = await benchBefore(a, c, runs);
+    lines.push(...reading.lines.map((l) => `${loop.what}: ${l}`));
+    const budget = L.scaledBudget(loop.budget, reading.scale);
+    const r = await runRecorded(leftFile(a, "ending"), loop.cmd, cwd, budget * 1000);
+    if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };
-    lines.push(`${loop.what}: green in ${Math.round(r.ms / 100) / 10} s at ${head.slice(0, 12)}, within ${loop.budget} s`);
+    lines.push(`${loop.what}: green in ${Math.round(r.ms / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}`);
   }
   if (L.isHarnessStage(a.stage)) {
     for (const cmd of ["selftest", "backtest"]) {
@@ -548,9 +568,13 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   const wt = c.worktrees[held.primary];
   const runDir = a.runs === null ? null : join(a.runs, a.game);
 
-  // 1. Refuse. A loop an end left running when its advance was killed is the end's own: it is stopped first.
+  // 1. Refuse. A loop or a play copy's rebuild an end left running when its advance was killed is the end's own: it is
+  // stopped first.
   const stopped = await stopLeft(leftFile(a, "ending"), loopsOf(c, lanes).map((l) => l.cmd.slice(1).join(" ") || l.cmd[0]!), `the loop of ${a.stage}`);
   if (stopped !== null) lines.push(stopped);
+  const started = startedDir(L.yardDir(a.repo), a.game, a.stage);
+  const left = records(started).length === 0 ? null : await reapStage({ roots: [], recorded: [started] });
+  if (left !== null && left.stopped.length > 0) lines.push(`stopped ${left.stopped.length} process${left.stopped.length > 1 ? "es" : ""} a killed stage end left running (${[...new Set(left.stopped.map((p) => p.why))].join("; ")})`);
   const r1 = refusals(a, c, held, lanes, runDir);
   if (r1.faults.length > 0) return out("refused", null, null, r1.faults, r1.checkFiles);
   lines.push(`${a.stage}: its diff stays in its paths${r1.checkFiles.length ? `, and changes ${r1.checkFiles.length} check file${r1.checkFiles.length > 1 ? "s" : ""} (a harness: stage)` : ""}; the lane is clean; no process is left`);
@@ -579,7 +603,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
     const head = L.sha(wt, "HEAD")!;
     const now1 = L.readRecord(a.repo, lanes[0]!);
     if (!(now1.state === "held" && now1.looped === head)) {
-      const f = await runLoops(a, c, lanes, wt, head, lines);
+      const f = await runLoops(a, c, lanes, wt, head, a.runs, lines);
       if (f !== null) return out("failed", null, null, [f], r1.checkFiles);
       L.writeRecord(a.repo, { ...held, looped: head });
     } else lines.push(`the loop passed at ${head.slice(0, 12)} already`);
@@ -634,18 +658,19 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
 }
 
 /** Step 4. `began`: when the end started; what it left in the lane is reaped (its loop and the play copy run in groups
- * of their own, which end with them, so this finds only what escaped them). */
+ * of their own, which end with them, so this finds only what escaped them). The rebuild records its process id while
+ * it runs (reap.ts), so an end killed during it leaves a record the next end of the stage stops it by. */
 async function afterMerge(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], merged: string, lines: string[], began: number): Promise<void> {
   if (c.play && c.play.length > 0) {
-    const r = await runTimed(c.play[0]!, [...c.play.slice(1), merged], a.repo, 30 * 60_000);
+    const r = await runTracked(startedDir(L.yardDir(a.repo), a.game, a.stage), "play", c.play[0]!, [...c.play.slice(1), merged], a.repo, 30 * 60_000);
     lines.push(r.code === 0 ? `the play copy is rebuilt at ${merged.slice(0, 12)}` : `the play copy did not rebuild (${r.hung ? "past 30 min" : `exit ${r.code}`}): ${tail(r.err || r.out)}`);
-  } else lines.push("the play copy: lanes.json names no `play` command yet (N4's play server)");
+  } else lines.push("the play copy: lanes.json names no `play` command yet (N4b's play server)");
   const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
   if (left.length > 0) {
     await reap(left);
     lines.push(`reaped ${left.length} process${left.length > 1 ? "es" : ""} the end itself left in the lane`);
   }
-  lines.push("sim output: not pruned here; N4's disk plan names where it lives");
+  lines.push("sim output: not pruned here; `yard reap output` keeps the last two rounds of each job's chunks (disk.ts)");
 }
 
 /** `stage end` run again after the stage ended: the same answer, and a pending push tried once more. */
