@@ -9,8 +9,12 @@ const window: Count = { count: "windowSize" };
 const windowHolds = (n: number): Condition => ({ cond: "compare", of: window, atLeast: n });
 
 const longWayRound: Passives = { triggers: [{ on: "scried", when: null, effect: [draw(1)] }], statics: [] };
-const aheadOfTheStory: Passives = { triggers: [], statics: [{ mod: "spendFromWindow" }] };
-const caseBoard: Passives = { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1, when: windowHolds(4) }] };
+// 2026-12-06, BRIEF 5.10 (a power that spikes in every deck, with no narrow condition): Legwork's Demon Form, fed by the
+// deck's own action. In Ahead of the Story's rare slot (0 of 52 offers taken by the expert on Hard).
+const deadToRights: Passives = { triggers: [{ on: "scried", when: null, effect: [{ op: "gainGrit", n: 1 }] }], statics: [] };
+// 2026-12-06, BRIEF 5.10 (the owner on narrow conditions: "you have to have the right conditions for it to be good"):
+// Case Board, Telegraphed and Cross-Check ask for 3, which Snoop's own Scry 3 opens, not 4.
+const caseBoard: Passives = { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1, when: windowHolds(3) }] };
 
 export const legworkCards: readonly CardDef[] = [
   {
@@ -35,8 +39,10 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("paper_trail"), name: "Paper Trail", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens", "book"],
-    base: face(2, [damage({ base: 0, per: 3, of: { count: "windowSize" } })]),
-    upgraded: face(2, [damage({ base: 0, per: 4, of: { count: "windowSize" } })]),
+    // 2026-12-06, BRIEF 5.10 (scaling): it grows with every card the deck has dug through this fight (the multiply
+    // design). On the window (3 a card, 2 energy) it was a dead end: the window is drawn from every turn and stays small.
+    base: face(1, [damage({ base: 3, per: 1, of: { count: "scriedThisEncounter" } })]),
+    upgraded: face(1, [damage({ base: 3, per: 2, of: { count: "scriedThisEncounter" } })]),
   },
   {
     id: cardId("follow_the_trail"), name: "Follow the Trail", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
@@ -60,13 +66,15 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("eyes_open"), name: "Eyes Open", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips"],
-    base: face(1, [scry(3), { op: "if", cond: windowHolds(4), then: [gainEnergy(1)], else: [] }]),
-    upgraded: face(1, [scry(4), { op: "if", cond: windowHolds(5), then: [gainEnergy(1)], else: [] }]),
+    // The upgrade asked a window of 5 and so was worse than the base in a window of 4 (act1-rulings 15: the upgraded face
+    // is never worse at any state); both ask 3 (2026-12-06, BRIEF 5.10 on narrow conditions).
+    base: face(1, [scry(3), { op: "if", cond: windowHolds(3), then: [gainEnergy(1)], else: [] }]),
+    upgraded: face(1, [scry(4), { op: "if", cond: windowHolds(3), then: [gainEnergy(1)], else: [] }]),
   },
   {
-    id: cardId("ahead_of_the_story"), name: "Ahead of the Story", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens"],
-    base: { ...face(2, []), passives: aheadOfTheStory },
-    upgraded: { ...face(1, []), passives: aheadOfTheStory },
+    id: cardId("dead_to_rights"), name: "Dead to Rights", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens"],
+    base: { ...face(1, []), passives: deadToRights },
+    upgraded: { ...face(0, []), passives: deadToRights },
   },
   {
     id: cardId("crime_scene"), name: "Crime Scene", rarity: "rare", archetype: "legwork", type: "skill", symbols: ["key", "book"],

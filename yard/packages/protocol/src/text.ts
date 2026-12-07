@@ -47,8 +47,8 @@ export function shownCardTexts(obs: Observation): string[] {
  */
 const STATUS_NOTES: Readonly<Record<StatusId, string>> = {
   grit: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
-  exposed: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).",
-  shaken: "Shaken makes its owner deal 25% less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
+  exposed: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).",
+  shaken: "Shaken makes its owner deal a third less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
   bleeding: "Bleeding makes its owner lose HP equal to its stacks as its turn starts, and then loses 1 stack (rule 77).",
 };
 
@@ -70,9 +70,10 @@ function capital(s: string): string {
   return s.length === 0 ? s : s[0]!.toUpperCase() + s.slice(1);
 }
 
-function statusText(s: Statuses): string {
+/** "Exposed 2, Shaken 1"; an enemy's Exposed you put on this turn says it keeps it through the enemy turn (rule 76). */
+function statusText(s: Statuses, exposedFresh = false): string {
   return STATUSES.filter((id) => s[id] > 0)
-    .map((id) => `${capital(id)} ${s[id]}`)
+    .map((id) => `${capital(id)} ${s[id]}${id === "exposed" && exposedFresh ? " (none lost this enemy turn, rule 76)" : ""}`)
     .join(", ");
 }
 
@@ -190,7 +191,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
-    const st = statusText(e.statuses);
+    const st = statusText(e.statuses, e.exposedFresh);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     const shown = intent(e.intent, v.intentsHidden);

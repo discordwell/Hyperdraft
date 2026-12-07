@@ -26,11 +26,12 @@ export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
   { on: "statusApplied", to: "player", by: "enemy", when: null, effect: [block(3)] },
 ]);
 
-// The maintainer's ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight. Per-kill relics (Lead
-// Pipe, Prize Belt) fed by an elite's returning wave reach Grit 17 by turn 12. Each gets a cap or a once-a-turn limit in
-// its words." Lead Pipe stops at 4 Grit; Prize Belt raises the spend limit to 3 at most, about once a turn.
+// 2026-12-06, BRIEF 5.10 (no cap kept only for safety): Lead Pipe's stop at 4 Grit (ruling 13) is gone. Grit dies with
+// the fight (rule 97), so kills farmed in a room that keeps sending people pay only inside it, by ending it sooner; the
+// spikes design measured no fight longer with it uncapped. Prize Belt keeps its cap, which guards a real loop: with
+// Double Shift and kills that refill, the spend limit would climb without end.
 export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
-  { on: "enemyDefeated", when: { cond: "compare", of: { count: "statusStacks", status: "grit", target: { sel: "player" } }, atMost: 3 }, effect: [{ op: "gainGrit", n: 1 }] },
+  { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 1 }] },
 ]);
 
 export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
@@ -66,8 +67,10 @@ export const SWITCHBLADE = relic("switchblade", "Switchblade", "common", [
   { on: "statusApplied", to: "enemy", status: "bleeding", when: null, effect: [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }] },
 ]);
 
+// 2026-12-06, BRIEF 5.10 (narrow conditions): the two statuses that pay in damage, not all three, the narrowest
+// condition in the game (tune-damage-census).
 export const RAP_SHEET = relic("rap_sheet", "Rap Sheet", "uncommon", [
-  { on: "turnStart", when: { cond: "statusesOnEnemies", statuses: ["exposed", "shaken", "bleeding"] }, effect: [gainEnergy(1)] },
+  { on: "turnStart", when: { cond: "statusesOnEnemies", statuses: ["exposed", "bleeding"] }, effect: [gainEnergy(1)] },
 ]);
 
 export const FORGED_WARRANT = relic("forged_warrant", "Forged Warrant", "rare", [
@@ -104,6 +107,9 @@ export const FOUNTAIN_PEN = relic("fountain_pen", "Fountain Pen", "common", [
   { on: "floor", when: null, effect: nextTurn(draw(1)) },
 ]);
 
+// Kept at all 5 (tune-cards, 2026-12-06): its condition has a job other than safety. 4 shows on most hands of any deck, so
+// at 4 it is a free play-and-spend every turn, a cracking engine; the case side keeps its multipliers and needs no more
+// (BRIEF 5.8: cracking stays easier than fighting, not trivial).
 export const INDEX_BOX = relic("index_box", "Index Box", "uncommon", [
   { on: "turnStart", when: atLeast({ count: "differentSymbols", in: "hand" }, 5), effect: [{ op: "giveBoth" }] },
 ]);

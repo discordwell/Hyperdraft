@@ -73,9 +73,9 @@ describe("rare relics", () => {
     s = end(s, [1]);
     expect(placed(s)).toEqual(["done", 0, 0]);
   });
-  it("Little Black Book: a book counts as no symbol for Theory (rule 151)", () => {
+  it("Little Black Book: a book counts as no symbol for Theory (rule 151): one hit and one for the boot", () => {
     const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
-    expect(hp(s, 1)).toBe(197);
+    expect(hp(s, 1)).toBe(194);
   });
 
   // "Whenever an Attack card misses, deal 5 damage to all enemies." (drinking's third design, 2026-12-04)
@@ -85,18 +85,18 @@ describe("rare relics", () => {
   });
   it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
     const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 7], 4]);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 6], 4]);
   });
 
-  // "Unused energy carries over to your next turn, up to 3."
+  // "Unused energy carries over to your next turn, up to 10." (2026-12-06: it was 3)
   it("Thermos: 3 unused energy makes next turn 6", () => {
     const s = end(begin("v4_post", [], { relics: ["thermos"] }));
     expect(energy(s)).toBe(6);
   });
-  it("Thermos: 5 unused energy carries only 3; 1 unused carries 1", () => {
+  it("Thermos: 5 unused energy carries 5; 1 unused carries 1", () => {
     let s = begin("v4_post", ["bourbon"], { relics: ["thermos"] });
     s = end(play(s, 1));
-    expect(energy(s)).toBe(6);
+    expect(energy(s)).toBe(8);
     let t = begin("v4_post", ["jab", "jab"], { relics: ["thermos"] });
     t = end(play(play(t, 1, 1), 2, 1));
     expect(energy(t)).toBe(4);
@@ -565,9 +565,10 @@ describe("relics from the random third", () => {
     s = play(s, 1, 1);
     expect(hp(s, 1)).toBe(191);
   });
-  it("Calling Card: the Exposed is gone after the enemy turn", () => {
+  it("Calling Card: the Exposed is kept at the first enemy turn's drop and gone after the second (rule 76)", () => {
     const s = end(begin("v4_two", [], { relics: ["calling_card"] }));
-    expect(st(s, 1, "exposed")).toBe(0);
+    expect(st(s, 1, "exposed")).toBe(1);
+    expect(st(end(s), 1, "exposed")).toBe(0);
   });
   // "The first Drink card you play in each encounter adds no Drunk."
   it("Hip Flask: the first drink adds no Drunk, the second does", () => {

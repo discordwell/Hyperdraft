@@ -161,6 +161,7 @@ export const encounterFakes = {
       cursor: { taken: 0, lastPick: null, prevPick: null },
       intent: null,
       justIn: false,
+      exposedFresh: false,
     });
     return uid;
   },

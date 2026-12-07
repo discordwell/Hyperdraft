@@ -28,7 +28,8 @@ export const damage: OpModule<"damage"> = {
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
     if (only !== undefined && targets.length === 1 && hits === 1) {
-      dealHit(es, ctx.source, actorOf(ctx), only, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "damage"));
+      // The amount aimed at the one target, as the many-target path reads it (rule 68).
+      dealHit(es, ctx.source, actorOf(ctx), only, evalAmount(es, op.amount, aimedAt(ctx, only).ctx), isAttack(ctx.source, "damage"));
       return;
     }
     const parts = [];

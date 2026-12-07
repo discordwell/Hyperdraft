@@ -53,7 +53,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 160. You can play at most 30 cards in one turn.
 162. Effects that happen next turn are shown until they happen.
 164. "Cards you played this turn" never counts the card that reads it.
-173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.
+173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.
 
 ### 2.3 Spending
 
@@ -97,7 +97,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 50. (Retired with Heat.)
 51. **(order)** The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
-53. **(order)** After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.
+53. **(order)** After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), and then every enemy and the Scene show their next intents.
 54. Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** ("not this turn"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.
 55. An arrival that says "up to N" brings enemies only until N of that enemy are on the board.
 56. A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.
@@ -122,7 +122,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.6 Damage and statuses
 
 64. An attack is damage from an Attack card or from an enemy's attack intent, and damage from Skills, Habits, relics and the Scene is not an attack.
-65. **(order)** Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 0.75 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.
+65. **(order)** Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.
 66. Damage that is not an attack is changed by no status, and Block absorbs it.
 67. Damage that hits several times works out each hit separately, and damage aimed at several enemies hits each of them, left to right, before its next hit.
 68. **(order)** An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.
@@ -132,8 +132,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 72. **Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).
 73. **Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.
 74. **Exposed** makes its owner take 50% more attack damage.
-75. **Shaken** makes its owner deal 25% less attack damage.
-76. Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.
+75. **Shaken** makes its owner deal a third less attack damage.
+76. Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts, though an enemy keeps its Exposed the first time after you put Exposed on it.
 77. **Bleeding** makes its owner lose HP equal to its stacks when the owner's turn starts (for an enemy, when it acts), then loses 1 stack, and Block does not stop it.
 78. The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172), and a card's miss and dead symbols (rules 167, 168) are marks on the card.
 79. Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds triggers nothing.
@@ -402,7 +402,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 19. A case with no enemies has no waves, and its Scene deals you damage every enemy turn.
 20. Every person a step names is in the picture while its beat is open, and every person a picture or a line names is one the game knows; a line has at most 12 words, and a beat says at most one; every spot is on the picture, and Augie's spots lie left of the leftmost enemy of the case's largest row by at least his width. A step worked on a person of the picture, or with his shoulder to something (the force pose), names what it is worked on, and he faces it: toward the person or the thing, and right for a step worked with an enemy (screen M3, 2026-12-04: Calm her faces Bridget at his left; the screen turns him only where the art paints the pose facing left).
 21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
-22. **Standing constraint:** no card or relic heals you or grows you by the turn or by the kill without limit inside an encounter: a relic or Habit that grows you on a kill, a turn, a drink, a status or a spend says where it stops, so lingering earns nothing and no rule has to end a stall **[maintainer, ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight."]**.
+22. **Standing constraint:** no card or relic gives you anything that outlasts the encounter (healing, gold, cards, relics) without limit by the turn, the kill, a drink, a status or a spend, so lingering earns nothing that leaves the fight and no rule has to end a stall; growth that ends with the encounter (Grit, statuses, energy, the spend limit) has no limit, and lint 12 and rule 160 bound what one turn can do **[maintainer, ruling 13, 2026-12-04; narrowed 2026-12-06 by BRIEF 5.10, the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like you're breaking the game a little bit"]**.
 
 Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today four rats stand from 0.48.
 
@@ -430,17 +430,17 @@ Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy *
 | # | Card | Rarity, archetype | Type, cost | Text | Symbols | Upgraded |
 |---|---|---|---|---|---|---|
 | 1 | Flurry | Common, Bruiser | Attack, 1 | Deal 3 damage 3 times. | [boot, key] | Deal 4 damage 3 times. |
-| 2 | Haymaker | Common, Bruiser | Attack, 2 | Deal 15 damage. | [boot] | Deal 20 damage. |
+| 2 | Haymaker | Common, Bruiser | Attack, 2 | Deal 15 damage, plus 2 for each Grit you have. Spent: gain 1 Grit. | [boot] | Deal 20 damage, plus 4 for each Grit you have. Spent: gain 1 Grit. |
 | 3 | Knuckle Up | Uncommon, Bruiser | Skill, 1 | Gain 2 Grit. Exhaust. | [boot] | Gain 3 Grit. Exhaust. |
 | 4 | Bar Brawl | Uncommon, bridge | Attack, 2 | Deal 4 damage to all enemies twice. | [boot, lips] | Deal 6 damage to all enemies twice. |
-| 5 | Dutch Courage | Rare, Bruiser | Skill, 0 | Gain Grit equal to your Drunk. Exhaust. | [boot] | Gain Grit equal to your Drunk. Gain 1 energy. Exhaust. |
+| 5 | Dutch Courage | Rare, Bruiser | Skill, 0 | Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust. | [boot] | Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Gain 1 energy. Exhaust. |
 | 6 | Canvass | Common, Legwork | Skill, 1 | Scry 4. | [lens, lips] | Scry 6. |
-| 7 | Paper Trail | Uncommon, Legwork | Attack, 2 | Deal 3 damage for each card in your window. | [lens, book] | Deal 4 damage for each card in your window. |
+| 7 | Paper Trail | Uncommon, Legwork | Attack, 1 | Deal 3 damage, plus 1 for each card you have scried this encounter. | [lens, book] | Deal 3 damage, plus 2 for each card you have scried this encounter. |
 | 8 | Smoking Gun | Rare, neutral | Attack, 1 | Both. Deal 8 damage. | [boot, lens] | Both. Deal 12 damage. |
 | 9 | Bluff | Common, Grifter | Skill, 1 | Change an enemy's intent to Hesitate. Exhaust. | [lips, lips] | Costs 0. Change an enemy's intent to Hesitate. Exhaust. |
 | 10 | Mark | Uncommon, Grifter | Skill, 1 | Apply 4 Bleeding. | [lips, key] | Apply 6 Bleeding. |
 | 11 | Rumor Mill | Uncommon, bridge | Skill, 2 | Apply 2 Shaken and 2 Exposed to all enemies. | [lips, book] | Costs 1. Apply 2 Shaken and 2 Exposed to all enemies. |
-| 12 | Con Artist | Rare, Grifter | Habit, 2 | Whenever you apply a status to an enemy, deal 3 damage to it. | [lips] | Costs 1. Whenever you apply a status to an enemy, deal 3 damage to it. |
+| 12 | Con Artist | Rare, Grifter | Habit, 1 | Whenever you apply a status to an enemy, deal 4 damage to it. | [lips] | Costs 0. Whenever you apply a status to an enemy, deal 4 damage to it. |
 | 13 | Every Angle | Uncommon, Grifter | Attack, 1 | Deal 4 damage, plus 4 for each different status on the target. | [lens, lips] | Deal 5 damage, plus 5 for each different status on the target. |
 | 14 | Pick the Lock | Common, Fixer | Skill, 0 | Draw 1 card. Paired: draw 2 cards instead. | [key] | Draw 2 cards. Paired: draw 3 cards instead. |
 | 15 | Inside Man | Common, Fixer | Skill, 1 | Gain 6 Block. Paired: gain 1 energy. | [lens, key] | Gain 9 Block. Paired: gain 1 energy. |
@@ -450,7 +450,7 @@ Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy *
 | 19 | Master Plan | Rare, Fixer | Habit, 2 | Each card you draw is Paired. | [key, key] | Costs 1. Each card you draw is Paired. |
 | 20 | Cross-Reference | Common, Scholar | Skill, 1 | Draw 2 cards. | [lens, key, book] | Draw 3 cards. |
 | 21 | Deduce | Common, Scholar | Skill, 1 | Fill 1. Exhaust. | [book] | Fill 2. Exhaust. |
-| 22 | Theory | Uncommon, bridge | Attack, 1 | Deal 3 damage for each different symbol among the other cards in your hand. | [boot, book] | Deal 4 damage for each different symbol among the other cards in your hand. |
+| 22 | Theory | Uncommon, bridge | Attack, 1 | Deal 3 damage once, plus once for each different symbol among the other cards in your hand. | [boot, book] | Deal 4 damage once, plus once for each different symbol among the other cards in your hand. |
 | 23 | Eureka | Rare, Scholar | Habit, 1 | Each Hunch gives you 1 more wild. | [book, book] | Costs 0. Each Hunch gives you 1 more wild. |
 | 24 | Bourbon | Common, drink | Skill, 0 | Gain 2 energy. Drink. | [lips] | Gain 2 energy. Draw 1 card. Drink. |
 | 25 | Bathtub Gin | Uncommon, drink | Skill, 0 | Gain 3 energy. Drink 2. Exhaust. | [wild] | Gain 3 energy. Drink 2. |
@@ -463,7 +463,7 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 |---|---|---|---|
 | Brass Knuckles | Common | Start each encounter with 1 Grit. | Bruiser |
 | Pocket Loupe | Common | Whenever you scry, scry 1 more. | Legwork |
-| Rap Sheet | Uncommon | At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy. | Grifter, status variety |
+| Rap Sheet | Uncommon | At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy. | Grifter, status variety |
 | Matchbook | Common | Whenever a card you draw becomes Paired, gain 2 Block. | Fixer |
 | Little Black Book | Rare | Your book symbols are wild. | Scholar; the owner's brain-to-any relic |
 | Press Card | Uncommon | At the start of each encounter, Fill 1. | Any |

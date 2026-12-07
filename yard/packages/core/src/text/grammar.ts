@@ -165,6 +165,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "Paired card in your hand";
     case "exhausted":
       return "card Exhausted this encounter";
+    case "scriedThisEncounter":
+      return "card you have scried this encounter";
     case "spendLimit":
       return "point of your spend limit";
   }
@@ -199,6 +201,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of Paired cards in your hand";
     case "exhausted":
       return "the number of cards Exhausted this encounter";
+    case "scriedThisEncounter":
+      return "the number of cards you have scried this encounter";
     case "spendLimit":
       return "your spend limit";
   }
@@ -237,6 +241,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} cards in your hand are Paired`;
     case "exhausted":
       return `if ${n} ${more} cards are Exhausted this encounter`;
+    case "scriedThisEncounter":
+      return `if you have scried ${n} ${more} cards this encounter`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":

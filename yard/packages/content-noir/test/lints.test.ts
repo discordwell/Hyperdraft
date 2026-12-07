@@ -376,19 +376,19 @@ describe("encounter v2's lints 15 to 21: every case passes", () => {
   });
 });
 
-// The maintainer's ruling 13 (2026-12-04): "Nothing grows the player without bound inside a fight ... the standing
-// constraint becomes: no card or relic heals or grows the player by the turn or by the kill without limit inside an
-// encounter." Lead Pipe and Prize Belt fed by an elite's returning wave reached Grit 17 by turn 12.
-describe("lint 22, the standing constraint: nothing heals or grows you without limit inside an encounter", () => {
+// The maintainer's ruling 13 (2026-12-04), narrowed on 2026-12-06 (BRIEF 5.10, the owner: "games are meant to feel like
+// you're breaking the game a little bit"): the constraint keeps its anti-farm job. Nothing that outlasts the encounter
+// (healing, rewards) is earned without limit inside it; Grit and statuses, which end with it, grow without limit.
+describe("lint 22, the standing constraint: nothing that outlasts the encounter is earned without limit inside it", () => {
   it("holds for every relic and Habit", () => {
     expect(uncappedGrowth(content)).toEqual([]);
   });
 
-  it("catches a per-kill Grit with no cap, and leaves a once-an-encounter one alone", () => {
+  it("catches a heal on a kill with no cap, and leaves Grit on a kill and a once-an-encounter heal alone", () => {
     const pipe = content.relics[relicId("lead_pipe")]!;
-    const raw = { ...pipe, passives: { ...pipe.passives, triggers: pipe.passives.triggers.map((t) => ({ ...t, when: null })) } };
-    const once = { ...raw, id: relicId("t_once"), passives: { ...raw.passives, triggers: raw.passives.triggers.map((t) => ({ ...t, on: "encounterStart" as const })) } };
-    expect(uncappedGrowth({ ...content, relics: { [raw.id]: raw, [once.id]: once } as never })).toEqual(["relic lead_pipe: grows you on enemyDefeated with no cap"]);
+    const heal = { ...pipe, id: relicId("t_heal"), passives: { ...pipe.passives, triggers: pipe.passives.triggers.map((t) => ({ ...t, effect: [{ op: "heal" as const, amount: 2 }] })) } };
+    const once = { ...heal, id: relicId("t_once"), passives: { ...heal.passives, triggers: heal.passives.triggers.map((t) => ({ ...t, on: "encounterStart" as const })) } };
+    expect(uncappedGrowth({ ...content, relics: { [pipe.id]: pipe, [heal.id]: heal, [once.id]: once } as never })).toEqual(["relic t_heal: pays past the encounter on enemyDefeated with no cap"]);
   });
 });
 
@@ -531,13 +531,14 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
   });
 });
 
-// Encounter v2 3.4's standing constraint: lingering earns nothing, which is why no rule has to end a stall.
-describe("the standing constraint: no card or relic heals you or grows you by the turn inside an encounter", () => {
-  it("no relic or Habit does it at the start of each turn", () => {
-    const grows = (e: Effect) => opsIn(e).some((op) => op.op === "heal" || op.op === "gainGrit" || (op.op === "applyStatus" && op.status === "grit" && op.target.sel === "player"));
+// Encounter v2 3.4's standing constraint, lingering earns nothing, kept by its anti-farm job (2026-12-06, BRIEF 5.10):
+// a turn's growth that ends with the encounter (Bad Temper's Grit, The Long Con's Bleeding) is allowed; healing is not.
+describe("the standing constraint: no card or relic heals you by the turn inside an encounter", () => {
+  it("no relic or Habit heals you at the start of each turn", () => {
+    const heals = (e: Effect) => opsIn(e).some((op) => op.op === "heal");
     const habits = Object.values(content.cards).flatMap((c) => (c.type === "habit" ? [c.base, c.upgraded].map((f) => [c.name, f.passives.triggers] as const) : []));
     const relics = Object.values(content.relics).map((r) => [r.name, r.passives.triggers] as const);
-    const bad = [...habits, ...relics].flatMap(([name, ts]) => ts.filter((t) => t.on === "turnStart" && grows(t.effect)).map(() => name));
+    const bad = [...habits, ...relics].flatMap(([name, ts]) => ts.filter((t) => t.on === "turnStart" && heals(t.effect)).map(() => name));
     expect(bad).toEqual([]);
   });
 });

@@ -261,6 +261,7 @@ function enemyState(uid: number, id: EnemyId, ownStep: string | null = null): En
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
+    exposedFresh: false,
   };
 }
 
@@ -389,13 +390,13 @@ function setup(spec: Spec) {
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
     encounterSpendDelta: 0,
-    shuffles: 0,
+    shuffles: 0, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 10, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 11, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

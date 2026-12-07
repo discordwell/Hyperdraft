@@ -16,6 +16,9 @@ export const gainGrit: OpModule<"gainGrit"> = {
     if (n > 0) applyStatus(es, { unit: "player" }, "grit", n, ctx);
   },
   text(op, tc) {
+    // Grit equal to your Grit (Dutch Courage, 2026-12-06): "double your Grit", which is what it does.
+    const n = op.n;
+    if (typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.status === "grit" && n.of.target.sel === "player") return "double your Grit";
     return words("gain", quantity(tc, op.n, () => "Grit"));
   },
 };

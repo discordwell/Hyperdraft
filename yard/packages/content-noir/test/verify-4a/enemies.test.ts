@@ -34,7 +34,8 @@ const seqsOf = (fs: Fight[], enemy: string) => fs.flatMap((f) => [...f.shownSeq.
 const execOf = (fs: Fight[], enemy: string): Executed[] => fs.flatMap((f) => f.executed.filter((x) => x.enemy === enemy));
 
 /** Rule 65 for an enemy's hit on you. */
-const land = (n: number, x: Executed) => Math.floor((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 0.75 : 1));
+// Rule 65: Exposed x1.5, Shaken x2/3 (rule 75 since 2026-12-06), rounded down once.
+const land = (n: number, x: Executed) => Math.floor(((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 2 : 3)) / 3);
 
 type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
 const WANT: Record<string, Want> = {

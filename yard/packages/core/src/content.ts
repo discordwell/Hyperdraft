@@ -543,7 +543,7 @@ export type Tuning = {
   // written; noir states none of them, and the sim's overrides may set them (sim overrides.ts PROBE_TUNING).
   /** Rule 74's factor in basis points: absent is 15000 (50% more). */
   readonly exposedBps?: Bps;
-  /** Rule 75's factor in basis points: absent is 7500 (25% less). */
+  /** Rule 75's factor in basis points: absent is 6667 (a third less). */
   readonly shakenBps?: Bps;
   /** Stacks added to every Exposed applied to an enemy, so it outlasts the turn it is applied in. Absent is 0. */
   readonly exposedExtra?: number;

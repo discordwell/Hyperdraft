@@ -65,6 +65,7 @@ export function encounterState(): GameState {
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
       justIn: false,
+      exposedFresh: false,
     })),
     arrived: ["s0", "s1"] as never[],
     defeated: [],
@@ -83,7 +84,7 @@ export function encounterState(): GameState {
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 1,
+    shuffles: 1, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
@@ -94,7 +95,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 10,
+    schema: 11,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -195,6 +196,7 @@ export function encounterObservation(): Observation {
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
         intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)] } : bite,
         justIn: false,
+        exposedFresh: false,
       })),
       scene: {
         name: "The Cellar",

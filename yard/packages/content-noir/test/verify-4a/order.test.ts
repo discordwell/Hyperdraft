@@ -184,11 +184,11 @@ describe("rule 52: each enemy acts in order", () => {
 });
 
 describe("rule 53: after the Scene, enemy statuses drop, then intents", () => {
-  it("an enemy's Shaken lasts through its own act and then drops: 1 Shaken makes its 8 a 6, then it is gone", () => {
+  it("an enemy's Shaken lasts through its own act and then drops: 1 Shaken makes its 8 a 5 (a third less, rounded down), then it is gone", () => {
     let s = play(begin("o_shaky", ["sweet_talk"], { hp: 70 }), 1, 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["shaken"] = 1; });
     s = end(s);
-    expect(s.run.hp).toBe(64);
+    expect(s.run.hp).toBe(65);
     expect((enc(s).enemies[0]!.statuses as Record<string, number>)["shaken"] ?? 0).toBe(0);
   });
 });
@@ -199,10 +199,10 @@ describe("rule 65: each hit in order", () => {
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; });
     expect(hp(play(s, 2, 1), 1)).toBe(188);
   });
-  it("rounding happens once, after both multipliers: Rough Up 9 from a Shaken you on an Exposed target is 10, not 9", () => {
+  it("rounding happens once, after both multipliers: Rough Up 9 from a Shaken you on an Exposed target is 9, not 8", () => {
     let s = begin("v4_post", ["rough_up"]);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; (e.player.statuses as Record<string, number>)["shaken"] = 1; });
-    expect(hp(play(s, 1, 1), 1)).toBe(190);
+    expect(hp(play(s, 1, 1), 1)).toBe(191);
   });
   it("Block absorbs last: 12 against 5 Block takes 7", () => {
     let s = play(begin("v4_post", ["knuckle_up", "jab"]), 1);

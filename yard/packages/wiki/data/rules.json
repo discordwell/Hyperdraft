@@ -730,10 +730,12 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        76
+      ]
     },
     {
       "n": 54,
@@ -834,7 +836,7 @@
     {
       "n": 65,
       "section": "2.6",
-      "text": "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 0.75 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.",
+      "text": "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.",
       "order": true,
       "terms": [],
       "cites": []
@@ -924,7 +926,7 @@
     {
       "n": 75,
       "section": "2.6",
-      "text": "**Shaken** makes its owner deal 25% less attack damage.",
+      "text": "**Shaken** makes its owner deal a third less attack damage.",
       "order": false,
       "terms": [
         "Shaken"
@@ -934,7 +936,7 @@
     {
       "n": 76,
       "section": "2.6",
-      "text": "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.",
+      "text": "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts, though an enemy keeps its Exposed the first time after you put Exposed on it.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1803,7 +1805,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
       "order": false,
       "terms": [],
       "cites": [

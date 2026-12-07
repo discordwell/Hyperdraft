@@ -4,7 +4,7 @@
 
 import type { Amount, CardDef, Count, Effect, HabitFace, Op, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { apply, block, chosen, damage, draw, face, fill, gainEnergy, player } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, player } from "../dsl.ts";
 
 const grit: Count = { count: "statusStacks", status: "grit", target: player };
 const perGrit = (per: number, base = 0): Amount => ({ base, per, of: grit });
@@ -16,11 +16,14 @@ const combination = (amount: number): Op => ({ op: "damage", amount, times: { ba
 
 const habit = (cost: number, trigger: Trigger): HabitFace => ({ ...face(cost, []), passives: { triggers: [trigger], statics: [] } });
 
-// The maintainer's ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight ... no card or relic heals
-// or grows the player by the turn or by the kill without limit inside an encounter." A drink a turn, or an enemy that grabs
-// every turn, fed these without end; Mean Drunk stops at 4 Grit and Bad Temper at 5.
-const meanDrunk: Trigger = { on: "drinkPlayed", when: { cond: "compare", of: grit, atMost: 3 }, effect: [gainGrit(1)] };
-const badTemper: Trigger = { on: "statusApplied", to: "player", by: "enemy", when: { cond: "compare", of: grit, atMost: 4 }, effect: [gainGrit(1)] };
+// 2026-12-06, BRIEF 5.10 (the owner: "Why not just let Mean Drunk scale indefinitely? ... games are meant to feel like
+// you're breaking the game a little bit"): no cap kept only for safety. Grit ends with the encounter (rule 97), so
+// growing it farms nothing; Mean Drunk's old stop at 4 Grit (ruling 13) is gone, and each drink still pays its bill.
+const meanDrunk: Trigger = { on: "drinkPlayed", when: null, effect: [gainGrit(1)] };
+// 2026-12-06, BRIEF 5.10 ("Each of the five decks gets at least one power that spikes, on Demon Form's shape"): Bad
+// Temper is the Bruiser's Demon Form, a temper that gets worse every round. Its old trigger (Grit when an enemy put a
+// status on you, stopping at 5) fired in 1 fight of 4,800 (tune-damage-census).
+const badTemper = (n: number): Trigger => ({ on: "turnStart", when: null, effect: [gainGrit(n)] });
 const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnergy(1), draw(1)] };
 
 export const bruiserCards: readonly CardDef[] = [
@@ -31,8 +34,11 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("haymaker"), name: "Haymaker", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot"],
-    base: face(2, [damage(15)]),
-    upgraded: face(2, [damage(20)]),
+    // 2026-12-06, BRIEF 5.10 (scaling that multiplies): Spire's Heavy Blade, Grit counted three times (five upgraded) with
+    // rule 65's own; spent it banks the Grit the next one counts, Spit on Your Hands' model. Flat 15 was the census's
+    // first damage dead end.
+    base: { ...face(2, [damage(perGrit(2, 15))]), spent: [gainGrit(1)] },
+    upgraded: { ...face(2, [damage(perGrit(4, 20))]), spent: [gainGrit(1)] },
   },
   {
     id: cardId("spit_on_your_hands"), name: "Spit on Your Hands", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "key"],
@@ -71,18 +77,23 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("throw_him_out"), name: "Throw Him Out", rarity: "uncommon", archetype: "bruiser", type: "attack", symbols: ["boot", "wild"],
-    base: face(2, [damage(12), ifDefeated([fill(1)])]),
-    upgraded: face(2, [damage(16), ifDefeated([fill(2)])]),
+    // 2026-12-06, BRIEF 5.10 (crowds stay, and a big turn): the kill that clears the room brings the next wave in just
+    // in (rules 54, 180), and the splash lands on them as they come (rule 68). Fill 1 on both faces: the upgrade's
+    // second Fill became the bigger splash.
+    base: face(2, [damage(12), ifDefeated([damage(8, { target: allEnemies }), fill(1)])]),
+    upgraded: face(2, [damage(16), ifDefeated([damage(10, { target: allEnemies }), fill(1)])]),
   },
   {
     id: cardId("dutch_courage"), name: "Dutch Courage", rarity: "rare", archetype: "bruiser", type: "skill", symbols: ["boot"],
-    base: face(0, [{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }], ["exhaust"]),
-    upgraded: face(0, [{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }, gainEnergy(1)], ["exhaust"]),
+    // 2026-12-06, BRIEF 5.10 (a power that spikes): last call, the Drunk turned into Grit and then doubled, once a fight
+    // (Exhaust: one event turn; the every-turn growth is Bad Temper's). Rule 68 reads your Grit after the first gain.
+    base: face(0, [gainGrit({ base: 1, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1))], ["exhaust"]),
+    upgraded: face(0, [gainGrit({ base: 1, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1)), gainEnergy(1)], ["exhaust"]),
   },
   {
     id: cardId("bad_temper"), name: "Bad Temper", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],
-    base: habit(1, badTemper),
-    upgraded: habit(0, badTemper),
+    base: habit(2, badTemper(2)),
+    upgraded: habit(2, badTemper(3)),
   },
   {
     id: cardId("back_alley_rules"), name: "Back Alley Rules", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["book"],

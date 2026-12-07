@@ -6,34 +6,30 @@ import { cardUid } from "@yard/core";
 import { begin, choose, scry, drunk, enc, end, energy, hand, hp, my, ok, paired, placed, play, scryAllBack, spendLimit, st, up, windowOf } from "./fixture.ts";
 
 describe("rare cards", () => {
-  // "Gain Grit equal to your Drunk. Exhaust."
-  it("Dutch Courage after two drinks (Drunk 2) gives 2 Grit and is Exhausted", () => {
+  // "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust." (2026-12-06)
+  it("Dutch Courage after two drinks (Drunk 2) gives (1 + 2) doubled, 6 Grit, and is Exhausted", () => {
     let s = begin("v4_post", ["shot_of_rye", "bourbon", "dutch_courage"]);
     s = play(play(play(s, 1), 2), 3);
     expect(drunk(s)).toBe(2);
-    expect(my(s, "grit")).toBe(2);
+    expect(my(s, "grit")).toBe(6);
     expect(enc(s).piles.exhausted).toContain(cardUid(3));
   });
-  it("Dutch Courage at Drunk 0 gives no Grit; upgraded it still gives 1 energy", () => {
+  it("Dutch Courage at Drunk 0 gives 2 Grit; upgraded it also gives 1 energy", () => {
     let s = begin("v4_post", [up("dutch_courage")]);
     s = play(s, 1);
-    expect(my(s, "grit")).toBe(0);
+    expect(my(s, "grit")).toBe(2);
     expect(energy(s)).toBe(4);
   });
 
-  // "Whenever an enemy applies a status to you, gain 1 Grit."
-  it("Bad Temper: an enemy's Exposed gives 1 Grit; one enemy applying two statuses gives 2", () => {
-    let s = begin("v4_grab", ["bad_temper"]);
-    s = end(play(s, 1));
-    expect(my(s, "grit")).toBe(1);
-    let r = begin("v4_rap", ["bad_temper"]);
-    r = end(play(r, 1));
-    expect(my(r, "grit")).toBe(2);
-  });
-  it("Bad Temper: Grit you give yourself (Knuckle Up) does not trigger it", () => {
-    let s = begin("v4_post", ["bad_temper", "knuckle_up"]);
-    s = play(play(s, 1), 2);
+  // "At the start of your turn, gain 2 Grit." (2026-12-06)
+  it("Bad Temper: 2 Grit at the start of each turn after it is played, 4 by the second", () => {
+    let s = end(play(begin("v4_post", ["bad_temper"]), 1));
     expect(my(s, "grit")).toBe(2);
+    expect(my(end(s), "grit")).toBe(4);
+  });
+  it("Bad Temper+: 3 a turn, and an enemy's status gives it nothing", () => {
+    const s = end(play(begin("v4_grab", [up("bad_temper")]), 1));
+    expect(my(s, "grit")).toBe(3);
   });
 
   // "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card."
@@ -51,24 +47,17 @@ describe("rare cards", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "The front card of your window may be one of the cards you spend."
-  const aotsPad = ["f_book", "f_lips", "f_key", "f_boot", "f_none", "f_none", "f_none", "f_none"];
-  it("Ahead of the Story: after Canvass, the window's front card is spent with one hand card", () => {
-    let s = begin("v4_post", ["ahead_of_the_story", "canvass", "f_lens", "f_none", "f_none"], { pad: aotsPad });
+  // "Whenever you scry, gain 1 Grit." (2026-12-06)
+  it("Dead to Rights: Canvass gives 1 Grit, a Peephole after it 1 more", () => {
+    let s = begin("v4_post", ["dead_to_rights", "canvass", "peephole", "f_none", "f_none"]);
     s = scryAllBack(play(play(s, 1), 2));
-    expect(windowOf(s)).toEqual([6, 7, 8, 9]);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(3), cardUid(6)], optionalFirst: false })).toBe(true);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(3), cardUid(4), cardUid(6)], optionalFirst: false })).toBe(false);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(3), cardUid(7)], optionalFirst: false })).toBe(false);
-    const after = end(s, [3, 6]);
-    expect(placed(after)).toEqual([2]);
-    expect(enc(after).piles.discard).toContain(cardUid(6));
+    expect(my(s, "grit")).toBe(1);
+    s = scryAllBack(play(s, 3));
+    expect(my(s, "grit")).toBe(2);
   });
-  it("Ahead of the Story: with no window there is no extra card to spend", () => {
-    let s = begin("v4_post", ["ahead_of_the_story", "f_lens", "f_lips", "f_none", "f_none"], { pad: aotsPad });
-    s = play(s, 1);
-    expect(windowOf(s)).toEqual([]);
-    expect(ok(s, { t: "endTurn", spend: [cardUid(2), cardUid(6)], optionalFirst: false })).toBe(false);
+  it("Dead to Rights: a scry of an empty draw pile reveals nothing and gives nothing (V24)", () => {
+    const s = play(play(begin("v4_post", ["dead_to_rights", "peephole", "f_none", "f_none", "f_none"], { pad: [] }), 1), 2);
+    expect([windowOf(s), my(s, "grit")]).toEqual([[], 0]);
   });
 
   // "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."
@@ -94,51 +83,47 @@ describe("rare cards", () => {
     expect(hand(s)).toEqual([7, 6, 5, 4, 3]);
   });
 
-  // "If your window holds 4 or more cards, your spend limit is 1 higher."
-  it("Case Board: a window of 4 makes the spend limit 3", () => {
+  // "If your window holds 3 or more cards, your spend limit is 1 higher." (2026-12-06: 3, not 4)
+  it("Case Board: a window of 3 makes the spend limit 3", () => {
     let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
     s = play(s, 1);
     expect(spendLimit(s)).toBe(2);
-    s = scryAllBack(play(s, 2));
-    expect(windowOf(s).length).toBe(4);
-    expect(spendLimit(s)).toBe(3);
-  });
-  it("Case Board: a window of 3 leaves the spend limit at 2", () => {
-    let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
-    s = play(play(s, 1), 2);
+    s = play(s, 2);
     s = scryAllBack(scry(s, "discard"));
     expect(windowOf(s).length).toBe(3);
+    expect(spendLimit(s)).toBe(3);
+  });
+  it("Case Board: a window of 2 leaves the spend limit at 2", () => {
+    let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
+    s = play(play(s, 1), 2);
+    s = scryAllBack(scry(scry(s, "discard"), "discard"));
+    expect(windowOf(s).length).toBe(2);
     expect(spendLimit(s)).toBe(2);
   });
 
-  // "Whenever you apply a status to an enemy, deal 3 damage to it."
-  it("Con Artist: Get Under His Skin applies two statuses, so 6 damage (not an attack, so Exposed adds nothing)", () => {
+  // "Whenever you apply a status to an enemy, deal 4 damage to it." (2026-12-06: 4, cost 1)
+  it("Con Artist: Get Under His Skin applies two statuses, so 8 damage (not an attack, so Exposed adds nothing)", () => {
     let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
     s = play(play(s, 1), 2, 1);
-    expect(hp(s, 1)).toBe(194);
+    expect(hp(s, 1)).toBe(192);
     expect(hp(s, 2)).toBe(200);
   });
-  it("Con Artist+: Rumor Mill's two statuses on all enemies deal 6 to each", () => {
+  it("Con Artist+: Rumor Mill's two statuses on all enemies deal 8 to each", () => {
     let s = begin("v4_two", [up("con_artist"), "rumor_mill"]);
     s = play(play(s, 1), 2);
-    expect([hp(s, 1), hp(s, 2)]).toEqual([194, 194]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([192, 192]);
   });
 
-  // "Exposed and Shaken on enemies do not drop."
-  it("The Long Con: 2 Shaken on an enemy is still 2 after the enemy turn", () => {
-    let s = begin("v4_post", ["the_long_con", "sweet_talk"]);
-    s = end(play(play(s, 1), 2, 1));
-    expect(st(s, 1, "shaken")).toBe(2);
-  });
-  it("The Long Con: Bleeding still drops, and your own Exposed still drops", () => {
-    let s = begin("v4_grab", ["the_long_con", "mark"]);
-    s = end(play(play(s, 1), 2, 1));
-    expect(st(s, 1, "bleeding")).toBe(3);
-    expect(hp(s, 1)).toBe(196);
-    expect(my(s, "exposed")).toBe(1);
+  // "At the start of your turn, apply 3 Bleeding to all enemies." (2026-12-06)
+  it("The Long Con: 3 Bleeding on every enemy as turn 2 starts; it ticks 3 and drops to 2, then 3 more make 5", () => {
+    let s = end(play(begin("v4_two", ["the_long_con"]), 1));
+    expect([st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([3, 3]);
     s = end(s);
-    // The Grab applied 1 more after yours dropped to 0: 1 again, not 2.
-    expect(my(s, "exposed")).toBe(1);
+    expect([hp(s, 1), hp(s, 2), st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([197, 197, 5, 5]);
+  });
+  it("The Long Con: Bleeding on you is untouched (it applies to enemies only)", () => {
+    const s = end(play(begin("v4_grab", ["the_long_con"]), 1));
+    expect(my(s, "bleeding")).toBe(0);
   });
 
   // "Change every enemy's intent to Hesitate. Exhaust."
@@ -169,17 +154,15 @@ describe("rare cards", () => {
     expect(paired(s).length).toBe(5);
   });
 
-  // "Whenever you spend a Paired card, Fill 1."
-  it("Double Dealing: spending a Paired lips card fills the lips step and Fills 1 more", () => {
-    let s = begin("v4_steps", ["double_dealing", "f_lips", "f_lips", "f_key", "f_none"]);
-    expect(paired(s)).toEqual([2, 3]);
-    s = end(play(s, 1), [3]);
-    expect(placed(s)).toEqual(["done", "done", 0]);
+  // "At the start of your turn, draw cards equal to the number of Paired cards in your hand." (2026-12-06)
+  it("On the Payroll: a turn-2 hand with two Paired cards draws 2 more", () => {
+    const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_key", "f_key", "f_boot", "f_lens", "f_lips", "f_none", "f_none", "f_none"] }), 1));
+    expect(paired(s)).toEqual([6, 7]);
+    expect(hand(s).length).toBe(7);
   });
-  it("Double Dealing: spending an unpaired card Fills nothing", () => {
-    let s = begin("v4_steps", ["double_dealing", "f_lips", "f_key", "f_boot", "f_none"]);
-    s = end(play(s, 1), [2]);
-    expect(placed(s)).toEqual(["done", 0, 0]);
+  it("On the Payroll: a hand with no pair draws nothing", () => {
+    const s = end(play(begin("v4_post", ["on_the_payroll", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_none", "f_none", "f_none"] }), 1));
+    expect([paired(s), hand(s).length]).toEqual([[], 5]);
   });
 
   // "At the end of your turn, Paired cards left in your hand stay in your hand."
@@ -211,17 +194,14 @@ describe("rare cards", () => {
     expect(placed(s)).toEqual([6 + 3]);
   });
 
-  // "Fill 1 for each different symbol among the other cards in your hand. Exhaust."
-  it("Leap of Logic: four different symbols in hand Fill 4", () => {
-    let s = begin("v4_steps", ["leap_of_logic", "f_boot", "f_lens", "f_lips", "f_key"]);
-    s = play(s, 1);
-    expect(placed(s)).toEqual(["done", "done", 2]);
-    expect(enc(s).piles.exhausted).toContain(cardUid(1));
+  // "At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step." (2026-12-06)
+  it("Airtight Case: with no step filled, 2 to every enemy as turn 2 starts", () => {
+    const s = end(play(begin("v4_two", ["airtight_case"]), 1));
+    expect([hp(s, 1), hp(s, 2)]).toEqual([198, 198]);
   });
-  it("Leap of Logic: duplicates and wilds add nothing (boot, boot, wild, none = Fill 1)", () => {
-    let s = begin("v4_steps", ["leap_of_logic", "f_boot", "f_boot", "peephole", "f_none"]);
-    s = play(s, 1);
-    expect(placed(s)).toEqual(["done", 0, 0]);
+  it("Airtight Case: the lips step filled by a spend makes it 2 + 2", () => {
+    const s = end(play(begin("v4_steps", ["airtight_case", "f_lips", "f_none", "f_none", "f_none"]), 1), [2]);
+    expect([placed(s)[0], hp(s, 1)]).toEqual(["done", 196]);
   });
 
   // "Hunch needs 3 different symbols, not 4."
@@ -313,19 +293,12 @@ describe("rare cards", () => {
 
 
 describe("V19 edge cases from the text", () => {
-  // Double Dealing: "Whenever you spend a Paired card, Fill 1." A Both card is spent too (rule 7).
-  it("a Paired Smoking Gun played (Both) is a Paired spend for Double Dealing", () => {
-    let s = begin("v4_steps", [up("double_dealing"), "f_boot", "smoking_gun", "f_none", "f_none"]);
-    expect(paired(s)).toEqual(expect.arrayContaining([2, 3]));
-    s = play(play(s, 1), 3, 1);
-    s = end(s);
-    // Smoking Gun's boot and lens fit neither step; the Fill 1 fills the lips step.
-    expect(placed(s)).toEqual(["done", 0, 0]);
-  });
-  it("Ahead of the Story's window card is never Paired, so Double Dealing gives nothing for it", () => {
-    let s = begin("v4_steps", [up("double_dealing"), up("ahead_of_the_story"), "canvass", "f_none", "f_none"], { pad: ["f_boot", "f_boot", "f_boot", "f_boot", "f_none", "f_none", "f_none", "f_none"] });
-    s = scryAllBack(play(play(play(s, 1), 2), 3));
-    s = end(s, [windowOf(s)[0]!]);
-    expect(placed(s)).toEqual([0, 0, 0]);
+  // The Fixer's spend-to-Fill (Double Dealing) and the window spend (Ahead of the Story) left the pool on 2026-12-06; their
+  // vocabulary (V19's paired spend, V34a) is still checked in verify/vocab.test.ts.
+  it("a Paired Smoking Gun played (Both) places its symbols with the turn's spends", () => {
+    let s = begin("v4_post", ["f_boot", "smoking_gun", "f_none", "f_none", "f_none"]);
+    expect(paired(s)).toEqual(expect.arrayContaining([1, 2]));
+    s = end(play(s, 2, 1));
+    expect(placed(s)).toEqual([2]);
   });
 });

@@ -144,6 +144,11 @@ export type EnemyView = {
    * leaves it out. The screen says so beside it: it will not act this turn.
    */
   readonly justIn: boolean;
+  /**
+   * Rule 76 (2026-12-06, BRIEF 5.8): you put Exposed on it since the last drop, so its Exposed loses no stack at the
+   * end of the coming enemy turn. The screen says so on its Exposed: it lasts through your next turn.
+   */
+  readonly exposedFresh: boolean;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -716,7 +721,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 

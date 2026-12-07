@@ -69,15 +69,15 @@ const designed: Record<string, readonly [string, string]> = {
   tip_off: ["Draw 2 cards. Put 2 cards from your hand on top of your draw pile.", "Draw 3 cards. Put 2 cards from your hand on top of your draw pile."],
   dragnet: ["Deal 4 damage to all enemies. Scry 3.", "Deal 6 damage to all enemies. Scry 4."],
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
-  eyes_open: ["Scry 3. If your window holds 4 or more cards, gain 1 energy.", "Scry 4. If your window holds 5 or more cards, gain 1 energy."],
-  ahead_of_the_story: ["The front card of your window may be one of the cards you spend.", "Costs 1. The front card of your window may be one of the cards you spend."],
+  eyes_open: ["Scry 3. If your window holds 3 or more cards, gain 1 energy.", "Scry 4. If your window holds 3 or more cards, gain 1 energy."],
+  dead_to_rights: ["Whenever you scry, gain 1 Grit.", "Costs 0. Whenever you scry, gain 1 Grit."],
   crime_scene: [
     "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.",
     "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.",
   ],
-  case_board: ["If your window holds 4 or more cards, your spend limit is 1 higher.", "Costs 1. If your window holds 4 or more cards, your spend limit is 1 higher."],
+  case_board: ["If your window holds 3 or more cards, your spend limit is 1 higher.", "Costs 1. If your window holds 3 or more cards, your spend limit is 1 higher."],
   sleeve_card: ["Pocket. Gain 5 Block. Paired: gain 8 Block instead.", "Pocket. Gain 7 Block. Paired: gain 11 Block instead."],
-  jimmy: ["Gain 4 Block, plus 2 for each Paired card in your hand.", "Gain 5 Block, plus 3 for each Paired card in your hand."],
+  jimmy: ["Deal 3 damage twice, plus once for each Paired card in your hand.", "Deal 4 damage twice, plus once for each Paired card in your hand."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
   under_the_table: [
     "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.",
@@ -88,7 +88,7 @@ const designed: Record<string, readonly [string, string]> = {
     "Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust.",
     "Pocket. Paired: gain 2 energy. Spent: next turn, draw 1 card. Exhaust.",
   ],
-  double_dealing: ["Whenever you spend a Paired card, Fill 1.", "Costs 1. Whenever you spend a Paired card, Fill 1."],
+  on_the_payroll: ["At the start of your turn, draw cards equal to the number of Paired cards in your hand.", "Costs 1. At the start of your turn, draw cards equal to the number of Paired cards in your hand."],
   the_fix_is_in: [
     "At the end of your turn, Paired cards left in your hand stay in your hand.",
     "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand.",
@@ -202,12 +202,13 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([3, 4, 5]);
   });
 
+  // 2026-12-06: both faces ask a window of 3 (the upgrade asked 5 and was worse than the base in a window of 4).
   it.each([
-    [false, 0, 2],
+    [false, 0, 3],
     [false, 1, 3],
-    [true, 0, 2],
+    [true, 0, 3],
     [true, 1, 3],
-  ])("Eyes Open (upgraded %s) with %i already in the window ends with %i energy", (up, w, energy) => {
+  ])("Eyes Open (upgraded %s) with %i already in the window ends with %i energy: its own scry meets the bar", (up, w, energy) => {
     let s = play(g, withWindow(withCard("eyes_open", up), w), 1);
     s = scryAllBack(s);
     expect(windowOf(s).length).toBe(w + (up ? 4 : 3));
@@ -215,27 +216,21 @@ describe("Legwork", () => {
   });
 
   it("Eyes Open reads the window after its scry: a card scried to the discard pile can miss the bar", () => {
-    let s = play(g, withWindow(withCard("eyes_open"), 1), 1);
-    s = scryAt(g, s, 1);
+    let s = play(g, withCard("eyes_open"), 1);
+    s = scryAt(g, s, 0);
     s = scryAt(g, s, "discard");
     s = scryAt(g, s, 1);
-    expect([windowOf(s).length, p(s).energy]).toEqual([3, 2]);
+    expect([windowOf(s).length, p(s).energy]).toEqual([2, 2]);
   });
 
-  it.each([[false, 2], [true, 1]])("Ahead of the Story (upgraded %s, costs %i): the window's front card may be a spend, and goes to the discard pile", (up, c) => {
-    const base = withWindow(setHand(withCard("ahead_of_the_story", up, ["jab", "snoop", ...FILLER.slice(2)]), [1, 2, 3]), 1);
-    const front = windowOf(base)[0]!;
-    expect(legalActions(g, base).some((l) => l.action.t === "endTurn" && l.action.spend.includes(cardUid(front)))).toBe(false);
-    const s = play(g, base, 1);
-    expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
-    expect(legalActions(g, s).some((l) => l.action.t === "endTurn" && l.action.spend.length === 2 && l.action.spend.includes(cardUid(front)))).toBe(true);
-    // The window card counts toward the spend limit of 2: three spends are refused.
-    expect(legalActions(g, s).some((l) => l.action.t === "endTurn" && l.action.spend.length === 3)).toBe(false);
-    const r = endSpend(s, [2, front]);
-    expect(flatEvents(r.events).some((e) => e.e === "cardMoved" && e["card"] === front && e["from"] === "window" && e["to"] === "discard")).toBe(true);
-    // The front card is uid 6, a Duck (key): its key and the Jab's boot reach the case.
-    expect(front).toBe(6);
-    expect(caseShape(r.state)).toEqual(["2/40"]);
+  // 2026-12-06, BRIEF 5.10: Legwork's Demon Form, a Grit for each scry that revealed a card (V24).
+  it.each([[false, 1], [true, 0]])("Dead to Rights (upgraded %s, costs %i): each scry gains 1 Grit, every later scry too", (up, c) => {
+    let s = play(g, withCard("dead_to_rights", up, ["snoop", "snoop", ...FILLER.slice(2)]), 1);
+    expect([where(s, 1), p(s).energy, p(s).statuses.grit]).toEqual(["habits", 3 - c, 0]);
+    s = scryAllBack(play(g, s, 2)); // Snoop: Scry 3, then draw 1
+    expect(p(s).statuses.grit).toBe(1);
+    s = scryAllBack(play(g, s, 3)); // the second Snoop
+    expect(p(s).statuses.grit).toBe(2);
   });
 
   it.each([[false, 1], [true, 0]])("Crime Scene (upgraded %s, costs %i) puts 5 back, scries 5 and draws the 5 it chose, then Exhausts", (up, c) => {
@@ -264,13 +259,13 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([3, 2, 6, 7, 8]);
   });
 
-  it.each([[false, 2], [true, 1]])("Case Board (upgraded %s, costs %i): a window of 4 or more gives a third spend, read live", (up, c) => {
+  it.each([[false, 2], [true, 1]])("Case Board (upgraded %s, costs %i): a window of 3 or more gives a third spend, read live", (up, c) => {
     let s = play(g, withCard("case_board", up), 1);
     expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
     expect(widestSpend(s)).toBe(2);
-    expect(widestSpend(withWindow(s, 3))).toBe(2);
-    expect(widestSpend(withWindow(s, 4))).toBe(3);
-    const r = endSpend(withWindow(s, 4), [2, 3, 4]);
+    expect(widestSpend(withWindow(s, 2))).toBe(2);
+    expect(widestSpend(withWindow(s, 3))).toBe(3);
+    const r = endSpend(withWindow(s, 3), [2, 3, 4]);
     expect(Number(caseShape(r.state)[0]!.split("/")[0])).toBeGreaterThan(0);
   });
 });
@@ -296,14 +291,17 @@ describe("Fixer", () => {
     expect(where(s, 2)).toBe("discard");
   });
 
+  // 2026-12-06, BRIEF 5.10: the Fixer's first Attack.
   it.each([
-    [false, [], 4],
-    [false, [1, 3, 4], 8],
-    [true, [], 5],
-    [true, [1, 3, 4], 11],
-  ])("Jimmy (upgraded %s) with Paired %j gains %i Block: its own Pairing does not count", (up, paired, b) => {
-    const s = play(g, setHand(withCard("jimmy", up), [1, 2, 3, 4, 5], paired), 1);
-    expect([p(s).block, p(s).energy]).toEqual([b, 2]);
+    [false, [], [3, 3]],
+    [false, [1, 3, 4], [3, 3, 3, 3]],
+    [true, [], [4, 4]],
+    [true, [1, 3, 4], [4, 4, 4, 4]],
+  ])("Jimmy (upgraded %s) with Paired %j hits %j: its own Pairing does not count", (up, paired, h) => {
+    const s = setHand(withCard("jimmy", up), [1, 2, 3, 4, 5], paired);
+    const r = act(g, s, { t: "play", card: cardUid(1), target: 1 as never });
+    expect(flatEvents(r.events).filter((e) => e.e === "hit").map((e) => e["amount"])).toEqual(h);
+    expect(p(r.state).energy).toBe(2);
   });
 
   it.each([[false, 1], [true, 2]])("Inside Job (upgraded %s) draws %i, and the next card played has Both, its symbols spent outside the limit", (up, d) => {
@@ -369,15 +367,18 @@ describe("Fixer", () => {
     expect(hand(s).length).toBe(6);
   });
 
-  it.each([[false, 2], [true, 1]])("Double Dealing (upgraded %s, costs %i): each Paired card spent Fills 1, an unpaired one does not", (up, c) => {
-    let s = play(g, withCard("double_dealing", up), 1);
+  // 2026-12-06, BRIEF 5.10: the Fixer's Demon Form. Rule 13 draws, then start-of-turn effects read the hand just drawn.
+  it.each([[false, 2], [true, 1]])("On the Payroll (upgraded %s, costs %i): each later turn draws a card for each Paired card in the hand", (up, c) => {
+    // Turn 2 draws uids 6 to 10: Duck, Duck (a pair), Jab, Snoop, Jab; so it draws 2 more.
+    const deck = ["jab", "snoop", "jab", "sweet_talk", "duck", "duck", "jab", "snoop", "jab", "sweet_talk", "jab", "snoop", "jab", "duck", "jab"];
+    let s = play(g, withCard("on_the_payroll", up, deck), 1);
     expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
-    const paired = end(g, setHand(s, [2, 3, 4], [2, 3]), [2, 3]);
-    expect(caseShape(paired)).toEqual([`${2 + 2}/40`]);
-    const oneOfTwo = end(g, setHand(s, [2, 3, 4], [3]), [2, 3]);
-    expect(caseShape(oneOfTwo)).toEqual([`${2 + 1}/40`]);
-    const unpaired = end(g, setHand(s, [2, 3, 4]), [2, 3]);
-    expect(caseShape(unpaired)).toEqual(["2/40"]);
+    s = end(g, s);
+    expect(enc(s).piles.hand.filter((h) => h.paired).map((h) => h.uid as number)).toEqual([6, 7]);
+    expect(hand(s)).toEqual([6, 7, 8, 9, 10, 11, 12]);
+    // With no pair in the hand it draws nothing.
+    const none = end(g, play(g, withCard("on_the_payroll", up), 1));
+    expect(hand(none).length).toBe(5);
   });
 
   it.each([[false, 2], [true, 1]])("The Fix Is In (upgraded %s, costs %i): Paired cards left in the hand stay, still Paired; the rest are discarded", (up, c) => {

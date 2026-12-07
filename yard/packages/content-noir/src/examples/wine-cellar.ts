@@ -101,7 +101,7 @@ export const wineCellarExample: Example = {
     { act: { do: "play", card: "SweetTalk", target: "R4" } },
     { expect: [{ check: "energy", is: 0 }, { check: "status", unit: "R4", status: "shaken", is: 2 }, { check: "intent", actor: "R4", is: "Bite 1" }] },
     // Lens and book fill step 2; the second lens is lost [28] and the key moves on to step 3 [33]. R4 bites for
-    // 2 x 0.75 = 1 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
+    // 2 x 2/3 = 1 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
     { act: { do: "endTurn", spend: ["CaseFile", "Gumshoe"], optionalFirst: false } },
     {
       afterEnemyTurn: [

@@ -24,7 +24,7 @@
 // Passing by fighting and Bystanders, and the case track's names Beats, so
 // those four glossary entries point there too; retired rules, kept only for
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
-// (2026-12-04): a glossary term whose rule runs past 40 words points to the
+// (2026-12-04): a glossary term whose rule runs past 40 words (25 since tune-cards, 2026-12-06) points to the
 // section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
 // rules through as worked examples.
 
@@ -262,10 +262,11 @@ export function buildManual(model: Model): Manual {
           // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
           const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
           if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
-          // A rule of more than 40 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
-          // the held symbols and the Floor's spend limit, to stay under 12,000 words).
+          // A rule of more than 25 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
+          // the held symbols and the Floor's spend limit, to stay under 12,000 words; 40 until tune-cards, 2026-12-06, whose
+          // longer rule 76 and card texts needed the room).
           const quoted = sections.find((s) => s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (quoted !== undefined && wordCount(plain(def.text)) > 40) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
+          if (quoted !== undefined && wordCount(plain(def.text)) > 25) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
           // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
           const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
           return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;

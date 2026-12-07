@@ -72,6 +72,11 @@ function promises(sentence: string): Expect[] | "none" | null {
     return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
   }
   if (s === "Miss.") return [{ kind: "miss", n: 0 }];
+  // Throw Him Out's kill (2026-12-06): a splash and a Fill in one sentence.
+  if ((m = /^Deal (\d+) damage( to all enemies)? and Fill (\d+)\.$/.exec(s))) {
+    return [{ kind: "hit", ns: [Number(m[1])], all: m[2] !== undefined, listed: false }, { kind: "fill", n: Number(m[3]) }];
+  }
+  if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
@@ -90,7 +95,7 @@ function promises(sentence: string): Expect[] | "none" | null {
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
   return null;
 }
 
@@ -112,6 +117,9 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     const cond = /^If [^,]+, (.*)$/.exec(sentence) ?? /^Otherwise, (.*)$/.exec(sentence);
     const body = paired?.[1] ?? cond?.[1] ?? sentence;
     const p = promises(body.charAt(0).toUpperCase() + body.slice(1));
+    // "Double your Grit." and "Double the target's Bleeding." (2026-12-06): a rule, so the card's status numbers are not
+    // all shown and its statuses go unchecked.
+    if (/^Double /.test(body)) unchecked.add("status");
     if (p === null) {
       unread.push(sentence);
       continue;

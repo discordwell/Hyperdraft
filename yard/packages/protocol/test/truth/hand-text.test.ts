@@ -26,23 +26,23 @@ function playOut(s: GameState, uid: number, target: number | null) {
 }
 
 describe("hand card numbers", () => {
-  it("Theory counts the other cards' symbols, not its own book: it shows 9 and deals 9, on the observation and the text screen", () => {
+  it("Theory counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
-    expect(textOf(s, 1)).toBe("Deal 9 damage.");
-    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 9 damage.");
-    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([9]);
+    expect(textOf(s, 1)).toBe("Deal 3 damage 4 times.");
+    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 3 damage 4 times.");
+    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
   });
 
   it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
     const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Gain 8 Block.");
-    expect(enc(playOut(s, 2, null).state).player.block).toBe(8);
+    expect(textOf(s, 2)).toBe("Deal 3 damage 4 times.");
+    expect(playOut(s, 2, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
   });
 
-  it("Leap of Logic counts the other cards' symbols", () => {
-    const s = begin(["leap_of_logic", "snoop", "snoop", "snoop", "snoop"]);
-    expect(textOf(s, 1)).toBe("Fill 1. Exhaust.");
+  it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
+    const s = begin(["throw_the_book", "snoop", "snoop", "snoop", "snoop"]);
+    expect(textOf(s, 1)).toContain("Deal 5 damage once, plus once for each card Exhausted this encounter.");
   });
 
   it("Dig Up Dirt's Shaken follows its own scry, so the screen prints the rule, not the window's size before it", () => {

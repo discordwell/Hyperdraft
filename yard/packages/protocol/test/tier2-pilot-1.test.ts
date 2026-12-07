@@ -55,7 +55,7 @@ describe("missing information 7 and wording 17: what moves a number", () => {
   });
 
   it("each status on the board gets one note saying what it does, once per encounter in the brief form", () => {
-    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).");
+    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).");
     expect(lines(s, game).filter((l) => l.startsWith("Note: Grit"))).toEqual([]);
     const known = new Set(shownCardTexts(observe(game, s)));
     expect(known.has(statusNoteKey("exposed"))).toBe(true);

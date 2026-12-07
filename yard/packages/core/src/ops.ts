@@ -42,6 +42,11 @@ export type Count =
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
   | { readonly count: "exhausted" }
+  /**
+   * Cards your scries have revealed this encounter (rule 86), each once, kept on the encounter (2026-12-06, BRIEF 5.10:
+   * Paper Trail, the Legwork hit that grows with the digging done this fight).
+   */
+  | { readonly count: "scriedThisEncounter" }
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }

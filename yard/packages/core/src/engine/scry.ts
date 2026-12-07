@@ -76,6 +76,7 @@ export function scryOptions(enc: EncounterState): (number | "discard")[] {
 function revealNext(es: EncSim): CardUid | null {
   const card = es.enc.piles.unseen.shift();
   if (card === undefined) return null;
+  es.enc.scried++;
   es.log.emit({ e: "cardMoved", card, from: "unseen", to: "revealed", index: 0 });
   return card;
 }

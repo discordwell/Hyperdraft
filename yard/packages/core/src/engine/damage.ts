@@ -11,9 +11,14 @@ import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 
-/** Rule 65's factors in basis points. */
+/**
+ * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
+ * status effect, should probably do a little bit more"): 6667, which with the one rounding at the end gives exactly
+ * two thirds of every hit this game can deal, and an Exposed and Shaken hit exactly its number (15000 x 6667 rounds to
+ * 10000).
+ */
 const EXPOSED_BPS = 15000;
-const SHAKEN_BPS = 7500;
+const SHAKEN_BPS = 6667;
 const ONE_BPS = 10000;
 
 /** Rules 74 and 75's factors in basis points. */
@@ -29,7 +34,7 @@ export function hitFactors(tuning: Tuning): HitFactors {
 
 /**
  * Rule 65 (attacks) / 66 (anything else), before Block: base, plus the
- * attacker's Grit, times 3/2 if the target is Exposed, times 3/4 if the
+ * attacker's Grit, times 3/2 if the target is Exposed, times 2/3 if the
  * attacker is Shaken, rounded down ONCE at the end (math.ts mulBps on the
  * product of both factors, not twice). Not an attack: base unchanged.
  * Never below 0. Pure, so intents (rule 47) and text use it too.
@@ -37,7 +42,7 @@ export function hitFactors(tuning: Tuning): HitFactors {
 export function computeHit(base: number, attacker: Statuses | null, target: Statuses, attack: boolean, f: HitFactors = RULE_FACTORS): number {
   if (!attack) return Math.max(0, base);
   const withGrit = base + (attacker === null ? 0 : attacker.grit);
-  // 15000 x 7500 / 10000 = 11250 exactly, so combining the factors rounds nothing.
+  // 15000 x 6667 / 10000 = 10000.5, floored to 10000: the two factors cancel, and the one rounding is at the end.
   let factor = ONE_BPS;
   if (target.exposed > 0) factor = mulBps(factor, f.exposed);
   if (attacker !== null && attacker.shaken > 0) factor = mulBps(factor, f.shaken);

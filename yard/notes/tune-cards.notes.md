@@ -62,3 +62,27 @@ Why these and not the others:
   Rub Salt In, Throw the Book at Him and Method. The pool stays 100 and every deck 4/6/3.
 - **Slots taken by cards no player takes** (the census and the spikes design's take tables, Hard): Ahead of the Story
   0 of 52 (Dead to Rights), Double Dealing 0 of 46 (On the Payroll), Leap of Logic 0 of 51 (Airtight Case).
+
+## Progress (2)
+
+- Built, unit 1 (rules, caps, cards, relics, tests, bible, wiki, art, client ask):
+  - Rule 76: an enemy keeps its Exposed the first time after you put Exposed on it (EnemyState.exposedFresh, set by
+    any Exposed your cards, Habits or relics apply, cleared at rule 53's drop; Calling Card's start-of-fight Exposed now
+    covers turns 1 and 2). Rule 75: Shaken a third (6667 bps: an Exposed and Shaken hit is exactly its number). Rules
+    53, 65, 173 follow; EnemyView.exposedFresh and the text game's mark; SCHEMA 11.
+  - Caps: Mean Drunk and Lead Pipe uncapped; Thermos 10; constraint 22 and lint 22 narrowed to their anti-farm job
+    (nothing that outlasts the encounter, healing and rewards, without limit); Rap Sheet to Exposed and Bleeding;
+    Case Board, Telegraphed, Cross-Check and Eyes Open (both faces) to 3. Index Box kept at 5: at 4 it fires on most
+    hands, a free play-and-spend every turn, a cracking engine (its job, written in the code).
+  - Cards as judged in section 1. The merges remove Cold Feet, Second Opinion and Elementary; Ahead of the Story,
+    Double Dealing and Leap of Logic leave for Dead to Rights, On the Payroll and Airtight Case. 100 cards, 149 symbols,
+    18 wild, every deck 4/6/3.
+  - Engine: a count `scriedThisEncounter` (EncounterState.scried, kept by revealNext); the renderer prints "Double your
+    Grit." and "Double the target's / each enemy's Bleeding."; applyStatus's and damage's one-target paths read the
+    amount aimed at that target (a regression: Rub Salt In upgraded with one enemy on the board doubled 0); an
+    operation aimed at all enemies that reads `chosen` in its number does not make the card targeted (needsTarget).
+  - Tests rewritten for every changed card (behaviour, both faces); the plan truth test now tells a wave the enemy turn
+    brings (a room Bleeding cleared) from one the spend brings; the drink test holds its original defect (no drink with
+    no energy left); the newcomer's fit to pilot-1 refit (its picks were made on the old texts: -1.271 on all).
+  - Manual 11,949 words: the glossary points to the section for a rule over 25 words (40 before).
+  - Hand run re-recorded on seed 16 (seed 19 no longer plays a Both card). Trace re-recorded (content changed).

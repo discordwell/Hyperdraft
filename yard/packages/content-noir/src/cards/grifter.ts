@@ -2,19 +2,27 @@
 // section's table order. Bluff, Mark, Every Angle and Con Artist are part 1's
 // samples.
 
-import type { Amount, CardDef, Count, Effect, HabitFace, Op, StaticMod } from "@yard/core";
+import type { Amount, CardDef, Count, HabitFace, Op, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, face, fill } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, face } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
-const ifShakenAtLeast = (n: number, then: Effect): Op => ({ op: "if", cond: { cond: "compare", of: shakenOnTarget, atLeast: n }, then, else: [] });
-const meter = (n: number): Op => ({ op: "meter", n });
+const bleedingOnTarget: Count = { count: "statusStacks", status: "bleeding", target: chosen };
+const perBleeding = (per: number, base: number): Amount => ({ base, per, of: bleedingOnTarget });
 const freezeAll: Op = { op: "changeIntent", target: allEnemies, to: "hesitate" };
 
-const statics = (cost: number, ...mods: StaticMod[]): HabitFace => ({ ...face(cost, []), passives: { triggers: [], statics: mods } });
+const habit = (cost: number, trigger: Trigger): HabitFace => ({ ...face(cost, []), passives: { triggers: [trigger], statics: [] } });
 
 const subject = { sel: "subject" } as const;
+
+// 2026-12-06, BRIEF 5.10 (the owner: "there's just not enough bleed"; a power that spikes in every deck): the Grifter's
+// Demon Form, Spire's Noxious Fumes. With rule 77's decay of 1 a stack grows by 2 a turn, so a boss carries about 10 as
+// turn 6 starts, and every application is one Con Artist and Switchblade read. The old text (Exposed and Shaken on
+// enemies do not drop) was taken on 0 of 49 offers, and rule 76 now keeps the Exposed you put on.
+const theLongCon: Trigger = { on: "turnStart", when: null, effect: [apply("bleeding", 3, allEnemies)] };
+// Con Artist at Spire's Sadistic Nature's size (the statuses design): taken on 0 of 61 offers at 2 for 3.
+const conArtist: Trigger = { on: "statusApplied", to: "enemy", when: null, effect: [damage(4, { target: subject })] };
 
 export const grifterCards: readonly CardDef[] = [
   {
@@ -48,14 +56,19 @@ export const grifterCards: readonly CardDef[] = [
     upgraded: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
   },
   {
-    id: cardId("cold_feet"), name: "Cold Feet", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
-    base: face(1, [meter(2), apply("shaken", 2, allEnemies)]),
-    upgraded: face(1, [meter(3), apply("shaken", 2, allEnemies)]),
+    // 2026-12-06, BRIEF 5.10 (multipliers that need the base first): Spire's Catalyst, in the slot Cold Feet left when
+    // it merged into Beat Him to It (act1-rulings 16-17). Exhaust is its timing, not safety: doubling on every redraw
+    // is geometric, and "double now or after the stack grows" is the decision. Upgraded it works the whole room.
+    id: cardId("rub_salt_in"), name: "Rub Salt In", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips"],
+    base: face(1, [apply("bleeding", 2), apply("bleeding", perBleeding(1, 0))], ["exhaust"]),
+    upgraded: face(1, [apply("bleeding", 2, allEnemies), apply("bleeding", perBleeding(1, 0), allEnemies)], ["exhaust"]),
   },
   {
-    id: cardId("twist_the_knife"), name: "Twist the Knife", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["boot"],
-    base: face(1, [apply("shaken", 2), ifShakenAtLeast(4, [fill(1)])]),
-    upgraded: face(1, [apply("shaken", 3), ifShakenAtLeast(4, [fill(1)])]),
+    // 2026-12-06, BRIEF 5.10 (statuses that pay in damage): the Bleeding cash-in, an Attack so Grit and Exposed count, and
+    // it leaves the Bleeding ticking. The old card (Shaken, and Fill 1 at 4 Shaken) was taken on 0 of 65 offers.
+    id: cardId("twist_the_knife"), name: "Twist the Knife", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["boot"],
+    base: face(1, [apply("bleeding", 2), damage(perBleeding(2, 4))]),
+    upgraded: face(1, [apply("bleeding", 3), damage(perBleeding(3, 4))]),
   },
   {
     id: cardId("mutual_friend"), name: "Mutual Friend", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["book"],
@@ -69,19 +82,13 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],
-    base: {
-      ...face(2, []),
-      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: subject })] }], statics: [] },
-    },
-    upgraded: {
-      ...face(1, []),
-      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: subject })] }], statics: [] },
-    },
+    base: habit(1, conArtist),
+    upgraded: habit(0, conArtist),
   },
   {
     id: cardId("the_long_con"), name: "The Long Con", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips", "key"],
-    base: statics(2, { mod: "enemyStatusesStay" }),
-    upgraded: statics(1, { mod: "enemyStatusesStay" }),
+    base: habit(1, theLongCon),
+    upgraded: habit(0, theLongCon),
   },
   {
     id: cardId("everybody_freeze"), name: "Everybody Freeze", rarity: "rare", archetype: "grifter", type: "skill", symbols: ["lips", "book"],

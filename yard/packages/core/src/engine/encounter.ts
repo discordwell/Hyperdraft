@@ -88,6 +88,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
+    exposedFresh: false,
   };
   es.enc.enemies.push(state);
   es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
@@ -128,7 +129,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 0,
+    shuffles: 0, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
@@ -217,12 +218,17 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   return null;
 }
 
-/** Whether any value inside this data names the `chosen` selector. */
+/**
+ * Whether any value inside this data names the `chosen` selector. An operation aimed at every enemy reads `chosen` in
+ * its numbers as each enemy in turn (rule 68: "double each enemy's Bleeding"), so those name no target of the card's.
+ */
 export function namesChosen(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(namesChosen);
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   if (record["sel"] === "chosen") return true;
+  const target = record["target"] as { readonly sel?: unknown } | undefined;
+  if (typeof record["op"] === "string" && target?.sel === "allEnemies") return false;
   return Object.values(record).some(namesChosen);
 }
 

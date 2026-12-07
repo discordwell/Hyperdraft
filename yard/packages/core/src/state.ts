@@ -19,9 +19,10 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
  * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
- * the enemies a told wave brings (rule 179, ruling 24); 10 added each enemy's just-in mark (rule 54, BRIEF 5.8).
+ * the enemies a told wave brings (rule 179, ruling 24); 10 added each enemy's just-in mark (rule 54, BRIEF 5.8); 11 added
+ * each enemy's kept-Exposed mark (rule 76, BRIEF 5.8) and the cards scried this encounter (Paper Trail, BRIEF 5.10).
  */
-export const SCHEMA = 10;
+export const SCHEMA = 11;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -209,6 +210,12 @@ export type EnemyState = {
    * enemy and new enemies come in, they should not attack right away.").
    */
   justIn: boolean;
+  /**
+   * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
+   * you put Exposed on it since the enemies' statuses last dropped, so its Exposed loses no stack at the next drop
+   * (rule 53), and that drop clears the mark. Spire's own rule for the Vulnerable a player applies.
+   */
+  exposedFresh: boolean;
 };
 
 export type SceneState = {
@@ -420,6 +427,8 @@ export type EncounterState = {
   encounterSpendDelta: number;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
+  /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */
+  scried: number;
   /** Granted by `reward` operations, paid out when the case closes. */
   bonusRewards: RewardGrant[];
   /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */

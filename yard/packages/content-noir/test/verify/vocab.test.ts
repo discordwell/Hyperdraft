@@ -468,8 +468,11 @@ describe("statics V29-V34", () => {
   it("V34b: Exposed and Shaken on enemies do not drop", () => {
     const stays = end(G, play(G, begin("x_post", ["x_exposed"], ["x_longcon"]), 1, 1));
     expect(enc(stays).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, stays)).enemies[0]!.statuses.exposed).toBe(1);
+    // Without it, the first drop keeps the Exposed you put on (rule 76) and the second takes it.
     const drops = end(G, play(G, begin("x_post", ["x_exposed"]), 1, 1));
-    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(0);
+    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, drops)).enemies[0]!.statuses.exposed).toBe(0);
   });
 
   // 2026-12-04: V34c and V34d were rewritten for drinking's third design (Rosa's Tab and Iron Liver).

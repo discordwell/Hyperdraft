@@ -50,3 +50,19 @@ withdrawn: the owner corrected the step (BRIEF 5.13: "Honestly being able to cal
 exists any more, Big Sal calls a Goon and the Professor a Pickpocket again, and the Nightbird's Whistle is a summon of
 one Mack (Leon Hatch) as before, which the client already draws. No protocol type changed (`SCHEMA` stays 10). A
 `DERIVED_ENEMY` stand-in or a `DRAWN_CHARACTERS` entry added for `bagman` or `greenhorn` can go.
+
+## Rule 76's kept Exposed, and SCHEMA 11 (tune-cards, 2026-12-06)
+
+The owner (BRIEF 5.8): "the giving one, Expose, that ends after the turn ends, is fairly weak." An enemy keeps its
+Exposed the first time the enemies' statuses drop after you put Exposed on it (rule 76), so Rough Up's 1 Exposed covers
+this turn and the next. `SCHEMA` is 11 (a save of 10 is refused).
+
+- **The field**: `EnemyView.exposedFresh: boolean` (`packages/core/src/observe.ts`): you put Exposed on this enemy
+  since the enemies' statuses last dropped, so its Exposed loses no stack at the end of the coming enemy turn.
+- **What it means on screen**: the enemy's Exposed chip carries a small mark while this is true, and its tooltip says
+  "Lasts through your next turn (rule 76)". The plan and Incoming already count it (the forecast plays the real drop).
+- **Which screen**: the combat screen's enemy status chips and their tooltips. The text game prints it beside the
+  enemy: "Exposed 1 (none lost this enemy turn, rule 76)".
+- The status note for Shaken now reads "a third less" (rule 75), and for Exposed it says the kept stack.
+- Card types changed: Twist the Knife and Jimmy are Attacks now (their frames read `type`). Six cards are new and six
+  left the pool (art lines in `art-topup-2.md`, tune-cards).

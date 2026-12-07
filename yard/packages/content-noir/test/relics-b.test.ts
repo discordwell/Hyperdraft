@@ -82,7 +82,7 @@ describe("text: every relic prints the bible's text", () => {
     rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
     union_card: "At the start of your turn, if 3 or more enemies are on the board, draw 1 card.",
-    thermos: "Unused energy carries over to your next turn, up to 3.",
+    thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
     loaded_dice: "The Floor needs only 1 spent card.",
     pawnbrokers_loupe: "Card rewards offer 4 cards, not 3.",
@@ -202,8 +202,8 @@ describe("8.3 case and neutral relics", () => {
     expect(handUids(end(G, s)).length).toBe(5);
   });
 
-  it("Thermos: unused energy carries over up to 3 and rule 13 adds the turn's 3", () => {
-    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(3 + 3);
+  it("Thermos: unused energy carries over up to 10 and rule 13 adds the turn's 3", () => {
+    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(5 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_cost2"], ["thermos"]), 1))).player.energy).toBe(1 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_energy2"]), 1))).player.energy).toBe(3);
     expect(encView(begin("r_post", [], ["thermos"])).energyCarry).toBe(3);

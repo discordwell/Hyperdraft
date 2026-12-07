@@ -57,7 +57,7 @@ const isBlock = (n: Node): n is EventBlock => (n as EventBlock).block !== undefi
 
 export function playFight(game: Game, caseId: string, n: number, opts: { difficulty: "regular" | "hard"; policy: "passive" | "random" | "duck"; flags?: string[] }): Fight {
   const run = initialRun(game, { seed: seed(n), difficulty: opts.difficulty, forced: {}, flags: (opts.flags ?? []) as never });
-  let state: GameState = { schema: 10, contentHash: "", run, screen: { screen: "board" } } as GameState;
+  let state: GameState = { schema: 11, contentHash: "", run, screen: { screen: "board" } } as GameState;
   const log = createLog(true);
   startEncounter({ game, state, log }, { caseId: caseId as CaseId, soured: false, street: null });
   // contentHash: copy from a fresh newRun-like state so step accepts it.

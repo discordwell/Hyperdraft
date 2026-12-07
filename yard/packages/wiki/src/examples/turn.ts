@@ -230,11 +230,11 @@ export const conArtist: RunExample = {
   script: [
     play("ConArtist"),
     play("MutualFriend", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 23 }, { check: "status", unit: "Mugger", status: "exposed", is: 1 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 20 }, { check: "status", unit: "Mugger", status: "exposed", is: 1 }),
     play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 20 }, { check: "enemyHp", enemy: "Pickpocket", is: 15 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 16 }, { check: "enemyHp", enemy: "Pickpocket", is: 14 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 14 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 10 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
   ],
 };
 
@@ -334,16 +334,21 @@ export const spentPaired: RunExample = {
   id: "spent-and-paired",
   title: "Spending Paired cards",
   teaches: [163],
+  // Double Dealing left the pool (tune-cards, 2026-12-06); Marked Deck reads the same Paired spend.
   setup: inCase(NINTH, {
-    deck: [card("DoubleDealing", "double_dealing"), card("JabA", "jab"), card("JabB", "jab"), card("SweetTalk", "sweet_talk"), card("Duck", "duck")],
-    shuffles: [["DoubleDealing", "JabA", "JabB", "SweetTalk", "Duck"]],
+    relics: [relicId("marked_deck")],
+    deck: [
+      card("JabA", "jab"), card("JabB", "jab"), card("SweetTalk", "sweet_talk"), card("Duck", "duck"), card("Snoop", "snoop"),
+      card("C6", "duck"), card("C7", "snoop"), card("C8", "duck"), card("C9", "snoop"), card("C10", "duck"), card("C11", "snoop"), card("C12", "duck"),
+    ],
+    shuffles: [["JabA", "JabB", "SweetTalk", "Duck", "Snoop", "C6", "C7", "C8", "C9", "C10", "C11", "C12"]],
     enemies: ninthFoes,
   }),
   script: [
-    expect({ check: "paired", are: ["DoubleDealing", "JabA", "JabB"] }),
-    play("DoubleDealing"),
+    expect({ check: "paired", are: ["JabA", "JabB"] }),
     endTurn("JabA", "JabB"),
-    after({ check: "case", steps: ["done", [2, 5]] }),
+    // Two Paired cards spent: two cards more next turn.
+    expect({ check: "hand", is: ["C6", "C7", "C8", "C9", "C10", "C11", "C12"] }),
   ],
 };
 

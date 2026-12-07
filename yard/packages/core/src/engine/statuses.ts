@@ -40,6 +40,10 @@ export function applyStatus(es: EncSim, unit: UnitRef, status: StatusId, stacks:
   // Rule 70: nothing happens to an enemy that is gone; applying nothing is not an application.
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
   changeStacks(es, unit, status, stacks + probeExtra(es, unit, status));
+  if (status === "exposed" && unit.unit === "enemy" && youApply(ctx)) {
+    const e = enemyByUid(es, unit.uid);
+    if (e !== null) e.exposedFresh = true;
+  }
   const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
   fireHook(es, { on: "statusApplied", subject, status, by: ctx.source });
 }
@@ -53,12 +57,29 @@ function probeExtra(es: EncSim, unit: UnitRef, status: StatusId): number {
   return 0;
 }
 
-/** Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy (not under The Long Con, V34b). */
+/** Rule 156: a status you apply comes from your cards, Habits or relics (start-of-turn effects included, rule 13). */
+function youApply(ctx: EffectCtx): boolean {
+  const src = ctx.source.src;
+  return src === "card" || src === "habit" || src === "relic";
+}
+
+/**
+ * Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy (not under an `enemyStatusesStay`
+ * static, V34b), except that an enemy keeps its Exposed the first time after you put Exposed on it (the mark clears).
+ */
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
-  if (side === "enemies" && hasStatic(es, "enemyStatusesStay")) return;
-  const units: UnitRef[] = side === "player" ? [{ unit: "player" }] : es.enc.enemies.map((e) => ({ unit: "enemy", uid: e.uid }));
-  for (const unit of units) {
-    changeStacks(es, unit, "exposed", -1);
+  if (side === "player") {
+    changeStacks(es, { unit: "player" }, "exposed", -1);
+    changeStacks(es, { unit: "player" }, "shaken", -1);
+    return;
+  }
+  const stay = hasStatic(es, "enemyStatusesStay");
+  for (const e of es.enc.enemies) {
+    const fresh = e.exposedFresh;
+    e.exposedFresh = false;
+    if (stay) continue;
+    const unit: UnitRef = { unit: "enemy", uid: e.uid };
+    if (!fresh) changeStacks(es, unit, "exposed", -1);
     changeStacks(es, unit, "shaken", -1);
   }
 }
