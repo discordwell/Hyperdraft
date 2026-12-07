@@ -1308,9 +1308,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "check:gate:run.no-process-left"
+      "kind": "default",
+      "path": "harness/run/stage.ts",
+      "example": "stage end lists every process that works in one of the stage's lanes or names one in its command, refuses the merge while any is left, and reaps what the end itself started"
     },
     "proposed": []
   },
@@ -1354,9 +1354,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "check:gate:run.lane-loop-budget"
+      "kind": "default",
+      "path": "harness/run/lanes.ts",
+      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, and stage end fails a loop that runs past it"
     },
     "proposed": []
   },
@@ -1460,9 +1460,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "default:`stage end` pushes the trunk after every merge, and the art folder is tracked through LFS"
+      "kind": "default",
+      "path": "harness/run/push.ts",
+      "example": "stage end pushes the trunk after every merge, under a time limit and never forced; a rejected push is fetched, merged and retried, and a push that carries pictures renews the art store's write token first"
     },
     "proposed": []
   },
@@ -1520,9 +1520,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "default:games/<id>/release.json pins the commit the public shelf builds; F7 proves the hosted build in a local container"
+      "kind": "default",
+      "path": "harness/run/pin.ts",
+      "example": "games/<id>/release.json names the one commit the public shelf builds, and `yard stage pin` writes it in F7 with the owner's yes in the owner's words"
     },
     "proposed": []
   },
@@ -1535,9 +1535,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "default:`stage end` refuses a stage that moves the release pin, and a deploy waits for the owner's yes in every mode"
+      "kind": "default",
+      "path": "harness/run/guard.ts",
+      "example": "stage end refuses any stage but F7 whose diff moves a release pin, and an F7 pin that carries no owner's yes"
     },
     "proposed": []
   },
@@ -2414,9 +2414,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "check:gate:run.stage-diff"
+      "kind": "default",
+      "path": "harness/run/guard.ts",
+      "example": "stage end refuses a diff that shrinks a tracked source file to less than half its lines, or deletes one, unless a checkpoint states the reason in a `Shrinks:` line"
     },
     "proposed": []
   },
@@ -2429,9 +2429,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N2",
-      "then": "default:one worktree a lane; agents write only their declared paths; the integrator commits a checkpoint at each unit's result"
+      "kind": "default",
+      "path": "harness/run/stage.ts",
+      "example": "one standing worktree a lane and one branch a stage; `yard stage checkpoint` commits exactly one unit's paths at its result, and a lane with uncommitted work refuses both stage start and stage end"
     },
     "proposed": []
   },
