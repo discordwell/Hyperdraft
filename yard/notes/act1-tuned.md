@@ -529,7 +529,8 @@ against the log, and it was break-multi's find first.
 
 **Contract changes.** This check changed no protocol type and no SCHEMA (still 11). The words of two observation texts
 changed (IfClearedView.text for a case whose close by fighting sets a flag; the text game's lead line). The client's
-asks as they stand (`notes/gameplay-client-asks.md`, copied in full in the appendix): BoardView.restHeals on the REST
+asks as they stand (`notes/gameplay-client-asks.md`, copied in full in the appendix), with one added here (792eb9c1:
+IfClearedView.text names the flag a pass by fighting sets, for the fist and the aim preview): BoardView.restHeals on the REST
 tile; rule 54's just in (EnemyView.justIn, PlanActor.justIn, the "not this turn" mark); the withdrawn Bagman and
 Greenhorn; rule 76's kept Exposed and SCHEMA 11 (EnemyView.exposedFresh); CardFaceView.rarity on every face and the
 optional steps' reward parts; the named tunings (RunSetup.tuning, RunView.tuning, VITE_YARD_TUNING, the new-run choice,
@@ -738,3 +739,15 @@ one). A run is started under one and keeps it. No protocol type broke and `SCHEM
   `loops/frames.jsonl` stays loose's.
 - Extra loose changes card numbers and some costs and rarities, never a card's art, name or type, so no new picture is
   needed for it.
+
+### A pass by fighting that sets a flag says so (act1-tuned, 2026-12-07)
+
+- **The field**: `IfClearedView.text` (`packages/core/src/observe.ts`), no type change. When `then` is `"passed"` and
+  the case's close sets a flag only when it is passed by fighting, the text now ends ", which sets *ragman_warned* (The
+  Ragman was warned)". Today only Sorkin Writes Everything Down does (ruling 18: passed by fighting, the Ragman hears of
+  it and the boss becomes the Roofs).
+- **What it means on screen**: the fist (rule 181's "beat the N standing to pass the case") and the aim preview of a
+  blow that clears the room should show it beside the rival's meter, so a player who fights Sorkin's room through knows
+  the boss changes. break-bleed lost 30 HP to the Roofs without a word on any screen.
+- The text game says it on the room's line: "Clear the room and the case is passed, which sets *ragman_warned* (The
+  Ragman was warned) (rule 181)."
