@@ -729,6 +729,13 @@ ${uncovered.length === 0 ? "" : `<h3 id="uncovered">Rules still waiting for an e
   });
 }
 
+/**
+ * What a run's record holds, as the game's Settings says it (packages/client run/Settings.tsx RECORD_NOTE). 2026-12-06,
+ * the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told
+ * what is recorded and can turn it off; the wiki says the same.
+ */
+export const RECORDING = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Settings' RECORD RUNS turns it off; off, nothing is sent.";
+
 function home(model: Model, coverage: { covered: number; total: number }): string {
   const from = "index.html";
   const tiles: [string, string, string][] = [
@@ -750,6 +757,10 @@ function home(model: Model, coverage: { covered: number; total: number }): strin
 <h2>Reading this wiki</h2>
 <p>Rules marked <span class="badge badge-order">Order</span> fix what happens first. Enemy and case pages say exactly what is fixed, and give random choices as rough odds. Case pages, flags and Act 3 are folded away behind <span class="stamp">Spoiler</span> marks.</p>
 <p>${a(from, "checks.html", "How this wiki is checked")}: ${coverage.covered} of ${coverage.total} rules have a worked example that the build plays through the engine.</p>
+</section>
+<section class="home-note">
+<h2>Recording</h2>
+<p>${esc(RECORDING)}</p>
 </section>`;
   return page({ path: from, title: "The wiki", crumbs: [], body, lede: "Cards, relics, enemies and the exact rules of the detective game." });
 }
