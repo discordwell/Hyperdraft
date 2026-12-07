@@ -145,8 +145,9 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     expect(checkActions(execOf(fs, "goon"))).toEqual([]);
   });
 
-  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding.
-  it('ragman: opens with Open the Ledger (a Debtor, up to 2), then repeats Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit); once "Read the debts" fills, Count It Twice (7 twice, 1 Grit) replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
+  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding. teeth (2026-12-06, BRIEF 5.10):
+  // and after his first round he fights whether or not the debts are read.
+  it('ragman: opens with Open the Ledger (a Debtor, up to 2), Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), then repeats Hooked Pole, Hooked Pole, Count It Twice (7 twice, 1 Grit); once "Read the debts" fills, Count It Twice replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
     const fs = fights("ragman");
     let swapped = 0;
     const bad: string[] = [];
@@ -158,7 +159,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
       rec.seq.forEach((a, i) => {
         // In Sorkin's Vault he comes down the loft ladder later (batch B3), so his first intent is shown on the turn he came.
         const turn = rec.arrivedTurn + i;
-        let want = i === 0 ? "Open the Ledger" : ["Hooked Pole", "Foreclose", "Call in a Debt"][(i - 1) % 3]!;
+        let want = i < 4 ? ["Open the Ledger", "Hooked Pole", "Foreclose", "Call in a Debt"][i]! : ["Hooked Pole", "Hooked Pole", "Count It Twice"][(i - 4) % 3]!;
         // Shown at the start of `turn`; the swap holds from the moment the step filled (rule 139).
         if (want === "Call in a Debt" && readAt !== undefined && readAt < turn) { want = "Count It Twice"; swapped++; }
         if (want === "Foreclose" && readAt !== undefined && readAt < turn) want = "Hooked Pole";

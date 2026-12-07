@@ -55,11 +55,19 @@ function playOne(runSeed: number, bot: Bot, relics: readonly string[] = [], game
 }
 
 /**
- * The game with an elite case paying no relic to choose. Since the maintainer's ruling 23 (2026-12-04) a soured elite
- * still opens its relic choice, so a day-11 elite never closes in the step that starts the boss; with no relic to choose
- * it does, and the books of that chained step are what R23 reads.
+ * The game with an elite case paying no relic to choose and no take (teeth, 2026-12-07: an elite's close offers a
+ * second card choice, of rares). Since the maintainer's ruling 23 (2026-12-04) a soured elite still opens its relic
+ * choice, so a day-11 elite never closes in the step that starts the boss; with nothing to choose it does, and the books
+ * of that chained step are what R23 reads.
  */
-const NO_ELITE_RELIC: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, eliteRelicOffer: 0 } } };
+const NO_ELITE_RELIC: Game = {
+  ...noir,
+  content: {
+    ...noir.content,
+    economy: { ...noir.content.economy, eliteRelicOffer: 0 },
+    cases: Object.fromEntries(Object.entries(noir.content.cases).map(([id, c]) => [id, c.tier === "elite" ? { ...c, onClose: c.onClose.filter((op) => op.op !== "reward") } : c])) as typeof noir.content.cases,
+  },
+};
 
 const greedy = () => new SearchBot(noir, BOT_DEFAULTS, true);
 

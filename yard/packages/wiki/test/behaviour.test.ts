@@ -187,8 +187,9 @@ describe("swap sentences against the engine (review R35)", () => {
 
   it("hold as the Ragman's page states them", () => {
     const real = described(ragman.pattern.swaps);
-    // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence.
-    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: 7 damage twice and gains 1 Grit replaces Call in a Debt, and Hooked Pole replaces Foreclose.");
+    // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence; since
+    // teeth (2026-12-06) his cycle names Count It Twice first, so the swap names it alone.
+    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice replaces Call in a Debt, and Hooked Pole replaces Foreclose.");
     expect(real.sentences).toContain("If Augie pocketed the cufflink in the Ashworth study when the fight starts, Hesitate replaces Open the Ledger for the whole fight.");
     // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he fights from his first turn; the cufflink's
     // Hesitate, tried first, still wins Open the Ledger (rule 139).

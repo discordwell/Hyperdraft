@@ -122,7 +122,7 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold, a relic and a rare card", cold: "vanishes", redPencil: true, hints: ["boot"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
@@ -323,6 +323,33 @@ export const boss: RunExample = {
   ],
 };
 
+/**
+ * The loft charges interest (teeth, 2026-12-06; the owner, BRIEF 5.10: a fight that can be outlasted for ever is the
+ * conservative play winning). The Ragman hides behind his Debtors for one round, then fights whether or not the debts are
+ * read; the loft's Scene counts down five turns by name (rule 49), then gives him 1 Grit every enemy turn.
+ */
+export const loftInterest: RunExample = {
+  kind: "run",
+  id: "the-loft-charges-interest",
+  title: "The Ragman's loft charges interest",
+  teaches: [48, 49],
+  setup: inCase("the_ledger_cage", {
+    day: 12,
+    deck: [card("D1", "duck"), card("D2", "duck"), card("D3", "duck"), card("D4", "duck"), card("D5", "duck")],
+    shuffles: Array.from({ length: 8 }, () => ["D1", "D2", "D3", "D4", "D5"]),
+    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
+  }),
+  script: [
+    expect({ check: "intent", actor: "scene", is: "Interest due in 5" }, { check: "intent", actor: "Ragman", is: "Open the Ledger: 1 Debtor arrives" }),
+    ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
+    // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
+    play("D1"), play("D2"), play("D3"), endTurn(),
+    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 11" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 1 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 1 }),
+    play("D1"), play("D2"), play("D3"), endTurn(),
+    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 2 }, { check: "intent", actor: "Ragman", is: "Count It Twice: 9 damage twice and gains 1 Grit" }),
+  ],
+};
+
 /** Without a profile, a roll on the run's seed picks Act 1's cold open. */
 export const coldOpenRoll: RunExample = {
   kind: "run",
@@ -343,4 +370,4 @@ export const coldOpenProfile: RunExample = {
   script: [expect({ check: "playing", case: caseId("night_court") })],
 };
 
-export const runExamples: readonly RunExample[] = [boss, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];
+export const runExamples: readonly RunExample[] = [boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];

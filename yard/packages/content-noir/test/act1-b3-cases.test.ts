@@ -247,8 +247,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     // Four Ducks [key] fill the chute's 4 of boot or key.
     s = spendAll(s, [1, 2, 3, 4]);
     expect(open(s)).toEqual(["The furnace"]);
-    // Rule 139: the shown intent of the old action changes at once; the new one does nothing.
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 139: the shown intent of the old action changes at once; the new one does nothing, and rule 49 shows it by
+    // name (teeth, 2026-12-07: a Scene shows an intent every turn).
+    expect(screen(s).scene.intent).toMatchObject({ text: "Scratching", parts: [], nothing: null });
     const rats = enc(s).enemies.length;
     s = end(noir, s, []);
     expect(enc(s).enemies.length).toBe(rats);
@@ -281,7 +282,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent?.text).toBe("A Round: adds a temporary Sneaky Pete to your hand");
     s = end(noir, s, []);
     expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card)).toContain("sneaky_pete");
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 49 (teeth, 2026-12-07): the crowd's turn of bets does nothing and shows by name.
+    expect(screen(s).scene.intent).toMatchObject({ text: "Bets", parts: [], nothing: null });
   });
 
   it("The Paddy Wagon: the drifter's line, the drifter out of the fight at Augie's left, Augie turned to him; the wagon's men climb down by its back door", () => {

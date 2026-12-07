@@ -95,64 +95,74 @@ end turn
 play Haymaker+ #18 -> The Peacoat 3
 take Index Box
 take Pick the Lock
+take The Long Con
 study
 upgrade Duck #3
 upgrade Duck #4
 follow The Jungle Under the Viaduct
-play Sacramental Wine #16
+play Haymaker+ #18 -> the road kid 2
 play Snoop #6
-scry: keep Gumshoe+ #10, Index Cards+ #13, Fire Escape+ #14
-play Rough Up #5 -> Mack 4
-spend Gumshoe+ #10 + Walk It Off #19, optional step first
-play Fire Escape+ #14
-play Case File #9
+scry: keep Fire Escape+ #14, Index Cards+ #13, Sacramental Wine #16
+play Pick the Lock #20
+spend Index Cards+ #13, optional step first
 play Sucker Punch #12 -> Mack 4
-spend Index Cards+ #13 + Pick the Lock #20
+play Sacramental Wine #16
+play Gumshoe+ #10 -> Mack 4
+play Case File #9
+play Sweet Talk #7 -> Mack 4
+spend The Long Con #21 + Sneaky Pete #22
 spend Duck+ #3
 take Inside Man
 skip the card
-play Gumshoe+ #10 -> The Ragman 2
-play Jab #1 -> The Ragman 2
 play Snoop #6
-scry: keep Sacramental Wine #16; discard Sweet Talk #7, Rough Up #5
+scry: keep nothing; discard Sweet Talk #7, Rough Up #5, The Long Con #21
 play Sacramental Wine #16
-play Pick the Lock #20
+play Jab #1 -> The Ragman 2
 play Jab #2 -> The Ragman 2
-spend Shot of Rye #8 + Marked Bill #15
-play Inside Man #21
+spend Gumshoe+ #10 + Marked Bill #15
+play Pick the Lock #20
 play Haymaker+ #18 -> The Ragman 2
 play Duck+ #4
+play Shot of Rye #8
+play Walk It Off #19
 spend Case File #9 + Index Cards+ #13
-play Pick the Lock #20
 play Sucker Punch #12 -> a yard man 3
 play Fire Escape+ #14
 play Sweet Talk #7 -> The Ragman 2
-spend Duck+ #3
+spend Duck+ #3 + Inside Man #23
 play Haymaker+ #18 -> The Ragman 2
+play Pick the Lock #20
 spend Index Cards+ #13
 play Gumshoe+ #10 -> The Ragman 2
-play Inside Man #21
+play Duck+ #4
 play Jab #1 -> The Ragman 2
 play Marked Bill #15
 play Jab #2 -> The Ragman 2
 end turn
 play Case File #9
+play The Long Con #21
 play Sucker Punch #12 -> The Ragman 2
-play Pick the Lock #20
-play Jab #1 -> The Ragman 2
 play Shot of Rye #8
+play Jab #1 -> The Ragman 2
+end turn
+play Haymaker+ #18 -> The Ragman 2
 play Sweet Talk #7 -> The Ragman 2
 end turn
-play Haymaker+ #18 -> The Ragman 2
-play Duck+ #3
-spend Index Cards+ #13
+play Pick the Lock #20
 play Gumshoe+ #10 -> The Ragman 2
 play Fire Escape+ #14
-play Jab #2 -> The Ragman 2
 end turn
 play Snoop #6
-scry: keep nothing; discard Case File #9, Rough Up #5, Shot of Rye #8
+scry: keep nothing; discard Sweet Talk #7, Sucker Punch #12, Case File #9
 play Pick the Lock #20
+play Fire Escape+ #14
+play Jab #2 -> The Ragman 2
+spend Index Cards+ #13
+play Duck+ #3
 play Haymaker+ #18 -> The Ragman 2
+play Shot of Rye #8
+play Jab #1 -> The Ragman 2
+end turn
+end turn
 take Late Hours
 take Everybody Freeze

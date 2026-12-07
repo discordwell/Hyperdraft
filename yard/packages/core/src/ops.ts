@@ -333,7 +333,7 @@ export type Trigger =
    * chosen target is the target.
    */
   | { readonly on: "cardMissed"; readonly when: Condition | null; readonly effect: Effect }
-  /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
+  /** V24: after a scry has placed its last card, or at once when it revealed none (rule 90; teeth, 2026-12-07). */
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
   | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }

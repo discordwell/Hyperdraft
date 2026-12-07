@@ -55,9 +55,11 @@ describe("rare cards", () => {
     s = scryAllBack(play(s, 3));
     expect(my(s, "grit")).toBe(2);
   });
-  it("Dead to Rights: a scry of an empty draw pile reveals nothing and gives nothing (V24)", () => {
+  // teeth (2026-12-07; two players expected the Grit, break-spike and break-unlucky): rule 90 in the player's favour, a
+  // scry of an empty draw pile reveals nothing and still counts for "whenever you scry".
+  it("Dead to Rights: a scry of an empty draw pile reveals nothing and still gives its Grit (rule 90)", () => {
     const s = play(play(begin("v4_post", ["dead_to_rights", "peephole", "f_none", "f_none", "f_none"], { pad: [] }), 1), 2);
-    expect([windowOf(s), my(s, "grit")]).toEqual([[], 0]);
+    expect([windowOf(s), my(s, "grit")]).toEqual([[], 1]);
   });
 
   // "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."

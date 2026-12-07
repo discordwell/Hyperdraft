@@ -423,7 +423,10 @@ export function paysText(game: Game, c: CaseDef): string {
     return `${eco.gold.boss} gold; ${heal}, then ${pct(missing.regular)} of your missing HP (Hard ${pct(missing.hard)}); 1 of ${n} boss relics; 1 of ${n} rare cards (rules 100 and 101)`;
   }
   const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
-  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip (rules 96 and 100)`;
+  // Rule 100's take (teeth, 2026-12-07): a rare card reward the case's own close adds, one line each.
+  const rares = c.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier === "rare").length;
+  const take = rares === 0 ? "" : `; its take, ${rares === 1 ? "" : `${rares} times `}1 of ${n} rare cards`;
+  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
 }
 
 /** The tier as a word for the case list. */

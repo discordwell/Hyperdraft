@@ -31,7 +31,7 @@ const shown = (s: GameState, lead: LeadId): LeadView => {
 const inWords = (v: LeadView): string =>
   v.pays
     .map((p) => {
-      const parts = [`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : [])];
+      const parts = [`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...Array<string>(p.rares).fill("a rare card")];
       return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
     })
     .join(" or ");
@@ -46,10 +46,12 @@ describe("a lead's pays", () => {
     }
   });
 
-  it("an elite pays gold, a relic and a card; soured, still the relic but no card", () => {
+  // teeth (2026-12-07): and its take, a choice of rares, soured or not (rule 100).
+  it("an elite pays gold, a relic, a card and its take of rares; soured, still the relic and the take but no card", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
-    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true }]);
-    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false }]);
+    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: true, rares: 1 }]);
+    expect(fresh.reward).toBe("30 gold, a relic, a card and a rare card");
+    expect(shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9).pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, rares: 1 }]);
   });
 
   it("a split lead whose routes pay alike shows one pay", () => {

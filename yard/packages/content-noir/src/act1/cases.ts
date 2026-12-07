@@ -10,7 +10,7 @@
 // Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
 // Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot, Mark, Place } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
@@ -137,6 +137,16 @@ const salsOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false
 const goon = slot(GOON);
 
 /**
+ * The elite's take (rules 43, 96). teeth (2026-12-06, BRIEF 5.11, the owner: "If you're powerful you end up taking more
+ * risks and by taking those risks you sort of increase your expected power"; act1-tuned and the breakers found an elite
+ * was death rather than a bet a ready deck takes): an elite holds something worth taking (Big Sal's cash box, the
+ * Professor's stash of lifts, the Peacoat's watch money), so closing its case pays a second card choice, of three rares,
+ * after its relic and its own card. A run finds its deck's power by betting on an elite, and Hard's forced elite gives
+ * every run one such offer. The elite's fight is unchanged. Measured in notes/teeth.notes.md.
+ */
+const eliteTake: Op = { op: "reward", grant: { grant: "card", tier: "rare" } };
+
+/**
  * Encounter v2 6.4, staged by hand (2026-12-04), with the maintainer's ruling 3 (36 HP, the first step 2 symbols,
  * Shakedown 8). The door is the opening: Augie stands inside, two Goons at the right, and Sal waits behind his desk
  * (the maintainer's ruling 2), a waiting figure until his wave comes in (rule 184). Talking terms across the desk
@@ -176,7 +186,7 @@ export const bigSalOffice: CaseDef = {
       line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** The Alderman's study: a curtained window at the left, the fireplace at the centre, the bookcase at the right. */
@@ -528,7 +538,7 @@ export const twelveDollars: CaseDef = {
       ],
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** Stanley Kowalczyk, the Pickpocket the School on Cable Street's step names (rule 146's fixed cast). */
@@ -590,7 +600,7 @@ export const cableStreetSchool: CaseDef = {
       line: { who: { by: "enemy", enemy: E.professor }, says: "Class, we have a visitor. Pockets, please." },
     },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
 /** Every Act 1 variant case but the wine cellar, in story order. */

@@ -200,7 +200,11 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     cap.on = false;
     if (!r.ok) throw new Error("rejected");
     for (const roll of cap.log) t.rolls.push({ ...roll, at: i });
-    const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}`;
+    // A reward screen's card is named by its place among the screen's choices, as the engine names it (lookup.ts
+    // gainPlace, the choices still to come): an elite's own card and its take are two places on one screen (teeth,
+    // 2026-12-07), and the same card taken at either is a different gain.
+    const slot = before.screen.screen === "reward" ? `/${before.screen.later.length}` : "";
+    const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}${slot}`;
     // A later wave's enemies (rule 176) are its `arrived` events right after its `waveIn`, named by the wave and how many
     // times it came before (an elite's or boss's last wave comes again, rule 182), not by the turn: that is what the
     // engine names them by (engine/waves.ts), and a wave's Goon and a Goon a summon brings on one turn are different enemies.

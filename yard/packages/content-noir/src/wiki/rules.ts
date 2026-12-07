@@ -136,7 +136,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   87: "Scry stacks: a second scry shows the cards the first one kept, which you can move or discard too. Its new cards start after them.",
   88: "You draw from the front of your window first.",
   89: "A card put on top of your draw pile joins the front of your window.",
-  90: "If your draw pile runs out of unseen cards during a scry, your discard pile (less the cards this scry discarded) is shuffled in below and the scry reveals on.",
+  90: "If your draw pile runs out of unseen cards during a scry, your discard pile (less the cards this scry discarded) is shuffled in below and the scry reveals on. A scry that reveals no card still counts as a scry.",
 
   // Pairs
   91: "When you draw a card that shares a symbol with the card just to its left in your hand, both cards become **Paired**.",
@@ -153,7 +153,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: "A case pays 15 gold. An elite case pays 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, also when its lead has soured. A boss case pays 100 gold.",
+  100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and its take: a second card reward of 3 rares, also when its lead has soured. A boss case pays 100 gold.",
   101: "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   103: "A **flag** is a named fact about the run, such as \"the letter burned\". It lasts until the run ends.",

@@ -230,11 +230,19 @@ export function buildManual(model: Model): Manual {
   });
 
   // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2 pilot 1, missing information 12).
-  const scenes = model.cases
+  const rows = model.cases
     .filter((c) => c.def.act === 1)
     .map(sceneRow)
     .filter((r): r is string[] => r !== null)
     .sort((a, b) => a[0]!.localeCompare(b[0]!) || a[1]!.localeCompare(b[1]!));
+  // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft in
+  // his three cases), so the manual stays under 12,000 words.
+  const scenes: string[][] = [];
+  for (const r of rows) {
+    const same = scenes.find((x) => x[0] === r[0] && x[2] === r[2]);
+    if (same === undefined) scenes.push([...r]);
+    else same[1] = `${same[1]}, ${r[1]}`;
+  }
   sections.push({
     id: "scenes-act-1",
     title: "Act 1 Scenes",

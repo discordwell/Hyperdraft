@@ -1074,7 +1074,7 @@
     {
       "n": 90,
       "section": "2.8",
-      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on.",
+      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; a scry that reveals no card still counts as a scry.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1156,7 +1156,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "text": "A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, a second card reward of 3 rares (soured or not), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []
