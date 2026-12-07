@@ -60,7 +60,7 @@ const EXAMPLES: readonly { readonly id: string; readonly at: "start" | "end" | n
   { id: "client-viaduct-filled", at: "end" },
   { id: "client-marked-goon", at: 3 },
   { id: "client-marked-goon", at: "end" },
-  { id: "client-marked-goon", at: "end", order: [1, 3, 2] },
+  { id: "client-marked-goon", at: "end", order: [2, 1] },
   { id: "client-peacoat", at: "end" },
   { id: "the-fence", at: 1 },
   { id: "a-full-board", at: "start" },

@@ -6,7 +6,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { BoardView } from "@yard/core";
-import { lookOffDuty, observe } from "@yard/core";
+import { lookOffDuty, observe, relicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { frameObs, frameWhere, loadFrame } from "./frames.ts";
 import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
@@ -117,8 +117,11 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   // A board with Study offered, and Study looked at (the owner, 2026-12-06): its first card pressed takes the day off
-  // and upgrades it; the stamp marks what this visit upgraded (the journal's), so the visit starts in the page.
-  const board = await loadFrame(page, [frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "study").id]);
+  // and upgrades it; the stamp marks what this visit upgraded (the journal's), so the visit starts in the page. Study
+  // upgrades 1 since tune-economy (2026-12-06); the Forged Library Card makes it 2, so the visit goes on after the first.
+  const board = structuredClone(frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "study").save);
+  board.run.relics = [...board.run.relics, relicId("forged_library_card")];
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, {}), board as unknown);
   const look = lookOffDuty(noir, board, "study")!;
   await performLook(page, "study", look.legal.find((l) => l.action.t === "upgrade")!.key, look.legal.find((l) => l.action.t === "upgrade")!.action);
   await waitIdle(page);
@@ -177,7 +180,8 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await page.setViewportSize({ width: 1024, height: 768 });
   const closed = frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.offDutyNot !== null);
   await onMap(closed.id);
-  await press("[data-dayoff][data-closed=true]");
+  // A closed Study or Fence is a button that opens its look; its words ride the button (dayoff.tsx DayOffSign).
+  await press("[data-dayoff][data-closed=true] button[data-ask-off]");
   await expect(tip).toHaveAttribute("data-pinned", "true");
   await expect(tip).toContainText((observe(noir, closed.save).screen as BoardView).offDutyNot!);
   await press("[data-off-duty-left]");

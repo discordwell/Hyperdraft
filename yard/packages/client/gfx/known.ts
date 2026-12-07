@@ -39,10 +39,10 @@ export const KNOWN: readonly Known[] = [
   },
   {
     check: "contrast",
-    match: /^"0" at 2\.(09|52) to 1/,
+    match: /^"0" at (2\.(09|52)|1\.00) to 1/,
     where: /-A$/,
     owner: "screen (skin A)",
-    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1 (2.5 for the Landlord's in Under Crown Hill's beat 4).",
+    why: "Skin A draws a chip's 0 for a move that does nothing (Call the Boys with nobody to call; a Sandhog that falls to Bleeding before he acts, the Steward in the Footing) in paper on its pale chip: 1.0 to 2.5 to 1.",
   },
   // Found when the frames pass first drew the gameplay loop's real play (loops-verify, 2026-12-05,
   // notes/loops-verify.notes.md): states no spec and none of the client's own frames reached. Each is held to its frame
@@ -50,7 +50,7 @@ export const KNOWN: readonly Known[] = [
   {
     check: "faces",
     match: /^1 covers \d+% of p:sorkin's face$/,
-    where: /^(run\/greedy\/hard\/1056752\/75|run\/expert\/hard\/1056052\/43)@/,
+    where: /^(run\/expert\/hard\/1056052\/41)@/,
     owner: "staging",
     why: "Sorkin Writes Everything Down with four or five in the row: Sorkin, the bystander at his desk, stands behind the first fighter (the Ragman or a Pickpocket), his face half to wholly hidden.",
   },
@@ -78,51 +78,51 @@ export const KNOWN: readonly Known[] = [
   {
     check: "room",
     match: /^the room's chips \(\d+ to \d+\) stand in an enemy's column \(\d+ to \d+\)$/,
-    where: /^run\/greedy\/regular\/1056227\/89@/,
+    where: /^run\/greedy\/hard\/1058068\/97@/,
     owner: "screen",
     why: "The wine cellar with nine in the row (rule 185, day 10): the room's chips stand in an enemy's chip column; rows of 8 and 9 were never looked at in a browser before (notes/loops-trunk.notes.md).",
   },
   {
     check: "rows",
     match: /^the chips of \d+ touches the chips of \d+$/,
-    where: /^run\/greedy\/regular\/1056227\/89@/,
+    where: /^run\/greedy\/hard\/1058068\/97@/,
     owner: "screen",
     why: "The wine cellar with nine in the row: two neighbours' chip rows touch.",
   },
   {
     check: "marks",
     match: /^a by-then mark is 1[3-7]\.\d px tall$/,
-    where: /^(run\/greedy\/regular\/1056262\/48|run\/expert\/hard\/1056024\/132|run\/expert\/hard\/1056024\/133)@/,
+    where: /^(run\/greedy\/hard\/1058068\/97|run\/greedy\/regular\/1056318\/77)@/,
     owner: "screen",
-    why: "The wine cellar with nine in the row: the by-then marks shrink to 13 to 18 px, under stage-v2's 18.",
+    why: "The wine cellar with eight or nine in the row: the by-then marks shrink to 13 to 18 px, under stage-v2's 18.",
   },
   {
     check: "off-line",
     match: /^"The Drain: 1 Sewer Rat arrives, up to 6 Sewer Rats" stands in a fighter's column/,
-    where: /^run\/greedy\/regular\/1056227\/89@/,
+    where: /^run\/greedy\/hard\/1058068\/97@/,
     owner: "screen",
     why: "The wine cellar with nine in the row: the Drain's line stands in a fighter's chip column.",
   },
   {
     check: "staged",
     match: /^\[[\d,]*\] staged: "The Drain: 1 Sewer Rat arrives, up to 6 Sewer Rats" stands in a fighter's column/,
-    where: /^run\/greedy\/regular\/1056227\/89@/,
+    where: /^run\/greedy\/hard\/1058068\/97@/,
     owner: "screen",
     why: "The wine cellar with nine in the row: the Drain's line in a fighter's chip column with every spend staged.",
   },
   {
     check: "contrast",
     match: /^"(250|300)" at 1\.00 to 1 against what is behind it$/,
-    where: /^(run\/expert\/regular\/1056003\/47@(1440x900-A))$/,
+    where: /^(run\/expert\/regular\/1056003\/42@(1440x900-A))$/,
     owner: "screen (skin A)",
     why: "Skin A's Fence draws two prices (250, 300) in the colour of what is behind them.",
   },
   {
     check: "words",
     match: /^3\d words at rest \(screen \d+ \+ cards \d+\)/,
-    where: /^(run\/greedy\/regular\/1056829\/308)@/,
+    where: /^(run\/greedy\/regular\/1057767\/501)@/,
     owner: "screen",
-    why: "A hand of nine (the Jungle, Drunk 2): the cards' names and types alone pass the 30 words at rest.",
+    why: "A hand of nine (the Reading Room in Act 3, a card to put back on top, at 1024 by 768): the cards' names and types alone pass the 30 words at rest.",
   },
   {
     check: "words",
@@ -150,7 +150,7 @@ export const KNOWN: readonly Known[] = [
   {
     check: "faces",
     match: /^the chips of 2 covers \d+% of bouncer's face$|^a pour chip covers \d+% of bouncer's face$|^3 covers \d+% of w:1:1's face$/,
-    where: /^(run\/expert\/regular\/1056003\/434|run\/mid\/regular\/1056003\/279|run\/greedy\/regular\/1056262\/347)@/,
+    where: /^(run\/expert\/regular\/1056003\/197)@/,
     owner: "staging",
     why: "The Bag Man (Lantern Row): the Bouncer waits right behind the Bootlegger, whose chips and body cover his face; the wave's waiting spot is content's.",
   },
@@ -171,7 +171,7 @@ export const KNOWN: readonly Known[] = [
   {
     check: "faces",
     match: /^3 covers \d+% of p:chairman's face$/,
-    where: /^(run\/expert\/regular\/1056038\/304)@/,
+    where: /^(run\/expert\/regular\/1056003\/149)@/,
     owner: "staging",
     why: "Union Hall, beat 1: the chairman on the dais at x 0.9 stands behind the third fighter (a picket captain), half his face hidden; his spot is content's.",
   },
@@ -185,22 +185,22 @@ export const KNOWN: readonly Known[] = [
   {
     check: "room",
     match: /^the room's chips reach over an enemy's chips at their height$/,
-    where: /^(run\/expert\/regular\/1056031\/627|run\/expert\/regular\/1056045\/397|run\/expert\/regular\/1056045\/414|run\/greedy\/regular\/1057074\/747)@/,
+    where: /^(run\/expert\/regular\/1056038\/572|run\/expert\/regular\/1056045\/359|run\/expert\/regular\/1056045\/366)@/,
     owner: "staging",
-    // 835: the same moment of the expert's won seed once d8434ddd (rule 142) re-recorded the trace.
-    why: "Under Crown Hill's beat 4 is the reverse shot (the mirror at the left), but the Landlord still acts at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants'. A Scene's spot that follows the reverse shot is content's (or the engine's: a beat cannot move it).",
+    // The trunk (2026-12-07): seen in both of Under Crown Hill's forms, the Spur and the Long Stair, at beats 1, 3 and 4.
+    why: "Under Crown Hill (the Spur, the Long Stair): the Landlord acts from the mirror at x 0.84 (content's `landlord.at`, one spot for the case), so its chips stand among the Tenants' at their height, the reverse shot included. A Scene's spot that follows the shot is content's (or the engine's: a beat cannot move it).",
   },
   {
     check: "off-line",
     match: /^"The Landlord: /,
-    where: /^(run\/expert\/regular\/1056031\/627|run\/expert\/regular\/1056045\/397|run\/expert\/regular\/1056045\/414|run\/greedy\/regular\/1057074\/747)@/,
+    where: /^(run\/expert\/regular\/1056038\/572|run\/expert\/regular\/1056045\/359|run\/expert\/regular\/1056045\/366)@/,
     owner: "staging",
-    why: "The same: the Landlord's line at x 0.84 in the reverse shot, among the Tenants' chips.",
+    why: "The same: the Landlord's line at x 0.84, among the Tenants' chips.",
   },
   {
     check: "staged",
     match: /staged: "The Landlord: /,
-    where: /^(run\/expert\/regular\/1056045\/414|run\/greedy\/regular\/1057074\/747)@/,
+    where: /^(run\/expert\/regular\/1056045\/366)@/,
     owner: "staging",
     why: "The same, with each spend staged.",
   },
@@ -217,16 +217,16 @@ export const KNOWN: readonly Known[] = [
   {
     check: "staged",
     match: /^\[[\d,]*\] staged: the line crosses (the chips of [123]|the tell)$/,
-    where: /^run\/(expert\/regular\/1056038\/304|expert\/hard\/1056052\/265)@/,
+    where: /^run\/(expert\/regular\/1056038\/304|expert\/hard\/1056052\/265|expert\/regular\/1056094\/266)@/,
     owner: "screen",
-    why: "The same, with each spend staged: the line crosses those chips and the tell.",
+    why: "The same, with each spend staged: the line crosses those chips and the tell (and Rosa Hears Things' beat 3, Hale's voice over the tell of three at the left).",
   },
   {
     check: "contrast",
     match: /^"(0|IN PLAY)" at 1\.00 to 1 against what is behind it$/,
-    where: /^run\/(expert\/regular\/1056038\/304|expert\/hard\/1056052\/223)@/,
+    where: /^run\/(expert\/regular\/1056038\/304|expert\/hard\/1056052\/223|expert\/regular\/1056031\/338)@/,
     owner: "screen",
-    why: "Text drawn under another part where they meet (an arrival chip's 0 under the tell in Union Hall's beat 1; IN PLAY under a plate at Drunk 8 in Rosa Hears Things): the photograph reads the part over it, 1 to 1.",
+    why: "Text drawn under another part where they meet (an arrival chip's 0 under the tell in Union Hall's beat 1; IN PLAY under a plate at Drunk 8 in Rosa Hears Things; IN PLAY under the line in Glass Plates): the photograph reads the part over it, 1 to 1.",
   },
   {
     check: "faces",
@@ -234,6 +234,44 @@ export const KNOWN: readonly Known[] = [
     where: /^run\/expert\/hard\/1056052\/265@1024x768$/,
     owner: "staging",
     why: "The Deacon's Furnace's beat 1 at 1024 by 768 with the tell up: the third fighter's chips stand over a sixth of Coyle's face behind him.",
+  },
+  // The trunk (2026-12-07; notes/trunk.notes.md): the frames recorded on the merged game, each looked at. The screen's
+  // tell placement (screen look 5, defect 4) stands a told wave clear of the fighters where a stretch is free; these
+  // are where none is, or the spot is the content's.
+  {
+    check: "faces",
+    match: /^4 covers \d+% of t:1:[012]'s face$/,
+    where: /^run\/greedy\/hard\/1057844\/57@/,
+    owner: "screen",
+    why: "Rats in the Coal Cellar on Hard with four in the row and the tell up: the told rats stand at the coal heap behind the bull and the fourth fighter, up to four fifths of a face hidden; no stretch of the row is free for them.",
+  },
+  {
+    check: "faces",
+    match: /^augie covers \d+% of t:1:0's face$/,
+    where: /^run\/expert\/regular\/1056045\/322@/,
+    owner: "screen",
+    why: "Rats in the Coal Cellar in Act 3 with the tell up: the told Pale Crawler, stood clear of the fighters beside Augie, lies along the floor with its head under his coat.",
+  },
+  {
+    check: "faces",
+    match: /^the band covers \d+% of hale's face$/,
+    where: /^run\/expert\/regular\/1056066\/400@/,
+    owner: "staging",
+    why: "The Spur, beat 2 with the tell up: Hale waits at the top of the stairs, his way's spot, under the case band.",
+  },
+  {
+    check: "faces",
+    match: /^(the chips of the room|a arrive chip) covers \d+% of guest_from_below's face$/,
+    where: /^run\/expert\/regular\/1056038\/526@/,
+    owner: "screen",
+    why: "The Spur, beat 3: the Landlord's arrival chip stands at the mirror over the Guest from Below waiting in it, a third of his face (the wine cellar's drain chip over its rat, same class).",
+  },
+  {
+    check: "off-line",
+    match: /^"2 Sewer Rats come in" reaches over a fighter's chips at their height$/,
+    where: /^run\/greedy\/regular\/1056297\/361@1280x720$/,
+    owner: "screen",
+    why: "Coffee in the Jungle in Act 3 at 1280 by 720 with the tell up: the tell's chip stands at the Hollow Man's chip height, against his.",
   },
 ];
 

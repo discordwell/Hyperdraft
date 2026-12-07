@@ -66,18 +66,17 @@ const markedGoon: RunExample = {
   id: "client-marked-goon",
   title: "The Goon marked three ways in Big Sal's back office",
   teaches: [],
-  // Encounter v2 B1 (2026-12-04): two Goons, and Big Sal waits behind his desk until Talk terms calls him, so two Ducks'
-  // keys fill it at the end of the turn and he stands beside them (uids: the Goons 1 and 2, Sal 3).
+  // Big Sal waits behind his desk until Talk terms calls him, so two Ducks' keys fill it at the end of the turn and he
+  // comes in beside his one boy (tune-fights, 2026-12-06: one Goon at the door, was two; uids: the Goon 1, Sal 2).
   setup: inCase("big_sals_back_office", {
     deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Duck2", "duck")],
     shuffles: [["Skin", "Cheap", "Friend", "Duck", "Duck2"]],
-    // The first Goon grabs on turn 2 (a stated pick: the merged content's rolls had both punch), so its Exposed rides on
-    // its chip and the next Goon's Punch counts it "by then".
-    picks: [{ actor: "GoonA", turn: 2, action: actionId("grab") }],
-    enemies: { GoonA: 1, Goon: 2, Sal: 3 },
+    // The Goon grabs on turn 2 (a stated pick), so its Exposed rides on its chip and Sal's Shakedown after it counts it
+    // "by then".
+    picks: [{ actor: "Goon", turn: 2, action: actionId("grab") }],
+    enemies: { Goon: 1, Sal: 2 },
   }),
-  // After the plays the Goon carries all three; after the end of turn Sal stands beside his two Goons, and a Goon's
-  // intent counts statuses "by then".
+  // After the plays the Goon carries all three; after the end of turn Sal stands beside him, in for turn 2 (rule 54).
   script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn("Duck", "Duck2")],
 };
 

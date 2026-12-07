@@ -468,7 +468,9 @@ function rows(p: StageProbe, e: EncounterView): string[] {
     const enemy = e.enemies.find((x) => x.uid === r.uid);
     if (enemy?.intent !== null && enemy?.intent !== undefined) {
       const hits = enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.hits > 0 ? [`${q.perHit}x${q.hits}`] : []));
-      const drawn = [...r.el.querySelectorAll<HTMLElement>("[data-chip-hit]")].map((c) => `${c.dataset["chipHit"]}x${c.dataset["chipHits"] ?? 1}`);
+      // A move that does nothing draws its hit with its true 0 (rule 155), as the intent's hit of no hits, which the line
+      // above leaves out too (the trunk, 2026-12-07: a Debtor that falls to Bleeding before he acts).
+      const drawn = [...r.el.querySelectorAll<HTMLElement>("[data-chip-hit]")].filter((c) => c.dataset["chipHits"] !== "0").map((c) => `${c.dataset["chipHit"]}x${c.dataset["chipHits"] ?? 1}`);
       if (hits.join() !== drawn.join()) out.push(`enemy ${r.uid}'s hits drawn ${drawn.join(" ")}; its intent says ${hits.join(" ")}`);
     }
   }

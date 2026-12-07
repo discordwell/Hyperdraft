@@ -117,3 +117,79 @@ enemies and one Scene failed though their pages print every move. Inline tags no
 
 At the merge 3 head: `pnpm game` green (166 files, 3,247 tests), trace identical, wiki:check and wiki:build clean
 (359 pages, the manual 11,914 words of 12,000), client unit tests 64 files, 428 passed.
+
+Merge 3 committed as 1a8128cf. The workflow `.github/workflows/yard.yml` starts by hand only (87683cfe).
+
+## Step 4: nothing lost
+
+`git rev-list --count <branch> ^yard-trunk` is 0 for yard-meta, yard-screen, yard-wiki, yard-acts, yard-ux and
+yard-hub: every commit of each is reachable from the trunk. No commit is dropped; what each merge left out of a file
+is in the merge sections above.
+
+## What the client needs from the gameplay side and does not yet show
+
+From the gameplay branch's `notes/gameplay-client-asks.md` (on the trunk up to yard-meta's 2562539f; the rest on
+yard-core2 at the time of writing, read only). The client is the graphics loop's to change.
+
+On the trunk now:
+
+1. **Rule 54's just-in mark.** `EnemyView.justIn` and `PlanActor.justIn` are not read. A just-in enemy's intent chip
+   is drawn as this turn's move (it is the turn after's), with no "not this turn" mark and no tooltip saying so (the asks file gives the words and the `ui/glyph.just_in` art line). With a spend staged,
+   an arrival the spend brings in gets no chip at all (`plan.ts plannedIntent` drops it); it should walk in with the
+   mark. The arrival chip's words were made true in this merge ("comes in and waits"), not its look. The client truth
+   test leaves just-in enemies out of the hits it checks until the mark exists.
+2. **`PlanUnknown.hiddenPick` is never given now.** `encounter/plan.ts unknownLine` and `PlayerPlate.tsx` still read
+   it; the gameplay side removes it from the type once the client stops reading it.
+3. **`BoardView.restHeals`.** Rest's sign and look still step the engine through `Session.previewRest`; they should
+   read `board.restHeals`, and `previewRest` and `restHeal` go.
+
+Coming with the retune (yard-core2, not merged here):
+
+4. **SCHEMA.** yard-core2 moved it to 11 for rule 76's kept Exposed; the trunk's 11 is the scry and just-in shapes, so
+   the join takes 12.
+5. **`EnemyView.exposedFresh`**: a small mark on the Exposed chip and "Lasts through your next turn" in its tooltip.
+6. **`CardFaceView.rarity`** on every face: the client's rarity marks read rarity by card id (`rarityOf`); they should
+   read the field.
+7. **Six new cards with no picture yet** (none in `art-runs/yard-noir/final/B`): airtight_case, dead_to_rights,
+   method, on_the_payroll, rub_salt_in, throw_the_book (six leave the pool; Twist the Knife and Jimmy become Attacks, which their frames read). Art lines
+   are in yard-core2's `notes/art-topup-2.md`.
+8. **Optional steps that pay**: `OptionalStepView.rewardParts` may hold a reward part and a flag part together (gold,
+   an extra card, a heal); the band should draw each.
+9. **Rule 101's new heal** after the Act 1 boss (all missing HP, Hard 90%): the reward screen shows it as it is.
+10. **Named tunings (loose, extra loose)**: a choice on the new-run screen (or a build default), the Session playing on
+    `gameForRun(noir, state.run)`, the save's content hash read against that game, and `RunView.tuning` on the run bar.
+
+No enemy is new on yard-core2 (the Bagman and the Greenhorn were withdrawn), so no enemy lacks a figure from it.
+
+## The graphics loops at the trunk head
+
+`pnpm game:frames` green (374 s on 4 workers). The gfx runs here use `--workers 3` for the frames and
+`VITEST_MAX_WORKERS=1` for the client's unit tests, so the loop stays at 4 at once beside the tuning run.
+
+- The first `pnpm gfx` stopped building the client's own frames: the scripted example `client-marked-goon` played a
+  card on a second Goon, and Big Sal's office has one now (tune-fights, merge 1). The example has one Goon, his Grab on
+  turn 2 a stated pick (so Sal's Shakedown still counts its Exposed "by then"), and its reordered frame is Sal left of
+  his Goon (`order: [2, 1]`; it was Sal between two Goons). verify-b.spec.ts names them so.
+- The client build rewrote `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts` with today's "checked" date
+  (the music beds were missing in this worktree and were fetched); not committed.
+- The second `pnpm gfx` drew 366 frames (717 pictures); 28 failed, each looked at in its picture:
+  - 22 were findings known.ts already holds, at frames that moved when the frames were recorded on the merged game
+    (Under Crown Hill's Landlord among the Tenants' chips, now in both its forms, the Spur and the Long Stair; the
+    wine cellar's rows of eight and nine; the Bag Man's Bouncer; Union Hall's chairman; Sorkin at his desk; skin A's
+    Fence prices and its 0 of a move that does nothing; a hand of nine; a line over the tell, now Rosa Hears Things
+    too; IN PLAY under the line in Glass Plates). Their `where` points at the new frames.
+  - 5 are new, each the stage's or the content's, none the merge's rules: the told rats with no free stretch in a
+    Hard coal cellar of four; Act 3's told Pale Crawler with its head under Augie's coat; Hale waiting at the Spur's
+    stair top under the case band; the Landlord's arrival chip over a waiting Guest from Below; a tell's chip at the
+    Hollow Man's chip height at 1280. Each is a known.ts entry with its owner.
+  - 1 was the check's: the `rows` check left an intent's hit of no hits out but counted the chip that draws it with
+    its true 0 (rule 155), so a Debtor that falls to Bleeding before he acts failed in Sorkin's Vault. The check now
+    leaves both out.
+  - known.ts entries whose frames real play no longer reaches stay, unverified (the loop lists them).
+- The fourth `pnpm gfx` (after the wine cellar's Drain line, which the report had cut at six problems a frame):
+  green in 213 s, 366 frames, 717 pictures, 0 failing; drawn 20 passed.
+- `pnpm gfx:input` first: 155 of 159. Four failed, each the merged world: plan.spec's Talk terms and the Jungle's Goon
+  held the pre-rule-54 truth (rewritten: each comes in just in, the tag leaves him out and is whole, the Goon's chip
+  says he waits); run-screens' Study test pressed the first of one upgrade, so the visit ended (it now owns the Forged
+  Library Card, Study 2); the tooltip test adapted in merge 2 long-pressed the closed sign's span, whose words ride
+  its button. Then green: 159 passed in 138 s.
