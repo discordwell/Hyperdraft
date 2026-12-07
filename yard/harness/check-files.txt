@@ -28,6 +28,11 @@ harness/run/verdict.ts
 harness/checks/**
 harness/plants/**
 
+# The runner (N1): the stage graph's gates, fail edges and step-back bounds, and DESIGN 2.6's table, the loops' rules,
+# the halts and the grade. A game stage must not loosen either.
+harness/graph.ts
+harness/run/state.ts
+
 # Fixtures for the backtest, and the reference game's figures the targets are read from.
 harness/fixtures/**
 harness/reference/**

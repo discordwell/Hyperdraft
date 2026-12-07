@@ -8,9 +8,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T0>T1"
+      "kind": "edge",
+      "from": "T0",
+      "to": "T1"
     },
     "proposed": []
   },
@@ -38,9 +38,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:no stage carries a token budget; run.json budgets wall time and machine slots only"
+      "kind": "default",
+      "path": "harness/run/bill.ts",
+      "example": "no stage carries a token budget; run.json's plan counts agent-hours and model runs; at twice a stage's plan its next round is a premise attack, at twice the game's one message goes to the owner, and cost alone never ends a run"
     },
     "proposed": []
   },
@@ -146,9 +146,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:`advance` ends no stage until `yard check --stage` has passed on what the stage changed"
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "`advance` merges a stage only when `yard check --stage` passed on what it changed: a gate that ran no check, a refused check, a gate not passed or an open ask to its lane blocks the merge (DESIGN 2.6)"
     },
     "proposed": []
   },
@@ -161,9 +161,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T5>A1"
+      "kind": "edge",
+      "from": "T5",
+      "to": "A1"
     },
     "proposed": []
   },
@@ -191,9 +191,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T2>T3"
+      "kind": "edge",
+      "from": "T2",
+      "to": "T3"
     },
     "proposed": []
   },
@@ -206,9 +206,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T6>T3"
+      "kind": "edge",
+      "from": "T6",
+      "to": "T3"
     },
     "proposed": []
   },
@@ -266,9 +266,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T3>T4"
+      "kind": "edge",
+      "from": "T3",
+      "to": "T4"
     },
     "proposed": []
   },
@@ -506,9 +506,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:T1>T2"
+      "kind": "edge",
+      "from": "T1",
+      "to": "T2"
     },
     "proposed": []
   },
@@ -571,9 +571,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:A4>G3"
+      "kind": "edge",
+      "from": "A4",
+      "to": "G3"
     },
     "proposed": []
   },
@@ -1374,9 +1374,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:`pnpm full` runs in J1 and F6 and in no other stage"
+      "kind": "default",
+      "path": "harness/graph.ts",
+      "example": "`pnpm full` is in the gates of J1 and F6 and of no other stage"
     },
     "proposed": []
   },
@@ -1434,9 +1434,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:STATUS.md shows each stage's age and last progress"
+      "kind": "default",
+      "path": "harness/cmd/advance.ts",
+      "example": "every `advance` writes STATUS.md: each stage's status, round, role, age (flagged past 3 hours), what it waits on and its last notes line"
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the process gate, which could then list it."
@@ -1450,9 +1450,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "edge:A4>A6"
+      "kind": "edge",
+      "from": "A4",
+      "to": "A6"
     },
     "proposed": []
   },
@@ -1510,9 +1510,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:STATUS.md, written by every `advance`"
+      "kind": "default",
+      "path": "harness/cmd/advance.ts",
+      "example": "STATUS.md is written by every `advance`, from the run folder alone, with the grade so far, the next stop and the bill"
     },
     "proposed": []
   },
@@ -1769,9 +1769,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N1",
-      "then": "default:state is on disk in yard/runs/<game>/, and nothing is kept only in a session's memory"
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "run.json and state.json in runs/<game>/, written by rename, with the journal and decisions keyed so a killed session's replay adds nothing twice; a new session carries on from the folder alone"
     },
     "proposed": []
   },
