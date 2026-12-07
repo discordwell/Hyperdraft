@@ -24,7 +24,7 @@ const SHUFFLES = Number(flag("--shuffles") ?? 24);
 const RUNS = Number(flag("--runs") ?? 60);
 const PART = flag("--part") ?? "both";
 const spec: BotSpec = flag("--bot") === undefined ? { bot: "t2" } : (JSON.parse(flag("--bot")!) as BotSpec);
-const PROBE = "@yard/content-" + "probe";
+const PROBE = "@yard/content-probe";
 type Answers = { lock: readonly [string, string]; trio: string; trap: string; economy: { dominant: string }; plain: readonly string[] };
 const mod = (await import(PROBE)) as { probeGame(seed: number): { game: Game; answers: Answers }; PROBE_FIGHTS: readonly string[] };
 const { game, answers } = mod.probeGame(SEED);

@@ -71,7 +71,22 @@ describe("the discovery tool knows no game", () => {
     expect(found(STATUSES, `weights.${STATUSES[0]} = 2`)).toEqual([STATUSES[0]]);
   });
 
-  it("imports no content package", () => {
-    for (const { f, text } of texts) expect(/from "@yard\/content-/.test(text), f).toBe(false);
+  // Regression (trunk check A, 2026-12-07): the bins loaded the planted and probe games by a joined string
+  // ("@yard/content-" + "plant"), which a check for `from "@yard/content-` did not see. Any spelling of a content
+  // package counts now, an import, a dynamic import or a string: the tool's src names none, and a bin, an acceptance
+  // driver, names only the games built to test it.
+  it("names no content package in its src, and in its bins only the planted and probe games", () => {
+    const TEST_GAMES = ["@yard/content-plant", "@yard/content-probe"];
+    for (const { f, text } of texts) {
+      const named = [...text.matchAll(/@yard\/content-[\w-]*/g)].map((m) => m[0]);
+      const inSrc = f.startsWith(join(ROOT, "src"));
+      expect(named.filter((n) => inSrc || !TEST_GAMES.includes(n)), f).toEqual([]);
+    }
+  });
+
+  it("the package check sees a joined name and a noir import", () => {
+    const named = (text: string) => [...text.matchAll(/@yard\/content-[\w-]*/g)].map((m) => m[0]);
+    expect(named(`const P = "@yard/content-" + "plant";`)).toEqual(["@yard/content-"]);
+    expect(named(`import { noir } from "@yard/content-noir";`)).toEqual(["@yard/content-noir"]);
   });
 });

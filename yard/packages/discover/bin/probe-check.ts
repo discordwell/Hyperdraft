@@ -31,7 +31,7 @@ argv.forEach((a, i) => {
   if (k === undefined || !(k in budget) || !Number.isFinite(Number(v))) throw new Error(`--set ${argv[i + 1]}: not a number of the budget`);
   budget = { ...budget, [k]: typeof budget[k as keyof Budget] === "boolean" ? Number(v) !== 0 : Number(v) };
 });
-const PROBE = "@yard/content-" + "probe";
+const PROBE = "@yard/content-probe";
 const probe = (await import(PROBE)) as { probeAnswers(seed: number): ProbeAnswers; PROBE_FIGHTS: readonly string[] };
 let failed = 0;
 for (const s of seeds) {

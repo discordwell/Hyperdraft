@@ -14,7 +14,7 @@ const flag = (name: string): string | undefined => {
 };
 const seeds = (flag("--seeds") ?? "1,2,3").split(",").map(Number);
 const workers = Number(flag("--workers") ?? 4);
-const PLANTS = "@yard/content-" + "plant";
+const PLANTS = "@yard/content-plant";
 const plants = (await import(PLANTS)) as { answers(seed: number): PlantAnswers; PLANT_FIGHTS: readonly string[] };
 let failed = 0;
 for (const s of seeds) {
