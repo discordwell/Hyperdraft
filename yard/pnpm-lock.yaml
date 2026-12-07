@@ -79,6 +79,19 @@ importers:
         specifier: 8.4.1
         version: 8.4.1(@types/node@25.9.12)
 
+  packages/content-anchor:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/mechanics':
+        specifier: workspace:*
+        version: link:../mechanics
+    devDependencies:
+      '@yard/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   packages/content-noir:
     dependencies:
       '@yard/core':

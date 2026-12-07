@@ -1,0 +1,41 @@
+{
+ "about": "The first game's recorded states, for backtest (DESIGN.md 3.8). Each fixture names its form (A the anchor game, E content exported at a commit, F frame facts), the commit and the path it was taken from, and where it lives on the trunk. Paths are under yard/.",
+ "fixtures": [
+  {
+   "id": "anchor",
+   "form": "A",
+   "name": "The anchor game: Four Dollars as the owner played it on Hard and called well-tuned",
+   "tag": "yard-anchor",
+   "commit": "17a6f39b538d7bf996174d34494742bbf1cc13d4",
+   "from": "yard/packages/content-noir/src",
+   "path": "packages/content-anchor",
+   "game": { "module": "@yard/content-anchor", "export": "anchor" },
+   "contentHash": "d1d0edd40a08017c",
+   "notes": "harness/fixtures/anchor.md",
+   "proof": {
+    "player": "packages/content-anchor/players/expert-shipped.json",
+    "playerHash": "cb9f0ca2fd53658e",
+    "difficulty": "hard",
+    "bin": "node packages/content-anchor/bin/baseline.ts",
+    "measured": [
+     {
+      "seeds": { "pool": "dev", "from": 0, "runs": 120 },
+      "won": 2,
+      "throughAct1": 85,
+      "endedIn": [35, 69, 16],
+      "at": "17a6f39b",
+      "source": "docs/yard/harness/audit-players.md, section 1.3 and appendix A5"
+     },
+     {
+      "seeds": { "pool": "confirm", "from": 0, "runs": 100 },
+      "won": 0,
+      "throughAct1": 70,
+      "endedIn": [30, 66, 4],
+      "at": "d8434ddd",
+      "source": "yard/notes/acts-check.md, 'Hard, 100 confirm seeds'. From d8434ddd to the tag, core, mechanics, content-noir and sim change only views (observe, look, frames), three lead hooks' words, and the story and city outside content; the recorded trace is the same file at both."
+     }
+    ]
+   }
+  }
+ ]
+}

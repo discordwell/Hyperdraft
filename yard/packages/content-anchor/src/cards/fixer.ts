@@ -1,0 +1,84 @@
+// Bible part 4 section 4: the 13 Fixer (key) reward cards, in the section's
+// table order. Pick the Lock, Inside Man, Grease Palm, Ace in the Hole and
+// Master Plan are part 1's samples; Grease Palm's upgrade is part 4's.
+
+import type { CardDef, Passives } from "@yard/core";
+import { cardId } from "@yard/core";
+import { block, draw, face, gainEnergy, ifPaired } from "../dsl.ts";
+
+const rainyDayFund: Passives = {
+  triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: 3, of: { count: "energy" } })] }],
+  statics: [],
+};
+const doubleDealing: Passives = { triggers: [{ on: "cardSpent", when: { cond: "paired" }, effect: [{ op: "fill", n: 1 }] }], statics: [] };
+const theFixIsIn: Passives = { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "paired", to: "hand" }] };
+
+export const fixerCards: readonly CardDef[] = [
+  {
+    id: cardId("pick_the_lock"), name: "Pick the Lock", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key"],
+    base: face(0, [ifPaired([draw(2)], [draw(1)])]),
+    upgraded: face(0, [ifPaired([draw(3)], [draw(2)])]),
+  },
+  {
+    id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
+    base: face(1, [block(6), ifPaired([gainEnergy(1)])]),
+    upgraded: face(1, [block(9), ifPaired([gainEnergy(1)])]),
+  },
+  {
+    id: cardId("sleeve_card"), name: "Sleeve Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "book"],
+    base: face(1, [ifPaired([block(8)], [block(5)])], ["pocket"]),
+    upgraded: face(1, [ifPaired([block(11)], [block(7)])], ["pocket"]),
+  },
+  {
+    id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "skill", symbols: ["wild"],
+    base: face(1, [block({ base: 4, per: 2, of: { count: "pairedInHand" } })]),
+    upgraded: face(1, [block({ base: 5, per: 3, of: { count: "pairedInHand" } })]),
+  },
+  {
+    id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
+    base: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(1)]),
+    upgraded: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(2)]),
+  },
+  {
+    id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
+    base: face(0, [ifPaired([draw(2)])], ["pocket"]),
+    upgraded: face(0, [ifPaired([draw(3)])], ["pocket"]),
+  },
+  {
+    id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
+    base: face(1, [{ op: "giveBoth" }, draw(1)]),
+    upgraded: face(1, [{ op: "giveBoth" }, draw(2)]),
+  },
+  {
+    id: cardId("under_the_table"), name: "Under the Table", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips"],
+    // 2026-12-03 maintainer's ruling on loops: Exhaust, so it declares one fight turn. Repeated, two copies gave
+    // 1 energy and 1 card a play and drew each other back for ever.
+    base: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(2)], ["exhaust"]),
+    upgraded: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(3)], ["exhaust"]),
+  },
+  {
+    id: cardId("rainy_day_fund"), name: "Rainy Day Fund", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
+    base: { ...face(1, []), passives: rainyDayFund },
+    upgraded: { ...face(0, []), passives: rainyDayFund },
+  },
+  {
+    id: cardId("marked_bill"), name: "Marked Bill", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "wild"],
+    base: { ...face(0, [ifPaired([gainEnergy(1)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
+    upgraded: { ...face(0, [ifPaired([gainEnergy(2)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
+  },
+  {
+    id: cardId("master_plan"), name: "Master Plan", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["key", "key"],
+    base: { ...face(2, []), passives: { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] } },
+    upgraded: { ...face(1, []), passives: { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] } },
+  },
+  {
+    id: cardId("double_dealing"), name: "Double Dealing", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["boot"],
+    base: { ...face(2, []), passives: doubleDealing },
+    upgraded: { ...face(1, []), passives: doubleDealing },
+  },
+  {
+    id: cardId("the_fix_is_in"), name: "The Fix Is In", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["lips", "book"],
+    base: { ...face(2, []), passives: theFixIsIn },
+    upgraded: { ...face(1, []), passives: theFixIsIn },
+  },
+];
