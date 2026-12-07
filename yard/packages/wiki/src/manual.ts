@@ -24,7 +24,7 @@
 // Passing by fighting and Bystanders, and the case track's names Beats, so
 // those four glossary entries point there too; retired rules, kept only for
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
-// (2026-12-04): a glossary term whose rule runs past 40 words (25 since tune-cards, 2026-12-06) points to the
+// (2026-12-04): a glossary term whose rule runs past 40 words (25 since tune-cards, 2026-12-06; 20 since teeth, 2026-12-07) points to the
 // section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
 // rules through as worked examples.
 
@@ -235,11 +235,19 @@ export function buildManual(model: Model): Manual {
   });
 
   // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2 pilot 1, missing information 12).
-  const scenes = model.cases
+  const rows = model.cases
     .filter((c) => c.def.act === 1)
     .map(sceneRow)
     .filter((r): r is string[] => r !== null)
     .sort((a, b) => a[0]!.localeCompare(b[0]!) || a[1]!.localeCompare(b[1]!));
+  // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft in
+  // his three cases), so the manual stays under 12,000 words.
+  const scenes: string[][] = [];
+  for (const r of rows) {
+    const same = scenes.find((x) => x[0] === r[0] && x[2] === r[2]);
+    if (same === undefined) scenes.push([...r]);
+    else same[1] = `${same[1]}, ${r[1]}`;
+  }
   sections.push({
     id: "scenes-act-1",
     title: "Act 1 Scenes",
@@ -262,11 +270,12 @@ export function buildManual(model: Model): Manual {
           // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
           const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
           if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
-          // A rule of more than 25 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
+          // A rule of more than 20 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
           // the held symbols and the Floor's spend limit, to stay under 12,000 words; 40 until tune-cards, 2026-12-06, whose
-          // longer rule 76 and card texts needed the room).
+          // longer rule 76 and card texts needed the room; 25 until teeth, 2026-12-07, whose rule 90 and 100 sentences and
+          // the Ragman's Loft did).
           const quoted = sections.find((s) => s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (quoted !== undefined && wordCount(plain(def.text)) > 25) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
+          if (quoted !== undefined && wordCount(plain(def.text)) > 20) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
           // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
           const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
           return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;

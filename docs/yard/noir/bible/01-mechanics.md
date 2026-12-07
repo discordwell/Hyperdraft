@@ -163,7 +163,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 87. Scry stacks: scry 3 then scry 1 lets you order three cards and then place the fourth anywhere among them.
 88. You draw from the front of your window first.
 89. A card put on top of your draw pile joins the front of your window.
-90. If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.
+90. If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing. Any other scry still counts as a scry, even when it reveals no card.
 
 ### 2.9 Pairs
 
@@ -182,7 +182,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
-100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
+100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, a second card reward of 3 rares (soured or not), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.

@@ -61,6 +61,18 @@ describe("the noir game's named tunings", () => {
   });
 });
 
+// teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest, one step beyond loose's.
+describe("the loft's interest under each tuning", () => {
+  const scene = (g: typeof noir, id: string) => g.content.cases[id as keyof typeof g.content.cases]!.scene.pattern!;
+  it.each(["the_ledger_cage", "sorkins_vault", "the_roofs"])("%s counts down 5 turns, then gives the Ragman 1 Grit a turn on loose and 2 on extra loose", (id) => {
+    for (const [g, grit] of [[noir, 1], [xl, 2]] as const) {
+      const p = scene(g, id);
+      expect(p.opener.map((a) => p.actions.find((x) => x.id === a)!.name)).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1"]);
+      expect(p.then.kind === "cycle" ? p.then.order.map((a) => p.actions.find((x) => x.id === a)!.effect) : null).toEqual([[{ op: "applyStatus", status: "grit", stacks: grit, target: { sel: "named", enemy: "ragman" } }]]);
+    }
+  });
+});
+
 describe("a run under a tuning", () => {
   it("records the tuning in its state, hashes the tuned content, and plays on gameForRun", () => {
     const state = newRun(noir, { seed: seed(5), difficulty: "hard", tuning: "extra-loose" });

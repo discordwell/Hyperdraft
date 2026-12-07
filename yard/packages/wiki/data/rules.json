@@ -1074,7 +1074,7 @@
     {
       "n": 90,
       "section": "2.8",
-      "text": "If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.",
+      "text": "If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing. Any other scry still counts as a scry, even when it reveals no card.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1156,7 +1156,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "text": "A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, a second card reward of 3 rares (soured or not), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []

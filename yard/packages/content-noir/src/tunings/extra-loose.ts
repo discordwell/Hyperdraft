@@ -180,6 +180,12 @@ export const EXTRA_LOOSE: NamedTuning = {
     "enemies.ragman.hp": 220,
     "enemies.ragman.pattern.actions.3.effect.1.stacks": 2,
     "enemies.ragman.pattern.actions.4.effect.1.stacks": 2,
+    // teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest is 2 Grit a turn
+    // after the same five-turn countdown (loose 1). Its decks kill him in 4.6 to 8 turns, so his growth, once it starts,
+    // comes faster, one step beyond loose's. Measured in notes/teeth.notes.md.
+    "cases.the_ledger_cage.scene.pattern.actions.5.effect.0.stacks": 2,
+    "cases.sorkins_vault.scene.pattern.actions.5.effect.0.stacks": 2,
+    "cases.the_roofs.scene.pattern.actions.5.effect.0.stacks": 2,
 
     // Relics that feed a system feed it more.
     "relics.brass_knuckles.passives.triggers.0.effect.0.n": 2,

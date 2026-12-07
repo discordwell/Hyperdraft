@@ -13,14 +13,19 @@ import { fireHook, staticTotal } from "./triggers.ts";
 /**
  * Rule 86 plus scryBonus statics: reveals the next unseen card and pauses
  * with a `scryPlace` choice (interpreter.pause), `remaining` counting the
- * cards still to reveal after it. With no unseen card it does nothing and
- * never shuffles (rule 90).
+ * cards still to reveal after it. With no unseen card it reveals nothing and
+ * never shuffles, and still counts as a scry (rule 90).
  */
 export function beginScry(es: EncSim, n: number): void {
   const total = n + staticTotal(es, "scryBonus");
   if (total <= 0) return;
   const card = revealNext(es);
-  if (card === null) return; // rule 90
+  // Rule 90 (teeth, 2026-12-07: two players expected Dead to Rights' Grit from a scry that found the pile empty): a scry
+  // that reveals no card still counts for "whenever you scry". The scry branch owns rules 85 to 90; carry this across.
+  if (card === null) {
+    fireHook(es, { on: "scried" });
+    return;
+  }
   pause(es, { choice: "scryPlace", card, remaining: remainingAfter(es.enc, total - 1) });
 }
 

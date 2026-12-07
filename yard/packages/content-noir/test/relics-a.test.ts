@@ -171,9 +171,10 @@ describe("Legwork", () => {
     expect(hp(s)).toEqual([198]);
   });
 
-  it("Field Glasses: a scry that reveals nothing deals nothing (rule 90)", () => {
+  // teeth (2026-12-07): rule 90 in the player's favour, a scry that reveals no card still counts as a scry.
+  it("Field Glasses: a scry that reveals nothing still counts, once (rule 90)", () => {
     const s = play(G, edit(begin("x_post", ["x_scry2"], ["field_glasses"]), (c) => void (enc(c).piles.unseen = [])), 1);
-    expect(hp(s)).toEqual([200]);
+    expect(hp(s)).toEqual([198]);
   });
 
   it("Flashlight: a window of 3 at the end of your turn gives 1 energy next turn", () => {

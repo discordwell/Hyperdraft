@@ -12,7 +12,8 @@
 // again, and seed 1 was the first that did; the retuning's regulars and rule
 // 185 (2026-12-05) moved them again, and seed 16 was the first that did; the elites and the boss resized (tune-fights,
 // 2026-12-06) moved them again, and seed 19 was the first that did; the card rework (tune-cards, 2026-12-06) moved them
-// again, and seed 16 is the first that does.
+// again, and seed 16 is the first that does; teeth (2026-12-07: the elite's take, the boss's interest and the bots'
+// won-encounter evaluation) moved them again, and seed 16 still does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

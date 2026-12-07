@@ -19,120 +19,162 @@ play Duck #4
 play Duck #3
 spend Rough Up #5 + Double Cross #11
 spend Jab #1 + Jab #2
-take Mark
-study
-upgrade Mark #12
-upgrade Rough Up #5
+take Inside Man
+fence
+buy Loose Thread for 75
+buy Sleeve Card for 50
+leave the fence
 follow The Cook Won't Go Down
-play Jab #1 -> Sewer Rat 1
-play Rough Up+ #5 -> Sewer Rat 2
-spend Case File #9 + Mark+ #12
-spend Double Cross #11
-take Bourbon
+spend Case File #9 + Loose Thread #13
+take Walk It Off
 study
 upgrade Gumshoe #10
-upgrade Case File #9
+upgrade Duck #3
 follow Her Employer's Letter by The Ashworth Study
-play Rough Up+ #5 -> the footman 2
+play Rough Up #5 -> the footman 2
 play Jab #1 -> the footman 2
-play Bourbon #13
-play Sweet Talk #7 -> Pickpocket 3
-spend Mark+ #12
+spend Inside Man #12 + Loose Thread #13
+spend Duck #4 + Gumshoe+ #10
+take Lucky Break
+study
+upgrade Duck #4
+upgrade Inside Man #12
+follow Ninth Street Shakedown
+play Duck+ #3
+play Rough Up #5 -> Mugger 1
+spend Sweet Talk #7 + Lucky Break #16
+spend Case File #9 + Loose Thread #13
+take Mark
+follow Twelve Dollars and a Watch
+play Mark #17 -> Pickpocket 1
+play Walk It Off #15
+play Snoop #6
+scry: window 0
+scry: discard
+scry: discard
+spend Duck+ #4 + Gumshoe+ #10
+play Jab #2 -> Pickpocket 2
+play Case File #9
+play Sweet Talk #7 -> The Peacoat 3
+spend Rough Up #5 + Lucky Break #16
+play Rough Up #5 -> The Peacoat 3
+play Inside Man+ #12
+play Snoop #6
+scry: discard
+scry: discard
+scry: discard
 play Shot of Rye #8
+play Sweet Talk #7 -> The Peacoat 3
+spend Loose Thread #13
+play Double Cross #11 -> Pickpocket 2
+play Gumshoe+ #10 -> Pickpocket 1
+play Jab #2 -> Pickpocket 1
+end turn
+play Rough Up #5 -> Goon 5
+play Jab #1 -> Goon 5
+end turn
+play Lucky Break #16
+play Double Cross #11 -> Goon 4
+play Mark #17 -> Goon 4
+play Shot of Rye #8
+play Sleeve Card #14
+spend Loose Thread #13
+play Sweet Talk #7 -> The Peacoat 3
+play Snoop #6
+scry: discard
+scry: window 0
+scry: discard
+play Gumshoe+ #10 -> The Peacoat 3
+end turn
+play Lucky Break #16
+play Inside Man+ #12
+play Mark #17 -> The Peacoat 3
+play Shot of Rye #8
+play Duck+ #3
+end turn
+play Double Cross #11 -> The Peacoat 3
+play Jab #1 -> The Peacoat 3
+play Sweet Talk #7 -> The Peacoat 3
+spend Loose Thread #13
 play Snoop #6
 scry: window 0
 scry: window 0
-scry: window 1
-play Case File+ #9
-play Double Cross #11 -> The Butler 1
-play Jab #2 -> The Butler 1
-spend Duck #3 + Gumshoe+ #10
-spend Duck #4 + Double Cross #11
-skip the card
-fence
-remove Snoop #6 for 75
-buy Jimmy for 50
-buy Applejack for 25
-leave the fence
-follow Ninth Street Shakedown
-play Mark+ #12 -> Mugger 1
-play Sweet Talk #7 -> Pickpocket 2
-spend Rough Up+ #5 + Jimmy #14
-play Gumshoe+ #10 -> Pickpocket 2
-play Applejack #15
-play Duck #3
-play Case File+ #9
-play Jab #2 -> Mugger 1
-spend Jab #1 + Bourbon #13
-play Double Cross #11 -> Mugger 1
-play Duck #4
-play Duck #3
-spend Jab #2 + Mark+ #12
-spend Jab #1
-take Mark
-follow Twelve Dollars and a Watch
-play Jimmy #14 -> Pickpocket 1
-play Mark+ #12 -> Pickpocket 1
-play Duck #4
-spend Shot of Rye #8 + Bourbon #13
-play Rough Up+ #5 -> Pickpocket 2
-play Gumshoe+ #10 -> Pickpocket 2
-spend Duck #3 + Mark #16
-play Jab #2 -> The Peacoat 3
-play Applejack #15
-play Sweet Talk #7 -> The Peacoat 3
-play Case File+ #9
-play Double Cross #11 -> The Peacoat 3
-spend Rough Up+ #5 + Shot of Rye #8
-play Applejack #15
-play Mark+ #12 -> The Peacoat 3
-play Sweet Talk #7 -> The Peacoat 3
-play Duck #4
-spend Jab #1
-play Gumshoe+ #10 -> The Peacoat 3
-play Jimmy #14 -> The Peacoat 3
+scry: discard
+play Case File #9
+play Mark #17 -> The Peacoat 3
 end turn
-take Thermos
-take Double Cross
+take Calling Card
+take Index Cards
+take Airtight Case
 study
-upgrade Mark #16
-upgrade Jimmy #14
+upgrade Mark #17
+upgrade Index Cards #18
 follow The Jungle Under the Viaduct
-spend Shot of Rye #8 + Bourbon #13
-play Double Cross #17 -> Mack 4
-play Applejack #15
-spend Duck #3 + Mark+ #16
-spend Case File+ #9 + Mark+ #12
+play Jab #1 -> Pickpocket 3
+play Shot of Rye #8
+play Duck+ #4
+play Loose Thread #13
+play Gumshoe+ #10 -> Pickpocket 3
+end turn
+play Walk It Off #15
+play Jab #2 -> Mack 4
+play Sneaky Pete #20
+play Duck+ #3
+play Snoop #6
+scry: window 0
+scry: window 0
+scry: discard
+play Lucky Break #16
+spend Mark+ #17 + Index Cards+ #18
+play Rough Up #5 -> Mack 4
+play Sweet Talk #7 -> Mack 4
+spend Case File #9 + Double Cross #11, optional step first
+spend Snoop #6 + Index Cards+ #18
 take Inside Job
-play Inside Job #18
-play Mark+ #12 -> The Ragman 2
-play Double Cross #17 -> The Ragman 2
-spend Case File+ #9 + Gumshoe+ #10
-play Jimmy+ #14 -> The Ragman 2
-play Rough Up+ #5 -> a yard man 3
-play Bourbon #13
-play Mark+ #16 -> The Ragman 2
-play Duck #4
-end turn
+take Bluff
+play Case File #9
+play Airtight Case #19
+spend Lucky Break #16 + Mark+ #17
+play Inside Job #21
+play Inside Man+ #12
+play Bluff #22 -> The Ragman 2
+spend Loose Thread #13 + Sleeve Card #14
 play Double Cross #11 -> The Ragman 2
-play Duck #3
-play Shot of Rye #8
+play Walk It Off #15
 play Jab #1 -> The Ragman 2
+play Shot of Rye #8
 play Jab #2 -> The Ragman 2
-end turn
+spend Index Cards+ #18
 play Sweet Talk #7 -> The Ragman 2
-play Duck #4
 play Shot of Rye #8
-spend Case File+ #9 + Mark+ #12
-play Rough Up+ #5 -> The Ragman 2
-play Jimmy+ #14 -> The Ragman 2
-play Jab #1 -> The Ragman 2
-play Bourbon #13
-play Jab #2 -> The Ragman 2
-end turn
-play Inside Job #18
-play Gumshoe+ #10 -> The Ragman 2
+play Case File #9
+play Lucky Break #16
+play Duck+ #4
+spend Loose Thread #13
+play Mark+ #17 -> The Ragman 2
 play Double Cross #11 -> The Ragman 2
-spend Duck #3
+play Index Cards+ #18
+end turn
+play Gumshoe+ #10 -> The Ragman 2
+play Sweet Talk #7 -> The Ragman 2
+play Duck+ #3
+end turn
+play Walk It Off #15
+play Rough Up #5 -> The Ragman 2
+spend Index Cards+ #18
+play Sleeve Card #14
+play Lucky Break #16
+play Inside Man+ #12
+play Double Cross #11 -> The Ragman 2
+play Shot of Rye #8
+play Mark+ #17 -> The Ragman 2
+spend Loose Thread #13
+play Snoop #6
+scry: window 0
+scry: window 0
+scry: discard
+play Double Cross #11 -> The Ragman 2
+play Jab #1 -> The Ragman 2
+end turn
 take Late Hours
 take Everybody Freeze

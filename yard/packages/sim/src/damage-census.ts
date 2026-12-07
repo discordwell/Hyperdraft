@@ -56,6 +56,12 @@ export type DamageFight = {
   /** Cards played and spent, by card id. */
   readonly played: Readonly<Record<string, number>>;
   readonly spent: Readonly<Record<string, number>>;
+  /**
+   * What the case's largest enemy and the Scene did (teeth, 2026-12-07: how often the boss's worst acts): each action
+   * that ran, by id, the Scene's as `scene:<id>`; and the most Grit the largest enemy held.
+   */
+  readonly acts: Readonly<Record<string, number>>;
+  readonly mainGrit: number;
 };
 
 type Open = {
@@ -78,6 +84,10 @@ type Open = {
   units: Map<EnemyUid, { def: EnemyId; exposed: number }>;
   played: Record<string, number>;
   spent: Record<string, number>;
+  acts: Record<string, number>;
+  mainGrit: number;
+  /** The intent each enemy (by uid) and the Scene (-1) shows now, null when it hesitates. */
+  intents: Map<number, string | null>;
 };
 
 /** The case's largest enemy by base HP, over its first wave and every later one; null with none. */
@@ -146,6 +156,7 @@ export class DamageLog {
     this.lastRun = before.run;
     if (this.open === null && before.screen.screen === "encounter") this.adopt(before);
     if (this.open !== null) this.booked(before, action);
+    if (this.open !== null) this.intentsRead(before);
     this.walk(s.events, false);
     if (this.open !== null && s.after.screen.screen === "encounter") this.turnRead(s.after);
   };
@@ -157,6 +168,7 @@ export class DamageLog {
       hit: [], hp: [], bleed: [], applied: { exposed: 0, shaken: 0, bleeding: 0 }, onExposed: 0,
       gritAt: [null, null], bleedAt: [null, null], grit: 0, maxGrit: 0,
       main: def === undefined ? null : mainEnemy(this.game, caseId), mainKill: null, units: new Map(), played: {}, spent: {},
+      acts: {}, mainGrit: 0, intents: new Map(),
     };
   }
 
@@ -166,7 +178,7 @@ export class DamageLog {
     this.fights.push({
       case: f.caseId, tier: f.tier, day: f.day, result, way, turns: f.turn, hpStart: f.hpStart, hpEnd,
       hit: f.hit, hp: f.hp, bleed: f.bleed, applied: f.applied, onExposed: f.onExposed, gritAt: f.gritAt, bleedAt: f.bleedAt,
-      maxGrit: f.maxGrit, main: f.main, mainKill: f.mainKill, played: f.played, spent: f.spent,
+      maxGrit: f.maxGrit, main: f.main, mainKill: f.mainKill, played: f.played, spent: f.spent, acts: f.acts, mainGrit: f.mainGrit,
     });
     this.open = null;
   }
@@ -184,6 +196,35 @@ export class DamageLog {
     }
   }
 
+  /** The intents shown as a step begins: each enemy's and the Scene's (-1), null when it hesitates. */
+  private intentsRead(state: GameState): void {
+    const f = this.open;
+    if (f === null || state.screen.screen !== "encounter") return;
+    const enc = state.screen.enc;
+    const shown = (i: { readonly action: string; readonly hesitate: boolean } | null): string | null => (i === null || i.hesitate ? null : i.action);
+    f.intents.clear();
+    for (const e of enc.enemies) f.intents.set(e.uid, shown(e.intent));
+    f.intents.set(-1, shown(enc.scene.intent));
+  }
+
+  /** An enemy's or the Scene's action ran: booked for the largest enemy and the Scene. */
+  private acted(block: { readonly block: string; readonly label: string; readonly children: readonly LogEntry[] }): void {
+    const f = this.open;
+    if (f === null) return;
+    if (block.block === "sceneAct") {
+      const a = f.intents.get(-1);
+      if (a !== null && a !== undefined) f.acts[`scene:${a}`] = (f.acts[`scene:${a}`] ?? 0) + 1;
+      return;
+    }
+    if (f.main === null || block.label !== this.game.content.enemies[f.main]?.name) return;
+    // The largest enemy is one of a kind on the board (the boss, an elite); Bleeding may drop it before it acts.
+    const mains = [...f.units].filter(([, u]) => u.def === f.main).map(([id]) => id);
+    const fell = block.children.some((c) => "e" in c && c.e === "defeated" && mains.includes(c.enemy));
+    const id = mains.find((m) => f.intents.get(m) !== undefined);
+    const a = id === undefined ? null : f.intents.get(id);
+    if (!fell && a !== null && a !== undefined) f.acts[a] = (f.acts[a] ?? 0) + 1;
+  }
+
   private booked(before: GameState, action: Action): void {
     const f = this.open!;
     const idOf = (uid: number): string => before.run.deck[uid as keyof typeof before.run.deck]?.card ?? "temporary";
@@ -194,6 +235,7 @@ export class DamageLog {
     for (const entry of entries) {
       if ("block" in entry) {
         this.walk(entry.children, enemyTurn || entry.block === "enemyTurn");
+        if (entry.block === "enemyAct" || entry.block === "sceneAct") this.acted(entry);
         continue;
       }
       const f = this.open;
@@ -206,6 +248,9 @@ export class DamageLog {
           break;
         case "turnStarted":
           if (f !== null) f.turn = entry.turn;
+          break;
+        case "intent":
+          if (f !== null) f.intents.set(entry.actor ?? -1, entry.hesitate ? null : entry.action);
           break;
         case "day":
           this.day = entry.day;
@@ -244,6 +289,7 @@ export class DamageLog {
           } else {
             const u = f.units.get(entry.unit.uid);
             if (u !== undefined && entry.status === "exposed") u.exposed = entry.after;
+            if (u !== undefined && u.def === f.main && entry.status === "grit") f.mainGrit = Math.max(f.mainGrit, entry.after);
             if (entry.delta > 0 && !enemyTurn && (entry.status === "exposed" || entry.status === "shaken" || entry.status === "bleeding")) f.applied[entry.status] += entry.delta;
           }
           break;

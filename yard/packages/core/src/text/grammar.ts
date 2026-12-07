@@ -107,6 +107,16 @@ export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   return `${n} ${enemyNames(tc, id)}`;
 }
 
+/**
+ * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
+ */
+export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
+  if (sel.cast !== undefined) return sel.cast;
+  const role = enemyDef(tc.game.content, sel.enemy).role;
+  return role === "elite" || role === "boss" ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+}
+
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */
 export function unitPhrase(tc: TextCtx, sel: Sel): string {
   const voice = voiceOf(tc);
@@ -124,7 +134,7 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
     case "allEnemies":
       return "all enemies";
     case "named":
-      return sel.cast === undefined ? `each ${enemyName(tc, sel.enemy)}` : sel.cast;
+      return namedPhrase(tc, sel, "each");
   }
 }
 
