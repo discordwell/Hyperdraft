@@ -92,3 +92,24 @@ Why these and not the others:
   followed next) is not built: it needs a lead that expires, a rule of its own, left Open. Every card face in the
   observation carries its rarity (client ask written). Rule 101: the heal after a boss is all your missing HP (Hard 90%,
   rule 133): near-full on Hard until Act 2 says otherwise; it moves no Act 1 number (the run ends at the boss).
+- Measured before the growth (the shipped run policy, the expert, Hard, dev[0..300), `out/tc/expert-hard-v1`): won 97%
+  (the census's 91.7% before the cards), act damage 63.5 (73.2); ordinary 3.8 turns, 6.5 HP; elites 4.3 turns, 7.9 HP;
+  the boss 7.8 turns, 16.5 HP, damage a turn 23/47/139, best turn 49/75/139 (census 39/53/94). The cards made Hard easier,
+  as every designer warned, so the late fights grow with them (BRIEF 5.10).
+- Fight only, the forced lines' builds with their deck's power added (`out/tc/fights.sh`, 40 builds a line, every elite
+  and boss form twice, 70 HP on day 11): boss turns, best turn med/P90/max, the power's own reading:
+  - the expert's mixed builds 7.1, 60/93/180; with Bad Temper 6.2, 80/120/180, Grit 9.6 as turn 6 starts;
+  - the bruiser with Bad Temper and Dutch Courage 5.3, 88/136/255, Grit 12.7 at turn 6 in 100% of fights;
+  - the grifter with The Long Con and Rub Salt In 7.1, 59/80/164, Bleeding 29% of the boss's damage, 15.1 stacks at t6;
+  - legwork with Dead to Rights 7.4, 59/85/142, Grit 5.0 at t6; the fixer with On the Payroll 8.0, 64/98/142;
+  - the scholar with Airtight Case 9.6, 44/66/98: fight only asks 99 of every symbol step, so no step fills and the
+    Habit deals its 2 alone; its number is read in whole runs, not here;
+  - the owner's deck with Bad Temper 6.9, 72/111/195.
+  Exposed is 20% of the expert's boss damage (the census's target band 20-25%; 16% before).
+- Probes of the growth (old policy, expert, Hard, paired with v1): elites x1.25 and the Ragman 175: elites 4.9 turns 9.3
+  HP, boss 8.5 turns 18.3 HP, won 95%; elites x1.4 and the Ragman 190: elites 5.3 / 10.5, boss 8.8 / 20.0, won 94%.
+- Built: Big Sal 50, the Professor 62 (x1.4), the Ragman 180 (x1.2). Two caps from lint 1 (a deck of one symbol closes
+  every case): the Peacoat fails it from 50 (kept at 48; the expert meets him in a tenth of its runs) and the Ragman's
+  Vault from 185 for a book deck (180 is the most it allows). Measured (`expert-hard-v2`, paired with v1): won 95.3%
+  (-1.7 [-3.4, 0.1]); elites 5.2 turns, 9.8 HP (+0.9 turns, +2.0 HP); boss 8.5 turns, 18.8 HP (+0.7, +2.3). Ordinary fights
+  unchanged (3.8 turns, 6.6 HP). Run-level numbers wait for the refit.

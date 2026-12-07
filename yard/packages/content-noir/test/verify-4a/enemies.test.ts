@@ -114,11 +114,11 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
     ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:24", "hard:24"]],
     ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
-    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
+    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:50", "hard:55"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
     ["peacoat", "Alternates Two Swings 5x2 and Laugh It Off: gains 12 Block and 1 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:48", "hard:53"]],
     // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles.
-    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:44", "hard:49"]],
+    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:62", "hard:69"]],
   ];
   for (const [enemy, sentence, opener, cycle, hps] of simple) {
     it(`${enemy}: "${sentence}" — pattern, numbers, HP`, () => {
@@ -172,7 +172,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     const swappedAs = (a: string) => (a === "Call in a Debt" ? "Count It Twice" : a === "Foreclose" ? "Hooked Pole" : a);
     const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read the debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
     expect(checkActions(ex)).toEqual([]);
-    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:165", "regular:150"]);
+    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:198", "regular:180"]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.

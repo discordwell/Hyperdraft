@@ -640,7 +640,7 @@ describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 34 });
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 50, butler: 18, chorister: 34 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {

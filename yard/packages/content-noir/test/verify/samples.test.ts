@@ -433,14 +433,14 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
   // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
-  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  it("Big Sal: 50 HP (the maintainer's ruling 3's 36, grown x1.4 by tune-cards, 2026-12-06); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
     expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 1 Grit");
     expect(log[3]!.intents[0]).toBe("Shakedown 9");
     expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 2]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(36);
+    expect(enc(s).enemies[0]!.maxHp).toBe(50);
     // Up to 1 Goon: with a Goon already there, Call the Boys brings none.
     const full = fight(["big_sal", "goon"], 3);
     expect(full.log.map((l) => l.enemies)).toEqual([2, 2, 2]);

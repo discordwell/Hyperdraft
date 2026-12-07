@@ -260,7 +260,8 @@ export const hardCase: RunExample = {
     expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
     // Two keys fill Talk terms, and Big Sal stands from behind his desk (rule 176).
     endTurn("Duck", "Gumshoe"),
-    expect({ check: "enemyHp", enemy: "Sal", is: 40 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
+    // 50 HP and Hard's 10% more (rule 137): 55 (50 since tune-cards, 2026-12-06).
+    expect({ check: "enemyHp", enemy: "Sal", is: 55 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
   ],
 };
 
@@ -316,16 +317,18 @@ export const eliteWaveAgain: RunExample = {
     play("DC1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
     play("DC2", "Sal"),
-    // Sal down: "Talk terms, or put Sal down" fills as he falls, and its call brings the next wave, his collectors, the
-    // last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens (rule 35).
     play("DC3", "Sal"),
+    // Sal down (50 HP, three Paired hits of 18): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
+    // (rule 35).
+    play("DC4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
-    play("DC4", "Collector"),
     endTurn(),
     play("Bourbon"),
-    play("DC1", "Mugger"),
-    // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
+    play("DC1", "Collector"),
     play("DC2", "Mugger"),
+    // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
+    play("DC3", "Mugger"),
     expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };

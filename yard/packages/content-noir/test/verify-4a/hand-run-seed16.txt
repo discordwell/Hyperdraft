@@ -124,12 +124,15 @@ play Sweet Talk #7 -> The Ragman 2
 play Duck #4
 play Shot of Rye #8
 spend Case File+ #9 + Mark+ #12
-play Jimmy+ #14 -> The Ragman 2
 play Rough Up+ #5 -> The Ragman 2
+play Jimmy+ #14 -> The Ragman 2
 play Jab #1 -> The Ragman 2
-play Jab #2 -> The Ragman 2
 play Bourbon #13
+play Jab #2 -> The Ragman 2
 end turn
-spend Double Cross #11
+play Inside Job #18
+play Gumshoe+ #10 -> The Ragman 2
+play Double Cross #11 -> The Ragman 2
+spend Duck #3
 take Late Hours
 take Everybody Freeze

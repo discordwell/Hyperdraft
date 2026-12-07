@@ -67,7 +67,10 @@ export const act1Boss: readonly EnemyDef[] = [
     // he swings from his first turn (Hooked Pole for Open the Ledger) and fights as he does once the debts are read,
     // with both Debtors already on the roof (spine.ts; the maintainer's ruling 29: the warned Ragman must not be the
     // easiest of his three forms). With the cufflink he still hesitates first: that swap is listed first (rule 139).
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 150,
+    // tune-cards (2026-12-06, BRIEF 5.10: plan for bolder play): 180 (was 150, x1.2). With the reworked cards the expert's
+    // boss fell in 7.8 turns for 16.5 HP on Hard; 190 measured 8.8 turns for 20.0 HP, but lint 1 (a deck of one symbol
+    // closes every case) fails his Vault for a book deck from 185, so 180 is the most the lint allows (notes/tune-cards).
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 180,
     pattern: cycle([openTheLedger], [hookedPole, foreclose, callInADebt], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: countItTwice },
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },

@@ -234,7 +234,7 @@ describe("Act 1 elites (story section 10)", () => {
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 1)", () => {
+  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
     expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
@@ -243,7 +243,7 @@ describe("Act 1 elites (story section 10)", () => {
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
-    expect(enc(s).enemies[0]!.maxHp).toBe(44);
+    expect(enc(s).enemies[0]!.maxHp).toBe(62);
   });
 
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
@@ -258,7 +258,7 @@ describe("Act 1 elites (story section 10)", () => {
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Batch B3 (2026-12-04): Call in a Debt also gains him 1 Grit, so his first pattern grows (lint 17), and Open the Ledger
   // brings a Debtor only while fewer than 3 stand (2 since tune-summons, 2026-12-06, the owner's BRIEF 5.13).
-  it("the Ragman: 150 HP; Open the Ledger (a Debtor, up to 2), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
+  it("the Ragman: 180 HP (tune-cards, 2026-12-06); Open the Ledger (a Debtor, up to 2), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
     // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow.
     expect(log.map((l) => l.intents)).toEqual([
@@ -273,7 +273,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     // A player who does nothing falls on the enemy turn 6 (70 HP against 72).
     expect(s.screen.screen).toBe("over");
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
-    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 150], [DEBTOR, 8]]);
+    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 180], [DEBTOR, 8]]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
