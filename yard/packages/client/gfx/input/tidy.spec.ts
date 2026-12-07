@@ -111,7 +111,7 @@ test("Study says when there is more below: a cue at the grid's foot until the la
   await expect(cue).toBeVisible();
   const g = (await grid.boundingBox())!;
   const c = (await cue.boundingBox())!;
-  expect(c.y + c.height, "the cue stands on the grid's foot").toBeLessThanOrEqual(g.y + g.height + 1);
+  expect(c.y, "the cue stands under the grid, over none of it").toBeGreaterThanOrEqual(g.y + g.height - 1);
   expect(c.y + c.height).toBeLessThanOrEqual(900);
   await page.screenshot({ path: new URL("../../shots/tidy/study-more-1280x900.png", import.meta.url).pathname });
   // Its chevron scrolls on; at the end the cue goes.

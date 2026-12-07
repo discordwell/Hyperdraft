@@ -98,7 +98,7 @@ export function Study(props: { readonly look?: Observation } = {}) {
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
-        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           <div className="study-grid" ref={grid} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {slots.map(({ uid, up }) => {
               const now = deck.get(uid);

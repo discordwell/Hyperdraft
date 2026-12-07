@@ -32,7 +32,9 @@ const GREY = "#8A8D90";
 const GREEN = "#3D6B45";
 // A rarity's two inks (card/rarity.tsx): steel and a printed gold.
 const STEEL = "#A3B3C4";
-const GOLD = "#DCA935";
+// The gold's hue (46 degrees) stays out of the palette check's orange (15 to 45): at 42 it made a hand of rares 2.1%
+// orange (tidy, 2026-12-06); its depth, not its hue, parts it from the cost disc's lemon.
+const GOLD = "#C9A52C";
 const LIME = "#8FC43A";
 /** B3's case band rule: cream at 150 of 255 (compose.py case_track). */
 const LINE = `${CREAM}96`;

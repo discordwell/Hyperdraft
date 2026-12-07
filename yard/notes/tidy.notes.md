@@ -58,3 +58,55 @@ Rarity is committed (4ad9244d), not yet pushed. The brief now has nine faults (9
 the owner: "Cards that came in after the shuffle don't need to be specifically marked"). Picking up at fault 1 with
 gfx/input/notes.spec.ts written by the launch before. yard-ux's gfx holds port 4831: this run's loops use
 YARD_GFX_PORT=4851.
+
+Each fault at its cause, with the test that fails on the code before it:
+
+1. Coach notes (run/hub/Margin.tsx). Causes: the note's left was `max(12, middle - 120)` with no right bound, and the
+   layer found a note's thing even under a day off's look (the place stays in the page, inert, under the look). Fix:
+   the note's width is measured and it is held inside the design box; `find` skips a thing inside `[inert]`, so a
+   covered thing's note waits. gfx/input/notes.spec.ts: the spend note and "Days off are earned" inside 1024 by 768;
+   no note over Rest's, Study's or the Fence's look, and the office's note back after each.
+2. END TURN during a choice (encounter/styles.ts). Cause: the choice-trays fix drew the disabled button with the ready
+   cloth at full strength (so it did not read as the turn over). Fix: the ready cloth at half strength. checks.ts
+   `choice`: END TURN's button over 0.7 opacity during a choice fails every choice frame of the old code.
+3. Reward offers (run/style.ts). Cause: `288px 1fr` columns centre the offers in the column right of the receipt, 156
+   design px right of the screen's middle. Fix: `minmax(240px, 1fr) auto minmax(0, 1fr)`, the receipt at most 288:
+   centred at 1440 and above (the receipt 266 wide there); at 1280 the receipt keeps 240 and the offers sit as near the
+   middle as that allows. tidy.spec.ts at 1920 by 1080 and 1440 by 900, within 4 px.
+4. Window chips (encounter/WindowList.tsx). Cause: the list wrapped without bound between the burst and the piles.
+   Fix: the list takes that room (flex 1, overflow hidden) and drops a chip at a time, "+N" in its place, until the
+   last chip fits; the front card always shows; "+N" opens the window drawer. tidy.spec.ts at 1024 by 768 and 1440 by
+   900 on client-scry-twelve after its third scry (a window of ten): every chip above the pile counters, +N opens it.
+5. Office plaques (run/hub/style.ts). Cause: `.hot-label` had `pointer-events: none`, and it hangs below its box.
+   Fix: the plaque takes presses (it is inside its button). tidy.spec.ts clicks STUDY's, DECK's and CASE FILE's plaque
+   below each box.
+6. Study (run/Study.tsx, shared/ui/ScrollMore.tsx). Cause: an overflow-y grid with no cue (and hidden scrollbars on a
+   Mac). Fix: a strip under the grid with a down chevron while more is below; a press scrolls on; gone at the end. A
+   first version faded over the cut row and the contrast check failed its words: the strip covers nothing.
+   tidy.spec.ts at 1280 by 900 (five to a row, twelve upgrades, three rows). "Days off are earned" at 1024 is fault 1's.
+7. "Deal 5 damage 0 times." (core text/grammar.ts `hitsPhrase`). A counted number of hits that comes to 0 keeps its
+   words: "Deal 5 damage once for each card you played this turn."; 1 is "Deal 5 damage.", 3 "3 times". core
+   test/text/render.test.ts. No committed trace or wiki page held the old words; `pnpm game` green (wiki:check 403
+   pages).
+9. Scry shuffle marks (encounter/ScryPanel.tsx). The header's mark, the discard glyph on the numbers and both
+   tooltips' words are gone; the text game's ", after your discard pile was shuffled in" too (the same mark in words;
+   protocol test). `shuffledAt` stays in the observation: core's example checks and the wiki's rule-90 example read it.
+   scry.spec.ts: the four new cards' numbers drawn alike, no tooltip says shuffled.
+
+8. Below 1024 by 768 (shared/layout/screens.ts MIN_SCALE 0.6): not readable at the floor. Measured on the screen at
+   615 by 461 (60%), 820 by 615 (80%) and 1024 by 768 (shots/tidy/floor/), the smallest and median text in CSS px:
+   fight 6.6 and 9.0, 8.8 and 12, 11 and 15; reward 6.6 and 8.4, 8.8 and 11.2; office 5.1 and 7.2, 6.8 and 9.6, 8.5 and
+   12. At 60% a card's rules are about 8 px, its type tag and keywords 6.6, the office's plaques 5: not readable. At 80%
+   the fight and the reward read (smallest 8.8, rules 11 to 12). Recommendation: the floor at 0.8, not a rearranged
+   small layout (the narrow box is already the compact layout; a phone layout is a different product). Also the ask
+   below the floor says "Turn the device to landscape" to a phone already in landscape (844 by 390 is 0.51): it should
+   say to widen the window when the viewport is already landscape. Both are resize behaviour, yard-ux's: not changed
+   here.
+
+The palette checks failed at this head on the rarity step's inks (the frames re-recorded after the core change show
+hands of rares): skin B's gold #DCA935 is 42 degrees, the check's orange (15 to 45), 2.1% of a late hand's interface;
+skin A's rare drew amber, a second hue in Acts 2 and 3. Skin B's gold is now #C9A52C (46 degrees, deeper than the
+cost disc's lemon, which parts them); skin A's rare is the act's spot (one hue).
+
+Loops: `pnpm game` green (315 s, 3087 tests), `pnpm game:frames` re-recorded, `pnpm gfx` green (374 frames, 725
+pictures, 0 failing), `pnpm gfx:input` green (130 tests).
