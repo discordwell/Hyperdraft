@@ -30,6 +30,9 @@ const steps: Step[] = [
   { name: "yard ledger check", cmd: "node", args: ["harness/bin/yard.ts", "ledger", "check"] },
   { name: "harness tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/vitest.config.ts"] },
   tsc("harness"),
+  // The nine stage shapes, generated briefs and the late notes (BUILD.md N3): the shape check, every seat's brief,
+  // the red rule, and `advance` with a stage killed mid-run and revived by the skill's own script. About 2 s.
+  { name: "harness shapes and briefs", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/brief/test/vitest.config.ts"] },
   // The standing screen checks on frame facts and the readers' cache (BUILD.md S2); no browser, no model call.
   { name: "screen check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/screen/test/vitest.config.ts"] },
   // `art check` (BUILD.md M1): its rules and measure.py on controls it draws (python3 with numpy, scipy and Pillow).

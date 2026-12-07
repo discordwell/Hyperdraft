@@ -749,9 +749,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "default:shapes launch agents without asking; only the confirmed list waits for a yes"
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief's never-list names the actions that wait for the owner's yes, and every shape launches its agents with no question asked"
     },
     "proposed": []
   },
@@ -1384,9 +1384,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "default:the look-fix shape sends a look's defects straight to a fix round"
+      "kind": "default",
+      "path": "harness/shapes/look-fix.js",
+      "example": "the look-fix shape sends every defect its lookers find straight to its fixer in the same round, with no question in between"
     },
     "proposed": []
   },
@@ -2354,9 +2354,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "brief:Every real defect gets a regression test. | observation:a fix stage's result names the test that fails without the fix"
+      "kind": "brief",
+      "line": "Every real defect gets a regression test that fails without its fix; name it in your result's `tests`.",
+      "observation": "the `tests` field of each fix seat's result, kept in results/<stage>/r<n>/p<part>.json"
     },
     "proposed": []
   },
@@ -2474,9 +2474,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "default:every long agent's brief carries a notes path, appended as it works and read first"
+      "kind": "default",
+      "path": "harness/brief/generate.ts",
+      "example": "every brief names its seat's notes file, run/notes/<stage>-r<n>p<part>-<seat>.md, to append as it works and read first when it exists"
     },
     "proposed": []
   },
@@ -2489,9 +2489,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "default:the `several` and `author` shapes fan same-template work out"
+      "kind": "default",
+      "path": "harness/shapes/several.js",
+      "example": "the several shape runs its blind drafts side by side, and the author and build shapes fan a contract's or an architect's split out, one agent a part"
     },
     "proposed": []
   },
@@ -2519,9 +2519,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N3",
-      "then": "default:every shape starts with the standard prefix and calls `step()`; a stage with no result stops its unit and is revived, never retried fresh"
+      "kind": "default",
+      "path": "harness/brief/shapes.ts",
+      "example": "every shape starts with the standard prefix and calls step(label, ...) (`node harness/brief/shapes.ts check`); a stage with no result stops its unit and is revived from its transcript, never retried fresh"
     },
     "proposed": []
   },

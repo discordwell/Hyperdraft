@@ -1,0 +1,99 @@
+// ---- YARD shape common: the same in every shape (yard/harness/brief/common.js) ----
+// A shape holds no game and no task text. `args` is the launch line's: { game, run, stage, round, part, role,
+// briefs, worker, agents, done }. `agents` names who runs, by role: each entry is { role, name, brief, as?, model? }.
+// An agent's prompt is two lines: read worker.md, then do its brief. Results pass between agents as paths: each
+// brief names the reports it reads. Every agent returns RESULT, and the shape returns one object `advance` reads.
+const A = args || {}
+if (!A.stage || !A.briefs || !A.worker || !A.agents) throw new Error('a YARD shape needs the launch line\'s args: stage, briefs, worker and agents (pnpm yard advance prints them)')
+const STR = { type: 'string' }
+const STRS = { type: 'array', items: STR }
+const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: { what: STR, worst: { type: 'number' } } } }
+const RESULT = {
+  type: 'object',
+  required: ['report', 'late_notes', 'found', 'open', 'left'],
+  properties: {
+    report: STR,
+    late_notes: { type: 'array', items: { type: 'object', required: ['id', 'status', 'how'], properties: { id: STR, status: { type: 'string', enum: ['taken', 'not mine'] }, how: STR } } },
+    found: ITEMS,
+    open: ITEMS,
+    left: STRS,
+    units: { type: 'array', items: { type: 'object', required: ['name', 'paths'], properties: { name: STR, paths: STRS } } },
+    tests: STRS,
+    claims: STRS,
+    asks: STRS,
+    probes_that_failed: STRS,
+    redo: { type: 'object', properties: { keys: STRS, batch: { type: 'number' }, drawn: STRS, missing: STRS } },
+    step_back: { type: 'object', required: ['to', 'why'], properties: { to: STR, why: STR } },
+    halt: { type: 'object', required: ['reason', 'message'], properties: { reason: STR, message: STR } },
+    decisions: { type: 'array', items: { type: 'object', required: ['kind', 'what', 'alternative', 'evidence', 'overrule'], properties: { kind: STR, what: STR, alternative: STR, evidence: STR, overrule: STR } } },
+    model_runs: { type: 'number' },
+  },
+}
+const GOT = [] // { agent, value } for every agent that returned, in the order they returned
+
+const cast = (role) => (A.agents[role] || []).map((a) => ({ ...a, role }))
+const label = (a) => `${A.stage}.r${A.round}.p${A.part}:${a.role}:${a.name}`
+const prompt = (a) => `Read ${A.worker}/worker.md before anything else.\nThen read and do the brief at ${A.briefs}/${a.brief}.md${a.as ? `, as ${a.as}` : ''}.`
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/(^|-)(try|attempt|retry)(\d+)$/, '$1$2-$3') || 'x'
+
+async function call(a, title) {
+  const opts = { schema: RESULT, phase: title }
+  if (a.model) opts.model = a.model
+  if (a.effort) opts.effort = a.effort
+  const value = await step(label(a), prompt(a), opts)
+  GOT.push({ agent: a, value })
+  return value
+}
+
+// One role's agents side by side. A stop in any of them ends the shape after this role: the stage is revived from
+// its transcripts, and the rerun's DONE map returns every agent that finished, so none of them runs twice.
+async function side(agents, title) {
+  if (!agents.length) return []
+  phase(title)
+  return parallel(agents.map((a) => () => call(a, title)))
+}
+
+/** Whether a fixer runs: something its finders found, or no finder in this round (a fix round's own fixer). */
+const wanted = (finders, got) => !finders.length || got.some((v) => v && v.found && v.found.length > 0)
+const foundIn = (got) => got.filter(Boolean).flatMap((v) => v.found || [])
+const openOf = (got) => got.filter(Boolean).flatMap((v) => v.open || [])
+const byWorst = (items) => [...items].sort((a, b) => b.worst - a.worst)
+
+/** The shape's result: what `advance` reads (open, redo, stepBack, halt, decisions, modelRuns), the late-note rows
+ * each agent listed, every agent's own result, and `stopped` (from finish). */
+function result(extra) {
+  const notes = {}
+  for (const { agent, value } of GOT) {
+    for (const n of value.late_notes || []) {
+      const row = notes[n.id] || { id: n.id, status: 'not mine', by: [] }
+      if (n.status === 'taken') row.status = 'taken'
+      row.by.push(`${agent.name}: ${n.status}${n.how ? ` (${n.how})` : ''}`)
+      notes[n.id] = row
+    }
+  }
+  const all = (key) => GOT.flatMap(({ value }) => value[key] || [])
+  const first = (key) => { const hit = GOT.find(({ value }) => value[key]); return hit ? hit.value[key] : undefined }
+  const back = first('step_back')
+  return finish({
+    shape: SHAPE,
+    game: A.game,
+    stage: A.stage,
+    round: A.round,
+    part: A.part,
+    role: A.role,
+    agents: GOT.map(({ agent, value }) => ({ role: agent.role, name: agent.name, ...value })),
+    late_notes: Object.values(notes),
+    open: [],
+    tests: all('tests'),
+    left: all('left'),
+    claims: all('claims'),
+    asks: all('asks'),
+    probes_that_failed: all('probes_that_failed'),
+    decisions: all('decisions'),
+    modelRuns: GOT.reduce((n, { value }) => n + (value.model_runs || 0), 0),
+    stepBack: back ? { to: back.to, why: back.why } : undefined,
+    halt: first('halt'),
+    ...(extra || {}),
+  })
+}
+// ---- end of YARD shape common

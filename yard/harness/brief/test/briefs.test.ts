@@ -1,0 +1,182 @@
+// BUILD.md N3: a generated brief names targets and ledger rows and restates no number. It opens with worker.md's
+// first line and carries the late-notes lines. Every stage's briefs are generated here from the real ledger, the
+// real targets and the real registry, for every round a stage can run.
+
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Shape, STAGES, type Stage } from "../../graph.ts";
+import { TARGETS } from "../../targets.ts";
+import { DEFAULT_PLAN } from "../../run/bill.ts";
+import { initState, nextRound, Tx } from "../../run/state.ts";
+import { castOf, seatsOf, workOf } from "../cast.ts";
+import { type BriefIndex, briefIndex, briefText, numbersIn, writeBriefs } from "../generate.ts";
+
+const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
+const scratch = mkdtempSync(join(tmpdir(), "yard-n3-briefs-"));
+const worker = join(scratch, "poteto-mode");
+const dir = join(scratch, "runs", "four-dollars");
+let index: BriefIndex;
+
+beforeAll(async () => {
+  mkdirSync(worker, { recursive: true });
+  writeFileSync(join(worker, "worker.md"), "You are working for the operator.\n");
+  mkdirSync(dir, { recursive: true });
+  index = await briefIndex();
+}, 60_000);
+afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+/** Every round a stage can run, with the work run/state.ts gives it: [round role, part, shape]. */
+const ROLES = (g: Stage) => ["first", "premise", "band", ...g.fix, ...(g.work.includes("art-batch") ? ["redo"] : [])];
+function rounds(g: Stage): [string, number, Shape][] {
+  return [...new Set(ROLES(g))].flatMap((role) => workOf(g.id, role).flatMap((w, part) => (AGENT_WORK.has(w) ? [[role, part, w as Shape] as [string, number, Shape]] : [])));
+}
+
+function everyBrief(): { readonly where: string; readonly text: string }[] {
+  const out: { where: string; text: string }[] = [];
+  for (const g of STAGES)
+    for (const [role, part, shape] of rounds(g)) {
+      const cast = castOf(g.id, shape, role);
+      for (const seat of seatsOf(shape, cast))
+        out.push({ where: `${g.id} ${role} p${part} ${shape} ${seat.name}`, text: briefText({ game: "four-dollars", dir, id: g.id, round: role === "first" ? 1 : 2, part, role, shape, index, worker }, cast, seat) });
+    }
+  return out;
+}
+
+describe("every brief of every stage", () => {
+  let briefs: { readonly where: string; readonly text: string }[] = [];
+  beforeAll(() => {
+    briefs = everyBrief();
+  });
+
+  it("is generated for every seat of every round a stage can run", () => {
+    expect(briefs.length).toBeGreaterThan(300);
+  });
+
+  it("opens with worker.md's first line", () => {
+    for (const b of briefs) expect(b.text.split("\n")[0], b.where).toBe(`Read ${worker}/worker.md before anything else.`);
+  });
+
+  it("restates no number", () => {
+    const bad = briefs.map((b) => ({ where: b.where, numbers: numbersIn(b.text) })).filter((b) => b.numbers.length > 0);
+    expect(bad).toEqual([]);
+  });
+
+  it("carries the late-notes lines: read before starting, at each append to the notes, before finishing; list each row as taken or not mine", () => {
+    for (const b of briefs) {
+      const flat = b.text.replace(/\s+/g, " ");
+      expect(flat, b.where).toContain("Read `run/late-notes.md` before you start, at each append to your notes file, and before you finish.");
+      expect(flat, b.where).toContain("Its rows outrank this brief where the two differ.");
+      expect(flat, b.where).toContain("list every row id in it as `taken` (say how) or `not mine` (say why)");
+      expect(flat, b.where).toMatch(/`late_notes`: every row id in `run\/late-notes\.md`, each `taken` \(and how\) or `not mine` \(and why\)/);
+    }
+  });
+
+  it("names its stage's registered checks and the targets they read, never their numbers", () => {
+    let named = 0;
+    for (const g of STAGES) {
+      const checks = index.checks[g.id] ?? [];
+      const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
+      for (const b of briefs.filter((x) => x.where.startsWith(`${g.id} `))) {
+        for (const c of checks) expect(b.text, b.where).toContain(`\`${c.id}\``);
+        for (const t of targets) expect(b.text, b.where).toContain(`\`${t}\``);
+        named += targets.length;
+      }
+    }
+    expect(named).toBeGreaterThan(0);
+    const fight = briefs.find((b) => b.where.startsWith("G4 first p0 look-fix looker-screen"))!;
+    expect(fight.text).toContain("`screen.words-at-rest-fight` (owner, gate)");
+    expect(numbersIn(fight.text)).not.toContain(String(TARGETS["screen.words-at-rest-fight"].value));
+  });
+
+  it("names the ledger rows bound to its stage by a check or an edge", () => {
+    for (const r of index.rows) {
+      const h = r.holder;
+      const stages = h.kind === "edge" ? [h.from, h.to] : h.kind === "check" ? STAGES.filter((g) => (index.checks[g.id] ?? []).some((c) => c.id === h.id)).map((g) => g.id) : [];
+      for (const s of stages) for (const b of briefs.filter((x) => x.where.startsWith(`${s} `))) expect(b.text, `${b.where} ${r.id}`).toContain(`\`${r.id}\``);
+    }
+    const t3 = briefs.find((b) => b.where.startsWith("T3 first"))!;
+    expect(t3.text).toContain("`L13-story` (instruction, kept; held by the edge `T2` to `T3`)");
+  });
+
+  it("says where a fanned seat finds its name, its paths and its report", () => {
+    const unit = briefs.find((b) => b.where.endsWith("build unit"))!;
+    expect(unit.text).toContain("You are a `unit` named on your prompt's second line, after `as`, the unit of stage");
+    expect(unit.text).toContain("<your name>.md");
+  });
+});
+
+describe("the work of a round", () => {
+  it("is what run/state.ts gives a round of that role, for every stage (the briefs read state.ts's own workFor)", () => {
+    const s = initState({ game: "x", theme: "x", stops: [], harness: "N3", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-07T00:00:00.000Z" }, "2026-12-07T00:00:00.000Z");
+    for (const g of STAGES)
+      for (const role of [...new Set([...ROLES(g), "look-fix", "redo", "get-good", "tune", "renew-certificate", "step-back"])]) {
+        nextRound(s, new Tx("2026-12-07T00:00:00.000Z"), g.id, role, "a test");
+        expect(workOf(g.id, role), `${g.id} ${role}`).toEqual(s.stages[g.id]!.work);
+      }
+  });
+});
+
+describe("restating a number is caught", () => {
+  it("numbersIn finds a target's number, a percentage and a section number, and passes identifiers and paths", () => {
+    expect(numbersIn("Hold words at rest to 30 on the fight screen")).toEqual(["30"]);
+    expect(numbersIn("win 25% of runs (DESIGN 5.2)")).toEqual(["25", "5.2"]);
+    expect(numbersIn("`T1` `L13-story` `r2` `run/notes/T1-r1p0-architect.md` `slots.sim-workers` ~/x/pstack/0.9.147/y Act 1, Acts 2 and 3")).toEqual([]);
+  });
+
+  it("a bound row whose rule holds a number, and a target whose line of what it measures holds one, are named by id only", () => {
+    // L6 ("A card reward offers 3 or 4 cards") and L53 wait on checks not yet registered; bound, they reach briefs.
+    const L6 = index.rows.find((r) => r.id === "L6")!;
+    const toy: BriefIndex = {
+      ...index,
+      checks: { ...index.checks, A3: [{ id: "content.owner-numbers", cls: "gate", target: "toy.reward", rows: ["L6"] }] },
+      targets: { ...index.targets, "toy.reward": { source: "owner", cls: "gate", what: "Cards a reward offers, 3 or 4" } },
+      rows: [...index.rows.filter((r) => r.id !== "L6"), { ...L6, holder: { kind: "check", id: "content.owner-numbers" } }],
+    };
+    const cast = castOf("A3", "author", "first");
+    const seat = seatsOf("author", cast)[0]!;
+    const text = briefText({ game: "four-dollars", dir, id: "A3", round: 1, part: 1, role: "first", shape: "author", index: toy, worker }, cast, seat);
+    expect(text).toContain("`L6` (owner-number, kept; held by the check `content.owner-numbers`): its rule names a number: read it in `yard/harness/ledger/rows.json`.");
+    expect(text).toContain("- `toy.reward` (owner, gate)\n");
+    expect(numbersIn(text)).toEqual([]);
+  });
+
+  it("a stage text that restates a target's number makes the brief restate it", () => {
+    const h = join(scratch, "harness-plant");
+    mkdirSync(join(h, "stages"), { recursive: true });
+    cpSync(join(import.meta.dirname, "..", "..", "head.md"), join(h, "head.md"));
+    writeFileSync(join(h, "stages", "G4.looker-screen.md"), `Hold words at rest to ${TARGETS["screen.words-at-rest-fight"].value} on the fight screen.\n`);
+    const cast = castOf("G4", "look-fix", "first");
+    const seat = seatsOf("look-fix", cast).find((s) => s.name === "looker-screen")!;
+    const text = briefText({ game: "four-dollars", dir, id: "G4", round: 1, part: 0, role: "first", shape: "look-fix", index, worker, harness: h }, cast, seat);
+    expect(text).toContain("Hold words at rest to");
+    expect(numbersIn(text)).toEqual([String(TARGETS["screen.words-at-rest-fight"].value)]);
+  });
+});
+
+// The integrator's plant (wave 3a): a brief that wrote worker.md's folder as it is passed every test above, whose
+// worker.md lives in the temp folder. On a real machine it lives under the home folder, and briefs are tracked.
+describe("a brief, which git tracks", () => {
+  it("names worker.md under the home folder as ~, so no account name reaches the repository", () => {
+    const inHome = join(homedir(), ".claude", "plugins", "cache", "market", "pstack", "1.0.0", "skills", "poteto-mode");
+    const cast = castOf("T2", "several", "first");
+    const seat = seatsOf("several", cast)[0]!;
+    const text = briefText({ game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several", index, worker: inHome }, cast, seat);
+    expect(text.split("\n")[0]).toBe("Read ~/.claude/plugins/cache/market/pstack/1.0.0/skills/poteto-mode/worker.md before anything else.");
+    expect(text).not.toContain(homedir());
+  });
+});
+
+describe("writing a round's briefs", () => {
+  it("writes one brief a seat and returns the launch line's agents; run twice, the same bytes", () => {
+    const input = { game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several" as const, index, worker };
+    const a = writeBriefs(input);
+    const bytes = a.files.map((f) => readFileSync(join(dir, f), "utf8"));
+    const b = writeBriefs(input);
+    expect(b.files).toEqual(a.files);
+    expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
+    expect(a.files).toEqual(["draft-1", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
+    expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
+  });
+});

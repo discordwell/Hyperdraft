@@ -5,7 +5,7 @@
 //      failed row in the workflow's journal prints a revive instruction, and nothing else happens to that stage.
 //   2. Gate: `yard check --stage <id>`, then DESIGN 2.6's table, the loops and ceilings of 2.5, the degraded mode
 //      of 2.7 and the halts of 2.8 (run/state.ts decides).
-//   3. Notes: owner notes are applied (N3 brings note intake; nothing is applied yet).
+//   3. Notes: a late-note row a result took is journaled; a row nobody took in one cycle is red (exit 1).
 //   4. Launch: each ready stage gets its briefs and one launch line. A stop page is written here.
 //   5. Report: STATUS.md, and one of: launches printed, waiting, at a stop, halted, finished.
 //
@@ -62,6 +62,7 @@ import {
 } from "../run/state.ts";
 import { commitOf, type VerdictFile } from "../run/verdict.ts";
 import { main as checkMain } from "./check.ts";
+import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
 
 export const about = "--game <id> [--launched S=<run id>] [--resume <said>]: collect, gate, launch; safe to run any time";
 
@@ -105,6 +106,8 @@ export type AdvanceOut = {
   readonly halt: string | null;
   /** Where the run waits, in words: a stop, a halt. */
   readonly lines: readonly string[];
+  /** Late-note rows nobody took in one cycle: red, back to intake (DESIGN 1.4). */
+  readonly notes: readonly string[];
 };
 
 export type AdvanceOptions = {
@@ -206,28 +209,6 @@ async function yardCheck(args: readonly string[]): Promise<{ readonly code: numb
 
 // ---- briefs, pages, STATUS.md --------------------------------------------------------------------------------------
 
-/** A placeholder brief until N3 generates them from the ledger, the stage texts and the late notes. */
-function writeBriefs(dir: string, id: StageId, round: number, role: string, why: string, shape: Shape): string {
-  const folder = join(dir, "briefs", id, `r${round}`);
-  mkdirSync(folder, { recursive: true });
-  for (const r of ROLES[shape]) {
-    const text = [
-      `# ${id} ${stageOf(id).title}, round ${round} (${role}): ${r}`,
-      "",
-      `Why this round: ${why}`,
-      `The gate: ${stageOf(id).gate}. The last verdicts: verdicts/${id}.json.`,
-      "Read late-notes.md before you start, at each append to your notes file, and before you finish; its rows outrank this brief where the two differ.",
-      `Keep a notes file at notes/${id}-${r}.md, appended as you work and read first when it exists.`,
-      `Write your result as JSON to results/${id}/r${round}/${r}.json.`,
-      "",
-      "(N3 generates the full brief: the standard head, the ledger rows bound to this stage, its inputs, the stage text.)",
-      "",
-    ].join("\n");
-    writeFileSync(join(folder, `${r}.md`), text);
-  }
-  return folder;
-}
-
 /** The runner's part of a stop page: the grade first, what is open, what was decided, what was not measured. N5 renders the whole page. */
 function writePage(dir: string, s: RunState, n: StopNo): string {
   const folder = join(dir, "stops", `${n}`);
@@ -302,7 +283,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
     `Bill: ${billLines(billOf(journal, run.plan)).join("; ")}`,
     "Load: the journal samples the machine's load at every gate; the harness's own process tree is counted by N4.",
     `First run: ${STAGES.filter((g) => s.stages[g.id]!.firstRun).length} stages have never completed under the harness.`,
-    "Late notes: N3 brings note intake.",
+    notesStatusLine(dir, journal),
     "",
     "| Stage | Status | Round | Role | Age | Waits on | Last notes line |",
     "|---|---|---|---|---|---|---|",
@@ -445,7 +426,12 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     }
     if (s.halt !== null) break;
 
-    // 3. Notes: N3 brings note intake and the late-notes rows.
+    // 3. Notes: each late-note row a result took, and each nobody took in one cycle (DESIGN 1.4).
+    {
+      const t = tx();
+      lateNotesStep(dir, journal, t);
+      commit(t);
+    }
 
     // 4. Launch. A stop page is written here, then gated on the next pass.
     const t = tx();
@@ -470,10 +456,11 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
 
   // 5. Report.
   const launches: Launch[] = [];
+  const index = STAGES.some((g) => s.stages[g.id]!.status === "ready") ? await briefIndex(o.harness) : null;
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
     if (st.status !== "ready") continue;
-    launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why));
+    launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why, index!));
   }
   const standing = standingOf(s);
   writeStatus(dir, run, s, journal, o.now, standing);
@@ -487,7 +474,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
   });
-  return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines };
+  return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines, notes: redLines(dir, journal, o.game) };
 }
 
 function reviveLine(game: string, id: StageId, runId: string, stopped: readonly { label: string; why: string }[], failed: number): string {
@@ -550,19 +537,19 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   await afterGate(s, t, input);
 }
 
-function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, round: number, part: number, work: Work, role: string, why: string): Launch {
+function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, round: number, part: number, work: Work, role: string, why: string, index: BriefIndex): Launch {
   const out = resultFile(dir, id, round, part);
   if (work === "job") return { stage: id, round, part, work, role, line: `pnpm yard job ${id} --game ${run.game} --round ${round} --out ${out}`, then: `pnpm yard advance --game ${run.game} --launched ${id}=job` };
   if (work === "session") return { stage: id, round, part, work, role, line: `the session: ${stageOf(id).title} (${why}); then write ${out}`, then: `pnpm yard advance --game ${run.game}` };
   if (!isShape(work)) throw new Error(`${id}: no launch line for ${work}`);
-  const briefs = writeBriefs(dir, id, round, role, why, work);
+  const { folder: briefs, agents, worker } = writeStageBriefs({ game: run.game, dir, id, round, part, role, shape: work, index });
   return {
     stage: id,
     round,
     part,
     work,
     role,
-    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs } } },
+    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs, worker, agents } } },
     then: `pnpm yard advance --game ${run.game} --launched ${id}=<run id>`,
   };
 }
@@ -571,6 +558,7 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
 
 export function printOut(out: AdvanceOut): void {
   for (const l of out.lines) console.log(l);
+  for (const n of out.notes) console.log(n);
   for (const r of out.revive) console.log(r.line);
   for (const l of out.launches) console.log(`launch ${l.stage} r${l.round}${l.part ? ` part ${l.part + 1}` : ""} ${l.work} (${l.role}): ${typeof l.line === "string" ? l.line : JSON.stringify(l.line)}\n  then: ${l.then}`);
   for (const m of out.messages) console.log(`message to the owner: ${m.message}\n  then: pnpm yard advance --game ${out.game} --sent '${m.key}'`);
@@ -614,7 +602,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     });
     if (values.json) console.log(JSON.stringify(out));
     else printOut(out);
-    return out.standing === "halted" ? 1 : 0;
+    return out.standing === "halted" || out.notes.length > 0 ? 1 : 0;
   } catch (e) {
     console.error(`yard advance: ${e instanceof Error ? e.message : String(e)}`);
     return 2;

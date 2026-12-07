@@ -42,6 +42,13 @@ harness/run/pin.ts
 harness/run/push.ts
 harness/run/stage.ts
 
+# Shapes and briefs (N3): the shape check, the standard prefix every shape pastes, the rule that a brief restates no
+# number, and the late notes' red rule.
+harness/brief/shapes.ts
+harness/brief/prefix.js
+harness/brief/generate.ts
+harness/brief/late-notes.ts
+
 # The readers (S2): the calibration frames and planted frames a reader must read rightly, and the panel rule.
 harness/readers/**
 

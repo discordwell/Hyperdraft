@@ -384,8 +384,9 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
 
 // ---- moving a stage -------------------------------------------------------------------------------------------
 
-/** The work of a round by its role: a premise attack is one agent; look, redo and fix rounds are one shape. */
-function workFor(id: StageId, role: string): Work[] {
+/** The work of a round by its role: a premise attack is one agent; look, redo and fix rounds are one shape. The briefs
+ * (harness/brief/cast.ts) read it too. */
+export function workFor(id: StageId, role: string): Work[] {
   const s = stageOf(id);
   const lastShape = [...s.work].reverse().find((w): w is Shape => w !== "job" && w !== "session" && w !== "page") ?? "solo";
   if (s.work.includes("page")) return ["page"];
