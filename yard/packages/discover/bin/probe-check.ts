@@ -1,4 +1,4 @@
-// pnpm discover:probe [--seeds 1,2] [--mode lab|runs] [--workers N] [--set key=value ...] [--out DIR]
+// pnpm discover:probe [--seeds 1,2] [--mode lab|runs] [--workers N] [--second JSON|none] [--set key=value ...] [--out DIR]
 //
 // The second acceptance check: the discovery on the probe game, whose plants are of shapes the planted game does not
 // have (a pair by enabling, a card strong only at three copies, a trap, a dominant action between fights). Prints, for
@@ -13,8 +13,9 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUDGETS, discover, probeVerdict, renderReport } from "../src/index.ts";
-import type { Budget, ProbeAnswers } from "../src/index.ts";
+import type { BotSpec } from "@yard/sim";
+import { BUDGETS, ROLLOUT_PILOT, discover, probeVerdict, renderReport } from "../src/index.ts";
+import type { Budget, Pilot, ProbeAnswers } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -22,9 +23,11 @@ const flag = (name: string): string | undefined => {
   return i < 0 ? undefined : argv[i + 1];
 };
 const seeds = (flag("--seeds") ?? "1").split(",").map(Number);
-const workers = Number(flag("--workers") ?? 4);
+const workers = Number(flag("--workers") ?? 2);
 const mode = flag("--mode") ?? "lab";
-let budget: Budget = mode === "lab" ? { ...BUDGETS.small, shuffles: 12, confirm: 16 } : { ...BUDGETS.small, shuffles: 8, confirm: 16 };
+const secondFlag = flag("--second");
+const second: Pilot | null = secondFlag === "none" ? null : secondFlag === undefined ? ROLLOUT_PILOT : { bot: JSON.parse(secondFlag) as BotSpec, rules: [] };
+let budget: Budget = BUDGETS.small;
 argv.forEach((a, i) => {
   if (a !== "--set") return;
   const [k, v] = (argv[i + 1] ?? "").split("=");
@@ -42,6 +45,7 @@ for (const s of seeds) {
     difficulty: "regular",
     act: 1,
     reference: { bot: "t2" },
+    second,
     workers,
     budget,
     seed: Number(flag("--seed") ?? s),

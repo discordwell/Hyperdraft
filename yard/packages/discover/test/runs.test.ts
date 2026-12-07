@@ -119,7 +119,7 @@ describe("statistics for many noisy estimates", () => {
 
 describe("reading a report against a planted game's answers", () => {
   const e = estimate([1, 2, 3]);
-  const finding = (kind: Finding["kind"], subject: string[], holds = true): Finding => ({ kind, subject, claim: "", est: e, confirm: e, holds });
+  const finding = (kind: Finding["kind"], subject: string[], holds = true): Finding => ({ kind, subject, claim: "", est: e, bar: null, confirm: e, second: null, holds, failed: holds ? null : "held-out" });
   const report = (findings: Finding[]): Report => ({ findings }) as unknown as Report;
 
   it("passes when the three plants hold and no decoy is called good", () => {

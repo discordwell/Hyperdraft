@@ -33,6 +33,7 @@
     "sim:runlog": "node packages/sim/bin/runlog.ts",
     "anchor:baseline": "node packages/content-anchor/bin/baseline.ts",
     "discover": "node packages/discover/bin/discover.ts",
+    "discover:pass": "node packages/discover/bin/pass.ts",
     "discover:plant": "node packages/discover/bin/plant-check.ts",
     "discover:look": "node packages/discover/bin/look.ts",
     "discover:render": "node packages/discover/bin/render.ts",

@@ -5,10 +5,18 @@
 // fights forced on or off): a build is reachable when it fits inside any one of them.
 
 import type { Lab } from "./arms.ts";
-import { buildKey, copies, upgrades } from "./arms.ts";
+import { add, buildKey, copies, upgrades } from "./arms.ts";
+import { keptShare, nextCopy } from "./stages.ts";
 import { estimate, rng } from "./stats.ts";
 import type { Est } from "./stats.ts";
 import type { Build, Gauntlet, Slot } from "./types.ts";
+
+/**
+ * The ceiling (DESIGN.md 4.2, item 6): a build that keeps this share of the HP it entered its fights with is at the
+ * top of what HP left can say. The first game's best Act 1 build ended an act at 69 of 70 HP, and the search ranked nothing
+ * above it.
+ */
+export const CEILING = 0.9;
 
 export type Bounds = {
   /** Cards added to the start deck. */
@@ -24,8 +32,13 @@ export type Bounds = {
 export type SearchConfig = {
   readonly start: Build;
   readonly bounds: readonly Bounds[];
-  /** Cards and relics the search may add, each with a prior value (its measured value alone; higher is tried more). */
-  readonly cards: Readonly<Record<string, number>>;
+  /**
+   * Cards the search may add, each with the measured worth of each copy added (index k: the copy k+1 against the k
+   * before it). A card is added by the worth of its next copies in the build at hand (stages.ts nextCopy), so a card
+   * that pays at three copies is added toward three (DESIGN.md 4.2, item 2).
+   */
+  readonly cards: Readonly<Record<string, readonly number[]>>;
+  /** Relics the search may add, each with a prior value (its measured value alone; higher is tried more). */
   readonly relics: Readonly<Record<string, number>>;
   /** Builds to start from, besides the start deck. */
   readonly seeds: readonly Build[];
@@ -39,7 +52,58 @@ export type SearchConfig = {
   readonly log?: (line: string) => void;
 };
 
-export type Scored = { readonly build: Build; readonly est: Est; readonly values: readonly number[] };
+/**
+ * A build the search looked at in full: its value (HP left), and the paces that still rank builds when HP left cannot
+ * (damage a turn, turns a fight, the share of the HP entered with that it kept).
+ */
+export type Scored = { readonly build: Build; readonly est: Est; readonly values: readonly number[]; readonly dealt: number; readonly turns: number; readonly kept: number; readonly wins: number };
+
+/** The search's builds, best first, and whether HP left was blind at the top (the best build at the ceiling). */
+export type Searched = { readonly builds: readonly Scored[]; readonly blind: boolean };
+
+/**
+ * The search's order. While HP left can tell builds apart, by it. Once the best build is at the ceiling (`blind`),
+ * builds at the ceiling come first, by damage a turn and then by fewer turns to win, and the rest follow by HP left.
+ */
+export function rankBuilds(xs: readonly Scored[], blind: boolean): Scored[] {
+  const at = (s: Scored): boolean => s.kept >= CEILING;
+  return [...xs].sort((a, b) => {
+    if (!blind) return b.est.mean - a.est.mean;
+    if (at(a) !== at(b)) return at(a) ? -1 : 1;
+    if (!at(a)) return b.est.mean - a.est.mean;
+    return Math.abs(b.dealt - a.dealt) > 0.05 ? b.dealt - a.dealt : a.turns - b.turns;
+  });
+}
+
+/** Whether HP left is blind for these builds: the best of them by HP left keeps the ceiling's share of its HP. */
+export function atCeiling(xs: readonly Scored[]): boolean {
+  const best = rankBuilds(xs, false)[0];
+  return best !== undefined && best.kept >= CEILING;
+}
+
+/**
+ * Builds by the worth of the next copies (`nextCopy`): from `start`, add the card whose next copies are worth most,
+ * as many of them as that worth is read over, until `adds` cards are added or nothing is worth adding.
+ */
+export function byNextCopy(start: Build, cards: Readonly<Record<string, readonly number[]>>, adds: number, most: number): Build {
+  let b = start;
+  for (let n = 0; n < adds; ) {
+    let pick: { card: string; k: number; v: number } | null = null;
+    for (const [card, marginal] of Object.entries(cards)) {
+      const held = copies(b, card);
+      if (held >= most) continue;
+      let sum = 0;
+      for (let k = 1; held + k <= Math.min(most, marginal.length) && n + k <= adds; k++) {
+        sum += marginal[held + k - 1]!;
+        if (pick === null || sum / k > pick.v) pick = { card, k, v: sum / k };
+      }
+    }
+    if (pick === null || pick.v <= 0) break;
+    b = add(b, pick.card, pick.k);
+    n += pick.k;
+  }
+  return b;
+}
 
 function startCounts(start: Build): Map<string, number> {
   const m = new Map<string, number>();
@@ -100,13 +164,14 @@ function mutate(cfg: SearchConfig, b: Build, r: () => number): Build {
     const deck: Slot[] = [...b.deck];
     let relics = [...b.relics];
     const added = deck.map((s, i) => ({ s, i })).filter(({ s }) => !base.has(s[0]) || copies(b, s[0]) > (base.get(s[0]) ?? 0));
+    const next = Object.fromEntries(Object.entries(cfg.cards).map(([c, m]) => [c, nextCopy(m, copies(b, c))]));
     if (roll < 0.3) {
-      const c = pickByValue(cfg.cards, r);
+      const c = pickByValue(next, r);
       if (c !== null) deck.push([c, false]);
     } else if (roll < 0.45 && added.length > 0) {
       deck.splice(added[Math.floor(r() * added.length)]!.i, 1);
     } else if (roll < 0.65 && added.length > 0) {
-      const c = pickByValue(cfg.cards, r);
+      const c = pickByValue(next, r);
       if (c !== null) deck[added[Math.floor(r() * added.length)]!.i] = [c, false];
     } else if (roll < 0.8) {
       const i = Math.floor(r() * deck.length);
@@ -135,25 +200,40 @@ function mutate(cfg: SearchConfig, b: Build, r: () => number): Build {
   return b;
 }
 
-/** Every build the search looked at in full, best first. */
-export async function searchBuilds(lab: Lab, cfg: SearchConfig): Promise<Scored[]> {
+/**
+ * Every build the search looked at in full, best first. HP left ranks them until the best build keeps the ceiling's
+ * share of its HP; from then on the search is blind by HP left at the top and ranks by damage a turn and turns to win
+ * (rankBuilds), so it keeps climbing past the ceiling.
+ */
+export async function searchBuilds(lab: Lab, cfg: SearchConfig): Promise<Searched> {
   const r = rng(cfg.seed);
   const full = new Map<string, Scored>();
   const seen = new Set<string>();
+  let blind = false;
   const scoreFull = async (b: Build): Promise<Scored> => {
     const k = buildKey(b);
     let s = full.get(k);
     if (s === undefined) {
-      const v = await lab.values(b, { gauntlet: cfg.full });
-      full.set(k, (s = { build: b, est: estimate(v), values: v }));
+      const o = { gauntlet: cfg.full };
+      const [v, d, outs] = await Promise.all([lab.values(b, o), lab.values(b, o, "dealt"), lab.outs(b, o)]);
+      const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
+      full.set(k, (s = { build: b, est: estimate(v), values: v, dealt: mean(d), turns: mean(outs.map((x) => x.turns)), kept: keptShare(outs, cfg.full), wins: outs.filter((x) => x.won).length / Math.max(1, outs.length) }));
     }
     return s;
+  };
+  const look = (): void => {
+    if (!blind && atCeiling([...full.values()])) {
+      blind = true;
+      const best = rankBuilds([...full.values()], false)[0]!;
+      cfg.log?.(`search: the best build keeps ${Math.round(100 * best.kept)}% of its HP: HP left is blind at the top; ranking by damage a turn and turns to win`);
+    }
   };
   const first = [cfg.start, ...cfg.seeds].filter((b) => within(cfg.start, b, cfg.bounds));
   await Promise.all(first.map(scoreFull));
   for (const b of first) seen.add(buildKey(b));
+  look();
   for (let gen = 0; gen < cfg.generations; gen++) {
-    const ranked = [...full.values()].sort((a, b) => b.est.mean - a.est.mean);
+    const ranked = rankBuilds([...full.values()], blind);
     const parents = ranked.slice(0, cfg.population);
     const kids: Build[] = [];
     for (let i = 0; i < cfg.children * 4 && kids.length < cfg.children; i++) {
@@ -166,12 +246,20 @@ export async function searchBuilds(lab: Lab, cfg: SearchConfig): Promise<Scored[
       seen.add(k);
       kids.push(child);
     }
-    // A first look on a few fights; the better third get the full look.
-    const quick = await Promise.all(kids.map(async (b) => ({ b, mean: estimate(await lab.values(b, { gauntlet: cfg.quick })).mean })));
-    quick.sort((a, b) => b.mean - a.mean);
+    // A first look on a few fights; the better third get the full look. Blind at the top, a first look ranks by the
+    // same paces as the full one.
+    const quick = await Promise.all(
+      kids.map(async (b) => {
+        const o = { gauntlet: cfg.quick };
+        const [v, d] = await Promise.all([lab.values(b, o), lab.values(b, o, "dealt")]);
+        return { b, mean: estimate(v).mean, dealt: estimate(d).mean };
+      }),
+    );
+    quick.sort((a, b) => (blind ? b.dealt - a.dealt : b.mean - a.mean));
     await Promise.all(quick.slice(0, Math.max(2, Math.ceil(quick.length / 3))).map((q) => scoreFull(q.b)));
-    const best = [...full.values()].sort((a, b) => b.est.mean - a.est.mean)[0]!;
-    cfg.log?.(`search gen ${gen + 1}/${cfg.generations}: ${full.size} builds in full, best ${best.est.mean.toFixed(1)}`);
+    look();
+    const best = rankBuilds([...full.values()], blind)[0]!;
+    cfg.log?.(`search gen ${gen + 1}/${cfg.generations}: ${full.size} builds in full, best ${best.est.mean.toFixed(1)}${blind ? ` (blind: ${best.dealt.toFixed(1)} damage a turn, ${best.turns.toFixed(1)} turns)` : ""}`);
   }
-  return [...full.values()].sort((a, b) => b.est.mean - a.est.mean);
+  return { builds: rankBuilds([...full.values()], blind), blind };
 }

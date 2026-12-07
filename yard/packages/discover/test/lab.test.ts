@@ -139,12 +139,13 @@ describe("builds and the search", () => {
     const pool = new Pool(0);
     const lab = new Lab(pool, REF, G, PILOT);
     const bounds = { adds: 3, removals: 1, upgrades: 1, relics: 0, copies: 2 };
-    const cards = Object.fromEntries(Object.values(game.content.cards as Record<string, CardDef>).filter((c) => c.type !== "junk" && c.rarity !== "starter").map((c, i) => [c.id, i]));
-    const found = await searchBuilds(lab, { start, bounds: [bounds], cards, relics: {}, seeds: [], population: 3, generations: 2, children: 4, seed: 7, quick: { ...G, shuffles: 1 }, full: G });
+    const cards = Object.fromEntries(Object.values(game.content.cards as Record<string, CardDef>).filter((c) => c.type !== "junk" && c.rarity !== "starter").map((c, i) => [c.id, [i, i / 2]]));
+    const { builds: found } = await searchBuilds(lab, { start, bounds: [bounds], cards, relics: {}, seeds: [], population: 3, generations: 2, children: 4, seed: 7, quick: { ...G, shuffles: 1 }, full: G });
     expect(found.length).toBeGreaterThan(1);
     for (const s of found) expect(within(start, s.build, bounds)).toBe(true);
     expect(found.some((s) => distance(start, s.build).adds === 0)).toBe(true);
-    for (let i = 1; i < found.length; i++) expect(found[i - 1]!.est.mean).toBeGreaterThanOrEqual(found[i]!.est.mean);
+    // Ranked by HP left, unless the best build is at the ceiling (search.ts rankBuilds).
+    if (found[0]!.kept < 0.9) for (let i = 1; i < found.length; i++) expect(found[i - 1]!.est.mean).toBeGreaterThanOrEqual(found[i]!.est.mean);
     await pool.close();
   }, 120_000);
 });

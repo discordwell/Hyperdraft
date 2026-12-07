@@ -1,10 +1,11 @@
 // Acceptance: planted content (audit-players test 1). The tool is handed a generated game and must report its three
 // plants (a two-card combination, a card whose spending beats its play, an upgrade worth far more than the others)
 // and flag none of its decoys. PLANT_SEED picks another planted game (1 to 6); bin/plant-check.ts runs several.
+// Two workers: the machine is shared.
 
 import { describe, expect, it } from "vitest";
-import { answers } from "@yard/content-plant";
-import { BUDGETS, discover, renderReport } from "../src/index.ts";
+import { answers, plantGame } from "@yard/content-plant";
+import { BUDGETS, ROLLOUT_PILOT, bossesOf, discover, renderReport } from "../src/index.ts";
 import { plantVerdict } from "../src/plant.ts";
 
 const SEED = Number(process.env["PLANT_SEED"] ?? 2);
@@ -16,8 +17,9 @@ describe(`discovery on planted game ${SEED}`, () => {
       difficulty: "regular",
       act: 1,
       reference: { bot: "t2" },
-      workers: 4,
-      budget: { ...BUDGETS.small, shuffles: 12, confirm: 16 },
+      second: ROLLOUT_PILOT,
+      workers: 2,
+      budget: BUDGETS.small,
       seed: SEED,
       fights: ["f_brute", "f_twins", "f_grower", "f_wall"].map((c) => ({ case: c, difficulty: "regular", hp: 40 })),
     });
@@ -33,12 +35,14 @@ describe(`discovery on planted game ${SEED}`, () => {
       difficulty: "regular",
       act: 1,
       reference: { bot: "t2" },
-      workers: 4,
-      budget: { ...BUDGETS.small, shuffles: 6, confirm: 8, harvest: 30, armRuns: 12, regret: 6, refit: true },
+      second: null,
+      workers: 2,
+      budget: { ...BUDGETS.small, fights: 24, confirmFights: 32, harvest: 30, armRuns: 12, regret: 6, refit: true },
       seed: SEED,
     });
-    // The gauntlet is made of cases the reference met, none of the commonest tier.
-    expect(report.gauntlet.fights.length).toBeGreaterThan(1);
+    // The gauntlet holds every boss of the act, from runs on seeds of their own.
+    expect(report.gauntletFrom).toBe("bosses and deaths");
+    for (const boss of bossesOf(plantGame(SEED).game, 1)) expect(report.gauntlet.fights.map((f) => f.case)).toContain(boss);
     expect(report.bounds.length).toBeGreaterThan(0);
     expect(report.bounds[0]!.bounds.adds).toBeGreaterThan(0);
     // Whole runs: every kind of action that was forced has an arm, and the gap names decisions.
@@ -68,8 +72,9 @@ describe(`discovery on planted game ${SEED}`, () => {
       difficulty: "regular",
       act: 1,
       reference: { bot: "t2" },
-      workers: 4,
-      budget: { ...BUDGETS.small, shuffles: 6, confirm: 8, refit: true, regret: 6, laterStress: 1.5 },
+      second: null,
+      workers: 2,
+      budget: { ...BUDGETS.small, fights: 24, confirmFights: 32, refit: true, regret: 6, laterStress: 1.5 },
       seed: SEED,
       fights: ["f_brute", "f_twins", "f_grower", "f_wall"].map((c) => ({ case: c, difficulty: "regular", hp: 40 })),
       deadlineMinutes: 0,

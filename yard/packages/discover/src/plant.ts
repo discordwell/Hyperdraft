@@ -9,7 +9,7 @@ export type PlantAnswers = { readonly pair: readonly [string, string]; readonly 
 export type PlantVerdict = { readonly pass: boolean; readonly found: readonly string[]; readonly missed: readonly string[]; readonly decoysFlagged: readonly string[]; readonly other: readonly string[] };
 
 /** Kinds of finding that say a thing is good. */
-const GOOD: readonly Finding["kind"][] = ["card-high", "pair", "spend", "upgrade", "relic-high"];
+const GOOD: readonly Finding["kind"][] = ["card-high", "pair", "spend", "upgrade", "relic-high", "copies"];
 
 export function plantVerdict(report: Report, a: PlantAnswers): PlantVerdict {
   const held = report.findings.filter((f) => f.holds);

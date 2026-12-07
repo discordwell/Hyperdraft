@@ -15,8 +15,12 @@ const arm = (a: ArmEst | null): string[] => (a === null ? ["", "", ""] : [est(a.
 const use = (m: ModeRow | null): string => (m === null ? "" : bestUse(m).use);
 
 function findingLine(f: Finding): string {
-  return `| ${f.kind} | ${f.subject.join(" + ")} | ${f.claim} | ${est(f.est)} | ${est(f.confirm)} | ${f.holds ? "yes" : "no"} |`;
+  const bar = f.bar === null ? "" : `${f1(f.bar)}${f.kind === "upgrade" ? " a copy" : ""}`;
+  return `| ${f.kind} | ${f.subject.join(" + ")} | ${f.claim} | ${est(f.est)} | ${bar} | ${est(f.confirm)} | ${est(f.second)} | ${f.holds ? "yes" : "no"} | ${f.failed ?? ""} |`;
 }
+
+/** The line every single run's report carries: one seed is one run, and a claim of it is not yet a finding. */
+export const ONE_RUN = "one run, not a finding";
 
 export function renderReport(r: Report): string {
   const out: string[] = [];
@@ -24,7 +28,11 @@ export function renderReport(r: Report): string {
   const n = g.fights.length * g.shuffles;
   out.push(`# What a strong player would learn: ${r.game}, act ${r.act}, ${r.difficulty}`);
   out.push("");
-  out.push(`Unit: HP left as a gauntlet fight ends; a lost fight counts ${-g.death}. Every difference is paired on the same fights and shuffles, with its 95% interval. Working gauntlet: ${g.fights.map((f) => `${f.case} (entered at ${f.hp} HP)`).join(", ")}, ${g.shuffles} shuffles each (${n} fights an arm). Claims are confirmed on ${r.confirmGauntlet.shuffles} other shuffles of the same fights (${g.fights.length * r.confirmGauntlet.shuffles} fights)${r.stress === 1 ? "" : `. Every enemy's HP is times ${r.stress}`}. Pilot: ${JSON.stringify(r.pilot.bot)}.`);
+  out.push(`**Seed ${r.seed}: ${ONE_RUN}.** A claim below counts when it holds at a second seed too (the pass, \`pass.md\`).`);
+  out.push("");
+  const from = r.gauntletFrom === "given" ? "the fights given" : "every boss of the act and the cases where the reference's runs died most, chosen from runs on seeds of their own, the same at every seed";
+  const second = r.second === null ? "No second pilot read the claims." : `Every lab claim that held there was read again by a second pilot, ${JSON.stringify(r.second.pilot.bot)}, on ${r.second.gauntlet.shuffles} shuffles of its own (${g.fights.length * r.second.gauntlet.shuffles} fights); it tests the claim's direction.`;
+  out.push(`Unit: HP left as a gauntlet fight ends; a lost fight counts ${-g.death}. Every difference is paired on the same fights and shuffles, with its 95% interval. Working gauntlet (${from}): ${g.fights.map((f) => `${f.case} (entered at ${f.hp} HP)`).join(", ")}, ${g.shuffles} shuffles each (${n} fights an arm). Claims are read again on ${r.confirmGauntlet.shuffles} other shuffles of the same fights (${g.fights.length * r.confirmGauntlet.shuffles} fights); a claim that a thing is worth far more than its peers must reach its bar there (the peers' median plus 3 robust standard deviations), not only keep its sign. ${second}${r.stress === 1 ? "" : ` Every enemy's HP is times ${r.stress}.`} Pilot: ${JSON.stringify(r.pilot.bot)}${r.pilot.rules.length > 0 ? ` with rules ${r.pilot.rules.map((m) => `${m.card} ${m.mode}`).join(", ")}` : ""}.`);
   out.push("");
   out.push("What a run can hold, by how its days are spent (the 90th percentile over the runs played that way). A build is reachable when it fits inside one row:");
   out.push("");
@@ -39,8 +47,8 @@ export function renderReport(r: Report): string {
   out.push("");
   if (r.findings.length === 0) out.push("Nothing stands far from its peers.");
   else {
-    out.push("| kind | subject | claim | working | confirm | holds |");
-    out.push("|---|---|---|---|---|---|");
+    out.push("| kind | subject | claim | working | bar | held-out | second pilot | holds | failed by |");
+    out.push("|---|---|---|---|---|---|---|---|---|");
     for (const f of [...r.findings].sort((a, b) => Number(b.holds) - Number(a.holds) || a.kind.localeCompare(b.kind))) out.push(findingLine(f));
   }
   out.push("");
@@ -49,7 +57,11 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(`Start deck: ${describe(r.start.build)}. On the confirm fights it is worth ${f1(r.start.confirm.value.mean)} and wins ${pct(r.start.confirm.wins)}. The search looked at ${r.searched} builds in full.`);
   out.push("");
-  out.push(table(["build", "search value", "confirm value", "wins", "turns", "reachable by"], r.builds.map((b) => [b.text, f1(b.search.mean), `${f1(b.confirm.value.mean)} [${f1(b.confirm.value.lo)}, ${f1(b.confirm.value.hi)}]`, pct(b.confirm.wins), f1(b.confirm.turns), b.reachedBy.join("; ")])));
+  if (r.blind) {
+    out.push(`**Blind by HP left at the top.** The best build keeps ${pct(r.builds[0]?.confirm.kept ?? 0)} of the HP it entered its fights with: HP left cannot rank anything above it, so the builds at that ceiling were ranked by damage a turn, then by turns to win. The act's fights can be outlasted; what a later act needs is not read here.`);
+    out.push("");
+  }
+  out.push(table(["build", "search value", "confirm value", "wins", "turns", "damage a turn", "HP kept", "reachable by"], r.builds.map((b) => [b.text, f1(b.search.mean), `${f1(b.confirm.value.mean)} [${f1(b.confirm.value.lo)}, ${f1(b.confirm.value.hi)}]`, pct(b.confirm.wins), f1(b.confirm.turns), f1(b.confirm.dealt), pct(b.confirm.kept), b.reachedBy.join("; ")])));
   out.push("");
   const bestRow = r.builds.find((b) => b.build === r.best.build) ?? r.builds[0]!;
   out.push(`What the best build is made of (cards carrying each tag): ${Object.entries(bestRow.tags).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${t} ${k}`).join("; ")}.`);
@@ -89,14 +101,16 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(`The shell (the deck each card is first read in): ${describe(r.shell.build)}; worth ${f1(r.shell.working.value.mean)}, wins ${pct(r.shell.working.wins)}.`);
   out.push("");
-  out.push(`In: ${COPIES} copies added to the shell. Best build: one copy added to the search's best build (or, in brackets, one copy taken out of it). Upgrade: ${COPIES} copies upgraded against not. Uses, each switched off in turn: play (as printed against never playable), spent text (against the card without its text on being spent), marks (against the card placing nothing when spent). Best use: the largest of the three. Played and spent: shares of the times it was drawn; the rest it was let go.`);
+  out.push(`In: ${COPIES} copies added to the shell. By copy: 1, 2, 3 ... copies added to the shell, each against the shell; last copy: the last of them against the one fewer. Best build: one copy added to the search's best build (or, in brackets, one copy taken out of it). Upgrade: ${COPIES} copies upgraded against not. Uses, each switched off in turn: play (as printed against never playable), spent text (against the card without its text on being spent), marks (against the card placing nothing when spent). Best use: the largest of the three. Played and spent: shares of the times it was drawn; the rest it was let go.`);
   out.push("");
   out.push(
     table(
-      ["card", "in", "best build", "upgrade", "play", "spent text", "marks", "best use", "played", "spent", "does"],
+      ["card", "in", "by copy", "last copy", "best build", "upgrade", "play", "spent text", "marks", "best use", "played", "spent", "does"],
       [...r.cards].sort((a, b) => b.weak.mean - a.weak.mean).map((c) => [
         c.card,
         est(c.weak),
+        c.copies === null ? "" : c.copies.at.map((e) => `${e.mean >= 0 ? "+" : ""}${f1(e.mean)}`).join(" / "),
+        c.copies === null ? "" : est(c.copies.marginal[c.copies.marginal.length - 1] ?? null),
         c.strongIn !== null ? est(c.strongIn) : c.strongOut !== null ? `(${est(c.strongOut)})` : "",
         est(c.upgrade),
         c.mode === null ? "" : est(c.mode.play),

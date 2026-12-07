@@ -2333,9 +2333,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Q1",
-      "then": "default:a card arm compares the pool with the card against the pool before it, on paired seeds"
+      "kind": "default",
+      "path": "packages/discover/src/lab.ts",
+      "example": "a card arm reads the shell with the card against the shell without it on the same fights and shuffles, and reports the paired difference with its interval"
     },
     "proposed": []
   },

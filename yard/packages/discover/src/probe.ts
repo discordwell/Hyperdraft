@@ -32,7 +32,7 @@ export type ProbeVerdict = {
 };
 
 /** Kinds of finding that say a thing is good. */
-const GOOD: readonly Finding["kind"][] = ["card-high", "pair", "spend", "upgrade", "relic-high"];
+const GOOD: readonly Finding["kind"][] = ["card-high", "pair", "spend", "upgrade", "relic-high", "copies"];
 /** Copies from which the three-copy card pays. */
 const THREE = 3;
 
@@ -46,7 +46,7 @@ export function probeVerdict(report: Report, a: ProbeAnswers): ProbeVerdict {
   const lock = good.some((f) => f.kind === "pair" && same(f.subject, a.lock));
   // The three-copy card is found when a held finding calls it good, or a best build holds three of it.
   const trioIn = top.map((b) => copies(b.build, a.trio));
-  const trio = good.some((f) => f.subject.includes(a.trio) && f.kind === "card-high") || trioIn.some((n) => n >= THREE);
+  const trio = good.some((f) => f.subject.includes(a.trio) && (f.kind === "card-high" || f.kind === "copies")) || trioIn.some((n) => n >= THREE);
   const trapGood = [...good.filter((f) => f.subject.includes(a.trap)).map((f) => `${f.kind} ${f.subject.join("+")}`), ...(copies(report.best.build, a.trap) > 0 ? ["in the best build"] : [])];
   const trapBad = held.some((f) => (f.kind === "card-low" || f.kind === "never-play") && f.subject.includes(a.trap));
   // "Always right" is also an action-high finding, read from the arm that never takes it: its estimate is below zero.
@@ -58,7 +58,8 @@ export function probeVerdict(report: Report, a: ProbeAnswers): ProbeVerdict {
   const row = (card: string) => report.cards.find((c) => c.card === card);
   const pair = report.pairs.find((p) => same([p.a, p.b], a.lock));
   read["lock"] = `the two cards alone ${a.lock.map((c) => `${c} ${row(c) === undefined ? "not read" : fmt(row(c)!.weak)}`).join(", ")}; the pair ${pair === undefined ? "not tried" : `beyond its two cards ${fmt(pair.beyond)} HP left, ${fmt(pair.dealtBeyond)} damage a turn`}; best build holds ${a.lock.map((c) => `${copies(report.best.build, c)}x ${c}`).join(" and ")}`;
-  read["trio"] = `${COPIES} copies in the shell ${row(a.trio) === undefined ? "not read" : fmt(row(a.trio)!.weak)}; copies in the best builds ${trioIn.join(", ")}; a run can hold ${Math.max(...report.bounds.map((b) => b.bounds.copies))} copies of a card`;
+  const curve = row(a.trio)?.copies ?? null;
+  read["trio"] = `${COPIES} copies in the shell ${row(a.trio) === undefined ? "not read" : fmt(row(a.trio)!.weak)}; by copy ${curve === null ? "not read" : curve.at.map((e) => fmt(e)).join(" / ")}; copies in the best builds ${trioIn.join(", ")}; a run can hold ${Math.max(...report.bounds.map((b) => b.bounds.copies))} copies of a card`;
   read["trap"] = `${COPIES} copies in the shell ${row(a.trap) === undefined ? "not read" : fmt(row(a.trap)!.weak)}; in the best build ${copies(report.best.build, a.trap)}`;
   if (whole) {
     const act = report.runs!.actions.find((x) => x.kind === a.economy.dominant);
@@ -69,7 +70,7 @@ export function probeVerdict(report: Report, a: ProbeAnswers): ProbeVerdict {
     missed: plants.filter(([, ok]) => !ok).map(([p]) => p),
     trapCalledGood: trapGood,
     trapCalledBad: trapBad,
-    other: good.filter((f) => !same(f.subject, a.lock) && !f.subject.includes(a.trap) && !(f.kind === "card-high" && f.subject.includes(a.trio))).map((f) => `${f.kind} ${f.subject.join("+")}`),
+    other: good.filter((f) => !same(f.subject, a.lock) && !f.subject.includes(a.trap) && !((f.kind === "card-high" || f.kind === "copies") && f.subject.includes(a.trio))).map((f) => `${f.kind} ${f.subject.join("+")}`),
     read,
   };
 }

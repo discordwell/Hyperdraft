@@ -11,7 +11,7 @@ import type { Pool } from "./pool.ts";
 import type { Bounds } from "./search.ts";
 import { distance } from "./search.ts";
 import type { ModeRow, RelicRow, UpgradeRow, Value } from "./stages.ts";
-import { COPIES } from "./stages.ts";
+import { COPIES, READ_COPIES } from "./stages.ts";
 import type { Est } from "./stats.ts";
 import { estimate, fmt, median, paired, quantile, shrink, sign } from "./stats.ts";
 import { tagCounts } from "./tags.ts";
@@ -54,11 +54,61 @@ export function gauntletFrom(records: readonly RunRecord[], difficulty: Difficul
   return picked.sort((a, b) => a[0].localeCompare(b[0])).map(([id, x]) => ({ case: id, difficulty, hp: Math.round(median(x.hp)) }));
 }
 
-/** What a run can hold, from the builds the reference player's surviving runs took into their last fight (the 90th percentile of each count). */
+/** Every boss an act can field, read from the act's own definition: each variant's case and the fallback. */
+export function bossesOf(game: Game, act: number): string[] {
+  const def = game.content.acts.find((a) => a.act === act);
+  if (def === undefined) return [];
+  return [...new Set([...def.boss.variants.map((v) => v.case as string), def.boss.fallback as string])].sort();
+}
+
+/**
+ * The gauntlet of a run layer (DESIGN.md 4.2, item 5): every boss of the act, and the `deathFights` other cases where
+ * the reference's runs died most (ties by HP lost). `records` are runs on seeds of their own, the same at every seed
+ * of a discovery, so two seeds read their claims on the same fights. Each case is entered at the median HP the
+ * reference entered it with; a boss its runs never met, at the median HP they entered any boss with. With no boss and
+ * no death it falls back to the costliest cases of each tier (gauntletFrom).
+ *   Why: at one seed the gauntlet missed the boss where 16 of the reference's 31 deaths happened, at the other seed it
+ *   held that boss and missed another (yard/notes/discover-verify.md).
+ */
+export function gauntletOf(game: Game, act: number, difficulty: Difficulty, records: readonly RunRecord[], deathFights: number, maxHp: number): Fight[] {
+  const entered = new Map<string, number[]>();
+  const lost = new Map<string, number[]>();
+  const deaths = new Map<string, number>();
+  for (const r of records) {
+    for (const f of r.fights) {
+      entered.set(f.case, [...(entered.get(f.case) ?? []), f.hpStart]);
+      lost.set(f.case, [...(lost.get(f.case) ?? []), f.hpStart - f.hpEnd]);
+    }
+    const last = r.fights[r.fights.length - 1];
+    if (!r.survived && last !== undefined) deaths.set(last.case, (deaths.get(last.case) ?? 0) + 1);
+  }
+  const bosses = bossesOf(game, act);
+  const dying = [...deaths]
+    .filter(([c]) => !bosses.includes(c))
+    .sort((a, b) => b[1] - a[1] || mean(lost.get(b[0]) ?? []) - mean(lost.get(a[0]) ?? []))
+    .slice(0, deathFights)
+    .map(([c]) => c);
+  const picked = [...bosses, ...dying];
+  if (picked.length === 0) return gauntletFrom(records, difficulty);
+  const bossEntries = bosses.flatMap((c) => entered.get(c) ?? []);
+  const hpOf = (c: string): number => {
+    const seen = entered.get(c);
+    if (seen !== undefined && seen.length > 0) return Math.round(median(seen));
+    return bossEntries.length > 0 ? Math.round(median(bossEntries)) : maxHp;
+  };
+  return picked.sort((a, b) => a.localeCompare(b)).map((c) => ({ case: c, difficulty, hp: hpOf(c) }));
+}
+
+/**
+ * What a run can hold, from the builds the reference player's surviving runs took into their last fight (the 90th
+ * percentile of each count). Copies of one card: at least the copies the lab reads (READ_COPIES). The reference's runs
+ * rarely hold three of a card because its draft reads cards one at a time, so its runs alone would keep the search
+ * from a card that pays at three; an act offers a card often enough for a run that wants three to take them.
+ */
 export function boundsFrom(game: Game, difficulty: Difficulty, records: readonly RunRecord[]): Bounds {
   const start = startOf(game, difficulty).build;
   const last = records.filter((r) => r.fights.length > 0).map((r) => r.fights[r.fights.length - 1]!.build);
-  if (last.length === 0) return { adds: 8, removals: 0, upgrades: 2, relics: 0, copies: COPIES };
+  if (last.length === 0) return { adds: 8, removals: 0, upgrades: 2, relics: 0, copies: READ_COPIES };
   const d = last.map((b) => distance(start, b));
   const q = (xs: number[]): number => Math.round(quantile(xs, 0.9));
   const most = (b: Build): number => {
@@ -67,7 +117,7 @@ export function boundsFrom(game: Game, difficulty: Difficulty, records: readonly
     for (const [c] of start.deck) n.delete(c);
     return Math.max(0, ...n.values());
   };
-  return { adds: q(d.map((x) => x.adds)), removals: q(d.map((x) => x.removals)), upgrades: q(last.map(upgrades)), relics: q(last.map((b) => b.relics.length)), copies: Math.max(COPIES, q(last.map(most))) };
+  return { adds: q(d.map((x) => x.adds)), removals: q(d.map((x) => x.removals)), upgrades: q(last.map(upgrades)), relics: q(last.map((b) => b.relics.length)), copies: Math.max(READ_COPIES, q(last.map(most))) };
 }
 
 /** An arm of whole runs against the reference on the same seeds: survival in points, HP as the act ended, and what the build it leaves is worth on harder fights. */
@@ -250,7 +300,9 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
   const flag = async (kind: Finding["kind"], f: Force, est: ArmEst, holds: (a: ArmEst) => boolean, claim: string): Promise<void> => {
     const runs = await harvest(pool, cfg, fresh, [f], null, false);
     const again = armEst(runs, refFresh, await laterValues(lab, later, runs), freshLater);
-    findings.push({ kind, subject: [f.kind], claim, est: est.later, confirm: again.later, holds: holds(again) });
+    // A choice between fights is played out by whole runs; the second pilot plays fights, so it does not read these.
+    const ok = holds(again);
+    findings.push({ kind, subject: [f.kind], claim, est: est.later, bar: null, confirm: again.later, second: null, holds: ok, failed: ok ? null : "held-out" });
   };
   await Promise.all(
     actions.flatMap((a) => {

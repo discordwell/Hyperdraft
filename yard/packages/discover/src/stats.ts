@@ -62,6 +62,16 @@ export function robustZ(xs: readonly number[]): (x: number) => number {
   return (x) => (mad === 0 ? 0 : (x - med) / mad);
 }
 
+/**
+ * The size "far more than its peers" names: the peers' median plus `z` robust standard deviations. A claim flagged on
+ * the working fights must reach it again on the held-out fights (DESIGN.md 4.2, item 4): the sign alone let a claim
+ * that shrank to a third of its size stand.
+ */
+export function peerBar(xs: readonly number[], z = 3): number {
+  const med = median(xs);
+  return med + z * median(xs.map((x) => Math.abs(x - med))) * 1.4826;
+}
+
 export function quantile(xs: readonly number[], q: number): number {
   if (xs.length === 0) return 0;
   const s = [...xs].sort((a, b) => a - b);

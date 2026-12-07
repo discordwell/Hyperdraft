@@ -2,16 +2,25 @@
 // paired difference on the gauntlet with its interval.
 
 import type { CardDef, Game } from "@yard/core";
-import type { Lab } from "./arms.ts";
+import type { ArmOptions, Lab } from "./arms.ts";
 import { add, copies, distinct, flipOne, removeOne, setUpgraded, withRelic, withoutRelic } from "./arms.ts";
 import type { Est } from "./stats.ts";
 import { estimate, interaction, paired, robustZ } from "./stats.ts";
 import { hasSpentText } from "./tags.ts";
 import type { Measure } from "./lab.ts";
-import type { Build, FightOut, Gauntlet, Mask, Pilot, Uses } from "./types.ts";
+import type { Build, FightOut, Gauntlet, Mask, Uses } from "./types.ts";
 
-/** Copies of a card put into a shell to read its value: one copy is drawn too rarely to see on a gauntlet's fights. */
+/**
+ * Copies of a card put into a shell to read its value, its uses, its upgrade and its pairs: one copy is drawn too
+ * rarely to see on a gauntlet's fights. A card's worth by copy is read at 1 to `READ_COPIES` (copyCurves).
+ */
 export const COPIES = 2;
+
+/**
+ * Copies each card is read at, one to this many (DESIGN.md 4.2, item 2). A card that pays only at three copies read
+ * +4 HP a fight at two and +15 at three on the probe game, and a tool that read two never found it.
+ */
+export const READ_COPIES = 3;
 
 /** Cards a reward can offer: every playable card of a rarity the game sells. */
 export function rewardPool(game: Game): string[] {
@@ -22,17 +31,66 @@ export function rewardPool(game: Game): string[] {
 export type Value = { readonly card: string; readonly est: Est };
 
 /** Each card in: the shell with `COPIES` of it against the shell alone. */
-export async function valuesIn(lab: Lab, shell: Build, cards: readonly string[], n = COPIES, g?: Gauntlet): Promise<Value[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function valuesIn(lab: Lab, shell: Build, cards: readonly string[], n = COPIES, o: ArmOptions = {}): Promise<Value[]> {
   const base = lab.values(shell, o);
   return Promise.all(cards.map(async (card) => ({ card, est: paired(await lab.values(add(shell, card, n), o), await base) })));
 }
 
 /** Each card of the build out: the build against the build less one copy. */
-export async function valuesOut(lab: Lab, build: Build, g?: Gauntlet): Promise<Value[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function valuesOut(lab: Lab, build: Build, o: ArmOptions = {}): Promise<Value[]> {
   const base = lab.values(build, o);
   return Promise.all(distinct(build).map(async (card) => ({ card, est: paired(await base, await lab.values(removeOne(build, card), o)) })));
+}
+
+/**
+ * A card read at one copy and more added to the shell: `at[k-1]` is k copies against the shell, `marginal[k-1]` the
+ * k-th copy against k-1 (its own worth). A card can lose with each copy (a deck holds one Habit of a kind) or gain
+ * (a bonus that waits for copies before it).
+ */
+export type CopyRow = { readonly card: string; readonly at: readonly Est[]; readonly marginal: readonly Est[] };
+
+export async function copyCurves(lab: Lab, shell: Build, cards: readonly string[], most = READ_COPIES, o: ArmOptions = {}): Promise<CopyRow[]> {
+  const base = lab.values(shell, o);
+  return Promise.all(
+    cards.map(async (card): Promise<CopyRow> => {
+      const arms = await Promise.all(Array.from({ length: most }, (_, k) => lab.values(add(shell, card, k + 1), o)));
+      const none = await base;
+      return { card, at: arms.map((v) => paired(v, none)), marginal: arms.map((v, k) => paired(v, k === 0 ? none : arms[k - 1]!)) };
+    }),
+  );
+}
+
+/**
+ * Returns that rise at copy k: the k-th copy's worth against the (k-1)-th's, fight by fight (k copies, less twice k-1,
+ * plus k-2); and the k-th copy's own worth. A card that pays at three copies is worth little for its second copy and
+ * much for its third.
+ */
+export type Rise = { readonly rise: Est; readonly last: Est };
+
+export async function riseAt(lab: Lab, shell: Build, card: string, k: number, o: ArmOptions = {}): Promise<Rise> {
+  const [xk, xk1, xk2] = await Promise.all([k, k - 1, k - 2].map((n) => lab.values(add(shell, card, n), o)));
+  const n = Math.min(xk!.length, xk1!.length, xk2!.length);
+  return { rise: estimate(Array.from({ length: n }, (_, i) => xk![i]! - 2 * xk1![i]! + xk2![i]!)), last: paired(xk!, xk1!) };
+}
+
+/**
+ * The worth of the next copies of a card a build already holds `held` of, by the marginal worths read (`marginal[k]`
+ * is copy k+1): the best mean over the next one, two or more copies, so that a card worth little at one copy and much
+ * at three is worth adding toward three. Past the copies read, the smaller of the last copy's worth and the mean copy.
+ */
+export function nextCopy(marginal: readonly number[], held: number): number {
+  if (marginal.length === 0) return 0;
+  if (held >= marginal.length) {
+    const mean = marginal.reduce((a, b) => a + b, 0) / marginal.length;
+    return Math.min(marginal[marginal.length - 1]!, mean);
+  }
+  let best = -Infinity;
+  let sum = 0;
+  for (let k = held; k < marginal.length; k++) {
+    sum += marginal[k]!;
+    best = Math.max(best, sum / (k - held + 1));
+  }
+  return best;
 }
 
 export type ModeRow = {
@@ -69,8 +127,7 @@ function share(outs: readonly FightOut[], card: string): { played: number; spent
 }
 
 /** Each card's uses, one switched off at a time (method C), in `shell` with COPIES of the card (or as the shell holds it). */
-export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly string[], g?: Gauntlet, pilot?: Pilot): Promise<ModeRow[]> {
-  const o = { ...(g === undefined ? {} : { gauntlet: g }), ...(pilot === undefined ? {} : { pilot }) };
+export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly string[], o: ArmOptions = {}): Promise<ModeRow[]> {
   return Promise.all(
     cards.map(async (card): Promise<ModeRow> => {
       const b = copies(shell, card) > 0 ? shell : add(shell, card, COPIES);
@@ -96,8 +153,7 @@ export async function modes(lab: Lab, game: Game, shell: Build, cards: readonly 
 export type UpgradeRow = { readonly card: string; readonly est: Est; readonly copies: number };
 
 /** Each card's upgrade in a shell: COPIES of it upgraded against COPIES not (a start card: its own copies). */
-export async function upgradesIn(lab: Lab, shell: Build, cards: readonly string[], g?: Gauntlet): Promise<UpgradeRow[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function upgradesIn(lab: Lab, shell: Build, cards: readonly string[], o: ArmOptions = {}): Promise<UpgradeRow[]> {
   return Promise.all(
     cards.map(async (card) => {
       const b = copies(shell, card) > 0 ? setUpgraded(shell, card, false) : add(shell, card, COPIES);
@@ -107,8 +163,7 @@ export async function upgradesIn(lab: Lab, shell: Build, cards: readonly string[
 }
 
 /** One upgrade at a time on a build with none: what a single upgrade buys there, for each of its cards. */
-export async function upgradesOne(lab: Lab, build: Build, g?: Gauntlet): Promise<{ rows: UpgradeRow[]; all: Est; none: Build }> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function upgradesOne(lab: Lab, build: Build, o: ArmOptions = {}): Promise<{ rows: UpgradeRow[]; all: Est; none: Build }> {
   const none: Build = { ...build, deck: build.deck.map(([c]) => [c, false] as const) };
   const base = lab.values(none, o);
   const rows = await Promise.all(distinct(none).map(async (card) => ({ card, est: paired(await lab.values(flipOne(none, card, true), o), await base), copies: 1 })));
@@ -132,8 +187,7 @@ export type PairRow = {
  * Pairs (method E). The outcome saturates (two cards that each save a fight cannot save it twice), so a pair is also
  * read by damage a turn, which does not: two cards that deal more together than their separate gains multiply.
  */
-export async function pairs(lab: Lab, shell: Build, list: readonly (readonly [string, string])[], g?: Gauntlet): Promise<PairRow[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function pairs(lab: Lab, shell: Build, list: readonly (readonly [string, string])[], o: ArmOptions = {}): Promise<PairRow[]> {
   return Promise.all(
     list.map(async ([a, b]): Promise<PairRow> => {
       const arms = [add(add(shell, a, COPIES), b, COPIES), add(shell, a, COPIES), add(shell, b, COPIES), shell] as const;
@@ -184,8 +238,7 @@ export function allPairs(cards: readonly string[]): [string, string][] {
 
 export type RelicRow = { readonly relic: string; readonly est: Est };
 
-export async function relicsIn(lab: Lab, build: Build, relics: readonly string[], g?: Gauntlet): Promise<RelicRow[]> {
-  const o = g === undefined ? {} : { gauntlet: g };
+export async function relicsIn(lab: Lab, build: Build, relics: readonly string[], o: ArmOptions = {}): Promise<RelicRow[]> {
   const base = lab.values(build, o);
   return Promise.all(
     relics.map(async (relic) => {
@@ -202,12 +255,28 @@ export async function hpValue(lab: Lab, build: Build, extra: number, g: Gauntlet
   return paired(await lab.values(build, { gauntlet: more }), await lab.values(build, { gauntlet: g }));
 }
 
-export type Summary = { readonly value: Est; readonly wins: number; readonly turns: number };
+/**
+ * A build on a gauntlet. `dealt` is the mean damage a turn and `kept` the share of the HP it entered each fight with
+ * that it ended the fight with (a loss keeps none): the two numbers that still rank builds when HP left cannot.
+ */
+export type Summary = { readonly value: Est; readonly wins: number; readonly turns: number; readonly dealt: number; readonly kept: number };
 
 export async function summary(lab: Lab, build: Build, g?: Gauntlet): Promise<Summary> {
   const o = g === undefined ? {} : { gauntlet: g };
   const outs = await lab.outs(build, o);
-  return { value: estimate(await lab.values(build, o)), wins: outs.filter((x) => x.won).length / outs.length, turns: outs.reduce((a, x) => a + x.turns, 0) / outs.length };
+  const dealt = await lab.values(build, o, "dealt");
+  return { value: estimate(await lab.values(build, o)), wins: outs.filter((x) => x.won).length / outs.length, turns: outs.reduce((a, x) => a + x.turns, 0) / outs.length, dealt: dealt.reduce((a, b) => a + b, 0) / Math.max(1, dealt.length), kept: keptShare(outs, g ?? lab.gauntlet) };
+}
+
+/** The mean share of the HP each fight was entered with that the build ended it with; a loss keeps none. */
+export function keptShare(outs: readonly FightOut[], g: Gauntlet): number {
+  if (outs.length === 0) return 0;
+  let sum = 0;
+  outs.forEach((o, idx) => {
+    const hp = g.fights[Math.floor(idx / g.shuffles)]?.hp ?? 0;
+    sum += o.won && hp > 0 ? Math.min(1, o.hpLeft / hp) : 0;
+  });
+  return sum / outs.length;
 }
 
 /** Mean HP taken from enemies on each turn of the build's fights (only fights still going on that turn count). */

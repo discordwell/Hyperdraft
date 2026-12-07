@@ -3,10 +3,11 @@
 // tool by bin/probe-truth.ts. This test holds what the tool says of them today, and the two faults the probe found:
 // the half of a pair called a card nobody should take, and a trap called half of a pair by damage a turn.
 // PROBE_SEED picks another probe game (1 to 4); bin/probe-check.ts runs several and prints what the report read.
+// Two workers: the machine is shared.
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { PROBE_FIGHTS, probeAnswers } from "@yard/content-probe";
-import { BUDGETS, discover, probeVerdict } from "../src/index.ts";
+import { BUDGETS, ROLLOUT_PILOT, discover, probeVerdict } from "../src/index.ts";
 import type { ProbeVerdict, Report } from "../src/index.ts";
 
 const SEED = Number(process.env["PROBE_SEED"] ?? 1);
@@ -23,8 +24,9 @@ describe(`discovery on probe game ${SEED}, fights given`, () => {
       difficulty: "regular",
       act: 1,
       reference: { bot: "t2" },
-      workers: 4,
-      budget: { ...BUDGETS.small, shuffles: 12, confirm: 16 },
+      second: ROLLOUT_PILOT,
+      workers: 2,
+      budget: BUDGETS.small,
       seed: SEED,
       fights: PROBE_FIGHTS.map((c) => ({ case: c, difficulty: "regular", hp: 40 })),
     });
@@ -43,10 +45,15 @@ describe(`discovery on probe game ${SEED}, fights given`, () => {
     expect(v.trapCalledGood, JSON.stringify(v)).toEqual([]);
   });
 
-  // A known miss, held so that closing it turns this test red: every card is read at two copies, and with fights
-  // given a build holds at most two of a card. The card is worth +4 HP a fight at two copies and +15 at three.
-  it.fails("finds the card that pays only at three copies", () => {
-    expect(v.found).toContain("trio");
+  // Was a known miss (held with it.fails): every card was read at two copies, and with fights given a build held at
+  // most two of a card. The card is worth +4 HP a fight at two copies and +15 at three. Cards are now read at one to
+  // three copies and the search adds by the next copy's worth (DESIGN.md 4.2, item 2).
+  it("finds the card that pays only at three copies", () => {
+    expect(v.found, JSON.stringify(v)).toContain("trio");
+  });
+
+  it("reads every card at one, two and three copies", () => {
+    for (const c of report.cards) expect(c.copies?.at).toHaveLength(3);
   });
 });
 
@@ -59,8 +66,9 @@ describe(`discovery on probe game ${SEED}, with whole runs`, () => {
       difficulty: "regular",
       act: 1,
       reference: { bot: "t2" },
-      workers: 4,
-      budget: { ...BUDGETS.small, shuffles: 8, confirm: 16 },
+      second: ROLLOUT_PILOT,
+      workers: 2,
+      budget: BUDGETS.small,
       seed: SEED,
     });
     v = probeVerdict(report, answers);
@@ -81,9 +89,9 @@ describe(`discovery on probe game ${SEED}, with whole runs`, () => {
     expect(row!.on!.est.later.mean).toBeGreaterThan(0);
   });
 
-  // The second known miss: a run holds up to seven copies of a card here, and the search still never tries three,
-  // because it adds cards by their value at two copies.
-  it.fails("finds the card that pays only at three copies", () => {
-    expect(v.found).toContain("trio");
+  // Was the second known miss: a run holds up to seven copies of a card here, and the search never tried three,
+  // because it added cards by their value at two copies.
+  it("finds the card that pays only at three copies", () => {
+    expect(v.found, JSON.stringify(v)).toContain("trio");
   });
 });

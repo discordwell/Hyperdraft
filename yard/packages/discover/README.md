@@ -13,7 +13,9 @@ person id or name appears in `src/` or `bin/`, comments included, and
 
 ```
 pnpm discover --game @yard/content-noir#noir --hard --budget full
+pnpm discover --game @yard/content-noir#noir --hard --bill
 pnpm discover --game ./path/to/game.ts#game --fights caseA,caseB --hp 40
+pnpm discover:pass DIR
 pnpm discover:plant --seeds 1,2,3
 pnpm discover:look --game @yard/content-noir#noir --report DIR --uses cardA,cardB --shuffles 24
 pnpm discover:render DIR
@@ -26,8 +28,12 @@ pnpm discover:render DIR
 | `--budget small\|full`, `--set key=value` | The budget, and one number of it (`src/discover.ts`, `Budget`). |
 | `--fights a,b --hp N` | Play these cases and no whole run (a game with no run layer). |
 | `--stress K` | Every enemy's HP times K in the lab. |
-| `--workers N` | Worker threads. Default 4. |
-| `--out DIR` | Where `report.md`, `report.json`, `cache.jsonl` and `stages/` go. |
+| `--seeds 1,2` | The seeds of the pass. Default 1 and 2. A claim is a finding only when it holds at every seed; with one seed every claim prints "one run, not a finding". |
+| `--second JSON\|none` | The second pilot that reads every held lab claim again (the rollout pilot by default). |
+| `--bill` | Print the bill (each stage's arms, fights and thread-hours at fight costs measured here) and stop. A pass prints it first anyway. |
+| `--gauntlet` | Print the fights each seed plays (every boss of the act and the cases where the reference's runs die most) and stop. |
+| `--workers N` | Worker threads. Default 2. |
+| `--out DIR` | Where `bill.md`, `pass.md`, `pass.json` and one `seed-N/` folder a seed (`report.md`, `report.json`, `cache.jsonl`, `stages/`) go. |
 | `--deadline M` | After M minutes, skip the stages that can be given up (the best build read card by card, the pilot refit, the regret) and write the report from what there is. |
 | `--no-cache` | Keep nothing on disk. |
 
@@ -35,14 +41,17 @@ A discovery on a real game is hours of fights. Three things make that workable
 on a shared machine:
 
 - **It resumes.** Every fight, recorded run and regret job is kept in
-  `DIR/cache.jsonl`, keyed by the game's content hash and everything that
+  `DIR/seed-N/cache.jsonl`, keyed by the game's content hash and everything that
   decides the result. A stopped run started again plays only what is missing,
   and a larger budget plays only what is new.
 - **It can be read while it runs.** Each stage writes what it found to
-  `DIR/stages/NN-name.json` as it ends.
+  `DIR/seed-N/stages/NN-name.json` as it ends.
 - **First things first.** The shell-level findings are confirmed before the
   search and the horizon is read right after it. `--set refit=0 --set regret=0`
   leaves the pilot study for a second pass from the same folder.
+
+`pnpm discover:pass DIR` writes `pass.md` and `pass.json` again from the seed
+folders a pass left in DIR (seeds run apart, or one stopped and resumed).
 
 `pnpm discover:look` reads single claims of a finished report (a card's uses,
 a card's value, an upgrade, a pair) on fresh shuffles, in the report's shell or

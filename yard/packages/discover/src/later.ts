@@ -91,13 +91,15 @@ export async function laterStage(x: LaterInput): Promise<LaterReport> {
   for (let i = 0; i < lead.length; i++) for (let k = i + 1; k < lead.length; k++) seeds.push([...new Set([...lead[i]!.cards, ...lead[k]!.cards])].reduce((b, c) => add(b, c, COPIES), x.start));
   // A search under stress is its own lab: every arm it plays is at the stress.
   const stressed = lab.under(stress, stress);
+  // A card's worth a copy under stress, the same for each copy: what its mechanic's package gained, else its value in
+  // the shell as the act stands.
   const prior: Record<string, number> = {};
   for (const m of mechanics) for (const c of m.cards) prior[c] = Math.max(prior[c] ?? -Infinity, m.later.mean / PACKAGE);
   for (const v of x.weak) prior[v.card] ??= v.est.mean / COPIES;
-  const searched: Scored[] = await searchBuilds(stressed, {
+  const { builds: searched }: { builds: readonly Scored[] } = await searchBuilds(stressed, {
     start: x.start,
     bounds: all,
-    cards: prior,
+    cards: Object.fromEntries(Object.entries(prior).map(([c, v]) => [c, [v]])),
     relics: x.relics,
     seeds,
     population: x.population,

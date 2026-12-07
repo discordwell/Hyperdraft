@@ -561,7 +561,7 @@ No stage has a token budget (L3).
 | Budget | Value | Held by |
 |---|---|---|
 | `pnpm game`, `game:soak`, `gfx` | 90 s, 6 min, 6 min. Scaled by `pnpm bench` only for load from outside the harness's own process tree, and by at most 2†. | The loop fails over its budget (L86). A machine the harness itself loaded does not earn a longer budget. |
-| A lab pass at 48 fights an arm, two seeds | The shell-level stages: about 2 hours on 4 workers. A whole pass: about 72 thread-hours, which is 9 hours on 8 workers (estimate). Q1 prints the real bill and this row is set from it. | The job's budget. Search stages run on the top claims only. |
+| A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
 | Phases, with no stops | None | The progress rule below. |
