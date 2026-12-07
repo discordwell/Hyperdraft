@@ -137,7 +137,8 @@ for (const when of ["early", "middle", "late"] as const) targets.push({ name: `c
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
 // round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
-const ROUNDS = 5;
+// 10 (was 5) since tune-cards (2026-12-06): with the refit table and Black Coffee greedy reaches Drunk 10 less often.
+const ROUNDS = 10;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;

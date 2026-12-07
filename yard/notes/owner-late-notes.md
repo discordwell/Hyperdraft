@@ -49,3 +49,37 @@ full in `docs/yard/BRIEF.md` on the main branch (pull it, or read
    must carry a card's rarity (check that it does on every card face, offers
    and the deck included); write the client's ask in gameplay-client-asks.md.
    The mark itself is being drawn on the client branch.
+
+## 2026-12-07, from the maintainer: what the strategy-discovery tool found on Act 1, Hard
+
+Not the owner's words; findings for whoever builds and measures cards. The tool
+is on the branch `yard-meta` (worktree
+`/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-meta/yard`:
+`packages/discover`, `notes/discover-noir-act1-hard.report.md`,
+`notes/discover-verify.md`), cut from this branch at 2562539f. Read the two
+notes. Each claim below was confirmed by an independent check on fresh seeds.
+
+1. **Spending Spit on Your Hands is the card** (+6 HP a fight on elites and
+   bosses); playing it is worth nothing. The expert preset plays it on 29% of
+   draws. Loose Thread is a second card of that shape (its spent text, +6 to
+   +10 HP a fight); the expert takes it at 1 of 32 offers.
+2. **One upgrade is worth about 15 points of Act 1 survival on Hard**; never
+   Studying costs 12.
+3. **A Block engine outlasts every Act 1 fight.** The Habit that gives Block
+   on every spent card (Filing System, two copies) with energy, drinks and draw
+   ends Act 1 at 69 of 70 HP on Hard, 25 of 25 runs, about 20 HP a fight better
+   than the expert's builds. It does this at 7 to 19 damage a turn over 15
+   turns. Under BRIEF 5.10 the answer is not a cap on the Habit: fights that
+   can be outlasted for ever are what is conservative (enemies that do not
+   grow within a fight, nothing that punishes a long one). Give long fights
+   teeth the player can see coming, and let damage builds end fights first.
+4. **Grit with multi-hits barely multiplies in Act 1 as it stands** (damage a
+   turn beyond the two cards' sum: +0.4 to +1.2). The owner's winning deck
+   was that pair plus draw and Block over three acts, so the multiplying
+   systems the designers propose need to show up in this measure.
+5. **The turn-search pilot is itself a limit**: a rollout pilot beats it by
+   5.9 HP a fight, and it overplays a Shaken-and-Block card in a race fight.
+   When you name "the strongest line", say which pilot played it.
+The tool can be pointed at a build of this branch to check a claim (a card's
+use, an upgrade, a pair, a build against the expert's): see its README. Hold a
+claim only when it repeats on 48 or more held-out fights and at a second seed.

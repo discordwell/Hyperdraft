@@ -194,3 +194,171 @@ closed), Calling In Favors (keys in the deck), the hot tip (an elite lead lost i
   the elites' 2: won 91.0% (-5.0), boss 17.0 HP, elites 13.7 HP, but lint 1 fails his Vault from Call in a Debt 2 (a
   lens or key deck of one symbol wins 8 of 20); the Ragman stays. Built: Big Sal's Count the Money and the Professor's
   Hold Forth gain 2 Grit (was 1): won 93.7% (-2.3 [-4.3, -0.4]), elites 13.7 HP (+1.3), passing lint 1.
+
+## 4. Measured, the shipped content and table (Hard first; dev[0..300); `out/tc/*-fin.*`)
+
+### The presets (whole runs)
+
+| preset | Hard won | act damage | ordinary: turns mean / HP mean | elite: turns / HP | boss: turns / HP | Study / Rest / Fence a run | Regular won |
+|---|---|---|---|---|---|---|---|
+| expert (refit) | 93.7% (281) | 53.9 | 3.29 / 4.0 | 7.7 / 13.4 | 11.6 / 14.0 | 2.94 / 0 / 1.06 | 99.7% (299) |
+| mid | 30.0% (90) | 84.7 | 3.52 / 7.9 | 9.1 / 28.0 | 12.4 / 21.2 | 2.86 / 0 / 1.05 | 78.3% (235) |
+| newcomer | 23.3% (70) | 113.0 | 3.6 / 9.4 | 6.0 / 29.8 | 7.7 / 27.9 | 0.33 / 1.31 / 1.34 | |
+| careless | 5.7% (17) | 111.1 | 3.9 / 12.5 | 6.4 / 37.2 | 6.7 / 25.1 | 0.24 / 1.28 / 1.09 | |
+
+- Ordinary fights, the expert on Hard (1,704 fights): clean 38% (target 30-40%), HP median 3 (about 2), mean 4.0
+  (about 4), P90 10, 11 or more in 9% (about 10%), turns median 3, mean 3.29 (3.3-3.7), closed in one turn 1.4% (5% at
+  most). Every ordinary line is on target. Before the cards and the refit (census, shipped table): clean 25%, mean 7.4,
+  11+ 24%, 3.76 turns. On Regular: clean 46%, mean 2.5, 3.08 turns.
+- Each weaker preset pays clearly more on Hard (93.7, 30.0, 23.3, 5.7%); mid's cliff narrowed (the census's 20.3%).
+- The refit expert misses the elite and boss bands by length: elites 7.7 turns (5-6) and the boss 11.6 (8-10) for 13.4
+  and 14.0 HP (10-18, 15-22). It drafts Block and draw (Duck upgraded twice a run) and seldom holds a power (rares come
+  at the Act 1 boss): a deck that never built, as its own labels judged best for one act and one act of the bench.
+
+### The lines (whole runs, Hard, paired with the refit expert)
+
+| line | won | won - expert [95%] | act damage | elite turns / HP | boss turns / HP | boss best turn med/P90/max |
+|---|---|---|---|---|---|---|
+| refit expert | 93.7% | | 53.9 | 7.7 / 13.4 | 11.6 / 14.0 | 39/59/145 |
+| the owner's deck | 91.0% | -2.7 [-6.6, 1.3] | 59.9 | 5.5 / 10.9 | 9.2 / 18.3 | 46/73/130 |
+| forced fixer | 90.7% | -3.0 [-7.2, 1.2] | 58.8 | 5.3 / 10.7 | 8.5 / 17.3 | 51/79/121 |
+| forced grifter | 89.3% | -4.3 [-8.6, -0.1] | 62.4 | 5.5 / 12.1 | 8.8 / 18.6 | 45/65/143 |
+| forced bruiser | 88.3% | -5.3 [-9.4, -1.2] | 64.9 | 5.2 / 10.7 | 8.3 / 20.6 | 51/76/141 |
+| forced scholar | 87.0% | -6.7 [-10.9, -2.4] | 62.7 | 6.2 / 13.4 | 9.6 / 20.7 | 45/67/125 |
+| forced legwork | 68.7% | -25.0 [-30.6, -19.4] | 73.5 | 6.2 / 16.1 | 9.0 / 23.2 | 42/68/106 |
+
+- Five decks within 7 points of each other and of the expert (the census: 57.7 to 83.7% against the expert's 91.7%);
+  the forced lines sit inside the expert's elite and boss bands (5.2-6.2 turns, 8.3-9.6 at the boss). Legwork is 25
+  points behind: its forced draft takes Canvass and Peephole (no Block, no damage) and dies at the Cage (59 of its 94
+  deaths). Two probes disproved: Paper Trail at 2 a card (-0.3 [-2.1, 1.4]) and Stakeout at 4 + 2 a window card
+  (-7.3 [-10.9, -3.7], the line takes it everywhere).
+- The strongest line found: the refit expert by survival (93.7%), the owner's deck by what it leaves (below). The refit
+  expert still misses the powers (it holds them only from the boss's rare reward) and the elite route (1.3 elites a run,
+  the one Hard forces and a third more).
+
+### The ceiling: fight only, each line's leaving builds with its deck's power added (`out/tc/fights.sh`, 40 builds a line, every elite and boss form twice, 70 HP on day 11; boss = the three Ragman forms)
+
+| builds | elite turns / HP | boss turns / HP | the Cage | boss damage a turn med/P90/max | boss best turn med/P90/max | Grit as turn 6 starts | growth t7-8 / t1-2 (8+ turn fights) |
+|---|---|---|---|---|---|---|---|
+| refit expert, as built | 7.2 / 6.1 | 11.5 / 6.9 | 10.1 | 18/44/246 | 48/83/246 | 2.5 | 1.28 |
+| refit expert + Bad Temper | 5.3 / 6.2 | 8.5 / 8.7 | 7.2 | 22/66/220 | 79/126/220 | 9.4 (100% any) | 2.04 |
+| bruiser + Bad Temper + Dutch Courage | 3.9 / 6.4 | 6.0 / 10.8 | 5.4 | 30/92/250 | 98/153/250 | 14.2 | (41 long fights only) |
+| grifter + The Long Con + Rub Salt In | 5.1 / 7.6 | 7.2 / 9.4 | 7.0 | 28/63/218 | 68/109/218 | Bleeding 16.8 stacks, 29% of boss damage | 1.52 |
+| legwork + Dead to Rights | 5.6 / 9.7 | 8.6 / 12.5 | 7.7 | 24/59/213 | 66/100/213 | 5.0 | 1.78 |
+| fixer + On the Payroll | 5.2 / 7.9 | 8.4 / 9.6 | 7.5 | 22/61/219 | 72/114/219 | 3.0 | 1.46 |
+| scholar + Airtight Case | 6.5 / 10.3 | 9.6 / 12.8 | 9.2 | 23/47/128 | 50/77/128 | 1.1 | 1.49 |
+| the owner's deck + Bad Temper | 4.6 / 7.6 | 7.6 / 10.1 | 6.9 | 27/72/246 | 81/117/246 | 9.2 | 1.41 |
+
+- Against the census's targets: a committed build's damage a turn at the boss 25 / 60 (met: 28-30 / 63-92 for the
+  bruiser, the grifter and the owner's deck); the best turn 60 / 100 / 150+ (met by every power but the scholar's);
+  growth 1.8+ for a build that took its deck's power (the expert with Bad Temper 2.04, legwork 1.78; the grifter 1.52, the
+  fixer 1.46 short) and 1.3 for the mixed build (1.28); the Ragman in 6-7 turns (the bruiser 5.4, the owner's deck 6.9,
+  the grifter 7.0; legwork and the fixer 7.5-7.7); Bleeding 30% of a committed grifter's boss damage and 10+ stacks as
+  turn 6 starts (29%, 16.8); a committed bruiser's Grit 3+ in 70% and 6+ in 30% of boss fights (14.2 on average at turn
+  6, 100%). The census's own expert builds: 19 / 40 a turn, best 44 / 63 / 100.
+- The scholar's Airtight Case reads 2 a turn here: fight only asks 99 of every symbol step, so no step fills. Its worth
+  is the whole-run line's (87.0%, the boss 9.6 turns).
+- Exposed: 14-20% of the boss's damage (the expert 14% as built, 15% with Bad Temper; target 20-25% at the expert's).
+
+### Every new or changed card (Hard, dev[0..300); `out/tc/picks-*.txt`, `out/tc/arms/`)
+
+Taken of offered by the refit expert and by mid; played and spent a run (the expert); then the forced line of its deck
+(taken, fights played in of 300 runs); then forced in against forced out (the expert, dev[1000..1060), 60 paired runs):
+HP the act ends on, the run's largest turn; whether it pays now (Act 1) or later.
+
+| card | expert | mid | played / spent a run | its deck's line | in - out: HP the act ends on | largest turn | pays |
+|---|---|---|---|---|---|---|---|
+| Haymaker | 66% | 68% | 2.19 / 0.56 | bruiser 100% | -0.2 [-3.7, 3.3] | +5.0 [0.4, 9.7] | now |
+| Throw Him Out | 94% | 96% | 1.12 / 0.35 | bruiser | -1.9 [-4.0, 0.2] | -0.7 | now |
+| Dutch Courage (rare) | 70% | 70% | 0.10 / 0 | bruiser 85%, 38 fights | +0.1 | +1.4 [-0.0, 2.9] | later (from the boss's rares) |
+| Bad Temper (rare) | 72% | 85% | 0.06 / 0.01 | bruiser 91%, 12 fights | -0.4 | +4.5 [-0.8, 9.8] | later |
+| Mean Drunk | 0% | 0% | 0 | bruiser 96%, 126 fights | | | with drinks |
+| Rub Salt In | 2% | 2% | 0.01 | grifter 96%, 166 fights | | | with Bleeding |
+| Twist the Knife | 8% | 10% | 0.18 | grifter 91%, 239 fights | +0.0 [-2.3, 2.4] | +0.5 | with Bleeding |
+| Con Artist (rare) | 2% | 5% | 0.01 | grifter 93%, 27 fights | | | later |
+| The Long Con (rare) | 90% | 90% | 0.08 / 0.02 | grifter 93%, 28 fights | 0 (held 11 of 60, all from the boss) | 0 | later |
+| Dead to Rights (rare) | 0% | 0% | 0 | legwork 80%, 15 fights | -0.4 | +1.1 | in a scry deck, later |
+| Paper Trail | 8% | 11% | 0.07 | legwork 86%, 104 fights | -0.8 [-2.5, 1.0] | +0.1 | in a scry deck |
+| Case Board (rare) | 0% | 0% | 0 | legwork 92% taken, **played in 2 fights** | | | see Open |
+| Eyes Open | 0% | 0% | 0 | legwork 84%, 133 fights | | | in a scry deck |
+| On the Payroll (rare) | 7% | 14% | 0.01 | fixer 90%, 18 fights | 0 (held 10, all from the boss) | 0 | later |
+| Jimmy | 24% | 28% | 1.11 / 0.16 | fixer 92%, 446 fights | **+4.3 [0.1, 8.4]** | **+6.4 [3.2, 9.7]** | now |
+| Airtight Case (rare) | 65% | 67% | 0.05 / 0.01 | scholar 90%, 22 fights | +0.5 | +0.3 | later |
+| Method | 0% | 0% | 0 | scholar 92%, 95 fights | | | in a Hunch deck |
+| Throw the Book at Him | 2% | 2% | 0.01 | scholar 87%, 175 fights | | | in an Exhaust deck |
+| Theory | 67% | 64% | 0.87 / 0.18 | | | | now |
+| Telegraphed | 17% | 20% | 0.09 / 0.08 | | | | now |
+| Cross-Check | 0% | 0% | 0 | legwork | | | in a scry deck |
+| Needle Beer | 14% | 17% | 0.80 / 0.02 | | | | now |
+| Black Coffee | 19% | 20% | 0.25 / 0.07 | | -0.4 [-4.0, 3.2] | -0.9 | with drinks |
+
+- Every new or changed card is taken and played in whole runs by the line of its deck (the fire gate's sense); the
+  rares mostly arrive with the Act 1 boss's three rares (rule 101) and so pay in Acts 2 and 3, as Spire's do (the burst
+  and spikes designs measured the same: about 0.85 rares offered a run before the boss).
+- The refit expert takes the deck-bound cards (Dead to Rights, Method, Cross-Check, Eyes Open, Mean Drunk, Rub Salt
+  In) on 0-2% of offers: it drafts no deck. That is its draft, not the cards: each is taken and played by its deck's
+  line. Fire census (`out/tc/coverage.txt`, 2,000 encounters and 200 runs each of random and greedy, 60 T2 runs, Tier 0
+  on every step): no crash, no broken invariant, no run that never ends. In its whole runs the rares Dead to Rights, On
+  the Payroll, Con Artist and Case Board were never played (as Back Alley Rules, Master Plan, Eureka and the other rare
+  Habits before them: the census's runs seldom meet a rare before the boss); each fires in its sampled encounters and in
+  its deck's line above.
+
+### The builds that leave Act 1, on the STAND-IN bench (Hard, dev[0..40), T2, 2 shuffles a fight; `out/tc/bench-*.txt`)
+
+| line | builds | value [95%] | cards, upgraded, relics |
+|---|---|---|---|
+| refit expert | 37 | -15.3 [-18.7, -11.9] | 21.0, 5.8, 2.3 |
+| the owner's deck | 35 | -14.5 [-16.9, -12.1] | 21.4, 5.8, 2.2 |
+| forced bruiser | 34 | -15.5 [-18.4, -12.5] | 21.4, 5.8, 2.3 |
+| mid | 10 | -10.2 [-12.8, -7.5] (the 10 that lived) | 21.1, 5.8, 2.3 |
+
+The census's: the expert -24.7, the owner's deck -22.0, the forced bruiser -23.5 (old cards and old bench enemies; the
+bench's elites and boss grew with Act 1's, so the 9-point gain is the builds', inferred). The owner's deck leaves the
+best build, within the noise of the expert's.
+
+### Luck, the confirm pool, Regular
+
+- Runs split by the first three rewards' value (the census's card values, `sim:damage luck`): the refit expert's
+  poorest quartile survives 94.7% [89.6, 99.8], its best 97.3%; the owner's deck 88.0% [80.6, 95.4] and 98.7%. Luck is
+  not the gate (target: 85%+ and within 8 points; the owner's deck is 10.7 points apart).
+- confirm[0..200), the refit expert: Hard 89.5% (179), ordinary 3.3 turns, 4.0 HP; elites 7.8 turns, 13.7 HP; the boss
+  11.7 turns, 13.6 HP. Regular 98.5% (197); ordinary 3.1 turns, 2.6 HP; elites 6.4, 10.4; the boss 10.5, 10.6.
+- Hard against the anchor (yard-hub 17a6f39b, the owner's build: the shipped expert survived Act 1 68.7% on Hard, 38.8
+  HP into its boss): this branch's Act 1 on Hard, 93.7% (dev) and 89.5% (confirm) for the refit expert, 48.6 HP into the
+  boss. With every rule, card, Act 1 elite and the boss's numbers different, the comparison is of the acts as played, not
+  paired (inferred): Act 1 here is in the expert's survival band (88-93%) while the anchor's was a 31% filter.
+- Healing on Hard stays where the owner played it (3 after a case, rule 133) and the heal after a boss rises to 90%
+  (BRIEF 5.14): the refit expert never Rests (0.00 a run), Studies 2.9 times and goes to the Fence once; the board labels
+  value Rest above the best other lead only below 89% HP (`out/tc/fit-refit2.log`). Rest is not too weak beside the
+  heal; it is a hurt player's day, as the owner asked. No change.
+
+## 5. Open
+
+1. **The boss is at lint 1's edge, and a slow deck outlasts it.** The refit expert drafts Block and draw and kills the
+   Ragman in 11.6 turns for 14.0 HP (band 8-10, 15-22); the maintainer's 2026-12-07 note found the same (a Block engine
+   outlasts every Act 1 fight) and asks for long fights with teeth the player can see coming. Every tooth probed (the
+   Ragman at 185 HP, Call in a Debt 2 or 3 Grit, Count It Twice 2) fails lint 1 (a deck of one symbol closes every case:
+   a lens, key or book deck wins 3-9 of 20 at his Vault, 10 needed). The elites took their tooth (2 Grit a count). For
+   the maintainer: relax lint 1 for the boss, or give his teeth only past the turn a one-symbol deck needs.
+2. **Legwork's forced line is 25 points behind** the others (68.7% against 87-91%): its draft takes scry cards with
+   neither damage nor Block. Paper Trail at 2 a card and Stakeout at 4 + 2 were disproved; Case Board at 1 energy too.
+3. **Case Board is taken (47 of 51 by its line) and played in 2 fights**: T2's Habit price plays one greedy turn, which
+   seldom ends with 3 cards in the window, so it reads a third spend as worth nothing. A bot limit (G1 plans no scry), not
+   fixed here; the card plays as written when played.
+4. **The refit expert misses the bold line**: it takes no deck's systems, takes the elite Hard forces and a third more
+   (1.3 a run), and holds a power only from the boss's rares. A second refit round on the final content was not run
+   (the elites' Grit 2 came after its labels; measured on its table: -2.3 points). The next pilot should be the
+   rollout pilot the maintainer's discover tool found (+5.9 HP a fight over T2).
+5. **Regular is 9 points over Hard** for the expert (98.5 against 89.5% on confirm); the rulings ask 3-5. Regular is
+   derived from Hard by Hard's own steps (rule 137, the heal after a case); a smaller gap is the Regular step's.
+6. Not built (section 1): Again (One-Two, Sap), a card that calls a wave (Last Call), Straight Razor's hit hook, Press
+   Clippings, Calling In Favors, the hot tip from an optional step. Extra loose (section 2) is its own step.
+7. **Acts 2 and 3** are resized on yard-acts by `notes/acts-growth-targets.md`.
+
+## Progress (4)
+
+- Finished: `pnpm game` ok, `pnpm game:soak` ok (fire census small, slow tests, trace gate), `pnpm game:frames` ok (223
+  frames; it now plays up to 10 rounds, as greedy's runs reach Drunk 10 less often with the refit table and Black
+  Coffee: found in round 9). The maintainer's 2026-12-07 late notes (the discover tool on Act 1, Hard) read before
+  finishing: its third finding (a Block engine outlasts every fight; give long fights teeth) is this step's Open 1, the
+  elites' Grit its first answer.
