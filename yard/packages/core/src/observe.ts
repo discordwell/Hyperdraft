@@ -17,7 +17,7 @@ import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
-import { stepSwapChanges } from "./engine/intents.ts";
+import { stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -760,7 +760,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
       if (pattern === null) return;
-      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
     const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));

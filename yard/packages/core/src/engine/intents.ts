@@ -110,6 +110,23 @@ export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef
   return chain([...steps(true), ...flagged]) !== chain([...steps(false), ...flagged]);
 }
 
+/**
+ * Whether `from` can still be one of the actor's actions: the intent it shows now or one its pattern has still to choose
+ * (the rest of its opener, or its cycle or pick), for the Scene or any enemy of the type on the board; an enemy of the
+ * type still to come starts its pattern anew. A step's swap of an action that can never come again changes nothing, so
+ * the step does not say it does (teeth, 2026-12-07: the Ragman's Call in a Debt and Foreclose are in his first round
+ * only).
+ */
+export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, from: ActionId): boolean {
+  const then = pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action);
+  // The rest of the opener from the action shown now (chosen at taken - 1), then the cycle or pick, which repeats.
+  const ahead = (cursor: PatternCursor): boolean => then.includes(from) || pattern.opener.slice(Math.max(0, cursor.taken - 1)).includes(from);
+  if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
+  const coming = caseDef(es.game.content, es.enc.caseId).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
+  const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
+  return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
+}
+
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
   const picked = nextAction(es, actor, pattern, cursor, turn);
   const intent: ShownIntent = { action: effectiveAction(es, actor, picked), hesitate: false };

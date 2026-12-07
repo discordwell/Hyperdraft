@@ -34,3 +34,15 @@ Notes as I go (append; continue from here if it exists). Branch `yard-core2`, fr
 - 4b (Regular keeps Hard's enemies) not built yet: it moves two knobs out of core's `economy.hard` (core type and three
   test fixtures), and lint 1 runs on Regular, where the Peacoat at 53 (48 x 1.1) breaks it ("fails his case from 50").
   Measure Regular against Hard first.
+- Commits: f8dc0d88 (the build), cb672c66 (a lead says the take: `LeadPay.rares`, "30 gold, a relic, a card and a rare
+  card"; the trace re-recorded on both tunings: every item moved, as the content hash, every Scene's shown intent, the
+  boss, the take and the bots' evaluation all move it), the client's asks, 7c2bef51 (the wiki's worked example of the
+  loft's interest, teaching rules 48 and 49; the fight table's growth thirds marked no longer a target).
+- The new battery plays a snapshot of the tree at f8dc0d88 (`teeth-new/`); cb672c66 onward change text and views only,
+  which no sim reads. `teeth-evalonly/` is the base content with the new evaluation, to split the bots' change from the
+  game's (expert, both tunings).
+- Soak: rule 129's probe (`rule129-probe.soak.test.ts`) flagged Ledger Cage shuffles "out of order": it named a reward
+  screen's card by day and card alone, while the engine names it by its place among the screen's choices (lookup.ts
+  gainPlace). With the take an elite's reward screen has two card choices, so the same card taken at either got one probe
+  name and two origins. The probe now names it by its place too; the engine was right (the base tree passes the old
+  probe, the worktree passes the new one).

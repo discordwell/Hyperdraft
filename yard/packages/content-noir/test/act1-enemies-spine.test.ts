@@ -337,6 +337,23 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(col(log, "incoming")).toEqual([11, 11, 16]);
   });
 
+  // teeth (2026-12-07): text is the mechanic. Once his first round is over, Call in a Debt and Foreclose never come again,
+  // so reading the debts only sends the Debtors out, and the step says only that.
+  it("Read the debts says it ends his hiding only while his first round lasts", () => {
+    const onFill = (s: GameState) => {
+      const o = observe(g, s);
+      if (o.screen.view !== "encounter") throw new Error("not in the fight");
+      return o.screen.beats[0]!.steps[0]!.onFill;
+    };
+    let s = begin(THE_LEDGER_CAGE, { hp: 200 });
+    expect(onFill(s)).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
+    for (let t = 1; t <= 3; t++) s = endTurn(s);
+    // Turn 4 shows Call in a Debt, his last hiding action: the swap still changes it.
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.");
+    s = endTurn(s);
+    expect(onFill(s)).toBe("When it fills, every Debtor flees.");
+  });
+
   it("with cufflink the Ragman's first intent is Hesitate, and no Debtor arrives on turn 1", () => {
     const { log } = watch(begin(THE_LEDGER_CAGE, { flags: [CUFFLINK] }), 3);
     expect(log[0]!.intents).toEqual(["Shove 3", "Hesitate"]);
