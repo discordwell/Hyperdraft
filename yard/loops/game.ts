@@ -25,6 +25,10 @@ const steps: Step[] = [
   ...["core", "mechanics", "content-noir", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
   tsc("tsconfig.test.json"),
   tsc("loops"),
+  // The harness (docs/yard/harness/BUILD.md H1): the ledger as a test (DESIGN 3.8), its own tests, its types.
+  { name: "yard ledger check", cmd: "node", args: ["harness/bin/yard.ts", "ledger", "check"] },
+  { name: "harness tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/vitest.config.ts"] },
+  tsc("harness"),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
 ];
 process.exit(finish("pnpm game", t0, await Promise.all(steps.map(runStep))));

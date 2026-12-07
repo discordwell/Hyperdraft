@@ -108,8 +108,8 @@ belong to its owner.
 - **`pnpm game`** runs side by side: `tsc` on each gameplay package, their tests and bins (`tsconfig.test.json`), the
   loops, and the client (the contract: compiled, never built or tested); vitest's `game` project (every gameplay
   package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules' examples, the
-  text game, the players' and the sims' unit tests); and `wiki:check`. It prints one line a step and the output of a
-  step that failed.
+  text game, the players' and the sims' unit tests); `wiki:check`; and the harness's own steps (`yard ledger check`,
+  the harness's tests, `tsc -p harness`). It prints one line a step and the output of a step that failed.
 - **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
   encounters and searches, and the trace gate; beside it the fire census at a small size
   (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends.

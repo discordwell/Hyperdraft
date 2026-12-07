@@ -15,8 +15,14 @@ harness/targets.ts
 # The ledger: a row's mark and binding decide whether a gate may hold it.
 harness/ledger/rows.json
 
-# The ledger's own check until `yard ledger check` replaces it: the marks rules and the rows the design names.
-harness/ledger/H2.validate.mjs
+# The ledger's check (`yard ledger check`): the row type, the marks rules, the readings the design names, the exempt
+# lists (WITHDRAWN, DAGGER_RESTORED).
+harness/ledger/check.ts
+harness/ledger/schema.ts
+
+# The check record: the registry's refusals and the verdict's rules (the least, a gate cannot be undecided).
+harness/checks/registry.ts
+harness/run/verdict.ts
 
 # Checks and their plants, one file each.
 harness/checks/**

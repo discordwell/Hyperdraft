@@ -87,7 +87,8 @@
       "unit": "D1",
       "then": "check:gate:content.owner-numbers"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Every game, as L53 is read. As it stands a later game takes 3 to 4 cards a reward as a chassis default it may change."
   },
   {
     "id": "L7",
@@ -302,7 +303,8 @@
     "proposed": [
       "5†",
       "40%†"
-    ]
+    ],
+    "otherReading": "An example, built first as given, or an instruction for this game. Nothing built changes between this reading and the first."
   },
   {
     "id": "L20",
@@ -332,7 +334,8 @@
       "unit": "D1",
       "then": "brief:Some relics remove a constraint of the defining mechanic, so a player can go all in. | observation:relics whose effect paths touch the mechanic's tuning paths, counted"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction for this game: a census with the departure rule in place of a list."
   },
   {
     "id": "L22",
@@ -364,7 +367,8 @@
     },
     "proposed": [
       "wins more often than the same deck on the default route†"
-    ]
+    ],
+    "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
   },
   {
     "id": "L24",
@@ -379,7 +383,8 @@
       "unit": "Y1",
       "then": "default:four days off an act, spent on an upgrade, a heal or the shop, when the player picks"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction: the structure (a few actions an act, timed by the player) is kept; four is still not pinned."
   },
   {
     "id": "L25",
@@ -394,7 +399,8 @@
       "unit": "D1",
       "then": "brief:The pool is built around a few archetypes. | observation:the archetypes read from effect data, counted"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction for this game: a census with the departure rule in place of a list."
   },
   {
     "id": "L26",
@@ -424,7 +430,8 @@
       "unit": "D1",
       "then": "brief:Position in the hand and several statuses are in the pool. | observation:cards that read their place in the hand, and statuses, counted"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction for this game: a census with the departure rule in place of a list."
   },
   {
     "id": "L28",
@@ -439,7 +446,8 @@
       "unit": "D1",
       "then": "check:advisory:content.pays-for-variety"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
   },
   {
     "id": "L29",
@@ -471,7 +479,8 @@
     },
     "proposed": [
       "3†"
-    ]
+    ],
+    "otherReading": "A guideline. Nothing built changes: the list of first-timer surprises holds it either way."
   },
   {
     "id": "L31",
@@ -516,7 +525,8 @@
       "unit": "Q4b",
       "then": "brief:A player's strategy has a run layer, a turn layer and notes on each enemy. | observation:strategy.json holds a note for every boss and elite on what beats it"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction: a census with the departure rule in place of a list."
   },
   {
     "id": "L34",
@@ -775,7 +785,8 @@
       "unit": "Y1",
       "then": "default:two difficulty tables, Regular and Hard"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction: L131 and L132 later treat Regular and Hard as given."
   },
   {
     "id": "L51",
@@ -820,7 +831,8 @@
       "unit": "Z2",
       "then": "check:band:balance.hard-beatable"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Scoped to Four Dollars, as DESIGN 1.5 scopes an owner number. DESIGN 2.8 carries the 25% floor to a new game, so it is read for every game."
   },
   {
     "id": "L54",
@@ -1155,7 +1167,8 @@
       "unit": "S2",
       "then": "check:gate:screen.glyphs"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An example, because the message opens \"I'm mostly spitballing here\". The forms inside it (a bullet and \"2x10\", statuses under the character) are examples either way; the gate holds the instruction."
   },
   {
     "id": "L75",
@@ -1215,7 +1228,8 @@
       "unit": "Z2",
       "then": "check:advisory:balance.pace"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction about pace, or a guideline. As an instruction it would press pace harder."
   },
   {
     "id": "L78",
@@ -1318,7 +1332,8 @@
       "unit": "X5",
       "then": "check:advisory:wiki.forms-say-what-selects"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
   },
   {
     "id": "L85",
@@ -1423,7 +1438,8 @@
       "unit": "N1",
       "then": "default:STATUS.md shows each stage's age and last progress"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction. DESIGN cites it under the process gate, which could then list it."
   },
   {
     "id": "L92",
@@ -1482,7 +1498,8 @@
       "kind": "none",
       "proxy": "Other sessions are outside the harness; the rule is written to the saved lessons, which every session reads."
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction. Nothing in the harness changes: other sessions are outside it, and the rule is in the saved lessons."
   },
   {
     "id": "L96",
@@ -1649,7 +1666,8 @@
       "kind": "stop",
       "part": "Spoilers"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction. The ledger called the card table a gate; here it is a stop item."
   },
   {
     "id": "L107",
@@ -1739,7 +1757,8 @@
       "unit": "X5",
       "then": "check:advisory:wiki.starter-deck-page"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
   },
   {
     "id": "L113",
@@ -1802,7 +1821,8 @@
       "unit": "Z2",
       "then": "check:band:balance.no-dead-status"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A complaint about two statuses. Then the two are fixed, the band becomes a list, and the grade loses a deciding band."
   },
   {
     "id": "L117",
@@ -1896,7 +1916,8 @@
     },
     "proposed": [
       "2†"
-    ]
+    ],
+    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a † either way."
   },
   {
     "id": "L123",
@@ -1961,7 +1982,8 @@
     },
     "proposed": [
       "60%†"
-    ]
+    ],
+    "otherReading": "Kept, so the summoners seen in play stay changed. The fix that stands is kept either way, in B5.13-summons."
   },
   {
     "id": "L127",
@@ -2071,7 +2093,8 @@
       "unit": "Z2",
       "then": "brief:Snowballing is the genre and stays. | observation:the share of the reference's wins on Hard that went off"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction, kept. Nothing built changes: the brief line holds it either way."
   },
   {
     "id": "L134",
@@ -2103,7 +2126,8 @@
       "unit": "Z1",
       "then": "check:advisory:balance.easing-ledger"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction, \"buff before you cut\". Kept either way; P2 and L128 hold that rule too."
   },
   {
     "id": "L136",
@@ -2114,9 +2138,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "H1",
-      "then": "check:gate:harness.ledger-check"
+      "kind": "default",
+      "path": "harness/ledger/check.ts",
+      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a † number is a gate or a band"
     },
     "proposed": []
   },
@@ -2384,9 +2408,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "H1",
-      "then": "default:a verdict's stamp carries what ran and the commit, and green means the lane's loop passed at this head"
+      "kind": "default",
+      "path": "harness/run/verdict.ts",
+      "example": "every verdict's stamp carries the commit, the mechanics and content hashes, the player, difficulty, acts and seeds, and the load; a stamp with an empty field fails the verdict"
     },
     "proposed": []
   },
@@ -2522,7 +2546,8 @@
       "kind": "stop",
       "part": "Questions"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Either the shop and Rest back out freely, as built, or they commit once seen."
   },
   {
     "id": "B5.11-swingier",
@@ -2567,7 +2592,8 @@
       "unit": "D1",
       "then": "brief:One call for one person is fine, and a weak caller who brings a hard person is a good fight; no summon is sized against its summoner. | observation:the summons census prints calls per action and heads in a room, and no stat ratio"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction, kept: the sentence withdraws a rule that was built and tested, so no summon is sized against its summoner again. Loose, nothing can bring that rule back as a test either."
   },
   {
     "id": "B5.13-resize",
@@ -2597,7 +2623,8 @@
       "unit": "S2",
       "then": "check:gate:screen.recording-replays"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A guideline, because \"that would be good to do\" is soft. The second message says what to record."
   },
   {
     "id": "B5.13-beat",
@@ -2687,7 +2714,8 @@
       "unit": "D2",
       "then": "check:advisory:story.villain-graph"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
   },
   {
     "id": "B5.14-tease",
@@ -2702,7 +2730,8 @@
       "unit": "D2",
       "then": "check:advisory:story.turn-teased"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction for this story: the occult turn is teased before it comes, with a census and the departure rule."
   },
   {
     "id": "B5.14-beats-act1",
@@ -2747,7 +2776,8 @@
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
       "observation": null
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "An instruction: the three sentences about the flood are flat (\"that should hurt all the enemies\"), so the flood rule is kept in Four Dollars."
   },
   {
     "id": "B5.14-beats-act3",
@@ -2762,7 +2792,8 @@
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
       "observation": null
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Close to a verdict (\"I like that particular thing\"): serving the papers opens Act 3, as an anchor."
   },
   {
     "id": "B5.14-tone",
@@ -2792,7 +2823,8 @@
       "unit": "D2",
       "then": "check:advisory:story.collectible"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
   },
   {
     "id": "B5.14-skin",
@@ -2822,7 +2854,8 @@
       "unit": "Y1",
       "then": "default:upgrade and rest are at the home in every act, with its example"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Loose, because the sentence starts \"I think\". Nothing built changes."
   },
   {
     "id": "B5.14-optional-words",
@@ -2837,7 +2870,8 @@
       "unit": "D2",
       "then": "check:gate:story.no-text-says-no-effect"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "A complaint about one thing: fixed, and listed. Then section 9's claim for it falls from \"Caught\" to \"Listed\"."
   },
   {
     "id": "B5.14-optional-pays",
@@ -2927,7 +2961,8 @@
       "unit": "S2",
       "then": "check:gate:screen.affordances"
     },
-    "proposed": []
+    "proposed": [],
+    "otherReading": "Loose, if \"the rules are guidelines\" reaches it. Then the rarity mark is a list, not a gate."
   },
   {
     "id": "B5.14-hook",
