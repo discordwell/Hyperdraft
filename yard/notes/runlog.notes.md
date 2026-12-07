@@ -14,8 +14,9 @@ in a smart way."
 - [x] reading tool: decisions, report, bot comparison, many logs (9ac5c44a)
 - [x] converter from a save envelope (protocol `runLogFromSave`; `pnpm sim:runlog` reads saves directly)
 - [x] wiki home page and Settings say what is recorded
-- [ ] owner-runs: the folder was empty at 17:xx and at 19:20 (no run-*.json yet); see "Reading the owner's runs"
-- [ ] loops green, push
+- [ ] owner-runs: the folder was empty at 17:07, 19:20 and 19:40 (no run-*.json yet); see "Reading the owner's runs"
+- [x] loops green: `pnpm game` (3103 tests), trace gate 101 items identical, `pnpm gfx` (373 frames, 721 pictures, 0
+  failing; drawn 16/16), `pnpm gfx:input` (130/130); pushed
 
 ## What was built
 
@@ -160,6 +161,10 @@ The owner-runs folder held no run-*.json at 17:07 or 19:20. When it does: `pnpm 
 or `--commit 17a6f39b`. A save whose content hash this build does not have is refused, naming the commit; then read it
 from a checkout of that commit in a scratch folder, with this branch's `packages/protocol/src/runlog` and
 `packages/sim/src/runlog*.ts` copied in (the format is new at yard-ux).
+
+17a6f39b (the owner's play build of 1204, BUILT-FROM.txt) is before the scry rule's rework (3169ccba, SCHEMA 10), so
+this build refuses its saves by content hash: they need that scratch checkout. A run played on a build from yard-ux on
+is recorded live and read here directly.
 
 ## Log
 
