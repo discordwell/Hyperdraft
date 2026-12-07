@@ -147,8 +147,9 @@ name every legal action, and take a number from the list or the action's name.
 - **`pnpm play:session <verb> --dir D`**: a run folder, one process a batch, which a model player uses one shell
   call at a time: `new --dir D --seed N` starts the run; `act --dir D "c1; c2; ..."` applies commands in order (a
   batch stops when the screen changes under it, a fight ending or a choice opening, and says which commands it did
-  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON) and `check` (the player's
-  report) read it.
+  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON), `check` (the player's
+  report) and `turns` (the run as game state, a block a turn: the status, the options, what was done, what followed;
+  `--fights elite,boss` keeps those fights' turns) read it.
 
 `packages/players/test/text-game.soak.test.ts` plays a whole Act 1 run to its end through each door with the
 expert's choices (in the slow tier).

@@ -8,6 +8,8 @@
 //   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
 //   summary --dir D                     the result so far, as JSON, from a replay
 //   check   --dir D                     validate D/report.json against the schema and the log
+//   turns   --dir D [--fights T,T]      the run as game state, a block a turn: status, options, what was done, what followed
+//                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,6 +39,7 @@ import {
   splitCommands,
   stateHash,
   summarize,
+  turnRecord,
   where,
   writeShown,
 } from "../src/index.ts";
@@ -50,7 +53,8 @@ const USAGE = `usage:
   session replay  --dir D [--to LINE]
   session replay  --dir D --keys
   session summary --dir D
-  session check   --dir D`;
+  session check   --dir D
+  session turns   --dir D [--fights elite,boss]`;
 
 class UsageError extends Error {}
 
@@ -64,7 +68,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--tuning") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--tuning" || a === "--fights") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -181,6 +185,15 @@ function cmdReplay(a: Args): void {
   out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
 }
 
+function cmdTurns(a: Args): void {
+  const meta = readMeta(a.dir);
+  const fights = a.values.get("--fights");
+  const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
+  const lines = readLog(a.dir);
+  out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
+  for (const l of turnRecord(GAMES[meta.game]!, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
+}
+
 function cmdSummary(a: Args): void {
   const meta = readMeta(a.dir);
   out(JSON.stringify(summarize(gameOf(meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
@@ -239,6 +252,9 @@ function main(argv: readonly string[]): number {
         return 0;
       case "check":
         return cmdCheck(a) ? 0 : 1;
+      case "turns":
+        cmdTurns(a);
+        return 0;
       default:
         throw new UsageError(`unknown command "${a.verb}"`);
     }
