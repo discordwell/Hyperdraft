@@ -16,7 +16,7 @@
     "gfx:resize": "node loops/resize.ts",
     "full": "node loops/full.ts",
     "yard": "node harness/bin/yard.ts",
-    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/content-anchor && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/content-plant && tsc -p packages/content-probe && tsc -p packages/discover && tsc -p packages/wiki && tsc -p packages/players && tsc -p packages/client && tsc -p tools/art && tsc -p tools/play-server && tsc -p loops && tsc -p tsconfig.test.json && tsc -p harness",
+    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/content-anchor && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/content-plant && tsc -p packages/content-probe && tsc -p packages/discover && tsc -p packages/wiki && tsc -p packages/players && tsc -p packages/client && tsc -p tools/art && tsc -p tools/art/check && tsc -p tools/play-server && tsc -p loops && tsc -p tsconfig.test.json && tsc -p harness",
     "play": "node packages/protocol/bin/play.ts",
     "sim": "node packages/sim/bin/random-runs.ts",
     "bench": "node packages/sim/bin/bench.ts",
@@ -53,6 +53,7 @@
     "client:sfx": "pnpm --filter @yard/client sfx",
     "art:catalog": "node tools/art/catalog.ts",
     "art:finals": "node tools/art/finals.ts",
+    "art:record": "node tools/art/check/record.ts",
     "client:music": "pnpm --filter @yard/client music",
     "client:audio-report": "pnpm --filter @yard/client audio-report"
   },

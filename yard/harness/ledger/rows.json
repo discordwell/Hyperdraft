@@ -887,9 +887,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "M1",
-      "then": "check:band:art.vibrancy-and-busyness"
+      "kind": "check",
+      "id": "art.vibrancy-and-busyness"
     },
     "proposed": []
   },
@@ -902,9 +901,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "M1",
-      "then": "check:band:art.hue-spread"
+      "kind": "check",
+      "id": "art.hue-spread"
     },
     "proposed": [
       "5 points†"
@@ -919,9 +917,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "M1",
-      "then": "check:advisory:art.weather"
+      "kind": "check",
+      "id": "art.weather"
     },
     "proposed": []
   },
@@ -1719,9 +1716,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "M1",
-      "then": "check:gate:art.coverage"
+      "kind": "check",
+      "id": "art.coverage"
     },
     "proposed": []
   },

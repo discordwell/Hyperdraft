@@ -39,6 +39,11 @@ harness/readers/**
 # The resize sweep's live plants (a blank, a stale layout, a jump), in the loop that runs it.
 loops/resize.ts
 
+# `art check` (M1): its rules and lines, the pixel method, and the references and anchors the bands are read from.
+tools/art/check/rules.ts
+tools/art/check/measure.py
+tools/art/check/references/**
+
 # Fixtures for the backtest, and the reference game's figures the targets are read from.
 harness/fixtures/**
 harness/reference/**
