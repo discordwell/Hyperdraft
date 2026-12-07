@@ -54,7 +54,11 @@ const cfg: Config = {
 // Results are kept in the out folder as they land (cache.jsonl): a stopped run started again plays only what is missing.
 const dir = flag("--out") ?? join("packages", "discover", "out", `${name}-${difficulty}-${cfg.seed}`);
 mkdirSync(dir, { recursive: true });
-const report = await discover(has("--no-cache") ? cfg : { ...cfg, cacheDir: dir });
+// Each stage's findings are written as they land (stages/NN-name.json), so a long run can be read before it ends.
+mkdirSync(join(dir, "stages"), { recursive: true });
+let nth = 0;
+const snapshot = (stage: string, found: unknown): void => writeFileSync(join(dir, "stages", `${String(++nth).padStart(2, "0")}-${stage.replace(/[^a-z]+/gi, "-")}.json`), JSON.stringify(found, null, 1));
+const report = await discover(has("--no-cache") ? { ...cfg, snapshot } : { ...cfg, snapshot, cacheDir: dir });
 writeFileSync(join(dir, "report.json"), JSON.stringify(report, null, 1));
 writeFileSync(join(dir, "report.md"), renderReport(report));
 console.log(`wrote ${join(dir, "report.md")}`);

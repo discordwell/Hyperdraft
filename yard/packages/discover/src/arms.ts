@@ -22,7 +22,7 @@ function gauntletKey(g: Gauntlet): string {
 
 /** One game, one default gauntlet and pilot, and a cache of every arm played. */
 export class Lab {
-  private readonly cache = new Map<string, Promise<FightOut[]>>();
+  private readonly cache: Map<string, Promise<FightOut[]>>;
   readonly pool: Pool;
   readonly game: GameRef;
   readonly gauntlet: Gauntlet;
@@ -30,12 +30,18 @@ export class Lab {
   /** Every enemy's HP times this, in every arm that does not say otherwise. */
   readonly stress: number;
 
-  constructor(pool: Pool, game: GameRef, gauntlet: Gauntlet, pilot: Pilot, stress = 1) {
+  constructor(pool: Pool, game: GameRef, gauntlet: Gauntlet, pilot: Pilot, stress = 1, cache = new Map<string, Promise<FightOut[]>>()) {
     this.pool = pool;
     this.game = game;
     this.gauntlet = gauntlet;
     this.pilot = pilot;
     this.stress = stress;
+    this.cache = cache;
+  }
+
+  /** The same lab with every enemy's HP times `stress`: the same fights, pilot and arms already played. */
+  under(stress: number): Lab {
+    return new Lab(this.pool, this.game, this.gauntlet, this.pilot, stress, this.cache);
   }
 
   /** Every fight of the arm, row-major (fight 0's shuffles first). One job a fight, so an arm spreads over the workers. */

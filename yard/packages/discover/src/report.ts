@@ -61,6 +61,22 @@ export function renderReport(r: Report): string {
   out.push(table(["card out", "the copy is worth"], [...r.best.out].sort((a, b) => b.est.mean - a.est.mean).map((v) => [v.card, est(v.est)])));
   out.push("");
 
+  if (r.later !== null) {
+    const l = r.later;
+    const top = (tags: Readonly<Record<string, number>>): string => Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, k]) => `${t} ${k}`).join("; ");
+    out.push(`### The horizon: the same fights with every enemy's HP times ${l.stress}`);
+    out.push("");
+    out.push(`An act's own fights say what wins that act. With no later act to play, bigger enemies stand in for one. The search was run again under that stress (${l.searched} builds in full), from the builds above and from the mechanics that gained most. Values are on the held-out fights.`);
+    out.push("");
+    const row = (b: (typeof l.builds)[number], name: string): string[] => [name, b.text, `${f1(b.now.value.mean)} (${pct(b.now.wins)}, ${f1(b.now.turns)} turns)`, `${f1(b.later.value.mean)} [${f1(b.later.value.lo)}, ${f1(b.later.value.hi)}] (${pct(b.later.wins)}, ${f1(b.later.turns)} turns)`, top(b.tags)];
+    out.push(table(["", "build", "as the act stands", `enemy HP x ${l.stress}`, "made of"], [row(l.first, "best as the act stands"), ...l.builds.map((b, i) => row(b, `under stress, ${i + 1}`))]));
+    out.push("");
+    out.push(`Mechanics: for each thing cards do, the shell with ${COPIES} copies of the two best cards that do it, against the shell.`);
+    out.push("");
+    out.push(table(["cards that", "the two", "as the act stands", `enemy HP x ${l.stress}`, "damage a turn then"], l.mechanics.map((m) => [m.tag, m.cards.join(", "), est(m.now), est(m.later), est(m.dealtLater)])));
+    out.push("");
+  }
+
   out.push("## (b) Every card");
   out.push("");
   out.push(`The shell (the deck each card is first read in): ${describe(r.shell.build)}; worth ${f1(r.shell.working.value.mean)}, wins ${pct(r.shell.working.wins)}.`);
