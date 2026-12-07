@@ -204,3 +204,129 @@ policy. Run-level numbers above are read on the shipped table.
   currency, paired; Hard on this branch is now easier for the expert's risky route (+5.7 points, every elite) and the
   same on its own route (+0.7).
 - The manual stands at 11,997 words.
+
+---
+
+# The owner's correction (BRIEF 5.13, 2026-12-06): counts, not stat lines
+
+The owner: "Okay it doesn't have to be a test-enforced rule. The summons weaken their summoner. Honestly being able to
+call in one guy is fine. It's okay if you have somebody who's very easy to kill and he calls in a very hard person so
+then you want to kill him quickly. It's more like there was one guy who was calling two dudes and that's kind of crazy.
+It just feels like the numbers are getting out of hand." What is held now is the count: one call brings one person, and
+no room's head count runs away. The "lesser" rule above is withdrawn.
+
+## Start (17:05)
+
+- `git merge hyperdraft-yard-design-64a80661`: already up to date (f06d5578 is in HEAD). Rulings: the same in both
+  trees. No `owner-late-notes.md` in either tree.
+- The census agent's uncommitted files (sim damage.ts, damage-table.ts, damage-census.test.ts,
+  notes/tune-damage-census.notes.md, notes/tune-research-bold.md) are left as they are and never staged.
+- Measurement runs from snapshots in the scratchpad (git archive of a commit, or an rsync of the working tree, with
+  node_modules linked), so an edit in the tree never lands under a running sim: `cur` = HEAD 2c7d6248 (Bagman,
+  Greenhorn, the calling Nightbird), `rest` = the working tree with e999d9f6's content reversed, `hub17` = yard-hub
+  17a6f39b, the build the owner played.
+- New tools: `tune-summons-tools/headcount.ts` (+ `headcount.sh`, 8 slices; `headcount-summary.ts`): on any tree's own
+  sim, each fight's people standing as each of your turns starts (all, and those a summon brought), the most at once,
+  the most of each type at once, and arrivals by kind (opening, wave, summon). Fight rows carry seed, act, day, HP in
+  and out, turns, result.
+- e999d9f6's content, tests, wiki, bible, story, art and client-ask lines reversed by reverse patch (its notes and
+  tools kept). The Nightbird and Big Sal carry the owner's 5.13 words.
+
+## Do the Bagman and the Greenhorn stay? (measured, 17:12-17:26)
+
+`sim:fights`, the expert on Hard, every elite (`--run elite=1000`), dev[0..300), paired by seed, on `cur` (HEAD 2c7d6248,
+the economy back where the owner played it). A = the old summons restored by `old-all.mjs`'s overrides (Big Sal's Goon,
+the Professor's Pickpockets and his class's last wave, the summoning Nightbird, Night Court's one later wave), B = e999d9f6
+as built. B - A, 95%:
+
+| | A (old) | B (e999d9f6) | B - A |
+|---|---|---|---|
+| Act 1 won | 110 | 115 | +1.7 [-3.0, 6.3] points |
+| Act 1 fight damage | 92.1 | 93.3 | +1.2 [-0.8, 3.1] |
+| Big Sal's office: HP, turns (mean), deaths | 30.6, 7.0, 31 | 25.9, 7.0, 16 | -4.8 [-6.7, -3.0] HP; +0.9 [0.6, 1.2] turns; -4.7 [-8.2, -1.3] points |
+| the School: HP, turns, deaths | 21.8, 8.0, 44 | 22.9, 9.0, 54 | +1.2 [-0.2, 2.6] HP; +0.1 turns; +2.7 [-2.4, 7.8] points |
+| Night Court: HP | 3.0 | 3.7 | +0.6 [-0.1, 1.4] |
+| what the called man dealt a fight | Big Sal's Goon: Punch 9.5 (all Goons) | Bagman: Sap 0.8 | |
+
+Read (inferred):
+- **The Bagman makes Big Sal's fight cheaper and longer, not better.** He deals 0.8 HP a fight: a speed bump that adds
+  most of a turn (the elite band is 5 to 6 turns; Sal on Hard is at 7 either way), and Sal's office is cheaper because his
+  call stopped bringing a threat. Both versions are far over the Hard elite band (10 to 18 HP): that is the Hard step's
+  sizing, done on Sal's own numbers, and needs no new enemy. Restored: the Goon. "Honestly being able to call in one guy is
+  fine."
+- **The Greenhorn makes the School no better** (+1.2 HP, +2.7 points of deaths, both inside noise, the wrong way).
+  Restored: the Pickpocket, and the class letting in are Pickpockets again.
+- **The Nightbird** summons her Mack again, as the owner asked (BRIEF 5.13's "very easy to kill and he calls in a very
+  hard person").
+- So the `call` in an enemy's intent (core `OPS_ALLOWED_IN.intent`), rule 176's "or an enemy" and section 8's twelfth
+  enemy op go with it: nothing uses them.
+- Act 1 on Hard, every elite, is brutal for the simulated expert as it stands: 37% of runs survive it (deaths: 134 of
+  764 elite fights, 35 of 145 boss fights). That is the Hard step's (sizing), reported here as the baseline.
+
+## Act 1's summons and calls, by count (17:30; `rest` = e999d9f6 reversed)
+
+Static (`tune-summons-tools/counts.ts <yard>`): each source, what one action brings, its cap (rule 55: "up to N" counts
+that type, the room's own included), how often, and the case's largest row (killing nothing over 8 turns, every version
+by flags; lint 20's reading). In practice (`headcount.ts`, the expert on Hard, every elite, dev[0..300), 1969 fights): the
+called type at once (mean/P90/max over fights), and the room's head count as each of your turns starts, mean/P90.
+
+| source | one action brings | cap | how often | room, largest row | in practice: summoned a fight; called type at once | head count by turn (mean/P90) |
+|---|---|---|---|---|---|---|
+| Big Sal, Call the Boys | 1 Goon | 1 Goon | every 3rd turn from turn 2 of his | the office, 4 | 1.1 (P90 2, max 3); Goons at once 1.6/2/2 | 1/1, 2/2, 1.3/2, 2.9/4, 3.4/4, 3.0/4, 2.9/3 |
+| the Professor, Class Is in Session | 1 Pickpocket | **2** Pickpockets | every 3rd turn | the School, 4 | 1.3 (P90 3, max 6); Pickpockets at once 3.0/3/3; **called at once max 2** | 3/3, 3.5/4, 2.8/3, 3.3/4, 3.7/4, 3.1/4, 2.5/4 (a 9.6-turn mean fight) |
+| the Nightbird, Whistle and Whistles Again | 1 Mack (Leon Hatch, then a Mack) | 1 Mack | her 1st and 3rd actions, then she leaves | Night Court, 5 | 0.2 (P90 1): the expert silences her first | 2/2, 1.3/3, 1.8/3, 2.4/3 |
+| the Ragman, Open the Ledger | 1 Debtor | **3** Debtors | his opener | the Cage 3, the Roofs 3, Sorkin's Vault 5 | the Cage: 0.8 a fight; Debtors at once 1.1/2/2; called at once max 1 | the Cage: 2/2, 2/3, then 1/1 (Read the debts sends them out) |
+| the Ragman, Call in a Debt | 1 Debtor and 1 Grit | **2** Debtors | every 3rd turn till the debts are read | as above | as above | |
+| the wine cellar's drain (the owner's: "1 to 2 more arrive every turn") | 1 or 2 rats, even odds | 6 rats | every turn | **8** (9 met) | 2.7 (P90 4, max 6); rats at once 4.4/**6**/6; summoned at once max 5 | 3.6/5, 3.4/5, **4.8/7, 5.7/7, 5.7/7** |
+| the coal cellar's chute | 1 rat | 4 rats (and its last wave, 3 rats up to 6) | every turn till the chute is blocked | 9 | 1.0 a fight; rats at once 4.0/6/6 (7 fights) | 3.3/4, 2.7/5, 3.6/6 |
+| the Gray Homburg's pier | 1 rat | 4 rats | every turn | 8 | 2.8; rats at once 2/2/2 (4 fights) | 2.5/3, 2/2, 2/2 |
+| step on-fill calls (Big Sal's Talk terms, Sorkin's tickets) | the case's next wave | | once | | | |
+
+Rooms with no summon but many people (rule 185's calendar arrivals and the waves), in practice: Sorkin Writes Everything
+Down 4.6/7/7 at its peak, Ninth Street 3.4/5/7, Chalk on the Water Tower 3.4/5/7. Largest rows killing nothing: the coal
+cellar and Coffee in the Jungle 9 with both calendar flags, the wine cellar, the Gray Homburg and Sorkin 8.
+
+Read (inferred):
+- **Every action already brings one person**, but the wine cellar's two-rat roll, which is the owner's own words (BRIEF
+  1.4, 2026-12-02: "Three hostile rats at the start, and 1 to 2 more arrive every turn.") and stays.
+- **The one guy who keeps two dudes in Act 1 is the Professor**: up to 2 Pickpockets, and twice in practice two he
+  called stand beside him at once; his fight runs 9.6 turns on average (the elite band is 5 to 6).
+- **The Ragman's caps allow 3 and 2**, but in practice he never has more than one Debtor he called (the debts are read
+  by turn 3); the vault's three are the vault's own guards.
+- **The one room whose head count climbs every turn is the wine cellar**: a mean of 3.6 people on turn 1 and 5.7 by turns
+  4 and 5, P90 7, max 9 (rats at their cap of 6 in more than a tenth of fights, plus rule 185's Goons). Spire's Act 1
+  rooms hold at most 5 (Lots of Slimes; the Gremlin Gang 4).
+- Big Sal and the Nightbird keep one at a time already.
+
+## The counts decided (18:00-18:25)
+
+A probe arm on `rest` (`headcount.ts`, the expert on Hard, every elite; overrides: the Professor up to 1, the Ragman's
+both calls up to 1, the cellar's drain and backup up to 4, the coal's backup up to 4) was cut to 38 runs by a queue
+fault of mine (two copies of the arm ran and the slower merged over the faster); read on those 38 paired runs only
+(measured, small): the School -2.7 [-4.5, -0.9] HP on 33 pairs, turns +0.1, the Professor's calls 1.3 -> 0.5 a fight and
+never two of his own at once; the cellar's most at once -1.1 [-1.5, -0.6], rats at once 3.7/4/4, its head count by turn
+3.9/5, 3.8/5, 4.4/7; the Cage +0.1 HP on 21 pairs. (Also found: `headcount.ts` read HP out after the case's heal; fixed
+at 17:58, so HP lost from the first three files is under by the heal, and fight costs below come from `sim:fights`.)
+
+Decided, in the content:
+- **The Professor: up to 1 Pickpocket** (was 2): the one person in Act 1 who kept two he called.
+- **The Ragman: Open the Ledger up to 2** (was 3), Call in a Debt stays 2. Not 1: lint 8's boss band reads his first
+  turns as two Debtors' shoves and Foreclose counting two (3, 16, 14 over turns 1 to 3); at 1 the Cage would show 3, 13,
+  7, under the band's average of 10, and in practice he never has two he called at once anyway (the debts are read by
+  turn 3). So a boss keeps two, a job that is not safety. 3 -> 2 moves only Sorkin's Vault, whose three are its guards.
+- **The wine cellar: the drain and its backup up to 4 rats** (was 6, the judges' cap, not the owner's), the owner's
+  "1 to 2 more arrive every turn" kept; **the coal cellar's backup up to 4** (was 6; its chute already 4). The cellar was
+  the one room whose head count climbed every turn (3.6 -> 5.7 mean, P90 7, max 9).
+- Big Sal (Goon up to 1), the Nightbird (Mack up to 1), the Gray Homburg's rats (up to 4): unchanged.
+- Not changed, measured and reported: the rooms that crowd by rule 185's calendar arrivals and waves, not by any call
+  (Coffee in the Jungle holds 9 killing nothing with both flags; Sorkin Writes Everything Down 7 at its P90 peak). Crowds
+  stay (BRIEF 5.10: "this is fine as a design decision").
+
+Tests: `content-noir/test/summons.test.ts` rewritten as counts (one call brings one person, the owner's cellar the one
+exception; every arrival has a cap; a person keeps at most 1 of the called type, a boss 2; Act 1's largest row, killing
+nothing, at most 9; each check caught on a changed copy: Big Sal bringing 2 and keeping 2, the Nightbird uncapped, the
+Professor at his old 2, the Ragman at his old 3, the cellar's drain uncapped). The old tests follow the caps: lint 8's
+cellar top (12 -> 8), lint 20's rows and the redraw list (row 6 -> 4), the Professor's class, the Ragman's ledger, the
+coal cellar's board and tell, the cellar's backup tell (now "up to 4 Sewer Rats on the board", rule 179), the
+publicSample cellar, verify-4a's caps, the wiki's Scene and wave sentences. Bible 6.5 (the cellar), 11.24 (new), story
+(cellar, Professor, Ragman, Night Court's Nightbird). `pnpm game` green at 18:30; manual 11,999 words.

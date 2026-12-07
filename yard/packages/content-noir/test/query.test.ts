@@ -11,11 +11,10 @@ import { THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 const brings = (id: string) => [...enemiesOfCase(content, content.cases[id as never]!)].sort();
 
 describe("enemiesOfCase", () => {
-  // tune-summons (2026-12-06): Big Sal calls his Bagman, the Professor Greenhorns; Leon Hatch, a Mack, is Night Court's own wave.
-  it("follows an enemy's own summons and every wave: Big Sal calls a Bagman and his boy and collectors are a Goon and a Mugger, Leon Hatch is a Mack and the lawyer's man a Mugger, the Professor calls Greenhorns", () => {
-    expect(brings(BIG_SAL_OFFICE)).toEqual(["bagman", "big_sal", "goon", "mugger"]);
+  it("follows an enemy's own summons and every wave: Big Sal calls Goons and his collectors bring a Mugger, the Nightbird whistles up a Mack and the lawyer's man is a Mugger, the Professor calls Pickpockets", () => {
+    expect(brings(BIG_SAL_OFFICE)).toEqual(["big_sal", "goon", "mugger"]);
     expect(brings(NIGHT_COURT)).toEqual(["mack", "mugger", "nightbird", "pickpocket"]);
-    expect(brings(CABLE_STREET_SCHOOL)).toEqual(["greenhorn", "pickpocket", "professor"]);
+    expect(brings(CABLE_STREET_SCHOOL)).toEqual(["pickpocket", "professor"]);
   });
   it("follows the Scene's arrivals, the boss's Debtors and his pickers", () => {
     // The Gray Homburg's rats come up from under the pier (its Scene), and the Packard's driver is a Mugger.

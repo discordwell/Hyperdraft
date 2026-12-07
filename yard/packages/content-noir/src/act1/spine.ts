@@ -7,7 +7,7 @@ import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
 import { LAST_WAVE_TURN, call, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
-import { GOON, JUNGLE_BUZZARD, LEON_HATCH, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
+import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
 export { NIGHT_COURT };
@@ -82,12 +82,8 @@ const courtroom: Place = { plate: "bg/case/night_court", mirror: false, ways: []
  * no figure: the owner, 2026-12-04 (BRIEF 5.4): "it might make sense to simply
  * start the confrontation afterwards". June Lacey sits behind the rail, out of
  * the fight (rule 184). A Nightbird and a Pickpocket have come for her; the
- * Nightbird's whistle calls in Leon Hatch, a Mack, so silencing the caller
- * first is this case's question. tune-summons (2026-12-06; the owner, BRIEF
- * 5.10: "enemies spawning their equal-power-level enemies feels a little bit
- * broken"): Leon is the case's own second wave, with no turn of his own, so he
- * comes in when she whistles or when the room is cleared (rule 180), and no one
- * summons a second Mack; she whistled one up before, and again once he fell.
+ * Nightbird's whistle brings Leon Hatch, and she whistles again on her third
+ * action (enemies.ts), so silencing the caller first is this case's question.
  * The Ragman's lawyer, whom the opening line sends for, arrives with his men as
  * the last wave on turn 4 or 5: a Mugger shown as the lawyer's man and a
  * Pickpocket (a Goon beside a Pickpocket reaches 13 after a Grab, over lint 8's
@@ -100,10 +96,7 @@ export const nightCourt: CaseDef = {
   opening: { who: { by: "person", person: DESK_SERGEANT }, says: "Your witness is on the bench. Ragman's lawyer's on his way." },
   people: [{ who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
-  waves: [
-    wave([{ enemy: MACK, cast: { cast: "fixed", name: LEON_HATCH }, ownStep: null }], null),
-    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal),
-  ],
+  waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
   scene: { name: "Night Court", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: June tells what she saw before she goes anywhere with

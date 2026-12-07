@@ -9,7 +9,7 @@ import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSlots, caseSteps, car
 import { noir } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
-import { act1Elites, GREENHORN, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
+import { act1Elites, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
 import { act1Boss, DEBTOR, RAGMAN, READ_THE_DEBTS } from "../src/act1/boss.ts";
 import { act1VariantCases, ANCHOR, CABLE_STREET_SCHOOL } from "../src/act1/cases.ts";
 import {
@@ -46,14 +46,14 @@ const LIPS = sym("t_lips", "lips");
 
 const lineups = [
   arena("t_nightbird", [NIGHTBIRD]),
+  arena("t_nightbird_mack", [NIGHTBIRD, MACK]),
   arena("t_mack", [MACK]),
   arena("t_buzzard", [JUNGLE_BUZZARD]),
   arena("t_yard_bull", [YARD_BULL]),
   arena("t_ragpicker", [RAGPICKER]),
   arena("t_peacoat", [PEACOAT]),
   arena("t_professor", [PROFESSOR]),
-  arena("t_class_full", [PROFESSOR, PICKPOCKET, PICKPOCKET]),
-  arena("t_class_green", [PROFESSOR, GREENHORN, GREENHORN]),
+  arena("t_class_full", [PROFESSOR, PICKPOCKET]),
   arena("t_debtor", [DEBTOR]),
   // The Ragman's swap on Read the debts, with the step first so one spend fills it.
   caseOf("t_debts", {
@@ -130,20 +130,37 @@ const first = (log: Seen[]) => log.map((l) => l.intents[0]);
 // ---------------------------------------------------------------------------
 
 describe("Act 1 enemies (story section 10)", () => {
-  // tune-summons (2026-12-06; the owner, BRIEF 5.10: "enemies spawning their equal-power-level enemies feels a little
-  // bit broken"): her Whistle calls the case's next wave (in Night Court, Leon Hatch) instead of summoning a Mack, and
-  // her third action is a second Distract, so she is never a free turn (lint 16) and no second Mack ever comes.
-  it("Nightbird: 8 HP; Whistle (the case's next wave comes in), Distract (2 Exposed on you) twice, leaves on turn 4; never attacks", () => {
-    const { log } = watch(begin("t_nightbird"), 4);
-    // Rule 155: in a room with no wave left to come her Whistle does nothing, so it shows with 0, as written.
-    expect(first(log)).toEqual(["Whistle: the next wave comes in (does nothing now)", "Distract: 2 Exposed on you", "Distract: 2 Exposed on you", "Leave: flees"]);
-    expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird"], ["Nightbird"], ["Nightbird"]]);
-    expect(col(log, "hp")).toEqual([70, 70, 70, 70]);
-    // Her Distract lands 2 Exposed; it drops 1 at the end of each of your turns (rule 76), and the second tops it up.
-    expect(enc(watch(begin("t_nightbird"), 2).s).player.statuses.exposed).toBe(2);
-    expect(enc(watch(begin("t_nightbird"), 3).s).player.statuses.exposed).toBe(3);
+  // Encounter v2 6.6 (batch B2, 2026-12-04): she whistles again on her third action, so a Nightbird whose Mack has
+  // fallen is never a free turn (lint 16); with Leon still standing the second whistle brings no one.
+  it("Nightbird: 8 HP; Whistle (a Mack shown as Leon Hatch arrives, up to 1), Distract (2 Exposed on you), Whistles Again (a Mack, up to 1), leaves on turn 4; never attacks", () => {
+    const { log, s } = watch(begin("t_nightbird"), 5);
+    expect(first(log)).toEqual(["Whistle: 1 Mack arrives", "Distract: 2 Exposed on you", "Whistles Again: 1 Mack arrives, up to 1 Mack (does nothing now)", "Leave: flees", "Patience: gains 8 Block"]);
+    expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Leon Hatch"]]);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([MACK]);
+    // Her Distract lands 2 Exposed; it drops 1 at the end of each of your turns (rule 76).
+    expect(enc(watch(begin("t_nightbird"), 3).s).player.statuses.exposed).toBe(1);
     expect(g.content.enemies[NIGHTBIRD]!.hp).toBe(8);
-    expect(g.content.enemies[NIGHTBIRD]!.pattern.actions.flatMap((a) => a.effect).some((op) => op.op === "summon")).toBe(false);
+  });
+
+  it("Nightbird: with her Mack put down, her second whistle brings another, shown as a plain Mack", () => {
+    let s = begin("t_nightbird");
+    s = endTurn(endTurn(s));
+    // Turn 3: Leon falls before her third action.
+    s = edit(s, (c) => {
+      enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== MACK);
+    });
+    const { log } = watch(s, 2);
+    expect(log[0]!.intents).toEqual(["Whistles Again: 1 Mack arrives"]);
+    expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird", "Mack"]]);
+  });
+
+  it("Nightbird: Whistle brings no Mack while one is on the board (up to 1), and she deals no damage", () => {
+    const { log } = watch(begin("t_nightbird_mack"), 2);
+    // Rule 155: a Whistle that brings no one does nothing, so it shows with 0, as written.
+    expect(log[0]!.intents).toEqual(["Whistle: 1 Mack arrives, up to 1 Mack (does nothing now)", "Razor: 6 damage and 2 Bleeding on you"]);
+    expect(col(log, "enemies")).toEqual([["Nightbird", "Mack"], ["Nightbird", "Mack"]]);
+    // Turn 1: only the Razor's 6 and its 2 Bleeding (lost as turn 2 starts).
+    expect(col(log, "hp")).toEqual([70, 62]);
   });
 
   // tune-attrition (2026-12-05): 18 HP and Razor 6, as story section 10 has him.
@@ -194,12 +211,12 @@ describe("Act 1 enemies (story section 10)", () => {
       const a = g.content.enemies[enemy as never]!.pattern.actions.find((x) => x.id === action)!;
       return actionText(out, a, "enemy");
     };
-    expect(text(NIGHTBIRD, "whistle")).toBe("Whistle: the next wave comes in");
+    expect(text(NIGHTBIRD, "whistle")).toBe("Whistle: 1 Mack arrives, up to 1 Mack");
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
-    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Greenhorn arrives, up to 2 Greenhorns");
+    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
     expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 1 Grit");
-    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
+    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
     expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
   });
 });
@@ -217,34 +234,31 @@ describe("Act 1 elites (story section 10)", () => {
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  // tune-summons (2026-12-06): Class Is in Session brings a Greenhorn, lesser than a Pickpocket.
-  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Greenhorn, up to 2)", () => {
+  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
-    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Greenhorn arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
-    expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Greenhorn"], ["The Professor", "Greenhorn"]]);
-    // Turn 4: Rap 9 with his Grit, and the Greenhorn's Bump 2 after the Rap; his Exposed is lost as turn 5 starts... (rule 76).
-    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 51]);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
+    expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
+    // Turn 4: Rap 9 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 48]);
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
     expect(enc(s).enemies[0]!.maxHp).toBe(44);
   });
 
-  it("The Professor: his Pickpockets do not fill his class; it holds 2 Greenhorns at most", () => {
-    const { log } = watch(begin("t_class_full"), 4);
-    expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 4]);
-    expect(first(log)[2]).toBe("Class Is in Session: 1 Greenhorn arrives");
-    const full = watch(begin("t_class_green"), 3).log;
-    expect(col(full, "enemies").map((e) => e.length)).toEqual([3, 3, 3]);
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
+  it("The Professor: the class holds 1 Pickpocket at most", () => {
+    const { log } = watch(begin("t_class_full"), 6);
+    expect(col(log, "enemies").map((e) => e.length)).toEqual([2, 2, 2, 2, 2, 2]);
     // Rule 155: a full class makes Class Is in Session do nothing, so it shows with 0, as written.
-    expect(first(full)[2]).toBe("Class Is in Session: 1 Greenhorn arrives, up to 2 Greenhorns (does nothing now)");
+    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)"]);
   });
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Batch B3 (2026-12-04): Call in a Debt also gains him 1 Grit, so his first pattern grows (lint 17), and Open the Ledger
-  // brings a Debtor only while fewer than 3 stand.
-  it("the Ragman: 150 HP; Open the Ledger (a Debtor, up to 3), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
+  // brings a Debtor only while fewer than 3 stand (2 since tune-summons, 2026-12-06, the owner's BRIEF 5.13).
+  it("the Ragman: 150 HP; Open the Ledger (a Debtor, up to 2), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
     // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow.
     expect(log.map((l) => l.intents)).toEqual([
@@ -496,37 +510,16 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
   });
 });
 
-describe("Night Court: the Nightbird's whistle calls in Leon Hatch, the case's own second wave", () => {
+describe("Night Court: the Nightbird's whistle brings a Mack shown as Leon Hatch", () => {
   it("Leon Hatch arrives in the enemy turn 1 and first acts on turn 2", () => {
     const { log } = watch(begin(NIGHT_COURT), 3);
-    expect(log[0]!.intents).toEqual(["Whistle: the next wave comes in", "Jostle 5"]);
     expect(col(log, "enemies")).toEqual([["Nightbird", "Pickpocket"], ["Nightbird", "Pickpocket", "Leon Hatch"], ["Nightbird", "Pickpocket", "Leon Hatch"]]);
     expect(log[1]!.intents).toEqual(["Distract: 2 Exposed on you", "Duck Away: gains 6 Block", "Razor: 9 damage and 2 Bleeding on you"]);
   });
 
-  // tune-summons (2026-12-06): silencing the caller first keeps Leon out, but only until the room is cleared (rule 180);
-  // no one summons a Mack, and none comes after Leon falls.
-  it("with the Nightbird down before she whistles, Leon comes only when the room is cleared, just in (rule 54)", () => {
-    const deck = ["jab", "jab", "jab", "jab", "jab", ...Array<string>(10).fill("duck")];
-    let s = begin(NIGHT_COURT, { deck });
-    s = edit(s, (c) => {
-      enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== NIGHTBIRD);
-    });
-    s = endTurn(endTurn(s));
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([PICKPOCKET]);
-    const pick = enc(s).enemies[0]!;
-    s = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; enc(c).enemies[0]!.block = 0; });
-    const jab = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "jab")!;
-    const r = step(g, s, { t: "play", card: jab.uid, target: pick.uid });
-    if (!r.ok) throw new Error("rejected");
-    expect(enc(r.state).enemies.map((e) => [e.cast, e.justIn === true])).toEqual([["Leon Hatch", true]]);
-  });
-
-  // The coin is keyed by the wave's place in the case (rule 178), so with Leon's wave first the lawyer's men toss again:
-  // turn 5 on this seed (it was 4 when they were the case's only later wave).
-  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the Ragman's lawyer's men, the last wave, come in on their coin's turn 5", () => {
-    const { log, s } = watch(begin(NIGHT_COURT), 5);
-    expect(col(log, "tell")).toEqual([null, null, null, "1 Mugger and 1 Pickpocket come in", null]);
+  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the Ragman's lawyer's men, the last wave, come in on their coin's turn 4", () => {
+    const { log, s } = watch(begin(NIGHT_COURT), 4);
+    expect(col(log, "tell")).toEqual([null, null, "1 Mugger and 1 Pickpocket come in", null]);
     expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch", "the lawyer's man", PICKPOCKET]);
   });
 });

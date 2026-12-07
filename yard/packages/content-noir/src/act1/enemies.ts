@@ -9,7 +9,7 @@ import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
 import { SNEAKY_PETE } from "../cards/given.ts";
-import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, rewrite, rewritten, self, symbols } from "../dsl.ts";
+import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, rewrite, rewritten, self, summon, symbols } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
 export const PICKPOCKET = enemyId("pickpocket");
@@ -66,14 +66,25 @@ export const act1Enemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // "Never attacks." She appears only in Night Court. tune-summons (2026-12-06; the owner, BRIEF 5.10: "enemies
-    // spawning their equal-power-level enemies feels a little bit broken"; the maintainer: a summoned person is lesser
-    // than whoever summons them): her Whistle no longer summons a Mack, which outweighed her (18 HP and a razor against
-    // her 8 and no hit), nor does a second whistle bring a second one. It calls in Leon Hatch, who is one of Night
-    // Court's own people (spine.ts: his wave has no turn), so silencing her first still keeps him out, until the room
-    // is cleared. Distract twice and she leaves on her fourth action, never a free turn (lint 16).
+    // "Never attacks. Whistle (a Mack arrives, up to 1), then Distract (2
+    // Exposed on you); leaves on turn 4." Her Mack is shown as Leon Hatch
+    // (rule 146 with the summon's own cast); she appears only in Night Court.
+    // Encounter v2 6.6 (2026-12-04): she whistles again on her third action, so a
+    // Nightbird left standing after her Mack falls is never a free turn (lint 16);
+    // the second whistle brings a Mack only if none stands.
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It's okay if you have somebody who's very easy to kill and he
+    // calls in a very hard person so then you want to kill him quickly"): she is that shape, so she stays as written,
+    // one Mack at a time. Put down before her Whistle, no Mack ever comes; put down after, the Mack she called fights on
+    // and no second one comes.
     id: NIGHTBIRD, name: "Nightbird", acts: [1], role: "caller", hp: 8,
-    pattern: cycle([action("whistle", "Whistle", [{ op: "call" }]), distract, distract], [action("leave", "Leave", [leave])]),
+    pattern: cycle(
+      [
+        action("whistle", "Whistle", [{ op: "summon", enemy: MACK, count: 1, upTo: 1, cast: { cast: "fixed", name: LEON_HATCH } }]),
+        distract,
+        action("whistle_again", "Whistles Again", [summon(MACK, 1, 1)]),
+      ],
+      [action("leave", "Leave", [leave])],
+    ),
     triggers: [],
   },
   {

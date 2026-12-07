@@ -36,26 +36,25 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     return edit(s, (c) => void (progressSteps(enc(c).progress).find((x) => x.key === stepKey("block_the_chute"))!.placed = 3));
   }
 
-  it("the coal cellar: the tell says three rats, up to six, and blocking the chute in the spend changes nothing about who comes", () => {
+  // The coal's backup keeps up to 4 rats since tune-summons (2026-12-06; the owner, BRIEF 5.13), was 6.
+  it("the coal cellar: the tell says three rats, up to four, and the cap cuts them as they come, the chute blocked in the spend or not", () => {
     const s = cellar();
     expect(enc(s).enemies).toHaveLength(3);
     const tell = screen(noir, s).scene.tell!;
     expect(tell.arrivals).toEqual([{ enemy: "sewer_rat", name: "Sewer Rat", count: 3 }]);
-    // Three standing and the Scene's rat leave room for two if you end your turn now, so the cap can cut it.
-    expect(tell.upTo).toBe(6);
-    expect(tell.text).toBe("3 Sewer Rats come in, up to 6 Sewer Rats on the board");
-    // Block the chute with the last boot: the Scene's rat does not come, and the wave brings the three it named.
+    // Three standing leave room for one, so the cap can cut it.
+    expect(tell.upTo).toBe(4);
+    expect(tell.text).toBe("3 Sewer Rats come in, up to 4 Sewer Rats on the board");
+    // Block the chute with the last boot: the Scene's rat does not come, and the wave brings one of the three it named.
     const blocked = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
-    expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
-    // Spend nothing: the Scene's rat comes first and the cap stops the wave at six on the board.
+    expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat"]);
+    // Spend nothing: the Scene's rat comes first and the cap stops the wave at four on the board.
     const open = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(arrivedAfterWave(open.events, 1)).toEqual(["sewer_rat", "sewer_rat"]);
-    expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(6);
+    expect(arrivedAfterWave(open.events, 1)).toEqual([]);
+    expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(4);
   });
 
-  // tune-summons (2026-12-06): the class letting in are Greenhorns, lesser than a Pickpocket; the cap counts Greenhorns,
-  // so the tell names both though three Pickpockets stand, and both come.
-  it("Cable Street: the class's tell shows two Greenhorns up to three, and both come in though three Pickpockets stand", () => {
+  it("Cable Street: the class's tell shows two Pickpockets up to three though three stand, and talking Stanley out lets one in", () => {
     let s = start(noir, { case: "the_school_on_cable_street", deck: Array<string>(12).fill("sweet_talk"), hp: 400 });
     s = edit(s, (c) => {
       const e = enc(c);
@@ -71,11 +70,12 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     s = end(noir, s);
     expect(enc(s).enemies.filter((e) => e.enemy === "pickpocket")).toHaveLength(3);
     const tell = screen(noir, s).scene.tell!;
-    expect(tell.arrivals).toEqual([{ enemy: "greenhorn", name: "Greenhorn", count: 2 }]);
-    // Talk Stanley out fills in the spend and he walks; the two the tell named come in.
+    expect(tell.arrivals).toEqual([{ enemy: "pickpocket", name: "Pickpocket", count: 2 }]);
+    expect(tell.upTo).toBe(3);
+    // Talk Stanley out fills in the spend and he walks: room under the cap for one of the two the tell named.
     const r = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
     expect(progressSteps(enc(r.state).progress).find((x) => x.key === stepKey("talk_stanley_out"))!.filled).toBe(true);
-    expect(arrivedAfterWave(r.events, 1)).toEqual(["greenhorn", "greenhorn"]);
+    expect(arrivedAfterWave(r.events, 1)).toEqual(["pickpocket"]);
   });
 
   it("a flag a fill sets after the tell showed changes only the waves after it: the told wave brings who it named", () => {

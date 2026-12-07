@@ -191,15 +191,16 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   // The samples are not this file's to tune; these record where they stand.
-  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal and the Anchor pass; the cellar, the owner's encounter, reaches the top", () => {
+  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal, the Anchor and the cellar pass", () => {
     const at = (c: CaseId) => bandCheck(c);
     for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY, BIG_SAL_OFFICE, ANCHOR]) {
       const r = at(c);
       expect(r.max, caseDef(content, c).name).toBeLessThanOrEqual(r.band.high);
       expect(r.mean, caseDef(content, c).name).toBeGreaterThanOrEqual(r.band.low);
     }
-    // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn (up to 6), so turn 3 can show 12.
-    expect(at(WINE_CELLAR).max).toBe(12);
+    // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn, up to 4 since tune-summons (2026-12-06; was
+    // 6, the owner's BRIEF 5.13 on numbers out of hand), so turns 2 and 3 show 8, not 12.
+    expect(at(WINE_CELLAR).max).toBe(8);
   });
 });
 
@@ -396,16 +397,20 @@ describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
     expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
     expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
-  // tune-summons (2026-12-06; the owner, BRIEF 5.10: "enemies spawning their equal-power-level enemies feels a little
-  // bit broken"): a dip put down is replaced by a Greenhorn, lesser than a Pickpocket, never by another Pickpocket.
-  it("Class Is in Session replaces a Pickpocket killed before it acts with a Greenhorn, up to 2 Greenhorns", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
+  it("Class Is in Session replaces the last Pickpocket killed before it acts, up to 1", () => {
     let s = begin(C.CABLE_STREET_SCHOOL, 1, Array<string>(10).fill(hit("boot")));
     for (let t = 1; t <= 3; t++) s = pass(s);
-    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts.
-    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
-    expect(enemiesOf(s)).toEqual(["pickpocket", "professor"]);
+    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts, so one still stands and he calls none.
+    let one = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
+    expect(enemiesOf(one)).toEqual(["pickpocket", "professor"]);
+    one = pass(one);
+    expect(enemiesOf(one).filter((e) => e === "pickpocket")).toHaveLength(1);
+    // All three gone before it acts: one comes, and only one.
+    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== "pickpocket"); });
+    expect(enemiesOf(s)).toEqual(["professor"]);
     s = pass(s);
-    expect(enemiesOf(s)).toEqual(["pickpocket", "professor", "greenhorn"]);
+    expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(1);
   });
 });
 
@@ -417,9 +422,10 @@ describe("street cases", () => {
     expect(caseShape(s)).toEqual(["done", "0/4"]);
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
-  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
-  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 5 on this seed)", () => {
-    expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 6]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal; up to 4 since tune-summons
+  // (2026-12-06; was 6, the owner's BRIEF 5.13 on numbers out of hand), so with four out it brings none.
+  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings none past 4 (turn 5 on this seed)", () => {
+    expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 4]);
   });
   it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });

@@ -66,7 +66,9 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
     expect(screen(s).stage.line).toBeNull();
   });
 
-  it("the drain's backup is the last wave: 3 rats told at the drain the turn before, never past the 6 the owner set", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
+  // and its backup keep up to 4 rats, was 6.
+  it("the drain's backup is the last wave: rats told at the drain the turn before, never past the drain's 4", () => {
     // Jabs keep the rats down to one each turn, never the last, so the drain has room to back up.
     let s = start(noir, { case: "wine_cellar", deck: Array<string>(20).fill("jab"), picks: [1, 2, 3, 4].map((turn) => ({ actor: "scene" as const, turn, action: "one_rat" })), coins: [{ wave: 0, later: true }] });
     for (let t = 1; t < 4; t++) {
@@ -75,10 +77,11 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
       s = end(noir, s, []);
     }
     // Turn 4: the coin fell on turn 5, so the drain tells it now, at the drain by the press.
-    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in", at: 0.9 });
+    // Two stand, so the cap can still cut the three: the tell says so (rule 179).
+    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in, up to 4 Sewer Rats on the board", at: 0.9 });
     s = end(noir, s, []);
-    expect(onBoard(s)).toHaveLength(6);
-    // With six standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
+    expect(onBoard(s)).toHaveLength(4);
+    // With four standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
     expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
   });
 
@@ -236,9 +239,8 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     for (let t = 1; t < 4; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon and 1 Mugger come in" });
     s = end(noir, s, []);
-    // Sal got up on turn 2 with nobody talking terms (tune-fights, 2026-12-06) and called his Bagman on turn 3 (tune-summons,
-    // 2026-12-06: lesser than Sal, and not counted against the Goon at the door); his collectors join them.
-    expect(onBoard(s)).toEqual(["goon", "big_sal", "bagman", "goon", "mugger"]);
+    // Sal got up on turn 2 with nobody talking terms (tune-fights, 2026-12-06); his collectors join him and his boy.
+    expect(onBoard(s)).toEqual(["goon", "big_sal", "goon", "mugger"]);
     expect(screen(s).stage.waiting).toEqual([]);
   });
 });

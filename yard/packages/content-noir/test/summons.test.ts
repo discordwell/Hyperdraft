@@ -1,112 +1,143 @@
-// tune-summons (2026-12-06). The owner, BRIEF 5.10: "there are scenarios where you could absolutely get overwhelmed by
-// a crowd of enemies ... this is fine as a design decision ... But enemies spawning their equal-power-level enemies
-// feels a little bit broken." The maintainer's reading: crowds stay; a summoned person is lesser than whoever summons
-// them, never their equal. This holds every summon in the content to it, by each enemy's stat line: its HP, its
-// largest hit in one action, and the most stacks of a status one action puts on you.
-//
-// A person who summons: the summoned has at most half the summoner's HP, a smaller largest hit, no more stacks on you,
-// and less HP than any ordinary person of the act who fights (an enemy an ordinary case of the act brings in its waves,
-// that nothing summons and that attacks). The room (a Scene, a step, a rival's result) is no person: what it brings has
-// less HP and a smaller largest hit than any ordinary person of the act who fights.
+// tune-summons (2026-12-06). The owner, BRIEF 5.13: "Okay it doesn't have to be a test-enforced rule. The summons weaken
+// their summoner. Honestly being able to call in one guy is fine. It's okay if you have somebody who's very easy to kill
+// and he calls in a very hard person so then you want to kill him quickly. It's more like there was one guy who was
+// calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand." No rule says who
+// may be called. This holds the count: one call brings one person, a person who calls keeps at most one of them in the
+// room at a time (a boss two), and the rooms' own arrivals stop at a cap, so no room's head count runs away
+// (notes/tune-summons.notes.md).
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, Content, Effect, EnemyDef, EnemyId, Op } from "@yard/core";
-import { caseEffects, caseSlots, enemyId, opsIn } from "@yard/core";
-import { content } from "../src/index.ts";
+import type { ActNo, CaseDef, Content, Effect, EnemyDef, EnemyId } from "@yard/core";
+import { caseEffects, enemyId, opsIn } from "@yard/core";
+import { content, noir } from "../src/index.ts";
+import { caseVersions, largestRow } from "./incoming.ts";
 
-type StatLine = { readonly hp: number; readonly peak: number; readonly onYou: number };
+/** One summon in the content: who or what calls, in which action or room, whom, how many at once, and up to how many. */
+type Call = { readonly by: EnemyId | "the room"; readonly where: string; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly acts: readonly ActNo[] };
 
-const num = (a: unknown): number => (typeof a === "number" ? a : typeof a === "object" && a !== null && "base" in a ? Number((a as { base: number }).base) : 0);
-
-/** The largest hit an action of this enemy lands in one go before statuses (each hit's amount times its count; a count read from the board counts once). */
-function statLine(e: EnemyDef): StatLine {
-  const effects: Effect[] = [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)];
-  const hit = (op: Op): number => (op.op === "attack" || (op.op === "damage" && op.target.sel === "player") ? Math.max(num(op.amount), 1) * (typeof op.times === "number" ? op.times : 1) : 0);
-  const onYou = (op: Op): number => (op.op === "applyStatus" && op.target.sel === "player" ? num(op.stacks) : 0);
-  const per = (f: (op: Op) => number) => Math.max(0, ...effects.map((x) => opsIn(x).reduce((n, op) => n + f(op), 0)));
-  return { hp: e.hp, peak: per(hit), onYou: per(onYou) };
-}
-
-/** Every summon in the content: who or what summons, the enemy summoned, and the act it happens in. */
-type Summon = { readonly by: EnemyId | "the room"; readonly where: string; readonly enemy: EnemyId; readonly act: ActNo };
-function summons(c: Content): Summon[] {
-  const out: Summon[] = [];
-  const scan = (effects: readonly Effect[], by: Summon["by"], where: string, acts: readonly ActNo[]) => {
-    for (const e of effects) for (const op of opsIn(e)) if (op.op === "summon") for (const act of acts) out.push({ by, where, enemy: op.enemy, act });
-  };
-  for (const e of Object.values(c.enemies)) scan([...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)], e.id, e.id, e.acts);
-  for (const k of Object.values(c.cases)) scan([...caseEffects(k), ...k.waves.flatMap((w) => (w.onIn === undefined ? [] : [w.onIn]))], "the room", k.id, [k.act]);
+function calls(c: Content): Call[] {
+  const out: Call[] = [];
+  const scan = (effects: readonly Effect[], by: Call["by"], where: (i: number) => string, acts: readonly ActNo[]) =>
+    effects.forEach((e, i) => {
+      for (const op of opsIn(e)) if (op.op === "summon") out.push({ by, where: where(i), enemy: op.enemy, count: op.count, upTo: op.upTo, acts });
+    });
+  for (const e of Object.values(c.enemies)) {
+    scan(e.pattern.actions.map((a) => a.effect), e.id, (i) => `${e.id} ${e.pattern.actions[i]!.id}`, e.acts);
+    scan(e.triggers.map((t) => t.effect), e.id, (i) => `${e.id} trigger ${i}`, e.acts);
+  }
+  for (const k of Object.values(c.cases)) {
+    const scene = k.scene.pattern?.actions ?? [];
+    scan(scene.map((a) => a.effect), "the room", (i) => `${k.id} ${scene[i]!.id}`, [k.act]);
+    scan(caseEffects(k).slice(scene.length), "the room", () => `${k.id} (a step, rival or close)`, [k.act]);
+  }
   return out;
 }
 
-/** The ordinary people of an act who fight: enemies an ordinary case of the act brings in its waves, that nothing summons and that attack. */
-function ordinaryFighters(c: Content, act: ActNo): EnemyDef[] {
-  const summoned = new Set(summons(c).map((s) => s.enemy));
-  const ids = new Set(Object.values(c.cases).filter((k) => k.act === act && k.tier === "normal").flatMap((k) => caseSlots(k).map((s) => s.enemy)));
-  return [...ids].filter((id) => !summoned.has(id)).map((id) => c.enemies[id]!).filter((e) => statLine(e).peak > 0);
-}
+/**
+ * The one place a single arrival brings two: the owner's own cellar, BRIEF 1.4 (2026-12-02): "Three hostile rats at the
+ * start, and 1 to 2 more arrive every turn." A room, not a person calling, and its head count is held below.
+ */
+const OWNERS_TWO: ReadonlySet<string> = new Set(["wine_cellar two_rats"]);
 
-/** Every summon that is not clearly lesser, as sentences. */
-function notLesser(c: Content): string[] {
+/**
+ * The most of one type a person may keep by calling: "up to N" counts that type on the board, the room's own included
+ * (rule 55). One, so nobody calls two dudes. A boss keeps two: the Ragman's two Debtors are his first turns' band (lint 8:
+ * their shoves and Foreclose counting them), a job that is not safety, and on the expert's Hard route he never has two he
+ * called at once (notes/tune-summons.notes.md).
+ */
+const KEEPS: Readonly<Record<string, number>> = { boss: 2 };
+const keeps = (e: EnemyDef): number => KEEPS[e.role] ?? 1;
+
+/** Every call that breaks the count, as sentences. */
+function countFaults(c: Content): string[] {
   const bad: string[] = [];
-  for (const s of summons(c)) {
-    const it = statLine(c.enemies[s.enemy]!);
-    const line = (x: StatLine) => `${x.hp} HP, hits ${x.peak}, ${x.onYou} on you`;
-    const fighters = ordinaryFighters(c, s.act);
-    const floor = Math.min(...fighters.map((e) => e.hp));
-    if (it.hp >= floor) bad.push(`${s.where}: ${s.enemy} (${line(it)}) is no less than the act's least ordinary fighter (${floor} HP)`);
-    if (s.by === "the room") {
-      const least = Math.min(...fighters.map((e) => statLine(e).peak));
-      if (it.peak >= least) bad.push(`${s.where}: ${s.enemy} hits ${it.peak}, no less than the act's lightest ordinary hit (${least})`);
-      continue;
-    }
-    const by = statLine(c.enemies[s.by]!);
-    if (2 * it.hp > by.hp || it.peak >= by.peak || it.onYou > by.onYou) bad.push(`${s.where}: ${s.enemy} (${line(it)}) is not lesser than ${s.by} (${line(by)})`);
+  for (const k of calls(c)) {
+    if (k.count > 1 && !OWNERS_TWO.has(k.where)) bad.push(`${k.where}: one call brings ${k.count} ${k.enemy}`);
+    if (k.upTo === null) bad.push(`${k.where}: brings ${k.enemy} with no cap`);
+    else if (k.by !== "the room" && k.upTo > keeps(c.enemies[k.by]!)) bad.push(`${k.where}: keeps up to ${k.upTo} ${k.enemy}`);
   }
-  return [...new Set(bad)];
+  return bad;
 }
 
-describe("a summoned person is lesser than whoever summons them (BRIEF 5.10, 2026-12-06)", () => {
+/**
+ * The most people a room holds at once, killing nothing, over 8 turns of every version of the case (lint 20's reading,
+ * incoming.ts), for Act 1: measured 2026-12-06 after this step (notes/tune-summons.notes.md). It is a ceiling no player
+ * meets (the expert on Hard meets a fraction of it), held so a new arrival cannot raise it unseen.
+ */
+const ACT1_LARGEST_ROW = 9;
+
+function largestRows(c: Content, act: ActNo, seeds = 4): Map<string, number> {
+  const game = { ...noir, content: c };
+  const rows = new Map<string, number>();
+  for (const [k, flags] of caseVersions(c)) {
+    if (k.act !== act) continue;
+    for (let sd = 1; sd <= seeds; sd++) rows.set(k.id, Math.max(rows.get(k.id) ?? 0, largestRow(game, k, sd, flags)));
+  }
+  return rows;
+}
+
+describe("one call brings one person, and no room's head count runs away (BRIEF 5.13, 2026-12-06)", () => {
   it("holds for every summon in the content", () => {
-    expect(notLesser(content)).toEqual([]);
+    expect(countFaults(content)).toEqual([]);
   });
 
-  it("finds Act 1's summons: Big Sal's Bagman, the Professor's Greenhorns, the Ragman's Debtors and the rats three rooms bring", () => {
-    const seen = summons(content).filter((s) => s.act === 1).map((s) => `${s.where} ${s.enemy}`);
+  it("finds Act 1's calls: Big Sal's Goon, the Professor's Pickpocket, the Nightbird's Mack, the Ragman's Debtors and three rooms' rats", () => {
+    const seen = calls(content).filter((k) => k.acts.includes(1)).map((k) => `${k.where} ${k.count}x${k.enemy} up to ${k.upTo}`);
     expect([...new Set(seen)].sort()).toEqual([
-      "big_sal bagman",
-      "professor greenhorn",
-      "ragman debtor",
-      "rats_in_the_coal_cellar_act1 sewer_rat",
-      "the_gray_homburg sewer_rat",
-      "wine_cellar sewer_rat",
+      "big_sal call_the_boys 1xgoon up to 1",
+      "nightbird whistle 1xmack up to 1",
+      "nightbird whistle_again 1xmack up to 1",
+      "professor class_is_in_session 1xpickpocket up to 1",
+      "ragman call_in_a_debt 1xdebtor up to 2",
+      "ragman open_the_ledger 1xdebtor up to 2",
+      "rats_in_the_coal_cellar_act1 rats 1xsewer_rat up to 4",
+      "the_gray_homburg rats 1xsewer_rat up to 4",
+      "wine_cellar one_rat 1xsewer_rat up to 4",
+      "wine_cellar two_rats 2xsewer_rat up to 4",
     ]);
   });
 
-  // The summons tune-summons replaced, each one caught: Big Sal's Goon and the Professor's Pickpocket were ordinary
-  // people of the act, and the Nightbird's Mack outweighed her.
-  it("catches an equal or a greater: a Goon for Big Sal, a Pickpocket for the Professor, a Mack for the Nightbird", () => {
-    const summoning = (id: string, action: string, enemy: string, upTo: number): EnemyDef => {
+  // The owner's "one guy who was calling two dudes": two at once, or two kept, or no cap at all. The Professor at his old
+  // "up to 2" and the Ragman at his old "up to 3" are caught too.
+  it("catches a caller who brings two at once, one who keeps two, a boss who keeps three, and an arrival with no cap", () => {
+    const calling = (id: string, action: string, count: number, upTo: number | null): EnemyDef => {
       const e = content.enemies[enemyId(id)]!;
-      const [first, ...rest] = e.pattern.actions.map((a) => (a.id === action ? { ...a, effect: [{ op: "summon", enemy: enemyId(enemy), count: 1, upTo }] as Effect } : a));
-      return { ...e, pattern: { ...e.pattern, actions: [first!, ...rest] } };
+      const actions = e.pattern.actions.map((a) => (a.id === action ? { ...a, effect: opsIn(a.effect).map((op) => (op.op === "summon" ? { ...op, count, upTo } : op)) as Effect } : a));
+      return { ...e, pattern: { ...e.pattern, actions: actions as unknown as EnemyDef["pattern"]["actions"] } };
     };
-    const old: Content = {
+    const changed: Content = {
       ...content,
       enemies: {
         ...content.enemies,
-        [enemyId("big_sal")]: summoning("big_sal", "call_the_boys", "goon", 1),
-        [enemyId("professor")]: summoning("professor", "class_is_in_session", "pickpocket", 2),
-        [enemyId("nightbird")]: summoning("nightbird", "whistle", "mack", 1),
+        [enemyId("big_sal")]: calling("big_sal", "call_the_boys", 2, 2),
+        [enemyId("nightbird")]: calling("nightbird", "whistle", 1, null),
+        [enemyId("professor")]: calling("professor", "class_is_in_session", 1, 2),
+        [enemyId("ragman")]: calling("ragman", "open_the_ledger", 1, 3),
       },
     };
-    expect(notLesser(old).sort()).toEqual([
-      "big_sal: goon (18 HP, hits 7, 2 on you) is no less than the act's least ordinary fighter (18 HP)",
-      "big_sal: goon (18 HP, hits 7, 2 on you) is not lesser than big_sal (36 HP, hits 8, 0 on you)",
-      "nightbird: mack (18 HP, hits 6, 2 on you) is no less than the act's least ordinary fighter (18 HP)",
-      "nightbird: mack (18 HP, hits 6, 2 on you) is not lesser than nightbird (8 HP, hits 0, 2 on you)",
-      // The Pickpocket is lesser than the Professor by his line, but he is an ordinary person of the act: an equal.
-      "professor: pickpocket (18 HP, hits 5, 0 on you) is no less than the act's least ordinary fighter (18 HP)",
+    expect(countFaults(changed).sort()).toEqual([
+      "big_sal call_the_boys: keeps up to 2 goon",
+      "big_sal call_the_boys: one call brings 2 goon",
+      "nightbird whistle: brings mack with no cap",
+      "professor class_is_in_session: keeps up to 2 pickpocket",
+      "ragman open_the_ledger: keeps up to 3 debtor",
     ]);
   });
+
+  it("holds every Act 1 room to its largest row, killing nothing", () => {
+    const rows = largestRows(content, 1);
+    expect(Math.max(...rows.values())).toBeLessThanOrEqual(ACT1_LARGEST_ROW);
+  }, 60_000);
+
+  it("catches a room whose arrivals run away: the cellar's drain with no cap", () => {
+    const cellar = content.cases["wine_cellar" as CaseDef["id"]]!;
+    const drain = cellar.scene.pattern!;
+    const uncapped: CaseDef = {
+      ...cellar,
+      scene: { ...cellar.scene, pattern: { ...drain, actions: drain.actions.map((a) => ({ ...a, effect: opsIn(a.effect).map((op) => (op.op === "summon" ? { ...op, upTo: null } : op)) as Effect })) as unknown as typeof drain.actions } },
+    };
+    const changed: Content = { ...content, cases: { ...content.cases, [cellar.id]: uncapped } };
+    expect(countFaults(changed)).toContain("wine_cellar one_rat: brings sewer_rat with no cap");
+    expect(largestRows(changed, 1).get(cellar.id)!).toBeGreaterThan(ACT1_LARGEST_ROW);
+  }, 60_000);
 });

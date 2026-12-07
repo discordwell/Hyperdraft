@@ -35,7 +35,11 @@ export const DEBTOR_FACES: CastRef = {
 // Batch B3 (2026-12-04): Open the Ledger brings a Debtor only while fewer than 3 stand, so in Sorkin's Vault, where
 // three wait for him at the vault, he comes down to them and adds none; Call in a Debt also gains him 1 Grit, so his
 // first pattern grows as his second does (lint 17, encounter v2 6.5).
-const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 3, cast: DEBTOR_FACES }]);
+// tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): one
+// Debtor a call, and he keeps at most two (Open the Ledger up to 2, was 3); the vault's three are its own guards, not his
+// calls. The two are his band's job, not safety: two Debtors' shoves and Foreclose counting them are what his first
+// turns show (lint 8, 3, 16, 14). Measured on the expert's Hard every-elite route he never has two he called at once.
+const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
 const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 1, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");

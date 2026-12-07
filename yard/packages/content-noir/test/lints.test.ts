@@ -57,9 +57,11 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
     if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
   });
 
-  it("the owner's encounter reaches the top of the band: its 6 rats biting for 12 on turn 3", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
+  // keeps up to 4 rats, was 6, so the owner's encounter no longer reaches the band's top of 12.
+  it("the owner's encounter: its 4 rats biting for 8 at most, inside the band", () => {
     const c = content.cases[OWNERS_ENCOUNTER]!;
-    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(BAND.normal.high);
+    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(8);
   });
 
   it("the midpoint's fire_unanswered version is among those measured", () => {
@@ -234,10 +236,8 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
     expect(lint14(cases)).toEqual([]);
   });
 
-  // Rule 176 names a step's on-fill effect and an enemy as the things that call a wave, so no other case effect may (rule
-  // 138). An enemy may since tune-summons (2026-12-06): the Nightbird's Whistle calls in Leon Hatch, Night Court's own
-  // second wave, where she summoned a Mack that outweighed her.
-  it("only a step's on-fill effect or an enemy calls the next wave", () => {
+  // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
+  it("only a step's on-fill effect calls the next wave", () => {
     const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call");
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
@@ -245,9 +245,8 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
       ...(calls(c.onClose) ? [`${c.id} onClose`] : []),
       ...(c.scene.pattern?.actions.filter((a) => calls(a.effect)).map((a) => `${c.id} scene ${a.id}`) ?? []),
     ]);
-    expect(bad).toEqual([]);
-    const callers = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
-    expect(callers).toEqual(["nightbird whistle"]);
+    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
+    expect([...bad, ...enemies]).toEqual([]);
   });
 
   it("catches a last wave due too early, a missing last wave, a boss's on a turn, and two waves on one turn", () => {
@@ -499,12 +498,13 @@ const AUGIE_WIDTH = 0.041 + 0.056;
 
 /**
  * The spots inside the largest row today, for the redraw (notes/core2-client-asks.md): the wine cellar's door is painted
- * at 0.53, a third of the way up the stairs, and the drain fills the floor with six rats, so either the six stand clear
- * of a spot up the stairs or a lifted spot stands off the fight line. The redraw's ruling strikes these.
+ * at 0.53, a third of the way up the stairs, and the drain fills the floor with four rats (six until tune-summons,
+ * 2026-12-06), so either the four stand clear of a spot up the stairs or a lifted spot stands off the fight line. The
+ * redraw's ruling strikes these.
  */
 const WAITING_FOR_THE_REDRAW: readonly string[] = [
-  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
-  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
+  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
+  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
 ];
 
 describe("lint 20, Augie's spots: left of the case's largest row of enemies by his width", () => {
@@ -514,10 +514,11 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
     return rows.get(c.id)!;
   };
 
-  // Big Sal's was five before tune-attrition (2026-12-05), and four after it, with his Goons punching 7; five again since
-  // tune-summons (2026-12-06): his Bagman, called on turn 3, does not count against the Goon at the door.
-  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's five, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 5, 4, 0]);
+  // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
+  // the fifth comes in.
+  // tune-summons (2026-12-06): the cellar's drain keeps up to 4 rats, was 6.
+  it("reads the largest row a case can hold: the cellar's four rats, Big Sal's four, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 4, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {

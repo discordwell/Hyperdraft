@@ -142,10 +142,8 @@ const leads = Object.values(content.leads).filter((l) => l.act === 1);
 const leadCases = (l: LeadDef) => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
 
 describe("Act 1: part 1 section 5's counts", () => {
-  // tune-summons (2026-12-06): Big Sal's Bagman and the Professor's Greenhorn count with their elites, as the Debtor does
-  // with his boss (section 5's table).
-  it("10 regular enemy types, 3 elites and 1 boss, whose Debtor counts with him, as the elites' Bagman and Greenhorn count with theirs; Sorkin's runner counts with the Pickpocket, whose build he wears", () => {
-    const regular = enemies.filter((e) => e.role !== "elite" && e.role !== "boss" && !["debtor", "runner", "bagman", "greenhorn"].includes(e.id));
+  it("10 regular enemy types, 3 elites and 1 boss, whose Debtor counts with him; Sorkin's runner counts with the Pickpocket, whose build he wears", () => {
+    const regular = enemies.filter((e) => e.role !== "elite" && e.role !== "boss" && e.id !== "debtor" && e.id !== "runner");
     expect(regular.map((e) => e.name).sort()).toEqual(["Goon", "Jungle Buzzard", "Mack", "Mugger", "Nightbird", "Pickpocket", "Ragpicker", "Sewer Rat", "The Butler", "Yard Bull"]);
     expect(enemies.filter((e) => e.role === "elite").map((e) => e.name).sort()).toEqual(["Big Sal", "The Peacoat", "The Professor"]);
     expect(enemies.filter((e) => e.role === "boss").map((e) => e.name)).toEqual(["The Ragman"]);
