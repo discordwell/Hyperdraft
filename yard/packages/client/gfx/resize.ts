@@ -20,6 +20,7 @@ import type { Observation } from "@yard/core";
 import { observe } from "@yard/core";
 import { openDayOff, waitIdle } from "../e2e/drive.ts";
 import { frameFor } from "../src/shared/layout/screens.ts";
+import { stageResolution } from "../src/stage/resolution.ts";
 import { frame, frameObs, loadFrame } from "./input/frames.ts";
 
 /** What one frame showed, read after layout and before paint. Positions are CSS pixels of the window. */
@@ -37,7 +38,8 @@ export type Sample = {
    */
   readonly view: string;
   readonly app: Box | null;
-  readonly canvas: (Box & { readonly bw: number; readonly bh: number; readonly blank: boolean }) | null;
+  /** The stage canvas: its box in the window, its buffer, its size in design pixels (its style), whether it is blank. */
+  readonly canvas: (Box & { readonly bw: number; readonly bh: number; readonly dw: number; readonly dh: number; readonly blank: boolean }) | null;
   /** Each figure the stage stands, by who, at its feet. */
   readonly figures: Readonly<Record<string, readonly [number, number]>>;
   /** Each `data-region` (the n-th of its name), at its centre; none inside a running animation. */
@@ -88,12 +90,12 @@ export function installRecorder(): void {
     const app = document.querySelector<HTMLElement>("[data-region=app]");
     const canvas = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
     const figures: Record<string, [number, number]> = {};
-    let c: (Box & { bw: number; bh: number; blank: boolean }) | null = null;
+    let c: (Box & { bw: number; bh: number; dw: number; dh: number; blank: boolean }) | null = null;
     if (canvas !== null) {
       const r = canvas.getBoundingClientRect();
-      c = { ...box(r), bw: canvas.width, bh: canvas.height, blank: blank.get(canvas) === true };
       const cssW = parseFloat(canvas.style.width) || r.width;
       const cssH = parseFloat(canvas.style.height) || r.height;
+      c = { ...box(r), bw: canvas.width, bh: canvas.height, dw: cssW, dh: cssH, blank: blank.get(canvas) === true };
       const stage = w.__yardStage;
       if (stage !== undefined)
         for (const f of stage.probe().figures) if (f.alpha > 0 && !f.leaving) figures[String(f.who)] = [r.x + (f.x * r.width) / cssW, r.y + (f.y * r.height) / cssH];
@@ -286,15 +288,17 @@ export function analyze(samples: readonly Sample[], fetched: readonly Fetch[], l
   for (const [n, s] of samples.entries()) {
     const c = s.canvas;
     if (c !== null && c.blank) out.push({ kind: "blank", frame: n, text: `frame ${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is blank (its buffer was resized and nothing drawn yet)` });
-    const agrees = c === null || (near(c.bw, c.w * s.dpr, BUFFER_TOL) && near(c.bh, c.h * s.dpr, BUFFER_TOL));
+    // The buffer the stage's box asks for: its design size at the stage's resolution for this window (capped, stage/resolution.ts).
+    const want = c === null ? null : { w: c.dw * stageResolution(s.dpr, c.w / c.dw), h: c.dh * stageResolution(s.dpr, c.h / c.dh) };
+    const agrees = c === null || want === null || (near(c.bw, want.w, BUFFER_TOL) && near(c.bh, want.h, BUFFER_TOL));
     stretchRun = agrees ? 0 : stretchRun + 1;
-    if (stretchRun === lag + 1 && c !== null) out.push({ kind: "stretch", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is drawn ${c.bw}x${c.bh} in a box of ${Math.round(c.w * s.dpr)}x${Math.round(c.h * s.dpr)} device px` });
+    if (stretchRun === lag + 1 && c !== null && want !== null) out.push({ kind: "stretch", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is drawn ${c.bw}x${c.bh} where its box asks for ${Math.round(want.w)}x${Math.round(want.h)}` });
     const fit = frameFor({ w: s.vw, h: s.vh });
-    const want = fit.ok ? { x: fit.frame.offset.x, y: fit.frame.offset.y, w: fit.frame.size.w * fit.frame.scale, h: fit.frame.size.h * fit.frame.scale } : null;
-    const boxOk = want === null || s.app === null || (near(s.app.x, want.x, BOX_TOL) && near(s.app.y, want.y, BOX_TOL) && near(s.app.w, want.w, BOX_TOL) && near(s.app.h, want.h, BOX_TOL));
+    const at = fit.ok ? { x: fit.frame.offset.x, y: fit.frame.offset.y, w: fit.frame.size.w * fit.frame.scale, h: fit.frame.size.h * fit.frame.scale } : null;
+    const boxOk = at === null || s.app === null || (near(s.app.x, at.x, BOX_TOL) && near(s.app.y, at.y, BOX_TOL) && near(s.app.w, at.w, BOX_TOL) && near(s.app.h, at.h, BOX_TOL));
     boxRun = boxOk ? 0 : boxRun + 1;
-    if (boxRun === lag + 1 && s.app !== null && want !== null)
-      out.push({ kind: "box", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}: the screen is laid out at ${fmt(s.app)} where the window puts it at ${fmt(want)}` });
+    if (boxRun === lag + 1 && s.app !== null && at !== null)
+      out.push({ kind: "box", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}: the screen is laid out at ${fmt(s.app)} where the window puts it at ${fmt(at)}` });
     if (n === 0) continue;
     const p = samples[n - 1]!;
     if (p.view !== s.view) continue;

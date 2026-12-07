@@ -12,6 +12,7 @@ import { expect, test } from "@playwright/test";
 import { watchErrors } from "../../e2e/helpers.ts";
 import type { Motion } from "../resize.ts";
 import { SCREENS, analyze, openPage, play, settle, summarize } from "../resize.ts";
+import { STAGE_MAX_RESOLUTION } from "../../src/stage/resolution.ts";
 
 const DPR = 1;
 const HOLD = 70;
@@ -38,3 +39,23 @@ for (const s of SCREENS)
     expect(summarize(analyze(samples, fetched), 5)).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+// Regression (ux look, 2026-12-06, defect 3): on a 5K screen (2560 by 1440 at ratio 2) the stage drew 4608 by 2880 and
+// a drag resized and redrew that buffer before every paint, 20 frames a second. The stage's resolution is capped at
+// what the art holds (stage/resolution.ts), so a drag that only changes the design box's scale keeps one buffer.
+test("a drag on a 5K window keeps the fight's stage at one buffer, the art's own resolution", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  const cdp = await openPage(page);
+  await SCREENS.find((s) => s.name === "fight")!.open(page);
+  await settle(page, cdp, 2);
+  const big = (w: number, h: number) => ({ w, h, dpr: 2 });
+  const drag = (from: readonly [number, number], to: readonly [number, number], n: number) =>
+    Array.from({ length: n }, (_, i) => big(Math.round(from[0] + ((to[0] - from[0]) * (i + 1)) / n), Math.round(from[1] + ((to[1] - from[1]) * (i + 1)) / n)));
+  const motion: Motion = { name: "5k-drag", what: "full screen on a 5K display, an edge dragged in and out", steps: [{ ...big(2560, 1440), hold: 10 }, ...drag([2560, 1440], [2300, 1300], 12), ...drag([2300, 1300], [2560, 1440], 12)] };
+  const { samples, fetched } = await play(page, cdp, motion);
+  const sizes = new Set(samples.filter((s) => s.vw >= 2300 && s.canvas !== null).map((s) => `${s.canvas!.bw}x${s.canvas!.bh}`));
+  expect([...sizes]).toEqual([`${1440 * STAGE_MAX_RESOLUTION}x${900 * STAGE_MAX_RESOLUTION}`]);
+  expect(summarize(analyze(samples, fetched), 5)).toEqual([]);
+  expect(errors).toEqual([]);
+});

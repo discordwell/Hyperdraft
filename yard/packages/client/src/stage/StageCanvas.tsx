@@ -17,6 +17,7 @@ import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { stageResolution } from "./resolution.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -72,7 +73,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   const canvas = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
-  const resolution = (globalThis.devicePixelRatio || 1) * props.scale;
+  // Capped (resolution.ts): the art holds no more, and a bigger buffer made a drag of a big window slow.
+  const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale);
   // The newest size and scene, for a stage that finishes starting after them.
   const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene });
   latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene };

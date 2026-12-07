@@ -89,3 +89,23 @@ card, the ending's picture). Pre-existing, one line: the case card's picture is 
   the page's reach.
 - A big snap across 1280 swaps the reward and Fence layouts in one frame (the glide only takes moves the size does
   not explain, and a 400 px snap explains them); a continuous drag glides.
+
+## The look's defect 3 (notes/ux-look.md): a drag on the fight at 2560x1440, ratio 2, ~50 ms a frame
+
+- [x] where the frame goes: per resize step the main thread spent ~60 ms both before and after the fix (the look's
+  long-frame totals: ~1.7 s over 27 long frames before, ~2.5 s over 37 after); the fix only moved that work into the
+  frame (the layout effect inside the viewport's animation callback), so the frame waited for it. The work is the
+  buffer: at 2560x1440 @2 the stage's resolution was 2 x 1.6 = 3.2, a 4608x2880 antialiased buffer reallocated and
+  redrawn for every new scale. The art does not hold that density: backgrounds 1672 px across 1440 design px (1.2),
+  figures ~800 px tall stood 340 design px high (2.3; layout figureH at the 1440x900 box).
+- [x] fix: stage/resolution.ts caps the stage at 2.5 px a design px (StageCanvas). The design box is 1440 wide whenever
+  its scale passes 1, so a drag at a big window changes only the scale and the capped buffer stays put: no
+  reallocation, no redraw beyond the clock's own. Below the cap nothing changes (1728x1117 @2, a 16-inch MacBook: 2.4).
+  gfx/resize.ts's stretch check asks for the capped buffer (it compared against CSS px x dpr).
+- [x] regression: gfx/input/resize.spec.ts "a drag on a 5K window keeps the fight's stage at one buffer".
+- [x] frame cost (the look's framecost.ts, fight, @2, 2300x1300 <-> 2560x1440, 3 runs interleaved, load ~285):
+  uncapped (uxlook/dist, cc59b23a) 50.0 ms a frame (49.9..50.0), 38-39 long frames a run; capped 16.7 ms
+  (16.7..16.7), 0 long frames. shots/ux-fix/framecost-5k-dpr2.json.
+- [x] stills (shots/ux-fix/stills/): fight at 1440x900, 1728x1117, 2560x1440 @2, both builds; buffers 2880x1800,
+  3456x2160 both, 4608x2880 -> 3600x2250 at 5K; mean abs pixel difference at 5K 0.3 of 255; the detail crop
+  (fight-5k-detail-uncapped-left-capped-right.png) shows no difference by eye.
