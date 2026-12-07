@@ -213,3 +213,11 @@ The observation's `screen.pending` while a scry waits:
   topdeck choices by keys). +N new hidden at 0.
 - [seen] a 10-card window's chips wrap to a third row under the pile counters (WindowList in the left column):
   pre-existing, likelier now that scries stack; left (twelve-1440x900.png).
+- [gfx] first `pnpm gfx` after d3: one frame failed words at rest, run/greedy/regular/1057655/211 (Pour Night, a
+  Shoe Leather scry of 3 with 3 in hand): 31 > 30, the by card's "Shoe Leather attack" (+3 on 28). Its state is the
+  same under the old rule (replayed: no window-only scry in the run). The by card's name and type are now the
+  choice's prompt (`data-words="prompt"`, as SCRY and its line), its rules stay rules: 28 again.
+- [loops] `pnpm game` ok (3,085 tests, 603 s on the loaded machine); trace gate identical; `pnpm game:frames` ok;
+  `pnpm gfx` green (373 frames, 721 pictures, 0 failing); `pnpm gfx:input` green (121, was 116). Both on
+  YARD_GFX_PORT=47311 (yard-ux's loop held 4831). Photographs in packages/client/shots/scry/: scrying-card-1440x900
+  and -1024x768, window-only-1440x900, tooltip-over-panel-1440x900, twelve-1440x900, and the earlier set re-taken.

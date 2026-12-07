@@ -222,14 +222,15 @@ function ShuffleMark(props: { readonly glyph: number }) {
 
 /**
  * The card that scries, first and apart from the row behind a dashed rule: not one of the cards arranged, so it has
- * no number, only a mark whose tooltip says what it is.
+ * no number, only a mark whose tooltip says what it is. Its name and type are the choice's own words, as SCRY and its
+ * line are (`data-words="prompt"`), not the screen's at rest; its rules stay rules.
  */
 function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number }) {
   const { r } = props;
   const tip = useTip({ title: "Scrying", line: "This card scries. The rest of its words happen after DONE." }, { focusable: false });
   return (
     <>
-      <div data-scry-by={props.c.uid} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge }}>
+      <div data-scry-by={props.c.uid} data-words="prompt" style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge }}>
         <span {...tip} data-scry-by-mark="true" style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", padding: "0 7px", borderRadius: 12, border: "var(--stroke-hair) solid var(--paper)", boxSizing: "border-box" }}>
           <Sym name="chevron" size={14} />
         </span>
