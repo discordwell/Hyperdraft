@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { rand, randomPolicy } from "@yard/sim";
+import { frameSessions } from "./frames.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
@@ -16,19 +16,13 @@ import { eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
 describe("previews", () => {
   it("of a play keep no reveal", () => {
     let plays = 0;
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const s = Session.newRun(noir, { seed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-      const r = rand(seed);
-      for (let i = 0; i < 300 && s.obs().screen.view !== "over"; i++) {
-        const obs = s.obs();
-        for (const l of obs.legal) {
-          if (l.action.t !== "play") continue;
-          const p = s.previewPlay(l.key);
-          plays++;
-          for (const { e } of eventsOf(p?.events ?? [])) expect(revealOf(e)).toBeNull();
-        }
-        const legal = randomPolicy(r, obs.legal);
-        if (!s.act(legal.key).ok) throw new Error("refused");
+    // Every state real play recorded (loops/frames.jsonl), each with every legal play.
+    for (const { session: s, obs } of frameSessions()) {
+      for (const l of obs.legal) {
+        if (l.action.t !== "play") continue;
+        const p = s.previewPlay(l.key);
+        plays++;
+        for (const { e } of eventsOf(p?.events ?? [])) expect(revealOf(e)).toBeNull();
       }
     }
     expect(plays).toBeGreaterThan(100);

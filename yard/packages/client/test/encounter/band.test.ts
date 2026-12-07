@@ -12,10 +12,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EncounterView, EventBlock, GameEvent, GameState, LogEntry, StepKey } from "@yard/core";
-import { flagId, legalAction, newRun, seed, step } from "@yard/core";
+import type { EncounterView, EventBlock, GameEvent, LogEntry, StepKey } from "@yard/core";
+import { flagId, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
@@ -28,6 +27,7 @@ import { StoreContext } from "../../src/shared/app/context.tsx";
 import { encounterCues } from "../../src/encounter/cues.ts";
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { frameSessions } from "../shared/frames.ts";
 import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
 import { edit, enc as enc0, start } from "../../../protocol/test/truth/helpers.ts";
 
@@ -97,45 +97,33 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
     });
   }
 
-  it("holds at every end of turn of played runs, through the band's model", () => {
+  it("holds at every end of turn of the recorded fight states, through the band's model", () => {
     let spends = 0;
     let ghosts = 0;
-    for (const runSeed of [3, 11, 17, 29, 41]) {
-      const session: Session = RunSession.newRun(noir, { seed: runSeed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-      let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
-      const bot = new SearchBot(noir, BOT_DEFAULTS, true);
-      for (let i = 0; i < 900; i++) {
-        const obs = session.obs();
-        if (obs.screen.view === "over") break;
-        const choice = bot.decide(obs, publicModel(noir, mirror));
-        const legal = legalAction(noir, mirror, choice.key)!;
-        if (legal.action.t === "endTurn" && obs.screen.view === "encounter" && legal.action.spend.length > 0) {
-          const e: EncounterView = obs.screen;
-          const preview = session.plan(legal.action.spend, legal.action.optionalFirst)?.landing ?? null;
-          const band = bandOf(e, { shown: [], meter: null, landing: () => 0, preview, meanings: obs.run.flagMeanings });
-          const r = step(noir, mirror, legal.action);
-          if (!r.ok) throw new Error("mirror refused");
-          const after = landed(r.events);
-          for (const tile of [...band.beats.flatMap((b) => b.tiles), ...(band.optional === null ? [] : [band.optional])]) {
-            const s = STEPS(e).find((x) => x.key === tile.key)!;
-            for (const w of tile.ways) {
-              if (w.way !== "symbols") continue;
-              expect(Math.min(w.count, w.placed + w.ghost), `seed ${runSeed} turn ${e.turn}: ${tile.key}`).toBe(Math.min(w.count, after.get(tile.key) ?? s.placed));
-              ghosts += w.ghost;
-            }
+    // Every fight state real play recorded (loops/frames.jsonl), each with every legal spend of a card or more.
+    for (const { frame, session, obs } of frameSessions((o) => o.screen.view === "encounter" && o.screen.pending === null)) {
+      if (obs.screen.view !== "encounter") continue;
+      const e: EncounterView = obs.screen;
+      for (const legal of obs.legal) {
+        if (legal.action.t !== "endTurn" || legal.action.spend.length === 0) continue;
+        const preview = session.plan(legal.action.spend, legal.action.optionalFirst)?.landing ?? null;
+        const band = bandOf(e, { shown: [], meter: null, landing: () => 0, preview, meanings: obs.run.flagMeanings });
+        const r = step(noir, frame.save, legal.action);
+        if (!r.ok) throw new Error(`${frame.id}: ${legal.key} refused`);
+        const after = landed(r.events);
+        for (const tile of [...band.beats.flatMap((b) => b.tiles), ...(band.optional === null ? [] : [band.optional])]) {
+          const s = STEPS(e).find((x) => x.key === tile.key)!;
+          for (const w of tile.ways) {
+            if (w.way !== "symbols") continue;
+            expect(Math.min(w.count, w.placed + w.ghost), `${frame.id}: ${legal.key} ${tile.key}`).toBe(Math.min(w.count, after.get(tile.key) ?? s.placed));
+            ghosts += w.ghost;
           }
-          spends++;
         }
-        const c = session.act(choice.key);
-        if (!c.ok) throw new Error(`seed ${runSeed}: ${choice.key} refused`);
-        const m = step(noir, mirror, c.action);
-        if (!m.ok) throw new Error("mirror refused");
-        mirror = m.state;
+        spends++;
       }
     }
     expect(spends).toBeGreaterThan(50);
     expect(ghosts).toBeGreaterThan(50);
-  // Whole runs now play three acts (yard-acts, 2026-12-06): a loaded machine needs more than vitest's 5 s.
   }, 120_000);
 });
 

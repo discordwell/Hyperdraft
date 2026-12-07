@@ -59,12 +59,13 @@ describe("an enemy that comes in as the case closes", () => {
 describe("held symbols a kill's open beat takes", () => {
   it("fly from the held tray to the step that takes them, and the log says Held", async () => {
     await assets();
-    // The Ledger Cage with every step but the Ragman done and the rag chute's three held (game2-check's case).
+    // The Ledger Cage with every step but the Ragman done and the rag chute's two held (game2-check's case; the chute
+    // asks 2 since tune-fights, 2026-12-06).
     const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
-      e.progress.held = { symbols: ["boot", "boot", "key"], wilds: 0 };
+      e.progress.held = { symbols: ["boot", "key"], wilds: 0 };
       const ragman = e.enemies.find((x) => x.enemy === "ragman")!;
       ragman.hp = 1;
       e.enemies = [ragman];
@@ -75,10 +76,10 @@ describe("held symbols a kill's open beat takes", () => {
     const ragman = enc(s).enemies[0]!.uid;
     // The tray holds the three as the kill is played, from the presented View: the newest observation's is already empty.
     const before = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
-    expect(before.pv.held).toEqual({ symbols: ["boot", "boot", "key"], wilds: 0 });
+    expect(before.pv.held).toEqual({ symbols: ["boot", "key"], wilds: 0 });
     expect(t.store.press(keyOf(s, (a) => a.t === "play" && a.target === ragman))).toBeNull();
     const during = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
-    expect(during.pv.held.symbols).toEqual(["boot", "boot", "key"]);
+    expect(during.pv.held.symbols).toEqual(["boot", "key"]);
     const flown = new Map<string, { sym: CardSymbol; from: Rect; step: string | null }>();
     for (let i = 0; i < 400 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);
@@ -89,13 +90,13 @@ describe("held symbols a kill's open beat takes", () => {
     expect(asked).toContain("[data-held]");
     expect(encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)?.pv.held ?? { symbols: [], wilds: 0 }).toEqual({ symbols: [], wilds: 0 });
     const tokens = [...flown.values()];
-    expect(tokens.map((x) => x.sym).sort()).toEqual(["boot", "boot", "key"]);
+    expect(tokens.map((x) => x.sym).sort()).toEqual(["boot", "key"]);
     // Out of the tray, onto the rag chute.
     for (const x of tokens) {
       expect(x.from.y).toBeGreaterThan(560);
       expect(x.step).toBe("out_the_rag_chute");
     }
-    expect(t.store.getSnapshot().announce).toContain("Held: 3 on Out the rag chute (3).");
+    expect(t.store.getSnapshot().announce).toContain("Held: 2 on Out the rag chute (2).");
     expect(t.store.getSnapshot().announce.some((l) => l.startsWith("Fill:"))).toBe(false);
   });
 
@@ -155,7 +156,10 @@ describe("the tell with a spend staged", () => {
     expect(after?.screen.view === "encounter" ? after.screen.enemies.length : -1).toBe(6);
   });
 
-  it("is gone with a spend staged that brings its wave in now, whose figures then wear their own chips: Not a bull scatters the jungle and the bull comes through the arch at once", async () => {
+  // Rule 54 (2026-12-06, BRIEF 5.8): one who comes in during your turn is just in and does not act in the enemy turn
+  // that follows, so the bull the spend brings in wears no chip of this turn (its next turn's move is the client's ask
+  // in notes/gameplay-client-asks.md).
+  it("is gone with a spend staged that brings its wave in now: Not a bull scatters the jungle and the bull comes through the arch at once, just in", async () => {
     await assets();
     const s = edit(start(noir, { case: "the_jungle_under_the_viaduct", deck: Array<string>(10).fill("sweet_talk"), hp: 200 }), (c) => {
       const e = enc(c);
@@ -169,6 +173,8 @@ describe("the tell with a spend staged", () => {
     for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
     const markup = render(t.store);
     expect(tagsWith(markup, { "data-tell-wave": "1" })).toHaveLength(0);
-    expect(tagsWith(markup, { "data-arrival-of": "yard_bull" })).toHaveLength(1);
+    const plan = t.store.currentSession()!.plan(enc(s).piles.hand.slice(0, 2).map((h) => h.uid), false)!;
+    expect(plan.actors.filter((a) => a.arrival?.enemy === "yard_bull").map((a) => [a.acts, a.justIn, a.hits])).toEqual([[false, true, 0]]);
+    expect(tagsWith(markup, { "data-arrival-of": "yard_bull" })).toHaveLength(0);
   });
 });

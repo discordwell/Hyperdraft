@@ -93,7 +93,7 @@ if (existsSync(cached) && !argv.includes("--force")) {
 }
 
 /** What the frames must cover: a name, and whether a state's tags satisfy it. `need`: the report fails without it. */
-type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean };
+type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean; readonly beatOf?: string };
 
 const content = noir.content;
 const act1 = Object.values(content.cases).filter((c) => c.act === 1);
@@ -128,7 +128,7 @@ for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, t
 for (const c of act1) {
   for (let b = 1; b <= c.beats.length; b++) {
     const at = [`case:${c.id}`, `beat:${b}`];
-    targets.push({ name: `${c.id} beat ${b}`, need: true, test: (t) => has(t, ...at) });
+    targets.push({ name: `${c.id} beat ${b}`, need: true, test: (t) => has(t, ...at), beatOf: c.id });
     targets.push({ name: `${c.id} beat ${b} first turn`, need: false, test: (t) => t.first && has(t, ...at, "turn-start") });
     targets.push({ name: `${c.id} beat ${b} later turn`, need: false, test: (t) => !t.first && has(t, ...at, "turn-start") });
   }
@@ -164,6 +164,13 @@ for (let r = 0; r < ROUNDS; r++) {
   }
   // 120 a round (was 50): the sampled encounters draw any of the three acts' cases, about 70 of them.
   for (let i = 0; i < 120; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 120 + i, difficulty: "regular", at: 0 });
+  // An Act 1 case's beat still without a frame after a round: 40 sampled encounters of that case alone the next round.
+  // Drawn from all three acts, a case came up about eight times in 600, and the Roofs' last beat is reached about one
+  // fight in fourteen (the trunk, 2026-12-07: five rounds without it).
+  const short = r === 0 ? [] : [...new Set(needed.filter((t) => t.beatOf !== undefined && !states.some(t.test)).map((t) => t.beatOf!))];
+  short.forEach((c, k) => {
+    for (let i = 0; i < 40; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_600_001 + r * 10_000 + k * 100 + i, difficulty: "regular", at: 0, case: c });
+  });
   // Long jobs first, so the pool ends together; the results back in play order.
   const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
   const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);

@@ -9,9 +9,9 @@ enough to run after every change, and neither needs the other.
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
 | `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 70 s. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
-| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes. | After every change |
+| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 1 minute. | After a change to input |
-| `pnpm full` | neither | Integration: whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
+| `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
 
 How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 [the graphics loop](#the-graphics-loop). [What neither loop covers](#what-neither-loop-covers) is `pnpm full`'s.
@@ -46,7 +46,8 @@ The gameplay side owns both halves of the contract. The graphics side reads them
 
   A frame's id says where its state came from: `run/<skill>/<difficulty>/<seed>/<n>` is the state after `n` actions of
   that skill's whole run on that seed, `encounter/<skill>/<seed>/<n>` the same in a sampled encounter (a random deck,
-  as the fire census draws them). `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
+  as the fire census draws them), and `encounter/<skill>/<case>/<seed>/<n>` one of that case alone, played when an Act 1
+  case's beat has no frame after a round. `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
   Hard run) records that whole run state by state, to look at what led to a frame.
 
   Tags come from this vocabulary and no other, as `packages/sim/src/frames.ts` (`frameTags`) settles them:
@@ -206,6 +207,14 @@ gameplay loop's to hold (`packages/protocol/test/truth`).
 ## What neither loop covers
 
 `pnpm full` runs these once, before a review stop, because each needs a game played through the page:
+
+- The client's session over many played actions, with the sim's random or search player
+  (`packages/client/test/**/*.soak.test.ts`, run first): a save restored after every step of random runs (`save`), undo
+  and redo over random play (`undo`), the event player landing on `observe()` after every step of whole runs
+  (`replay`), the guided cellar left at each action of its script (`guided`), the run's account and the profile over
+  whole runs (`account`), and the cue table over four runs' events (`cues`). The client's other unit tests read the
+  recorded frames (`test/shared/frames.ts`) and never play: the screen truth, the band's ghosts, the stage at rest
+  after a replay, the previews and every control's key (`truth`, `band`, `stage`, `preview`, `controls`).
 
 - A whole run clicked through the real controls, the page's observation equal to a Node copy after every action, and
   every executable example clicked (`e2e/act1.spec.ts`): the joint between the client's session and the engine on

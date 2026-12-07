@@ -59,7 +59,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
         ))}
       </span>
       {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
-      {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick one of three when the case closes." }} />}
+      {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
       {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} />}
       {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: "Later it comes back harder, with no card." }} />}

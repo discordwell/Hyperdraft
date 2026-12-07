@@ -5,7 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { randomPolicy, rand } from "@yard/sim";
+import { noir } from "@yard/content-noir";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { frameSessions } from "../shared/frames.ts";
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { beat } from "../../src/stage/director.ts";
 import { endTurnEmpty, firstEncounter, mount } from "./stage-harness.ts";
@@ -117,44 +119,39 @@ describe("the stage", () => {
     expect(augie.rotation).toBe(0);
   });
 
-  it("ends every replay of random runs with each figure at rest and the lamp on Augie", () => {
+  it("ends every replay from the recorded fight states with each figure at rest and the lamp on Augie", () => {
     let checked = 0;
-    for (const seed of [2, 5, 8, 11, 14]) {
+    // Every fight state real play recorded (loops/frames.jsonl): from each, the turn ended (most) or a card played.
+    let n = 0;
+    for (const { frame, obs } of frameSessions((o) => o.screen.view === "encounter" && o.legal.length > 0)) {
       const m = mount({ prune: true });
-      m.store.newRun("regular", { seed, mode: "fixture" });
+      m.store.load(saveSession(noir, structuredClone(frame.save)));
       m.settle();
       m.run(400);
-      const r = rand(seed * 977);
-      for (let i = 0; i < 90; i++) {
-        const snap = m.store.getSnapshot();
-        if (snap.screen === "room9") m.store.dismissRoom9();
-        const obs = m.store.getSnapshot().obs;
-        if (obs === null || obs.screen.view === "over") break;
-        // Mostly end the turn, so enemy turns come often.
-        const ends = legalOf(obs, "endTurn");
-        const key = ends.length > 0 && r.below(2) === 0 ? ends[ends.length - 1]!.key : randomPolicy(r, obs.legal).key;
-        expect(m.store.press(key)).toBeNull();
-        m.settle();
-        m.run(1200);
-        const d = m.driver();
-        if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
-        const t = m.now();
-        expect(d.director.lampHolder(), `seed ${seed} step ${i}`).toBe("augie");
-        for (const [who, rig] of d.director.rigs) {
-          const s = m.look(who, t)!;
-          const at = `seed ${seed} step ${i} ${String(who)}`;
-          expect(rig.leaveAt, at).toBeNull();
-          expect(s.pose, at).toBe(rig.rest);
-          expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
-          expect(s.y, at).toBeCloseTo(rig.feetY, 3);
-          expect(s.ink, at).toBe(false);
-          expect(s.drain, at).toBe(0);
-          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : rig.kind === "fighter" ? 0.55 : 0, 3);
-        }
-        expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
-        checked++;
-        m.run(400);
+      const ends = legalOf(obs, "endTurn");
+      const plays = legalOf(obs, "play");
+      const key = n++ % 3 === 2 && plays.length > 0 ? plays[0]!.key : ends.length > 0 ? ends[ends.length - 1]!.key : obs.legal[0]!.key;
+      expect(m.store.press(key)).toBeNull();
+      m.settle();
+      m.run(1200);
+      const d = m.driver();
+      if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
+      const t = m.now();
+      expect(d.director.lampHolder(), frame.id).toBe("augie");
+      for (const [who, rig] of d.director.rigs) {
+        const s = m.look(who, t)!;
+        const at = `${frame.id} ${String(who)}`;
+        expect(rig.leaveAt, at).toBeNull();
+        expect(s.pose, at).toBe(rig.rest);
+        expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
+        expect(s.y, at).toBeCloseTo(rig.feetY, 3);
+        expect(s.ink, at).toBe(false);
+        expect(s.drain, at).toBe(0);
+        expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : rig.kind === "fighter" ? 0.55 : 0, 3);
       }
+      expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
+      checked++;
+      m.run(400);
     }
     expect(checked).toBeGreaterThan(60);
   });

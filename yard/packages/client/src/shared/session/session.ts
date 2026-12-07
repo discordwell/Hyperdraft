@@ -481,6 +481,12 @@ export class Session {
     return this.cached(`look|${what}`, () => lookOffDuty(this.game, this.state, what));
   }
 
+  /** Study's upgrades as entering Study gives them, the relics owned counted (screen look 5, defect 2), on a closed day as its look shows them. */
+  previewStudy(): number | null {
+    const screen = (this.lookDayOff("study") ?? this.lookClosedDayOff("study"))?.screen;
+    return screen?.view === "study" ? screen.left : null;
+  }
+
   /** Study or the Fence as it would show on a day no day off may be taken (core's lookClosedOffDuty): looked at, never entered. */
   lookClosedDayOff(what: "study" | "fence"): Observation | null {
     return this.cached(`closed|${what}`, () => lookClosedOffDuty(this.game, this.state, what));

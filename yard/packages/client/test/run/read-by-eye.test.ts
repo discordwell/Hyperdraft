@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { legalActions, newRun, seed, step } from "@yard/core";
+import { legalActions, newRun, relicId, seed, step } from "@yard/core";
 import { A1_2, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -89,21 +89,22 @@ describe("between cases", () => {
 });
 
 /** A board on `day` with one lead open, as the act's record and the days off left make it (ruling 22's bars). */
-function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4, hp?: number) {
+function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4, opts: { readonly hp?: number; readonly relics?: readonly string[] } = {}) {
   const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+  s.run.relics = (opts.relics ?? []).map(relicId);
   s.screen = { screen: "board" };
   s.run.day = day;
   s.run.leads = [{ lead: A1_2, lastDay: day + 2, soured: false }];
   s.run.offered = [A1_2];
   s.run.actLog = { ...actLog };
   s.run.offDutyLeft = offDutyLeft;
-  if (hp !== undefined) s.run.hp = hp;
+  if (opts.hp !== undefined) s.run.hp = opts.hp;
   const t = testStore();
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   t.clock.advance(400);
   const o = t.store.getSnapshot().obs!;
   if (o.screen.view !== "board") throw new Error("not a board");
-  return { store: t.store, board: o.screen, obs: o };
+  return { store: t.store, board: o.screen, obs: o, state: s };
 }
 
 // Ruling 22 (2026-12-04, built in the retuning's engine): "Days off are earned, not taken up front": none before a lead
@@ -133,8 +134,24 @@ describe("the board's days off, earned (ruling 22)", () => {
     const markup = render(store);
     const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
     const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
-    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out"), ...Array<string>(noir.content.economy.offDutyPerAct - board.offDutyLeft).fill("false")]);
+    // Only those left: the act's total moves with relics (Late Hours) and the observation does not carry it.
+    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out")]);
     expect(markup).toContain(`data-off-duty-usable="${board.offDutyUsable}"`);
+  });
+
+  // Screen look 5, defect 2 (2026-12-05): STUDY said the base economy's 2 while the Forged Library Card made Study give 3.
+  it("says on Study's sign the upgrades the engine's Study gives, with the relics owned", async () => {
+    await assets();
+    for (const relics of [[], ["forged_library_card"]]) {
+      const { store, obs, state } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { relics });
+      const study = legalOf(obs, "offDuty").find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
+      const s = new Session(noir, structuredClone(state), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+      if (!s.act(study.key).ok) throw new Error("Study refused");
+      const opened = s.obs().screen;
+      if (opened.view !== "study") throw new Error("not in Study");
+      const says = `Upgrade ${opened.left} ${opened.left === 1 ? "card" : "cards"}.`;
+      expect(closedDaysOff(store), `${relics.join(",") || "no relic"}: Study gives ${opened.left}`).toContain(says);
+    }
   });
 });
 
@@ -200,7 +217,8 @@ const slotUids = (markup: string): number[] => [...markup.matchAll(/class="study
 describe("a day off looked at first", () => {
   it("Study keeps every card in its place after the first upgrade, the upgraded one ticked where it stood (defect 5)", async () => {
     await assets();
-    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 });
+    // Study upgrades 1 since tune-economy (2026-12-06); the Forged Library Card makes it 2, so a first upgrade leaves one.
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { relics: ["forged_library_card"] });
     const look = store.currentSession()!.lookDayOff("study")!;
     if (look.screen.view !== "study") throw new Error("no Study look");
     store.askDayOff("study");
@@ -217,7 +235,7 @@ describe("a day off looked at first", () => {
 
   it("Rest's look keeps the run's bar, says LOOKING and the HP the rest would leave, and holds its past-tense line back (defect 7)", async () => {
     await assets();
-    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, 40);
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { hp: 40 });
     expect(obs.run.hp).toBe(40);
     store.askDayOff("rest");
     const markup = unescape(render(store));

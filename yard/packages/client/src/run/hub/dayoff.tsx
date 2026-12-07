@@ -28,8 +28,11 @@ export function offDutyWhyNot(board: BoardView): string {
   return "Not today.";
 }
 
-/** Rest's preview for each board drawn, kept so a board still shown says what it said. */
-const restPreviews = new WeakMap<Observation, { readonly heal: number; readonly after: number } | null>();
+/**
+ * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics
+ * owned; kept so a board still shown says what it said.
+ */
+const dutyPreviews = new WeakMap<Observation, { readonly rest: { readonly heal: number; readonly after: number } | null; readonly study: number | null }>();
 
 export type DayOffFacts = {
   readonly off: DayOffKind;
@@ -50,12 +53,17 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
   const snap = useSnap();
   const obs = (snap.shown ?? snap.obs)!;
   const live = obs === snap.obs;
-  if (off === "rest" && live && !restPreviews.has(obs)) restPreviews.set(obs, store.currentSession()?.previewRest() ?? null);
+  if (off !== "fence" && live && !dutyPreviews.has(obs)) {
+    const session = store.currentSession();
+    dutyPreviews.set(obs, { rest: session?.previewRest() ?? null, study: session?.previewStudy() ?? null });
+  }
   const board = obs.screen.view === "board" ? obs.screen : null;
   const key = keyOf(obs, "offDuty", (a) => a.what === off);
-  const economy = store.game.content.economy;
   const place = dayOffPlace(obs.run.act, off);
-  const rest = restPreviews.get(obs) ?? null;
+  const rest = dutyPreviews.get(obs)?.rest ?? null;
+  // Study's count as the engine's Study gives it, with the relics owned (screen look 5, defect 2: the base economy's
+  // number while the Forged Library Card made it one more).
+  const study = dutyPreviews.get(obs)?.study ?? null;
   const heal = rest?.heal ?? 0;
   const line =
     off === "rest"
@@ -63,13 +71,13 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
         ? `${place}. You are at full HP.`
         : `${place}. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`
       : off === "study"
-        ? `${place}. Upgrade ${economy.studyUpgrades} ${economy.studyUpgrades === 1 ? "card" : "cards"}.`
+        ? `${place}. ${study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`}`
         : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
   return {
     off,
     key,
     sym: OFF_DUTY_SYM[off],
-    n: off === "rest" ? `+${heal}` : off === "study" ? String(economy.studyUpgrades) : String(obs.run.gold),
+    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
     title: TITLE[off],
     // The owner, 2026-12-06: a day off is looked at before it is taken.
     line: `${line} ${off === "rest" ? "Uses" : off === "study" ? "Free to look; your first upgrade uses" : "Free to look; your first buy uses"} the day and one day off.`,
@@ -205,18 +213,20 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
   );
 }
 
-/** The days off left in the act as pips (rule 109): those the act's days no longer allow drawn hollow (ruling 22). */
+/**
+ * The days off left in the act as pips (rule 109): those the act's days no longer allow drawn hollow (ruling 22). Only
+ * those left are drawn: the act's total moves with relics (Late Hours) and the observation does not carry it (screen
+ * look 5, defect 2).
+ */
 export function DaysOffPips(props: { readonly board: BoardView }) {
-  const store = useStore();
-  const per = store.game.content.economy.offDutyPerAct;
   const left = props.board.offDutyLeft;
   const usable = props.board.offDutyUsable ?? left;
   return (
     <CountPips
       on={left}
-      of={per}
+      of={left}
       usable={usable}
-      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}${per} days off an act: Rest, Study or the Fence.` }}
+      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}Rest, Study or the Fence.` }}
       data={{ "off-duty-left": left, "off-duty-usable": usable }}
     />
   );

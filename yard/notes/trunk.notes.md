@@ -49,3 +49,44 @@ Tests that needed the merged world, not a fix in the game:
   only once the walks covered three acts.
 - truth/just-in: 360 random encounters (was 120); three acts' cases bring someone in during your turn about a third
   as often as Act 1's.
+
+At c4d9f711 (merge 1): `pnpm game` green (162 files, 3,204 tests), trace gate re-recorded and identical on replay,
+wiki:check clean (manual 11,992 words), discover's soak tier green (plant and probe: 9 passed, 2 expected fail,
+7 min 20 s on 4 workers).
+
+## Merge 2: yard-screen (a1f1edee)
+
+13 files conflicted; `Board.tsx` was deleted on the hub (the office and the map replaced the board). Each screen commit:
+
+| Commit | Kept | Dropped, and why |
+|---|---|---|
+| ee5bb75f one tooltip layer | The gfx:input test, rewritten for the office and the map (the board's elements are gone); `gfx-input.ts --project=input`. | The App and EncounterScreen edit: the hub made the same move (086d8569). |
+| 9f575fa3 the stage's size | The `canvas` check, now allowing the hub's cap of 2.5 buffer pixels a design pixel. | The StageCanvas resize-on-land: the hub's `latest` ref and `layout` (13147d78) do it. |
+| 9121780d the run's numbers | Ported to the hub's places: Study's sign reads the engine's Study (`Session.previewStudy`, built on `lookDayOff`), the days-off pips show only those left, Study's pips are left plus done, the gift says "Pick a card" on the case card, the map and the district. The test reads the Study sign. | `Board.tsx`: deleted on the hub. |
+| a934809e a tell's figures | All: `standersOf` stands a told wave with no way, `clearOfFighters`, the `figures` check. The six known.ts entries the hub restored for it go. | Nothing. |
+| b1667b5a a named person's painting | All. | Nothing. |
+| fc4ad0f2 IN PLAY's Habits | Already on the hub as fd80a923; the hub's later rarity and peek versions stand. | Nothing new. |
+| daa585ba test tiers | The client tests read recorded frames; the session soaks run in `pnpm full`. band and controls take the frames loop with the hub's scry, office and day-off handling. | The hub's three-act timeout comment on band (no whole runs now). |
+| a1f1edee contrast | known.ts drops what no frame shows. | The skip of an outlined SVG numeral: the hub measures the numeral's fill against its outline, a stronger check. |
+
+The merged rules (merge 1) broke client tests nobody had run on the gameplay branch; each now holds rule 54 or the
+new numbers:
+
+- truth.test: the chips of an enemy just in are left out of the hits that land; Talk terms brings Big Sal in just in,
+  and the tag is what lands; the Swinger a spend brings in is just in, the tag whole (no "At least").
+- reference.test: v2-pick-arrival's Goon is just in, nothing unknown.
+- waves-held.test: the rag chute asks 2, two held; the bull a spend brings in wears no chip of this turn.
+- aim-truth.test: the Ragman's 150 HP leave him at 24 after the look's line; he is put back at 14.
+- read-by-eye.test: Study upgrades 1, so the defect-5 test owns the Forged Library Card.
+- The arrival chip's words were false under rule 54 ("Comes in and acts this turn"): it now says he comes in and
+  waits.
+
+`pnpm game:frames` failed on the merged game: no round reached the Roofs' last beat, an Act 1 beat the graphics loop
+must draw. Sampled encounters draw from three acts' cases now, so a case comes up about eight times in 600, and the
+Roofs' beat 3 is reached in about one forced fight in fourteen (probe: 12 of 160). Fix: a sampled encounter can name
+its case (`Where.case`, id `encounter/<skill>/<case>/<seed>/<n>`), and after a round each Act 1 case beat still
+without a frame gets 40 of its case. Test: sim frames.test.ts (fails without `case`). game:frames green in 370 s on
+4 workers.
+
+At the merge 2 head: client unit tests 63 files, 425 passed; the client soak tier 6 files, 11 passed; `pnpm game`
+green (162 files, 3,205 tests); trace identical; wiki:build clean.

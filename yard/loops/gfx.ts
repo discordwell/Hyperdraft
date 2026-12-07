@@ -3,7 +3,8 @@
 // recorded frame (loops/frames.jsonl, which `pnpm game:frames` writes, and the client's own reference states and
 // examples) with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what
 // a hook draws with no save behind it (packages/client/gfx/drawn/). Every part runs to its end, so a failing unit test
-// never hides a failing frame's id.
+// never hides a failing frame's id. The client's unit tests that play the game with the sim's players
+// (packages/client/test/**/*.soak.test.ts: a session over many actions) are `pnpm full`'s.
 //
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
@@ -54,7 +55,7 @@ const drawing = async (): Promise<boolean> => {
   const drawn = only || (await run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]));
   return frames && drawn;
 };
-results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client"], true)]), drawing()])));
+results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], true)]), drawing()])));
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (results.every(Boolean)) console.log(`pnpm gfx: green in ${secs} s`);
 else {

@@ -30,6 +30,19 @@ describe("frames", () => {
     for (const f of frames) expect(without(still(JSON.parse(JSON.stringify(f.save)) as GameState)), f.id).toEqual(without(f.tags));
   }, 60_000);
 
+  // The trunk (2026-12-07): with three acts' cases sampled, no round reached the Roofs' last beat, an Act 1 beat the
+  // graphics loop must draw, so game:frames failed. A sampled encounter can name its case.
+  it("plays a sampled encounter of the case it names, and takes its states again by their id", () => {
+    const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_001, difficulty: "regular", at: 0, case: "the_roofs" };
+    const scanned = scanRuns(noir, [w]);
+    expect(scanned.length).toBeGreaterThan(5);
+    for (const t of scanned) expect(t.tags).toContain("case:the_roofs");
+    const wanted = scanned.filter((_, i) => i % 5 === 2).map((t) => t.where);
+    const taken = framesOf(noir, wanted);
+    expect(taken.map((f) => f.id)).toEqual(wanted.map((x) => `encounter/greedy/the_roofs/7600001/${x.at}`));
+    expect(taken.map((f) => f.tags)).toEqual(scanned.filter((_, i) => i % 5 === 2).map((t) => t.tags));
+  }, 60_000);
+
   it("takes the very states a scan tagged", () => {
     const scanned = scanRuns(noir, [greedy]);
     const wanted = scanned.filter((_, i) => i % 17 === 5).map((t) => t.where);

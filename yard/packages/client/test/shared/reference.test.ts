@@ -86,12 +86,17 @@ describe("the reference states", () => {
     expect(e.fightThrough).toBeNull();
   });
 
-  it("v2-pick-arrival: a staged spend fills Not a bull and brings in a Goon whose move is a pick not rolled yet", () => {
+  // Rule 54 (2026-12-06, BRIEF 5.8): the Goon the spend brings in is just in, so his move, a pick not rolled yet, lands
+  // nothing this turn and leaves nothing unknown (before, the plan named it as the one unknown).
+  it("v2-pick-arrival: a staged spend fills Not a bull and brings in a Goon whose move is a pick not rolled yet, just in", () => {
     const s = referenceState("v2-pick-arrival");
     const g = referenceGame("v2-pick-arrival");
     const ends = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 ? [endTurnPlan(g, s, l.action.spend, false)!] : []));
-    const brings = ends.find((p) => p.unknown.some((u) => u.why === "hiddenPick"));
-    expect(brings?.actors.find((a) => a.arrival !== null)?.arrival?.enemy).toBe("goon");
+    const brings = ends.find((p) => p.actors.some((a) => a.arrival?.enemy === "goon" && a.unknown));
+    const goon = brings?.actors.find((a) => a.arrival !== null);
+    expect(goon?.arrival?.enemy).toBe("goon");
+    expect([goon?.acts, goon?.justIn, goon?.hits, goon?.intent]).toEqual([false, true, 0, null]);
+    expect(brings?.unknown).toEqual([]);
   });
 
   it("v2-cellar: six rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {

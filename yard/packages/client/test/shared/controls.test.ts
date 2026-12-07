@@ -1,5 +1,5 @@
-// Every legal action has one control (SPEC §16): for states sampled from
-// random play across every view, each LegalAction.key is carried by exactly
+// Every legal action has one control (SPEC §16): for every state real play
+// recorded (the gameplay loop's frames) across every view, each LegalAction.key is carried by exactly
 // one enabled element once the UI is in the state its control needs (a card
 // selected or aimed, a spend staged, the removal dialog open), and no enabled
 // element ever carries a key that is not legal.
@@ -14,7 +14,9 @@ import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { walkStore } from "./store-runs.ts";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { frameSessions } from "./frames.ts";
+import { testStore } from "./store-runs.ts";
 
 const frame = (() => {
   const f = frameFor({ w: 1440, h: 900 });
@@ -53,14 +55,17 @@ describe("controls", () => {
     await initAssets(noir.content, async () => null);
     const views = new Map<string, number>();
     const problems: string[] = [];
-    // Seeds 1 to 40 and 44: since tune-attrition (2026-12-05) made the cold opens harder no walk of the first 40 reaches
-    // Study, and seed 44's is the first that does (found by walking seeds in order).
-    for (const seed of [...Array.from({ length: 40 }, (_, i) => i + 1), 44]) {
-      walkStore(seed, 400, (store, i) => {
+    // Every state real play recorded (loops/frames.jsonl: every view, each screen between fights on an early, a middle and
+    // a late day, the fights' every case and beat).
+    for (const { frame } of frameSessions()) {
+      const seed = frame.id;
+      const { store, clock } = testStore();
+      store.load(saveSession(noir, structuredClone(frame.save)));
+      clock.advance(400);
+      store.timeline.finish();
+      clock.advance(400);
+      {
         const obs = store.getSnapshot().obs!;
-        // Every third encounter step, and every step on another screen: since days off are earned (rule 109, ruling 22,
-        // 2026-12-04) a random walk reaches Study on fewer days, and every Study screen it reaches is checked.
-        if (i % 3 !== 0 && obs.screen.view === "encounter") return;
         views.set(obs.screen.view, (views.get(obs.screen.view) ?? 0) + 1);
         resetUi(store);
         const legal = new Set(obs.legal.map((l) => l.key as string));
@@ -80,8 +85,8 @@ describe("controls", () => {
         // the panel's confirm carries the answer the player built, checked by core's legalAction, not by the menu.
         const scryAnswer = (key: string) => key.startsWith("scryPlace:");
         for (const [key, n] of [...controls("rest", () => {}), ...controls("map", () => store.goHub({ at: "map" })), ...controls("file", () => store.goHub({ at: "file" }))]) {
-          if (!legal.has(key) && !(scryAnswer(key) && store.currentSession()!.isLegal(key))) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
-          if (n > 1) problems.push(`seed ${seed} step ${i}: ${n} controls carry ${key}`);
+          if (!legal.has(key) && !(scryAnswer(key) && store.currentSession()!.isLegal(key))) problems.push(`${seed}: control for ${key}, which is not legal`);
+          if (n > 1) problems.push(`${seed}: ${n} controls carry ${key}`);
         }
         for (const l of obs.legal) {
           const a = l.action;
@@ -107,21 +112,21 @@ describe("controls", () => {
             store.askDayOff(a.what);
             const inLook = enabledKeys(render(store), "data-look-key");
             const want = look.legal.filter((x) => x.action.t === "upgrade" || x.action.t === "buyCard" || x.action.t === "buyRelic");
-            for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`seed ${seed} step ${i}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
-            for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`seed ${seed} step ${i}: the ${a.what} look carries ${k}, which is not legal in it`);
+            for (const x of want) if ((inLook.get(x.key) ?? 0) !== 1) problems.push(`${seed}: ${inLook.get(x.key) ?? 0} enabled controls in the ${a.what} look carry ${x.key}`);
+            for (const k of inLook.keys()) if (!look.legal.some((x) => x.key === k)) problems.push(`${seed}: the ${a.what} look carries ${k}, which is not legal in it`);
             continue;
           } else if (a.t === "offDuty") keys = controls(`ask ${a.what}`, () => store.askDayOff(a.what));
           else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
           const n = keys.get(l.key) ?? 0;
-          if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
+          if (n !== 1) problems.push(`${seed} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
         }
         resetUi(store);
-      });
+      }
     }
     expect(problems.slice(0, 20)).toEqual([]);
     for (const v of ["encounter", "board", "reward", "fence", "study"]) expect(views.get(v) ?? 0, v).toBeGreaterThan(0);
     expect([...views.values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(200);
-    // About 90 s alone; `pnpm gfx` runs the unit tests beside four browsers drawing frames, where it took 185 s.
+    // `pnpm gfx` runs the unit tests beside four browsers drawing frames.
   }, 360_000);
 });

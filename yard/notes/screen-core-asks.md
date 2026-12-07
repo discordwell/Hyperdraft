@@ -92,3 +92,11 @@ Not asks: what screen fix 3 changed in `packages/core` and the content, so the r
 - `core/src/engine/staging.ts openNextBeat`: after a step fills, if the beat goes on with only Defeat steps left and Augie is not at one, he works the first of them (`stepWorked`), so a boss's or an elite's Defeat spot and pose are drawn (screen look 3, defect 4). Test: `protocol/test/truth/stage.test.ts`.
 - Content staging only (spots, poses, subjects, a person's spot): Night Court's *Out before the lawyer*, Pier Nine's *Up the ladder* and its driver, Tar Street's *Out the window*, the Paddy Wagon's drifter and both its steps (screen look 3, defect 7); `act1-b2` and `act1-b3` tests follow them.
 - Left for the retuning run, as its rulings say: ruling 27 (the car barn tied to the motorman's friend boarding, not the Scene's third turn). The screen now draws the car barn's Rewrite as "+1" on its chip and on the step's tile, whichever turn it comes on.
+
+## 9. The run's numbers after relics, on the board (2026-12-05, screen fix 5, for screen look 5's defect 2)
+
+**Draws.** The board says what its choices give with the relics owned. Study's count is now the engine's own Study step on a copy (`Session.previewStudy`), exact. Two numbers have no such step: the card reward's size (`economyValue(..., "offerSize")`: the Pawnbroker's Loupe +1, the Retainer -1) and the act's days off (`economyValue(..., "offDutyPerAct")`: Late Hours -1).
+
+**Today.** The client stopped guessing them: the lead's gift tooltip says "Pick a card" (it said "Pick one of three", the base economy's), and the days-off pips draw only those left (they drew the base 4, the used ones hollow).
+
+**Asked (optional).** `BoardView.offerSize` and `BoardView.offDutyPerAct`, each `economyValue` for the run, so the gift can say "one of N" and the pips can show the act's used days off again. Nothing is wrong without them.

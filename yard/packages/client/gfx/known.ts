@@ -131,50 +131,6 @@ export const KNOWN: readonly Known[] = [
     owner: "screen",
     why: "A hand of ten with The Fix Is In in play (a sampled Twelve Dollars): IN PLAY prints the Habit's whole sentence at rest, 16 words, and the screen reaches 53.",
   },
-  // Restored with the cherry-pick of yard-screen fc4ad0f2 (IN PLAY names its Habits), which retired these against
-  // yard-screen fixes this branch does not hold yet (a1f1edee's contrast rule for a dimmed cost; a934809e, look 5 defect 4,
-  // who a tell says comes stands clear of the fighters). They go when those land here.
-  {
-    check: "contrast",
-    match: /^"\d" at 2\.(78|93) to 1/,
-    owner: "screen",
-    why: "A card's cost the player cannot pay (the Fence; the hand with no energy left) dims its yellow disc to 2.8 or 2.9 to 1.",
-  },
-  {
-    check: "faces",
-    match: /^(the chips of 3|a shield chip) covers \d+% of (yard_bull|mugger|pickpocket)'s face$/,
-    where: /^run\/greedy\/hard\/1056612\/99@/,
-    owner: "screen",
-    why: "Chalk on the Water Tower, a wave just in (day 11, Hard): the Pickpocket's Block chip row stands over the two waiting far back by the shed (three quarters of their faces) and over his own face (an eighth to a half).",
-  },
-  {
-    check: "faces",
-    match: /^2 covers \d+% of t:1:[12]'s face$/,
-    where: /^(run\/greedy\/hard\/1056668\/48)@/,
-    owner: "screen",
-    why: "The Paddy Wagon with the tell up: the silhouettes of the wave coming next stand behind the Pickpocket, two fifths and two thirds of their faces covered.",
-  },
-  {
-    check: "faces",
-    match: /^t:1:1 covers 81% of [46]'s face$/,
-    where: /^(run\/mid\/regular\/1056010\/144|run\/careless\/hard\/1056080\/75)@/,
-    owner: "screen",
-    why: "The Gray Homburg, beat 2 with the tell up: the coming wave's silhouette stands in front of enemy 6, over four fifths of his face.",
-  },
-  {
-    check: "faces",
-    match: /^4 covers \d+% of w:1:1's face$/,
-    where: /^(run\/greedy\/regular\/1057459\/78|run\/greedy\/regular\/1056157\/72)@/,
-    owner: "screen",
-    why: "The Ragman's Cart and the Shell Game with four in the row: the figure waiting for the next wave stands behind the fourth fighter, a quarter to three fifths of his face covered.",
-  },
-  {
-    check: "faces",
-    match: /^(the chips of 3|a bite chip) covers \d+% of sewer_rat's face$/,
-    where: /^run\/greedy\/hard\/1057928\/11@/,
-    owner: "screen",
-    why: "Rats in the Coal Cellar, a wave just in: the third enemy's Bite chip row stands over the sewer rats' faces (two thirds to all of a face).",
-  },
   {
     check: "contrast",
     match: /^"\+\d+" at 2\.(2|4)\d to 1/,

@@ -12,7 +12,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { CardView, Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
@@ -61,7 +61,6 @@ function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonl
  * first card pressed takes the day off and upgrades it (run/hub/dayoff.tsx's DayOffLook routes the press).
  */
 export function Study(props: { readonly look?: Observation } = {}) {
-  const store = useStore();
   const snap = useSnap();
   const look = props.look !== undefined;
   const obs = props.look ?? snap.shown;
@@ -78,7 +77,6 @@ export function Study(props: { readonly look?: Observation } = {}) {
   const act = obs.run.act;
   const deck = new Map<number, CardView>(obs.run.deck.map((c) => [c.uid, c]));
   const done = look ? [] : upgradedThisVisit(snap.journal, obs.run.deck);
-  const per = store.game.content.economy.studyUpgrades;
   // Every card keeps its place for the whole visit, in deck order, an upgraded one ticked where it stood, and the grid
   // keeps its scroll from the look to the screen the first upgrade opens. Regression (peek look, defect 5): the grid
   // went back to the top and the upgraded card moved to the end, so a fast second click upgraded another card.
@@ -93,7 +91,8 @@ export function Study(props: { readonly look?: Observation } = {}) {
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
           <h1 style={{ fontSize: "calc(var(--fs-xl) * 1.5)" }}>STUDY</h1>
-          <CountPips on={s.left} of={Math.max(per, s.left)} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
+          {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
+          <CountPips on={s.left} of={s.left + done.length} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}

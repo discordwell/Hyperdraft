@@ -2,7 +2,7 @@
 // end"). Whole runs clicked through a real browser and the independent looks that play the game in one. Run once
 // before a review stop, never in a loop. Owned by the graphics side (README.md).
 //
-// It is `pnpm client:e2e` (build the client, then packages/client/e2e/): what needs a game played through the page,
+// It is the client's slow unit tests, then `pnpm client:e2e` (build the client, then packages/client/e2e/): what needs a game played through the page,
 // the specs the graphics loop could not move onto frames (notes/loops-gfx.notes.md lists every test and where it went):
 // the whole Act 1 runs and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list
 // (acceptance.spec), sound following a played run (audio.spec), and a lost run's account (run-screens, screens). Its
@@ -12,5 +12,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
+// First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played actions with
+// the sim's players (save and resume, undo, the replay of whole runs, the guided cellar left at each action, the run's
+// account, the cue table over four runs), which `pnpm gfx` leaves out because it never plays.
+const soak = spawnSync(`${yard}node_modules/.bin/vitest`, ["run", "--project", "client", "soak.test"], { cwd: yard, stdio: "inherit" });
 const r = spawnSync("pnpm", ["client:e2e", ...process.argv.slice(2)], { cwd: yard, stdio: "inherit" });
-process.exit(r.status ?? 1);
+process.exit(soak.status !== 0 ? (soak.status ?? 1) : (r.status ?? 1));

@@ -4,8 +4,9 @@
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
 import type { Difficulty, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, caseId, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
+import type { EncounterSetup } from "./bot.ts";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
 import { publicModel } from "./model.ts";
 import type { SkillName } from "./cli.ts";
@@ -26,14 +27,20 @@ const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actC
  * A state of real play: a whole run (skill, seed, difficulty) or a sampled encounter (any case, a random deck,
  * relics and flags, as the fire census draws them from `seed`; its difficulty is the draw's), and how many actions in.
  */
-export type Where = { readonly kind: "run" | "encounter"; readonly skill: SkillName; readonly seed: number; readonly difficulty: Difficulty; readonly at: number };
+/**
+ * A state of real play: a run's, or a sampled encounter's (a random deck, relics, HP and flags, as the fire census draws
+ * them). `case`: a sampled encounter of that case alone, for a beat real play seldom reaches (the trunk, 2026-12-07:
+ * with three acts' cases sampled, the Roofs came up about eight times in 600, and its last beat about one fight in
+ * fourteen).
+ */
+export type Where = { readonly kind: "run" | "encounter"; readonly skill: SkillName; readonly seed: number; readonly difficulty: Difficulty; readonly at: number; readonly case?: string };
 
 /** Actions a sampled encounter is played for at most. */
 const ENCOUNTER_CAP = 400;
 
 /** A frame's id: where it comes from. */
 export function frameId(w: Where): string {
-  return w.kind === "run" ? `run/${w.skill}/${w.difficulty}/${w.seed}/${w.at}` : `encounter/${w.skill}/${w.seed}/${w.at}`;
+  return w.kind === "run" ? `run/${w.skill}/${w.difficulty}/${w.seed}/${w.at}` : `encounter/${w.skill}/${w.case === undefined ? "" : `${w.case}/`}${w.seed}/${w.at}`;
 }
 
 /** A state's tags, and `first` for a turn start that is the first of its beat in its fight (a later turn's is not). */
@@ -116,7 +123,11 @@ const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(sp
  */
 function playRun(game: Game, w: Where, visit: (at: number, state: GameState, obs: Observation, m: Moment) => boolean | void): void {
   const sampled = w.kind === "encounter";
-  let state = sampled ? encounterState(game, randomEncounterSetup(game, rand(w.seed)), w.seed) : newRun(game, { seed: seed(w.seed), difficulty: w.difficulty });
+  const setup = (): EncounterSetup => {
+    const drawn = randomEncounterSetup(game, rand(w.seed));
+    return w.case === undefined ? drawn : { ...drawn, caseId: caseId(w.case) };
+  };
+  let state = sampled ? encounterState(game, setup(), w.seed) : newRun(game, { seed: seed(w.seed), difficulty: w.difficulty });
   const bot = botOf(game, w.skill);
   bot.reset();
   let moment: Moment = { ...NO_MOMENT, turnStart: state.screen.screen === "encounter" };

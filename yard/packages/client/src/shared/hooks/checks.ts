@@ -15,6 +15,7 @@ import { consoleErrors } from "./test-hooks.ts";
 import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
 import type { StageProbe } from "../../stage/app.ts";
+import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Figure = StageProbe["figures"][number];
@@ -76,6 +77,20 @@ const all = (sel: string): Element[] => [...document.querySelectorAll(sel)].filt
 
 function probe(): StageProbe | null {
   return (globalThis as { __yardStage?: { probe(): StageProbe } }).__yardStage?.probe() ?? null;
+}
+
+/**
+ * The stage's canvas holds as many pixels as it covers on the screen, up to what the art holds (stage/resolution.ts):
+ * one drawn for another window size is stretched over its box (screen look 5, defect 3: 22 photographs drew the stage
+ * about 1.25 times too large and passed).
+ */
+function canvasSize(): string[] {
+  const c = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
+  if (c === null) return [];
+  const r = c.getBoundingClientRect();
+  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * STAGE_MAX_RESOLUTION);
+  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * STAGE_MAX_RESOLUTION);
+  return Math.abs(c.width - w) > 1.5 || Math.abs(c.height - h) > 1.5 ? [`the stage is drawn at ${c.width} by ${c.height} into ${Math.round(w)} by ${Math.round(h)} pixels`] : [];
 }
 
 /** Whether a point lies inside a polygon: even-odd. */
@@ -368,10 +383,14 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
     if (st === undefined) continue;
     if (w.clip !== null) {
       if (!inside(w.clip, { x: w.x, y: w.top + 0.1 * (w.y - w.top) })) out.push(`${w.id}'s head is not in its opening`);
-    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, not on its spot ${Math.round(feetAt(plate, st.at, true))}`);
+    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5 && Math.abs(w.y - feetAt(plate, 0, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, neither on its spot ${Math.round(feetAt(plate, st.at, true))} nor a step upstage of the fight line, clear of it`);
     if (w.value >= 0.3) out.push(`${w.id} waits lit (${w.value})`);
     if (w.rim !== (st.due ? 1 : 0)) out.push(`${w.id}'s rim is ${w.rim}; its tell is ${st.due ? "" : "not "}due`);
   }
+  // Who a tell says comes stands in the picture, waiting or told (screen look 5, defect 4: 17 of 36 told waves were a
+  // chip of faces over nobody).
+  const tell = e.scene.tell;
+  if (tell !== null && !p.figures.some((f) => f.kind === "waiting" && new RegExp(`^[wt]:${tell.wave}:`).test(String(f.who)))) out.push(`the tell of wave ${tell.wave} stands over nobody: who it says comes is not in the picture`);
   return out;
 }
 
@@ -861,6 +880,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {
+      run("canvas", canvasSize());
       run("picture", picture(p, e, real));
       run("figures", figures(p, e, (f) => real.has(f)));
       run("faces", faces(p));

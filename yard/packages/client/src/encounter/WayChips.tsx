@@ -43,7 +43,7 @@ import { placeWays, roomSpec, standSpec } from "./ways.ts";
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in and acts this turn, with a move picked as it comes in. It is not known yet." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in now and does not act this turn. Its move is picked as it comes in." }, hit: null };
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
@@ -130,7 +130,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         key: `arrival:${a.uid}`,
         spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy)),
         chips,
-        row: { "aria-label": a.unknown ? `${name} comes in and acts; its move is not picked yet` : `${name} comes in and intends: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
+        row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
       });
     }
   }
