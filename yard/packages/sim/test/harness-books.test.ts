@@ -170,10 +170,14 @@ describe("the relic table", () => {
   // the order the offer was rolled in. Relics that score alike still must not
   // go by the order listed.
   it("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
-    const { steps } = playOne(1_000_003, greedy());
-    const at = steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic")!.before;
-    const obs = observe(noir, at);
-    if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
+    // The first of these seeds whose run reaches a boss relic choice (which seed does moves with the run policy's table).
+    let obs: Observation | null = null;
+    for (let sd = 1_000_003; sd < 1_000_013 && obs === null; sd++) {
+      const at = playOne(sd, greedy()).steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic" && observe(noir, s.before).screen.view === "reward")?.before;
+      const o = at === undefined ? null : observe(noir, at);
+      if (o !== null && o.screen.view === "reward" && o.screen.choice.choice === "bossRelic") obs = o;
+    }
+    if (obs === null || obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
     const picked = (o: Observation) => {
       const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS, 0).key)!;
       return legal.action.t === "takeRelic" ? legal.action.relic : null;
