@@ -1,9 +1,11 @@
 // pnpm discover --game <module>#<export> [--hard] [--act N] [--budget small|full] [--workers N] [--seed N]
-//               [--stress K] [--fights case,case,...] [--hp N] [--out DIR] [--set key=value ...]
+//               [--stress K] [--fights case,case,...] [--hp N] [--out DIR] [--set key=value ...] [--deadline MINUTES]
 //
 // Plays the game and writes what a strong player would learn: DIR/report.md and DIR/report.json. With --fights the lab
 // plays those cases and no whole run is played (a game with no run layer); without, the fights come from the
-// reference player's own runs. --set overrides one number of the budget.
+// reference player's own runs. --set overrides one number of the budget. --deadline skips, once that many minutes
+// have passed, the stages that can be given up (the best build read card by card, the pilot refit, the regret) and
+// writes the report from what there is; results are kept, so a later run with more time adds them.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,6 +51,7 @@ const cfg: Config = {
   seed: Number(flag("--seed") ?? 1),
   ...(fights === undefined ? {} : { fights }),
   ...(flag("--stress") === undefined ? {} : { stress: Number(flag("--stress")) }),
+  ...(flag("--deadline") === undefined ? {} : { deadlineMinutes: Number(flag("--deadline")) }),
   log: (line) => console.log(line),
 };
 // Results are kept in the out folder as they land (cache.jsonl): a stopped run started again plays only what is missing.

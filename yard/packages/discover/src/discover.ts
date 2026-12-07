@@ -71,11 +71,13 @@ export type Budget = {
    * stand-in for the acts after. 0 skips it.
    */
   readonly laterStress: number;
+  /** Generations of the build search under that stress. */
+  readonly laterGenerations: number;
 };
 
 export const BUDGETS = {
-  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 0 },
-  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 1.5 },
+  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 40, regret: 0, refit: false, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 0, laterGenerations: 2 },
+  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 60, regret: 90, refit: true, poolCap: 0, fightsPerTier: 2, neighbours: 0, neighbourRelics: 0, laterStress: 1.5, laterGenerations: 4 },
 } as const satisfies Record<string, Budget>;
 
 export type Config = {
@@ -96,6 +98,12 @@ export type Config = {
   readonly stress?: number;
   /** A folder to keep every result in, so a stopped discovery starts again where it was. */
   readonly cacheDir?: string;
+  /**
+   * Minutes after which the stages that can be given up are skipped (the best build read card by card, the pilot
+   * refit, the regret), and the report is written from what there is. With the cache, a later run with more time
+   * adds them. Absent: no deadline.
+   */
+  readonly deadlineMinutes?: number;
   /** Called as each stage ends with what it found, so a long discovery can be read while it runs. */
   readonly snapshot?: (stage: string, found: unknown) => void;
   readonly log?: (line: string) => void;
@@ -154,12 +162,14 @@ export type Report = {
     readonly build: Build;
     readonly out: readonly Value[];
     readonly upgradeEach: readonly UpgradeRow[];
-    readonly upgradeAll: Est;
-    readonly hp10: Est;
+    readonly upgradeAll: Est | null;
+    readonly hp10: Est | null;
     readonly curve: readonly number[];
     readonly startCurve: readonly number[];
     readonly modes: readonly ModeRow[];
   };
+  /** Stages a deadline skipped. Their sections of the report are empty, not zero. */
+  readonly skipped: readonly string[];
   readonly findings: readonly Finding[];
   /** The pilot's leaf refit on the best builds, and the pilot ladder; null when the budget skips it. */
   readonly refit: PilotReport | null;
@@ -190,6 +200,13 @@ export async function discover(cfg: Config): Promise<Report> {
   const pool = new Pool(cfg.workers, cache, contentHash(game.content));
   if (cache !== null && cache.loaded > 0) log(`${cache.loaded} results read from ${cfg.cacheDir}`);
   const byStage: Record<string, number> = {};
+  const skipped: string[] = [];
+  const late = (what: string): boolean => {
+    if (cfg.deadlineMinutes === undefined || (performance.now() - t0) / 60_000 < cfg.deadlineMinutes) return false;
+    skipped.push(what);
+    log(`past the deadline of ${cfg.deadlineMinutes} minutes: skipping ${what}`);
+    return true;
+  };
   let counted = 0;
   const stage = (name: string, found?: unknown): void => {
     if (found !== undefined) cfg.snapshot?.(name, found);
@@ -408,7 +425,7 @@ export async function discover(cfg: Config): Promise<Report> {
         stress: stress * B.laterStress,
         quick: quickG,
         confirm: confirmG,
-        generations: Math.max(2, Math.ceil(B.generations / 2)),
+        generations: B.laterGenerations,
         population: B.population,
         children: Math.max(6, Math.ceil((B.children * 2) / 3)),
         seed: cfg.seed,
@@ -418,61 +435,73 @@ export async function discover(cfg: Config): Promise<Report> {
     }
 
 
-    // 8. The search's best build read card by card: each of its cards out, every other card in, every relic. A card
-    // worth much more here than in the shell is one the build is built around.
-    const outside = ranked.map((v) => v.card).filter((c) => copies(first, c) === 0);
-    const others = B.neighbours > 0 ? [...new Set([...outside.slice(0, B.neighbours), ...outside.filter((c) => hasSpentText(defs[c]!))])] : outside;
-    const relicRanked = [...relicWeak].sort((x, y) => y.est.mean - x.est.mean).map((r) => r.relic);
-    const relicNear = B.neighbourRelics > 0 ? [...new Set([...first.relics, ...relicRanked.slice(0, B.neighbourRelics)])] : relicIds;
-    const [firstOut, strongIn, relicStrong] = await Promise.all([valuesOut(lab, first), valuesIn(lab, first, others, 1), bounds.relics > 0 ? relicsIn(lab, first, relicNear) : Promise.resolve([])]);
-    stage("the search's best build read card by card", { first, firstOut, strongIn, relicStrong });
-
-    // Then one step further by that reading: the best cards and relics in, the worst out, as far as a run can reach.
-    // A step is kept only if it also wins on the held-out fights.
-    const base = new Set(start.build.deck.map(([c]) => c));
-    const ins = [...strongIn].sort((x, y) => y.est.mean - x.est.mean).filter((v) => v.est.mean > 0).slice(0, 5).map((v) => v.card);
-    const outs = [...firstOut].sort((x, y) => x.est.mean - y.est.mean).filter((v) => !base.has(v.card) || distance(start.build, first).removals < bounds.removals).slice(0, 3).map((v) => v.card);
-    const relicIn = relicStrong.filter((r) => !first.relics.includes(r.relic) && r.est.mean > 0).sort((x, y) => y.est.mean - x.est.mean).slice(0, 3).map((r) => r.relic);
-    const relicOut = relicStrong.filter((r) => first.relics.includes(r.relic)).sort((x, y) => x.est.mean - y.est.mean)[0]?.relic;
-    const steps: Build[] = [];
-    for (const c of ins) {
-      steps.push(add(first, c));
-      for (const o of outs) steps.push(add(removeOne(first, o), c));
-    }
-    for (let i = 0; i + 1 < ins.length; i++) {
-      steps.push(add(add(first, ins[i]!), ins[i + 1]!));
-      if (outs.length >= 2) steps.push(add(add(removeOne(removeOne(first, outs[0]!), outs[1]!), ins[i]!), ins[i + 1]!));
-    }
-    for (const r of relicIn) {
-      steps.push({ ...first, relics: [...first.relics, r] });
-      if (relicOut !== undefined) steps.push({ ...first, relics: [...first.relics.filter((x) => x !== relicOut), r] });
-    }
-    const reachable = [...new Map(steps.filter((b) => within(start.build, b, allBounds)).map((b) => [buildKey(b), b])).values()];
-    const stepped = (await Promise.all(reachable.map(async (b) => ({ b, est: estimate(await lab.values(b)) })))).sort((x, y) => y.est.mean - x.est.mean).slice(0, 3);
+    // What a deadline may skip (cfg.deadlineMinutes): the stages below, in this order of what is given up last.
+    let firstOut: Value[] = [];
+    let strongIn: Value[] = [];
+    let relicStrong: RelicRow[] = [];
     let best = first;
-    const firstConfirm = await lab.values(first, { gauntlet: confirmG });
-    let lead: Est | null = null;
-    for (const s of stepped) {
-      const d = paired(await lab.values(s.b, { gauntlet: confirmG }), firstConfirm);
-      if (sign(d) > 0 && (lead === null || d.mean > lead.mean)) {
-        best = s.b;
-        lead = d;
-      }
-    }
-    if (best !== first) {
-      buildRows.unshift({ build: best, text: describe(best), search: estimate(await lab.values(best)), confirm: await summary(lab, best, confirmG), tags: Object.fromEntries(tagCounts(game, best.deck)), reachedBy: reachedBy(best) });
-      log(`one step further holds on the held-out fights: ${fmt(lead!)}: ${describe(best)}`);
-    } else log(`one step further: none of ${reachable.length} steps held on the held-out fights`);
-    stage("one step further", { best, lead });
+    let strongOut: Value[] = [];
+    let up: { rows: UpgradeRow[]; all: Est | null } = { rows: [], all: null };
+    let hp10: Est | null = null;
+    let bestModes: ModeRow[] = [];
+    let curve: number[] = [];
+    let startCurve: number[] = [];
+    if (!late("the best build read card by card, one step further, and taken apart")) {
+      // 8. The search's best build read card by card: each of its cards out, every other card in, every relic. A card
+      // worth much more here than in the shell is one the build is built around.
+      const outside = ranked.map((v) => v.card).filter((c) => copies(first, c) === 0);
+      const others = B.neighbours > 0 ? [...new Set([...outside.slice(0, B.neighbours), ...outside.filter((c) => hasSpentText(defs[c]!))])] : outside;
+      const relicRanked = [...relicWeak].sort((x, y) => y.est.mean - x.est.mean).map((r) => r.relic);
+      const relicNear = B.neighbourRelics > 0 ? [...new Set([...first.relics, ...relicRanked.slice(0, B.neighbourRelics)])] : relicIds;
+      [firstOut, strongIn, relicStrong] = await Promise.all([valuesOut(lab, first), valuesIn(lab, first, others, 1), bounds.relics > 0 ? relicsIn(lab, first, relicNear) : Promise.resolve([])]);
+      stage("the search's best build read card by card", { first, firstOut, strongIn, relicStrong });
 
-    // The best build taken apart: each card out, each upgrade, HP, uses, damage by turn.
-    const strongOut = best === first ? firstOut : await valuesOut(lab, best);
-    const up = await upgradesOne(lab, best);
-    const hp10 = await hpValue(lab, best, 10, gauntlet);
-    const bestModes = await modes(lab, game, best, distinct(best).filter((c) => defs[c] !== undefined && defs[c]!.type !== "junk" && (hasSpentText(defs[c]!) || modeCards.includes(c))));
-    const curve = await damageCurve(lab, best);
-    const startCurve = await damageCurve(lab, start.build);
-    stage("the best build taken apart", { strongOut, up, hp10, bestModes, curve, startCurve });
+      // Then one step further by that reading: the best cards and relics in, the worst out, as far as a run can reach.
+      // A step is kept only if it also wins on the held-out fights.
+      const base = new Set(start.build.deck.map(([c]) => c));
+      const ins = [...strongIn].sort((x, y) => y.est.mean - x.est.mean).filter((v) => v.est.mean > 0).slice(0, 5).map((v) => v.card);
+      const outs = [...firstOut].sort((x, y) => x.est.mean - y.est.mean).filter((v) => !base.has(v.card) || distance(start.build, first).removals < bounds.removals).slice(0, 3).map((v) => v.card);
+      const relicIn = relicStrong.filter((r) => !first.relics.includes(r.relic) && r.est.mean > 0).sort((x, y) => y.est.mean - x.est.mean).slice(0, 3).map((r) => r.relic);
+      const relicOut = relicStrong.filter((r) => first.relics.includes(r.relic)).sort((x, y) => x.est.mean - y.est.mean)[0]?.relic;
+      const steps: Build[] = [];
+      for (const c of ins) {
+        steps.push(add(first, c));
+        for (const o of outs) steps.push(add(removeOne(first, o), c));
+      }
+      for (let i = 0; i + 1 < ins.length; i++) {
+        steps.push(add(add(first, ins[i]!), ins[i + 1]!));
+        if (outs.length >= 2) steps.push(add(add(removeOne(removeOne(first, outs[0]!), outs[1]!), ins[i]!), ins[i + 1]!));
+      }
+      for (const r of relicIn) {
+        steps.push({ ...first, relics: [...first.relics, r] });
+        if (relicOut !== undefined) steps.push({ ...first, relics: [...first.relics.filter((x) => x !== relicOut), r] });
+      }
+      const reachable = [...new Map(steps.filter((b) => within(start.build, b, allBounds)).map((b) => [buildKey(b), b])).values()];
+      const stepped = (await Promise.all(reachable.map(async (b) => ({ b, est: estimate(await lab.values(b)) })))).sort((x, y) => y.est.mean - x.est.mean).slice(0, 3);
+      const firstConfirm = await lab.values(first, { gauntlet: confirmG });
+      let lead: Est | null = null;
+      for (const s of stepped) {
+        const d = paired(await lab.values(s.b, { gauntlet: confirmG }), firstConfirm);
+        if (sign(d) > 0 && (lead === null || d.mean > lead.mean)) {
+          best = s.b;
+          lead = d;
+        }
+      }
+      if (best !== first) {
+        buildRows.unshift({ build: best, text: describe(best), search: estimate(await lab.values(best)), confirm: await summary(lab, best, confirmG), tags: Object.fromEntries(tagCounts(game, best.deck)), reachedBy: reachedBy(best) });
+        log(`one step further holds on the held-out fights: ${fmt(lead!)}: ${describe(best)}`);
+      } else log(`one step further: none of ${reachable.length} steps held on the held-out fights`);
+      stage("one step further", { best, lead });
+
+      // The best build taken apart: each card out, each upgrade, HP, uses, damage by turn.
+      strongOut = best === first ? firstOut : await valuesOut(lab, best);
+      up = await upgradesOne(lab, best);
+      hp10 = await hpValue(lab, best, 10, gauntlet);
+      bestModes = await modes(lab, game, best, distinct(best).filter((c) => defs[c] !== undefined && defs[c]!.type !== "junk" && (hasSpentText(defs[c]!) || modeCards.includes(c))));
+      curve = await damageCurve(lab, best);
+      startCurve = await damageCurve(lab, start.build);
+      stage("the best build taken apart", { strongOut, up, hp10, bestModes, curve, startCurve });
+    }
 
     // 9. The pilot: its leaf refit on the strongest builds, and the ladder of pilots on the same fights. When the refit
     // holds, uses are read again by it: how a card is best used is a fact about the best play of it.
@@ -480,7 +509,7 @@ export async function discover(cfg: Config): Promise<Report> {
     let finalPilot = pilot;
     let refitShell: ModeRow[] = [];
     let refitBest: ModeRow[] = [];
-    if (B.refit) {
+    if (B.refit && !late("the pilot refit")) {
       refit = await refitPilot(lab, [best, shell], pilot, quickG, confirmG, cfg.ladder ?? [], log);
       stage("the pilot refit", refit);
       if (refit.adopted) {
@@ -518,7 +547,7 @@ export async function discover(cfg: Config): Promise<Report> {
     // 12. The pilot's regret against a much deeper search.
     let regret: RegretReport | null = null;
     let regretBefore: RegretReport | null = null;
-    if (B.regret > 0) {
+    if (B.regret > 0 && !late("the pilot's regret")) {
       regret = await regretStage({ pool, game: cfg.game, shape, pilot: finalPilot, build: best, gauntlet, positions: B.regret, log });
       if (finalPilot !== pilot) regretBefore = await regretStage({ pool, game: cfg.game, shape, pilot, build: best, gauntlet, positions: B.regret, log });
       stage("regret", { regret, regretBefore });
@@ -568,6 +597,7 @@ export async function discover(cfg: Config): Promise<Report> {
       enriched,
       searched: searched.length,
       best: { build: best, out: strongOut, upgradeEach: up.rows, upgradeAll: up.all, hp10, curve, startCurve, modes: bestModes },
+      skipped,
       findings,
       refit,
       refitModes: { shell: refitShell, best: refitBest },

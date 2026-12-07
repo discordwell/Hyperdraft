@@ -31,6 +31,10 @@ export function renderReport(r: Report): string {
   out.push(table(["runs", "cards added", "start cards removed", "upgrades", "relics", "copies of a card"], r.bounds.map((b) => [b.label, String(b.bounds.adds), String(b.bounds.removals), String(b.bounds.upgrades), String(b.bounds.relics), String(b.bounds.copies)])));
   out.push("");
 
+  if (r.skipped.length > 0) {
+    out.push(`**Not run** (past the deadline; their sections below are empty, and a later run from the same folder adds them): ${r.skipped.join("; ")}.`);
+    out.push("");
+  }
   out.push("## Findings");
   out.push("");
   if (r.findings.length === 0) out.push("Nothing stands far from its peers.");
@@ -54,12 +58,16 @@ export function renderReport(r: Report): string {
   out.push("");
   out.push(table(["what", "best tenth", "all"], r.enriched.map((e) => [e.what, e.top.toFixed(2), e.all.toFixed(2)])));
   out.push("");
-  out.push(`Damage dealt by turn, best build: ${r.best.curve.map((x) => x.toFixed(0)).join(", ")}. Start deck: ${r.best.startCurve.map((x) => x.toFixed(0)).join(", ")}.`);
-  out.push("");
-  out.push("The best build, one copy of each card taken out:");
-  out.push("");
-  out.push(table(["card out", "the copy is worth"], [...r.best.out].sort((a, b) => b.est.mean - a.est.mean).map((v) => [v.card, est(v.est)])));
-  out.push("");
+  if (r.best.curve.length > 0) {
+    out.push(`Damage dealt by turn, best build: ${r.best.curve.map((x) => x.toFixed(0)).join(", ")}. Start deck: ${r.best.startCurve.map((x) => x.toFixed(0)).join(", ")}.`);
+    out.push("");
+  }
+  if (r.best.out.length > 0) {
+    out.push("The best build, one copy of each card taken out:");
+    out.push("");
+    out.push(table(["card out", "the copy is worth"], [...r.best.out].sort((a, b) => b.est.mean - a.est.mean).map((v) => [v.card, est(v.est)])));
+    out.push("");
+  }
 
   if (r.later !== null) {
     const l = r.later;
@@ -132,11 +140,11 @@ export function renderReport(r: Report): string {
 
   out.push("## (c) Between fights");
   out.push("");
-  out.push(`In the lab, on the best build with no upgrades: every card upgraded is worth ${est(r.best.upgradeAll)} a fight; 10 more HP going into each fight is worth ${est(r.best.hp10)}.`);
-  out.push("");
-  out.push(table(["one upgrade of", "worth a fight"], [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, est(u.est)])));
-  out.push("");
-  {
+  if (r.best.upgradeAll !== null && r.best.hp10 !== null) {
+    out.push(`In the lab, on the best build with no upgrades: every card upgraded is worth ${est(r.best.upgradeAll)} a fight; 10 more HP going into each fight is worth ${est(r.best.hp10)}.`);
+    out.push("");
+    out.push(table(["one upgrade of", "worth a fight"], [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, est(u.est)])));
+    out.push("");
     const ups = [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean);
     const strong = r.relics.filter((x) => x.strong !== null).sort((a, b) => b.strong!.mean - a.strong!.mean);
     const mid = <T>(xs: readonly T[]): T | undefined => xs[xs.length >> 1];
@@ -146,6 +154,14 @@ export function renderReport(r: Report): string {
     parts.push(`10 HP ${est(r.best.hp10)} in the one fight it is spent in`);
     out.push(`In one unit, on the best build: ${parts.join("; ")}.`);
     out.push("");
+  }
+  {
+    const ups = r.cards.filter((c) => c.upgrade !== null).sort((a, b) => b.upgrade!.mean - a.upgrade!.mean);
+    if (ups.length > 0) {
+      const mean = ups.reduce((a, c) => a + c.upgrade!.mean, 0) / ups.length;
+      out.push(`In the shell (${COPIES} copies of a card upgraded against not, table in (b)): the mean upgrade is worth ${mean >= 0 ? "+" : ""}${f1(mean)} a fight, the best (${ups[0]!.card}) ${est(ups[0]!.upgrade)}, the median (${ups[ups.length >> 1]!.card}) ${est(ups[ups.length >> 1]!.upgrade)}, and ${ups.filter((c) => c.upgrade!.hi < 0).length} of ${ups.length} are worth less than nothing with their interval below zero.`);
+      out.push("");
+    }
   }
   out.push("Start cards upgraded (every copy) in the shell:");
   out.push("");
