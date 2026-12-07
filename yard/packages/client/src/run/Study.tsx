@@ -16,6 +16,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen } from "./parts.tsx";
 import { Art } from "../shared/ui/Art.tsx";
@@ -97,25 +98,28 @@ export function Study(props: { readonly look?: Observation } = {}) {
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
-        <div className="study-grid" ref={grid} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
-          {slots.map(({ uid, up }) => {
-            const now = deck.get(uid);
-            if (now === undefined) return null;
-            if (up !== null)
+        <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div className="study-grid" ref={grid} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+            {slots.map(({ uid, up }) => {
+              const now = deck.get(uid);
+              if (now === undefined) return null;
+              if (up !== null)
+                return (
+                  <div key={uid} className="study-slot" data-card-uid={uid}>
+                    <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} />
+                  </div>
+                );
               return (
-                <div key={uid} className="study-slot" data-card-uid={uid}>
-                  <Upgrade now={now} up={up} act={act} actionKey={keyOf(obs, "upgrade", (a) => a.card === uid)} />
+                <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
+                  <ScaledCard face={now} act={act} tips={false} />
+                  <span className="plus-stamp">
+                    <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: `${now.name} was upgraded on this visit.` }} />
+                  </span>
                 </div>
               );
-            return (
-              <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
-                <ScaledCard face={now} act={act} tips={false} />
-                <span className="plus-stamp">
-                  <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: `${now.name} was upgraded on this visit.` }} />
-                </span>
-              </div>
-            );
-          })}
+            })}
+          </div>
+          <ScrollMore list={grid} name="study" />
         </div>
       </div>
     </RunScreen>

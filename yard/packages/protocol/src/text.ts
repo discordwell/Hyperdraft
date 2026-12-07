@@ -237,7 +237,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
       lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
       // The window's texts are listed above; the new cards' are here.
       p.window.forEach((c, i) => lines.push(`  ${i + 1}. window: ${c.name}${c.upgraded ? "+" : ""} #${c.uid}`));
-      p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new${p.shuffledAt !== null && i >= p.shuffledAt ? ", after your discard pile was shuffled in" : ""}: ${card(c)}`));
+      // A card revealed after rule 90's shuffle reads as any other: the owner, 2026-12-06 (BRIEF 5.14): "Cards that came
+      // in after the shuffle don't need to be specifically marked. You can just shuffle."
+      p.revealed.forEach((c, i) => lines.push(`  ${p.window.length + i + 1}. new: ${card(c)}`));
       lines.push('  Answer once with "scry: keep" and the cards to keep, front first, each by its name and number ("Jab #3") or its number ("#3"), separated by commas; each card you leave out goes to your discard pile. "scry: keep" alone discards them all.');
     }
     else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);

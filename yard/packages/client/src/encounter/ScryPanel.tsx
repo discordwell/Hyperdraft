@@ -4,11 +4,12 @@
 // fight, the stage behind it a step darker and the hand drawn under its veil (the hand stays: a covered hand read as
 // the turn over, 2026-12-06). One row holds every card the scry shows, the draw order by place and by number (1 is
 // drawn next): first the cards an earlier scry placed, each numbered on paper with the window's eye, then the new
-// ones, numbered on the spot colour; a card turned up after the discard pile was shuffled in (rule 90) carries the
-// discard-into-draw mark. Drag a card to its place or into the discard tray; or tap a card and then where it goes; or
-// keys: a number picks that card, Left and Right move it, Backspace sends it to the tray or back, Enter is DONE. Any
-// card can go to the tray, an earlier one too, and comes back until DONE; nothing moves until then. A right-click or a
-// long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`). The
+// ones, numbered on the spot colour. A scry that shuffles the discard pile in (rule 90) marks no card for it: the
+// owner, 2026-12-06 (BRIEF 5.14): "Cards that came in after the shuffle don't need to be specifically marked. You can
+// just shuffle."; the pile counters show the shuffle. Drag a card to its place or into the discard tray; or tap a card
+// and then where it goes; or keys: a number picks that card, Left and Right move it, Backspace sends it to the tray
+// or back, Enter is DONE. Any card can go to the tray, an earlier one too, and comes back until DONE; nothing moves
+// until then. A right-click or a long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`). The
 // card that scries stands first, apart from the row, so its words read while the cards are arranged (scry look,
 // defect 3, 2026-12-06); a scry that turned up nothing shows the window alone (rule 86, defect 5).
 
@@ -47,7 +48,6 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const shown = shownOf(p);
   const face = new Map(shown.map((c) => [c.uid, c] as const));
   const isNew = new Set(p.revealed.map((c) => c.uid));
-  const shuffled = new Set(p.shuffledAt === null ? [] : p.revealed.slice(p.shuffledAt).map((c) => c.uid));
   const g = scryGeometry(layout, shown.length, p.by !== null);
   const tray = trayRect(g);
   const set = (next: Arrangement) => arranger.set(next);
@@ -127,7 +127,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
           return (
-            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} shuffled={shuffled.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
+            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
           );
         })}
         {/* While a card is picked, every place it can go shows as a dashed mark between the cards. */}
@@ -163,7 +163,7 @@ function gapMarker(g: ScryGeometry, gap: number, kept: number) {
   return { x: Math.max(2, x), y: r.y, w: 4, h: r.h };
 }
 
-/** SCRY, what the row holds as symbols and numbers (placed, new, shuffled in), the line, back to as shown, and DONE. */
+/** SCRY, what the row holds as symbols and numbers (placed, new), the line, back to as shown, and DONE. */
 function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly onReset: () => void }) {
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
@@ -176,7 +176,6 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} placed before`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        {p.shuffledAt !== null && <ShuffleMark glyph={glyph * 0.8} />}
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {SCRY_LINE}
         </span>
@@ -204,18 +203,6 @@ function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readon
     <span {...tip} data-scry-count={props.data} style={{ display: "inline-flex", alignItems: "center", gap: 4, flex: "none", padding: "2px 6px", borderRadius: 4, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.spot === true ? { background: "var(--spot)", color: "var(--on-spot)" } : { border: "var(--stroke-hair) solid var(--paper)" }) }}>
       <Sym name={props.sym} size={18} />
       {props.spot === true ? `+${props.n}` : props.n}
-    </span>
-  );
-}
-
-/** Rule 90's mark: the discard pile went into the draw pile. */
-function ShuffleMark(props: { readonly glyph: number }) {
-  const tip = useTip({ title: "Shuffled in", line: "Your draw pile ran out, so your discard pile was shuffled in under these cards." });
-  return (
-    <span {...tip} data-scry-shuffled="true" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
-      <Sym name="discard" size={props.glyph} />
-      <Sym name="chevron" size={props.glyph * 0.6} />
-      <Sym name="deck" size={props.glyph} />
     </span>
   );
 }
@@ -250,7 +237,6 @@ function Slot(props: {
   readonly n: number;
   readonly c: CardView;
   readonly isNew: boolean;
-  readonly shuffled: boolean;
   readonly picked: boolean;
   readonly lifted: boolean;
   readonly act: number;
@@ -258,13 +244,12 @@ function Slot(props: {
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { r } = props;
-  const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: props.shuffled ? "This scry turned it up after your discard pile was shuffled in." : "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, placed before`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
+  const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, placed before`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
   return (
     <div data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible" }}>
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>
         {props.n}
         {!props.isNew && <Sym name="eye" size={14} />}
-        {props.shuffled && <Sym name="discard" size={14} />}
       </span>
       <div onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
         <Card face={props.c} act={props.act} w={r.w} h={r.h} tips />

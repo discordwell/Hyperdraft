@@ -2,8 +2,12 @@
 // margin with a pencil arrow to it, at most 8 words, once a profile (`ClientProfile.taught`). It goes once the player
 // acts on that thing or after 6 s. The guided cellar teaches the fight itself, so the notes are off while it runs; a
 // returning player sees none. The layer finds each thing on the page by its mark, so no screen carries teaching code.
+// A note stands where it is read (tidy, 2026-12-06, from the earlier looks): inside the window, its width measured
+// ("Spend a card for its symbols instead." ran off the right edge at 1024), and only over a thing the player can
+// reach: a thing under a look or a dialog is inert, so its note waits (the office's and the map's notes stood over
+// the day off's look drawn over them).
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Snapshot } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
@@ -48,18 +52,29 @@ function notesWanted(): boolean {
   return q.get("teach") === "1" || !q.has("frozen");
 }
 
+/** The thing a note points at, or null when it is not on the page or a look or dialog covers it (it is inert). */
 function find(sel: string): HTMLElement | null {
   const el = document.querySelector<HTMLElement>(sel);
-  if (el === null) return null;
+  if (el === null || el.closest("[inert]") !== null) return null;
   const r = el.getBoundingClientRect();
   if (r.width === 0 && r.height === 0) return el.closest<HTMLElement>("button") ?? el.parentElement;
   return el;
 }
 
+/** The margin a note keeps from the window's edges. */
+const EDGE = 12;
+
 export function Margin() {
   const store = useStore();
   const snap = useSnap();
-  const [note, setNote] = useState<{ readonly n: Note; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly el: HTMLElement } | null>(null);
+  const [note, setNote] = useState<{ readonly n: Note; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly el: HTMLElement; readonly appW: number } | null>(null);
+  // The note's own width, measured once it is drawn, so it is held inside the window.
+  const box = useRef<HTMLDivElement>(null);
+  const [noteW, setNoteW] = useState(0);
+  useLayoutEffect(() => {
+    const w = box.current?.offsetWidth ?? 0;
+    if (w !== noteW) setNoteW(w);
+  });
   const off = snap.mode !== "run" || snap.prologue !== null || snap.intro !== null || snap.drawer !== null || !notesWanted();
   const taught = snap.profile.taught;
   useLayoutEffect(() => {
@@ -70,12 +85,13 @@ export function Margin() {
     const app = document.querySelector<HTMLElement>('[data-region="app"]');
     const base = app?.getBoundingClientRect() ?? { left: 0, top: 0 };
     const scale = app === null ? 1 : app.getBoundingClientRect().width / (app.offsetWidth || 1);
+    const appW = app?.offsetWidth ?? globalThis.innerWidth;
     for (const n of NOTES) {
       if (taught.includes(n.id) || !n.on(snap)) continue;
       const el = find(n.at);
       if (el === null) continue;
       const r = el.getBoundingClientRect();
-      setNote((was) => (was?.n.id === n.id && was.el === el ? was : { n, el, x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale }));
+      setNote((was) => (was?.n.id === n.id && was.el === el && was.appW === appW ? was : { n, el, appW, x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale }));
       return;
     }
     setNote(null);
@@ -90,18 +106,21 @@ export function Margin() {
   }, [note, store]);
   useHold(NOTE_MS, () => note !== null && store.markTaught(note.n.id), note?.n.id ?? null);
   if (note === null) return null;
-  // The note sits above its thing, or below it near the top; the arrow runs from the note to the thing's edge.
+  // The note sits above its thing, or below it near the top, inside the window; the arrow runs from the note's edge
+  // nearest the thing to the thing's edge.
   const above = note.y > 90;
-  const nx = Math.max(12, note.x + note.w / 2 - 120);
+  const mid = note.x + note.w / 2;
+  const nx = Math.max(EDGE, Math.min(mid - 120, note.appW - noteW - EDGE));
   const ny = above ? note.y - 74 : note.y + note.h + 44;
   const tipY = above ? note.y - 4 : note.y + note.h + 4;
+  const fromX = Math.max(nx + 30, Math.min(mid, nx + Math.max(60, noteW - 30)));
   return (
     <>
-      <div className="margin-note" data-region="margin-note" data-note={note.n.id} style={{ left: nx, top: ny }}>
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={note.n.id} style={{ left: nx, top: ny }}>
         {note.n.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
-        <path d={`M${nx + 60} ${above ? ny + 30 : ny} Q ${nx + 40} ${(ny + tipY) / 2} ${note.x + note.w / 2} ${tipY} m -8 ${above ? -10 : 10} l 8 ${above ? 10 : -10} l 9 ${above ? -7 : 7}`} />
+        <path d={`M${fromX} ${above ? ny + 30 : ny} Q ${fromX - 20} ${(ny + tipY) / 2} ${mid} ${tipY} m -8 ${above ? -10 : 10} l 8 ${above ? 10 : -10} l 9 ${above ? -7 : 7}`} />
       </svg>
     </>
   );

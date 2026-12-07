@@ -137,4 +137,15 @@ describe("what the smoke playtest found hard to read", () => {
     expect(lines.slice(at + 1, at + 3)).toEqual(["  1. window: Jab #1", "  2. new: Snoop #2 (1) [lens]: Scry 3."]);
     expect(lines[at + 3]).toMatch(/^ {2}Answer once with "scry: keep"/);
   });
+
+  it("line 11: a scry that shuffled the discard pile in marks no card for it (the owner, 2026-12-06, BRIEF 5.14)", () => {
+    if (obs.screen.view !== "encounter") throw new Error("fixture");
+    const [jab, snoop] = obs.run.deck;
+    const scrying = { ...obs, screen: { ...obs.screen, window: [], pending: { choice: "scryPlace" as const, window: [], revealed: [snoop!, jab!], shuffledAt: 1, by: null } } };
+    const lines = renderObservation(scrying).split("\n");
+    const at = lines.indexOf("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
+    expect(lines[at + 1]).toBe("  1. new: Snoop #2 (1) [lens]: Scry 3.");
+    expect(lines[at + 2]).toMatch(/^ {2}2\. new: Jab #1 /);
+    expect(lines.filter((l) => l.includes("shuffled"))).toEqual([]);
+  });
 });

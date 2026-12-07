@@ -11,8 +11,10 @@ export const HUB_CSS = `
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
-/* Each control's name stands on a small plaque under it at rest, on touch too (hub look, defect 1); hover lights its outline. */
-.hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: color-mix(in srgb, var(--ink) 86%, transparent); color: var(--paper); border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent); padding: 2px 8px; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); }
+/* Each control's name stands on a small plaque under it at rest, on touch too (hub look, defect 1); hover lights its outline.
+   The plaque is part of its button, so pressing it presses the thing (tidy, 2026-12-06: the plaques hung below their
+   boxes and let presses through, and STUDY, DECK and CASE FILE did nothing when clicked). */
+.hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: color-mix(in srgb, var(--ink) 86%, transparent); color: var(--paper); border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent); padding: 2px 8px; white-space: nowrap; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); }
 .hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { background: var(--ink); border-color: var(--spot); }
 .hot[data-idle="true"] .hot-label { opacity: 0.6; }
 .hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }

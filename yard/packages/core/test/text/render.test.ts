@@ -219,6 +219,17 @@ describe("numbers shown in combat come from the state the text is given (observe
     );
   });
 
+  it("a counted number of hits shows the number, and a count of 0 keeps its words (tidy, 2026-12-06: \"Deal 5 damage 0 times.\")", () => {
+    const es = makeEs({ enemies: [{}] });
+    const combination = [dmg(5, { times: { base: 0, per: 1, of: { count: "playedThisTurn" } } })];
+    const shown = () => effectText({ game: es.game, combat: { es, ctx: cardCtx(1, { attack: false }) } }, combination, null);
+    expect(shown()).toBe("Deal 5 damage once for each card you played this turn.");
+    es.enc.turnState.played = 1;
+    expect(shown()).toBe("Deal 5 damage.");
+    es.enc.turnState.played = 3;
+    expect(shown()).toBe("Deal 5 damage 3 times.");
+  });
+
   it("rule 55: an arrival shows how many will come under the cap", () => {
     const es = makeEs({ enemies: [{ enemy: GOON }, {}] });
     const scene = { game: es.game, combat: { es, ctx: ctxFrom({ src: "scene" }) } };

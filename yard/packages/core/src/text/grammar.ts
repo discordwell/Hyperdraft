@@ -260,11 +260,13 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
 /**
  * V10: how many times a hit lands, after its amount: "" once, "twice",
  * "3 times"; a count reads "once for each <this>" outside combat and the
- * number in it.
+ * number in it, except a count that comes to 0, which keeps its words: the
+ * hand read "Deal 5 damage 0 times." before anything was played (tidy,
+ * 2026-12-06), now "Deal 5 damage once for each card you played this turn."
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   const shown = shownAmount(tc, hits);
-  if (shown !== null) return shown === 1 ? "" : times(shown);
+  if (shown !== null && (shown !== 0 || typeof hits === "number")) return shown === 1 ? "" : times(shown);
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
   const { base, per, of } = hits;
   const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;

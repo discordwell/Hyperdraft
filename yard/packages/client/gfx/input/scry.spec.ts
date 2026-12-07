@@ -223,7 +223,7 @@ async function tipCovered(page: Page): Promise<string[]> {
   });
 }
 
-test("the panel's own tooltips draw over the panel: its counts, the shuffle mark, a card's number, reset and the tray", async ({ page }) => {
+test("the panel's own tooltips draw over the panel: its counts, a card's number, reset and the tray", async ({ page }) => {
   // Regression (scry look, defect 2, 2026-12-06): every tooltip drew at the inspect layer, under the panel's dialog.
   const errors = await open(page, { example: "client-scry-owner", at: "end" });
   // A change first, so reset is live.
@@ -244,12 +244,6 @@ test("the panel's own tooltips draw over the panel: its counts, the shuffle mark
     await expect(page.locator(`[role=tooltip][data-tip-open="${title}"]`)).toBeVisible();
     expect(await tipCovered(page)).toEqual([]);
   }
-  await page.evaluate((s) => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load(s), { example: "client-scry-shuffle", at: "end" });
-  await waitIdle(page);
-  await page.mouse.move(2, 2);
-  await page.locator("[data-scry-shuffled]").hover();
-  await expect(page.locator("[role=tooltip][data-tip-open='Shuffled in']")).toBeVisible();
-  expect(await tipCovered(page)).toEqual([]);
   await page.screenshot({ path: `${SHOTS}tooltip-over-panel-1440x900.png` });
   expect(errors).toEqual([]);
 });
@@ -366,14 +360,24 @@ test("eight cards at 1024 by 768: every one whole, readable and in the window, n
   expect(errors).toEqual([]);
 });
 
-test("a scry that runs out of draw pile shows where the discard pile was shuffled in", async ({ page }) => {
+test("a scry that runs out of draw pile shuffles, and marks no card for it: the four new read alike", async ({ page }) => {
+  // The owner, 2026-12-06 (BRIEF 5.14): "Cards that came in after the shuffle don't need to be specifically marked.
+  // You can just shuffle." Regression: the header carried a shuffle mark and the two cards after it a discard glyph.
   const errors = await open(page, { example: "client-scry-shuffle", at: "end" });
   const p = (await observation(page)).screen.pending!;
-  expect(p.shuffledAt).toBe(2);
-  await expect(page.locator("[data-scry-shuffled]")).toBeVisible();
-  // The two turned up after the shuffle carry its mark on their numbers; the two before do not.
-  await expect(page.locator("[data-scry-badge] [data-sym=discard]")).toHaveCount(2);
-  await expect(page.locator("[data-scry-card]").nth(2).locator("[data-scry-badge] [data-sym=discard]")).toHaveCount(1);
+  expect(p.shuffledAt, "the scry did shuffle").toBe(2);
+  await expect(page.locator("[data-scry-shuffled]"), "the header's shuffle mark").toHaveCount(0);
+  await expect(page.locator("[data-scry-badge] [data-sym]"), "a glyph on a new card's number").toHaveCount(0);
+  const badges = await page.locator("[data-scry-badge]").evaluateAll((els) => els.map((e) => e.innerHTML.replace(/^\d+/, "")));
+  expect(badges, "every new card's number drawn alike").toHaveLength(4);
+  expect(new Set(badges).size).toBe(1);
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(2, 2);
+    await page.locator(`[data-scry-badge='${i + 1}']`).hover();
+    const tip = page.locator(`[role=tooltip][data-tip-open^='Drawn ']`);
+    await expect(tip).toContainText("This scry turned it up.");
+    await expect(tip).not.toContainText("shuffled");
+  }
   expect(errors).toEqual([]);
 });
 

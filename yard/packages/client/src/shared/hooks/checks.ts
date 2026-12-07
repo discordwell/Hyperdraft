@@ -708,6 +708,9 @@ function choice(e: EncounterView, obs: Observation): string[] {
   const end = document.querySelector("[data-region=end-turn]");
   if (end !== null) {
     if (end.querySelector("[data-pennant=off]") !== null) out.push("END TURN is drawn as the off cloth during a choice");
+    // Not pressable, so not drawn as if it were (tidy, 2026-12-06: it stood at full strength).
+    const b = end.querySelector<HTMLElement>("button");
+    if (b !== null && Number(getComputedStyle(b).opacity) > 0.7) out.push("END TURN is drawn at full strength during a choice, when it cannot be pressed");
     if (end.querySelector("[data-tip]") === null) out.push("END TURN has no tooltip saying why it waits during a choice");
   }
   return out;

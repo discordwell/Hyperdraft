@@ -204,8 +204,11 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .over-relic:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
-.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
-.reward-receipt { min-height: 0; overflow-y: auto; }
+/* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,
+   balances it, the receipt narrowing from 288 to 240 before the offers move off the middle (tidy, 2026-12-06: at 1920
+   by 1080 the three cards sat 208 px right of centre). */
+.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(240px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
+.reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .offer-face { --face-k: 1.6; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
@@ -223,6 +226,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {
   .reward-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 12px; gap: 12px; }
+  .reward-receipt { max-width: none; }
   .reward-grid .receipt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; clip-path: none; }
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }

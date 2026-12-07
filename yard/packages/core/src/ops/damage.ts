@@ -1,7 +1,7 @@
 // The `damage` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Deal N damage (to all enemies) (N times). Rule 64: an attack only from an Attack card (ctx.source.attack); Habit, relic and Scene damage is not. Each hit separately (rule 67); several targets left to right per hit (rule 68); each hit through damage.dealHit.
 // Text, for example: deal 6 damage; deal 3 damage 3 times; deal 4 damage to all enemies twice; deal 3 damage for each card in your window;
-// deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times");
+// deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times", and at a count of 0 the words);
 // in hand, hits a trigger changed as they land: deal 4, 5 and 5 damage to all enemies, then 5 and 6;
 // in hand, an Attack card marked to miss reads "miss" for its damage (rules 167, 170)
 //

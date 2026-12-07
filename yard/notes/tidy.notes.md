@@ -51,3 +51,10 @@ that cannot be played) and upgraded, at reward (k 1.6), hand (152 by 212), hand 
   drawn and inside it, and its frame in the rarity's ink; an unmarked one neither); gfx/drawn/rarity.spec.ts holds
   every sheet face to its row and the three rarities' corners apart in greyscale (ink masks differ in more than 12%).
 - The compact face's name now steps down to fit beside the corner (COMBINATION+ ran out of its bar).
+
+### Faults (third launch, 2026-12-06 19:30)
+
+Rarity is committed (4ad9244d), not yet pushed. The brief now has nine faults (9: the scry panel's shuffle marks go,
+the owner: "Cards that came in after the shuffle don't need to be specifically marked"). Picking up at fault 1 with
+gfx/input/notes.spec.ts written by the launch before. yard-ux's gfx holds port 4831: this run's loops use
+YARD_GFX_PORT=4851.
