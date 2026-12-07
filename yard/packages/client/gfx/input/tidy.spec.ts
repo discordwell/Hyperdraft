@@ -122,3 +122,32 @@ test("Study says when there is more below: a cue at the grid's foot until the la
   await expect(cue).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+  test(`in Study a name beside a changed cost and the rarity's corner keeps 14 px or more at ${size.width} by ${size.height}`, async ({ page }) => {
+    // Regression (the tidy look, 2026-12-06): two cost discs and the corner left The Long Con+ 11 px and Crime Scene+ 12
+    // on one line, against 18 on the other cards. A name of two words wraps onto two lines first.
+    const errors = await ready(page, size);
+    const f = frameObs(["screen:study"], (o) => o.screen.view === "study" && o.screen.upgrades.length >= 6);
+    const save = structuredClone(f.save);
+    const plain = Object.values(save.run.deck).filter((c) => !c.upgraded);
+    const swap = { [plain[0]!.uid]: "the_long_con", [plain[1]!.uid]: "crime_scene", [plain[2]!.uid]: "rumor_mill" } as Record<number, string>;
+    save.run.deck = Object.fromEntries(Object.entries(save.run.deck).map(([k, c]) => [k, swap[c.uid] === undefined ? c : { ...c, card: swap[c.uid] }])) as typeof save.run.deck;
+    await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, {}), save as unknown);
+    await waitIdle(page);
+    const names = await page.locator("[data-region=study] .study-slot").evaluateAll((slots) =>
+      slots.flatMap((s) => {
+        if (s.querySelector("[data-cost-changed=true]") === null) return [];
+        const n = s.querySelector<HTMLElement>("[data-card-name]")!;
+        return [{ name: n.textContent, px: Number.parseFloat(getComputedStyle(n).fontSize), cut: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1 }];
+      }),
+    );
+    expect(names.map((n) => n.name)).toEqual(expect.arrayContaining(["The Long Con", "Crime Scene", "Rumor Mill"]));
+    for (const n of names) {
+      expect(n.px, `${n.name}+'s name`).toBeGreaterThanOrEqual(14);
+      expect(n.cut, `${n.name}+'s name is cut`).toBe(false);
+    }
+    await page.screenshot({ path: new URL(`../../shots/tidy/study-names-${size.width}x${size.height}.png`, import.meta.url).pathname });
+    expect(errors).toEqual([]);
+  });
+}

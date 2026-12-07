@@ -227,8 +227,21 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** The name's sizes, largest first; past the last it wraps onto a second line, which the cost disc's height holds. */
-const NAME_SIZES = { wide: [18, 16, 15, 14, 13, 12, 11], narrow: [16, 15, 14, 13, 12, 11] } as const;
+/** A size the name is tried at, and whether it may wrap onto a second line. */
+type NameStep = { readonly px: number; readonly wrap: boolean };
+
+/**
+ * The name's sizes in the order tried: on one line down to 14 px (13 narrow), then a name of two words or more on two
+ * lines at 15 and 14 px (14 and 13) before it goes smaller, then smaller on one line and last on two. Regression (the
+ * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
+ * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
+ */
+function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
+  const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
+  const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
+}
 /** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
@@ -236,7 +249,7 @@ const PAIRED_TAB = 14;
 /** Past 11 px, the art strip gives the text its height, down to this share of its own. */
 const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 
-type Fit = { readonly name: number; readonly wrap: boolean; readonly text: number; readonly art: number };
+type Fit = { readonly name: number; readonly text: number; readonly art: number };
 
 /**
  * Whether the text's ink (its glyph boxes and its keywords' dotted underlines) runs under the card's PAIRED tab. The
@@ -268,7 +281,8 @@ export function Card(props: CardProps) {
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
-  const start: Fit = { name: 0, wrap: false, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const start: Fit = { name: 0, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const names = nameSteps(narrow, f.name.trim().includes(" "));
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
@@ -280,14 +294,10 @@ export function Card(props: CardProps) {
     const name = nameRef.current;
     const text = textRef.current;
     if (name === null || text === null) return;
-    const names = narrow ? NAME_SIZES.narrow : NAME_SIZES.wide;
     const texts = narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide;
     let next: Fit = now;
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
-    if (nameCut) {
-      if (now.name < names.length - 1) next = { ...next, name: now.name + 1 };
-      else if (!now.wrap) next = { ...next, wrap: true };
-    }
+    if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
       if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
@@ -304,7 +314,8 @@ export function Card(props: CardProps) {
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
   const band = junk ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
-  const nameSize = (narrow ? NAME_SIZES.narrow : NAME_SIZES.wide)[now.name]!;
+  const nameStep = names[now.name]!;
+  const nameSize = nameStep.px;
   const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
@@ -367,7 +378,7 @@ export function Card(props: CardProps) {
             </>
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: now.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: "anywhere" }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
               {f.name}
             </span>
             {f.upgraded && (

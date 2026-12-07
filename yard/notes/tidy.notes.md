@@ -182,3 +182,8 @@ Done:
    holds them equal), an upgraded face keeps its rarity's frame (its `:not(.card-up)` gave it the red frame) and shows
    the upgrade by its red shadow, cost and caption, and the legend says only what is true ("Offered seldom."; "the
    swingiest cards" is gone).
+5. Study's squeezed names (shared/ui/card/Card.tsx). Cause: a name stepped down on one line to 11 px before it would
+   wrap, and an upgrade whose cost changes draws two discs beside the corner. Fix: nameSteps: one line down to 14 px
+   (13 narrow), then a name of two words or more on two lines at 15 and 14 (14 and 13), then smaller. The Long Con+ and
+   Crime Scene+ wrap at 15; Rumor Mill+ keeps one line at 14. tidy.spec.ts at 1440 and 1024 on a Study save with the
+   three dealt (old code: 11 px).
