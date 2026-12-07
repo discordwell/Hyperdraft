@@ -61,3 +61,15 @@ guess.
   on extra loose's builds would cost another bench round): it reads an extra-loose card at its loose worth, so the
   labels' look past Act 1 undervalues the changed cards a little (inferred). Bots under a named tuning play that
   tuning's own table when `policy/run-policy.<name>.json` exists (sim task.ts tableOf).
+- 03:05 the first cases (measured, `out/xl/early.py`, fights by day): with g4, days 1-4 ordinary fights dealt 11.8 a turn
+  (loose 10.8), best turn P90 24 (19): barely apart. The starter and the cold open decide the first two cases, and
+  their base faces stay as written (the cold open is the owner's encounter). So the refit stopped (20 labels in) and
+  extra loose v2 pushed the first divergences harder: every starter's upgraded face jumps (Jab+ 12, Duck+ 10, Rough Up+
+  14 and 3 Exposed, Snoop+ Scry 5 and draw 2, Sweet Talk+ 5, Case File+ draw 3, Gumshoe+ 8/7), Spit on Your Hands 7
+  (10), Cheap Shot 6 (9). x2a (v2, g4's growth): won 93.0% (-0.7 [-4.5, 3.1] against loose), act damage 55.4;
+  elites 6.0 t / 10.9 HP; boss 8.5 t / 18.2 HP, best turn 69/135/192; days 5-8 elites dealt 21 a turn (loose 14),
+  days 9-12 ordinary fights 19 a turn (13) for 3.3 HP (3.8).
+- Probe x2b, ordinary enemies x1.15 (not the rats: the cold open is the owner's): won 89.0% (-4.0 [-8.1, 0.1] against
+  x2a), ordinary 4.5 HP, clean 31%, days 1-4 ordinary 4.2 HP (3.7). Disproved for extra loose: it makes the first cases
+  harder in the tuning meant to feel looser; a built deck should pay less in late ordinary fights, as x2a's does.
+- 03:08 the refit restarted on v2 (the same command, a fresh dir).

@@ -22,21 +22,25 @@ export const EXTRA_LOOSE: NamedTuning = {
   title: "Extra loose",
   about: "Loose a step further: the decks' powers offered before the boss and growing faster, multi-hits that multiply Grit, bigger cash-ins and upgrades, enemies grown again.",
   sets: {
-    // Study's upgrades, more generous: every starter's upgraded face does more (the base faces stay as written).
-    "cards.jab.upgraded.effect.0.amount": 10,
-    "cards.duck.upgraded.effect.0.amount": 9,
-    "cards.rough_up.upgraded.effect.0.amount": 12,
+    // Study's upgrades, more generous: every starter's upgraded face jumps (the base faces stay as written), so the
+    // first Study, on day 2 to 4, is felt in the next case.
+    "cards.jab.upgraded.effect.0.amount": 12,
+    "cards.duck.upgraded.effect.0.amount": 10,
+    "cards.rough_up.upgraded.effect.0.amount": 14,
     "cards.rough_up.upgraded.effect.1.stacks": 3,
+    "cards.snoop.upgraded.effect.0.n": 5,
     "cards.snoop.upgraded.effect.1.n": 2,
-    "cards.sweet_talk.upgraded.effect.0.stacks": 4,
+    "cards.sweet_talk.upgraded.effect.0.stacks": 5,
     "cards.case_file.upgraded.effect.0.n": 3,
-    "cards.gumshoe.upgraded.effect.0.amount": 7,
+    "cards.gumshoe.upgraded.effect.0.amount": 8,
     "cards.gumshoe.upgraded.effect.1.amount": 7,
 
     // The bruiser: Grit, and the hits it multiplies.
     "cards.bad_temper.rarity": "uncommon",
     "cards.bad_temper.base.passives.triggers.0.effect.0.n": 3,
     "cards.bad_temper.upgraded.passives.triggers.0.effect.0.n": 4,
+    "cards.spit_on_your_hands.base.effect.0.amount": 7,
+    "cards.spit_on_your_hands.upgraded.effect.0.amount": 10,
     "cards.flurry.base.effect.0.times": 4,
     "cards.flurry.upgraded.effect.0.times": 4,
     "cards.sucker_punch.base.effect.1.times": 3,
@@ -65,6 +69,8 @@ export const EXTRA_LOOSE: NamedTuning = {
     "cards.the_long_con.rarity": "uncommon",
     "cards.the_long_con.base.passives.triggers.0.effect.0.stacks": 4,
     "cards.the_long_con.upgraded.passives.triggers.0.effect.0.stacks": 4,
+    "cards.cheap_shot.base.effect.0.amount": 6,
+    "cards.cheap_shot.upgraded.effect.0.amount": 9,
     "cards.cheap_shot.base.effect.1.stacks": 3,
     "cards.cheap_shot.upgraded.effect.1.stacks": 4,
     "cards.mark.base.effect.0.stacks": 5,
