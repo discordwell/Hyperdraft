@@ -5,7 +5,7 @@ import type { CardDef, Game } from "@yard/core";
 import type { Lab } from "./arms.ts";
 import { add, copies, distinct, flipOne, removeOne, setUpgraded, withRelic, withoutRelic } from "./arms.ts";
 import type { Est } from "./stats.ts";
-import { estimate, interaction, paired } from "./stats.ts";
+import { estimate, interaction, paired, robustZ } from "./stats.ts";
 import { hasSpentText } from "./tags.ts";
 import type { Measure } from "./lab.ts";
 import type { Build, FightOut, Gauntlet, Mask, Pilot, Uses } from "./types.ts";
@@ -117,7 +117,16 @@ export async function upgradesOne(lab: Lab, build: Build, g?: Gauntlet): Promise
 }
 
 /** A pair in a shell: what the two add together, and how much of that is beyond their two values, read by the outcome and by damage a turn. */
-export type PairRow = { readonly a: string; readonly b: string; readonly together: Est; readonly beyond: Est; readonly dealtTogether: Est; readonly dealtBeyond: Est };
+export type PairRow = {
+  readonly a: string;
+  readonly b: string;
+  readonly together: Est;
+  readonly beyond: Est;
+  readonly dealtTogether: Est;
+  readonly dealtBeyond: Est;
+  /** HP left: the two together against the better of the two alone. Below zero, the second card costs more than it adds. */
+  readonly overBetter: Est;
+};
 
 /**
  * Pairs (method E). The outcome saturates (two cards that each save a fight cannot save it twice), so a pair is also
@@ -134,9 +143,37 @@ export async function pairs(lab: Lab, shell: Build, list: readonly (readonly [st
       };
       const [together, beyond] = await by("value");
       const [dealtTogether, dealtBeyond] = await by("dealt");
-      return { a, b, together, beyond, dealtTogether, dealtBeyond };
+      const [both, va, vb] = await Promise.all(arms.slice(0, 3).map((x) => lab.values(x, o)));
+      const mean = (xs: readonly number[]): number => xs.reduce((x, y) => x + y, 0) / Math.max(1, xs.length);
+      const overBetter = paired(both!, mean(va!) >= mean(vb!) ? va! : vb!);
+      return { a, b, together, beyond, dealtTogether, dealtBeyond, overBetter };
     }),
   );
+}
+
+export type PairClaim = { readonly pair: PairRow; readonly by: "value" | "dealt" };
+
+/**
+ * The pairs to claim as worth more together: what the pair adds beyond its two cards stands far from the other
+ * pairs' (more than 3 robust standard deviations), by the outcome or else by damage a turn. And the pair is worth
+ * having: together the two are worth more than neither, and no less than the better one alone.
+ *   By damage a turn: together not below the better card alone (the interval reaches zero), because a real pair can
+ *     sit at the outcome's ceiling. Without it a card pairs with any card that plays it more often, though the card
+ *     itself loses HP: the probe game's trap beside its energy card read +1.8 damage a turn beyond their sum and 16 HP
+ *     a fight worse than the energy card alone (yard/notes/discover-verify.md).
+ *   By the outcome: together above the better card alone. An interaction term is also above zero when one card only
+ *     undoes what the other costs, and such a pair is worth less than one of its cards.
+ */
+export function pairClaims(rows: readonly PairRow[]): PairClaim[] {
+  const zValue = robustZ(rows.map((p) => p.beyond.mean));
+  const zDealt = robustZ(rows.map((p) => p.dealtBeyond.mean));
+  const out: PairClaim[] = [];
+  for (const p of rows) {
+    if (!(p.together.mean > 0)) continue;
+    if (p.overBetter.mean > 0 && p.beyond.lo > 0 && zValue(p.beyond.mean) > 3) out.push({ pair: p, by: "value" });
+    else if (p.overBetter.hi >= 0 && p.dealtBeyond.lo > 0 && zDealt(p.dealtBeyond.mean) > 3) out.push({ pair: p, by: "dealt" });
+  }
+  return out;
 }
 
 export function allPairs(cards: readonly string[]): [string, string][] {

@@ -96,6 +96,24 @@ which role, and the numbers, come from the seed.
 `test/plant.soak.test.ts` holds one seed. On seeds 1 to 6 the tool found all
 three plants and called no decoy good (`yard/notes/discover.notes.md`).
 
+## The second proof: a game the builder never saw
+
+`@yard/content-probe` was written by the independent check (`yard/notes/discover-verify.md`). Its plants are of other
+shapes: a pair by enabling (one card costs more energy than a turn gives and cannot be played without the other), a
+card that pays only at three copies, a trap (the biggest printed hit, which makes its target hit harder for the rest
+of the fight), and a day off that beats the reference's own mix. `pnpm discover:probe-truth` measures each plant
+without the tool; `pnpm discover:probe` runs the tool and prints what its report says and read;
+`test/probe.soak.test.ts` holds it.
+
+| Plant | Fights given (13 runs) | Whole runs (5 runs) |
+|---|---|---|
+| The pair by enabling | found 13 of 13 | found 5 of 5 |
+| The three-copy card | missed 13 of 13 | found 1 of 5 |
+| The trap | never called good | never called good after the fix |
+| The day off (a moderate effect) | not played | found 3 of 5 |
+
+The three-copy card is the open miss: every card is read at two copies, and the search adds cards by that value.
+
 ## Layout
 
 | File | Holds |
@@ -111,7 +129,7 @@ three plants and called no decoy good (`yard/notes/discover.notes.md`).
 | `src/harvest.ts`, `runs.ts` | Recorded and forced whole runs; the gauntlet, the bounds, the gap. |
 | `src/regret.ts` | The regret judge. |
 | `src/discover.ts`, `report.ts` | The loop and its report. |
-| `src/plant.ts` | A report read against a planted game's answers. |
+| `src/plant.ts`, `probe.ts` | A report read against a planted game's answers, and against the probe game's. |
 
 ## Limits
 

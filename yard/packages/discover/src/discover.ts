@@ -14,9 +14,9 @@ import { Pool } from "./pool.ts";
 import type { Bounds, Scored } from "./search.ts";
 import { distance, envelope, searchBuilds, within } from "./search.ts";
 import type { ModeRow, PairRow, RelicRow, Summary, UpgradeRow, Value } from "./stages.ts";
-import { COPIES, allPairs, damageCurve, hpValue, modes, pairs, relicsIn, rewardPool, summary, upgradesIn, upgradesOne, valuesIn, valuesOut } from "./stages.ts";
+import { COPIES, allPairs, damageCurve, hpValue, modes, pairClaims, pairs, relicsIn, rewardPool, summary, upgradesIn, upgradesOne, valuesIn, valuesOut } from "./stages.ts";
 import type { Est } from "./stats.ts";
-import { estimate, fmt, median, paired, quantile, sign } from "./stats.ts";
+import { estimate, fmt, paired, quantile, robustZ, sign } from "./stats.ts";
 import { cardTags, hasSpentText, relicTags, tagCounts } from "./tags.ts";
 import type { Build, Fight, Gauntlet, Mask, Pilot } from "./types.ts";
 import type { RunsReport } from "./runs.ts";
@@ -196,10 +196,20 @@ export type Report = {
   readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly cachedFights: number; readonly cachedSeconds: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
 };
 
-function robustZ(xs: readonly number[]): (x: number) => number {
-  const med = median(xs);
-  const mad = median(xs.map((x) => Math.abs(x - med))) * 1.4826;
-  return (x) => (mad === 0 ? 0 : (x - med) / mad);
+/** Kinds of finding that say a card is worth taking: beside another, upgraded, for its text on being spent, or alone. */
+const WORTH_TAKING: readonly FindingKind[] = ["pair", "upgrade", "spend", "card-high"];
+
+/**
+ * The cards to call "nobody should take it": worse in the shell and worse in the best build, and named by no held
+ * finding that says when to take them. A card that pays only beside another (it cannot be played without it), or only
+ * once upgraded, reads as worse in any build that holds it bare, and the other finding already says how it is good.
+ */
+export function cardsNobodyTakes(weak: readonly Value[], inBest: (card: string) => Est | null, findings: readonly Finding[]): Value[] {
+  const good = new Set(findings.filter((f) => f.holds && WORTH_TAKING.includes(f.kind)).flatMap((f) => f.subject));
+  return weak.filter((v) => {
+    const strong = inBest(v.card);
+    return v.est.hi < 0 && strong !== null && strong.hi < 0 && !good.has(v.card);
+  });
 }
 
 /** Runs the whole loop. The caller owns nothing: the pool is made and closed here. */
@@ -357,13 +367,12 @@ export async function discover(cfg: Config): Promise<Report> {
         }
       }
       jobs.push(...useFindings(modeWeak.map((m) => ({ m, where: shell, by: pilot }))));
-      // A pair is flagged when what it adds beyond its two cards stands far from the other pairs', by the outcome or by damage a turn.
-      const zPair = robustZ(pairRows.map((p) => p.beyond.mean));
-      const zDealt = robustZ(pairRows.map((p) => p.dealtBeyond.mean));
-      for (const p of pairRows) {
-        if (p.beyond.lo > 0 && zPair(p.beyond.mean) > 3) {
+      // A pair is flagged when what it adds beyond its two cards stands far from the other pairs', by the outcome or by
+      // damage a turn, and the two are worth having together (stages.ts pairClaims).
+      for (const { pair: p, by } of pairClaims(pairRows)) {
+        if (by === "value") {
           jobs.push(again("pair", [p.a, p.b], "worth far more together than their two values (HP left)", p.beyond, 1, async (g) => (await pairs(lab, shell, [[p.a, p.b]], g))[0]!.beyond));
-        } else if (p.dealtBeyond.lo > 0 && zDealt(p.dealtBeyond.mean) > 3) {
+        } else {
           jobs.push(again("pair", [p.a, p.b], "deal far more damage a turn together than their two gains (they multiply)", p.dealtBeyond, 1, async (g) => (await pairs(lab, shell, [[p.a, p.b]], g))[0]!.dealtBeyond));
         }
       }
@@ -535,11 +544,9 @@ export async function discover(cfg: Config): Promise<Report> {
     // 10. Findings that need the best build: cards nobody should take, and uses read inside it or by the refit pilot.
     {
       const jobs: Promise<void>[] = [];
-      for (const v of weak) {
-        const inStrong = strongIn.find((x) => x.card === v.card)?.est ?? firstOut.find((x) => x.card === v.card)?.est ?? null;
-        if (v.est.hi < 0 && inStrong !== null && inStrong.hi < 0) {
-          jobs.push(again("card-low", [v.card], "makes the shell and the best build worse: nobody should take it", v.est, -1, async (g) => (await valuesIn(lab, shell, [v.card], COPIES, g))[0]!.est));
-        }
+      const inBest = (card: string): Est | null => strongIn.find((x) => x.card === card)?.est ?? firstOut.find((x) => x.card === card)?.est ?? null;
+      for (const v of cardsNobodyTakes(weak, inBest, findings)) {
+        jobs.push(again("card-low", [v.card], "makes the shell and the best build worse: nobody should take it", v.est, -1, async (g) => (await valuesIn(lab, shell, [v.card], COPIES, g))[0]!.est));
       }
       jobs.push(...useFindings([...bestModes.map((m) => ({ m, where: best, by: pilot })), ...refitShell.map((m) => ({ m, where: shell, by: finalPilot })), ...refitBest.map((m) => ({ m, where: best, by: finalPilot }))]));
       await Promise.all(jobs);

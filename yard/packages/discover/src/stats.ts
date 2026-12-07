@@ -55,6 +55,13 @@ export function median(xs: readonly number[]): number {
   return s.length % 2 === 1 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
+/** How far a value stands from its peers, in robust standard deviations (from the median absolute deviation); 0 when the peers do not vary. */
+export function robustZ(xs: readonly number[]): (x: number) => number {
+  const med = median(xs);
+  const mad = median(xs.map((x) => Math.abs(x - med))) * 1.4826;
+  return (x) => (mad === 0 ? 0 : (x - med) / mad);
+}
+
 export function quantile(xs: readonly number[], q: number): number {
   if (xs.length === 0) return 0;
   const s = [...xs].sort((a, b) => a - b);

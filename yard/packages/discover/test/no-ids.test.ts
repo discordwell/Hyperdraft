@@ -8,6 +8,7 @@ import type { Content } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { plantGame } from "@yard/content-plant";
+import { probeGame } from "@yard/content-probe";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -53,6 +54,12 @@ describe("the discovery tool knows no game", () => {
 
   it("names nothing of the planted game", () => {
     const words = contentWords(plantGame(1).game.content);
+    for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
+  });
+
+  it("names nothing of the probe game", () => {
+    const words = contentWords(probeGame(1).game.content);
+    expect(words.length).toBeGreaterThan(20);
     for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
   });
 

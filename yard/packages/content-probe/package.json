@@ -1,0 +1,7 @@
+{
+  "name": "@yard/content-probe",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@yard/core": "workspace:*", "@yard/mechanics": "workspace:*" }
+}
