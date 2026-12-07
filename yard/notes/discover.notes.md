@@ -96,3 +96,36 @@ only) to prove the whole loop. They changed the tool:
 
 Planted proof after all of that: seeds 2 and 5 pass with fights given; seed 3
 passes with whole runs (fights and bounds from the reference's runs).
+
+## 2026-12-06 evening: the noir run, and the machine
+
+The machine was loaded by other runs all evening (load average 100 to 380 on
+16 cores; headless browsers and 8-worker sims from other sessions). At its
+worst this run played 8 fights in 90 seconds. Three changes to the tool came
+from that, and all three are worth keeping:
+
+- **A disk cache** (`src/cache.ts`): every fight, harvest chunk and regret job
+  is kept in `cache.jsonl` in the out folder, keyed by the game's content hash
+  and everything that decides the result. A stopped run started again replays
+  from disk (the planted game: 94 s the first time, 0.3 s the second), and a
+  larger budget plays only what is new.
+- **Stage snapshots**: each stage writes what it found to `stages/NN-name.json`
+  as it ends.
+- **First things first**: the shell-level findings are confirmed before the
+  search, the horizon stage runs right after it, and the pilot refit and the
+  regret are a second pass (`--set refit=0 --set regret=0` first).
+
+Other changes from reading the first results:
+
+- Fights of a real build cost far more than the start deck's: the shell 0.7
+  thread-seconds, with a relic that makes every spent card its own choice 1.5
+  to 1.9, with eight draw cards 1.2 (all under load). The search's builds
+  are the slowest. Budget knobs `neighbours` and `neighbourRelics` limit how
+  many cards and relics are read inside the best build.
+- A claim its held-out fights leave open (mean on its side, interval across
+  zero) gets twice the held-out fights, twice at most. The Spit claim was
+  +3.2 [-0.1, 6.5] on 32 held-out fights and +4.8 [2.3, 7.4] on 64.
+- The horizon stage (`src/later.ts`): the best build on Act 1's own fights is
+  a Block engine that outlasts them in 15 turns. An act's own fights cannot
+  say what a later act needs, so mechanics (by tag) and a short build search
+  are read again with every enemy's HP times 1.5.
