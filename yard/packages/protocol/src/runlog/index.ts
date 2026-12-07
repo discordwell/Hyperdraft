@@ -7,3 +7,4 @@ export * from "./replay.ts";
 export * from "./tally.ts";
 export * from "./recorder.ts";
 export * from "./build.ts";
+export * from "./convert-frames.ts";

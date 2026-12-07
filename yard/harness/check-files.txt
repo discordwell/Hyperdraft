@@ -33,6 +33,30 @@ harness/plants/**
 harness/graph.ts
 harness/run/state.ts
 
+# Lanes and `stage end` (N2): what a lane may write, its loop and budget, and the git never-list; the diff's refusals
+# and the secrets list; only F7 moves a pin, with the owner's yes; the push's time limit and fault codes; stage end's
+# steps and the process rule.
+harness/run/lanes.ts
+harness/run/guard.ts
+harness/run/pin.ts
+harness/run/push.ts
+harness/run/stage.ts
+
+# Shapes and briefs (N3): the shape check, the standard prefix every shape pastes, the rule that a brief restates no
+# number, and the late notes' red rule.
+harness/brief/shapes.ts
+harness/brief/prefix.js
+harness/brief/generate.ts
+harness/brief/late-notes.ts
+
+# Intake (N5): DESIGN 1.5's table as code (which holder a mark may have; no gate on a loose row or an example), and the
+# four messages of 1.5 with their expected marks, which the backtest reads.
+harness/intake/rules.ts
+harness/intake/fixtures.ts
+
+# The worker lock (E1): the machine's slots (slots.sim-workers), the share rule and when a holder counts as dead.
+packages/lock/src/**
+
 # The readers (S2): the calibration frames and planted frames a reader must read rightly, and the panel rule.
 harness/readers/**
 

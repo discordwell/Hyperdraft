@@ -44,3 +44,4 @@ export * from "./runlog-read.ts";
 export * from "./runlog-compare.ts";
 export * from "./runlog-report.ts";
 export * from "./build-value.ts";
+export * from "./behaviour-digest.ts";

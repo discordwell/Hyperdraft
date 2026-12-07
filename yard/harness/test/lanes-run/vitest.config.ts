@@ -1,0 +1,15 @@
+// N6's tests (`yard advance` runs every stage in its lane), on scratch repositories in the OS temp folder:
+//   node_modules/.bin/vitest run --config harness/test/lanes-run/vitest.config.ts   (from yard/)
+
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    include: ["*.test.ts"],
+    testTimeout: 300_000,
+    // One file at a time: the tests read the machine's process table.
+    fileParallelism: false,
+  },
+});

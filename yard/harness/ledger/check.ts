@@ -170,7 +170,7 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
         if (!input.graph.edges.has(`${h.from}>${h.to}`)) fail(r.id, `is held by the edge ${h.from}>${h.to}, which graph.ts does not hold`);
       }
     } else if (h.kind === "pending") {
-      if (units !== null && units.size > 0 && !units.has(h.unit)) fail(r.id, `is pending on '${h.unit}', which is no unit of BUILD.md`);
+      if (units !== null && units.size > 0 && !units.has(h.unit) && !(input.graph?.stages.has(h.unit) ?? false)) fail(r.id, `is pending on '${h.unit}', which is no unit of BUILD.md and no stage of graph.ts`);
       const then = parseThen(h.then);
       if (then.kind === "check" && input.registry.checks.has(then.id)) ready.push({ row: r.id, check: then.id });
     }

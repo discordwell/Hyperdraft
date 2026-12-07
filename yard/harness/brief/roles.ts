@@ -1,0 +1,139 @@
+// What each seat of a shape is asked, game-free. A stage's own text (`harness/stages/<stage>.<seat>.md`, written by
+// the acceptance run) says what the stage is about; these duties say how a seat works, in the words the first game
+// kept (audit-process 3.1). No duty holds a number: a number lives in targets.ts.
+
+export type Duty = {
+  /** What the seat does, in the brief's "Your task" section. */
+  readonly does: string;
+  /** The result fields the seat fills besides report, late_notes, found, open and left. */
+  readonly fills?: readonly string[];
+  /** Whether the seat finds defects a fixer takes (`found`). */
+  readonly finds?: boolean;
+  /** Whether the seat commits (only an integrator, at each unit's result). */
+  readonly commits?: boolean;
+};
+
+const LOOK =
+  "You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour.";
+const FIX =
+  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why.";
+
+export const DUTIES: Readonly<Record<string, Duty>> = {
+  solo: { does: "Do the stage's task below, alone, start to finish." },
+  premise: {
+    does: "This is a premise attack. Two rounds failed the same gate. Write down what both rounds assumed, then test that assumption directly with a cheap probe before anything else changes. Report the assumption, the probe and what it showed. If the assumption is false, say which earlier stage it sends the work back to in `step_back`.",
+    fills: ["step_back"],
+  },
+  fix: { does: `The stage's gate failed: its verdicts name the faults. ${FIX}`, fills: ["tests"] },
+  "harness-fix": { does: `A gate of the harness itself failed. Fix the harness, then run \`pnpm yard selftest\` and \`pnpm yard backtest\` where they exist, and list every threshold you changed as a decision. ${FIX}`, fills: ["tests", "decisions"] },
+
+  draft: { does: "Write one complete draft of the stage's task, blind: you do not see the other drafts, and they do not see yours. Commit to one design; do not hedge between several." },
+  "draft-codex": {
+    does: "You operate a draft by another model family; you are not its author. Write it a brief that states the same task as yours, run it headless with `codex exec` on the model the `codex` block of pstack's `models.json` names (the repository's `CLAUDE.md` says where to read it; check `codex exec --help` for this machine's flags), and keep what it writes as the draft. Never run `codex login` or `codex logout`. Judge nothing yourself.",
+  },
+  judge: { does: "Judge every draft through your lens alone and nothing else. Rank them, and say for each what to take and what to drop, with the line of the draft you mean." },
+  synthesis: { does: "Build one result from the drafts and the judges. Say what you took from each draft and what you dropped, and why. Where the judges disagree, decide and say how to overrule you." , fills: ["decisions"] },
+  revise: { does: "Revise the result against the faults the stage's verdicts name and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
+  referee: {
+    does: "Hold the result against every owner row this brief names, one by one, in a table: answered (where), partly (what is missing), contradicted (how), or deliberately read another way (which way, and whether that reading is defensible). A contradicted row is a finding. The fourth verdict is the one the owner most needs: list those readings so they can be overruled before they are built.",
+    finds: true,
+  },
+
+  architect: {
+    does: "Your job is the shape, not the logic. Write the types and function signatures that are the contract between the units, and split the work into units whose paths never overlap. Get the data shapes right first. Return the units in `units`, each with its paths.",
+    fills: ["units"],
+  },
+  "gap-briefs": { does: "The stage's gate found gaps. Plan one brief a gap as a unit, and return them in `units`, each with its paths.", fills: ["units"] },
+  unit: { does: "Build your unit to the architect's contract. Your unit is named on your prompt's second line, after `as`; its paths are in the architect's report. Write only those paths." },
+  integrator: {
+    does: "Join the units' work into one change. You are the one agent who runs the whole-game loop. Commit a checkpoint at each unit's result, naming the paths you add. A unit whose work breaks the loop is a finding, with the failing output.",
+    finds: true,
+    commits: true,
+  },
+  verifier: {
+    does: `Check the change independently. ${LOOK} Make deliberate breaks of the code that its tests must catch, and report every break that still passes as a finding. Fix nothing.`,
+    finds: true,
+  },
+  fixer: { does: FIX, fills: ["tests"] },
+
+  contract: {
+    does: "Write the typed contract the authors write against: the stubs and types, and the split into parts that share no file. Return the parts in `units`, each with its paths. Write no content yourself.",
+    fills: ["units"],
+  },
+  author: { does: "Write your part against the typed contract. Your part is named on your prompt's second line, after `as`, or in this brief; write only its paths." },
+
+  looker: {
+    does: `An independent look, without trusting the builders. ${LOOK} Find where it does not do what the rules and the owner's rows say, through your lens. Each defect is a finding, with where it shows and how to see it again.`,
+    finds: true,
+  },
+  reviewer: {
+    does: "Review your area of the change. Hand in each finding as a failing test that names it; a finding you cannot make fail is listed as a claim, not a finding.",
+    finds: true,
+    fills: ["tests"],
+  },
+  investigator: {
+    does: "An independent root-cause investigation of the change's riskiest claim, not a checklist pass. Derive the cause yourself from the code and a probe; hand in each finding as a failing test.",
+    finds: true,
+    fills: ["tests"],
+  },
+
+  diagnosis: {
+    does: "Diagnose why the bands are where they are, blind: you do not see the other diagnosis. Every comparison pairs runs by seed, gives its interval, names the player (the reference first, always), and is labelled measured, inferred or guess. If a simulated player does something no competent player would, that is a player defect: say so, and do not tune the game around it.",
+    fills: ["claims", "probes_that_failed"],
+  },
+  refuter: {
+    does: "Try to refute each claim of both diagnoses with a cheap probe of your own. A claim you cannot refute stands; one you refute is listed with the probe that refuted it. An earlier diagnosis's worst error was a bot's stall read as an enemy's damage.",
+    fills: ["claims", "probes_that_failed"],
+  },
+  builder: {
+    does: "Try each change the surviving claims call for as an override first, on paired dev seeds, and write it into the content only when the probe supports it. A cheap probe that disproves an idea is a result: record it. Record each change in `run/changes.tsv` with its cause table. Cards, statuses and scaling come before fights, and fights before the economy.",
+    fills: ["claims", "probes_that_failed", "decisions", "tests"],
+  },
+  "mid-check": {
+    does: "Measure the headline claims again yourself, on confirm seeds the builder did not use. Each claim that does not reproduce is a finding.",
+    finds: true,
+    fills: ["claims"],
+  },
+
+  player: {
+    does: "Play the game from your seat, as the lens below says, with the model-player runner in `yard/packages/players` where it fits, and report what you met: defects (each a finding), what felt strong, what felt flat. Count your model runs in `model_runs`.",
+    finds: true,
+    fills: ["model_runs", "claims"],
+  },
+  triage: {
+    does: "Read every player's report. Each real defect becomes a finding with a failing test the fixer takes. Duplicates are merged and named once. If the players found the game solved, or that nothing goes off, ask in `step_back` for one round back to the pool.",
+    finds: true,
+    fills: ["step_back", "tests"],
+  },
+
+  pilot: {
+    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art`, then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
+    finds: true,
+  },
+  "amend-packet": {
+    does: "The art redo rounds ran out. Amend the style packet so the pictures that kept failing come out right, then make the pilot again and run `pnpm yard art check` on it. Each part that still fails is a finding.",
+    finds: true,
+  },
+  batch: {
+    does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once. Put the number of pictures made in `redo.batch`.",
+    fills: ["redo"],
+  },
+  redo: {
+    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt, so the prompt of record is the one that worked. Put the number of pictures made in `redo.batch`.",
+    fills: ["redo"],
+  },
+  "art-looker": {
+    does: `Look at every new picture through your lens. ${LOOK} For each picture you reject, give its key in \`redo.keys\` and, in your report, the sentence to add to or change in its prompt so the next attempt comes out right.`,
+    fills: ["redo"],
+  },
+  finals: {
+    does: "Publish the accepted pictures as finals by version. A card or relic still without a picture after the redo rounds is drawn in code and named in `redo.drawn`; an enemy or person without one is named in `redo.missing`.",
+    fills: ["redo"],
+  },
+};
+
+export const dutyOf = (duty: string): Duty => {
+  const d = DUTIES[duty];
+  if (d === undefined) throw new Error(`no duty '${duty}' in harness/brief/roles.ts`);
+  return d;
+};

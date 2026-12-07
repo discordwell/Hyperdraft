@@ -7,7 +7,7 @@ enough to run after every change, and neither needs the other.
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, a small fire census and the harness runner's dry run. About 70 s. | Before a step is called done |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, a small fire census, the harness runner's dry run through real lanes and the lanes' tests. About 4 to 6 minutes, most of it the dry run. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -26,6 +26,9 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 - The graphics loop draws only what the gameplay loop recorded: run `pnpm game:frames` once first. `pnpm gfx` and
   `pnpm gfx:input` stop with "run `pnpm game:frames` first" when `loops/frames.jsonl` is missing.
 - The machine is shared. Each sim and gameplay command takes `--workers N`; its default is the fast cores less 4.
+  Every sim pool, lab pool and loop test step takes its threads from one worker lock for the machine
+  (`packages/lock`, 8 slots here): a job waits for its share and runs on what it is granted, and `--workers` narrows
+  a job but never widens the machine. `pnpm lock` prints who holds the slots.
   `pnpm gfx` uses four browser pages, `pnpm gfx:input` four Playwright workers, both on port 4831 (`YARD_GFX_PORT`
   moves it when another worktree's loop holds it).
 
@@ -108,18 +111,33 @@ belong to its owner.
 - **`pnpm game`** runs side by side: `tsc` on each gameplay package, their tests and bins (`tsconfig.test.json`), the
   loops, and the client (the contract: compiled, never built or tested); vitest's `game` project (every gameplay
   package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules' examples, the
-  text game, the players' and the sims' unit tests); `wiki:check`; and the harness's own steps (`yard ledger check`,
-  the harness's tests, `tsc -p harness`, the screen checks' and readers' tests, the art check's tests and
-  `tsc -p tools/art/check`). It prints one line a step and the output of a step that failed.
+  text game, the players' and the sims' unit tests, the worker lock's, and the loops' own `loops/*.test.ts`);
+  `wiki:check`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p harness`, the shapes'
+  and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks' and readers' tests,
+  the art check's tests and `tsc -p tools/art/check`). It prints one line a step and the output of a step that
+  failed. The vitest projects' steps hold the worker lock's slots while they run.
 - **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
   encounters and searches, and the trace gate; beside it the fire census at a small size
   (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends;
-  and the harness runner's dry run (`harness/test/dryrun`, about 50 s): the stage graph walked on stubs through every
-  failure path. Every soak test carries its own timeout, long enough for a loaded machine.
+  the harness runner's dry run (`harness/test/dryrun`, about 4 minutes): the stage graph walked on stubs through every
+  failure path, each lane stage through a real lane of a scratch repository with a bare remote; the lanes' tests
+  (`harness/test/stage`, about 50 s): `stage start`, checkpoints and `stage end` on scratch repositories; and
+  `advance` in its lanes (`harness/test/lanes-run`, about 35 s): a check file refused at `run.stage-end`, a session
+  killed mid-lane, a late row, a stage parked and resumed. Every soak test carries its own timeout, long enough for a
+  loaded machine.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
   change to the game or the bots does: `node packages/sim/bin/trace.ts --write`.
+- **Proving a refactor that moves state** (BUILD.md X2). The trace gate hashes the state, so a move of one field
+  changes it. These hold behaviour instead. Before the refactor: `pnpm sim:digest --out <file>` (the legal actions
+  offered, the action taken, the health and each result, over the trace gate's items, 2 threads), `pnpm gfx:pictures
+  record loops/frames.jsonl --out <records>` (each frame as its start and the actions that reach it) and `pnpm
+  gfx:pictures take A`. After it: `pnpm sim:digest --against <file>` (exit 1 on any change), `pnpm gfx:pictures
+  convert <records> --out <frames>` (the frames made again in the new build; a frame whose path now plays to another
+  moment is refused), `pnpm gfx:pictures take B --frames <frames>` and `pnpm gfx:pictures diff A B`, which names each
+  changed picture's box and any shift of up to 4 px. A take draws in software and in two browsers, and lists a frame
+  the two drew differently as unsteady instead of judging it. About 1 s a frame.
 - **The tiers** are vitest projects in `vitest.config.ts`: a test file is slow (`*.soak.test.ts`) when it plays
   whole runs or many searches. Split a file whose cheap part should stay in `pnpm game` (search.test.ts' spend
   scoring is spend.test.ts; its tree against brute force is search.soak.test.ts).

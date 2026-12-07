@@ -1,0 +1,189 @@
+// The stop page (BUILD.md N5's check, second line): it renders every part of DESIGN 1.3 from a run folder, the
+// spoilers folded shut, the marks page first when asked; one self-contained file, light and dark.
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { brokenLinks } from "../page.ts";
+import { writeStopPage } from "../write.ts";
+import { type FixtureRun, HARNESS, furnishStop2, hoursLater, runAtStop } from "./fixture.ts";
+
+const made: FixtureRun[] = [];
+afterEach(() => made.splice(0).forEach((f) => f.remove()));
+const at = (n: 1 | 2 | 3, o?: Parameters<typeof runAtStop>[1]) => {
+  const f = runAtStop(n, o);
+  made.push(f);
+  return f;
+};
+
+/** The ids of the page's sections, in order. */
+const sections = (html: string): string[] => [...html.matchAll(/<section id="([a-z-]+)">/g)].map((m) => m[1]!);
+/** The HTML of one section. */
+const part = (html: string, id: string): string => {
+  const a = html.indexOf(`<section id="${id}">`);
+  return a < 0 ? "" : html.slice(a, html.indexOf("</section>", a));
+};
+
+describe("the stop page at Act 1", () => {
+  it("renders every part of 1.3, in its order", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const { file } = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS });
+    const html = readFileSync(file, "utf8");
+    expect(sections(html)).toEqual(["play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+
+    // Play: what to play first; a link to an address is never written into the page.
+    expect(part(html, "play")).toContain('href="builds/abc123/?variant=base"');
+    expect(html).not.toContain("javascript:");
+    expect(part(html, "play")).toContain("pnpm yard play --game probe --variant bold-1");
+    // The grade, and the open bands furthest out first.
+    expect(html).toMatch(/<h1>Grade so far: complete, untuned<\/h1>/);
+    expect(part(html, "grade")).toContain("the go line was not read in this run");
+    expect(part(html, "grade").indexOf("balance.hard-centre")).toBeLessThan(part(html, "grade").indexOf("design.spike"));
+    // Changes since the last stop, cuts first; caps; the easing ledger over the whole run.
+    const changes = part(html, "changes");
+    expect(changes.indexOf("economy.ts#heal")).toBeLessThan(changes.indexOf("boss.ts#hp"));
+    expect(changes).not.toContain("old.ts");
+    expect(changes).toContain("Caps removed: 1. Caps kept: 1.");
+    expect(changes).toContain("a true infinite without it");
+    expect(changes).toContain("2 of 4 changes eased the game; 2 hardened it.");
+    // Read as: rows made from your words since the last stop, and a reading changed by one word.
+    const readAs = part(html, "read-as");
+    expect(readAs).toContain("L72-ten");
+    expect(readAs).toMatch(/L75<\/code>.*was example, loose, Four Dollars/s);
+    expect(readAs).not.toContain("L124");
+    // Decided in your seat: since the last stop only.
+    expect(part(html, "decided")).toContain("Removed the cap on the smuggler");
+    expect(part(html, "decided")).not.toContain("tide fork");
+    // Look: pictures embedded, captioned, in look.json's order first.
+    const look = part(html, "look");
+    expect(look.match(/<img src="data:image\/png;base64,/g)).toHaveLength(2);
+    expect(look.indexOf("The map at 1024 by 768")).toBeLessThan(look.indexOf("fight 1440"));
+    // Not measured: the proxies, motion and sound, prose-held rows, human runs, first runs.
+    const nm = part(html, "not-measured");
+    for (const s of ["Motion and sound: not judged.", "held by prose alone", "Human runs: none recorded", "1 stage ran for the first time under the harness: A3", "Not built for phones."]) expect(nm).toContain(s);
+    // Questions: each with the default that stands.
+    expect(part(html, "questions")).toContain("Default: <b>a relic</b>");
+  });
+
+  it("folds every spoiler shut", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    const spoilers = part(html, "spoilers");
+    const details = [...spoilers.matchAll(/<details([^>]*)>/g)];
+    expect(details).toHaveLength(2);
+    for (const d of details) expect(d[1]).not.toMatch(/\bopen\b/);
+    expect(spoilers).toContain("Lantern");
+    // Nothing of the spoilers leaks above the fold of its section.
+    expect(html.slice(0, html.indexOf('<section id="spoilers">'))).not.toContain("Lantern");
+  });
+
+  it("is one self-contained file: nothing fetched, every link resolves, light and dark", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    expect(html).not.toMatch(/<script[^>]+src=|<link\b|@import|url\(\s*["']?http/i);
+    expect([...html.matchAll(/<img src="([^"]+)"/g)].every((m) => m[1]!.startsWith("data:"))).toBe(true);
+    expect(brokenLinks(html)).toEqual([]);
+    expect(html).toMatch(/@media \(prefers-color-scheme: dark\)\{:root:not\(\[data-theme="light"\]\)/);
+    expect(html).toContain(':root[data-theme="dark"]');
+    expect(html).toContain('<button id="theme"');
+    expect(html).toMatch(/body\{[^}]*background:var\(--bg\)/);
+  });
+
+  it("puts the marks page first when asked", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, marks: true })).file, "utf8");
+    expect(sections(html)[0]).toBe("marks");
+    expect(html.indexOf('<section id="marks">')).toBeLessThan(html.indexOf('class="tiles"'));
+    expect(part(html, "marks")).toMatch(/Two readings stand \(\d+\)/);
+    expect(part(html, "marks")).toContain('<code>L72</code> <span class="pill loose">example, loose, Four Dollars</span>');
+    // Every row of the ledger is on it once.
+    expect(part(html, "marks").match(/<div class="row">/g)).toHaveLength(197);
+  });
+
+  it("writes the same bytes twice", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const a = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    const b = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    expect(b).toBe(a);
+  });
+
+  // The integrator's plant (wave 3b): with escaping taken out of the page, every test stayed green. An agent's result
+  // is untrusted text, and the page is published.
+  it("escapes what an agent wrote", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    writeFileSync(join(f.dir, "results", "A7", "r1", "p0.json"), JSON.stringify({ questions: [{ ask: "Is <script>alert(1)</script> a card?", default: 'a "relic"', why: "x < y & z" }] }));
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    expect(html).toContain("Is &lt;script&gt;alert(1)&lt;/script&gt; a card?");
+    expect(html).not.toContain("<script>alert(1)");
+  });
+
+  it("names a picture over the page's size instead of embedding it", async () => {
+    const f = at(2);
+    furnishStop2(f);
+    const { readStop } = await import("../read.ts");
+    const d = await readStop({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, pictureBudget: 100 });
+    expect(d.look.filter((p) => p.uri !== null)).toHaveLength(1);
+    expect(d.look.filter((p) => p.uri === null).map((p) => p.file)).toEqual(["fight-1440.png"]);
+  });
+});
+
+describe("the page as advance writes it (N5's edit to cmd/advance.ts)", () => {
+  it("draws from the state advance holds while the page stage runs, on another harness, as waiting for you", async () => {
+    const f = at(1);
+    const s = (await import("../../run/state.ts")).readState(f.dir);
+    // advance writes the page as T8 launches, before the stop is reached, from its own state in memory.
+    s.stops["1"] = { reached: null, left: null, visits: 0, page: null };
+    s.stages["T8"]!.status = "gating";
+    const { row, toyHarness } = await import("../../test/toy.ts");
+    const toy = toyHarness([row("D1")]);
+    try {
+      const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(9), state: s, harness: toy.dir });
+      expect(w.page).toBe("stops/1/index.html");
+      const html = readFileSync(w.file, "utf8");
+      expect(html).toContain("waiting for you");
+      expect(w.unread).toEqual([]);
+    } finally {
+      toy.remove();
+    }
+  });
+});
+
+describe("the stop page at the theme and at the end", () => {
+  it("at the theme: no grade and no change list; at most five questions, the rest decided in your seat", async () => {
+    const f = at(1);
+    const qs = Array.from({ length: 7 }, (_, i) => ({ ask: `Question ${i + 1}?`, default: `default ${i + 1}` }));
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(join(f.dir, "stops", "1"), { recursive: true });
+    writeFileSync(join(f.dir, "stops", "1", "questions.json"), JSON.stringify(qs));
+    const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
+    const html = readFileSync(w.file, "utf8");
+    expect(sections(html)).toEqual(["play", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+    expect(w.questions.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
+    expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
+    expect(part(html, "play")).toContain("The slice");
+  });
+
+  it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {
+    const f = at(3, { stops: [] });
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 3, now: hoursLater(31), harness: HARNESS })).file, "utf8");
+    expect(html).toMatch(/<h1>Grade: complete, untuned<\/h1>/);
+    expect(html).toContain("passed without you");
+    expect(sections(html)).not.toContain("questions");
+  });
+
+  it("draws a run folder with nothing furnished, and says what was not read", async () => {
+    const f = at(2);
+    writeFileSync(join(f.dir, "changes.tsv"), "");
+    const w = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: join(f.root, "no-harness") });
+    const html = readFileSync(w.file, "utf8");
+    expect(sections(html)).toEqual(["play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "spoilers"]);
+    expect(html).toContain("No play copy is recorded for this stop");
+    expect(w.unread.join(" ")).toMatch(/registry did not open/);
+  });
+});

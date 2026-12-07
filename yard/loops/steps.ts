@@ -3,16 +3,42 @@
 
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { withSlots } from "../packages/lock/src/index.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
 export const YARD = fileURLToPath(new URL("..", import.meta.url));
 
-export type Step = { readonly name: string; readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>> };
+export type Step = {
+  readonly name: string;
+  readonly cmd: string;
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  /** The worker lock's slots the step holds while it runs (BUILD.md E1); `inner` is the threads its tests start themselves. */
+  readonly slots?: { readonly hold: number; readonly inner?: number };
+};
 
 export type Done = { readonly step: Step; readonly ok: boolean; readonly seconds: number; readonly output: string };
 
-/** Runs one step from yard/, its output kept for the report. */
+/**
+ * Runs one step from yard/, its output kept for the report. A step with `slots` waits for them on the machine's worker
+ * lock (packages/lock) and runs on what it is granted: its `--maxWorkers` is cut to the grant, less `inner`.
+ */
 export function runStep(step: Step): Promise<Done> {
+  const s = step.slots;
+  if (s === undefined) return spawnStep(step);
+  return withSlots(
+    s.hold,
+    ({ slots, env }) =>
+      spawnStep({
+        ...step,
+        args: step.args.map((a) => (a.startsWith("--maxWorkers=") ? `--maxWorkers=${Math.max(1, slots - (s.inner ?? 0))}` : a)),
+        env: { ...step.env, ...env },
+      }),
+    { what: step.name },
+  );
+}
+
+function spawnStep(step: Step): Promise<Done> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(step.cmd, step.args, { cwd: YARD, env: { ...process.env, ...step.env, FORCE_COLOR: "0", NO_COLOR: "1" } });
@@ -55,9 +81,11 @@ export function workersOf(argv: readonly string[]): number {
 }
 
 export const tsc = (project: string): Step => ({ name: `tsc ${project}`, cmd: "node_modules/.bin/tsc", args: ["-p", project] });
-export const vitest = (name: string, project: string, workers: number, env?: Record<string, string>): Step => ({
+/** A vitest project on `workers` threads, holding that many slots of the worker lock plus `inner` (threads its tests start). */
+export const vitest = (name: string, project: string, workers: number, env?: Record<string, string>, inner = 0): Step => ({
   name,
   cmd: "node_modules/.bin/vitest",
   args: ["run", "--project", project, `--maxWorkers=${workers}`],
+  slots: { hold: workers + inner, inner },
   ...(env === undefined ? {} : { env }),
 });

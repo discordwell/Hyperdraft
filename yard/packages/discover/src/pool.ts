@@ -1,7 +1,11 @@
 // A worker pool on node:worker_threads. One pool lives for a whole discovery, so its threads keep their games and bots.
-// The machine is shared: the default is 4 workers and the tool never starts more than it is given.
+// The machine is shared: the default is 4 workers and the tool never starts more than it is given. Each thread holds a
+// slot of the machine's worker lock (packages/lock): threads start as slots are granted, and one ends when another job
+// waits for its share.
 
 import { Worker } from "node:worker_threads";
+import { lease } from "../../lock/src/index.ts";
+import type { Lease } from "../../lock/src/index.ts";
 import type { DiskCache } from "./cache.ts";
 import { CACHE_VERSION, DiskCache as Cache } from "./cache.ts";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
@@ -28,35 +32,62 @@ export class Pool {
   readonly workers: number;
   private readonly cache: DiskCache | null;
   private readonly salt: string;
+  private readonly slots: Lease | null;
+  /** Threads told to end that have not yet: each still holds its slot. */
+  private ending = 0;
 
   /** `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt` names the game's content. */
   constructor(workers = DEFAULT_WORKERS, cache: DiskCache | null = null, salt = "") {
     this.workers = workers;
     this.cache = cache;
     this.salt = `${CACHE_VERSION}|${salt}`;
-    const url = new URL("./worker.ts", import.meta.url);
-    for (let i = 0; i < workers; i++) {
-      const w = new Worker(url);
-      w.on("message", (reply: Reply) => {
-        const p = this.waiting.get(w);
-        this.waiting.delete(w);
-        if (p !== undefined) {
-          if (reply.ok) {
-            this.count(p.job, reply.result, reply.ms);
-            p.resolve({ result: reply.result, ms: reply.ms });
-          } else p.reject(new Error(reply.error));
-        }
-        this.idle.push(w);
-        this.pump();
-      });
-      w.on("error", (e) => {
-        const p = this.waiting.get(w);
-        this.waiting.delete(w);
-        p?.reject(e instanceof Error ? e : new Error(String(e)));
-      });
-      this.threads.push(w);
-      this.idle.push(w);
-    }
+    this.slots =
+      workers === 0
+        ? null
+        : lease(workers, {
+            what: "lab",
+            onGrant: (added) => {
+              for (let i = 0; i < added; i++) this.start();
+              this.pump();
+            },
+            onExcess: (excess) => {
+              while (excess > this.ending && this.idle.length > 0) this.retire(this.idle.pop()!);
+            },
+          });
+  }
+
+  private start(): void {
+    const w = new Worker(new URL("./worker.ts", import.meta.url));
+    w.on("message", (reply: Reply) => {
+      const p = this.waiting.get(w);
+      this.waiting.delete(w);
+      if (p !== undefined) {
+        if (reply.ok) {
+          this.count(p.job, reply.result, reply.ms);
+          p.resolve({ result: reply.result, ms: reply.ms });
+        } else p.reject(new Error(reply.error));
+      }
+      if (this.slots!.excess > this.ending) this.retire(w);
+      else this.idle.push(w);
+      this.pump();
+    });
+    w.on("error", (e) => {
+      const p = this.waiting.get(w);
+      this.waiting.delete(w);
+      p?.reject(e instanceof Error ? e : new Error(String(e)));
+    });
+    this.threads.push(w);
+    this.idle.push(w);
+  }
+
+  /** Ends an idle thread, and gives its slot back once it has: another job waits for its share. */
+  private retire(w: Worker): void {
+    this.ending++;
+    void w.terminate().then(() => {
+      this.threads.splice(this.threads.indexOf(w), 1);
+      this.ending--;
+      this.slots!.give(1);
+    });
   }
 
   private pump(): void {
@@ -140,5 +171,6 @@ export class Pool {
 
   async close(): Promise<void> {
     await Promise.all(this.threads.map((w) => w.terminate()));
+    this.slots?.release();
   }
 }

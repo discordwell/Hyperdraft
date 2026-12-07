@@ -1,26 +1,22 @@
 // BUILD.md N1's check: a dry run of the whole graph with stub agents and a scripted registry. No agent and no
 // model call runs. Each scenario walks graph.ts from T0 with `advance`, a stub session and scripted verdicts.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { STAGES } from "../../graph.ts";
 import type { JournalRow } from "../../run/journal.ts";
+import { LANES, readRecord } from "../../run/lanes.ts";
+import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 import { HALTS } from "../../run/state.ts";
 import { YARD } from "../toy.ts";
 import { BOUND, CLEAN, NO_STOPS, SHORT_OF_GO, SLOW_GATE, STOPS } from "./scripts.ts";
-import { DryRun, type Script, digest, drive, step } from "./session.ts";
+import { DryRun, digest, drive, step, walkApart } from "./session.ts";
 
 type Ran = { readonly run: DryRun; readonly fails: string[]; readonly steps: number };
 
-async function walk(script: Script, until?: (o: { standing: string }) => boolean): Promise<Ran> {
-  const run = new DryRun(script);
-  const fails: string[] = [];
-  await drive(run, (ok, what) => void (ok || fails.push(what)), until);
-  return { run, fails, steps: run.outs.length };
-}
 
 const ofKind = (j: readonly JournalRow[], event: string) => j.filter((r) => r.event === event);
 const maybe = (file: string): string => (existsSync(file) ? readFileSync(file, "utf8") : "");
@@ -28,9 +24,21 @@ const first = (j: readonly JournalRow[], pred: (r: JournalRow) => boolean): numb
 
 const ran: Record<string, Ran> = {};
 beforeAll(async () => {
-  for (const s of [NO_STOPS, STOPS, BOUND, CLEAN, SHORT_OF_GO]) ran[s.name] = await walk(s, s === BOUND ? (o) => o.standing === "halted" : undefined);
-}, 300_000);
-afterAll(() => Object.values(ran).forEach((r) => r.run.remove()));
+  // Through real lanes (N6) a walk costs minutes of git, so three walk side by side, each on a thread of its own.
+  const queue = [NO_STOPS, STOPS, BOUND, CLEAN, SHORT_OF_GO];
+  const next = async (): Promise<void> => {
+    const s = queue.shift();
+    if (s === undefined) return;
+    const { run, fails } = await walkApart(s, s === BOUND);
+    ran[s.name] = { run, fails, steps: run.outs.length };
+    return next();
+  };
+  await Promise.all([next(), next(), next()]);
+}, 1_800_000);
+afterAll(() => {
+  Object.values(ran).forEach((r) => r.run.remove());
+  rmSync(CONFIG_DIR, { recursive: true, force: true });
+});
 
 describe("the whole graph with no stops", () => {
   const j = () => ran[NO_STOPS.name]!.run.journal();
@@ -217,13 +225,39 @@ describe("lanes (2.3)", () => {
     // BOUND halts in the theme phase, which runs in order; the others reach Act 1's three lanes.
     for (const s of [NO_STOPS, STOPS, CLEAN, SHORT_OF_GO]) expect(ran[s.name]!.run.laneWaits, s.name).toBeGreaterThan(0);
   });
+
+  // N6: every stage runs in a real lane of a scratch repository, and its end merges it into the trunk and pushes.
+  it("every stage ran in its lane: the trunk holds each one's work and is pushed; no stage branch or held lane is left", () => {
+    for (const s of [NO_STOPS, STOPS, CLEAN, SHORT_OF_GO]) {
+      const { run } = ran[s.name]!;
+      const repo = run.lanes.repo;
+      expect(git(repo, ["rev-parse", "main"]), s.name).toBe(git(run.lanes.remote, ["rev-parse", "main"]));
+      expect(git(repo, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]).trim(), s.name).toBe("");
+      for (const l of LANES) expect(readRecord(repo, l).state, `${s.name} ${l}`).toBe("free");
+      const work = git(repo, ["ls-tree", "-r", "--name-only", "main", "yard/games/probe"]);
+      for (const g of STAGES.filter((x) => x.lanes.length > 0)) expect(work, `${s.name} ${g.id}`).toContain(`/${g.id}-r`);
+      const onTrunk = (c: string) => spawnSync("git", ["merge-base", "--is-ancestor", c, "main"], { cwd: repo }).status === 0;
+      for (const m of ofKind(run.journal(), "merge")) expect(onTrunk(String(m["commit"])), `${s.name} ${m.stage}`).toBe(true);
+    }
+  });
+
+  it("a stage set aside while it held its lane (a step back, a renewal) kept its work on its branch and resumed it", () => {
+    const { run } = ran[NO_STOPS.name]!;
+    const j = run.journal();
+    // A1 stepped back to T3, and A6 waited for A5's renewed certificate, each while it held the gameplay lane.
+    expect(ofKind(j, "step-back").find((r) => r.stage === "A1")).toBeDefined();
+    expect(ofKind(j, "round").find((r) => r.stage === "A6" && r["role"] === "after-renewal")).toBeDefined();
+    for (const f of ["A1-r1-p0.md", "A6-r1-p0.md"]) expect(git(run.lanes.repo, ["show", `main:yard/games/probe/content/${f}`], true), f).not.toBe("");
+  });
 });
 
 describe("stops", () => {
   it("a stop holds the next phase until the owner's go; with no stops the page is written and the next phase starts", () => {
     const s = ran[STOPS.name]!;
     const atStop = s.run.outs.find((o) => o.standing === "at a stop")!;
-    expect(atStop.lines[0]).toMatch(/^at stop 1: the owner plays first and reads stops\/1\/page\.md/);
+    // The page stage writes the whole stop page (BUILD.md N5), beside the runner's page.md.
+    expect(atStop.lines[0]).toMatch(/^at stop 1: the owner plays first and reads stops\/1\/index\.html/);
+    for (const r of [s, ran[NO_STOPS.name]!]) for (const n of ["1", "2", "3"]) expect(readFileSync(join(r.run.dir, "stops", n, "index.html"), "utf8")).toMatch(/^<!doctype html>/i);
     expect(s.run.outs.filter((o) => o.standing === "at a stop").length).toBeGreaterThanOrEqual(3);
     const j = s.run.journal();
     expect(ofKind(j, "stop").filter((r) => r["left"] === "the owner's go").map((r) => r["stop"])).toEqual([1, 2, 3]);
@@ -336,7 +370,7 @@ describe("a killed session carries on from disk", () => {
       for (let i = 0; i < 200 && !lastPartOut(); i++) await step(run, check);
       expect(run.state().stages["A2"]).toMatchObject({ status: "running", round: 1, part: 1 });
       // `advance` as the session runs it, killed while A2's gate is running.
-      const child = spawn(process.execPath, [join(YARD, "harness/bin/yard.ts"), "advance", "--game", run.game, "--runs", run.runs, "--harness", run.harness.dir, "--claude", run.claude, "--now", run.now(), "--workers", "1"], { cwd: YARD, env: { ...process.env, ...run.env() }, stdio: "ignore" });
+      const child = spawn(process.execPath, [join(YARD, "harness/bin/yard.ts"), "advance", "--game", run.game, "--runs", run.runs, "--repo", run.lanes.repo, "--harness", run.harness.dir, "--claude", run.claude, "--now", run.now(), "--workers", "1"], { cwd: YARD, env: { ...process.env, ...run.env() }, stdio: "ignore" });
       const gating = await new Promise<boolean>((done) => {
         const t0 = Date.now();
         const poll = setInterval(() => {

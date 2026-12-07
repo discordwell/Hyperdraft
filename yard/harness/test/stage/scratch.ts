@@ -1,0 +1,160 @@
+// A scratch repository for N2's tests, in the OS temp folder: a bare remote, a trunk checkout with a small `yard/`
+// tree, and the four standing lanes made by `makeLanes`. Nothing here touches the repository the tests run from.
+//
+// Git reads a config of the test's own (no hooks, no signing, no LFS filters from the machine's config), set before
+// any git command runs.
+
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { LANES, type LaneConfig, commonDir, configPath, makeLanes, writeJson } from "../../run/lanes.ts";
+
+export const CONFIG_DIR = mkdtempSync(join(tmpdir(), "yard-n2-git-"));
+writeFileSync(join(CONFIG_DIR, "gitconfig"), "[user]\n\tname = yard test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[advice]\n\tdetachedHead = false\n[protocol \"file\"]\n\tallow = always\n");
+process.env["GIT_CONFIG_GLOBAL"] = join(CONFIG_DIR, "gitconfig");
+process.env["GIT_CONFIG_NOSYSTEM"] = "1";
+
+/** A git command of the test's own. `quiet`: a failure returns "" instead of throwing. */
+export const run = (cwd: string, args: readonly string[], quiet = false): string => {
+  try {
+    return execFileSync("git", [...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) {
+    if (quiet) return "";
+    throw e;
+  }
+};
+
+export const write = (root: string, path: string, text: string): void => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+};
+
+/** What the lane's loop does, read from a file the test writes: pass, fail, sleep, or race (another session pushes once). */
+const LOOP = `import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const file = process.env.N2_LOOP_FILE;
+const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
+if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
+if (mode === "sleep") setTimeout(() => {}, 60000);
+if (mode.startsWith("race ")) {
+  const [, remote, other, marker] = mode.split(" ");
+  if (!existsSync(marker)) {
+    writeFileSync(marker, "");
+    execFileSync("git", ["clone", "-q", remote, other]);
+    writeFileSync(other + "/yard/packages/sim/raced.ts", "export const raced = 1;\\n");
+    execFileSync("git", ["-C", other, "add", "-A"]);
+    execFileSync("git", ["-C", other, "commit", "-qm", "another session's commit"]);
+    execFileSync("git", ["-C", other, "push", "-q", "origin", "main"]);
+  }
+}
+`;
+
+export const CHECK_FILES = ["harness/check-files.txt", "harness/checks/**", "packages/content-anchor/**", "packages/client/src/shared/hooks/words.ts", ""].join("\n");
+
+const ENGINE = Array.from({ length: 40 }, (_, i) => `export const rule${i} = ${i};`).join("\n") + "\n";
+
+export type Scratch = {
+  readonly root: string;
+  readonly repo: string;
+  readonly remote: string;
+  readonly lanes: Readonly<Record<string, string>>;
+  readonly loopFile: string;
+  readonly game: string;
+  /** The first commit, which the pin names. */
+  readonly first: string;
+  config(patch: Partial<LaneConfig>): void;
+  loop(mode: string): void;
+  procs: ChildProcess[];
+  remove(): void;
+};
+
+export function scratch(): Scratch {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-n2-")));
+  const remote = join(root, "remote.git");
+  const repo = join(root, "repo");
+  run(root, ["init", "-q", "--bare", remote]);
+  run(root, ["init", "-q", repo]);
+  write(repo, "yard/harness/check-files.txt", CHECK_FILES);
+  write(repo, "yard/harness/graph.ts", "export const stages = [];\n");
+  write(repo, "yard/packages/core/src/engine.ts", ENGINE);
+  write(repo, "yard/packages/sim/src/sim.ts", "export const sim = 1;\n");
+  write(repo, "yard/packages/client/src/shared/hooks/words.ts", "export const MAX_AT_REST = 30;\n");
+  write(repo, "yard/packages/client/src/app.ts", "export const app = 1;\n");
+  write(repo, "yard/packages/content-anchor/src/index.ts", "export const anchor = { grit: 3 };\n");
+  write(repo, "yard/packages/wiki/src/index.ts", "export const wiki = 1;\n");
+  write(repo, "yard/loop.mjs", LOOP);
+  write(repo, ".gitignore", "yard/runs/\n");
+  run(repo, ["add", "-A"]);
+  run(repo, ["commit", "-qm", "the scratch trunk"]);
+  const first = run(repo, ["rev-parse", "HEAD"]).trim();
+  write(repo, "yard/games/demo/release.json", `${JSON.stringify({ commit: first, yes: { said: "yes, put it up", at: "2026-12-01T00:00:00.000Z" }, moved: "2026-12-01T00:00:00.000Z" }, null, 2)}\n`);
+  write(repo, "yard/games/demo/content/cards.ts", "export const cards = [];\n");
+  run(repo, ["add", "-A"]);
+  run(repo, ["commit", "-qm", "the demo game and its pin"]);
+  run(repo, ["remote", "add", "origin", remote]);
+  run(repo, ["push", "-q", "origin", "main"]);
+  run(repo, ["fetch", "-q", "origin"]);
+  makeLanes(repo, join(root, "lanes"));
+  const loopFile = join(root, "loop-mode");
+  process.env["N2_LOOP_FILE"] = loopFile;
+  const loops = Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget: 20, what: `the ${l} loop` }]));
+  const s: Scratch = {
+    root,
+    repo,
+    remote,
+    lanes: Object.fromEntries(LANES.map((l) => [l, join(root, "lanes", l)])),
+    loopFile,
+    game: "demo",
+    first,
+    procs: [],
+    config(patch) {
+      const c = JSON.parse(readFileSync(configPath(repo), "utf8")) as LaneConfig;
+      writeJson(configPath(repo), { ...c, ...patch });
+    },
+    loop(mode) {
+      writeFileSync(loopFile, mode);
+    },
+    remove() {
+      for (const p of s.procs) if (p.pid !== undefined) try {
+        process.kill(-p.pid, "SIGKILL");
+      } catch {
+        // gone
+      }
+      rmSync(root, { recursive: true, force: true });
+    },
+  };
+  s.config({ loops, push: { limit: 20, tries: 3 }, private: ["n2secretword"], standing: [] });
+  s.loop("pass");
+  return s;
+}
+
+/** A detached process for a test to leave behind; killed by `remove` if the test does not. */
+export function leave(s: Scratch, cwd: string, args: readonly string[]): ChildProcess {
+  const p = spawn(process.execPath, ["-e", "setTimeout(() => {}, 120000)", ...args], { cwd, detached: true, stdio: "ignore" });
+  p.unref();
+  s.procs.push(p);
+  return p;
+}
+
+/** Everything `stage end` could change: every ref here and on the remote, each lane's head and status, the records. */
+export function snapshot(s: Scratch): string {
+  const yard = join(commonDir(s.repo), "yard");
+  const files = (dir: string): string[] => {
+    try {
+      return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile() && !e.name.endsWith(".lock"))
+        .map((e) => `${join(e.parentPath, e.name).slice(yard.length)}\n${readFileSync(join(e.parentPath, e.name), "utf8")}`)
+        .sort();
+    } catch {
+      return [];
+    }
+  };
+  return JSON.stringify({
+    refs: run(s.repo, ["for-each-ref", "--format=%(refname) %(objectname)"]),
+    remote: run(s.remote, ["for-each-ref", "--format=%(refname) %(objectname)"]),
+    trunk: run(s.repo, ["status", "--porcelain"]),
+    lanes: Object.entries(s.lanes).map(([l, w]) => `${l} ${run(w, ["rev-parse", "HEAD"]).trim()} ${run(w, ["status", "--porcelain", "--branch"])}`),
+    records: files(yard),
+  });
+}

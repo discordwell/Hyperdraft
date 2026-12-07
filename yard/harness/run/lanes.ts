@@ -1,0 +1,297 @@
+// The lanes (DESIGN 2.3): one trunk, four standing worktrees (gameplay, graphics, words, harness), and a branch that
+// lives for one stage. This file holds what a lane may write, the loop it runs, where its worktree is, which stage
+// holds it, and the one way the runner calls git.
+//
+// Where things live. The lane config and the lane records are this machine's, not the game's: they hold absolute
+// paths, which name the account, and the repository is public. So they live in the git common dir, which every
+// worktree of the repository shares and git never commits:
+//
+//   <common>/yard/lanes.json             the config: the trunk, the remote, the four worktrees, the loops, the push
+//   <common>/yard/lanes/<lane>.json      which stage holds the lane, or the last stage that ended there
+//   <common>/yard/ended/<game>/<s>.json  a stage's end: the merged commit and whether the trunk was pushed
+//   <common>/yard/trunk.lock             the local lock the trunk is fast-forwarded under
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { type Lane, stageOf } from "../graph.ts";
+import { LIMITS } from "../targets.ts";
+
+export const LANES: readonly Lane[] = ["gameplay", "graphics", "words", "harness"];
+
+// ---- git, the one way in ----------------------------------------------------------------------------------------
+
+/**
+ * The owner's standing rules for git, held as code: never stash, reset --hard, clean or rebase; never a forced push;
+ * never a change that throws work away. Every git call of the runner passes through `refuseNever`.
+ */
+const NEVER: readonly { readonly what: string; readonly hit: (a: readonly string[]) => boolean }[] = [
+  { what: "git stash", hit: (a) => a[0] === "stash" },
+  { what: "git reset --hard", hit: (a) => a[0] === "reset" && a.some((x) => x === "--hard" || x === "--merge" || x === "--keep") },
+  { what: "git clean", hit: (a) => a[0] === "clean" },
+  { what: "git rebase", hit: (a) => a[0] === "rebase" || (a[0] === "pull" && a.some((x) => x === "-r" || x.startsWith("--rebase"))) },
+  {
+    what: "a forced or deleting push",
+    hit: (a) => a[0] === "push" && a.some((x) => ["-f", "--force", "--mirror", "--delete", "-d", "--prune", "--all", "--tags"].includes(x) || x.startsWith("--force") || x.startsWith("+") || x.startsWith(":")),
+  },
+  { what: "a forced branch change", hit: (a) => a[0] === "branch" && a.some((x) => ["-D", "-f", "--force", "-M", "-C"].includes(x)) },
+  { what: "a checkout that throws changes away", hit: (a) => (a[0] === "checkout" || a[0] === "switch" || a[0] === "worktree") && a.some((x) => ["-f", "--force", "--discard-changes", "-B", "-C", "--overwrite-ignore"].includes(x)) },
+  { what: "a checkout of paths over the work tree", hit: (a) => (a[0] === "checkout" || a[0] === "restore") && a.includes("--") },
+];
+
+/** Throws when `args` is one of the things the owner never wants run. `args[0]` is the subcommand. */
+export function refuseNever(args: readonly string[]): void {
+  if (args.length === 0 || args[0]!.startsWith("-")) throw new Error(`git ${args.join(" ")}: the subcommand comes first`);
+  const hit = NEVER.find((n) => n.hit(args));
+  if (hit !== undefined) throw new Error(`refused: ${hit.what} is never run (git ${args.join(" ")})`);
+}
+
+export type GitRun = { readonly code: number; readonly out: string; readonly err: string };
+
+export const GIT_ENV = (): NodeJS.ProcessEnv => ({ ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ASKPASS: "", SSH_ASKPASS: "", GIT_EDITOR: "true", GIT_MERGE_AUTOEDIT: "no" });
+
+/** A git command in `cwd`. Never throws for a git failure; read `code`. */
+export function gitTry(cwd: string, args: readonly string[]): GitRun {
+  refuseNever(args);
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV(), maxBuffer: 1 << 28 });
+  return { code: r.status ?? 1, out: r.stdout ?? "", err: `${r.stderr ?? ""}${r.error ? String(r.error) : ""}` };
+}
+
+/** A git command in `cwd`; its output, or an error that names the command. */
+export function git(cwd: string, args: readonly string[]): string {
+  const r = gitTry(cwd, args);
+  if (r.code !== 0) throw new Error(`git ${args.join(" ")}: ${(r.err || r.out).trim()}`);
+  return r.out;
+}
+
+export const sha = (cwd: string, rev: string): string | null => {
+  const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
+  return r.code === 0 ? r.out.trim() : null;
+};
+
+export const isAncestor = (cwd: string, a: string, b: string): boolean => gitTry(cwd, ["merge-base", "--is-ancestor", a, b]).code === 0;
+
+/** Files a worktree holds that are not committed: changed, staged, untracked (ignored files are not counted). */
+export function dirtyFiles(worktree: string): readonly string[] {
+  return git(worktree, ["status", "--porcelain=v1", "--untracked-files=all"])
+    .split("\n")
+    .filter((l) => l.trim() !== "")
+    .map((l) => l.slice(3));
+}
+
+/** The repository's top folder, from any folder inside it. */
+export const topOf = (dir: string): string => realpathSync(git(dir, ["rev-parse", "--show-toplevel"]).trim());
+
+/** The folder every worktree of the repository shares (`.git` of the main checkout). Asked once a repository: every
+ * lane record is read through it. */
+const COMMON = new Map<string, string>();
+export const commonDir = (repo: string): string => {
+  let dir = COMMON.get(repo);
+  if (dir === undefined) COMMON.set(repo, (dir = realpathSync(git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim())));
+  return dir;
+};
+
+/** Each worktree of the repository and the branch it has checked out (null when detached). */
+export function worktrees(repo: string): readonly { readonly path: string; readonly branch: string | null; readonly head: string | null }[] {
+  const out: { path: string; branch: string | null; head: string | null }[] = [];
+  for (const block of git(repo, ["worktree", "list", "--porcelain"]).split("\n\n")) {
+    const lines = block.split("\n");
+    const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
+    if (path === undefined) continue;
+    const branch = lines.find((l) => l.startsWith("branch "))?.slice(7).replace(/^refs\/heads\//, "") ?? null;
+    const head = lines.find((l) => l.startsWith("HEAD "))?.slice(5) ?? null;
+    out.push({ path: existsSync(path) ? realpathSync(path) : path, branch, head });
+  }
+  return out;
+}
+
+// ---- what a lane may write ----------------------------------------------------------------------------------------
+
+/** A game's folder (DESIGN 8.1), from the repository root. */
+export const gameDir = (game: string): string => `yard/games/${game}`;
+
+/** Paths a game adds to its lanes, from `games/<id>/game.json`'s `lanes` (the first game lives in packages/content-noir). */
+export type GameLanes = Partial<Record<Lane, readonly string[]>>;
+
+/**
+ * What each lane may write (DESIGN 2.3's table), as globs from the repository root. `**` is any depth.
+ * The harness lane also holds every file on the check-files list (3.7): only a `harness:` stage writes those.
+ * A game's `players/` and `variants/` (8.1) are the gameplay lane's: A2 writes the pilot's weights, F4 the variants.
+ */
+export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, checkFiles: readonly string[] = []): readonly string[] {
+  const g = gameDir(game);
+  const own: Record<Lane, readonly string[]> = {
+    gameplay: [
+      ...["core", "mechanics", "protocol", "sim", "discover", "players", "lint", "lock"].map((p) => `yard/packages/${p}/**`),
+      ...["content", "mechanics", "examples", "bible", "players", "variants"].map((p) => `${g}/${p}/**`),
+    ],
+    graphics: ["yard/packages/client/**", ...["skin", "art", "style", "audio"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
+    words: ["yard/packages/wiki/**", `${g}/wiki/**`],
+    // The loops, the workspace's script lines and its lock: every lane runs them, so only a harness: stage changes
+    // them. The workspace's member list and the root configs stay outside every lane: a game's packages are set up
+    // once, by the scaffold, in the session's own commit at T0.
+    harness: ["yard/harness/**", "yard/loops/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
+  };
+  return [...own[lane], ...(extra[lane] ?? [])];
+}
+
+/** A game's documents (DESIGN 8.2): its research, its story's drafts and outline, from the repository root. */
+export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
+
+/**
+ * The stages that write the game's documents besides their lanes' paths: the theme phase's (T1 research, T2 the
+ * story, T6 style, T3 the mechanic's drafts, ...). The phase runs strictly in order (graph.ts), so no two stages
+ * write there at once, and no later stage writes there.
+ */
+export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme";
+
+/** A `harness:` stage (2.3): the one kind of stage that may write check files. Its id is `harness:<name>`. */
+export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z0-9-]*$/.test(stage);
+
+/** The lanes a stage holds: graph.ts's, or the harness lane for a `harness:` stage. Throws for an unknown stage. */
+export function lanesOf(stage: string): readonly Lane[] {
+  return isHarnessStage(stage) ? ["harness"] : stageOf(stage).lanes;
+}
+
+/** The stage's branch. It lives from `stage start` to `stage end`. */
+export const branchOf = (game: string, stage: string): string => `yard/${game}/${stage.replace(":", "-")}`;
+
+// ---- the loop a lane runs -----------------------------------------------------------------------------------------
+
+/** A loop: the command run from the worktree's `yard/` at the merged head, and its budget in seconds (2.5, L86). */
+export type LoopSpec = { readonly cmd: readonly string[]; readonly budget: number; readonly what: string };
+
+/** Each lane's one loop. The words lane's wiki check and the harness's own tests are steps of `pnpm game`. */
+export function defaultLoop(lane: Lane): LoopSpec {
+  const game: LoopSpec = { cmd: ["pnpm", "game"], budget: LIMITS["loop.game"].value, what: "pnpm game" };
+  if (lane === "graphics") return { cmd: ["pnpm", "gfx"], budget: LIMITS["loop.gfx"].value * 60, what: "pnpm gfx" };
+  return game;
+}
+
+// ---- the machine's config ------------------------------------------------------------------------------------------
+
+export type LaneConfig = {
+  /** The trunk branch (2.3: `main`). */
+  readonly trunk: string;
+  /** Where the trunk is pushed, or null for none. */
+  readonly remote: string | null;
+  /** The four standing worktrees, absolute. */
+  readonly worktrees: Readonly<Record<Lane, string>>;
+  readonly loops?: Partial<Record<Lane, LoopSpec>>;
+  /** The scale `pnpm bench` gives a loop's budget for load from outside the harness, at most loop.bench-scale (N4). */
+  readonly budgetScale?: number;
+  /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
+  readonly push?: { readonly limit?: number; readonly tries?: number };
+  /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
+  readonly renew?: readonly string[] | null;
+  /** Rebuilds the play copy after a merge (2.4, N4's play server). */
+  readonly play?: readonly string[] | null;
+  /** Command patterns of standing processes that belong to no stage (the repository's backup daemon). */
+  readonly standing?: readonly string[];
+  /** Words no diff may add: this machine's host names and account names. The OS user and host are always added. */
+  readonly private?: readonly string[];
+};
+
+/** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */
+export const PUSH_LIMIT = 300;
+/** Rejected pushes fetched, merged and retried before the push is reported†. */
+export const PUSH_TRIES = 3;
+
+export const yardDir = (repo: string): string => join(commonDir(repo), "yard");
+export const configPath = (repo: string): string => join(yardDir(repo), "lanes.json");
+
+export function writeJson(file: string, value: unknown): void {
+  mkdirSync(resolve(file, ".."), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(tmp, file);
+}
+
+export function readJson<T>(file: string): T | null {
+  if (!existsSync(file)) return null;
+  return JSON.parse(readFileSync(file, "utf8")) as T;
+}
+
+export function readConfig(repo: string): LaneConfig {
+  const c = readJson<LaneConfig>(configPath(repo));
+  if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` makes the four worktrees`);
+  for (const l of LANES) if (typeof c.worktrees?.[l] !== "string") throw new Error(`lanes.json names no worktree for the ${l} lane`);
+  return c;
+}
+
+export function loopOf(c: LaneConfig, lane: Lane): LoopSpec {
+  const l = c.loops?.[lane] ?? defaultLoop(lane);
+  const scale = Math.min(Math.max(c.budgetScale ?? 1, 1), LIMITS["loop.bench-scale"].value);
+  return { ...l, budget: l.budget * scale };
+}
+
+/**
+ * Makes the four standing worktrees under `folder`, each detached at the trunk, and writes the config. Run again,
+ * it keeps the worktrees that exist and changes nothing else.
+ */
+export function makeLanes(repo: string, folder: string, opts: { readonly trunk?: string; readonly remote?: string | null } = {}): LaneConfig {
+  const prior = readJson<LaneConfig>(configPath(repo));
+  const trunk = opts.trunk ?? prior?.trunk ?? "main";
+  if (sha(repo, trunk) === null) throw new Error(`no trunk branch '${trunk}'`);
+  const remotes = git(repo, ["remote"]).split("\n").filter(Boolean);
+  const remote = opts.remote !== undefined ? opts.remote : prior?.remote !== undefined ? prior.remote : remotes.includes("origin") ? "origin" : null;
+  if (remote !== null && !remotes.includes(remote)) throw new Error(`no remote '${remote}'`);
+  mkdirSync(folder, { recursive: true });
+  const known = new Map(worktrees(repo).map((w) => [w.path, w]));
+  const paths = {} as Record<Lane, string>;
+  for (const lane of LANES) {
+    const had = prior?.worktrees?.[lane];
+    if (had !== undefined && existsSync(had) && known.has(realpathSync(had))) {
+      paths[lane] = realpathSync(had);
+      continue;
+    }
+    const path = join(realpathSync(folder), lane);
+    if (!existsSync(path)) git(repo, ["worktree", "add", "--detach", path, trunk]);
+    if (!known.has(path) && !worktrees(repo).some((w) => w.path === path)) throw new Error(`${path} exists and is not a worktree of this repository`);
+    paths[lane] = path;
+  }
+  const config: LaneConfig = { ...(prior ?? {}), trunk, remote, worktrees: paths };
+  writeJson(configPath(repo), config);
+  return config;
+}
+
+// ---- which stage holds a lane ----------------------------------------------------------------------------------
+
+export type Held = {
+  readonly state: "held";
+  readonly lane: Lane;
+  readonly stage: string;
+  readonly game: string;
+  /** The lane whose worktree the stage works in. A stage of several lanes holds the others clean. */
+  readonly primary: Lane;
+  readonly branch: string;
+  /** The trunk commit the branch was made from. */
+  readonly base: string;
+  readonly started: string;
+  /** When it started by this machine's clock (milliseconds), which a run's own clock may not be: a process older than
+   * this is not one the stage left (L83). */
+  readonly since?: number;
+  /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
+  readonly looped?: string;
+};
+export type Free = { readonly state: "free"; readonly lane: Lane; readonly last: { readonly stage: string; readonly game: string; readonly merged: string; readonly ended: string } | null };
+export type LaneRecord = Held | Free;
+
+export const recordPath = (repo: string, lane: Lane): string => join(yardDir(repo), "lanes", `${lane}.json`);
+export const readRecord = (repo: string, lane: Lane): LaneRecord => readJson<LaneRecord>(recordPath(repo, lane)) ?? { state: "free", lane, last: null };
+export const writeRecord = (repo: string, r: LaneRecord): void => writeJson(recordPath(repo, r.lane), r);
+
+/** A stage's end, kept so `stage end` run again returns the same answer and only retries what is left (the push). */
+export type Ended = {
+  readonly stage: string;
+  readonly game: string;
+  readonly lanes: readonly Lane[];
+  readonly branch: string;
+  readonly merged: string;
+  readonly pushed: boolean;
+  readonly ended: string;
+};
+export const endedPath = (repo: string, game: string, stage: string): string => join(yardDir(repo), "ended", game, `${stage.replace(":", "-")}.json`);
+export const readEnded = (repo: string, game: string, stage: string): Ended | null => readJson<Ended>(endedPath(repo, game, stage));
+export const writeEnded = (repo: string, e: Ended): void => writeJson(endedPath(repo, e.game, e.stage), e);
+export const clearEnded = (repo: string, game: string, stage: string): void => rmSync(endedPath(repo, game, stage), { force: true });

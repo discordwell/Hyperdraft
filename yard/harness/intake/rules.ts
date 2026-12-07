@@ -1,0 +1,177 @@
+// DESIGN 1.5's table as code: what a remark becomes once the judge has marked it. The binding and the holder follow
+// from the mark; the judge never sets them. So no reading turns an example into a kept rule, a loose row never gets a
+// gate, and a gate needs a kept row and one of the six kinds.
+//
+// The "told by" words are hints for the judge, never the rule (1.5). The code uses one of them for one thing only: a
+// kept remark whose own words carry a hedge gets the example's reading written beside it (`otherReading`), so the
+// marks page lists it first and the owner settles it in one word. The judge's mark stands.
+
+import { stageOf } from "../graph.ts";
+import type { Holder, Mark } from "../ledger/schema.ts";
+import type { Bound, GateKind, Remark } from "./types.ts";
+
+/** The words that tell each mark (1.5's middle column), given to the judge. A hint, never the rule. */
+export const TOLD_BY: Readonly<Record<Mark, string>> = {
+  example: '"maybe", "something like", "say", "I don\'t know", "I\'m spitballing", a number inside an illustration, a story beat, a hedged table',
+  complaint: 'a named instance: "this was clipped", "there was one guy calling two dudes"',
+  instruction: 'a flat sentence about what the game does: "I don\'t want a timer." "Every new monster needs a new skin."',
+  guideline: 'the owner loosened it: "generally", "or something like that", "The rules are guidelines, they\'re not 100%."',
+  "owner-number": 'an unhedged figure: "About one in four." "Default should be 3 to 4."',
+  verdict: '"well-tuned", "I love the vibrancy"',
+  philosophy: 'the owner says it is one: "as this is kind of the design philosophy"',
+  direction: '"looser", "bolder", "less busy"',
+  question: "a question",
+};
+
+/** Hedges inside a remark's own words. "About" is not one: "About one in four." is an owner number. */
+const HEDGES: readonly RegExp[] = [/\bmaybe\b/i, /\bsomething like\b/i, /\bI don'?t know\b/i, /\bspitball/i, /\bor something\b/i, /\bgenerally\b/i, /\bguidelines?\b/i, /\bperhaps\b/i, /\bfrom memory\b/i, /(^|[,;] )say,/i];
+
+export const hedgesIn = (words: string): string[] => HEDGES.flatMap((re) => re.exec(words)?.[0].replace(/^[,; ]+|,$/g, "") ?? []);
+
+/** Marks whose binding the table fixes. A complaint's instance is fixed, so it is kept too. */
+const BINDING: Readonly<Record<Mark, "kept" | "loose">> = {
+  example: "loose",
+  complaint: "kept",
+  instruction: "kept",
+  guideline: "loose",
+  "owner-number": "kept",
+  verdict: "kept",
+  philosophy: "kept",
+  direction: "kept",
+  question: "loose",
+};
+export const bindingOf = (mark: Mark): "kept" | "loose" => BINDING[mark];
+
+/** Each mark's scope: a remark about the theme, an owner number and a verdict belong to this game (1.5). */
+function scopeOf(r: Remark, game: string): "every-game" | `game:${string}` {
+  if (r.mark === "philosophy") return "every-game";
+  const always = r.mark === "example" || r.mark === "complaint" || r.mark === "owner-number" || r.mark === "verdict";
+  return !always && r.everyGame ? "every-game" : `game:${game}`;
+}
+
+const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "note";
+
+/** The check group a stage's place gives: its lane's. */
+function groupOf(stages: readonly string[]): string {
+  const id = stages[0];
+  const lane = id === undefined ? undefined : (() => { try { return stageOf(id).lanes[0]; } catch { return undefined; } })();
+  return lane === "graphics" ? "screen" : lane === "words" ? "words" : "content";
+}
+
+const GATE_GROUP: Readonly<Record<GateKind, string>> = { 1: "content", 2: "engine", 3: "screen", 4: "content", 5: "content", 6: "harness" };
+
+/** The example's brief line (L72's form): built first as given, and a later move heads the change list. */
+export const EXAMPLE_LINE = "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.";
+const EXAMPLE_SEEN = "changes.tsv rows on its paths, which head the change list";
+
+/** Binds one remark. `date` is the message's day. */
+export function bind(r: Remark, game: string, date: string): Bound {
+  const binding = BINDING[r.mark];
+  const name = slug(r.name);
+  const unit = r.stages[0] ?? "T0";
+  const pending = (then: string): Holder => ({ kind: "pending", unit, then });
+  let holder: Holder;
+  let held: string;
+  let carry: readonly string[] | null = null;
+  const fixes: string[] = [];
+  switch (r.mark) {
+    case "example":
+      holder = { kind: "brief", line: EXAMPLE_LINE, observation: EXAMPLE_SEEN };
+      held = "built first as given, with a dated comment; no check";
+      carry = r.stages;
+      break;
+    case "complaint":
+      // The instance is fixed. A census of the class is printed and kept on the page; a standing gate only when the
+      // class is mechanical with no fair exception (a clipped control, a resize that blanks the screen).
+      fixes.push(...(r.instances.length ? r.instances : [r.rule]).map((i) => `Fix the instance the owner named: ${i}`));
+      if (r.gate !== null && r.gate !== 5) {
+        holder = pending(`check:gate:${GATE_GROUP[r.gate]}.${name}`);
+        held = "the instance fixed; a gate on the class";
+      } else {
+        holder = pending(`check:advisory:${groupOf(r.stages)}.${name}-census`);
+        held = "the instance fixed; a census of the class, printed and kept on the page; no gate";
+      }
+      break;
+    case "instruction":
+      if (r.gate !== null) {
+        holder = pending(`check:gate:${GATE_GROUP[r.gate]}.${name}`);
+        held = `a gate (${r.gate}: ${GATE_KIND_WORDS[r.gate]})`;
+      } else {
+        holder = pending(`check:advisory:${groupOf(r.stages)}.${name}-census`);
+        held = 'a census; a departure is an entry in "Decided in your seat" with both variants built';
+      }
+      break;
+    case "guideline":
+      holder = pending(`check:advisory:${groupOf(r.stages)}.${name}-census`);
+      held = "a census: a list and nothing else";
+      break;
+    case "owner-number":
+      holder = pending("check:gate:content.owner-numbers");
+      held = "pinned by a test, with a dated comment";
+      break;
+    case "verdict":
+      holder = pending(`check:band:balance.${name}`);
+      held = "an anchor: the measure on that build is a band's centre or limit";
+      break;
+    case "philosophy":
+      holder = pending(`check:band:design.${name}`);
+      held = "a band whose line is set from controls, every game";
+      break;
+    case "direction":
+      holder = { kind: "default", path: "harness/cmd/direction.ts", example: "the asked step and one beyond, both served" };
+      held = "two variants: the asked step and one beyond";
+      break;
+    case "question":
+      holder = { kind: "stop", part: "Questions" };
+      held = "an answer";
+      break;
+  }
+  const flags: string[] = [];
+  const hedges = hedgesIn(r.quote);
+  if (binding === "kept" && hedges.length > 0)
+    flags.push(`Or an example: "${hedges.join('", "')}" is in the words. Read so, it is loose, built first as given, with no check.`);
+  return {
+    row: {
+      date,
+      quote: r.quote,
+      rule: r.rule,
+      mark: r.mark,
+      binding,
+      scope: scopeOf(r, game),
+      holder,
+      proposed: [],
+      ...(flags.length ? { otherReading: flags.join(" ") } : {}),
+    },
+    remark: r,
+    carry,
+    held,
+    fixes,
+    flags,
+  };
+}
+
+const GATE_KIND_WORDS: Readonly<Record<GateKind, string>> = {
+  1: "the game does what its text and plan say",
+  2: "an input leaves state as expected",
+  3: "every control and state at every size",
+  4: "the content is whole",
+  5: "an unhedged owner number",
+  6: "machine hygiene",
+};
+
+/** Whether a new row's holder will be a gate. A bound check's class is the registry's; `yard ledger check` reads it. */
+export const isGate = (h: Holder): boolean => h.kind === "pending" && h.then.startsWith("check:gate:");
+
+/**
+ * What 1.5 forbids, read over bound rows. Empty for anything `bind` makes; a test holds that, and `apply` refuses rows
+ * that break it whoever wrote them.
+ */
+export function forbidden(row: Pick<Bound["row"], "mark" | "binding" | "holder" | "scope">): string[] {
+  const out: string[] = [];
+  if (row.binding === "loose" && isGate(row.holder)) out.push("a loose row never gets a gate");
+  if (row.mark === "example" && row.binding === "kept") out.push("an example is never kept");
+  if (row.mark === "example" && row.holder.kind !== "brief") out.push("an example has no check: it is built first as given");
+  if (row.mark === "guideline" && isGate(row.holder)) out.push("a guideline is a census and nothing else");
+  if (row.mark === "philosophy" && row.scope !== "every-game") out.push("design philosophy belongs to every game");
+  return out;
+}
