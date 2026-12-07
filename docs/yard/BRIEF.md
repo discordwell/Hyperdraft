@@ -966,6 +966,172 @@ What follows (decision, the maintainer's reading):
   the format, so "what does a strong human do that the players do not" is a
   query. The player is told and can turn it off; no personal data.
 
+### 5.14 The owner on story, pacing between acts, a ritual built from the run, and rewards (2026-12-06)
+
+After winning a run (dictated; "F3" is Act 3, "subpeona" as spoken):
+
+> Okay another thing to put onto your plate: pacing. Right now it thrusts you
+> after each act straight into a battle. You finish the boss fight, you get your
+> loot, and then straight to a battle. We should have cutscenes in between acts,
+> both to cap off the previous act and to provide motivation for the new act.
+> instead of going from a force battle to a force battle, you heal and you should
+> just heal fully or near-fully in between acts. So you capped off one problem
+> but now there's another problem. This is where actually writing a story with an
+> intended outline and characters (recurring characters) is important: characters
+> that have motivation and personality. I know I'm going to mix things together,
+> asks together but the thing is, in my mind, they are kind of blended together.
+> What do you bother showing in a cutscene? Well you have To have an idea of what
+> the plot is. For each act we also need to make it clear: why do we care about
+> taking down the boss. now what you can do is write sort of a whole story.
+> During any given run you only get to piece together kind of what you see from
+> the parts, the cases that you specifically took. Ultimately the big bad is
+> responsible for all of the disturbances going on and you can write the story
+> that is about how each act's big bad is masterminding their city, like the
+> Ragman, his whole thing. If we're going to do this sudden switch into the
+> occult, I think it's kind of good to tease it a little bit. So like the
+> Ragman's notebook, the thing that you snatch from him in the boss fight, maybe
+> it has their names but also occult symbols. Your guy grabs it and he looks and
+> you see it's like, "what is this it hurts to look at." Maybe there's a little
+> cutscene showing him looking And he sees all the people's names next and then a
+> bunch of occult scribbly writing and then he pulls out his lighter and burns
+> it.
+>
+> So maybe like the pickpocket school guy, maybe people who can't pay their debts
+> give their kids to the Ragman And then somebody's like, "Well if they're lucky
+> they get trained to be pickpockets."
+>
+> For Act Two the unions are the good guys, mostly. You're approached by... I
+> don't know. Could always be Dot asking for your help. But yeah anyhow, it's
+> mine owners who are Exploiting their workers and then when the workers end up
+> in dire poverty, they end up taking a loan from Ragman. The Union Hall is like
+> scabs and strike breakers we're trying to get their candidate elected and
+> that's always going to be near the end because that leads directly into the
+> final confrontation with the mine owner, who has done this thing. We should
+> probably explain, no, with the flooding. Yeah that should hurt all the enemies.
+> When it's draining it shouldn't hurt you anymore. It should hurt all the
+> enemies except for the boss. And the boss looks like a human but has an
+> amphibious status. Maybe there are a couple enemies with big mining suits that
+> are scuba gear, like the old-style diving bell shit, and they're not armed. But
+> we need to make it look, to anyone who's paying attention, like, "Why does this
+> dude just look like a normal dude and isn't hurt by the water? And anyone else
+> who isn't hurt by the water has a big old diving bell.
+>
+> You can also start to introduce more occult elements. There's creepy shit down
+> in the mines. The miners who fight you aren't normal. They aren't right in the
+> head. But yeah a subplot here is that they're digging too deep for occult
+> artifacts.
+>
+> This should probably be the mayor that you fight and there's a cutscene where
+> you take the mayor out, and then Dot is like yeah wait. There's a whole legal
+> system and you can just file a civil subpeona so we can do discovery. Anyhow I
+> have a case against him from way back at the beginning of the game so gather
+> your evidence and do it by the books. And you serving court papers is what
+> kicks off F3. I like that particular thing where that's what kicks off the
+> overt occult theme because now he's not trying to hide anymore. I don't even
+> remember the villain's name but the point is he's like the puppet master. He
+> financed the mayor's campaign. Some of the children The Ragman takes, he uses
+> sacrifices. We don't have to go hard on the child abuse themes but that's kind
+> of how they're tied in together. Basically he's been bankrolling the other two.
+
+Pasted with it:
+
+> Anyhow he goes behind the mirror and wherever you're going you pick up ritual
+> components, like maybe from the choristers, you learn the chant.
+>
+> This is something where I'm going to give you an example because this is how
+> you can make a cohesive story from sort of a chaotic roguelike. You make it so
+> you're kind of like a dungeon master and whatever track the players went on
+> ends up being the right one. Every other encounter you find a ritual component.
+> Maybe it's a bell, candle, part of a chant, or a book. You can be creative and
+> then at the final confrontation you go into the guy's house and you stand in
+> front of his big-ass mirror. You recite the words that you learned from
+> wherever. You light the candle that you stole from this one dude.
+>
+> Elites are more likely to have things. The thing is, you can make it so that
+> the player always has... You could even make it so sometimes you have more
+> components, sometimes you have fewer components, but they're like 3 or 4. You
+> do these things, the mirror opens, and then you can confront the guy.
+
+And after it:
+
+> I kind of want to emphasize that because you can make a story seem very
+> intentional without it having to be intentional.
+>
+> A few minor issues. One I notice that you're reusing a lot of assets, which is
+> somewhat confusing when you have the same chick that you've seen in three
+> different acts, who was a dame but now she's a smuggler and now supposed to be
+> like a lamplighter? Every new monster needs a new skin.
+>
+> to the study in the city and the doctor in the city, that should be consistent
+> across acts. Actually I think that instead of being in the city, both the study
+> and the rest should be in your office because you're going to the office. You
+> have to go back to the office in between cases to plan out the next one and
+> that's where you decide, "Am I going to rest or not?" We should just have it
+> consistently be there. As much as I like "you study at the Athenaeum and then
+> you have Dot meeting you at the Athenaeum," I think it just makes more game
+> sense.
+>
+> I think that the optional things, the fact that they have no impact AND that
+> you say they have no impact is truly, worst of all possible worlds. If they
+> don't do anything but the player is left thinking that they do, like they
+> should do something, if it is an objective, something should happen because of
+> it. It's kind of a Chekhov's gun thing but if you don't have something happen,
+> if you just leave it for the player and they can do it or not, that's an
+> aesthetic choice. But spelling it out, again, loses both the mystery and the
+> potential. I'd like it if you had a small benefit from all of them. Something
+> like they drop a little bit more coin, or you get an extra card pick, or maybe
+> it triggers an elite to spawn (it's a hot tip; you have to chase it down the
+> next turn or lose it), or you get a little bit of healing at the end. It can be
+> randomized.
+>
+> Do the cards have rarity? Something that Slay the Spire did that I liked is
+> that every boss always drops only rare cards, and just the mechanic of
+> increasing rarity until you see a rare (so you're not getting draw screwed). I
+> think that's good enough that we could just make that, or something like that,
+> part of all the games. Again rarity kind of ties in with the swinginess because
+> sometimes it is better to pick up a common than a rare. It is not a strict
+> power comparison but generally the rare cards are the best, the most powerful,
+> they'll be the most swingy. And the trick is having it so that rare cards are
+> not just commons but better, but having them have sort of their own identity.
+> Uncommons kind of in the middle.
+
+What follows (decision, the maintainer's reading; the plot beats are the
+owner's examples and the writing is the maintainer's to make whole):
+
+- **A written story with an outline.** One villain behind all three acts, who
+  bankrolls the other two; each act's boss runs a piece of the city for him and
+  the player knows why that boss must fall. Recurring characters have motives
+  and voices. A run shows only the pieces its cases held, and the whole is
+  consistent whichever pieces those are.
+- **The three acts.** Act 1: the Ragman and debt; children given for debts, the
+  lucky ones trained as pickpockets; his notebook holds names and writing that
+  hurts to read, and Augie burns it. Act 2: the mine owners and the Mayor, the
+  union mostly on the right side, something wrong down the mines; the Union
+  Hall comes late and leads into the boss, who looks like a man and is not hurt
+  by the water. Dot then takes it to court, and serving the papers opens Act 3,
+  where the villain stops hiding, goes behind the mirror, and the occult is in
+  the open.
+- **The occult is teased from Act 1**, never sprung.
+- **A ritual built from the run.** In Act 3 about every other case yields a
+  component (a bell, a candle, a line of the chant, a book), elites more often;
+  every run ends with three or four; at the mirror Augie uses the ones this run
+  found. Whatever path was taken turns out to have been the right one. As a
+  harness rule: stories are written so that any run's pieces read as intended.
+- **Cutscenes between acts** close the act and set up the next. No forced
+  fight follows a boss: the player heals fully or nearly so, sees the scenes,
+  and returns to the office.
+- **The Act 2 flood** hurts every enemy except the boss and the men in diving
+  suits; while it drains it does not hurt the player.
+- **Every enemy has its own picture.** No character's art is reused for a
+  different person.
+- **Study and Rest are in the office**, in every act; the city keeps the Fence.
+- **An optional step always pays something small** (gold, an extra card
+  choice, a hot tip to an elite that must be chased next or lost, a little
+  healing; it may be random), and no text says a thing has no effect.
+- **Rarity, in every game:** a boss offers only rares, and the chance of a
+  rare rises until one is seen (rules 101 and 124 already do both). Rares have
+  an identity of their own and are the swingiest cards; uncommons sit between.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
