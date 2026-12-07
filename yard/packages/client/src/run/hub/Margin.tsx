@@ -37,7 +37,10 @@ export const NOTES: readonly Note[] = [
   { id: "soured", line: "Gone sour: harder, and no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "One case, two ways in. Follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   { id: "day-off", line: "A day off: rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
-  { id: "day-off-closed", line: "Days off are earned: close a case first.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-dayoff][data-closed], [data-thing][data-closed="true"]' },
+  // Its words say only what is true whatever closed it, and where the reason is (its tooltip, the observation's own):
+  // "Days off are earned: close a case first." showed right after the first case closed, while the day off waited on
+  // a lead followed this act (the tidy look, 2026-12-06).
+  { id: "day-off-closed", line: "Closed today. Point at it for why.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-dayoff][data-closed], [data-thing][data-closed="true"]' },
   { id: "step", line: "Fill the lit step with these symbols.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Spend a card for its symbols instead.", on: inFight, at: '[data-region="clip"]' },
   { id: "wave", line: "More are coming. Here, next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },

@@ -696,6 +696,19 @@ function choice(e: EncounterView, obs: Observation): string[] {
   const words = (el: Element | null | undefined) => (el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
   if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
   else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
+  // A hand choice's banner stands over no plate: its HP, its harm chip and its statuses stay read (the tidy look,
+  // 2026-12-06: at 1440 it covered Augie's ♥ −6 and the first enemy's HP).
+  const banner = document.querySelector("[data-region=choice-banner]")?.getBoundingClientRect();
+  if (banner !== undefined) {
+    for (const plate of document.querySelectorAll("[data-region=player-plate], [data-enemy-uid]")) {
+      for (const part of [plate, ...plate.querySelectorAll("*")]) {
+        const r = part.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || !(r.left < banner.right - 1 && banner.left < r.right - 1 && r.top < banner.bottom - 1 && banner.top < r.bottom - 1)) continue;
+        out.push(`the choice banner stands over ${plate.matches("[data-enemy-uid]") ? `enemy ${plate.getAttribute("data-enemy-uid")}'s plate` : "Augie's plate"}`);
+        break;
+      }
+    }
+  }
   const buttons = [...document.querySelectorAll<HTMLElement>("button[data-action-key]")];
   if (e.pending.choice === "scryPlace") out.push(...scryPanel(e.pending, buttons));
   for (const l of obs.legal) {

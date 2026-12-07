@@ -198,3 +198,13 @@ Done:
    scaled to a line's height (RarityCorner `fit`: a rare's 20 px, an uncommon's in proportion). checks.ts `rarity`
    holds every plaque in every frame to its rarity (its corner, inside it; its sides' ink); the old plaques fail it
    ("drawn as no rarity") on every frame with a Habit in play. Seen on encounter/greedy/7400115/11 (Old Partner).
+Already there before this change (the look's one-liners):
+- The hand choice's banner over the plates (encounter/ChoiceBanner.tsx). Cause: it stood at the table's top, 56 px
+  high, inside the plates' row, which runs down to the table. Fix: it stands on the plates' row (its foot 6 px above
+  the highest plate), in the clear stretch between Augie and the enemies (layout.midStage), at its words' width, and
+  over the stage above the hand's middle where that stretch is narrower than 360. checks.ts `choice`: the banner
+  stands over no plate or any part of one (every choice frame of the old code fails it).
+- The closed day off's coach note said "Days off are earned: close a case first.", false right after the first case
+  (the bar was a lead not yet followed this act). It now says "Closed today. Point at it for why.": the place's own
+  tooltip gives the observation's reason. A wording change: no test.
+- Below the 0.6 floor the prompt tells a phone already in landscape to turn: resize behaviour, yard-ux's. Left.
