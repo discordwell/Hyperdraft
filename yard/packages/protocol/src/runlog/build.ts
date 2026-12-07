@@ -1,0 +1,89 @@
+// A run log built after the fact from a run's start and its action keys: the text game's sessions, which keep each
+// key but no recorder, and a save from before the recorder (the client's journal keeps each committed action's key).
+// The keys are replayed through this build to put in the hashes and the footer's summary, so the log is the one a
+// recorder would have written, less what only a live recorder sees (times, undos, look-ups) unless given.
+
+import type { Game, GameState } from "@yard/core";
+import { contentHash, legalAction, newRun, step } from "@yard/core";
+import type { Look, RunLog, RunLogAction, RunLogHeader, RunLogLine } from "./format.ts";
+import { stateHash } from "./hash.ts";
+import type { RecorderStart } from "./recorder.ts";
+import { RunRecorder } from "./recorder.ts";
+import { setupOf } from "./replay.ts";
+
+/** One action as a caller kept it: its key, and what a live recorder would have kept beside it, when known. */
+export type KeptAction = { readonly key: string; readonly ms?: number; readonly undo?: readonly string[]; readonly look?: readonly Look[] };
+
+export type Built =
+  | { readonly ok: true; readonly log: RunLog; readonly state: GameState }
+  /** `at`: the action (from 1) whose key this build does not take there. */
+  | { readonly ok: false; readonly reason: string; readonly at: number };
+
+export type BuildEnd = {
+  /** Write the footer though the run is not over: the run was abandoned. */
+  readonly abandoned?: boolean;
+  readonly endedAt?: string | null;
+};
+
+/** Replays `actions` from `init.setup` and writes them as a log; the footer when the run is over or `end.abandoned`. */
+export function runLogFromActions(game: Game, init: RecorderStart, source: RunLogHeader["source"], actions: readonly KeptAction[], end: BuildEnd = {}): Built {
+  let state = newRun(game, setupOf(init.setup));
+  const rec = RunRecorder.start(game, init, state, null);
+  for (const [i, a] of actions.entries()) {
+    const legal = legalAction(game, state, a.key);
+    if (legal === null) return { ok: false, reason: `${a.key} is not legal there`, at: i + 1 };
+    const r = step(game, state, legal.action);
+    if (!r.ok) return { ok: false, reason: `${a.key} was rejected (${r.rejected.reason})`, at: i + 1 };
+    rec.commit(a.key, legal.action, r.events, r.state, false);
+    state = r.state;
+  }
+  if (state.screen.screen === "over" || end.abandoned === true) rec.finish(state, end.endedAt ?? null);
+  const lines = rec.allLines();
+  const header = { ...(lines[0] as RunLogHeader), source };
+  const acts = lines.filter((l): l is RunLogAction => l.t === "act").map((l, i) => withKept(l, actions[i]!));
+  const footer = lines.find((l) => l.t === "end") ?? null;
+  return { ok: true, log: { header, actions: acts, footer }, state };
+}
+
+function withKept(l: RunLogAction, a: KeptAction): RunLogAction {
+  return {
+    ...l,
+    ...(a.ms === undefined ? {} : { ms: a.ms }),
+    ...(a.undo === undefined || a.undo.length === 0 ? {} : { undo: a.undo }),
+    ...(a.look === undefined || a.look.length === 0 ? {} : { look: a.look }),
+  };
+}
+
+/** A save as the client keeps it (its localStorage slot): the state, the journal of committed actions, the profile. */
+export type SavedRun = { readonly state: GameState; readonly journal: readonly { readonly key: string }[] };
+
+export type FromSave =
+  | { readonly ok: true; readonly log: RunLog; readonly matches: true }
+  | { readonly ok: false; readonly reason: string; readonly at: number | null };
+
+/**
+ * A run log from a client save (BRIEF 5.13: runs played before the recorder can be read): the start named by the
+ * saved state's seed, difficulty and cold open, then the journal's keys. Refused unless the replay ends in the saved
+ * state exactly (same hash): a save whose content or schema this build does not have is refused before that.
+ * A run that is not over gets no footer, or an "abandoned" one with `end.abandoned`.
+ */
+export function runLogFromSave(game: Game, save: SavedRun, ids: Pick<RecorderStart, "runId" | "playerId" | "commit">, end: BuildEnd = {}): FromSave {
+  const run = save.state.run;
+  const have = contentHash(game.content);
+  if (save.state.contentHash !== have) return { ok: false, reason: `the save's content hash is ${save.state.contentHash}, this build's is ${have}`, at: null };
+  const init: RecorderStart = {
+    ...ids,
+    who: { kind: "human" },
+    startedAt: null,
+    setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen },
+  };
+  const built = runLogFromActions(game, init, "save", save.journal.map((e) => ({ key: e.key })), end);
+  if (!built.ok) return { ok: false, reason: built.reason, at: built.at };
+  if (stateHash(built.state) !== stateHash(save.state)) return { ok: false, reason: "the journal's actions replayed from the seed do not end in the saved state", at: null };
+  return { ok: true, log: built.log, matches: true };
+}
+
+/** Every line of a log, in order. */
+export function linesOf(log: RunLog): RunLogLine[] {
+  return [log.header, ...log.actions, ...(log.footer === null ? [] : [log.footer])];
+}
