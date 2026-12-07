@@ -51,9 +51,14 @@ if (!only) results.push(await run("client typecheck", bin("tsc"), ["-p", "packag
 const drawing = async (): Promise<boolean> => {
   if (!(await run("client build", "pnpm", ["client:build"], true))) return false;
   const frames = await run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
+  // Frame facts (docs/yard/harness/BUILD.md S1): one JSON file a frame at each size of the grid, held to the live checks.
+  // After the frames pass, not beside it: both serve on YARD_GFX_PORT, and the frames pass refreshes the client frames
+  // facts reads. About 4 minutes with nothing cached on 2 pages; seconds when the build and the frames are unchanged.
+  const factsArgs = argv.flatMap((a, i) => (["--tag", "--id", "--frames", "--workers"].includes(a) && argv[i + 1] !== undefined ? [a, argv[i + 1]!] : []));
+  const facts = await run("facts", "node", ["loops/facts.ts", ...factsArgs]);
   // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
   const drawn = only || (await run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]));
-  return frames && drawn;
+  return frames && facts && drawn;
 };
 results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], true)]), drawing()])));
 const secs = ((performance.now() - t0) / 1000).toFixed(1);

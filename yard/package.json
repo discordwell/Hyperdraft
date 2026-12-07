@@ -11,6 +11,7 @@
     "game:soak": "node loops/soak.ts",
     "game:frames": "node loops/frames.ts",
     "gfx": "node loops/gfx.ts",
+    "gfx:facts": "node loops/facts.ts",
     "gfx:input": "node loops/gfx-input.ts",
     "full": "node loops/full.ts",
     "yard": "node harness/bin/yard.ts",

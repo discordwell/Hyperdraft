@@ -40,3 +40,6 @@ packages/client/src/shared/hooks/words.ts
 
 # The graphics loop's known-findings list.
 packages/client/gfx/known.ts
+
+# Frame facts' planted faults (a clipped move-on control, an overlay over the hand, a wall of words).
+loops/facts.ts

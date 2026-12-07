@@ -9,7 +9,7 @@ enough to run after every change, and neither needs the other.
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
 | `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 70 s. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
-| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes. | After every change |
+| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 1 minute. | After a change to input |
 | `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
 
@@ -98,7 +98,7 @@ neither loop's; change it only when a task says so.
 | `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/.gitignore` | gameplay |
 | `vitest.config.ts` | gameplay |
 | `packages/client` | graphics |
-| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/full.ts` | graphics |
+| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/facts.ts`, `loops/full.ts` | graphics |
 
 In `package.json`, each loop's own script lines (`game`, `game:soak`, `game:frames`; `gfx`, `gfx:input`, `full`)
 belong to its owner.
@@ -175,6 +175,12 @@ expert's choices (in the slow tier).
    screen and zoomed a frame at a time, every frame read after layout and before paint (`gfx/resize.ts`). To film it
    for a look, `node packages/client/gfx/resize-capture.ts --label NAME [--dist DIR] [--screens fight,fence]` writes
    a film, a strip and the findings per screen to `packages/client/shots/resize/NAME/`.
+6. Frame facts (`loops/facts.ts`, `pnpm gfx:facts` alone) run after the frames pass: one JSON file of facts for every
+   frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/facts/` (not in git), with
+   `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the
+   facts to the live checks (words at rest, a control inside the window, the move-on control, an overlay over the
+   hand) and fails on any difference, then lays three planted faults that must show. Cached by the frame, the build
+   and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed.
 
 ### How the frames pass works
 
