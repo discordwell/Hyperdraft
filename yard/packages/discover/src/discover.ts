@@ -287,6 +287,70 @@ export async function discover(cfg: Config): Promise<Report> {
     const relicWeak = bounds.relics > 0 ? await relicsIn(lab, shell, relicIds) : [];
     stage("relics in the shell", relicWeak);
 
+    // 5b. Findings in the shell: what stands far from its peers, each measured again on the held-out fights. These do
+    // not wait for the search: a long discovery says them first.
+    const findings: Finding[] = [];
+    const again = async (kind: FindingKind, subject: string[], claim: string, est: Est, side: 1 | -1, redo: () => Promise<Est>): Promise<void> => {
+      const c = await redo();
+      findings.push({ kind, subject, claim, est, confirm: c, holds: sign(c) === side });
+    };
+    const readAgain = async (r: { m: ModeRow; where: Build; by: Pilot }): Promise<ModeRow> => (await modes(lab, game, r.where, [r.m.card], confirmG, r.by))[0]!;
+    /** Flags uses: a card is flagged once for its spent text and once for its play, by the reading that says it most. */
+    const useFindings = (reads: readonly { m: ModeRow; where: Build; by: Pilot }[]): Promise<void>[] => {
+      const flagged = (kind: FindingKind, card: string): boolean => findings.some((f) => f.kind === kind && f.subject[0] === card);
+      const spendBy = new Map<string, { m: ModeRow; where: Build; by: Pilot }>();
+      const neverBy = new Map<string, { m: ModeRow; where: Build; by: Pilot }>();
+      for (const r of reads) {
+        const m = r.m;
+        if (!flagged("spend", m.card) && m.spent !== null && m.spent.lo > 0 && m.spent.mean > Math.max(0, m.play.mean) && (spendBy.get(m.card)?.m.spent?.mean ?? -Infinity) < m.spent.mean) spendBy.set(m.card, r);
+        if (!flagged("never-play", m.card) && m.play.hi < 0 && (neverBy.get(m.card)?.m.play.mean ?? Infinity) > m.play.mean) neverBy.set(m.card, r);
+      }
+      return [
+        ...[...spendBy.values()].map((r) => again("spend", [r.m.card], "being spent is worth more than its play: its second use is the card", r.m.spent!, 1, async () => (await readAgain(r)).spent!)),
+        ...[...neverBy.values()].map((r) => again("never-play", [r.m.card], "the pilot loses by playing it: never play it", r.m.play, -1, async () => (await readAgain(r)).play)),
+      ];
+    };
+    {
+      const jobs: Promise<void>[] = [];
+      const zCard = robustZ(weak.map((v) => v.est.mean));
+      const q3 = quantile(weak.map((v) => v.est.mean), 0.75);
+      for (const v of weak) {
+        if (v.est.lo > q3 && zCard(v.est.mean) > 3) {
+          jobs.push(again("card-high", [v.card], `worth far more than its peers (${COPIES} copies in the shell)`, v.est, 1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
+        }
+      }
+      const zUp = robustZ([...upWeak, ...upStart].map((u) => u.est.mean / u.copies));
+      for (const u of [...upWeak, ...upStart]) {
+        if (u.est.lo > 0 && zUp(u.est.mean / u.copies) > 3) {
+          jobs.push(again("upgrade", [u.card], "its upgrade is worth far more than other upgrades", u.est, 1, async () => (await upgradesIn(lab, shell, [u.card], confirmG))[0]!.est));
+        }
+      }
+      jobs.push(...useFindings(modeWeak.map((m) => ({ m, where: shell, by: pilot }))));
+      // A pair is flagged when what it adds beyond its two cards stands far from the other pairs', by the outcome or by damage a turn.
+      const zPair = robustZ(pairRows.map((p) => p.beyond.mean));
+      const zDealt = robustZ(pairRows.map((p) => p.dealtBeyond.mean));
+      for (const p of pairRows) {
+        if (p.beyond.lo > 0 && zPair(p.beyond.mean) > 3) {
+          jobs.push(again("pair", [p.a, p.b], "worth far more together than their two values (HP left)", p.beyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.beyond));
+        } else if (p.dealtBeyond.lo > 0 && zDealt(p.dealtBeyond.mean) > 3) {
+          jobs.push(again("pair", [p.a, p.b], "deal far more damage a turn together than their two gains (they multiply)", p.dealtBeyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.dealtBeyond));
+        }
+      }
+      const zRelic = robustZ(relicWeak.map((r) => r.est.mean));
+      for (const r of relicWeak) {
+        if (r.est.lo > 0 && zRelic(r.est.mean) > 3) {
+          jobs.push(again("relic-high", [r.relic], "worth far more than other relics", r.est, 1, async () => (await relicsIn(lab, shell, [r.relic], confirmG))[0]!.est));
+        }
+      }
+      await Promise.all(jobs);
+      for (const u of [...upWeak, ...upStart]) {
+        const def = defs[u.card];
+        if (def !== undefined && def.type !== "junk" && JSON.stringify(def.base) === JSON.stringify(def.upgraded)) findings.push({ kind: "upgrade-null", subject: [u.card], claim: "its upgrade changes nothing", est: u.est, confirm: null, holds: true });
+      }
+    }
+    stage("findings in the shell confirmed", findings);
+
+
     // 6. Build search, started from the best singles and pairs and the reference player's own builds.
     const prior: Record<string, number> = Object.fromEntries(weak.map((v) => [v.card, v.est.mean]));
     const relicPrior: Record<string, number> = Object.fromEntries(relicWeak.map((v) => [v.relic, v.est.mean]));
@@ -324,6 +388,32 @@ export async function discover(cfg: Config): Promise<Report> {
     const startConfirm = await summary(lab, start.build, confirmG);
     const first = [...buildRows].sort((a, b) => b.confirm.value.mean - a.confirm.value.mean)[0]!.build;
     stage("best builds confirmed", buildRows);
+
+    // 7b. The horizon: what gains when fights are longer, and the strongest builds then.
+    let later: LaterReport | null = null;
+    if (B.laterStress > 0) {
+      later = await laterStage({
+        lab,
+        game,
+        start: start.build,
+        shell,
+        first,
+        firstBest: buildRows.slice(0, 4).map((b) => b.build),
+        weak,
+        relics: relicPrior,
+        bounds: boxes,
+        stress: stress * B.laterStress,
+        quick: quickG,
+        confirm: confirmG,
+        generations: Math.max(2, Math.ceil(B.generations / 2)),
+        population: B.population,
+        children: Math.max(6, Math.ceil((B.children * 2) / 3)),
+        seed: cfg.seed,
+        log,
+      });
+      stage("the horizon", later);
+    }
+
 
     // 8. The search's best build read card by card: each of its cards out, every other card in, every relic. A card
     // worth much more here than in the shell is one the build is built around.
@@ -399,68 +489,17 @@ export async function discover(cfg: Config): Promise<Report> {
       }
     }
 
-    // 10. Findings: what stands far from its peers, each measured again on the held-out fights.
-    const findings: Finding[] = [];
-    const again = async (kind: FindingKind, subject: string[], claim: string, est: Est, side: 1 | -1, redo: () => Promise<Est>): Promise<void> => {
-      const c = await redo();
-      findings.push({ kind, subject, claim, est, confirm: c, holds: sign(c) === side });
-    };
-    const zCard = robustZ(weak.map((v) => v.est.mean));
-    const q3 = quantile(weak.map((v) => v.est.mean), 0.75);
-    const jobs: Promise<void>[] = [];
-    for (const v of weak) {
-      const inStrong = strongIn.find((x) => x.card === v.card)?.est ?? firstOut.find((x) => x.card === v.card)?.est ?? null;
-      if (v.est.lo > q3 && zCard(v.est.mean) > 3) {
-        jobs.push(again("card-high", [v.card], `worth far more than its peers (${COPIES} copies in the shell)`, v.est, 1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
+    // 10. Findings that need the best build: cards nobody should take, and uses read inside it or by the refit pilot.
+    {
+      const jobs: Promise<void>[] = [];
+      for (const v of weak) {
+        const inStrong = strongIn.find((x) => x.card === v.card)?.est ?? firstOut.find((x) => x.card === v.card)?.est ?? null;
+        if (v.est.hi < 0 && inStrong !== null && inStrong.hi < 0) {
+          jobs.push(again("card-low", [v.card], "makes the shell and the best build worse: nobody should take it", v.est, -1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
+        }
       }
-      if (v.est.hi < 0 && inStrong !== null && inStrong.hi < 0) {
-        jobs.push(again("card-low", [v.card], "makes the shell and the best build worse: nobody should take it", v.est, -1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
-      }
-    }
-    const zUp = robustZ([...upWeak, ...upStart].map((u) => u.est.mean / u.copies));
-    for (const u of [...upWeak, ...upStart]) {
-      if (u.est.lo > 0 && zUp(u.est.mean / u.copies) > 3) {
-        jobs.push(again("upgrade", [u.card], "its upgrade is worth far more than other upgrades", u.est, 1, async () => (await upgradesIn(lab, shell, [u.card], confirmG))[0]!.est));
-      }
-    }
-    // Uses: by the first pilot in the shell and the best build, and by the refit pilot where it read them again. A
-    // card is flagged once, by the reading in which its spent text is worth most.
-    const modeReads: { m: ModeRow; where: Build; by: Pilot }[] = [
-      ...modeWeak.map((m) => ({ m, where: shell, by: pilot })),
-      ...bestModes.map((m) => ({ m, where: best, by: pilot })),
-      ...refitShell.map((m) => ({ m, where: shell, by: finalPilot })),
-      ...refitBest.map((m) => ({ m, where: best, by: finalPilot })),
-    ];
-    const readAgain = async (r: { m: ModeRow; where: Build; by: Pilot }): Promise<ModeRow> => (await modes(lab, game, r.where, [r.m.card], confirmG, r.by))[0]!;
-    const spendBy = new Map<string, { m: ModeRow; where: Build; by: Pilot }>();
-    const neverBy = new Map<string, { m: ModeRow; where: Build; by: Pilot }>();
-    for (const r of modeReads) {
-      const m = r.m;
-      if (m.spent !== null && m.spent.lo > 0 && m.spent.mean > Math.max(0, m.play.mean) && (spendBy.get(m.card)?.m.spent?.mean ?? -Infinity) < m.spent.mean) spendBy.set(m.card, r);
-      if (m.play.hi < 0 && (neverBy.get(m.card)?.m.play.mean ?? Infinity) > m.play.mean) neverBy.set(m.card, r);
-    }
-    for (const r of spendBy.values()) jobs.push(again("spend", [r.m.card], "being spent is worth more than its play: its second use is the card", r.m.spent!, 1, async () => (await readAgain(r)).spent!));
-    for (const r of neverBy.values()) jobs.push(again("never-play", [r.m.card], "the pilot loses by playing it: never play it", r.m.play, -1, async () => (await readAgain(r)).play));
-    // A pair is flagged when what it adds beyond its two cards stands far from the other pairs', by the outcome or by damage a turn.
-    const zPair = robustZ(pairRows.map((p) => p.beyond.mean));
-    const zDealt = robustZ(pairRows.map((p) => p.dealtBeyond.mean));
-    for (const p of pairRows) {
-      if (p.beyond.lo > 0 && zPair(p.beyond.mean) > 3) {
-        jobs.push(again("pair", [p.a, p.b], "worth far more together than their two values (HP left)", p.beyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.beyond));
-      } else if (p.dealtBeyond.lo > 0 && zDealt(p.dealtBeyond.mean) > 3) {
-        jobs.push(again("pair", [p.a, p.b], "deal far more damage a turn together than their two gains (they multiply)", p.dealtBeyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.dealtBeyond));
-      }
-    }
-    const zRelic = robustZ(relicWeak.map((r) => r.est.mean));
-    for (const r of relicWeak) {
-      if (r.est.lo > 0 && zRelic(r.est.mean) > 3) {
-        jobs.push(again("relic-high", [r.relic], "worth far more than other relics", r.est, 1, async () => (await relicsIn(lab, shell, [r.relic], confirmG))[0]!.est));
-      }
-    }
-    await Promise.all(jobs);
-    for (const u of [...upWeak, ...upStart]) {
-      const def = defs[u.card];
-      if (def !== undefined && def.type !== "junk" && JSON.stringify(def.base) === JSON.stringify(def.upgraded)) findings.push({ kind: "upgrade-null", subject: [u.card], claim: "its upgrade changes nothing", est: u.est, confirm: null, holds: true });
+      jobs.push(...useFindings([...bestModes.map((m) => ({ m, where: best, by: pilot })), ...refitShell.map((m) => ({ m, where: shell, by: finalPilot })), ...refitBest.map((m) => ({ m, where: best, by: finalPilot }))]));
+      await Promise.all(jobs);
     }
     stage("findings confirmed", findings);
 
@@ -480,31 +519,6 @@ export async function discover(cfg: Config): Promise<Report> {
       regret = await regretStage({ pool, game: cfg.game, shape, pilot: finalPilot, build: best, gauntlet, positions: B.regret, log });
       if (finalPilot !== pilot) regretBefore = await regretStage({ pool, game: cfg.game, shape, pilot, build: best, gauntlet, positions: B.regret, log });
       stage("regret", { regret, regretBefore });
-    }
-
-    // 13. The horizon: what gains when fights are longer, and the strongest builds then.
-    let later: LaterReport | null = null;
-    if (B.laterStress > 0) {
-      later = await laterStage({
-        lab,
-        game,
-        start: start.build,
-        shell,
-        first: best,
-        firstBest: buildRows.slice(0, 4).map((b) => b.build),
-        weak,
-        relics: relicPrior,
-        bounds: boxes,
-        stress: stress * B.laterStress,
-        quick: quickG,
-        confirm: confirmG,
-        generations: Math.max(2, Math.ceil(B.generations / 2)),
-        population: B.population,
-        children: Math.max(6, Math.ceil((B.children * 2) / 3)),
-        seed: cfg.seed,
-        log,
-      });
-      stage("the horizon", later);
     }
 
     // The report.

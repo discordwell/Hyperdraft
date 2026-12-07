@@ -5,7 +5,7 @@
 // plays those cases and no whole run is played (a game with no run layer); without, the fights come from the
 // reference player's own runs. --set overrides one number of the budget.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BotSpec } from "@yard/sim";
 import { BUDGETS, discover, renderReport } from "../src/index.ts";
@@ -55,6 +55,7 @@ const cfg: Config = {
 const dir = flag("--out") ?? join("packages", "discover", "out", `${name}-${difficulty}-${cfg.seed}`);
 mkdirSync(dir, { recursive: true });
 // Each stage's findings are written as they land (stages/NN-name.json), so a long run can be read before it ends.
+rmSync(join(dir, "stages"), { recursive: true, force: true });
 mkdirSync(join(dir, "stages"), { recursive: true });
 let nth = 0;
 const snapshot = (stage: string, found: unknown): void => writeFileSync(join(dir, "stages", `${String(++nth).padStart(2, "0")}-${stage.replace(/[^a-z]+/gi, "-")}.json`), JSON.stringify(found, null, 1));
