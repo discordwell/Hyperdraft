@@ -121,3 +121,41 @@ one). A run is started under one and keeps it. No protocol type broke and `SCHEM
   the boss changes. break-bleed lost 30 HP to the Roofs without a word on any screen.
 - The text game says it on the room's line: "Clear the room and the case is passed, which sets *ragman_warned* (The
   Ragman was warned) (rule 181)."
+
+## Teeth (2026-12-07)
+
+The owner, BRIEF 5.10 and 5.11: a fight that can be outlasted for ever is the conservative play winning, and a strong
+deck takes more risk and gains more power. Act 1's boss now asks more the longer he stands, and an elite pays a take of
+rares. No protocol type broke; one field was added (`LeadPay.rares`); `SCHEMA` stays 11. The design and its numbers:
+`notes/teeth-design.md`, `notes/teeth.notes.md`.
+
+- **The loft's countdown and interest** (`EncounterView.scene.intent`, every boss case: the Ledger Cage, Sorkin's
+  Vault, the Roofs). Turns 1 to 5 show `text` "Interest due in 5" down to "Interest due in 1" (`action`
+  `interest_due_5` ... `interest_due_1`), with `parts: []` and `nothing: null`: a tell, not a move that fails. From
+  turn 6 on, every turn: "Interest: the Ragman gains 1 Grit" (extra loose: 2), `parts: [{ part: "status", status:
+  "grit", stacks: 1, on: "enemies" }]`. The combat screen draws the Scene's chip as it does for the drain and the fire:
+  the countdown as a clock with its number (the number is the last word of `text`), the interest as a Grit glyph and
+  "+1" pointing at the Ragman (the only enemy it lands on). The loft has no `scene.at`: its three cases use three
+  pictures, and the interest lands on him, so the chip stands at his figure or at the Scene's default spot. His Grit
+  chip and every intent number then climb by 1 a turn (already drawn).
+- **Every Scene's empty action now shows by name** (rule 49: a Scene shows an intent every turn; core
+  `engine/forecast.ts`). Besides the countdown, two Act 1 Scenes have one: the Crowd's "Bets" (Two Drunks Swinging,
+  every other turn) and the Coal Chute's "Scratching" (once the chute is blocked). Each comes with `parts: []` and
+  `nothing: null`; draw the name on the Scene's chip with no number, never greyed as "does nothing now".
+- **The Ragman's pattern on hover and in the wiki** (BRIEF 5.15's listing, read from content as for every enemy): one
+  round behind his Debtors (Open the Ledger, Hooked Pole, Foreclose, Call in a Debt), then Hooked Pole, Hooked Pole,
+  Count It Twice, repeating; Read the debts inside his first round ends it at once. The sentence the wiki builds is the
+  one to show; it is longer than before.
+- **The elite's lead says the take** (`LeadView.pays[].rares: number`, added, and `LeadView.reward`): an Act 1 elite's
+  lead now reads "30 gold, a relic, a card and a rare card" (soured: "30 gold, a relic and a rare card"). The lead card
+  (`run/LeadCard.tsx`, `lead-pays`) draws one more card icon per `rares`, with the rarity mark the cards already carry
+  (`CardFaceView.rarity`) and a tip such as "Its take: a choice of 3 rares".
+- **The take's reward screen** (`RewardView`, no change): closing an Act 1 elite's case now opens three choices in
+  order: its relic (`eliteRelic`, one of 2), its card (`card`, elite odds), then the take (`card`, three rares, may be
+  skipped). The third is the boss's rare screen in shape; title it by the case the run just closed ("Big Sal's take",
+  "The Peacoat's take", "The Professor's take"), which the client knows from the encounter it left.
+- **Rule 90's sentence** (the scry branch owns rules 85 to 90; carry these two across when the branches join): the
+  rule gains "Any other scry still counts as a scry, even when it reveals no card.", and `core/src/engine/scry.ts`
+  `beginScry` fires the `scried` hook before returning when no card is left to reveal (`if (card === null) {
+  fireHook(es, { on: "scried" }); return; }`). Nothing new on screen: Dead to Rights, Field Glasses and the other
+  "whenever you scry" cards now pay on an empty scry, as their text says.
