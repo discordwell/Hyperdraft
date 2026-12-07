@@ -8,6 +8,8 @@
 //     plus strength gain"); the cash-ins pay more for each Grit, Bleeding, scry or status;
 //   - Study is more generous: every starter's upgraded face does more;
 //   - the relics that feed a system feed it more;
+//   - the window's 3 is 2 where it is legwork's identity, and two Exhausts are opened where a turn still ends (Knuckle
+//     Up's and Throw the Book at Him's upgrades);
 //   - enemies are grown again so that Hard still asks for a built deck (below).
 // The rules' numbers (the economy: heals, gold, Study's 2, the offers and their odds) stay as written, because the
 // numbered rules state them; the rules' factors (Exposed, Shaken) stay for the same reason.
