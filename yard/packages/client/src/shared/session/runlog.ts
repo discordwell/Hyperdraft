@@ -38,9 +38,9 @@ export type HistoryRun = {
   readonly actions: number;
 };
 
-/** How chunks leave the page: a POST answered or not, and a beacon for a page being hidden. */
+/** How chunks leave the page: a POST's HTTP status (0: no answer, offline), and a beacon for a page being hidden. */
 export type Transport = {
-  post(url: string, body: string): Promise<boolean>;
+  post(url: string, body: string): Promise<number>;
   beacon(url: string, body: string): boolean;
 };
 
@@ -91,6 +91,8 @@ export class RunLogBox {
   private memory: RunLogChunk[] = [];
   private flushing: Promise<void> | null = null;
   private player: string | null = null;
+  /** The address answered that it takes no run logs (404, 405, 501): nothing more is sent from this page; the queue waits. */
+  private noEndpoint = false;
 
   constructor(init: RunLogBoxInit) {
     this.storage = init.storage;
@@ -226,18 +228,26 @@ export class RunLogBox {
     void this.flush();
   }
 
-  /** Sends the queue in order, each chunk dropped once answered; stops at the first that is not (offline: it waits). */
+  /**
+   * Sends the queue in order, each chunk dropped once answered; stops at the first that is not answered (offline, a
+   * server error: it waits for the next flush). A chunk the server refuses as malformed (400, 413) is dropped, since
+   * sending it again cannot help; an address that takes no run logs (404, 405, 501) stops sending for this page.
+   */
   flush(): Promise<void> {
     if (this.flushing !== null) return this.flushing;
     const url = this.url;
     const t = this.transport;
-    if (!this.on || url === null || t === null) return Promise.resolve();
+    if (!this.on || url === null || t === null || this.noEndpoint) return Promise.resolve();
     const run = async (): Promise<void> => {
       for (;;) {
         const next = this.queued()[0];
         if (next === undefined) return;
-        const ok = await t.post(url, JSON.stringify(next)).catch(() => false);
-        if (!ok) return;
+        const status = await t.post(url, JSON.stringify(next)).catch(() => 0);
+        if (status === 404 || status === 405 || status === 501) {
+          this.noEndpoint = true;
+          return;
+        }
+        if (status === 0 || status >= 500 || status === 408 || status === 429) return;
         this.writeQueue(this.queued().filter((c) => !sameChunk(c, next)));
       }
     };
@@ -251,7 +261,7 @@ export class RunLogBox {
   beacon(): void {
     const url = this.url;
     const t = this.transport;
-    if (!this.on || url === null || t === null) return;
+    if (!this.on || url === null || t === null || this.noEndpoint) return;
     for (const c of this.queued()) t.beacon(url, JSON.stringify(c));
   }
 
@@ -281,8 +291,8 @@ export class RunLogBox {
 export const browserTransport: Transport = {
   post: (url, body) =>
     fetch(url, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: body.length < 60_000 })
-      .then((r) => r.ok)
-      .catch(() => false),
+      .then((r) => r.status)
+      .catch(() => 0),
   beacon: (url, body) => {
     try {
       return typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && navigator.sendBeacon(url, body);

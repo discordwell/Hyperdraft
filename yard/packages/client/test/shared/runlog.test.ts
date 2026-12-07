@@ -19,18 +19,22 @@ import { HISTORY_KEY, OUTBOX_KEY, RunLogBox } from "../../src/shared/session/run
 import { Store } from "../../src/shared/app/store.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
-type Net = { readonly transport: Transport; readonly posted: RunLogChunk[]; readonly beacons: RunLogChunk[]; online: boolean };
+type Net = { readonly transport: Transport; readonly posted: RunLogChunk[]; readonly beacons: RunLogChunk[]; online: boolean; status: number; calls: number };
 
 function net(): Net {
   const n: Net = {
     posted: [],
     beacons: [],
     online: true,
+    status: 200,
+    calls: 0,
     transport: {
       post: (_url, body) => {
-        if (!n.online) return Promise.resolve(false);
+        n.calls++;
+        if (!n.online) return Promise.resolve(0);
+        if (n.status !== 200) return Promise.resolve(n.status);
         n.posted.push(JSON.parse(body) as RunLogChunk);
-        return Promise.resolve(true);
+        return Promise.resolve(200);
       },
       beacon: (_url, body) => {
         n.beacons.push(JSON.parse(body) as RunLogChunk);
@@ -144,6 +148,20 @@ describe("a run played in the client is recorded", () => {
     await b.flush();
     expect(b.queued()).toEqual([]);
     expect(offline.posted.map((c) => c.chunk)).toEqual([...offline.posted.map((c) => c.chunk)].sort((x, y) => x - y));
+  });
+
+  it("a host that takes no run logs (405) is asked once a page; the queue waits, and the game plays on", async () => {
+    const store = memoryStore();
+    const n = net();
+    n.status = 405;
+    const b = box(store, n);
+    const s = Session.newRun(noir, { seed: 9, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(s, 9, 120);
+    await b.flush();
+    expect(n.calls).toBe(1);
+    expect(b.queued().length).toBeGreaterThan(1);
+    s.pageHidden();
+    expect(n.beacons).toEqual([]);
   });
 
   it("the switch off sends nothing and drops the queue; the history is still kept in the browser", async () => {
