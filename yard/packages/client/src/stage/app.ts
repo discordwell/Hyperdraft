@@ -151,10 +151,13 @@ export class StageApp {
   private plateStatus: "real" | "standin" | "drawn" = "drawn";
   private raining = false;
   private destroyed = false;
+  /** The canvas's size in CSS pixels and its resolution, as last laid out. */
+  private size: { readonly width: number; readonly height: number; readonly resolution: number };
 
-  private constructor(app: Application, deps: StageDeps) {
+  private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
     this.deps = deps;
+    this.size = size;
     this.driver = new StageDriver(deps.clock, deps.timeline, { ...deps.env, hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true });
     this.sceneArt.visible = false;
     this.sceneArt.anchor.set(1, 0);
@@ -181,16 +184,29 @@ export class StageApp {
       const app = new Application();
       // No ticker: the stage renders itself when its picture changes (see the header).
       await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
-      return new StageApp(app, deps);
+      return new StageApp(app, deps, size);
     } catch {
       return null;
     }
   }
 
-  resize(width: number, height: number, resolution: number): void {
-    this.app.renderer.resolution = resolution;
-    this.app.renderer.resize(width, height);
-    this.invalidate();
+  /**
+   * The stage at a size, standing the scene laid out for it (StageCanvas's layout effect, before the browser paints).
+   * A new size is drawn now: resizing the canvas's buffer clears it, and a stage that drew on the next animation frame
+   * showed the old picture stretched over the new box, or nothing, for a frame (the owner, 2026-12-06, BRIEF 5.13:
+   * resizing "just kind of awkwardly pops in"). The director stands every figure at its new place at once
+   * (director.ts `place`): a new size moves nobody. A new scene alone renders on the next tick, as before.
+   */
+  layout(width: number, height: number, resolution: number, scene: StageScene): void {
+    const s = this.size;
+    const resized = s.width !== width || s.height !== height || s.resolution !== resolution;
+    if (resized) {
+      this.size = { width, height, resolution };
+      this.app.renderer.resolution = resolution;
+      this.app.renderer.resize(width, height);
+    }
+    this.update(scene);
+    if (resized) this.draw1();
   }
 
   /** Something shown changed outside the clock: the next tick renders, on the next animation frame even while time is held. */

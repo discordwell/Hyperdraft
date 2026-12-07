@@ -78,6 +78,18 @@ export class Channel {
     this.segs = [];
   }
 
+  /**
+   * Every value it passes through, mapped: a new size carries a move under way with the layout, to the same end in the
+   * new picture (director.ts `relayout`). Times are kept.
+   */
+  map(fn: (v: number) => number): void {
+    if (this.segs.length === 0) {
+      if (fn(this.rest) !== this.rest) this.place(fn(this.rest));
+      return;
+    }
+    this.segs = this.segs.map((s) => ({ ...s, from: fn(s.from), to: fn(s.to) }));
+  }
+
   /** Lands at `v` with nothing queued (a slot's new place after a snap). */
   place(v: number): void {
     this.segs = [{ t0: Number.NEGATIVE_INFINITY, t1: Number.NEGATIVE_INFINITY, from: v, to: v, ease: ease.linear }];

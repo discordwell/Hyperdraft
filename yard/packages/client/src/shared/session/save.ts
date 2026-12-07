@@ -4,6 +4,7 @@
 // its profile is still read, so a new build keeps the player's history.
 
 import type { Game, GameState } from "@yard/core";
+import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
@@ -29,6 +30,8 @@ export type Envelope = {
   readonly journal: readonly JournalEntry[];
   readonly profile: ClientProfile;
   readonly receipt: CaseReceipt | null;
+  /** The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder), absent in a save from before it. */
+  readonly rec?: RecorderState;
 };
 
 export type SaveLoad =
@@ -54,8 +57,8 @@ export function hashOf(game: Game): string {
   return h;
 }
 
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null): Envelope {
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt };
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | null = null): Envelope {
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -86,7 +89,7 @@ export function readSave(store: KeyValueStore, game: Game): SaveLoad {
   const env = parsed as Partial<Envelope>;
   const profile = parseProfile(env.profile);
   if (env.v !== 1 || env.schema !== SCHEMA || env.contentHash !== hashOf(game) || env.state === undefined) return { kind: "stale", profile };
-  return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null } };
+  return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }) } };
 }
 
 /** The browser's localStorage, or null when the browser blocks it. */
@@ -128,6 +131,12 @@ export type Settings = {
   readonly skin: SkinId;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /**
+   * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
+   * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
+   * off, nothing is sent.
+   */
+  readonly record: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -137,6 +146,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playWhenMuted: false,
   skin: "B",
   labels: false,
+  record: true,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

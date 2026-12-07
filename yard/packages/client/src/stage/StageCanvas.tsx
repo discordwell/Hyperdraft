@@ -5,7 +5,7 @@
 // draws.
 
 import { hitOf } from "../encounter/intent.ts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CardId } from "@yard/core";
 import { needsTarget } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
@@ -17,6 +17,7 @@ import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { stageResolution } from "./resolution.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -71,10 +72,12 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   const store = useStore();
   const canvas = useRef<HTMLCanvasElement>(null);
   const app = useRef<StageApp | null>(null);
-  const scene = useRef(props.scene);
-  scene.current = props.scene;
   const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
-  const resolution = (globalThis.devicePixelRatio || 1) * props.scale;
+  // Capped (resolution.ts): the art holds no more, and a bigger buffer made a drag of a big window slow.
+  const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale);
+  // The newest size and scene, for a stage that finishes starting after them.
+  const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene });
+  latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene };
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
@@ -93,7 +96,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       }
       app.current = a;
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
-      a.update(scene.current);
+      const l = latest.current;
+      a.layout(l.w, l.h, l.resolution, l.scene);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
     });
     return () => {
@@ -104,16 +108,15 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       stageFit(store).set(1);
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
-    // The app lives as long as the encounter screen; size changes go through resize below.
+    // The app lives as long as the encounter screen; size changes go through layout below.
   }, [failed]);
 
-  useEffect(() => {
-    app.current?.resize(props.rect.w, props.rect.h, resolution);
-  }, [props.rect.w, props.rect.h, resolution]);
-
-  useEffect(() => {
-    app.current?.update(props.scene);
-  }, [props.scene]);
+  // Before the browser paints, in the commit that laid the DOM out (the owner, 2026-12-06, BRIEF 5.13: resizing "just
+  // kind of awkwardly pops in"): a passive effect ran after paint, so the old picture showed stretched over the new
+  // box, then the figures walked to their new places. A new size is drawn here at once (StageApp.layout).
+  useLayoutEffect(() => {
+    app.current?.layout(props.rect.w, props.rect.h, resolution, props.scene);
+  }, [props.rect.w, props.rect.h, resolution, props.scene]);
 
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>

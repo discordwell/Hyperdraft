@@ -3,11 +3,13 @@
 // during a replay the player did not start into a skip, so it never lands on a
 // new control.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
+import { useViewport } from "./viewport.ts";
+import { useGlide } from "../ui/glide.ts";
 import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
@@ -33,14 +35,20 @@ import { Title } from "../../run/Title.tsx";
 import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 
-function useViewport(): FrameResult {
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  return frameFor(size);
+/**
+ * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
+ * 5.13: resizing "just kind of awkwardly pops in").
+ */
+function useFrame(): FrameResult {
+  const v = useViewport();
+  return useMemo(() => frameFor({ w: v.w, h: v.h }), [v.w, v.h]);
+}
+
+/** Whether the system asks for reduced motion (read once: run/parts.tsx `useAnim` reads it the same way). */
+let reducedBySystem: boolean | null = null;
+function systemReduced(): boolean {
+  reducedBySystem ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  return reducedBySystem;
 }
 
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
@@ -78,8 +86,11 @@ function screenNode(snap: Snapshot, frame: Frame) {
 export function App() {
   const store = useStore();
   const snap = useSnap();
-  const fit = useViewport();
+  const fit = useFrame();
   const swallowClick = useRef(false);
+  const box = useRef<HTMLDivElement>(null);
+  // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
+  useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
 
   useEffect(() => {
     document.body.dataset["screen"] = snap.screen;
@@ -153,6 +164,7 @@ export function App() {
   const f = fit.frame;
   return (
     <div
+      ref={box}
       data-region="app"
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {

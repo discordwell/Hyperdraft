@@ -8,6 +8,7 @@
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { looked, tipLook } from "../app/looks.ts";
 
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
@@ -58,6 +59,7 @@ class Tips {
   show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
     if (pinned && this.pressTaken) return;
     this.clearPin();
+    if (this.open?.id !== id) looked(tipLook(words.title));
     this.open = { id, words, el, pinned };
     if (pinned && typeof document !== "undefined") {
       // The next tap anywhere closes a pinned tip; the tap that opened it has already ended.

@@ -3,11 +3,13 @@
 //
 // The title's WIKI button opens `wiki/index.html` beside the page, so the build
 // copies the wiki (`pnpm wiki:build` writes packages/wiki/dist) to dist/wiki.
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { runlogHandler } from "../../tools/play-server/handler.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
@@ -26,9 +28,44 @@ function wikiBesideThePage(): Plugin {
   };
 }
 
+/**
+ * The commit the build is made from, with "-dirty" when the game's tracked files have changes: a run's record names it
+ * (BRIEF 5.13, @yard/protocol Build) so a reader knows which build replays the run. `VITE_YARD_COMMIT` overrides it;
+ * null outside a git checkout.
+ */
+function buildCommit(): string | null {
+  const given = process.env["VITE_YARD_COMMIT"];
+  if (given !== undefined && given !== "") return given;
+  const yard = fileURLToPath(new URL("../..", import.meta.url));
+  try {
+    const head = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], { cwd: yard, encoding: "utf8" }).trim();
+    const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no", "--", "."], { cwd: yard, encoding: "utf8" }).trim() !== "";
+    return dirty ? `${head}-dirty` : head;
+  } catch {
+    return null;
+  }
+}
+
+/** The dev server takes the client's run logs as the play server does (tools/play-server), into packages/client/.runlog. */
+function runlogInDev(): Plugin {
+  return {
+    name: "yard-runlog",
+    apply: "serve",
+    configureServer(server) {
+      const handle = runlogHandler(fileURLToPath(new URL(".runlog", import.meta.url)));
+      server.middlewares.use((req, res, next) => {
+        handle(req, res)
+          .then((done) => (done ? undefined : next()))
+          .catch(next);
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), wikiBesideThePage()],
+  plugins: [react(), wikiBesideThePage(), runlogInDev()],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: { outDir: "dist", target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },

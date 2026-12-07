@@ -19,6 +19,9 @@ console.log(`pnpm game: ${YARD} on ${workers} workers`);
 const steps: Step[] = [
   vitest("fast tests", "game", Math.max(1, workers - 1)),
   { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"] },
+  // The run log's server (tools/play-server, BRIEF 5.13): its handler is the hosted site's too.
+  { name: "play-server tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/play-server/vitest.config.ts"] },
+  tsc("tools/play-server"),
   ...["core", "mechanics", "content-noir", "protocol", "sim", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
   tsc("tsconfig.test.json"),
   tsc("loops"),

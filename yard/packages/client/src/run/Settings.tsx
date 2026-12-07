@@ -43,6 +43,9 @@ function switchSkin(save: () => void): void {
   globalThis.location.replace(url.toString());
 }
 
+/** What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"). */
+export const RECORD_NOTE = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Off: nothing is sent.";
+
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
 function Group(props: { readonly title: string; readonly note?: string; readonly children: ReactNode }) {
@@ -130,6 +133,19 @@ export function Settings() {
             ]}
             value={s.labels ? "on" : "off"}
             onPick={(v) => store.setSettings({ labels: v === "on" })}
+          />
+        </Group>
+        {/* 2026-12-06, the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The
+            player is told what is recorded and can turn it off. */}
+        <Group title="RECORD RUNS" note={RECORD_NOTE}>
+          <Choice
+            name="record"
+            options={[
+              { v: "on", label: "ON" },
+              { v: "off", label: "OFF" },
+            ]}
+            value={s.record ? "on" : "off"}
+            onPick={(v) => store.setSettings({ record: v === "on" })}
           />
         </Group>
         <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">

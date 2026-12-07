@@ -32,6 +32,8 @@ import {
   readShown,
   record,
   recordRejection,
+  gitCommit,
+  writeSessionRunLog,
   replay,
   replayKeys,
   sessionScreen,
@@ -127,6 +129,8 @@ function cmdAct(a: Args): void {
     storyText(toldOf(noirStory, game.content, { before: observe(game, before), after: observe(game, after), action, events, last: after.run.lastEncounter })?.told ?? null);
   const batch = applyBatch(game, loaded.state, commands, first, story);
   record(a.dir, batch.lines, batch.state);
+  // The session as a run log (BRIEF 5.13), in the format the client and the sim's bots write.
+  writeSessionRunLog(game, a.dir, meta, [...loaded.lines, ...batch.lines], gitCommit());
   const brief = a.flags.has("--brief");
   for (const l of batch.lines) {
     out(`[${l.line}] ${l.action}`);

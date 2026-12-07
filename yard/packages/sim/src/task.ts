@@ -20,6 +20,8 @@ import type { PolicyTable } from "./policy.ts";
 import { RUN_TABLE, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
+import type { RunLogTarget } from "./runlog.ts";
+import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
 export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4";
 
@@ -60,6 +62,8 @@ export type Task = {
   readonly cap?: number;
   /** Tier 0 checks on every step (harness.ts RunOptions). */
   readonly tier0?: RunOptions["tier0"];
+  /** Write each run's log here (BRIEF 5.13; runlog.ts). */
+  readonly runlog?: RunLogTarget;
 };
 
 export type TaskResult = { readonly stats: Stats; readonly rows: readonly RunRow[] };
@@ -133,7 +137,18 @@ export function runTaskWith(base: Game, task: Task): TaskResult {
   const bot = makeBot(game, task.spec);
   const stats = newStats();
   const rows: RunRow[] = [];
-  for (const s of task.seeds) rows.push(playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: task.tier0 ?? "off", relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] }));
+  for (const s of task.seeds) {
+    const o: RunOptions = { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: task.tier0 ?? "off", relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] };
+    const target = task.runlog;
+    if (target === undefined) {
+      rows.push(playMeasuredRun(game, s, bot, stats, o));
+      continue;
+    }
+    const rec = harnessRecorder(game, s, o, { kind: "bot", name: target.who }, { commit: target.commit, overrides: task.overrides ?? NO_OVERRIDES });
+    rows.push(playMeasuredRun(game, s, bot, stats, { ...o, onStep: rec.onStep }));
+    const lines = rec.finish();
+    if (lines !== null) writeRunLog(target.dir, lines);
+  }
   return { stats, rows };
 }
 

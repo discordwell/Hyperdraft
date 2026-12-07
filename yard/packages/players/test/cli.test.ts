@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import { parseRunLog, replayRunLog, stateHash } from "@yard/protocol";
 import { load } from "../src/index.ts";
 import { freshDir, quietPlay } from "./helpers.ts";
 
@@ -40,6 +41,12 @@ describe("session CLI", () => {
     expect(summary).toMatchObject({ result: "in progress", lines: 2, rejected: 1 });
     expect(summary.encounters[0]?.turns).toBe(2);
     expect(ok("show", "--dir", dir, "--all")).toContain("Deck (");
+    // The session as a run log (BRIEF 5.13): the two actions, a model's, replaying to the session's state.
+    const log = parseRunLog(readFileSync(join(dir, "runlog.jsonl"), "utf8"));
+    expect(log.header.who.kind).toBe("model");
+    expect(log.actions.map((x) => x.key)).toEqual(readFileSync(join(dir, "log.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { key: string }).key));
+    const r = replayRunLog(noir, log);
+    expect(r.ok && stateHash(r.state)).toBe(stateHash(load(noir, dir).state));
   });
 
   it("replay fails loudly with a non-zero exit on a tampered log", () => {

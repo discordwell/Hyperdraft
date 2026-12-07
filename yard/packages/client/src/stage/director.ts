@@ -242,6 +242,7 @@ export class Director {
   fx: Fx[] = [];
   private readonly env: DirectorEnv;
   private width = 1440;
+  private height = 0;
   /** Arrivals whose cue landed before the scene placed the enemy (the cue runs before React renders). */
   private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null }>();
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
@@ -282,7 +283,9 @@ export class Director {
    * while a cut is under way (`beatOpened` with a new picture) Augie and the people change place in its hold, unseen.
    */
   place(scene: StageScene, t: number): void {
+    if (this.placedOnce && (scene.width !== this.width || scene.height !== this.height)) this.relayout(scene);
     this.width = scene.width;
+    this.height = scene.height;
     this.picture = scene.picture;
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
@@ -313,6 +316,38 @@ export class Director {
     }
     this.snapped = false;
     this.placedOnce = true;
+  }
+
+  /**
+   * A new size is not a restaging (the owner, 2026-12-06, BRIEF 5.13: resizing "just kind of awkwardly pops in"): the
+   * picture and every plate on the page move with the window in the frame it changes, and a figure that walked or slid
+   * to where the new layout stands it arrived up to 900 ms after them, gliding over the picture. Every figure the
+   * scene names now stands at its new place at once, a move under way carried along to the same end; one leaving goes
+   * with the picture. Placing the scene after this finds nobody moved.
+   */
+  private relayout(scene: StageScene): void {
+    const was = this.picture;
+    const now = scene.picture;
+    const kx = now.w / Math.max(1, was.w);
+    const ky = now.h / Math.max(1, was.h);
+    const at = new Map<Who, { readonly x: number; readonly y: number; readonly height: number }>([["augie", { ...scene.augie.feet, height: scene.augie.height }]]);
+    for (const e of scene.enemies) at.set(e.uid, { ...e.feet, height: e.height });
+    for (const p of scene.people) if (p.drawn !== null) at.set(p.key as Who, { ...p.feet, height: p.height });
+    for (const w of scene.waiting) if (!this.cameIn.has(w.wave)) at.set(w.key as Who, { ...w.feet, height: w.height });
+    for (const r of this.rigs.values()) {
+      const to = r.leaveAt === null ? at.get(r.who) : undefined;
+      const end = r.slot.final();
+      const x = to?.x ?? now.x + (end - was.x) * kx;
+      r.slot.map((v) => x + (v - end) * kx);
+      r.lunge.map((v) => v * kx);
+      r.knock.map((v) => v * kx);
+      r.dy.map((v) => v * ky);
+      r.lift.map((v) => v * ky);
+      if (r.walk !== null) r.walk = { ...r.walk, amp: r.walk.amp * ky };
+      r.feetY = to?.y ?? now.y + (r.feetY - was.y) * ky;
+      r.height = to?.height ?? r.height * ky;
+    }
+    this.entries = this.entries.map((e) => ({ ...e, x: now.x + (e.x - was.x) * kx, y: now.y + (e.y - was.y) * ky, height: e.height === null ? null : e.height * ky }));
   }
 
   /** When a cut now under way swaps the picture, or null: what changes place unseen waits for it. */

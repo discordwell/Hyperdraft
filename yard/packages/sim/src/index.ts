@@ -37,3 +37,7 @@ export * from "./bench.ts";
 export * from "./case-bench.ts";
 export * from "./trace.ts";
 export * from "./frames.ts";
+export * from "./runlog.ts";
+export * from "./runlog-read.ts";
+export * from "./runlog-compare.ts";
+export * from "./runlog-report.ts";
