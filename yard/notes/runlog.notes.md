@@ -199,7 +199,11 @@ is recorded live and read here directly.
 - [x] 9 a body over 1 MB gets a reset, not 413
 - [x] 10 look names: dayoff on a taken day, pile:deck, tooltip titles with live numbers
 - [x] committed 6f0e9a76 (targeted tests green: protocol 18, sim runlog-read 10, client runlog 15 + client suite 351, play-server 5)
-- [ ] loops green, captures, pushed
+- [x] loops: pnpm game at 93b006c1 green (3112 tests, 1116 s, load ~300); at 66b25f4f 3112 of 3113, the one a
+  5 s timeout in protocol/test/truth/properties.test.ts at load ~430 (6.3 s; alone it passes in 9 s of wall time),
+  rerun with 4 workers: green (3113 tests, 929 s); trace gate 101 identical; pnpm gfx green (373 frames, 721 pictures, 0 failing; drawn 16/16;
+  client unit tests); pnpm gfx:input green (131, the new 5K drag check among them)
+- [x] pushed (origin/yard-ux)
 
 ### How each was fixed (6f0e9a76)
 
