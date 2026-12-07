@@ -31,7 +31,7 @@
 //   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
 import type { Difficulty, Game, Manifest } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "@yard/core";
+import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { BotKind, BotSpec, GameRef } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";

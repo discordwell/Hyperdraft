@@ -2,7 +2,9 @@
 // by default and by name never in another's place. Before X1 the commands named the first game on 42 lines.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -60,12 +62,25 @@ describe("the sim's commands", () => {
     expect(named).toEqual([]);
   });
 
-  it("play the game --game names, not the first one", () => {
+  it("play the game --game names, not the first one, on this thread and on a worker's", () => {
     const r = spawnSync(process.execPath, [`${BIN}random-runs.ts`, "4", "1", "--game", "probe"], { encoding: "utf8", env: { ...process.env, YARD_DEEP: "0" } });
     expect(r.status, r.stderr).toBe(0);
     const played = [...r.stdout.matchAll(/^ {2}(\S+)\s+\d+ played/gm)].map((m) => m[1]);
     expect(played.length).toBeGreaterThan(0);
     for (const id of played) expect(PROBE_FIGHTS).toContain(id);
+    // A task carries the game to a worker thread, which loads it from the manifest's module.
+    const out = join(mkdtempSync(join(tmpdir(), "yard-game-arg-")), "runs.json");
+    const w = spawnSync(process.execPath, [`${BIN}sim-runs.ts`, "--game", "probe", "--bot", "greedy", "--runs", "1", "--workers", "1", "--out", out], { encoding: "utf8" });
+    rmSync(dirname(out), { recursive: true, force: true });
+    expect(w.status, w.stderr).toBe(0);
+    expect(w.stdout).toContain("== game=probe greedy on dev[0..1)");
+    // The encounter table: the rows under its header, to the blank line.
+    const lines = w.stdout.split("\n");
+    const head = lines.findIndex((l) => l.trimStart().startsWith("encounter "));
+    const end = lines.findIndex((l, i) => i > head && l.trim() === "");
+    const fought = lines.slice(head + 1, end).map((l) => l.trim().split(/\s+/)[0]);
+    expect(fought.length).toBeGreaterThan(0);
+    for (const id of fought) expect(PROBE_FIGHTS).toContain(id);
   });
 });
 

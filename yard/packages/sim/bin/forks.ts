@@ -24,7 +24,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_GAME, contentHash, gameArg, pathIn } from "@yard/core";
+import { DEFAULT_GAME, contentHash, gameArg } from "@yard/core";
+import { pathIn } from "../../core/node/manifest.ts";
 import type { ForkConfig, ForkDef, ForkRow, ForkTable, PoolName, Task } from "../src/index.ts";
 import { FORKS, betterArms, chunk, configsOf, criteriaTable, defaultWorkers, forkTableOf, gameRefOf, loadGame, manifestOf, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
 

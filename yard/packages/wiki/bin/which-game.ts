@@ -4,7 +4,7 @@
 
 import { fileURLToPath } from "node:url";
 import type { Manifest } from "@yard/core";
-import { ManifestError, gameArg, needPart, pathIn, readManifest } from "@yard/core";
+import { ManifestError, gameArg, needPart, pathIn, readManifest } from "../../core/node/manifest.ts";
 
 export function wikiGame(argv: readonly string[], what: string): Manifest {
   const game = readManifest(gameArg(argv));

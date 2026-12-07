@@ -30,3 +30,11 @@
   and loops.ts with the first game's rolls unchanged.
 - 17:45 after the change, at load 70 to 80: `trace.ts --workers 2` identical (101 items, 0 differ, 384 s); `digest.ts
   --workers 2 --against` the base digest: the same behaviour (101 items, 216 s). The bot.ts and loops.ts fixes were in.
+- 17:46 `pnpm game` (four-dollars, 4 workers, load 175): one failure, core's determinism lint: manifest.ts in core/src
+  had regex literals, an unsorted sort and (unseen by the lint, caught by reading why it exists) platform access through
+  process.getBuiltinModule. The lint is right: core keeps no platform access. Split: core/src/manifest.ts is the shape,
+  parseManifest, needPart, gameArg, withoutGame (pure, no regex, exported from core's index); core/node/manifest.ts is
+  the read (readManifest, gameIds, pathIn, packUrl), imported by path. Determinism lint 20/20.
+- My plants: parseFlags ignoring --game: 4 tests of sim/test/game-arg.test.ts fail. sim-runs building its tasks from
+  `parseFlags([]).game`: the first end-to-end test passed it (it ran random-runs only), so it now also runs sim-runs
+  on a worker thread and reads its encounter table; it fails on the plant ("to include 'crates_off_the_molly_b'").

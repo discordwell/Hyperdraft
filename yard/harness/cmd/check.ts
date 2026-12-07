@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
-import { ManifestError, packUrl, readManifest } from "../../packages/core/src/manifest.ts";
+import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { blocks, machineStamp, settle, stampFor, writeVerdictFile } from "../run/verdict.ts";

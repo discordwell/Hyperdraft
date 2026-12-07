@@ -11,7 +11,7 @@
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { withoutGame } from "../packages/core/src/manifest.ts";
+import { withoutGame } from "../packages/core/node/manifest.ts";
 import { loopGame, needClient } from "./steps.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));

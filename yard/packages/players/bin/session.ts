@@ -17,7 +17,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, gameArg, observe, packUrl, readManifest } from "@yard/core";
+import { observe } from "@yard/core";
+import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,

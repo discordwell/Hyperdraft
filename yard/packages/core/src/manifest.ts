@@ -2,21 +2,11 @@
 // game is, so every command takes a game by its id (`--game <id>`) and no command names one. The first game stays
 // where it was built: its manifest points at packages/content-noir, docs/yard/noir and its art run.
 //
-// `readManifest` is the one read. An unknown id is an error that lists the known ones. A part the game does not have
-// yet (no wiki, no art run) is absent from its file, and `needPart` is the error a command that needs it gives; a
-// command that does not need it runs. Every path in a manifest is relative to the repository's root, as the `lanes`
-// that `stage end` reads (harness/run/guard.ts) always were.
-//
-// Node's modules are reached at call time through `process.getBuiltinModule`, so core carries no node types: the
-// client bundles core for the page, where no manifest is read.
-
-type NodeParts = {
-  readonly fs: { readFileSync(p: string, enc: "utf8"): string; readdirSync(p: string): string[]; existsSync(p: string): boolean };
-  readonly path: { join(...p: string[]): string; resolve(...p: string[]): string; dirname(p: string): string };
-  readonly url: { fileURLToPath(u: string): string; pathToFileURL(p: string): { readonly href: string } };
-};
-declare const process: { getBuiltinModule<K extends keyof NodeParts>(id: `node:${K}`): NodeParts[K] };
-const node = <K extends keyof NodeParts>(k: K): NodeParts[K] => process.getBuiltinModule(`node:${k}`);
+// `readManifest` in ../node/manifest.ts is the one read: an unknown id is an error that lists the known ones. This file
+// is the manifest's shape and the reading of a command's `--game`, with no platform access (test/determinism.test.ts).
+// A part the game does not have yet (no wiki, no art run) is absent from its file, and `needPart` is the error a command
+// that needs it gives; a command that does not need it runs. Every path in a manifest is relative to the repository's
+// root, as the `lanes` that `stage end` reads (harness/run/guard.ts) always were.
 
 /** The game a command plays when no `--game` is given: the first game. */
 export const DEFAULT_GAME = "four-dollars";
@@ -65,40 +55,10 @@ export class ManifestError extends Error {
   override name = "ManifestError";
 }
 
-/** yard/packages/core/src/manifest.ts -> the repository's root. */
-function repoRoot(): string {
-  const here = node("url").fileURLToPath((import.meta as unknown as { readonly url: string }).url);
-  return node("path").resolve(node("path").dirname(here), "../../../..");
-}
+const digitOrLower = (c: string): boolean => (c >= "a" && c <= "z") || (c >= "0" && c <= "9");
 
-/** A game's id: its folder's name, and what `--game` takes. */
-const ID = /^[a-z0-9][a-z0-9-]*$/;
-
-const gamesDir = (root: string): string => node("path").join(root, "yard", "games");
-
-/** The ids of every game with a manifest, sorted. */
-export function gameIds(): string[] {
-  const fs = node("fs");
-  const dir = gamesDir(repoRoot());
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter((id) => ID.test(id) && fs.existsSync(node("path").join(dir, id, "game.json"))).sort();
-}
-
-/** The manifest of game `id`. Throws a ManifestError that names the known ids when there is no such game. */
-export function readManifest(id: string): Manifest {
-  const fs = node("fs");
-  const root = repoRoot();
-  const file = node("path").join(gamesDir(root), id, "game.json");
-  const shown = `yard/games/${id}/game.json`;
-  if (!ID.test(id) || !fs.existsSync(file)) throw new ManifestError(`no game '${id}'; the games are ${gameIds().join(", ")} (each one's manifest is yard/games/<id>/game.json)`);
-  let raw: unknown;
-  try {
-    raw = JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch (e) {
-    throw new ManifestError(`${shown} is not JSON: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  return parseManifest(raw, id, shown, root, (p) => fs.existsSync(node("path").join(root, p)));
-}
+/** A game's id, its folder's name: lower-case letters, digits and dashes, not starting with a dash. */
+export const isGameId = (s: string): boolean => s.length > 0 && [...s].every((c, i) => digitOrLower(c) || (i > 0 && c === "-"));
 
 /** Checks a manifest's shape; `exists` says whether a path from the root is on disk. Exported for its tests. */
 export function parseManifest(raw: unknown, id: string, shown: string, root: string, exists: (path: string) => boolean): Manifest {
@@ -114,7 +74,7 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   const path = (v: unknown, what: string): string => {
     const p = text(v, what);
     // From the repository's root, inside it: never absolute, never above it.
-    if (p.startsWith("/") || /^[A-Za-z]:/.test(p) || p.split("/").includes("..")) bad(`${what} (${p}) must be a path from the repository's root, inside it`);
+    if (p.startsWith("/") || p.charAt(1) === ":" || p.split("/").includes("..")) bad(`${what} (${p}) must be a path from the repository's root, inside it`);
     return p;
   };
   const title = text(m["title"], "title");
@@ -159,12 +119,6 @@ export function needPart<P extends Part>(m: Manifest, part: P, what: string): No
 
 /** Whether a part is there; a command that can run without it says what it left out. */
 export const hasPart = (m: Manifest, part: Part): boolean => m[part] !== undefined;
-
-/** A path of the manifest, absolute. */
-export const pathIn = (m: Manifest, p: string): string => node("path").join(m.root, p);
-
-/** The pack's module as a file URL, which `import()` loads on this thread or a worker's. */
-export const packUrl = (m: Manifest): string => node("url").pathToFileURL(pathIn(m, m.pack.module)).href;
 
 /**
  * The game id `--game` names in `argv` (as `--game <id>` or `--game=<id>`), or DEFAULT_GAME when there is none. Read

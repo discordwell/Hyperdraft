@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pathIn } from "../packages/core/src/manifest.ts";
+import { pathIn } from "../packages/core/node/manifest.ts";
 // The places between cases are the client's city, which is the first game's (steps.ts needClient).
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";

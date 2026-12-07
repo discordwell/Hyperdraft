@@ -6,7 +6,7 @@
 //   node packages/sim/bin/trace.ts [--write] [--workers N] [--game ID]
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { gameArg, needPart, pathIn } from "@yard/core";
+import { gameArg, needPart, pathIn } from "../../core/node/manifest.ts";
 import { defaultWorkers, gameRefOf, manifestOf, runJobs, traceItems, traceLabel, traceLines } from "../src/index.ts";
 
 const args = process.argv.slice(2);

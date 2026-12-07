@@ -5,8 +5,8 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Manifest, Part } from "../packages/core/src/manifest.ts";
-import { DEFAULT_GAME, ManifestError, gameArg, hasPart, needPart, pathIn, readManifest } from "../packages/core/src/manifest.ts";
+import type { Manifest, Part } from "../packages/core/node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
 import { withSlots } from "../packages/lock/src/index.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 

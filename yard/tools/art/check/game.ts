@@ -7,7 +7,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Game } from "../../../packages/core/src/index.ts";
-import { gameIds, readManifest } from "../../../packages/core/src/manifest.ts";
+import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Batch } from "./batch.ts";
 
 /** The repository's root: yard/tools/art/check -> the folder above yard/. */

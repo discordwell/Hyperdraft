@@ -19,7 +19,7 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { gameArg, readManifest } from "@yard/core";
+import { gameArg, readManifest } from "../../core/node/manifest.ts";
 import type { BoardPick, CardPick, FenceVisit, PlayedFight, PlayerRun } from "../src/players.ts";
 
 /** The batch's build is another commit's engine, loaded at run time, so its values are untyped here. */

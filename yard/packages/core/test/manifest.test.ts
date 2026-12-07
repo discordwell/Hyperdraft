@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../src/index.ts";
-import { DEFAULT_GAME, ManifestError, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../src/manifest.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../node/manifest.ts";
 
 const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => parseManifest(raw, "toy", "yard/games/toy/game.json", "/repo", exists);
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };

@@ -35,7 +35,7 @@ import { parseArgs } from "node:util";
 import type { Game } from "../../packages/core/src/index.ts";
 import type { C0Pair, C0Reading, Claim, HumanRunRead, HumanRunsRead, LabReading, PlayerLine, ReadRun, Shape, StrategyHeld } from "../../packages/sim/src/index.ts";
 import { LIMITS } from "../targets.ts";
-import { gameIds, pathIn, readManifest } from "../../packages/core/src/manifest.ts";
+import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { loadGame } from "./check.ts";
 
 export const about = "every person's run on disk read back: the count first, the deck, the line, the lab, C0";

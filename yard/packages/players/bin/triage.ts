@@ -8,7 +8,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Game } from "@yard/core";
-import { ManifestError, gameArg, packUrl, readManifest } from "@yard/core";
+import { ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { triage } from "../src/index.ts";
 
 async function main(argv: readonly string[]): Promise<number> {

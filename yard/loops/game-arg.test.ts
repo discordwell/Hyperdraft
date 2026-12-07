@@ -5,7 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readManifest } from "../packages/core/src/manifest.ts";
+import { readManifest } from "../packages/core/node/manifest.ts";
 import { forGame, loopGame, needClient, tsc } from "./steps.ts";
 import type { Step } from "./steps.ts";
 

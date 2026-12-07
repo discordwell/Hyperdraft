@@ -25,7 +25,7 @@ import { readBatch } from "../../tools/art/check/batch.ts";
 import { GAME_ART, artRuns, wantedFor } from "../../tools/art/check/game.ts";
 import type { Part } from "../../tools/art/check/rules.ts";
 import { TARGETS } from "../targets.ts";
-import { gameIds } from "../../packages/core/src/manifest.ts";
+import { gameIds } from "../../packages/core/node/manifest.ts";
 import { loadGame } from "./check.ts";
 
 export const about = "check [<batch> ...] [--game <id>]: one verdict for a batch of pictures (hue, vibrancy, busyness, coverage, ...)";
