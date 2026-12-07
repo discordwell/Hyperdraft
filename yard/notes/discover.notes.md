@@ -236,7 +236,7 @@ A stronger pilot exists and the tool did not use it for the lab: too slow.
 | Run | Cost |
 |---|---|
 | A planted game, fights given | 4 to 9 thread-minutes, about 8,000 fights, 100 s wall on 4 workers. |
-| Noir Act 1 Hard at this budget | 14,200 lab fights, 200 reference runs, 25 forced arms of 40 runs, 80 more runs, 30 regret positions. About 12 thread-hours, so about 3 hours on 4 free workers (estimate from the stages' own times). It took 5 hours 40 minutes of wall time here, in nine starts, because the machine's load was 100 to 450 for most of it. |
+| Noir Act 1 Hard at this budget | 14,200 lab fights, 200 reference runs, 24 forced arms of 40 runs, 80 more runs, 30 regret positions. About 12 thread-hours, so about 3 hours on 4 free workers (estimate from the stages' own times). It took 5 hours 40 minutes of wall time here, in eleven starts, because the machine's load was 100 to 450 for most of it. |
 | Where the time goes | The forced whole runs with their later fights (40 min). The search and anything on its builds: a fight of the best build costs 7 thread-seconds against 0.7 for the shell. The horizon under stress. |
 | A closer look at one claim | Seconds to a few minutes (`discover:look`). |
 
