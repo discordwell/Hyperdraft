@@ -49,7 +49,14 @@ and who owns which path are in [`loops/README.md`](loops/README.md).
 | `pnpm client:test` | Runs the client's Vitest suites alone (vitest's `client` project; `pnpm gfx` runs them). |
 | `pnpm client:e2e` | What `pnpm full` runs: builds the site, then plays it in Chromium through the real controls (`packages/client/e2e/`): a won Act 1 run, a run that ends in a death and every executable example, checking the page against a Node copy of the game after every action; SPEC §15's acceptance list; the sound over a played run; a lost run's account. Writes screenshots, `shots/cue-census.json` and `shots/acceptance.json` under `packages/client/`. |
 
-`pnpm play` takes `--seed N`, `--hard`, `--example ID` and `--json`. With
+**Tunings.** The game ships two named tunings (BRIEF 5.11): **loose**, the content as written and the default, and
+**extra loose**, which sets numbers on top of it (`packages/content-noir/src/tunings/`; the wiki's Tunings page lists
+every difference). A run is started under one and keeps it in its state. Every sim command takes `--tuning
+extra-loose` (a bare name; `--tuning path=value` stays a number override), as do `pnpm play`, `pnpm play:session new`,
+`pnpm game:soak`, `pnpm game:frames`, `pnpm wiki:build` and `pnpm wiki:check`; the bots play a tuning's own run policy
+table when one was fitted (`packages/sim/policy/run-policy.<name>.json`).
+
+`pnpm play` takes `--seed N`, `--hard`, `--tuning NAME`, `--example ID` and `--json`. With
 `--json`, each state is one JSON line holding what happened, the observation
 and the numbered actions, for an agent. `pnpm sim` takes
 `[encounters] [runs] [seed]`. Set `YARD_RUNS` to raise the number of Tier 0

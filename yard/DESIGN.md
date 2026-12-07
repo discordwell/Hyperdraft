@@ -136,6 +136,17 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   lives in one place, so these left `Economy`; `economy.drunkCap` stays only
   as a mirror packages/client still reads.
 
+**Named tunings** (`core/src/tunings.ts`; BRIEF 5.11, 2026-12-06: "let me play both the loose and the extra loose
+ones"). A game may carry several sets of numbers for one content: `Game.tunings` holds the content as written (the
+default tuning's) and a list of `NamedTuning`s, each a map of dotted content paths to values. A value replaces a leaf
+of the same kind (a number, a word, a yes-or-no, a list of numbers or words) and must change it, so a tuning can move a
+cost, an amount, a rarity or an enemy's HP but cannot fork the card list or the rules' structure (`tuningFaults`).
+`withNamedTuning(game, name)` gives the game under a tuning, one memoized `Game` a name, with `Game.tuningName` set. A
+run records its tuning (`RunState.tuning`, absent for the default, so a default run's state is byte for byte what it
+was before tunings) and its content hash is the tuned content's; `RunSetup.tuning` chooses it at `newRun`, and
+`gameForRun(game, run)` gives the game a saved or replayed state plays under. The numbered rules state the economy and
+the status factors as text, so a tuning leaves those alone until the rules read them from the game.
+
 ### 2.3 Operations (`core/src/ops.ts`)
 
 An effect is `readonly Op[]`, run one at a time (rule 68). `Op` is a closed

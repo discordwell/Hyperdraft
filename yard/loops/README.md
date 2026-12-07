@@ -127,6 +127,11 @@ belong to its owner.
   a case's beat or a whole fight has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one
   whole run instead, every K-th state and the last, to `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or
   `--out PATH`.
+- **Tunings** (BRIEF 5.11): the game has two named tunings, loose (the default) and extra loose. `pnpm game` checks
+  the default; `pnpm game:soak --tuning extra-loose` plays the slow tests under extra loose (YARD_TUNING), the census
+  under it, and the trace gate against `test/trace/digest.extra-loose.txt` (`node packages/sim/bin/trace.ts --tuning
+  extra-loose [--write]`); `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`, so the
+  graphics loop can draw either.
 - **After a change**: `pnpm game`; before calling a step done, `pnpm game:soak`, and `pnpm game:frames` when the game
   changed, so the graphics side draws the game as it now is. A change to the game changes which states the frames
   hold and their ids; the graphics side reads the new ones on its next run.

@@ -25,3 +25,39 @@ guess.
   `loops/frames.<NAME>.jsonl`; wiki `--tuning NAME`, every page's footer names the tuning, a Tunings page lists every
   difference with card and relic text under each. Client ask written (build default VITE_YARD_TUNING, new-run choice,
   the top bar). Tests: content-noir tunings.test.ts, sim pools.test.ts, players session.test.ts. `pnpm game` ok.
+- What a tuning may change, found while designing: the numbered rules state the economy (rule 96 heals 5, 100 the
+  gold, 110 Study's 2 and Rest's 30%, 123 the offers and odds, 124 pity, 127 prices, 133 Hard's heals) and the status
+  factors (74 Exposed 50%, 75 Shaken a third; protocol's status notes too), as fixed text in rules.json, which the wiki
+  and the client's glossary read. A tuning that moved one of them would make a rule's text lie under it. So extra loose
+  moves only numbers the game prints from its data (card faces, rarities, relics, enemies), each read correctly under
+  either tuning (`out/xl/diff.ts` prints both texts). A tuning of the economy needs the rules to read their numbers
+  from the game first (Open).
+- Extra loose v1 (cards and relics only, 117 paths): the Demon Forms uncommon (offered before the boss), Bad Temper
+  +3/+4, The Long Con 4, Dead to Rights +2, On the Payroll 1/0, Airtight Case 3+3, Method 3; multi-hits hit more
+  (Flurry 4 times, Sucker Punch 3, Bar Brawl 3); cash-ins per Grit/Bleeding/scry/status up; every starter's upgraded
+  face more (Study); Brass Knuckles 2, Lead Pipe 2, Calling Card 2, Switchblade 3, Field Glasses 3.
+- Probe x0 (measured; the shipped table, the expert, Hard, dev[0..300), paired with tune-cards' loose fin): won 99.7%
+  (+6.0 [3.2, 8.8]), act damage 40.8 (-13.1 [-15.4, -10.8]); ordinary 3.3 turns 4.0 HP (as loose: the starter decides
+  them); elites 5.0 turns 6.1 HP (loose 7.7 / 13.4); boss 7.4 turns 9.7 HP (11.6 / 14.0), best turn 60/109/178 (loose
+  39/59/145).
+- Growth probes, HP only (measured, same pairing): g1 elites x1.3 and the Ragman 230: won 99.7%, act damage 46.6, elites
+  6.2 t / 8.3 HP, boss 8.7 t / 12.4 HP. g2 elites x1.5, Ragman 260: won 99.0%, 49.9, elites 6.8 / 9.5, boss 9.3 / 14.3.
+  HP alone lengthens the fights and never threatens: a built deck outlasts them (the maintainer's discover finding 3).
+  Disproved as the growth by itself; next, teeth that grow with a long fight (enemy Grit) beside the HP.
+- Growth probes with teeth (measured, same pairing; teeth = Big Sal's Shakedown 10 and Count the Money 3 Grit, the
+  Professor's Rap 10 and Hold Forth 3 Grit, the Peacoat's Two Swings 6x2 and Laugh It Off 2 Grit, the Ragman's Hooked
+  Pole 12, Call in a Debt 2 Grit, Count It Twice 8x2 and 2 Grit): g3 with g1's HP: won 94.0% (+0.3 [-3.3, 4.0]
+  against loose), act damage 55.1, elites 6.2 t / 11.8 HP, boss 8.6 t / 16.4 HP, the boss 13 of 18 deaths. g4 with
+  HP x1.45 (Sal 72, Peacoat 70, Professor 90, Ragman 250): won 93.3% (-0.3 [-4.0, 3.3]), act damage 57.1 (+3.2 [0.8,
+  5.7]), elites 6.6 / 11.6, boss 9.1 / 18.6, the boss 17 of 20 deaths. Both in every elite and boss band on the
+  loose-fitted table; g4 built (it leaves room for the refit, which plays extra loose better). Lint 1 (a deck of one
+  symbol, 5 attacks of 6 and 5 guards of 5, closes every case) is loose's lint: its deck does not grow with a tuning,
+  and extra loose's boss and Peacoat are past its edge on purpose (Open 1 of tune-cards asked whether to relax it for
+  the boss; extra loose is where that is tried). Lints 3, 12, 13 (a tuning's reading) and 22 run on every tuning
+  (content-noir tunings.test.ts).
+- 03:00 the refit for extra loose started (`sim:fit --hard --tuning extra-loose --runs 40 --rounds 1 --build-value
+  out/tc/build-value.json --bench-acts 1 --dir out/xl/fit`): extra loose moves what every changed card and relic is
+  worth, and the expert must draft by extra loose's values, not loose's. The build model is loose's (tc; a build model
+  on extra loose's builds would cost another bench round): it reads an extra-loose card at its loose worth, so the
+  labels' look past Act 1 undervalues the changed cards a little (inferred). Bots under a named tuning play that
+  tuning's own table when `policy/run-policy.<name>.json` exists (sim task.ts tableOf).

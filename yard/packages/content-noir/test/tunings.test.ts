@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { NamedTuning } from "@yard/core";
-import { applyTuning, cardText, contentHash, defaultTuning, gameForRun, newRun, observe, seed, step, tuningFaults, tuningOf, withNamedTuning } from "@yard/core";
+import { applyTuning, cardText, contentHash, defaultTuning, gameForRun, loopsIn, newRun, observe, opsIn, seed, step, tuningFaults, tuningOf, withNamedTuning } from "@yard/core";
 import { EXTRA_LOOSE, LOOSE, noir } from "../src/index.ts";
+import { uncappedGrowth } from "./encounter-lints.ts";
 
 const xl = withNamedTuning(noir, "extra-loose");
 
@@ -79,5 +80,31 @@ describe("a run under a tuning", () => {
     expect(newRun(noir, { seed: seed(5), difficulty: "regular", tuning: "loose" })).toEqual(state);
     expect(gameForRun(xl, state.run).content).toBe(noir.content);
     expect(observe(noir, state).run.tuning).toEqual({ name: "loose", title: "Loose", isDefault: true });
+  });
+});
+
+describe("every named tuning keeps the lints a number can break (lints 3, 12, 13 and 22; loose runs them all in lints.test.ts)", () => {
+  const tuned = noir.tunings!.list.slice(1).map((t) => [t.name, withNamedTuning(noir, t.name)] as const);
+
+  it.each(tuned)("%s: no card drinks above 2 (lint 3), no loop of 3 pieces pays back energy and cards (lint 12), nothing past the encounter grows without limit (lint 22)", (_name, g) => {
+    for (const c of Object.values(g.content.cards)) {
+      if (c.type === "junk") continue;
+      for (const f of [c.base, c.upgraded]) for (const op of opsIn(f.effect)) if (op.op === "drink") expect(op.n, c.name).toBeLessThanOrEqual(2);
+    }
+    expect(loopsIn(g.content, 3).map((l) => [...l.pieces].sort().join(" + "))).toEqual([]);
+    expect(uncappedGrowth(g.content)).toEqual([]);
+  });
+
+  it.each(tuned)("%s: every card it changes still upgrades to something more (lint 13's reading for a tuning that only moves numbers)", (name, g) => {
+    const t = noir.tunings!.list.find((x) => x.name === name)!;
+    const ids = new Set(Object.keys(t.sets).filter((p) => p.startsWith("cards.")).map((p) => p.split(".")[1]!));
+    const tc = { game: g, combat: null };
+    for (const id of ids) {
+      const c = g.content.cards[id as keyof typeof g.content.cards]!;
+      if (c.type === "junk") continue;
+      const same = c.base.cost === c.upgraded.cost && cardText(tc, c, false) === cardText(tc, c, true);
+      expect(same, `${c.name}: the upgraded face reads as the base`).toBe(false);
+      expect(c.upgraded.cost, `${c.name}: the upgrade costs more`).toBeLessThanOrEqual(c.base.cost);
+    }
   });
 });
