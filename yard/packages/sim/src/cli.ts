@@ -27,6 +27,7 @@
 //   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
 //   --out PATH                  where the JSON goes
 //   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
+//   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
 import type { Difficulty } from "@yard/core";
 import type { BotKind, BotSpec } from "./task.ts";
@@ -51,6 +52,8 @@ export type RunFlags = Config & {
   readonly taskSize: number;
   readonly out: string | null;
   readonly tier0: "off" | "on" | "deep";
+  /** Where each run's log goes (--runlog), or null. */
+  readonly runlog: string | null;
   /** The last `--skill` named, or null. */
   readonly skill: SkillName | null;
 };
@@ -111,6 +114,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let taskSize: number | null = null;
   let out: string | null = null;
   let tier0: RunFlags["tier0"] = "off";
+  let runlog: string | null = null;
   let difficulty: Difficulty = "regular";
   const tuning: Override[] = [];
   const content: Override[] = [];
@@ -262,6 +266,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--out":
         out = next();
         break;
+      case "--runlog":
+        runlog = next();
+        break;
       case "--tier0": {
         const v = next();
         if (v !== "off" && v !== "on" && v !== "deep") throw new Error("--tier0 must be off, on or deep");
@@ -286,7 +293,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
+  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
 /**

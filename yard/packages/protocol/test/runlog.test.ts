@@ -266,3 +266,20 @@ describe("chunks as a server takes them", () => {
     expect(() => assembleLog(lines)).toThrow(/action 7 is missing/);
   });
 });
+
+describe("the text game writes the same format", () => {
+  it("pnpm play --runlog: each command a line, quitting before the end writes it abandoned, and it replays", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const file = join(mkdtempSync(join(tmpdir(), "yard-play-runlog-")), "run.jsonl");
+    const bin = new URL("../bin/play.ts", import.meta.url).pathname;
+    execFileSync("node", [bin, "--seed", "3", "--runlog", file, "--who", "tester"], { input: "1\n1\n1\nquit\n", encoding: "utf8" });
+    const log = parseRunLog(readFileSync(file, "utf8"));
+    expect(log.header.who).toEqual({ kind: "model", name: "tester" });
+    expect(log.actions).toHaveLength(3);
+    expect(log.footer?.summary.result).toBe("abandoned");
+    expect(replayRunLog(noir, log).ok).toBe(true);
+  });
+});
