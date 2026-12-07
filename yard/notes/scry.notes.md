@@ -190,3 +190,14 @@ The observation's `screen.pending` while a scry waits:
 - Open: the per-card shuffle mark stands for "a mark before revealed[shuffledAt]" (cards move, so the mark rides on
   them). The hand-choice banner moved off the spend slots onto the stage's foot. Below 1024x768 the whole box scales
   down (0.625 at 1024x600 zoomed 125%): nothing is cut, but text is small there.
+
+# Fix step: the look's defects (notes/scry-look.md, b6187de3)
+
+## Progress (fixes)
+- [start] reading ScryPanel.tsx, scry.ts, keys.ts, Tip.tsx; defects 1 (dead tap after drag), 2 (panel tooltips under
+  the panel), 3 (the scrying card not on screen), 4 (keys stop at 10), 5 (a scry with only a window does nothing).
+- [d1,d2,d4] 5543e5f9. d1: shared/ui/click.ts swallowReleaseClick (the release's click only; a new press or 1 s ends
+  it), used by the panel's drag and Peek; d2: skin layer `tip` 55 over dialog 50 and peek 51, TipLayer on --z-tip;
+  d4: typedNumber (two digits within 800 ms past the 10th), digits name kept cards only, Backspace with none picked
+  restores the tray's last. Fixture client-scry-twelve. The three new specs fail on the old files (picked 0; "2 placed
+  before" under the scry-panel; 12 -> 2) and pass on the new. YARD_GFX_PORT added: yard-ux's gfx held 4831, 4841 busy.
