@@ -208,3 +208,12 @@ Already there before this change (the look's one-liners):
   (the bar was a lead not yet followed this act). It now says "Closed today. Point at it for why.": the place's own
   tooltip gives the observation's reason. A wording change: no test.
 - Below the 0.6 floor the prompt tells a phone already in landscape to turn: resize behaviour, yard-ux's. Left.
+
+Loops at 65bc5b74: `pnpm game:frames` re-recorded (core's text changed), `pnpm game` green (568 s, 3089 tests,
+wiki:check 403 pages with the new pattern check), `pnpm gfx` green (374 frames, 725 pictures, 0 failing; drawn 20),
+`pnpm gfx:input` green (143 tests). Screenshots (git ignores shots/): shots/tidy/patterns/ (a waiting figure, an
+enemy's figure, plate and chips, the Scene: tooltip and panel each), shots/tidy/notes/ (every note in the office, the
+map and a three-enemy fight at 1024, 1440, 1920), shots/tidy/study-names-*.png, shots/tidy/reward-*.png,
+shots/tidy/rarity-hand/ (an overlapped hand of eight in colour and greyscale), shots/rarity/chosen-*.png. Seen while
+drawing one frame alone at every size: run/greedy/regular/1057655/211 in skin A at 1440 has "+1" at 1.47:1; the full
+loop never draws that picture, and nothing here touches skin A's chips: left.
