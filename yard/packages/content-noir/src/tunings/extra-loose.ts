@@ -169,7 +169,7 @@ export const EXTRA_LOOSE: NamedTuning = {
 
     // Enemies grown again for the bold build (BRIEF 5.10, 2026-12-06: "you need to both allow for bolder play and plan for
     // bolder play"): the elites about x1.45 and the Ragman 220 (loose 180), with teeth only a long fight brings (each
-    // elite's Grit gain doubled, the Ragman's two Grit gains 2), their hits as loose's, so a deck that kills fast pays
+    // elite's Grit gain doubled, the Peacoat's 1 to 3, the Ragman's two Grit gains 2), their hits as loose's, so a deck that kills fast pays
     // little more and a deck that only outlasts them pays. Measured in the notes (v5).
     "enemies.big_sal.hp": 72,
     "enemies.big_sal.pattern.actions.2.effect.1.stacks": 4,
