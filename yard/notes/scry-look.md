@@ -27,7 +27,7 @@ and played it in Playwright's Chromium. All of it ran on Hard.
 The screenshots are in `packages/client/shots/scry-look/`, which git ignores, so they stay local. Files starting
 `a` to `h` are the 1440 pass and `t` the 1024 touch pass. `sw-<size>-NN-<screen>` are the walks, `sheet-<size>` crops
 every control that moves on from one walk, and `fr-<screen>-<size>` are frames from the sweep. The tools and logs are
-in `notes/scry-look-tools/` (`out/walks.log`, `out/frames-sweep.json`, one `out/walk-<size>.json` per walk).
+in `notes/scry-look-tools/` (`out/walk-<size>.json`, one per walk, and `out/frames-sweep.json`).
 
 ## The owner's sentences
 
