@@ -49,6 +49,11 @@ harness/brief/prefix.js
 harness/brief/generate.ts
 harness/brief/late-notes.ts
 
+# Intake (N5): DESIGN 1.5's table as code (which holder a mark may have; no gate on a loose row or an example), and the
+# four messages of 1.5 with their expected marks, which the backtest reads.
+harness/intake/rules.ts
+harness/intake/fixtures.ts
+
 # The worker lock (E1): the machine's slots (slots.sim-workers), the share rule and when a holder counts as dead.
 packages/lock/src/**
 

@@ -73,6 +73,7 @@ import type { VerdictFile } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, parkStage, stagePaths, startStage, withStageEnd } from "../run/stage.ts";
 import { main as checkMain } from "./check.ts";
+import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
 import { owedRows } from "../brief/late-notes.ts";
 
@@ -533,7 +534,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       const work = st.work[st.part]!;
       if (work === "page") {
         const n = stageOf(id).stop!;
-        const page = writePage(dir, s, n);
+        writePage(dir, s, n);
+        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness })).page;
         s.stops[`${n}`].page = page;
         st.status = "gating";
         st.started = o.now;

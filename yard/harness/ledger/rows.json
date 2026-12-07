@@ -975,9 +975,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N5",
-      "then": "default:`yard go` leaves a stop, and each unanswered question takes the default stated beside it"
+      "kind": "default",
+      "path": "harness/cmd/go.ts",
+      "example": "a question the owner leaves unanswered at a stop takes the default the page stated, logged in decisions.tsv with how to overrule it"
     },
     "proposed": []
   },
@@ -2160,9 +2160,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N5",
-      "then": "default:`yard direction` builds the asked step and one step beyond, both served"
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "\"looser\" records looser-1, the asked step, and looser-2, one beyond, for F4 to build and serve, as a late note placed at F4"
     },
     "proposed": []
   },

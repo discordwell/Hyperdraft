@@ -255,7 +255,9 @@ describe("stops", () => {
   it("a stop holds the next phase until the owner's go; with no stops the page is written and the next phase starts", () => {
     const s = ran[STOPS.name]!;
     const atStop = s.run.outs.find((o) => o.standing === "at a stop")!;
-    expect(atStop.lines[0]).toMatch(/^at stop 1: the owner plays first and reads stops\/1\/page\.md/);
+    // The page stage writes the whole stop page (BUILD.md N5), beside the runner's page.md.
+    expect(atStop.lines[0]).toMatch(/^at stop 1: the owner plays first and reads stops\/1\/index\.html/);
+    for (const r of [s, ran[NO_STOPS.name]!]) for (const n of ["1", "2", "3"]) expect(readFileSync(join(r.run.dir, "stops", n, "index.html"), "utf8")).toMatch(/^<!doctype html>/i);
     expect(s.run.outs.filter((o) => o.standing === "at a stop").length).toBeGreaterThanOrEqual(3);
     const j = s.run.journal();
     expect(ofKind(j, "stop").filter((r) => r["left"] === "the owner's go").map((r) => r["stop"])).toEqual([1, 2, 3]);

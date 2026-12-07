@@ -33,6 +33,9 @@ const steps: Step[] = [
   // The nine stage shapes, generated briefs and the late notes (BUILD.md N3): the shape check, every seat's brief,
   // the red rule, and `advance` with a stage killed mid-run and revived by the skill's own script. About 2 s.
   { name: "harness shapes and briefs", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/brief/test/vitest.config.ts"] },
+  // Intake, the stop page and the restart job (BUILD.md N5): the four messages of DESIGN 1.5 with a recorded judge, a
+  // stop page from a run folder, a restart tick against a stand-in session. No browser, no model call. About 3 s.
+  { name: "intake, stop page, restart job", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/intake/test/vitest.config.ts"] },
   // The standing screen checks on frame facts and the readers' cache (BUILD.md S2); no browser, no model call.
   { name: "screen check tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/checks/screen/test/vitest.config.ts"] },
   // `art check` (BUILD.md M1): its rules and measure.py on controls it draws (python3 with numpy, scipy and Pillow).

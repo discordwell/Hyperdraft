@@ -19,11 +19,12 @@ import { MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { appendLateNote, lateNotesFile, noteStates, placeLateNote } from "../brief/late-notes.ts";
 
-export const about = '--game <id> "<row>" | --place <id>=<where> | --list: a late note for every running stage';
+export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
 export async function main(argv: readonly string[]): Promise<number> {
+  if (argv[0] === "apply") return ((await import("../intake/cli.ts")) as { main(a: readonly string[]): Promise<number> }).main(argv.slice(1));
   const { values, positionals } = parseArgs({
     args: [...argv],
     allowPositionals: true,

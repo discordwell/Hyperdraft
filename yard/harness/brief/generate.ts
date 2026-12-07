@@ -13,6 +13,7 @@ import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { readLateNotes } from "./late-notes.ts";
+import { carries } from "../intake/carry.ts";
 import { dutyOf } from "./roles.ts";
 import { gameDocsDir, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
@@ -155,7 +156,7 @@ function briefLines(input: BriefInput): string[] {
     if (!inScope(r, input.game)) continue;
     const h = r.holder;
     const line = h.kind === "brief" ? h.line : h.kind === "pending" && h.then.startsWith("brief:") ? h.then.replace(/^brief:/, "").replace(/ \| observation:.*$/, "") : null;
-    if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    if (line !== null && carries(r.id, input.id)) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
   }
   return out;
 }
@@ -262,7 +263,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "",
     ...(rows.length ? rows : ["No ledger row is bound to this stage by a check or an edge. The lines below still hold."]),
     "",
-    "## Lines every brief carries",
+    "## Lines this stage carries",
     "",
     ...(lines.length ? lines : ["None."]),
     "",

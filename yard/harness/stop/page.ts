@@ -1,0 +1,237 @@
+// The stop page as one self-contained HTML file (DESIGN 1.3), for an owner with little time: numbers and pictures
+// first, few words, every part of 1.3 in its order, the spoilers folded shut, the marks page first when asked, light
+// and dark. No script, style, font or picture is fetched: everything is inside the file.
+
+import type { Decision } from "../run/decisions.ts";
+import type { StopData } from "./read.ts";
+
+const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const day = (iso: string): string => iso.slice(0, 16).replace("T", " ");
+
+/** A link the page may carry: an anchor, or a path with no scheme and no host. Anything else is shown as text. */
+export const safeHref = (href: string): boolean => /^#[a-z0-9-]+$/i.test(href) || (!/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith("//"));
+
+const CSS = `
+:root{--bg:#f6f6f2;--panel:#ffffff;--ink:#1c2230;--muted:#5d6676;--line:#dcdfe5;--accent:#2b63b0;--good:#2c7a4b;--bad:#b23a4a;--warn:#8a5a00;--tile:#eef1f6;--code:#eef0f3}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12151c;--panel:#1a1f29;--ink:#e5e8ee;--muted:#9aa3b2;--line:#2c3340;--accent:#86b4ff;--good:#6fcf97;--bad:#ff8090;--warn:#e7c06a;--tile:#202734;--code:#222936}}
+:root[data-theme="dark"]{--bg:#12151c;--panel:#1a1f29;--ink:#e5e8ee;--muted:#9aa3b2;--line:#2c3340;--accent:#86b4ff;--good:#6fcf97;--bad:#ff8090;--warn:#e7c06a;--tile:#202734;--code:#222936}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main,header,footer{max-width:1100px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:24px}
+header .kicker{color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+header h1{margin:4px 0 2px;font-size:28px;line-height:1.15}
+header .theme{color:var(--muted);margin:0}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
+.pill.wait{color:var(--accent);border-color:var(--accent)}
+.pill.kept{color:var(--accent)}.pill.loose{color:var(--muted)}
+button#theme{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:20px 0}
+.tile{display:block;background:var(--tile);border-radius:10px;padding:12px 14px;color:inherit;text-decoration:none}
+.tile b{display:block;font-size:26px;line-height:1.1}
+.tile span{color:var(--muted);font-size:13px}
+.tile.bad b{color:var(--bad)}.tile.good b{color:var(--good)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.strip img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+section h2{margin:0 0 10px;font-size:18px}
+section p{margin:6px 0}
+.muted{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px}
+.card a.go{display:inline-block;background:var(--accent);color:var(--panel);padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:600}
+.card b{font-size:16px}
+code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:13px;word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;border-top:0}
+.scroll{overflow-x:auto}
+.down{color:var(--bad);font-weight:700}.up{color:var(--good);font-weight:700}
+.grade{font-size:22px;font-weight:700}
+.grade.tuned{color:var(--good)}.grade.notdone{color:var(--bad)}.grade.untuned{color:var(--warn)}
+ul.plain{margin:6px 0;padding-left:20px}
+.row{padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row q{font-style:italic;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+figure{margin:0}figure img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}
+figcaption{font-size:13px;margin-top:4px}
+details{border-top:1px solid var(--line);padding:8px 0}details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;font-size:13px;background:var(--code);padding:10px;border-radius:8px}
+ol.q li{margin:8px 0}
+footer{color:var(--muted);font-size:12px;padding-bottom:28px}
+@media (max-width:600px){header h1{font-size:22px}.tile b{font-size:22px}}
+`;
+
+const SCRIPT = `(function(){var r=document.documentElement,b=document.getElementById("theme");try{var t=localStorage.getItem("yard-stop-theme");if(t)r.setAttribute("data-theme",t)}catch(e){}
+b.addEventListener("click",function(){var d=r.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var n=d==="dark"?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem("yard-stop-theme",n)}catch(e){}})})();`;
+
+const section = (id: string, title: string, body: string): string => `<section id="${id}"><h2>${esc(title)}</h2>${body}</section>`;
+const list = (items: readonly string[], empty: string): string => (items.length ? `<ul class="plain">${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p class="muted">${esc(empty)}</p>`);
+const tableOf = (cols: readonly string[], rows: readonly (readonly string[])[]): string =>
+  `<div class="scroll"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+/** One ledger row as the owner reads it: the id and its reading, the words, what the harness took from them. */
+const rowHtml = (r: StopData["readAs"][number]): string =>
+  `<div class="row"><code>${esc(r.id)}</code> <span class="pill ${r.reading.includes(", kept,") ? "kept" : "loose"}">${esc(r.reading)}</span>${r.changed ? ` <span class="pill">${esc(r.changed)}</span>` : ""}<br>${r.quote ? `<q>${esc(r.quote)}</q><br>` : ""}→ ${esc(r.rule)}<br><span class="muted">Held by: ${esc(r.held)}</span>${r.other ? `<br><span class="muted">${esc(/^Or\b/.test(r.other) ? r.other : `Or: ${r.other}`)}</span>` : ""}</div>`;
+
+function marks(m: NonNullable<StopData["marks"]>): string {
+  return section(
+    "marks",
+    "The marks page",
+    `${m.head.filter((h) => !h.startsWith("Each line:")).map((h) => `<p${h.startsWith("One word") ? "" : ' class="muted"'}>${esc(h)}</p>`).join("")}${m.sections
+      .map((s, i) => `<details${i === 0 || s.title.startsWith("Every game, held by a gate") ? " open" : ""}><summary>${esc(s.title)}</summary>${s.rows.map(rowHtml).join("")}</details>`)
+      .join("")}`,
+  );
+}
+
+function tiles(d: StopData): string {
+  const cuts = d.changes.filter((c) => c.power === "down").length;
+  const t = (href: string, n: string | number, label: string, cls = "") => `<a class="tile ${cls}" href="#${href}"><b>${esc(String(n))}</b><span>${esc(label)}</span></a>`;
+  return `<nav class="tiles" aria-label="At a glance">${[
+    d.n === 1 ? "" : t("grade", d.open.length, "open bands", d.open.length ? "bad" : "good"),
+    d.n === 1 ? "" : t("changes", cuts, cuts === 1 ? "cut" : "cuts", cuts ? "bad" : ""),
+    d.n === 1 ? "" : t("changes", d.changes.length, "changes"),
+    t("read-as", d.readAs.length, "of your sentences, read"),
+    t("decided", d.decided.length, "decided in your seat"),
+    d.n === 3 ? "" : t("questions", d.questions.length, d.questions.length === 1 ? "question" : "questions"),
+    t("look", d.look.length, d.look.length === 1 ? "picture" : "pictures"),
+    t("not-measured", d.notMeasured.length, "not measured"),
+    d.lateNotes.red.length ? t("decided", d.lateNotes.red.length, "notes nobody took", "bad") : "",
+  ].join("")}</nav>`;
+}
+
+/** Up to four of the look's pictures beside the numbers, each a link to the look. Small ones only: each is a copy. */
+function strip(d: StopData): string {
+  const small = d.look.filter((p) => p.uri !== null && p.uri.length < 800_000).slice(0, 4);
+  return small.length ? `<nav class="strip" aria-label="Pictures">${small.map((p) => `<a href="#look"><img src="${p.uri}" alt="${esc(p.caption)}"></a>`).join("")}</nav>` : "";
+}
+
+function play(d: StopData): string {
+  const card = (p: StopData["play"][number]) => {
+    const link = p.href !== null && safeHref(p.href) ? `<p><a class="go" href="${esc(p.href)}">Play</a></p>` : "";
+    const cmd = p.command ? `<p><code>${esc(p.command)}</code></p>` : "";
+    return `<div class="card"><b>${esc(p.label)}</b>${p.note ? `<p class="muted">${esc(p.note)}</p>` : ""}${link}${cmd}</div>`;
+  };
+  return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>`);
+}
+
+function grade(d: StopData): string {
+  if (d.grade === null) return "";
+  const cls = d.grade.grade === "tuned" ? "tuned" : d.grade.grade === "not done" ? "notdone" : "untuned";
+  const bands = d.bands.length
+    ? tableOf(["Band", "Value", "State", "Source"], d.bands.map((b) => [`<code>${esc(b.check)}</code>`, esc(b.value), esc(b.state), esc(b.source)]))
+    : '<p class="muted">No band has been read yet.</p>';
+  return section(
+    "grade",
+    "The grade",
+    `${d.grade.why.length ? list(d.grade.why.map(esc), "") : `<p class="grade ${cls}">Every gate passes and every deciding band holds.</p>`}${bands}<h3>Open, furthest out first</h3>${list(d.open.map(esc), "No band is open.")}`,
+  );
+}
+
+function changes(d: StopData): string {
+  if (d.n === 1) return "";
+  const arrow = (p: string) => (p === "down" ? '<span class="down" title="cut">▼ cut</span>' : p === "up" ? '<span class="up" title="power up">▲</span>' : "");
+  const rows = d.changes.map((c) => [arrow(c.power), `<code>${esc(c.path)}</code>`, `${esc(c.before)} → ${esc(c.after)}`, esc(c.why || c.cause), esc([c.probe, c.confirm].filter(Boolean).join("; ")), esc(c.effect)]);
+  return section(
+    "changes",
+    "Changes",
+    `${d.changes.length ? tableOf(["", "What", "Moved", "Why", "Measured", "Eases or hardens"], rows) : '<p class="muted">Nothing moved player power or an example of yours since the last stop.</p>'}` +
+      `<p>Caps removed: ${d.caps.removed.length}. Caps kept: ${d.caps.kept.length}.</p>${d.caps.kept.length ? list(d.caps.kept.map(esc), "") : ""}` +
+      `<p>Easing ledger: ${d.easing.eases} of ${d.easing.total} changes eased the game; ${d.easing.hardens} hardened it.</p>`,
+  );
+}
+
+function readAs(d: StopData): string {
+  const rows = d.readAs.map(rowHtml);
+  return section("read-as", "Read as", `${rows.length ? `<p class="muted">One word changes a reading: "${esc(d.readAs[0]!.id)} example", "${esc(d.readAs[0]!.id)} loose", "${esc(d.readAs[0]!.id)} every game".</p>${rows.join("")}` : '<p class="muted">No sentence of yours was read since the last stop.</p>'}`);
+}
+
+function decided(d: StopData): string {
+  const order = ["owner-seat", "design", "tuning", "taste-proxy", "runner"];
+  const sorted = [...d.decided].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  const one = (x: Decision) => `<div class="row"><b>${esc(x.stage)}</b> ${esc(x.what)}<br><span class="muted">Instead: ${esc(x.alternative)}. To overrule: ${esc(x.overrule)}.</span></div>`;
+  const measured = (t: StopData["daggers"][number]) => !/^(no check reads it|not measured)/.test(t.measured);
+  const daggers = [...d.daggers].sort((a, b) => Number(measured(b)) - Number(measured(a)));
+  const dagger = daggers.length
+    ? `<details><summary>Proposed and invented numbers: ${daggers.length}, ${daggers.filter(measured).length} measured in this run</summary>${tableOf(["Target", "Line", "Source", "Measured"], daggers.map((t) => [`<code>${esc(t.id)}</code>`, esc(t.line), esc(t.source), esc(t.measured)]))}</details>`
+    : "";
+  const red = d.lateNotes.red.length ? `<p class="down">Notes nobody took: ${esc(d.lateNotes.red.join(", "))}. They go back to intake.</p>` : "";
+  return section("decided", "Decided in your seat", `${red}${sorted.length ? sorted.map(one).join("") : '<p class="muted">Nothing was decided in your seat since the last stop.</p>'}${dagger}`);
+}
+
+function look(d: StopData): string {
+  const shown = d.look.filter((p) => p.uri !== null);
+  const left = d.look.filter((p) => p.uri === null);
+  const fig = (p: StopData["look"][number]) => `<figure><img src="${p.uri}" alt="${esc(p.caption)}" loading="lazy"><figcaption>${esc(p.caption)}${p.measures ? `<br><span class="muted">${esc(p.measures)}</span>` : ""}</figcaption></figure>`;
+  return section(
+    "look",
+    "Look",
+    `${shown.length ? `<div class="grid">${shown.map(fig).join("")}</div>` : '<p class="muted">No pictures were left for this stop.</p>'}${left.length ? `<p class="muted">Not embedded, over the page's size: ${esc(left.map((p) => p.file).join(", "))}.</p>` : ""}`,
+  );
+}
+
+function questions(d: StopData): string {
+  if (d.n === 3) return "";
+  const body = d.questions.length
+    ? `<p class="muted">Silence keeps the default.</p><ol class="q">${d.questions.map((q) => `<li id="${esc(q.id.toLowerCase())}"><b>${esc(q.ask)}</b><br>Default: <b>${esc(q.default)}</b>${q.why ? `<br><span class="muted">${esc(q.why)}</span>` : ""}</li>`).join("")}</ol>`
+    : '<p class="muted">No questions.</p>';
+  return section("questions", "Questions", body);
+}
+
+function spoilers(d: StopData): string {
+  const one = (s: StopData["spoilers"][number]) =>
+    `<details><summary>${esc(s.title)}</summary>${s.table ? tableOf(s.table.columns, s.table.rows.map((r) => r.map(esc))) : `<pre>${esc(s.text ?? "")}</pre>`}</details>`;
+  return section("spoilers", "Spoilers", d.spoilers.length ? `<p class="muted">Folded shut. Play first.</p>${d.spoilers.map(one).join("")}` : '<p class="muted">None for this stop.</p>');
+}
+
+/** The page, whole. */
+export function renderStopPage(d: StopData): string {
+  const name = d.game.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const parts = [
+    d.marks ? marks(d.marks) : "",
+    tiles(d),
+    strip(d),
+    play(d),
+    grade(d),
+    changes(d),
+    readAs(d),
+    decided(d),
+    look(d),
+    section("not-measured", "Not measured", list(d.notMeasured.map(esc), "")),
+    questions(d),
+    spoilers(d),
+  ];
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${esc(name)}: stop ${d.n}</title>`,
+    `<style>${CSS}</style>`,
+    "</head>",
+    "<body>",
+    `<header><div><div class="kicker">${esc(name)} · stop ${d.n} · ${esc(d.title)}</div><h1>${esc(d.grade ? `${d.n === 3 ? "Grade" : "Grade so far"}: ${d.grade.grade}` : d.title)}</h1><p class="theme">${esc(d.theme)} <span class="pill${d.standing === "waiting for you" ? " wait" : ""}">${esc(d.standing)}</span></p></div><button id="theme" type="button" aria-label="Light or dark">◐</button></header>`,
+    `<main>${parts.join("")}</main>`,
+    `<footer>Built from the run folder at ${esc(day(d.now))}, covering ${esc(day(d.since))} on.${d.unread.length ? ` Not read: ${esc(d.unread.join("; "))}.` : ""}</footer>`,
+    `<script>${SCRIPT}</script>`,
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
+/** Every link of a page that does not resolve inside it: an anchor with no element of that id, or a link with a host. */
+export function brokenLinks(html: string): string[] {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]!));
+  const out: string[] = [];
+  for (const m of html.matchAll(/\b(href|src)="([^"]*)"/g)) {
+    const v = m[2]!;
+    if (m[1] === "src" && v.startsWith("data:")) continue;
+    if (v.startsWith("#")) {
+      if (!ids.has(v.slice(1))) out.push(v);
+    } else if (!safeHref(v)) out.push(v);
+  }
+  return out;
+}
