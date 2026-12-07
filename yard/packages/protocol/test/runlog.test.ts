@@ -6,8 +6,9 @@ import fc from "fast-check";
 import type { GameState, LegalAction } from "@yard/core";
 import { legalActions, newRun, seed, step, withTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { RecorderStart, RunLog, RunLogLine, TallyState } from "../src/index.ts";
+import type { RecorderStart, RunLog, RunLogAction, RunLogLine, TallyState } from "../src/index.ts";
 import {
+  LOOK_CAP,
   RunRecorder,
   assembleLog,
   linesOf,
@@ -193,6 +194,19 @@ describe("a run log replays to the run it records", () => {
     rec.commit(end.key, end.action, re.events, re.state, false);
     const line = rec.takeChunk()!.lines[0]!;
     expect(line).toMatchObject({ t: "act", n: 1, key: end.key, ms: 400, undo: bAfterA === undefined ? [a.key] : [b.key, a.key], look: bAfterA === undefined ? ["peek:c1"] : ["peek:c1", "pile:discard"] });
+  });
+
+  it("look-ups between two actions are capped, the rest counted as one \"more\"", () => {
+    const { state: start, init } = startOf(12, "regular");
+    const rec = RunRecorder.start(noir, init, start);
+    for (let i = 0; i < 200; i++) rec.look(`tip:${i}`);
+    const end = legalActions(noir, start).find((l) => l.action.t === "endTurn")!;
+    const r = step(noir, start, end.action);
+    if (!r.ok) throw new Error("rejected");
+    rec.commit(end.key, end.action, r.events, r.state, false);
+    const look = (rec.allLines()[1] as RunLogAction).look ?? [];
+    expect(look).toHaveLength(LOOK_CAP + 1);
+    expect(look.at(-1)).toBe("more");
   });
 
   it("a log built from the kept keys is the recorder's, less its times, undos and look-ups", () => {

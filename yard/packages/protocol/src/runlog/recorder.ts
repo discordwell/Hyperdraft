@@ -46,6 +46,9 @@ export type RecorderStart = {
   readonly source?: RunLogHeader["source"];
 };
 
+/** Look-ups kept between two actions; the next is kept as "more" and the rest dropped. */
+export const LOOK_CAP = 64;
+
 /** A clock in milliseconds, or null when times are not measured (bots, tests). */
 export type Clock = (() => number) | null;
 
@@ -144,10 +147,14 @@ export class RunRecorder {
     };
   }
 
-  /** The player looked at something (format.ts Look). The same look twice in a row counts once. */
+  /**
+   * The player looked at something (format.ts Look). The same look twice in a row counts once; past LOOK_CAP between
+   * two actions (a mouse run over every tooltip) the rest are counted as one "more".
+   */
   look(what: Look): void {
-    if (this.finished || this.s.look[this.s.look.length - 1] === what) return;
-    this.s = { ...this.s, look: [...this.s.look, what] };
+    const looks = this.s.look;
+    if (this.finished || looks[looks.length - 1] === what || looks.length > LOOK_CAP) return;
+    this.s = { ...this.s, look: [...looks, looks.length === LOOK_CAP ? "more" : what] };
   }
 
   /** The footer: the run ended (won or lost) or was abandoned, as `state` stands. Settles every action first. */
