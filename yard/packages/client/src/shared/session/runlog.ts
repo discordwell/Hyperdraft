@@ -21,10 +21,14 @@ export const HISTORY_KEY = "yard.noir.runs";
 export const RUN_KEY = "yard.noir.run.";
 export const OUTBOX_KEY = "yard.noir.outbox";
 
-/** Finished and abandoned runs kept in the browser; the oldest goes when a newer one is kept. */
-export const HISTORY_RUNS = 40;
-/** Chunks queued while the address does not answer; past it the oldest go (the history still holds their runs). */
-export const OUTBOX_CHUNKS = 600;
+/**
+ * Finished and abandoned runs kept in the browser, by count and by the characters their logs take; the oldest go
+ * first. The browser gives a page about 5 MB, and the save (the run in play, its journal) must always fit beside them.
+ */
+export const HISTORY_RUNS = 30;
+export const HISTORY_CHARS = 1_200_000;
+/** Characters of chunks queued while the address does not answer; past it the oldest go (the history still holds their runs). */
+export const OUTBOX_CHARS = 400_000;
 
 /** One run of the history, as its footer tells it. */
 export type HistoryRun = {
@@ -36,6 +40,8 @@ export type HistoryRun = {
   readonly day: number;
   readonly difficulty: string;
   readonly actions: number;
+  /** Characters its log takes in the store. */
+  readonly chars?: number;
 };
 
 /** How chunks leave the page: a POST's HTTP status (0: no answer, offline), and a beacon for a page being hidden. */
@@ -154,12 +160,13 @@ export class RunLogBox {
   // ---------------------------------------------------------------------------
   // History
 
-  /** Keeps a finished or abandoned run's whole log; the oldest run goes past HISTORY_RUNS. */
+  /** Keeps a finished or abandoned run's whole log; the oldest runs go past HISTORY_RUNS or HISTORY_CHARS. */
   keep(lines: readonly RunLogLine[]): void {
     const head = lines[0];
     if (head?.t !== "head") return;
     const end = lines[lines.length - 1];
     const acts = lines.filter((l) => l.t === "act").length;
+    const text = lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
     const entry: HistoryRun = {
       runId: head.runId,
       startedAt: head.startedAt,
@@ -169,10 +176,15 @@ export class RunLogBox {
       day: end?.t === "end" ? end.summary.day : 1,
       difficulty: head.setup.difficulty,
       actions: acts,
+      chars: text.length,
     };
     const runs = this.history().filter((r) => r.runId !== entry.runId);
     runs.push(entry);
-    const drop = runs.splice(0, Math.max(0, runs.length - HISTORY_RUNS));
+    let chars = runs.reduce((a, r) => a + (r.chars ?? 0), 0);
+    let cut = Math.max(0, runs.length - HISTORY_RUNS);
+    while (cut < runs.length - 1 && chars - runs.slice(0, cut).reduce((a, r) => a + (r.chars ?? 0), 0) > HISTORY_CHARS) cut++;
+    const drop = runs.splice(0, cut);
+    chars -= drop.reduce((a, r) => a + (r.chars ?? 0), 0);
     for (const d of drop)
       try {
         this.storage?.removeItem(RUN_KEY + d.runId);
@@ -182,7 +194,7 @@ export class RunLogBox {
     writeJson(this.storage, HISTORY_KEY, runs);
     if (this.storage !== null)
       try {
-        this.storage.setItem(RUN_KEY + entry.runId, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+        this.storage.setItem(RUN_KEY + entry.runId, text);
       } catch {
         // The index names the run; its lines did not fit.
       }
@@ -214,7 +226,11 @@ export class RunLogBox {
   }
 
   private writeQueue(q: readonly RunLogChunk[]): void {
-    const kept = q.slice(Math.max(0, q.length - OUTBOX_CHUNKS));
+    const sizes = q.map((c) => JSON.stringify(c).length);
+    let total = sizes.reduce((a, b) => a + b, 0);
+    let from = 0;
+    while (from < q.length - 1 && total > OUTBOX_CHARS) total -= sizes[from++]!;
+    const kept = q.slice(from);
     if (this.storage === null) this.memory = kept;
     else writeJson(this.storage, OUTBOX_KEY, kept);
   }

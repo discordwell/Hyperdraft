@@ -15,7 +15,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import type { Transport } from "../../src/shared/session/runlog.ts";
-import { HISTORY_KEY, OUTBOX_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
+import { HISTORY_CHARS, HISTORY_KEY, OUTBOX_CHARS, OUTBOX_KEY, RUN_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
@@ -209,6 +209,31 @@ describe("a run played in the client is recorded", () => {
     expect(f.recordLines()).toBeNull();
     const plain = Session.newRun(noir, { seed: 8, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });
     expect(plain.recordLines()).toBeNull();
+  });
+});
+
+describe("what the browser keeps stays small, so the save always fits beside it", () => {
+  it("the history keeps the newest runs within its budget, and the outbox the newest chunks within its own", () => {
+    const store = memoryStore();
+    const n = net();
+    n.online = false;
+    const b = box(store, n);
+    const s = Session.newRun(noir, { seed: 10, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(s, 10, 200);
+    const lines = s.recordLines()!;
+    const head = lines[0] as { runId: string };
+    // Many copies of one long run, each under its own id.
+    const copies = 1 + Math.ceil((HISTORY_CHARS * 2) / JSON.stringify(lines).length);
+    for (let i = 0; i < copies; i++) b.keep(lines.map((l) => (l.t === "head" ? { ...l, runId: `r-copy-${String(i).padStart(6, "0")}` } : l)));
+    const kept = b.history();
+    expect(kept.length).toBeLessThan(copies);
+    expect(kept.at(-1)?.runId).toBe(`r-copy-${String(copies - 1).padStart(6, "0")}`);
+    const chars = [...store.data].filter(([k]) => k.startsWith(RUN_KEY)).reduce((a, [, v]) => a + v.length, 0);
+    expect(chars).toBeLessThanOrEqual(HISTORY_CHARS + JSON.stringify(lines).length);
+    expect(store.getItem(RUN_KEY + "r-copy-000000")).toBeNull();
+    for (let i = 0; i < 400; i++) b.send({ runId: head.runId, chunk: 1000 + i, lines: lines.slice(0, 20) });
+    expect((store.getItem(OUTBOX_KEY) ?? "").length).toBeLessThanOrEqual(OUTBOX_CHARS + 20_000);
+    expect(b.queued().at(-1)?.chunk).toBe(1399);
   });
 });
 
