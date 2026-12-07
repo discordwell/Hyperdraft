@@ -13,7 +13,10 @@ export const economy: Economy = {
   // because the rest power was kind of weak in comparison." The cuts are withdrawn to what the owner played (5 and 75%,
   // Hard 3 and 50%); healing is then set on Hard, and if Rest is too weak beside it, Rest is what grows.
   healAfterCase: { regular: 5, hard: 3 },
-  bossHealMissing: { regular: 7500, hard: 5000 },
+  // 2026-12-06, BRIEF 5.14 (the owner: "instead of going from a force battle to a force battle, you heal and you should
+  // just heal fully or near-fully in between acts"): all of it on Regular, 90% on Hard, so HP carried into the next act is
+  // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
+  bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },

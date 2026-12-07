@@ -219,7 +219,10 @@ export const ashworthStudy: CaseDef = {
     // In the room: the camera turns round to the bookcase, and Augie picks the cabinet's lock under it.
     { steps: [step("the_locked_cabinet", "The locked cabinet", [symbols(2, "key")], { at: 0.14, pose: "key" })], place: { ...study, mirror: true } },
   ],
-  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, setFlag(CUFFLINK)] },
   rival: {
     name: "The letter burns",
     meter: 4,
@@ -328,7 +331,10 @@ export const waterTower: CaseDef = {
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
   ],
-  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
+  // 2026-12-06, BRIEF 5.14 (the owner: "the fact that they have no impact AND that you say they have no impact is truly,
+  // worst of all possible worlds ... I'd like it if you had a small benefit from all of them"): every optional step pays
+  // something small now, its story flag kept beside it.
+  optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [{ op: "heal", amount: 3 }, setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
 };
 

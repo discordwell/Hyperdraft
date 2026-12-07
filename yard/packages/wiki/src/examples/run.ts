@@ -310,9 +310,10 @@ export const boss: RunExample = {
     // The key Cross-Reference left on turn 2 was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then 75% of the 45 missing, 33 (rule 101).
+    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then all of the 45 missing (rule 101; 2026-12-06,
+    // BRIEF 5.14: a full heal between acts).
     endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 58 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 70 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
     act({ do: "takeCard", at: 0, label: "Rare" }),

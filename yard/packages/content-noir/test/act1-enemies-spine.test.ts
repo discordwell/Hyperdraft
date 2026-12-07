@@ -577,7 +577,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
   it("the optional step Learn the marks (1 of book) sets tuesday_taught", () => {
     const o = observe(g, begin(THE_JUNGLE_UNDER_THE_VIADUCT));
     if (o.screen.view !== "encounter") throw new Error("not in the case");
-    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "sets *tuesday_taught*"]);
+    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "gives a card and sets *tuesday_taught*"]);
     const deck = ["case_file", ...Array<string>(9).fill("duck")];
     const s = start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck });
     const r = step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: true });

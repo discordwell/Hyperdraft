@@ -244,7 +244,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
-    expect(v.optional?.reward).toBe("sets *mark_copied*");
+    expect(v.optional?.reward).toBe("heals 3 and sets *mark_copied*");
     expect(hintSymbol(C.waterTower)).toBe("lens");
   });
   it("filling the optional step (book first) sets mark_copied at once; without it the flag stays unset", () => {
@@ -432,7 +432,7 @@ describe("street cases", () => {
     expect(legalActions(game, s0).some((l) => l.action.t === "play" && l.action.card === 3)).toBe(false);
     expect(end(game, s0, [1, 2], true).run.gold).toBe(99 + 10);
     expect(end(game, s0, [1, 2], false).run.gold).toBe(99);
-    expect(view(s0).optional?.reward).toBe("gain 10 gold");
+    expect(view(s0).optional?.reward).toBe("gives 10 gold");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
   it("Two Drunks Swinging: get between them with 3 of lips or key, then break it up with 4 of boot or lips", () => {
@@ -582,6 +582,6 @@ describe("engine text", () => {
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it.
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets* and if the case was passed by fighting, set *ragman_warned*");
-    expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heal 4");
+    expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heals 4");
   });
 });

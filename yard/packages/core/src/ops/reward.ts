@@ -1,9 +1,10 @@
 // The `reward` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rule 43: gold now; a card or relic grant is queued in enc.bonusRewards for closeCase.
-// Text, for example: gain 15 gold
+// Text, for example: gain 15 gold; about a step, gives 10 gold
 
 import type { OpModule } from "../rules.ts";
 import type { RewardGrant } from "../ops.ts";
+import { voiceOf } from "../text/grammar.ts";
 
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
@@ -15,8 +16,9 @@ export const reward: OpModule<"reward"> = {
     es.run.gold += grant.amount;
     es.log.emit({ e: "gold", delta: grant.amount, after: es.run.gold });
   },
-  text(op) {
-    return `gain ${grantText(op.grant)}`;
+  text(op, tc) {
+    // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).
+    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(op.grant)}`;
   },
 };
 

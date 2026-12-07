@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
@@ -49,6 +49,11 @@ export type CardFaceView = {
   readonly card: CardId;
   readonly name: string;
   readonly type: CardType;
+  /**
+   * Rules 101, 124: the card's rarity (Junk and the cards a case adds are "special"). The owner, 2026-12-06 (BRIEF 5.14):
+   * "card rarity should have a visual indication"; every face carries it, in hand, deck, offers and the Fence.
+   */
+  readonly rarity: Rarity;
   /** Null for Junk. */
   readonly cost: number | null;
   /** After symbolIsWild statics, as the case will read them. */
@@ -484,7 +489,7 @@ function faceCost(def: CardDef, upgraded: boolean): number | null {
 }
 
 function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
-  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, text };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {

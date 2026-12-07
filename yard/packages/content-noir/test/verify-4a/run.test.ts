@@ -56,11 +56,11 @@ describe("rule 101 after the Act 1 boss", () => {
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;
   }
-  // "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares."
-  // D3, fixed: rule 101 is read by act number, not "not the last act".
-  it("DEFECT (fixed): closing the Act 1 boss heals 75% of missing HP and offers 1 of 3 boss relics", () => {
+  // "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares."
+  // D3, fixed: rule 101 is read by act number, not "not the last act". The heal is full since 2026-12-06 (BRIEF 5.14).
+  it("DEFECT (fixed): closing the Act 1 boss heals all missing HP and offers 1 of 3 boss relics", () => {
     const s = closeBoss();
-    expect(s.run.hp).toBe(35 + Math.floor((70 - 35) * 0.75));
+    expect(s.run.hp).toBe(70);
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
   it("Act 1 is still the last act: after the boss relic and the rare card, the run is won", () => {

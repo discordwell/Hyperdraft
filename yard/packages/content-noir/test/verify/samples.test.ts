@@ -491,7 +491,7 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
     expect(o.screen.meter?.result).toBe("Rewrite step 2 to 3 of book, and set *letter_burned*");
-    expect(o.screen.optional?.reward).toBe("sets *cufflink*");
+    expect(o.screen.optional?.reward).toBe("gives 10 gold and sets *cufflink*");
   });
 
   it("the Ashworth Study: the Butler turns the lamps down on his second action, shown a turn ahead; the Scene does nothing", () => {

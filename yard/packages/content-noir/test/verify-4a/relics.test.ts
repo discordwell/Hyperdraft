@@ -231,9 +231,9 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's 75% of missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then 75% of the 35 missing, rounded down.
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(61);
+  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then all of the 35 missing (rule 101 since 2026-12-06).
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(70);
     const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);

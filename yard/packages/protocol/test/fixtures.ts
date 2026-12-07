@@ -130,7 +130,7 @@ export function copy<T>(x: T): T {
 }
 
 function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
-  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", cost, symbols, upgraded: false, text };
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, text };
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {

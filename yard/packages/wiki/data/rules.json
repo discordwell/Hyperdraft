@@ -1162,7 +1162,7 @@
     {
       "n": 101,
       "section": "2.10",
-      "text": "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "text": "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1444,7 +1444,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
+      "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.",
       "order": false,
       "terms": [],
       "cites": []

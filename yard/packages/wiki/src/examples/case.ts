@@ -103,6 +103,8 @@ export const onFillAndSwap: RunExample = {
     endTurn("Shot", "SweetTalk"),
     expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 64 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
+    // Learning the marks gave a second card to choose (2026-12-06, BRIEF 5.14: every optional step pays something small).
+    act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
 };

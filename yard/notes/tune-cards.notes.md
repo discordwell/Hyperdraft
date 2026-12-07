@@ -86,3 +86,9 @@ Why these and not the others:
     no energy left); the newcomer's fit to pilot-1 refit (its picks were made on the old texts: -1.271 on all).
   - Manual 11,949 words: the glossary points to the section for a rule over 25 words (40 before).
   - Hand run re-recorded on seed 16 (seed 19 no longer plays a Both card). Trace re-recorded (content changed).
+- Built, unit 2 (the late notes, BRIEF 5.14): every optional step pays something small beside its flag (the cufflink 10
+  gold, Tuesday's marks an extra card reward, the water tower's chalk mark a 3 HP heal; the glovebox and the coffee
+  already paid); a reward and a heal printed about a step read "gives" and "heals". The hot tip (an elite lead lost if not
+  followed next) is not built: it needs a lead that expires, a rule of its own, left Open. Every card face in the
+  observation carries its rarity (client ask written). Rule 101: the heal after a boss is all your missing HP (Hard 90%,
+  rule 133): near-full on Hard until Act 2 says otherwise; it moves no Act 1 number (the run ends at the boss).

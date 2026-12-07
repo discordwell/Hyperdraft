@@ -66,3 +66,18 @@ this turn and the next. `SCHEMA` is 11 (a save of 10 is refused).
 - The status note for Shaken now reads "a third less" (rule 75), and for Exposed it says the kept stack.
 - Card types changed: Twist the Knife and Jimmy are Attacks now (their frames read `type`). Six cards are new and six
   left the pool (art lines in `art-topup-2.md`, tune-cards).
+
+## A card's rarity on every face, and optional steps that always pay (tune-cards, 2026-12-06)
+
+- **`CardFaceView.rarity`** (`packages/core/src/observe.ts`): `"starter" | "common" | "uncommon" | "rare" | "special"`
+  on every card face the observation shows (the hand, the deck list, the piles, card rewards and the Fence). The owner,
+  BRIEF 5.14: "card rarity should have a visual indication." The mark itself (a border, or Spire's banner and trim) is the
+  client branch's; this field is what it reads, so the client no longer looks rarity up by card id.
+- **Optional steps' rewards** (rules 41-43; BRIEF 5.14: every optional step pays something small, its flag kept beside
+  it): `OptionalStepView.rewardParts` may now hold a reward part and a flag part together: Pocket the cufflink gives 10
+  gold and sets *cufflink*; Learn the marks gives a card (a `reward` part whose grant is `{ grant: "card", tier:
+  "normal" }`, a second card reward when the case closes) and sets *tuesday_taught*; Copy it into the notebook heals 3
+  and sets *mark_copied*. The band should draw each part (the coin and "+10", a card glyph for the extra card, the heart
+  and "+3", then the clue). The printed sentence speaks about the step: "gives 10 gold and sets *cufflink*", "heals 4".
+- **Rule 101** heals all your missing HP after the Act 1 boss (Hard 90%, rule 133): the boss's reward screen shows the
+  heal as it now is.
