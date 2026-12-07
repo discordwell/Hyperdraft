@@ -193,3 +193,8 @@ Done:
    1280 by 800 too, and the wine cellar's reward with its receipt whole beside them. A relic reward's three 300 px
    offers at 1280 leave 122 px a side, so the receipt still holds them about 68 px right (118 before): not the look's
    finding, left.
+7. Habits in play (encounter/InPlayRail.tsx). Cause: the plaque was a name label with no rarity. Fix: a plaque carries
+   its card's rarity as a face does: its sides in the rarity's frame ink and the printed corner on its top right,
+   scaled to a line's height (RarityCorner `fit`: a rare's 20 px, an uncommon's in proportion). checks.ts `rarity`
+   holds every plaque in every frame to its rarity (its corner, inside it; its sides' ink); the old plaques fail it
+   ("drawn as no rarity") on every frame with a Habit in play. Seen on encounter/greedy/7400115/11 (Old Partner).

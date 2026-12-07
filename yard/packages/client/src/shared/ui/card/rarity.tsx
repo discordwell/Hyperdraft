@@ -49,14 +49,16 @@ const LEG: { readonly [M in Marked]: { readonly share: number; readonly min: num
   rare: { share: 0.23, min: 28 },
 };
 
-function leg(m: Marked, w: number): number {
-  return Math.round(Math.max(LEG[m].min, w * LEG[m].share));
+/** The corner's leg on a face `w` wide; `fit`, the largest a rare's may be, scales both down alike (a plaque a line high). */
+function leg(m: Marked, w: number, fit?: number): number {
+  const at = (x: Marked) => Math.max(LEG[x].min, w * LEG[x].share);
+  return Math.round(at(m) * (fit === undefined ? 1 : Math.min(1, fit / at("rare"))));
 }
 
 /** How much of the name bar's right end the corner covers, so the name stops short of it. */
-export function rarityCornerRoom(r: Rarity, w: number): number {
+export function rarityCornerRoom(r: Rarity, w: number, fit?: number): number {
   const m = marked(r);
-  return m === null ? 0 : Math.round(leg(m, w) * 0.55);
+  return m === null ? 0 : Math.round(leg(m, w, fit) * 0.55);
 }
 
 /** What a mark's tooltip says: the legend, where a player points. */
@@ -71,11 +73,11 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
  * the face draws in the same ink, `rarityFrame`) and is cut by the frame's round corner (`radius`) or by skin A's
  * Attack cut (`cut`, px). Pointing at it says what it means: the legend, where a player looks.
  */
-export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly cut?: number | undefined }) {
+export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly cut?: number | undefined; readonly fit?: number }) {
   const m = marked(props.rarity);
   const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
   if (m === null) return null;
-  const L = leg(m, props.w);
+  const L = leg(m, props.w, props.fit);
   const g = L * 0.42;
   const c = Math.min(props.cut ?? 0, L - 1);
   return (

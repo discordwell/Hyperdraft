@@ -180,13 +180,14 @@ function computed(colour: string): string {
  * indication. Some sort of visual indication"; shared/ui/card/rarity.tsx): its `data-rarity` is content's; an uncommon's
  * or a rare's face carries that rarity's corner, drawn and inside the face, and its frame in that rarity's ink; any
  * other carries no corner and the card's own frame. A face is the hand's and every run screen's card (`.enc-card`),
- * the compact face of the drawers, Study and the Fence's removal (`.face`), and a window chip (`[data-window-index]`).
+ * the compact face of the drawers, Study and the Fence's removal (`.face`), a window chip (`[data-window-index]`) and a
+ * Habit's plaque in play (`[data-habit-plaque]`, the tidy look, 2026-12-06).
  */
 export function rarity(store: Store): string[] {
   const out: string[] = [];
   const content = store.game.content;
   const ink = { uncommon: computed("var(--rarity-uncommon-frame)"), rare: computed("var(--rarity-rare-frame)"), none: computed("var(--card-frame)") };
-  for (const face of all(".enc-card[data-card], .face[data-card], [data-window-index][data-card]")) {
+  for (const face of all(".enc-card[data-card], .face[data-card], [data-window-index][data-card], [data-habit-plaque][data-card]")) {
     const card = face.getAttribute("data-card")!;
     const want = content.cards[card as keyof typeof content.cards]?.rarity ?? "special";
     const name = `${card} (${want})`;
@@ -194,7 +195,10 @@ export function rarity(store: Store): string[] {
     const marks = [...face.querySelectorAll("[data-rarity-mark]")];
     const marked = want === "uncommon" || want === "rare" ? want : null;
     const frame = face.matches(".enc-card") ? face.querySelector(":scope > svg > path") : face;
-    const drawn = frame === null ? null : face.matches(".enc-card") ? getComputedStyle(frame).stroke : getComputedStyle(frame).borderTopColor;
+    // A Habit's plaque in play (InPlayRail.tsx) wears its rarity on its sides, its top the Habit's double rule; a plain
+    // one has no sides to check.
+    const plaque = face.matches("[data-habit-plaque]");
+    const drawn = frame === null || (plaque && marked === null) ? null : face.matches(".enc-card") ? getComputedStyle(frame).stroke : plaque ? getComputedStyle(frame).borderLeftColor : getComputedStyle(frame).borderTopColor;
     if (drawn !== null && drawn !== ink[marked ?? "none"]) out.push(`${name}'s frame is ${drawn}, not ${marked ?? "the card's own"} ink ${ink[marked ?? "none"]}`);
     if (marked === null) {
       if (marks.length > 0) out.push(`${name} carries a ${marks[0]!.getAttribute("data-rarity-mark")} corner`);
