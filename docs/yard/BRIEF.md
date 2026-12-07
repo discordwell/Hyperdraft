@@ -1164,6 +1164,24 @@ What follows (decision, the maintainer's reading):
   The rewrite states its choice and why; if the title changes, it proposes
   three and picks one.
 
+### 5.15 The owner on small things, the same night (2026-12-06)
+
+> Cards that came in after the shuffle don't need to be specifically marked.
+> You can just shuffle. You don't need to say these came in after, these came in
+> before, because once you've shuffled they're all scryable and functionally the
+> same.
+
+> one other minor inconsistency that I noticed came up: only some enemies have
+> the Wiki and the mouseover showing their attack patterns
+
+> a new Quern model is out and there is a new Inkling model. What's the
+> feasibility of doing reinforcement learning on one of those models to get it
+> to play the game?
+
+What follows: the scry panel loses its after-shuffle marks; every enemy shows
+its pattern on hover and in the wiki, with a check that none is missed; the
+feasibility study is `docs/yard/research/rl-player-feasibility.md`.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
