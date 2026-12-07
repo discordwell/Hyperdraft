@@ -1132,6 +1132,34 @@ owner's examples and the writing is the maintainer's to make whole):
   rare rises until one is seen (rules 101 and 124 already do both). Rares have
   an identity of their own and are the swingiest cards; uncommons sit between.
 
+Added the same evening (three messages):
+
+> The rules are guidelines, they're not 100%. Slay the Spire has adrenaline,
+> which is always a good card but it's not like a build-defining card. It's just
+> you never are sad to pick up a fucking adrenaline.
+>
+> Also card rarity should have a visual indication. Some sort of visual
+> indication
+
+> I think the $4 is the problem: it's totally inconsistent. It would make sense
+> if it were a little bit of a parody but this seems to be played completely
+> straight otherwise. It's kind of weird. It's not a bad story hook. It just
+> doesn't fit.
+
+What follows (decision, the maintainer's reading):
+
+- **Rarity rules are guidelines.** A rare need not define a build; a card that
+  is simply always welcome (Adrenaline) is a good rare too.
+- **A card shows its rarity** at a glance, on every card face.
+- **The four dollars does not fit as it stands.** Ida Pruitt hiring Augie for
+  four dollars is the game's hook and its title, and it is played straight in a
+  story that is otherwise straight, which reads as odd rather than wry. The
+  story rewrite decides: a hook whose stakes fit the tone (and then the title
+  follows it), or the four dollars kept and made to belong (what four dollars
+  means in Harrow in 1931, why Augie takes it, and what it buys by the end).
+  The rewrite states its choice and why; if the title changes, it proposes
+  three and picks one.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
