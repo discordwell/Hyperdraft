@@ -1,0 +1,36 @@
+# The guarded list (DESIGN 3.7).
+#
+# Every file that holds a check, a threshold, a plant, an exempt list or a known-findings list,
+# wherever it lives. A stage that is not a `harness:` stage cannot merge a change to any of them.
+#
+# One path or glob a line, relative to yard/. `**` matches any depth. A line that starts with # is a comment.
+# A unit that adds a file of one of these kinds adds its line here in the same change.
+
+# This list.
+harness/check-files.txt
+
+# Targets, budgets and the definition of "goes off".
+harness/targets.ts
+
+# The ledger: a row's mark and binding decide whether a gate may hold it.
+harness/ledger/rows.json
+
+# The ledger's own check until `yard ledger check` replaces it: the marks rules and the rows the design names.
+harness/ledger/H2.validate.mjs
+
+# Checks and their plants, one file each.
+harness/checks/**
+harness/plants/**
+
+# Fixtures for the backtest, and the reference game's figures the targets are read from.
+harness/fixtures/**
+harness/reference/**
+
+# The anchor game. It is never tuned.
+packages/content-anchor/**
+
+# The word counter's targets: MAX_AT_REST for the fight screen and RUN_TARGETS for the other screens.
+packages/client/src/shared/hooks/words.ts
+
+# The graphics loop's known-findings list.
+packages/client/gfx/known.ts

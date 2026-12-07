@@ -1,0 +1,1247 @@
+{
+ "meta": {
+  "unit": "R1",
+  "written": "2026-12-07",
+  "game": "Slay the Spire (StS1)",
+  "top": "Ascension 20",
+  "base": "Ascension 0",
+  "tags": {
+   "read": "a source states it",
+   "counted": "R1 counted it from run data",
+   "inferred": "R1's arithmetic on read or counted values, shown in reference-parity.md"
+  },
+  "sources": {
+   "dump": "Mega Crit's run dump, Internet Archive item slay-the-data.-7z (SlayTheData.7z). Bytes 24,405,199,484 to 26,405,199,483 decoded as raw LZMA2 from a dictionary reset; 4,709,248 runs, 2020-07-09 to 2020-08-07.",
+   "bl_runs": "Baalorlord's public run log, https://baalorlord.tv/profile/0/runs (list) and /runs/<id>/raw (run files), read 2026-12-07",
+   "spirebench": "SpireBench, https://arxiv.org/html/2610.12596v2, Table 1 and Appendix E (Table 9)",
+   "forgotten_arbiter": "Forgotten Arbiter, 'Is Every Game of Slay the Spire Winnable?', 2020-06-20, https://forgottenarbiter.github.io/Is-Every-Seed-Winnable",
+   "wiki_ascension": "Slay the Spire Fandom wiki, page Ascension (api.php wikitext), read 2026-12-07",
+   "wiki_cards": "Slay the Spire Fandom wiki, pages Ironclad Cards, Silent Cards, Defect Cards, Watcher Cards, Colorless Cards, Relics, Ascender's Bane (api.php wikitext), read 2026-12-07",
+   "wiki_monsters": "Slay the Spire Fandom wiki, pages Awakened One, Bear, Corrupt Heart, read 2026-12-07",
+   "wiki_ui": "Slay the Spire Fandom wiki, pages Merchant, Rest Site, Intent, Card Rewards, read 2026-12-07; decompiled SingleCardViewPopup and DrawPileViewScreen (github.com/Li-Binghui/MySlayTheSpire)",
+   "lightspeed": "sts_lightspeed (github.com/gamerpuppy/sts_lightspeed): include/constants/MonsterIds.h, MonsterEncounters.h; src/combat/MonsterMoveDamage.cpp, MonsterSpecific.cpp, MonsterGroup.cpp",
+   "megacrit_neowsletter22": "Mega Crit, Neowsletter issue 22, 2026-05-22, https://megacrit.com/news/2026-5-22-neowsletter-issue-22/",
+   "r1_sim": "R1's fight model (scratchpad scripts/sim.py), described in reference-spikes.md"
+  },
+  "populations": {
+   "dump-a20-heart": {
+    "difficulty": "Ascension 20",
+    "skill": "all players who uploaded; runs that killed the Heart (A20 needs a win at every lower Ascension with that character); hours on account median 358, p10 137, p90 882",
+    "sample": 9189,
+    "sample_by_character": {
+     "IRONCLAD": 3117,
+     "THE_SILENT": 2229,
+     "DEFECT": 1331,
+     "WATCHER": 2512
+    },
+    "year": "2020-07-09 to 2020-08-07",
+    "version": "builds 2020-01-27 and 2020-07-30",
+    "source": "dump",
+    "band_use": "comparison only: winning runs of everyone who played A20 (3.2% of their runs), not strong players; never a band for the strongest player"
+   },
+   "dump-a20-all": {
+    "difficulty": "Ascension 20",
+    "skill": "all players who uploaded, every run",
+    "sample": 289453,
+    "year": "2020-07-09 to 2020-08-07",
+    "version": "builds 2020-01-27 and 2020-07-30",
+    "source": "dump",
+    "band_use": "comparison only: everyone who played A20, not strong players; never a band for the strongest player"
+   },
+   "dump-a0-heart": {
+    "difficulty": "Ascension 0",
+    "skill": "all players who uploaded; runs that killed the Heart; hours on account median 89",
+    "sample": 20148,
+    "year": "2020-07-09 to 2020-08-07",
+    "version": "builds 2020-01-27 and 2020-07-30",
+    "source": "dump",
+    "band_use": "comparison only: base difficulty (A0), not the top difficulty, not strong players; never a band for the strongest player"
+   },
+   "dump-a0-win": {
+    "difficulty": "Ascension 0",
+    "skill": "all players who uploaded; every win (Act 3 boss or Heart)",
+    "sample": 155965,
+    "year": "2020-07-09 to 2020-08-07",
+    "version": "builds 2020-01-27 and 2020-07-30",
+    "source": "dump",
+    "band_use": "comparison only: base difficulty (A0), not the top difficulty, not strong players; never a band for the strongest player"
+   },
+   "bl-a20-heart": {
+    "difficulty": "Ascension 20",
+    "skill": "one expert streamer (Baalorlord), runs that killed the Heart; 1,157 to 3,994 hours on account",
+    "sample": 1423,
+    "sample_by_character": {
+     "IRONCLAD": 424,
+     "THE_SILENT": 335,
+     "DEFECT": 344,
+     "WATCHER": 320
+    },
+    "year": "2020-12-16 to 2026-02-27",
+    "version": "builds 2022-12-18 (795), 2020-12-22 (286), 2022-03-07 (224), 2022-10-04 (81), 2022-02-27 (16), 2022-12-01 (15), 2020-12-13 (6); 233 of the files list their mods (BaseMod, information mods, RNG Fix), the rest list none",
+    "source": "bl_runs",
+    "band_use": "strong player at the top difficulty: one expert, with RNG Fix and information mods where the file lists its mods"
+   },
+   "bl-a20-all": {
+    "difficulty": "Ascension 20",
+    "skill": "one expert streamer (Baalorlord), every run",
+    "sample": 2400,
+    "year": "2020-12-16 to 2026-03-04",
+    "version": "builds of those years",
+    "source": "bl_runs",
+    "band_use": "strong player at the top difficulty: one expert, every run"
+   },
+   "spirebench-experts": {
+    "difficulty": "Ascension 20, Ironclad",
+    "skill": "four expert streamers",
+    "sample": 834,
+    "year": "2020-04 to 2026-02",
+    "version": "not stated",
+    "source": "spirebench",
+    "band_use": "strong players at the top difficulty, Ironclad only; panacea108, vmService and cheg0 are blocks the players chose to share (SpireBench Table 9)"
+   },
+   "fa-2020": {
+    "difficulty": "Ascension 20 with the Heart",
+    "skill": "two expert players, last 50 runs per character",
+    "sample": "50 per character",
+    "year": "to 2020-06",
+    "version": "2020 builds",
+    "source": "forgotten_arbiter",
+    "band_use": "strong players at the top difficulty on 2020 builds; last-50 rates as reported, not a complete log"
+   },
+   "game-code": {
+    "difficulty": "named in each figure",
+    "skill": "none: a value of the game",
+    "sample": null,
+    "year": "final StS1 build",
+    "version": "sts_lightspeed and wiki, final values",
+    "source": "lightspeed",
+    "band_use": "values of the game, not players"
+   },
+   "r1-model": {
+    "difficulty": "A20 starter decks (with Ascender's Bane) and built decks",
+    "skill": "R1's greedy model player",
+    "sample": "4,000 fights a row, 12 turns, fixed seeds",
+    "year": "2026",
+    "version": "the wiki's card values",
+    "source": "r1_sim",
+    "band_use": "R1's model player, not people; never a band for the strongest player"
+   }
+  },
+  "verified": "Checked figure by figure in docs/yard/research/notes/reference/R1-verify.md. Each figure carries 'verified'."
+ },
+ "modifiers": [
+  {
+   "level": 1,
+   "name": "Elites spawn more often",
+   "a0": "8% of rooms (nominal)",
+   "a20": "12.8% (x1.6)",
+   "tag": "read",
+   "source": "wiki_ascension; lightspeed Map.cpp via spire-economy.md",
+   "counted": {
+    "elite_fights_per_act_A0_heart": [
+     1.71,
+     1.57,
+     1.52
+    ],
+    "elite_fights_per_act_A20_heart": [
+     2.3,
+     2.29,
+     2.57
+    ]
+   },
+   "population": "game-code",
+   "counted_population": "dump-a20-heart and dump-a0-heart (elites); dump at floor 1 (HP)",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 2,
+   "name": "Normal enemies deal more damage",
+   "a0": "Jaw Worm Chomp 11, Looter Lunge 12, Snecko Bite 15",
+   "a20": "12, 14, 18",
+   "tag": "read",
+   "source": "lightspeed MonsterMoveDamage.cpp",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 3,
+   "name": "Elites deal more damage",
+   "a0": "Gremlin Nob Rush 14, Lagavulin 18, Book Single Stab 21",
+   "a20": "16, 20, 24",
+   "tag": "read",
+   "source": "lightspeed MonsterMoveDamage.cpp",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 4,
+   "name": "Bosses deal more damage",
+   "a0": "Guardian Fierce Bash 32, Hyper Beam 45, Heart Echo 40",
+   "a20": "36, 50, 45",
+   "tag": "read",
+   "source": "lightspeed MonsterMoveDamage.cpp",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 5,
+   "name": "Heal less after bosses",
+   "a0": "100% of missing HP",
+   "a20": "75% of missing HP",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 6,
+   "name": "Start each run damaged",
+   "a0": "current HP = max HP",
+   "a20": "90% of max HP (rounded)",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "counted": {
+    "IRONCLAD": {
+     "max_hp_a0": 80,
+     "max_hp_a20": 75,
+     "start_hp_a20": 68
+    },
+    "THE_SILENT": {
+     "max_hp_a0": 70,
+     "max_hp_a20": 66,
+     "start_hp_a20": 59
+    },
+    "DEFECT": {
+     "max_hp_a0": 75,
+     "max_hp_a20": 71,
+     "start_hp_a20": 64
+    },
+    "WATCHER": {
+     "max_hp_a0": 72,
+     "max_hp_a20": 68,
+     "start_hp_a20": 61
+    }
+   },
+   "population": "game-code",
+   "counted_population": "dump-a20-heart and dump-a0-heart (elites); dump at floor 1 (HP)",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 7,
+   "name": "Normal enemies have more HP",
+   "a0": "Jaw Worm 40-44, Cultist 48-54",
+   "a20": "42-46, 50-56",
+   "tag": "read",
+   "source": "lightspeed MonsterIds.h",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 8,
+   "name": "Elites have more HP",
+   "a0": "Gremlin Nob 82-86, Book of Stabbing 160-164, Giant Head 500",
+   "a20": "85-90, 168-172, 520",
+   "tag": "read",
+   "source": "lightspeed MonsterIds.h",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 9,
+   "name": "Bosses have more HP",
+   "a0": "Guardian 240, Champ 420, Time Eater 456, Heart 750",
+   "a20": "250, 440, 480, 800",
+   "tag": "read",
+   "source": "lightspeed MonsterIds.h; wiki_monsters",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 10,
+   "name": "Start cursed",
+   "a0": "no curse",
+   "a20": "Ascender's Bane: unplayable, ethereal, cannot be removed",
+   "tag": "read",
+   "source": "wiki_cards",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 11,
+   "name": "One less potion slot",
+   "a0": "3",
+   "a20": "2",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 12,
+   "name": "Upgraded cards in rewards less often",
+   "a0": "Act 2 25%, Act 3 50%",
+   "a20": "Act 2 12.5%, Act 3 25%",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 13,
+   "name": "Bosses drop less gold",
+   "a0": "100%",
+   "a20": "75%",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 14,
+   "name": "Lower max HP",
+   "a0": "80 / 70 / 75 / 72",
+   "a20": "75 / 66 / 71 / 68",
+   "tag": "read",
+   "source": "wiki_ascension; counted in dump at floor 1",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 15,
+   "name": "Unfavourable events",
+   "a0": "base outcomes",
+   "a20": "more HP loss, less gold, some curses",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 16,
+   "name": "Shops cost more",
+   "a0": "100%",
+   "a20": "110%",
+   "tag": "read",
+   "source": "wiki_ascension; wiki_ui",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 17,
+   "name": "Normal enemies' movesets",
+   "a0": "e.g. Orb Walker +3 Strength a turn, Louse Curl Up 4-8 (A7)",
+   "a20": "e.g. Orb Walker +5, Louse Curl Up 9-12, Darkling Harden +2 Strength, Maw Drool +5",
+   "tag": "read",
+   "source": "lightspeed MonsterSpecific.cpp",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 18,
+   "name": "Elites' movesets",
+   "a0": "Nob Enrage 2, Lagavulin Siphon -1/-1, Sentry 2 Dazed, Reptomancer 1 dagger a summon",
+   "a20": "Enrage 3, Siphon -2/-2, 3 Dazed, 2 daggers; Book of Stabbing adds a stab on single stabs",
+   "tag": "read",
+   "source": "lightspeed MonsterSpecific.cpp",
+   "population": "game-code",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  },
+  {
+   "level": 19,
+   "name": "Bosses' movesets",
+   "a0": "Heart Invincible 300, Beat of Death 1; Guardian mode shift 35 (A9); Awakened One Curiosity 1, Regen 10; Slime Boss 3 Slimed",
+   "a20": "Invincible 200, Beat of Death 2; mode shift 40; Curiosity 2, Regen 15; 5 Slimed; Time Eater Haste +32 Block; Donu and Deca +3 Plated Armor each",
+   "tag": "read",
+   "source": "lightspeed MonsterSpecific.cpp; wiki_monsters",
+   "population": "game-code",
+   "verified": {
+    "status": "corrected",
+    "by": "R1-verify 2026-12-07",
+    "was": "Deca +3 Plated Armor",
+    "why": "Deca's Square of Protection gives Plated Armor to both (MonsterSpecific.cpp)"
+   }
+  },
+  {
+   "level": 20,
+   "name": "Double boss",
+   "a0": "one Act 3 boss",
+   "a20": "two Act 3 bosses, back to back (floors 50 and 51)",
+   "tag": "read",
+   "source": "wiki_ascension",
+   "counted": {
+    "act3_boss_hp_per_run_a0": 552,
+    "act3_boss_hp_per_run_a20": 1168
+   },
+   "population": "game-code",
+   "counted_population": "dump-a20-heart and dump-a0-heart (elites); dump at floor 1 (HP)",
+   "verified": {
+    "status": "confirmed",
+    "by": "R1-verify 2026-12-07",
+    "how": "wiki Ascension page and sts_lightspeed read again; counted parts recounted"
+   }
+  }
+ ],
+ "enemies_by_act_and_type": {
+  "tag": "inferred",
+  "population": "dump-a20-heart",
+  "source": "lightspeed",
+  "note": "midpoint encounter HP and the sum of each monster's largest move, A0 and A20, weighted by how often A20 Heart winners met each encounter",
+  "rows": {
+   "1|M": {
+    "fights": 38280,
+    "unmapped_fights": 1,
+    "hp_a0": 46.65808516196447,
+    "hp_a20": 49.072185214211075,
+    "peak_a0": 13.057614942528735,
+    "peak_a20": 14.873628526645769,
+    "hp_a20_weighted_median": 48.0,
+    "hp_ratio_a20_a0": 1.0517402298844138,
+    "peak_ratio_a20_a0": 1.1390769747852088
+   },
+   "1|E": {
+    "fights": 18600,
+    "unmapped_fights": 2,
+    "hp_a0": 104.77040322580645,
+    "hp_a20": 109.10634856630824,
+    "peak_a0": 19.694336917562726,
+    "peak_a20": 22.02945340501792,
+    "hp_a20_weighted_median": 113.5,
+    "hp_ratio_a20_a0": 1.0413852119205531,
+    "peak_ratio_a20_a0": 1.118567916108555
+   },
+   "1|B": {
+    "fights": 9159,
+    "unmapped_fights": 0,
+    "hp_a0": 211.22174909924664,
+    "hp_a20": 222.5066055246206,
+    "peak_a0": 36.17185282236052,
+    "peak_a20": 38.56709247734469,
+    "hp_a20_weighted_median": 250.0,
+    "hp_ratio_a20_a0": 1.0534265835478502,
+    "peak_ratio_a20_a0": 1.066218329117592
+   },
+   "2|M": {
+    "fights": 42941,
+    "unmapped_fights": 2,
+    "hp_a0": 95.97533534384388,
+    "hp_a20": 99.59678978132787,
+    "peak_a0": 23.147661908199623,
+    "peak_a20": 26.390803660836962,
+    "hp_a20_weighted_median": 100.0,
+    "hp_ratio_a20_a0": 1.0377331782640786,
+    "peak_ratio_a20_a0": 1.1401066667337367
+   },
+   "2|E": {
+    "fights": 21084,
+    "unmapped_fights": 1,
+    "hp_a0": 164.32111435211536,
+    "hp_a20": 172.19843246063365,
+    "peak_a0": 29.09019872889395,
+    "peak_a20": 31.847206412445455,
+    "hp_a20_weighted_median": 170.0,
+    "hp_ratio_a20_a0": 1.0479385630968787,
+    "peak_ratio_a20_a0": 1.094774453390485
+   },
+   "2|B": {
+    "fights": 9160,
+    "unmapped_fights": 0,
+    "hp_a0": 396.56768558951967,
+    "hp_a20": 419.53384279475983,
+    "peak_a0": 37.37958515283843,
+    "peak_a20": 40.0132096069869,
+    "hp_a20_weighted_median": 434.0,
+    "hp_ratio_a20_a0": 1.0579123262933028,
+    "peak_ratio_a20_a0": 1.0704562247916891
+   },
+   "3|M": {
+    "fights": 43439,
+    "unmapped_fights": 3,
+    "hp_a0": 145.1098742732197,
+    "hp_a20": 153.08763189716575,
+    "peak_a0": 37.39248141071388,
+    "peak_a20": 42.02027364043064,
+    "hp_a20_weighted_median": 158.66666666666666,
+    "hp_ratio_a20_a0": 1.0549773588041649,
+    "peak_ratio_a20_a0": 1.1237626403791106
+   },
+   "3|E": {
+    "fights": 23601,
+    "unmapped_fights": 1,
+    "hp_a0": 305.3191660663587,
+    "hp_a20": 320.3495416472449,
+    "peak_a0": 51.49646201432143,
+    "peak_a20": 56.16425857661399,
+    "hp_a20_weighted_median": 240.0,
+    "hp_ratio_a20_a0": 1.0492284050638978,
+    "peak_ratio_a20_a0": 1.0906430535168499
+   },
+   "3|B": {
+    "fights": 18334,
+    "unmapped_fights": 0,
+    "hp_a0": 551.5600829105983,
+    "hp_a20": 584.1688303423698,
+    "peak_a0": 47.21,
+    "peak_a20": 55.2,
+    "hp_a20_weighted_median": 530.0,
+    "hp_ratio_a20_a0": 1.0591209343136185,
+    "peak_ratio_a20_a0": 1.169,
+    "verified": {
+     "status": "corrected",
+     "by": "R1-verify 2026-12-07",
+     "was": {
+      "peak_a0": 52.444692920257445,
+      "peak_a20": 57.16883022435548,
+      "peak_ratio_a20_a0": 1.0900784624915456
+     },
+     "why": "Awakened One peak corrected"
+    }
+   },
+   "4|M": {
+    "fights": 6,
+    "unmapped_fights": 0,
+    "hp_a0": 510.0,
+    "hp_a20": 552.5,
+    "peak_a0": 52.0,
+    "peak_a20": 61.5,
+    "hp_a20_weighted_median": 305.0,
+    "hp_ratio_a20_a0": 1.0833333333333333,
+    "peak_ratio_a20_a0": 1.1826923076923077
+   },
+   "4|E": {
+    "fights": 9173,
+    "unmapped_fights": 0,
+    "hp_a0": 270.88956720811075,
+    "hp_a20": 305.9173661833642,
+    "peak_a0": 63.955521639594465,
+    "peak_a20": 77.93884225444239,
+    "hp_a20_weighted_median": 305.0,
+    "hp_ratio_a20_a0": 1.12930656332122,
+    "peak_ratio_a20_a0": 1.2186413347333398
+   },
+   "4|B": {
+    "fights": 9161,
+    "unmapped_fights": 0,
+    "hp_a0": 749.8428119200961,
+    "hp_a20": 799.837899792599,
+    "peak_a0": 40.0078594039952,
+    "peak_a20": 45.010806680493396,
+    "hp_a20_weighted_median": 800.0,
+    "hp_ratio_a20_a0": 1.0666740909931274,
+    "peak_ratio_a20_a0": 1.1250491116252674
+   },
+   "growth_1to2|M": {
+    "hp_a20": 2.029597609044015,
+    "hp_a0": 2.056992587901629,
+    "peak_a20": 1.7743352681935303,
+    "peak_a0": 1.7727327701177296
+   },
+   "growth_2to3|M": {
+    "hp_a20": 1.5370739582398287,
+    "hp_a0": 1.5119496457433055,
+    "peak_a20": 1.5922316796584435,
+    "peak_a0": 1.6153891291054452
+   },
+   "growth_1to3|M": {
+    "hp_a20": 3.1196416305673766,
+    "hp_a0": 3.1100692145744726,
+    "peak_a20": 2.8251528243529997,
+    "peak_a0": 2.863653245657163
+   },
+   "growth_1to2|E": {
+    "hp_a20": 1.578262261759973,
+    "hp_a0": 1.5683924972395327,
+    "peak_a20": 1.4456648481887082,
+    "peak_a0": 1.4770844456790175
+   },
+   "growth_2to3|E": {
+    "hp_a20": 1.8603510907132104,
+    "hp_a0": 1.858064115924298,
+    "peak_a20": 1.7635536960210665,
+    "peak_a0": 1.770234108547783
+   },
+   "growth_1to3|E": {
+    "hp_a20": 2.9361219200966646,
+    "hp_a0": 2.9141738188056743,
+    "peak_a20": 2.54950758623093,
+    "peak_a0": 2.6147852669463916
+   },
+   "growth_1to2|B": {
+    "hp_a20": 1.8854893849357564,
+    "hp_a0": 1.8774945633235176,
+    "peak_a20": 1.0374961407965015,
+    "peak_a0": 1.0333887328473073
+   },
+   "growth_2to3|B": {
+    "hp_a20": 1.3924236158181666,
+    "hp_a0": 1.390834661908153,
+    "peak_a20": 1.4287489253142283,
+    "peak_a0": 1.4030303628523562
+   },
+   "growth_1to3|B": {
+    "hp_a20": 2.625399946959017,
+    "hp_a0": 2.61128451621446,
+    "peak_a20": 1.4823214961806608,
+    "peak_a0": 1.4498757688142938
+   }
+  },
+  "verified": {
+   "status": "confirmed except 3|B",
+   "by": "R1-verify 2026-12-07",
+   "how": "every encounter's weights recounted; HP and peaks spot-checked against sts_lightspeed"
+  }
+ },
+ "encounters": {
+  "Cultist": {
+   "hp_a0": 51.0,
+   "hp_a20": 53.0,
+   "peak_a0": 6,
+   "peak_a20": 6
+  },
+  "Jaw Worm": {
+   "hp_a0": 42.0,
+   "hp_a20": 44.0,
+   "peak_a0": 11,
+   "peak_a20": 12
+  },
+  "2 Louse": {
+   "hp_a0": 26.5,
+   "hp_a20": 28.5,
+   "peak_a0": 12.0,
+   "peak_a20": 14.0
+  },
+  "Small Slimes": {
+   "hp_a0": 41.0,
+   "hp_a20": 43.5,
+   "peak_a0": 13.0,
+   "peak_a20": 16.0
+  },
+  "Blue Slaver": {
+   "hp_a0": 48.0,
+   "hp_a20": 50.0,
+   "peak_a0": 12,
+   "peak_a20": 13
+  },
+  "Red Slaver": {
+   "hp_a0": 48.0,
+   "hp_a20": 50.0,
+   "peak_a0": 13,
+   "peak_a20": 14
+  },
+  "Looter": {
+   "hp_a0": 46.0,
+   "hp_a20": 48.0,
+   "peak_a0": 12,
+   "peak_a20": 14
+  },
+  "Gremlin Gang": {
+   "hp_a0": 67.25,
+   "hp_a20": 71.5,
+   "peak_a0": 32.5,
+   "peak_a20": 39.0
+  },
+  "Large Slime": {
+   "hp_a0": 67.0,
+   "hp_a20": 70.0,
+   "peak_a0": 16.0,
+   "peak_a20": 18.0
+  },
+  "Lots of Slimes": {
+   "hp_a0": 56.0,
+   "hp_a20": 61.0,
+   "peak_a0": 21,
+   "peak_a20": 26
+  },
+  "Exordium Thugs": {
+   "hp_a0": 72.75,
+   "hp_a20": 76.08333333333334,
+   "peak_a0": 18.166666666666664,
+   "peak_a20": 20.833333333333332
+  },
+  "Exordium Wildlife": {
+   "hp_a0": 57.91666666666667,
+   "hp_a20": 60.75,
+   "peak_a0": 16.5,
+   "peak_a20": 18.666666666666664
+  },
+  "3 Louse": {
+   "hp_a0": 39.75,
+   "hp_a20": 42.75,
+   "peak_a0": 18.0,
+   "peak_a20": 21.0
+  },
+  "2 Fungi Beasts": {
+   "hp_a0": 50.0,
+   "hp_a20": 52.0,
+   "peak_a0": 12,
+   "peak_a20": 12
+  },
+  "Gremlin Nob": {
+   "hp_a0": 84.0,
+   "hp_a20": 87.5,
+   "peak_a0": 14,
+   "peak_a20": 16
+  },
+  "Lagavulin": {
+   "hp_a0": 110.0,
+   "hp_a20": 113.5,
+   "peak_a0": 18,
+   "peak_a20": 20
+  },
+  "3 Sentries": {
+   "hp_a0": 120.0,
+   "hp_a20": 126.0,
+   "peak_a0": 27,
+   "peak_a20": 30
+  },
+  "The Guardian": {
+   "hp_a0": 240.0,
+   "hp_a20": 250.0,
+   "peak_a0": 32,
+   "peak_a20": 36
+  },
+  "Hexaghost": {
+   "hp_a0": 250.0,
+   "hp_a20": 264.0,
+   "peak_a0": 42,
+   "peak_a20": 42
+  },
+  "Slime Boss": {
+   "hp_a0": 140.0,
+   "hp_a20": 150.0,
+   "peak_a0": 35,
+   "peak_a20": 38
+  },
+  "Spheric Guardian": {
+   "hp_a0": 20.0,
+   "hp_a20": 20.0,
+   "peak_a0": 20,
+   "peak_a20": 22
+  },
+  "Chosen": {
+   "hp_a0": 97.0,
+   "hp_a20": 100.5,
+   "peak_a0": 18,
+   "peak_a20": 21
+  },
+  "Shell Parasite": {
+   "hp_a0": 70.0,
+   "hp_a20": 72.5,
+   "peak_a0": 18,
+   "peak_a20": 21
+  },
+  "3 Byrds": {
+   "hp_a0": 84.0,
+   "hp_a20": 88.5,
+   "peak_a0": 36,
+   "peak_a20": 42
+  },
+  "2 Thieves": {
+   "hp_a0": 96.0,
+   "hp_a20": 100.0,
+   "peak_a0": 28,
+   "peak_a20": 32
+  },
+  "Chosen and Byrds": {
+   "hp_a0": 125.0,
+   "hp_a20": 130.0,
+   "peak_a0": 30,
+   "peak_a20": 35
+  },
+  "Sentry and Sphere": {
+   "hp_a0": 60.0,
+   "hp_a20": 62.0,
+   "peak_a0": 29,
+   "peak_a20": 32
+  },
+  "Snake Plant": {
+   "hp_a0": 77.0,
+   "hp_a20": 80.0,
+   "peak_a0": 21,
+   "peak_a20": 24
+  },
+  "Snecko": {
+   "hp_a0": 117.0,
+   "hp_a20": 122.5,
+   "peak_a0": 15,
+   "peak_a20": 18
+  },
+  "Centurion and Healer": {
+   "hp_a0": 130.0,
+   "hp_a20": 133.5,
+   "peak_a0": 26,
+   "peak_a20": 30
+  },
+  "Cultist and Chosen": {
+   "hp_a0": 148.0,
+   "hp_a20": 153.5,
+   "peak_a0": 24,
+   "peak_a20": 27
+  },
+  "3 Cultists": {
+   "hp_a0": 153.0,
+   "hp_a20": 159.0,
+   "peak_a0": 18,
+   "peak_a20": 18
+  },
+  "Shelled Parasite and Fungi": {
+   "hp_a0": 95.0,
+   "hp_a20": 98.5,
+   "peak_a0": 24,
+   "peak_a20": 27
+  },
+  "Gremlin Leader": {
+   "hp_a0": 177.625,
+   "hp_a20": 185.75,
+   "peak_a0": 34.25,
+   "peak_a20": 37.5
+  },
+  "Slavers": {
+   "hp_a0": 153.0,
+   "hp_a20": 160.5,
+   "peak_a0": 32,
+   "peak_a20": 34
+  },
+  "Book of Stabbing": {
+   "hp_a0": 162.0,
+   "hp_a20": 170.0,
+   "peak_a0": 21,
+   "peak_a20": 24
+  },
+  "Automaton": {
+   "hp_a0": 410.0,
+   "hp_a20": 434.0,
+   "peak_a0": 61,
+   "peak_a20": 66
+  },
+  "Collector": {
+   "hp_a0": 360.0,
+   "hp_a20": 385.0,
+   "peak_a0": 32,
+   "peak_a20": 35
+  },
+  "Champ": {
+   "hp_a0": 420.0,
+   "hp_a20": 440.0,
+   "peak_a0": 20,
+   "peak_a20": 20
+  },
+  "3 Darklings": {
+   "hp_a0": 156.0,
+   "hp_a20": 163.5,
+   "peak_a0": 48,
+   "peak_a20": 54
+  },
+  "Orb Walker": {
+   "hp_a0": 93.0,
+   "hp_a20": 97.0,
+   "peak_a0": 15,
+   "peak_a20": 16
+  },
+  "3 Shapes": {
+   "hp_a0": 111.0,
+   "hp_a20": 119.0,
+   "peak_a0": 48.0,
+   "peak_a20": 52.0
+  },
+  "Spire Growth": {
+   "hp_a0": 170.0,
+   "hp_a20": 190.0,
+   "peak_a0": 22,
+   "peak_a20": 25
+  },
+  "4 Shapes": {
+   "hp_a0": 148.0,
+   "hp_a20": 158.66666666666666,
+   "peak_a0": 64.0,
+   "peak_a20": 69.33333333333333
+  },
+  "Maw": {
+   "hp_a0": 300.0,
+   "hp_a20": 300.0,
+   "peak_a0": 25,
+   "peak_a20": 30
+  },
+  "Sphere and 2 Shapes": {
+   "hp_a0": 94.0,
+   "hp_a20": 99.33333333333333,
+   "peak_a0": 52.0,
+   "peak_a20": 56.66666666666666
+  },
+  "Jaw Worm Horde": {
+   "hp_a0": 126.0,
+   "hp_a20": 132.0,
+   "peak_a0": 33,
+   "peak_a20": 36
+  },
+  "Writhing Mass": {
+   "hp_a0": 160.0,
+   "hp_a20": 175.0,
+   "peak_a0": 32,
+   "peak_a20": 38
+  },
+  "Transient": {
+   "hp_a0": 999.0,
+   "hp_a20": 999.0,
+   "peak_a0": 30,
+   "peak_a20": 40
+  },
+  "Giant Head": {
+   "hp_a0": 500.0,
+   "hp_a20": 520.0,
+   "peak_a0": 30,
+   "peak_a20": 40
+  },
+  "Nemesis": {
+   "hp_a0": 185.0,
+   "hp_a20": 200.0,
+   "peak_a0": 45,
+   "peak_a20": 45
+  },
+  "Reptomancer": {
+   "hp_a0": 230.0,
+   "hp_a20": 240.0,
+   "peak_a0": 80,
+   "peak_a20": 84
+  },
+  "Awakened One": {
+   "hp_a0": 702.0,
+   "hp_a20": 746.0,
+   "peak_a0": 76,
+   "peak_a20": 86,
+   "verified": {
+    "status": "corrected",
+    "by": "R1-verify 2026-12-07",
+    "was": {
+     "peak_a0": 92,
+     "peak_a20": 92
+    },
+    "why": "phase 1 peaks at Soul Strike, not Dark Echo; A4+ adds 2 Strength"
+   }
+  },
+  "Time Eater": {
+   "hp_a0": 456.0,
+   "hp_a20": 480.0,
+   "peak_a0": 26,
+   "peak_a20": 32
+  },
+  "Donu and Deca": {
+   "hp_a0": 500.0,
+   "hp_a20": 530.0,
+   "peak_a0": 40,
+   "peak_a20": 48
+  },
+  "Shield and Spear": {
+   "hp_a0": 270.0,
+   "hp_a20": 305.0,
+   "peak_a0": 64,
+   "peak_a20": 78
+  },
+  "The Heart": {
+   "hp_a0": 750.0,
+   "hp_a20": 800.0,
+   "peak_a0": 40,
+   "peak_a20": 45
+  }
+ },
+ "regular_step": {
+  "tag": "inferred",
+  "source": "this table",
+  "note": "Spire's whole A20-to-A0 ladder as multipliers on top-difficulty numbers; the owner's Regular is one step from Hard and may take a part of it",
+  "enemy_hp": 0.951,
+  "normal_enemy_damage": 0.885,
+  "elite_enemy_damage": 0.909,
+  "boss_enemy_damage": 0.909,
+  "elite_room_frequency": 0.625,
+  "boss_heal_missing_hp": [
+   0.75,
+   1.0
+  ],
+  "start_hp_share": [
+   0.9,
+   1.0
+  ],
+  "max_hp_multiplier": 1.06,
+  "potion_slots": [
+   2,
+   3
+  ],
+  "starting_curse": [
+   1,
+   0
+  ],
+  "act3_bosses": [
+   2,
+   1
+  ],
+  "outcome_population": {
+   "tag": "counted",
+   "population": "dump-a20-all, and every clean A0 run in the dump range counted exactly: 155,965 wins (floors 51 and 56) of 1,599,317 runs, victories on other floors left out",
+   "a0_any_win_rate": 9.75,
+   "a20_any_win_rate": 4.7,
+   "a20_heart_rate": 3.17,
+   "megacrit_read": {
+    "a0": 9,
+    "a20": 3,
+    "source": "megacrit_neowsletter22"
+   }
+  },
+  "verified": {
+   "status": "corrected",
+   "by": "R1-verify 2026-12-07",
+   "was": {
+    "boss_enemy_damage": 0.926,
+    "a0_any_win_rate": 9.72
+   },
+   "why": "boss peak ratios are 1.07, 1.07, 1.17 by act and 1.13 for the Heart after the Awakened One fix, so 1/1.10; the A0 rate is now an exact count, not a weighted sample"
+  }
+ },
+ "screens": {
+  "note": "DESIGN 6.6: each line is marked present or absent with its reason at T2 and G2",
+  "rows": [
+   {
+    "screen": "Title and character select",
+    "affordances": [
+     "choose character",
+     "Ascension level arrows, each with its one-line modifier",
+     "view the character's starting relic"
+    ],
+    "words_at_rest": "character name, one flavour line, HP, gold, starting relic; Ascension number and one line",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Neow (run start)",
+    "affordances": [
+     "choose one of 2 or 4 blessings, some with a cost"
+    ],
+    "words_at_rest": "Neow's greeting line; one line per option",
+    "source": "wiki Neow (two options after a run that missed the Act 1 boss, four otherwise)",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Map",
+    "affordances": [
+     "scroll the whole act",
+     "see every room's type before choosing",
+     "boss portrait at the top",
+     "legend of room icons",
+     "draw on the map",
+     "open the map from any screen"
+    ],
+    "words_at_rest": "the legend's six labels; no other words",
+    "source": "the game; wiki Map Locations",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Top bar (every screen)",
+    "affordances": [
+     "HP, gold, potions, relics, floor, Ascension, keys",
+     "open the deck",
+     "open the map",
+     "hover any relic or potion for its text"
+    ],
+    "words_at_rest": "numbers and icons only",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Combat",
+    "affordances": [
+     "enemy intent glyph with damage and hit count",
+     "hover an intent, a status or a card for its text",
+     "card numbers recolour with Strength, Weak and Vulnerable",
+     "open draw, discard and exhaust piles (the draw pile is shown sorted by rarity and type, not in draw order, unless the player holds Frozen Eye)",
+     "statuses as icons with stacks under each body",
+     "end turn button",
+     "no timer"
+    ],
+    "words_at_rest": "card names and card text; numbers on bodies; no log",
+    "source": "the game; wiki_ui (Intent); decompiled DrawPileViewScreen",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Card reward",
+    "affordances": [
+     "pick one of three",
+     "skip",
+     "Singing Bowl: +2 max HP instead",
+     "inspect a card in a large view with a toggle that shows its upgrade (wherever a card is inspected)",
+     "rarity shown by the card frame and banner colour",
+     "a boss offers only rares",
+     "the chance of a rare rises after every common"
+    ],
+    "words_at_rest": "the three cards' own text",
+    "source": "wiki_ui (Card Rewards); decompiled SingleCardViewPopup; the game",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Combat rewards",
+    "affordances": [
+     "take gold, potion, relic, card reward one by one",
+     "leave any of them",
+     "emerald key or sapphire key choices where offered"
+    ],
+    "words_at_rest": "one line per reward",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Rest site",
+    "affordances": [
+     "Rest (heal 30% of max HP) or Smith (upgrade one card)",
+     "Lift, Toke, Dig with their relics; Recall for the ruby key",
+     "Smith shows the card and its upgrade side by side before confirming, and can be cancelled"
+    ],
+    "words_at_rest": "the option names and one line each",
+    "source": "wiki_ui (Rest Site); the game",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Merchant",
+    "affordances": [
+     "enter, look, buy nothing and leave",
+     "5 class cards, 2 colorless, 3 relics, 3 potions",
+     "one card on sale at half price",
+     "card removal once per shop, 75 gold and +25 each use",
+     "hover any item for its text"
+    ],
+    "words_at_rest": "prices; the merchant's one line",
+    "source": "wiki_ui (Merchant)",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Event (? room)",
+    "affordances": [
+     "read a short scene",
+     "choose one of 2 to 4 options, each stating its cost and gain"
+    ],
+    "words_at_rest": "a short paragraph and one line per option",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Treasure",
+    "affordances": [
+     "open the chest",
+     "take or leave the relic"
+    ],
+    "words_at_rest": "none",
+    "source": "wiki Map Locations",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Boss relic choice",
+    "affordances": [
+     "choose one of three boss relics or skip"
+    ],
+    "words_at_rest": "each relic's text on hover",
+    "source": "wiki Map Locations (a choice of 1 of 3 boss relics)",
+    "checked": "matched to the named sources by R1-verify 2026-12-07"
+   },
+   {
+    "screen": "Deck view",
+    "affordances": [
+     "see every card",
+     "inspect one with the upgrade toggle",
+     "sort"
+    ],
+    "words_at_rest": "card text",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Death and victory",
+    "affordances": [
+     "score breakdown",
+     "run summary",
+     "continue to unlocks"
+    ],
+    "words_at_rest": "the score lines",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   },
+   {
+    "screen": "Run history and compendium",
+    "affordances": [
+     "replay any past run floor by floor",
+     "every card and relic seen"
+    ],
+    "words_at_rest": "labels",
+    "source": "the game",
+    "checked": "not checked against a source; check in play before marking parity"
+   }
+  ]
+ }
+}

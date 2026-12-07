@@ -1,0 +1,2992 @@
+[
+  {
+    "id": "L1",
+    "date": "2026-12-02",
+    "quote": "first write down my asks and then figure out the best workflow to turn those into reality before executing. It will probably be some form of research, plan, build, validate.",
+    "rule": "A run opens by writing the asks down and settling the workflow before anything is built.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T0>T1"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L2",
+    "date": "2026-12-02",
+    "quote": "write for the codebase that it should be and not necessarily as a continuation of what is",
+    "rule": "Nothing in the old engine binds, and a rebuild is right where it gives a better project.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Write for the codebase as it should be: nothing in the old engine binds, and a core change is allowed when a stage shows the need.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "L3",
+    "date": "2026-12-02",
+    "quote": "I am fine with spending a fuck ton of tokens to have a product that works and is fun to play on the first try.",
+    "rule": "Quality comes first, and token cost is never a reason to skip a stage.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:no stage carries a token budget; run.json budgets wall time and machine slots only"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L4",
+    "date": "2026-12-02",
+    "quote": "the same type of broad-spectrum harness for making roguelike deck builders",
+    "rule": "The product is the harness, and a game is data plus a theme.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:harness/scaffold makes each game a typed content pack on the shared packages"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L5",
+    "date": "2026-12-02",
+    "quote": "obviously a reference is going to be Slay the Spire. You don't necessarily need multiple classes. / You should use other deck builders as a reference though.",
+    "rule": "Slay the Spire is the main reference, other deckbuilders are read too, and one card pool is enough.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "R1",
+      "then": "brief:Read the reference game first and other deckbuilders too; one card pool is enough. | observation:the parity table's lines, each marked present or absent with its reason at T2 and G2"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L6",
+    "date": "2026-12-02",
+    "quote": "you get a choice of cards as a reward. Default should be 3 to 4.",
+    "rule": "A card reward offers 3 or 4 cards.",
+    "mark": "owner-number",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.owner-numbers"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L7",
+    "date": "2026-12-02",
+    "quote": "one bad encounter doesn't ruin your whole run ... if you get truly unlucky you can face-tank for a few rounds and survive",
+    "rule": "Health persists between fights, and one unlucky ordinary fight does not end a healthy run.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.healthy-run-death"
+    },
+    "proposed": [
+      "1%†"
+    ]
+  },
+  {
+    "id": "L8",
+    "date": "2026-12-02",
+    "quote": "Do they play cards against you and have their own decks? ... simply choose from a set of actions.",
+    "rule": "Whether enemies play cards or pick from a set of actions is the design stage's call, and telegraphed intents are the default.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:telegraphed intents; a theme may propose enemy decks in its bible, with its reason"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L9",
+    "date": "2026-12-02",
+    "quote": "A major fun factor of roguelikes is upgrading your power. Usually there are a couple of complementary systems.",
+    "rule": "A game gives several complementary ways to grow in power, such as the deck, card upgrades and relics.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.growth-systems"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L10",
+    "date": "2026-12-02",
+    "quote": "I want to do a very evals-based system ... That's fundamental because I'm not going to have the time to do a lot of playtesting.",
+    "rule": "Design choices are settled by measured play, so the players are part of the harness and must be efficient.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:`advance` ends no stage until `yard check --stage` has passed on what the stage changed"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L11",
+    "date": "2026-12-02",
+    "quote": "it's worth thinking deeply about some of the design choices before writing a bunch of code",
+    "rule": "Contested design choices are thought through, with competing drafts, before the build starts.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T5>A1"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L12",
+    "date": "2026-12-02",
+    "quote": "make a single roguelike deck builder and then we're going to turn it into a repeatable automatable motion",
+    "rule": "One game is made first, and its making then becomes a repeatable motion.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:`yard new` starts a game from one sentence; no later game is built from hand-written scripts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L13-story",
+    "date": "2026-12-02",
+    "quote": "The story and overall aesthetics come first.",
+    "rule": "The story's outline exists before the mechanic is designed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T2>T3"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L13-style",
+    "date": "2026-12-02",
+    "quote": "The story and overall aesthetics come first. / These will be fully illustrated and animated games.",
+    "rule": "The picked art style exists before the mechanic is designed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T6>T3"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L14",
+    "date": "2026-12-02",
+    "quote": "go very light on essential story beats / It's usually nice to have some of those linked together.",
+    "rule": "The story's essential beats are few, encounters carry the texture, and some encounters link.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "brief:A premise in three sentences, one spine an act, and links between some encounters. | observation:spine lines an act and linked encounters, counted from story.ts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L15",
+    "date": "2026-12-02",
+    "quote": "Let's cheat a little bit ... you can go ahead and have the story beats be all preprogrammed.",
+    "rule": "Each act has an authored main story, with a small pool of one-off variants around it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "brief:A fixed authored spine an act, with a pool of one-off variants around it; Act 1 has the largest pool. | observation:cases by slot (spine or pool) an act, counted from story.ts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L16",
+    "date": "2026-12-02",
+    "quote": "a film noir detective. I just arbitrarily picked a theme. / it takes a turn for the weird",
+    "rule": "Four Dollars is a film noir detective story in three acts against three larger groups, and the last act turns weird.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:`yard new` takes the theme as one sentence; games/four-dollars/brief.md holds this one"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L17",
+    "date": "2026-12-02",
+    "quote": "if you're doing what I call a defining mechanic, then that is going to be tied into everything else in the game. so you want to have that kind of created first.",
+    "rule": "Each game has one defining mechanic, made straight after the theme and before any content that depends on it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T3>T4"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L18",
+    "date": "2026-12-02",
+    "quote": "cards are all dual-use so you have to get a certain number of symbols in the right order to resolve the case",
+    "rule": "In Four Dollars every card is dual-use, and a case is cracked by producing its symbols in order.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "X4",
+      "then": "default:packages/core/src/mechanic.ts `secondWay`, declared by Four Dollars' case track"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L19",
+    "date": "2026-12-02",
+    "quote": "every encounter can have a different mechanism",
+    "rule": "Encounters may differ in how they are won and what presses the player, not only in enemy numbers.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.encounter-shapes"
+    },
+    "proposed": [
+      "5†",
+      "40%†"
+    ]
+  },
+  {
+    "id": "L20",
+    "date": "2026-12-02",
+    "quote": "on the map everything shows whether it's an elite, a primarily investigative, or a primarily combat-based / you get an idea of what it might require through text",
+    "rule": "A choice on the map says what it will ask for, by its mark or by its text.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.lead-kind-and-hint"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L21",
+    "date": "2026-12-02",
+    "quote": "even if you're building sort of a theme deck, you have to have symbol balance. maybe you have an artifact that lets you turn a brain into any other symbol",
+    "rule": "The mechanic asks for breadth, and some relics let a player break that.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "brief:Some relics remove a constraint of the defining mechanic, so a player can go all in. | observation:relics whose effect paths touch the mechanic's tuning paths, counted"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L22",
+    "date": "2026-12-02",
+    "quote": "They can't chase everything. They have to decide. / it allows the designer to control encounter economy",
+    "rule": "A run cannot take every encounter on offer, so the player has to choose.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.offers-exceed-takes"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L23",
+    "date": "2026-12-02",
+    "quote": "this allows you to have a less balanced deck because you can intentionally choose",
+    "rule": "A lopsided deck can pick the encounters that suit it.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.lopsided-route"
+    },
+    "proposed": [
+      "wins more often than the same deck on the default route†"
+    ]
+  },
+  {
+    "id": "L24",
+    "date": "2026-12-02",
+    "quote": "a fixed number of ... non-encounter actions. Maybe every act they get four or so. They can either upgrade a card, regain some health, or shop. and they can choose when",
+    "rule": "Upgrade, heal and shop are scarce actions the player times, and four an act is the first number tried.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:four days off an act, spent on an upgrade, a heal or the shop, when the player picks"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L25",
+    "date": "2026-12-02",
+    "quote": "it's probably good for a deck to have a few archetypes that it is built around",
+    "rule": "One pool holds a few archetypes a deck can be built around.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "brief:The pool is built around a few archetypes. | observation:the archetypes read from effect data, counted"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L26",
+    "date": "2026-12-02",
+    "quote": "promoting stacking of deck manipulation",
+    "rule": "Using deck manipulation twice is better than using it once.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.promise-examples"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L27",
+    "date": "2026-12-02",
+    "quote": "some cards that benefit from adjacency in your hand. a variety of buffs and debuffs.",
+    "rule": "Some cards read their place in the hand, and the pool holds a variety of statuses.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "brief:Position in the hand and several statuses are in the pool. | observation:cards that read their place in the hand, and statuses, counted"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L28",
+    "date": "2026-12-02",
+    "quote": "mechanisms that explicitly reward you for going with a variety",
+    "rule": "Something in the game pays for variety, because relics push one status.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.pays-for-variety"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L29",
+    "date": "2026-12-02",
+    "quote": "they can then be more powerful than a typical energy-granting card (because they're balanced around the fact that you can only use so many of them)",
+    "rule": "Risk-resource cards may sit above the curve, because their later cost limits how many are used.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.risk-cards-above-curve"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L30",
+    "date": "2026-12-02",
+    "quote": "this runs the risk of being a little bit overcomplex, but we'll see as we go",
+    "rule": "Whether a mechanic is too complex is found by testing, not argued.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q6",
+      "then": "check:advisory:players.first-timer-surprises"
+    },
+    "proposed": [
+      "3†"
+    ]
+  },
+  {
+    "id": "L31",
+    "date": "2026-12-02",
+    "quote": "you probably want to build a whole playing harness for it / run a set of decks against it and develop an encounter-specific strategy",
+    "rule": "The harness has players at several levels, and one of them studies a single encounter with many decks.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q6",
+      "then": "default:packages/discover and packages/players: search at volume, model players, and study of one encounter"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L32",
+    "date": "2026-12-02",
+    "quote": "do some web research on best practices for training agents",
+    "rule": "Research comes before design.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:T1>T2"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L33",
+    "date": "2026-12-02",
+    "quote": "a deck-specific strategy, ... a hand and position specific strategy, and then ... an enemy-specific strategy",
+    "rule": "A player's strategy may be split by deck, by hand and position, and by enemy.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q4b",
+      "then": "brief:A player's strategy has a run layer, a turn layer and notes on each enemy. | observation:strategy.json holds a note for every boss and elite on what beats it"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L34",
+    "date": "2026-12-02",
+    "quote": "some imbalance is fine as long as there aren't a lot of cards that you're like, 'This is always pick, 100% of the time, no matter what.'",
+    "rule": "Imbalance is fine, and cards that are always picked whatever the deck are few.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.always-picks"
+    },
+    "proposed": [
+      "3†"
+    ]
+  },
+  {
+    "id": "L35",
+    "date": "2026-12-02",
+    "quote": "a lot of the cards were too samey and not game-changing enough. using a mechanic doesn't mean just having a keyword",
+    "rule": "Cards differ in what they do, and a mechanic has cards that work with it without naming it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.sameness"
+    },
+    "proposed": [
+      "4†"
+    ]
+  },
+  {
+    "id": "L36",
+    "date": "2026-12-02",
+    "quote": "mechanic balance and art tuning are parallel",
+    "rule": "Once the mechanics are pinned, art and balance run side by side.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:A4>G3"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L37",
+    "date": "2026-12-02",
+    "quote": "take advantage of ChatGPT image generation",
+    "rule": "Images are generated on the owner's ChatGPT plan.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "M2",
+      "then": "default:images come only through tools/art/codex_image.py, three at a time"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L38",
+    "date": "2026-12-02",
+    "quote": "a mix of image generation and more of the procedural components",
+    "rule": "Art mixes generated pictures with parts drawn in code.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "M2",
+      "then": "default:the art catalog marks each asset generated or drawn in code"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L39",
+    "date": "2026-12-02",
+    "quote": "a simple paper doll-style animation ... Each sprite only has a few things that it'll do.",
+    "rule": "Characters are animated as paper dolls with a few poses each.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "M2",
+      "then": "default:one picture a pose; the pose list comes from the content"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L40",
+    "date": "2026-12-02",
+    "quote": "write this all down, figure out the workflow, and then ask me questions because I know that there's a lot that I have left undescribed",
+    "rule": "Questions are asked once, at the first stop, after the asks and the workflow are written down.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L41",
+    "date": "2026-12-02",
+    "quote": "Choose one",
+    "rule": "A dual-use card is played or spent, not both.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "default:Four Dollars' plan: a card is played or spent, with its example"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L42",
+    "date": "2026-12-02",
+    "quote": "Restart the whole run",
+    "rule": "Death restarts the whole run.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:death restarts the run; the core has no checkpoints"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L43",
+    "date": "2026-12-02",
+    "quote": "About one in four",
+    "rule": "A competent first-timer wins about one run in four on Regular.",
+    "mark": "owner-number",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.newcomer-on-regular"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L44",
+    "date": "2026-12-02",
+    "quote": "Standard / one correction: standard but a larger card and artifact pool is fine",
+    "rule": "The game is standard in size, and its card and relic pools may be larger.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.counts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L45",
+    "date": "2026-12-02",
+    "quote": "Three stops",
+    "rule": "The owner reviews at three stops, and everything between runs without them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "stop",
+      "part": "Play"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L46",
+    "date": "2026-12-02",
+    "quote": "I have a lot of unused chatGPT tokens so you can lean on that as a playtesting model and to do more of the UI design",
+    "rule": "Codex also plays the game and drafts interface designs.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q6",
+      "then": "default:one seat in each panel is another model family; Codex runs are counted against the plan"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L47",
+    "date": "2026-12-02",
+    "quote": "Synth SFX + CC0 music",
+    "rule": "Sound effects are synthesized and music is CC0.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "M2",
+      "then": "check:gate:audio.report"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L48",
+    "date": "2026-12-02",
+    "quote": "Standing go-ahead",
+    "rule": "Subagents and workflows launch without asking, and deploys and irreversible actions are still confirmed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "default:shapes launch agents without asking; only the confirmed list waits for a yes"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L49",
+    "date": "2026-12-02",
+    "quote": "if you're able to win 1 in 4 times then I should be able to streak / a strong model player can win much of the time",
+    "rule": "Skill pays: a stronger player wins more, and a strong player can streak.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.skill-pays"
+    },
+    "proposed": [
+      "40 points†"
+    ]
+  },
+  {
+    "id": "L50",
+    "date": "2026-12-02",
+    "quote": "you can always do ascension-type behaviors (even if it's Just like two difficulty settings: regular and hard.)",
+    "rule": "A game may have ascension-style difficulty, and two settings are enough.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:two difficulty tables, Regular and Hard"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L51",
+    "date": "2026-12-02",
+    "quote": "each game to come with a manual ... a wiki. Ideally that's hosted / what the cards are, what the enemies are, and what the enemies do. You don't need strategy",
+    "rule": "Every game ships a manual and a hosted wiki of its cards, enemies and exact mechanics, with no strategy.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.pages"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L52",
+    "date": "2026-12-02",
+    "quote": "a lot of the mechanics, when built, simply didn't work as promised ... pick something so that mechanics are likely to work as described",
+    "rule": "What the text says is what the game does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.text-from-data"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L53",
+    "date": "2026-12-02",
+    "quote": "Hard difficulty should be: you're able to win at about 25% of the time with Optimize strategy with full notes / I'm just guessing that my expert beats the model's expert significantly",
+    "rule": "Hard is stated for play at its best, which wins about 25% of runs.",
+    "mark": "owner-number",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.hard-beatable"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L54",
+    "date": "2026-12-02",
+    "quote": "overall percentage and 'can't repeat' is completely fine! I get the computer-sciencey inclination towards state machines. / If it's 'this always happens first,' then it needs to be precise there.",
+    "rule": "Wiki odds may be approximate, and a statement of fixed order or timing is exact.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.fixed-order-examples"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L55",
+    "date": "2026-12-02",
+    "quote": "try monster train with chrome",
+    "rule": "When a page cannot be fetched, the browser or the site's own API is used.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "When a fetch fails, research agents try the site's own API and then the browser.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "L56",
+    "date": "2026-12-03",
+    "quote": "decisions: C",
+    "rule": "The owner picks the art direction from candidates shown side by side, and this pick was withdrawn in the next message.",
+    "mark": "verdict",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "stop",
+      "part": "Look"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L57",
+    "date": "2026-12-03",
+    "quote": "actually I take that back. I love the vibrancy of B I just wish it weren't so busy",
+    "rule": "The picked style keeps style B's vibrancy and is less busy, judged on a composed game screen.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "M1",
+      "then": "check:band:art.vibrancy-and-busyness"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L58",
+    "date": "2026-12-03",
+    "quote": "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black. Go for authentic pupl novel cover",
+    "rule": "The art matches real examples of the named style, and no one hue carries both the light and the clothes.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "M1",
+      "then": "check:band:art.hue-spread"
+    },
+    "proposed": [
+      "5 points†"
+    ]
+  },
+  {
+    "id": "L59",
+    "date": "2026-12-03",
+    "quote": "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want rain all the time! Occasionally is good!",
+    "rule": "Rain belongs to the scenes that have it, and is not on every screen.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "M1",
+      "then": "check:advisory:art.weather"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L60",
+    "date": "2026-12-03",
+    "quote": "It doesn't need to say 'The CASE' in capital letters.",
+    "rule": "The panel label was removed, and words that name what the screen already shows are counted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:advisory:screen.words-at-rest"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L61",
+    "date": "2026-12-03",
+    "quote": "I like the more stylised End Turn banner and 3/3",
+    "rule": "The end-turn control and the energy counter keep the style's character.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "brief:The end-turn control and the energy counter are drawn in the style; panels stay flat. | observation:the skin has its own entries for the end-turn control and the energy counter"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L62",
+    "date": "2026-12-03",
+    "quote": "drinking can have multiple costs, accumulating ... it affects you on the next turn ... a 'play now pay later' ... Costing you accumulated progress isn't great",
+    "rule": "A drink's cost is paid on a later turn and never takes progress already made on the case.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "X4",
+      "then": "default:the `risk` role writes none of the defining module's state and bills at a later turn's start"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L63",
+    "date": "2026-12-03",
+    "quote": "",
+    "rule": "A question the owner leaves unanswered takes its recommended answer.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N5",
+      "then": "default:`yard go` leaves a stop, and each unanswered question takes the default stated beside it"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L64",
+    "date": "2026-12-04",
+    "quote": "you should always be playing as the expert. You should always be baselining it against the most skilled version of yourself.",
+    "rule": "Tuning and measuring are done against the strongest player, and weaker players are read after.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L65",
+    "date": "2026-12-04",
+    "quote": "Ordinary cases do not need to cost health. They should always have the potential ... Ordinary hallway fights should cost health and often can cost a lot of health.",
+    "rule": "An ordinary fight is judged by the spread of what it costs, and no fight is a fixed tax.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.fight-spread"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L66",
+    "date": "2026-12-04",
+    "quote": "if you're getting good enough then figure out why the game is easy",
+    "rule": "An easy result is a finding, and its cause is named before any number moves.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L67",
+    "date": "2026-12-04",
+    "quote": "it is entirely possible to make a build that is great for Act One and then fucks you over later ... Are you making a proper build or are you just scraping by",
+    "rule": "An act is judged by the build that leaves it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.leaving-build"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L68",
+    "date": "2026-12-04",
+    "quote": "Look up the general average number of rounds and see if we're way the fuck off.",
+    "rule": "Pace is checked coarsely against measured data from the reference game.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.pace"
+    },
+    "proposed": [
+      "5%†"
+    ]
+  },
+  {
+    "id": "L69",
+    "date": "2026-12-04",
+    "quote": "because elites drop better gear ... you want to be playing a more risky Act 1 intentionally",
+    "rule": "The risky route leaves a better build, so a strong player takes elites by choice.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.risky-route-pays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L70",
+    "date": "2026-12-04",
+    "quote": "the fact that you can rest when exactly you need to is definitely going to help the player out significantly",
+    "rule": "Rest on the day it is needed is a strong tool on purpose, and no tuning step removes it.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L71",
+    "date": "2026-12-04",
+    "quote": "as greedy as you can get away with ... sometimes that combo just never shows up and it's a dead card",
+    "rule": "Power now against power later is a judgment, and the game sometimes punishes greed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.greed"
+    },
+    "proposed": [
+      "5 points†"
+    ]
+  },
+  {
+    "id": "L72",
+    "date": "2026-12-04",
+    "quote": "I don't know. You can show this as a drinks consumed thing but my thought is that it's something like a percentage chance for any attack to miss and for symbols to be dead. / Maybe they alternate, like a 20% chance to miss. At 3 drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5 drinks it's a 40/20, etc.",
+    "rule": "The owner's drinking table is built first exactly as given, and its steps may then move on evidence.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "brief:The owner's table is built first exactly as given, with a dated comment; its steps may move with a cause table. | observation:changes.tsv rows on the table's paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L72-ten",
+    "date": "2026-12-04",
+    "quote": "You refuse to drink any more once you've hit ten.",
+    "rule": "At ten drinks the detective refuses another.",
+    "mark": "owner-number",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.owner-numbers"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L73",
+    "date": "2026-12-04",
+    "quote": "they're cards that don't always give you energy. They often do ... drink cards can be more powerful than otherwise would be because of the drawback",
+    "rule": "Drink cards are stronger than other cards of their cost because of the drawback, and not all of them give energy.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.risk-cards-above-curve"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L74",
+    "date": "2026-12-04",
+    "quote": "there are way too many words ... I want the combat to be visual. I don't want to read a bunch of language if I don't have to. / a bullet symbol and then 2x10 / Street Fighter style ... under your character / a slight tooltip",
+    "rule": "Combat is read by eye: an intent is a symbol and a number, a status is a chip under its owner, and sentences sit behind a hover.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.glyphs"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L75",
+    "date": "2026-12-04",
+    "quote": "I don't want a timer. / I don't think a hard 5-turn clock is the correct approach necessarily.",
+    "rule": "The game has no timer: nothing counts down and no rule fires on an announced turn.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.no-clock"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L75-turn",
+    "date": "2026-12-04",
+    "quote": "Maybe around turn 5, more or harder enemies show up. / When I said average turns, I was just going from memory",
+    "rule": "More or harder enemies arrive around the fifth turn as the owner's example, and no turn count is built as a rule.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "brief:Arrivals come around a turn and never on an announced one; the fifth turn is the owner's example and may move with a cause table. | observation:changes.tsv rows on the arrival-turn paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L76",
+    "date": "2026-12-04",
+    "quote": "You gain nothing by continuing to fight enemies ... If you beat them you don't get anything extra but you can pass just by fighting.",
+    "rule": "Lingering in a fight earns nothing, and beating everyone passes the case with no bonus.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.ways-through"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L77",
+    "date": "2026-12-04",
+    "quote": "in order for there to be a meaningful risk of chip damage, you kind of have to spend a few turns engaged",
+    "rule": "A fight lasts a few turns because that is where the health goes, so length is a means and not a count.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:balance.pace"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L78",
+    "date": "2026-12-04",
+    "quote": "the characters will need to change their positions relative to what they're doing ... slight animation ... not interactable ... it should still make sense. often this might mean changing the background",
+    "rule": "The scene makes sense: people stand where the action puts them, bystanders are in the picture, and a step that would not happen in a fight does not.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.steps"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L79",
+    "date": "2026-12-04",
+    "quote": "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel.",
+    "rule": "Each encounter with several steps says whether they are done in order or together.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.steps"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L80",
+    "date": "2026-12-04",
+    "quote": "I'm just using Slay the Spire as this is a product that somebody has made ... to a very polished sheen. It's a good source of 'why did they do the things they did?'",
+    "rule": "A reference game is read for why its makers chose as they did, and a figure quoted from memory is a direction.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "R1",
+      "then": "brief:A reference game is read for its reasons; a brief cites the reason and not the number. | observation:parity lines marked absent with a reason"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L81",
+    "date": "2026-12-04",
+    "quote": "Yes this is exactly the kind of thing that I want you to do. It's your game. You can change things ... I was simply spitballing.",
+    "rule": "An example's numbers change when play says so, and the change is reported with its reason, not asked about.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Changes"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L82",
+    "date": "2026-12-04",
+    "quote": "Normally when I provide an instruction, there is some reason to follow it",
+    "rule": "An instruction is kept, and where it is unclear whether a sentence is one the harness decides, says which, and carries on.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Read as"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L83",
+    "date": "2026-12-04",
+    "quote": "check the waiting on shell",
+    "rule": "A stage closes every process it started.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "check:gate:run.no-process-left"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L84",
+    "date": "2026-12-04",
+    "quote": "explain the ragman's rooftop fight",
+    "rule": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:advisory:wiki.forms-say-what-selects"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L85",
+    "date": "2026-12-04",
+    "quote": "there's one subagent that's stuck / when can I get a playable build?",
+    "rule": "A playable build of the current head always exists, and waiting can be told from stuck.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N4",
+      "then": "default:the play copy serves the latest build after every merge, and STATUS.md shows each stage's last progress"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L86",
+    "date": "2026-12-05",
+    "quote": "first make it so that the game can be played headlessly so we can test the graphics and gameplay separately. I want a super efficient setup: just a gameplay loop and a graphics loop.",
+    "rule": "The game plays with no browser, and gameplay and graphics each have one fast loop of their own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "check:gate:run.lane-loop-budget"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L87",
+    "date": "2026-12-05",
+    "quote": "We'll do the full integration test once at the very end.",
+    "rule": "The whole game in a real browser is tested once, at the end.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:`pnpm full` runs in J1 and F6 and in no other stage"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L88",
+    "date": "2026-12-05",
+    "quote": "And yes you can go ahead and fix these things.",
+    "rule": "A defect the harness finds is fixed without asking.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "default:the look-fix shape sends a look's defects straight to a fix round"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L89",
+    "date": "2026-12-05",
+    "quote": "why is refitting the test players' cost so much?",
+    "rule": "An eval's cost and noise are measured before its output is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N4",
+      "then": "check:gate:run.job-bill"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L90",
+    "date": "2026-12-05",
+    "quote": "What's the best way to prevent excessive browser usage? We definitely need to be closing. / Just run it every hour.",
+    "rule": "Browsers are closed after use, one job runs at a time, and an hourly guard reaps leftovers.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N4",
+      "then": "check:gate:run.browser-hygiene"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L91",
+    "date": "2026-12-06",
+    "quote": "is the agent waiting on the shell stuck or not?",
+    "rule": "Whether an agent is waiting or stuck can be read without asking.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:STATUS.md shows each stage's age and last progress"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L92",
+    "date": "2026-12-06",
+    "quote": "start building the next two acts just so I can see how they all fit together",
+    "rule": "The whole run exists in rough form before any act is finely tuned.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "edge:A4>A6"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L93",
+    "date": "2026-12-06",
+    "quote": "When did you last commit to HYPERDRAFT? / yard work should go to main because the point is I want people to see what we're doing, and in case this hard drive dies",
+    "rule": "Work goes to the main branch and is pushed, so people can see it and a dead disk loses nothing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "default:`stage end` pushes the trunk after every merge, and the art folder is tracked through LFS"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L94",
+    "date": "2026-12-06",
+    "quote": "I'm already out of Actions minutes. We're not going to use those. We need to be using either self-hosted or not running CI/CD on GitHub.",
+    "rule": "No CI runs on GitHub's hosted runners, and gates run on this machine.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "U0",
+      "then": "default:.github/workflows/yard.yml is manual start, and no gate depends on a hosted workflow"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L95",
+    "date": "2026-12-06",
+    "quote": "You might wish to message other primary agents about this as well.",
+    "rule": "A machine-wide rule may be passed to the other sessions.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "Other sessions are outside the harness; the rule is written to the saved lessons, which every session reads."
+    },
+    "proposed": []
+  },
+  {
+    "id": "L96",
+    "date": "2026-12-06",
+    "quote": "What's the status?",
+    "rule": "Status can be read without asking.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:STATUS.md, written by every `advance`"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L97",
+    "date": "2026-12-06",
+    "quote": "I would like visitors to be able to see yard ... play Our detective game. We're going to make more games too ... play draft or roguelike. At the beginning",
+    "rule": "Every finished game goes on a public shelf where a visitor can play it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "default:games/<id>/release.json pins the commit the public shelf builds; F7 proves the hosted build in a local container"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L98",
+    "date": "2026-12-06",
+    "quote": "",
+    "rule": "Deploys and host changes are the owner's to make.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "default:`stage end` refuses a stage that moves the release pin, and a deploy waits for the owner's yes in every mode"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L99",
+    "date": "2026-12-06",
+    "quote": "I would like to play the whole thing. Spin me up",
+    "rule": "The owner can play the whole run at any time.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N4",
+      "then": "default:the served play copy is the whole run as it stands"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L100",
+    "date": "2026-12-06",
+    "quote": "when I play two cards why does my turn end? ... One energy cost and then my turn is over.",
+    "rule": "A pending choice never hides the hand and never looks like the end of the turn.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.pending-choice"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L101",
+    "date": "2026-12-06",
+    "quote": "wiki should show a lot more pictures with the cards. It should be much more visual in general",
+    "rule": "The wiki leads with pictures.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.pages"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L102",
+    "date": "2026-12-06",
+    "quote": "when you're writing something you don't include the process of achieving it. You only write about the end result ... both precise and concise",
+    "rule": "Player-facing text says what is true now, precisely and concisely, and never how it came to be.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.player-text-words"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L103",
+    "date": "2026-12-06",
+    "quote": "pages in the wiki should be linked ... hovering over should give a tooltip ... clicking on it should take me to a page that explains all the status effects ... code that can be in common for other roguelikes",
+    "rule": "Every keyword and status in the wiki is a link with a tooltip to a glossary page, from code every game shares.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.links"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L104",
+    "date": "2026-12-06",
+    "quote": "I want to be able to see at a glance what all the cards do",
+    "rule": "One wiki page shows every card with its picture and text.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.pages"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L105",
+    "date": "2026-12-06",
+    "quote": "you should just describe the primary mechanics and the way that it's different from a standard roguelike deck builder ... streak never-seen-before games without having to spend forever",
+    "rule": "The wiki's front page teaches the main mechanics and how the game differs from the genre, in a few minutes.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q6",
+      "then": "check:advisory:players.front-page-surprises"
+    },
+    "proposed": [
+      "800 words†",
+      "2†"
+    ]
+  },
+  {
+    "id": "L106",
+    "date": "2026-12-06",
+    "quote": "do you have any idea of which cards are good and which cards are bad? Does your test harness have any code for this?",
+    "rule": "Which cards are good and which are bad is a standing output of the harness.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Spoilers"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L107",
+    "date": "2026-12-06",
+    "quote": "what behaviors are going to be consistent enough across games that we can actually use keywords for them?",
+    "rule": "Behaviours that are the same across games share one set of keywords.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "default:one glossary of genre terms in the wiki package; each game maps its words onto it"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L108",
+    "date": "2026-12-06",
+    "quote": "I know that I mentioned removing slop text and the battle screens did follow my instructions well. Nicely done there.",
+    "rule": "The fight screen the owner accepted is the word budget for fight screens.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.words-at-rest-fight"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L109",
+    "date": "2026-12-06",
+    "quote": "it needs some transition and it needs an introduction. The player needs to understand / The game needs an intro",
+    "rule": "A run opens with an introduction, so the player knows who they are and why they are here.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:a run opens with an introduction, with its example; a first-look reader says who they are and what they are doing"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L110",
+    "date": "2026-12-06",
+    "quote": "you go back to your office between cases and then you see a map of the city ... The town should have some character ... click on specific buildings for the upgrade, rest, and shop options. And then a shop screen obviously.",
+    "rule": "Between cases the player is in a place: an office, a painted city map, buildings for the services, and a shop scene.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "M1",
+      "then": "check:gate:art.coverage"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L111",
+    "date": "2026-12-06",
+    "quote": "each case needs to have some text ... a story transition as to why we're going from these scenarios to each other / each scenario has a 'how' and then the 'what' is random?",
+    "rule": "Every case has opening text, and a story passage joins each case to the next lead.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:gate:story.pieces-read-as-intended"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L112",
+    "date": "2026-12-06",
+    "quote": "For the starting deck how does that work? How do these cards stack up with the others?",
+    "rule": "The wiki says what the starting deck is and where its cards stand.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:advisory:wiki.starter-deck-page"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L113",
+    "date": "2026-12-06",
+    "quote": "I'm about to compact. Write down what's important.",
+    "rule": "What matters is written to disk at all times.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N1",
+      "then": "default:state is on disk in yard/runs/<game>/, and nothing is kept only in a session's memory"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L114",
+    "date": "2026-12-06",
+    "quote": "damage feels low and more to the point, it feels like there are not a lot of options for scaling damage ... what would be my option for doing a big chunk of damage very quickly?",
+    "rule": "On the anchor build damage was low, with few ways to scale it and no way to one big turn, so a committed build must have both.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:bold.goes-off"
+    },
+    "proposed": [
+      "3 times turn 2†",
+      "half an elite's health†"
+    ]
+  },
+  {
+    "id": "L115",
+    "date": "2026-12-06",
+    "quote": "it's much easier to finish the cases than it is to fight. Which is fine.",
+    "rule": "Cracking the case may be the easier way through, and tuning does not try to make the two ways equal.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L116",
+    "date": "2026-12-06",
+    "quote": "the giving one, Expose, that ends after the turn ends, is fairly weak. Weaken, the status effect, should probably do a little bit more.",
+    "rule": "A status that ends with the turn it is applied in is weak, and a status must be worth using.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.no-dead-status"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L117",
+    "date": "2026-12-06",
+    "quote": "when you defeat the current enemy and new enemies come in, they should not attack right away",
+    "rule": "An enemy that arrives during the player's turn shows its intent first and acts a turn later.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.arrivals-wait"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L118",
+    "date": "2026-12-06",
+    "quote": "when I right-click on a card, I should be able to see the upgraded version",
+    "rule": "Any card, anywhere, shows its upgraded version on a peek.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.input"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L119",
+    "date": "2026-12-06",
+    "quote": "I should be able to back out if I want to check the study to see what I can upgrade before forcing a spend",
+    "rule": "A scarce action can be opened, read and left without spending it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.input"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L120",
+    "date": "2026-12-06",
+    "quote": "the only way to scale damage is the grit, the card that, when you discard it, boosts grit. That's an incredibly powerful card.",
+    "rule": "The card spent for Grit is very strong, and the harness's own play must rank it so.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q4b",
+      "then": "check:gate:players.go-line"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L121",
+    "date": "2026-12-06",
+    "quote": "I feel like the overall difficulty is well-tuned for hard mode.",
+    "rule": "Hard's overall difficulty on the anchor build is right, and later changes keep it.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.hard-centre"
+    },
+    "proposed": [
+      "10 points†"
+    ]
+  },
+  {
+    "id": "L122",
+    "date": "2026-12-06",
+    "quote": "it's more like there are multiple systems combining. In my run I had cards that hit multiple times, plus strength gain ... there's just not enough bleed.",
+    "rule": "Bleed was too thin to be a plan, and scaling comes from several systems that combine.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:advisory:bold.systems-multiply"
+    },
+    "proposed": [
+      "2†"
+    ]
+  },
+  {
+    "id": "L123",
+    "date": "2026-12-06",
+    "quote": "look at, say, enemy scaling in other deck builder roguelikes / enemies gain significantly in health over each act. The enemies here don't ... you need to both allow for boulder play and plan for boulder play.",
+    "rule": "Enemies grow by act as the reference game's do, and the game allows for bold play and plans for it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.enemies-grow-by-act"
+    },
+    "proposed": [
+      "± 20%†",
+      "loses by Act 2†"
+    ]
+  },
+  {
+    "id": "L124",
+    "date": "2026-12-06",
+    "quote": "this is all built very conservatively ... there's nothing that feels like it's going to absolutely pop off and make your power level really spike. Like a demon form",
+    "rule": "Each deck has something that pops off and makes its power spike, with no narrow condition.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:bold.spike-proved"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L125",
+    "date": "2026-12-06",
+    "quote": "even the design of Mean Drunk: you put in a limit that said, 'as long as your grit is no more than 3.' Why? ... games are meant to feel like you're breaking the game a little bit",
+    "rule": "A game is meant to feel a little broken, so no cap or condition exists only to keep a card safe.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "E3",
+      "then": "default:a cap on a scaling effect is removed by default; `cap.census` finds every spelling, and the page prints caps removed and kept"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L126",
+    "date": "2026-12-06",
+    "quote": "there are scenarios where you could absolutely get overwhelmed by a crowd of enemies. I'm not going to complain ... But enemies spawning their equal-power-level enemies feels a little bit broken.",
+    "rule": "Crowds stay and summons are counted by calls per action and heads in a room, and the fix the owner later named is kept in B5.13-summons.",
+    "mark": "complaint",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.summons-census"
+    },
+    "proposed": [
+      "60%†"
+    ]
+  },
+  {
+    "id": "L127",
+    "date": "2026-12-06",
+    "quote": "What happened with cutting, healing, and study? Explain the tuning.",
+    "rule": "A change that removes player power is shown with its reason before the owner has to ask.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Changes"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L128",
+    "date": "2026-12-06",
+    "quote": "Yes, 2 cards upgraded is powerful. Fence sometimes beats Study if you have a lot of cash ... Rest is something that you do when you have to. you should assume that players are playing somewhat optimally",
+    "rule": "Players are assumed to play well, so options need not be picked equally and the best one is not weakened to raise another's pick rate.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L129",
+    "date": "2026-12-06",
+    "quote": "Mostly this is going to involve self-evals. The problem is that self-evals have to get to make a good game. You have to get good at playing the game.",
+    "rule": "No balance number is trusted until the harness itself plays the game well.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q4b",
+      "then": "check:gate:players.go-line"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L130",
+    "date": "2026-12-06",
+    "quote": "The deck that I did well with was draw-heavy, plus strength gain, plus multi-hit, and then plus big blocks. The problem is figuring out that level of optimal strategy is fun.",
+    "rule": "The owner's winning deck was draw, strength gain, multi-hit and big blocks, and the harness must be able to find it.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q4b",
+      "then": "check:gate:players.go-line"
+    },
+    "proposed": [
+      "reports finding it as a discovery†"
+    ]
+  },
+  {
+    "id": "L131",
+    "date": "2026-12-06",
+    "quote": "you should be tuning on hard ... A good player, a player who plays with optimal strategy, should be able to beat hard. Even an AI player should be able to beat hard.",
+    "rule": "Tuning is done on Hard, and optimal play, an AI player's included, beats Hard.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.hard-beatable"
+    },
+    "proposed": [
+      "25 to 50%†"
+    ]
+  },
+  {
+    "id": "L132",
+    "date": "2026-12-06",
+    "quote": "Look at how closely, in terms of total damage numbers, the Slay the Spire on Max Ascension and on Normal are.",
+    "rule": "Regular is derived from Hard by a small step, as the reference game's top difficulty sits close to its base.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.regular-generated"
+    },
+    "proposed": [
+      "15%†"
+    ]
+  },
+  {
+    "id": "L133",
+    "date": "2026-12-06",
+    "quote": "Best runs are likely to simply just go off ... they tend to have a snowball effect / (and you can decide whether to correct this or not)",
+    "rule": "The best runs go off and snowball, and whether to correct that is the maintainer's call.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "brief:Snowballing is the genre and stays. | observation:the share of the reference's wins on Hard that went off"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L134",
+    "date": "2026-12-06",
+    "quote": "what you want to avoid is a scenario where Only the luckiest runs get through or only a run where you're initially lucky and you can just pure greed it",
+    "rule": "Luck does not gate a win, and pure greed after an early lucky pick is not the only winning line.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.greed-after-luck"
+    },
+    "proposed": [
+      "half†"
+    ]
+  },
+  {
+    "id": "L135",
+    "date": "2026-12-06",
+    "quote": "Yeah heal after a case was strong because the rest power was kind of weak in comparison.",
+    "rule": "Healing after a case looked strong because Rest was weak, so the weak option is made stronger.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:advisory:balance.easing-ledger"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L136",
+    "date": "2026-12-06",
+    "quote": "take all of this instruction that I've given ... especially the corrections that I've had to make over time ... and use that to design and build the overall ... harness tools for making another roguelike",
+    "rule": "Every instruction and correction the owner gave is a default, a check or a gate in the harness.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "H1",
+      "then": "check:gate:harness.ledger-check"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L137",
+    "date": "2026-12-06",
+    "quote": "by default ... 'create the theme, stop, create act one, stop, finish the game,' is good ... I want to see sort of how good a game you can make by going into completely autonomous mode.",
+    "rule": "A game has three default stops (the theme, Act 1, the finished game) and a mode with none.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:`yard new` starts a game with three stops, and `--stops none` runs it with none"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L138",
+    "date": "2026-12-06",
+    "quote": "If I say, 'The game feels tight and I want you to make it loose,' and then I want you to additionally go and make it extra loose. And let me play both",
+    "rule": "A direction from the owner is built as the asked step and one step beyond, and both can be played.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N5",
+      "then": "default:`yard direction` builds the asked step and one step beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L139",
+    "date": "2026-12-06",
+    "quote": "There are a A lot of asks here so you can spin up workflows for all of them. I set you to Fable specifically ... for the sort of self-redesign. Fully autonomous building.",
+    "rule": "Several asks run as parallel workflows, and the harness's own design runs on the strongest model.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Several asks run as parallel workflows; the coordinating session and judgment stages run on the strongest model.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "L140",
+    "date": "2026-12-06",
+    "quote": "The side button to move on sometimes was clipped.",
+    "rule": "No control is ever clipped.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.clipping"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L141",
+    "date": "2026-12-06",
+    "quote": "it should show you all the cards at once ... I don't have to click through them one by one",
+    "rule": "A choice among several cards shows them all at once.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.one-panel-choice"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L142",
+    "date": "2026-12-06",
+    "quote": "if I scry 3 ... and then I scry 3 again, then I should actually see 5 cards ... Right now it's anti-synergistic because once you scry and you scry again, you're just reordering an order you already made",
+    "rule": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.scry-property"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L143",
+    "date": "2026-12-06",
+    "quote": "it shouldn't move cards that I've placed in the ... symbol box back into the main deck",
+    "rule": "Opening a choice never moves cards the player has staged.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.input"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L144",
+    "date": "2026-12-06",
+    "quote": "when my draw pile is too small, scrying should force a shuffle",
+    "rule": "A scry that needs more cards than the draw pile holds shuffles the discard pile in.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:engine.scry-property"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P1",
+    "date": "2026-05-09",
+    "quote": "lean into the asymmetry, don't flatten it",
+    "rule": "A win-more payoff keeps its asymmetry: a large upside with a steep cost of its own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "brief:A compounding payoff keeps a large upside and a steep cost of its own; it is not averaged down. | observation:the list of compounding payoffs, each with the cost it carries"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P2",
+    "date": "2026-05-09",
+    "quote": "Buff answers before nerfing threats.",
+    "rule": "Answers are buffed before threats are nerfed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P3",
+    "date": "2026-05-30",
+    "quote": "build the fucking deck how you like. Put all the good cards in! Mix up archetypes!",
+    "rule": "A test build is the strongest build there is, and no weak archetype ships.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z2",
+      "then": "check:band:balance.archetypes-worth-building"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P4",
+    "date": "2026-05-30",
+    "quote": "",
+    "rule": "A win-rate difference is trusted only on paired seeds with its interval.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P5",
+    "date": "2026-06-06",
+    "quote": "",
+    "rule": "A change is compared with the game before the change.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q1",
+      "then": "default:a card arm compares the pool with the card against the pool before it, on paired seeds"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P6",
+    "date": "undated",
+    "quote": "",
+    "rule": "A card is done when a player fires it in play, not when its effect is correct.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.fire-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P7",
+    "date": "undated",
+    "quote": "Every real bug requires a regression test",
+    "rule": "Every real bug gets a regression test.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "brief:Every real defect gets a regression test. | observation:a fix stage's result names the test that fails without the fix"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P8",
+    "date": "undated",
+    "quote": "",
+    "rule": "A design detail the owner asks for is marked with a dated comment and kept.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.owner-numbers"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P9",
+    "date": "undated",
+    "quote": "",
+    "rule": "A balance idea is disproved with a cheap probe before a wide rebalance.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Z1",
+      "then": "check:gate:balance.proposal-gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P10",
+    "date": "2026-05-24",
+    "quote": "tests pass",
+    "rule": "A claim of green names what ran.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "H1",
+      "then": "default:a verdict's stamp carries what ran and the commit, and green means the lane's loop passed at this head"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P11",
+    "date": "2026-05-14",
+    "quote": "",
+    "rule": "A builder never replaces source with a loader or a re-export.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "check:gate:run.stage-diff"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P12",
+    "date": "2026-05-14",
+    "quote": "",
+    "rule": "Each run works in its own worktree and commits at each milestone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N2",
+      "then": "default:one worktree a lane; agents write only their declared paths; the integrator commits a checkpoint at each unit's result"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P13",
+    "date": "2026-05-14",
+    "quote": "",
+    "rule": "A brief names the tools that already exist.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Art briefs name the existing tools in yard/tools/art and forbid new pipelines.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "P14",
+    "date": "2026-05-06",
+    "quote": "",
+    "rule": "Images are made only on the ChatGPT plan, never through the paid API.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "M2",
+      "then": "default:images come only through the image tool on the ChatGPT plan"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P15",
+    "date": "2026-05-07",
+    "quote": "",
+    "rule": "Every long-running player or agent appends to a notes file and reads it first.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "default:every long agent's brief carries a notes path, appended as it works and read first"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P16",
+    "date": "2026-05-02",
+    "quote": "deploy multiple agents, one for each cycle",
+    "rule": "Work that repeats one template is fanned out to parallel agents.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "default:the `several` and `author` shapes fan same-template work out"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P17",
+    "date": "2026-05-02",
+    "quote": "you really want to schedule but I'm not feeling it",
+    "rule": "A reply does not end with an offer of follow-up automation.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "A report ends with what was done and what is open, and offers no follow-up automation.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "P18",
+    "date": "undated",
+    "quote": "",
+    "rule": "A workflow survives an outage: dead agents are revived from their transcripts, never restarted fresh.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "N3",
+      "then": "default:every shape starts with the standard prefix and calls `step()`; a stage with no result stops its unit and is revived, never retried fresh"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.9-shop-rest",
+    "date": "2026-12-06",
+    "quote": "Now if I see the shop once I've seen the inventory, you can't really back out, and same for healing.",
+    "rule": "Open: the shop and Rest back out freely as built, or they commit once their offer has been seen.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.11-swingier",
+    "date": "2026-12-06",
+    "quote": "So when you retune, kind of based around being swingier. I want you to make a mode where you take that and then you go a bit further.",
+    "rule": "The retune is swingier, and a second build goes a step further.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "V1",
+      "then": "default:the variants loose and extra loose, both served and recorded"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.13-summons",
+    "date": "2026-12-06",
+    "quote": "Okay it doesn't have to be a test-enforced rule. / It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand.",
+    "rule": "The enemy that called two at once is fixed, and summons are counted, not enforced by a test.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.summons-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.13-weak-caller",
+    "date": "2026-12-06",
+    "quote": "Honestly being able to call in one guy is fine. It's okay if you have somebody who's very easy to kill and he calls in a very hard person so then you want to kill him quickly.",
+    "rule": "Calling in one person is fine, and a weak caller who brings a hard person is a good fight.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "brief:One call for one person is fine, and a weak caller who brings a hard person is a good fight; no summon is sized against its summoner. | observation:the summons census prints calls per action and heads in a room, and no stat ratio"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.13-resize",
+    "date": "2026-12-06",
+    "quote": "Also it'd be nice to handle resizing much more gracefully because right now it just kind of awkwardly pops in.",
+    "rule": "Resizing the window never pops, jumps or blanks the screen.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.resize-sweep"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.13-record",
+    "date": "2026-12-06",
+    "quote": "Are you tracking analytics for the game, tracking to see what players do? Because that would be good to do. / It can just be the game state: what's played, what happens on each turn, and what cards they choose. Basically what are their options, what do they do, and what's the status? Think about how to represent it in a smart way.",
+    "rule": "Every run is recorded as its options, its actions and its state, in a form a tool can read back.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.recording-replays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.13-beat",
+    "date": "2026-12-06",
+    "quote": "I finally beat a run. Can you see what I did?",
+    "rule": "The harness can read back what a person did in a run.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q5",
+      "then": "default:`yard owner-runs` reads every recorded human run and prints its count first"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-seams",
+    "date": "2026-12-06",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act. instead of going from a force battle to a force battle, you heal and you should just heal fully or near-fully in between acts.",
+    "rule": "Cutscenes between acts close one act and set up the next, the player heals fully or nearly, and no forced fight follows a boss.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.seams"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-outline",
+    "date": "2026-12-06",
+    "quote": "This is where actually writing a story with an intended outline and characters (recurring characters) is important: characters that have motivation and personality.",
+    "rule": "The story is written from an outline, with recurring characters who have motives and personality.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.cast-wants"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-boss-reason",
+    "date": "2026-12-06",
+    "quote": "For each act we also need to make it clear: why do we care about taking down the boss.",
+    "rule": "Each act makes clear why its boss must fall.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:gate:story.spine-must"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-pieces",
+    "date": "2026-12-06",
+    "quote": "During any given run you only get to piece together kind of what you see from the parts, the cases that you specifically took. / this is how you can make a cohesive story from sort of a chaotic roguelike. You make it so you're kind of like a dungeon master and whatever track the players went on ends up being the right one. / you can make a story seem very intentional without it having to be intentional.",
+    "rule": "A story is written so that whatever pieces a run shows read as intended.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:gate:story.pieces-read-as-intended"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-villain",
+    "date": "2026-12-06",
+    "quote": "Ultimately the big bad is responsible for all of the disturbances going on and you can write the story that is about how each act's big bad is masterminding their city / Basically he's been bankrolling the other two.",
+    "rule": "One villain may stand behind every act's boss and bankroll the other two.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.villain-graph"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-tease",
+    "date": "2026-12-06",
+    "quote": "If we're going to do this sudden switch into the occult, I think it's kind of good to tease it a little bit.",
+    "rule": "A turn into the occult is teased a little before it comes.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.turn-teased"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-beats-act1",
+    "date": "2026-12-06",
+    "quote": "So like the Ragman's notebook, the thing that you snatch from him in the boss fight, maybe it has their names but also occult symbols. / So maybe like the pickpocket school guy, maybe people who can't pay their debts give their kids to the Ragman",
+    "rule": "Act 1's beats: the Ragman's notebook holds names and occult symbols, and children given for debts are trained as pickpockets.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-beats-act2",
+    "date": "2026-12-06",
+    "quote": "For Act Two the unions are the good guys, mostly. / it's mine owners who are Exploiting their workers and then when the workers end up in dire poverty, they end up taking a loan from Ragman. / But yeah a subplot here is that they're digging too deep for occult artifacts.",
+    "rule": "Act 2's beats: the unions are mostly the good side, the mine owners exploit their workers, and the mines are dug too deep.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-flood",
+    "date": "2026-12-06",
+    "quote": "Yeah that should hurt all the enemies. When it's draining it shouldn't hurt you anymore. It should hurt all the enemies except for the boss. / Maybe there are a couple enemies with big mining suits that are scuba gear, like the old-style diving bell shit, and they're not armed.",
+    "rule": "The Act 2 flood hurts every enemy but the boss and the men in diving suits, and does not hurt the player while it drains.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-beats-act3",
+    "date": "2026-12-06",
+    "quote": "This should probably be the mayor that you fight / And you serving court papers is what kicks off F3. I like that particular thing where that's what kicks off the overt occult theme because now he's not trying to hide anymore.",
+    "rule": "Act 3's beats: the Mayor is the Act 2 boss, and serving court papers opens Act 3 and the open occult.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-tone",
+    "date": "2026-12-06",
+    "quote": "We don't have to go hard on the child abuse themes but that's kind of how they're tied in together.",
+    "rule": "The story need not go hard on its darkest theme.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "brief",
+      "line": "The story ties the acts together through the children the Ragman takes, and does not dwell on it.",
+      "observation": null
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-ritual",
+    "date": "2026-12-06",
+    "quote": "Every other encounter you find a ritual component. Maybe it's a bell, candle, part of a chant, or a book. / Elites are more likely to have things. / sometimes you have more components, sometimes you have fewer components, but they're like 3 or 4.",
+    "rule": "A ritual is built from what the run found: a component about every other case, more from elites, three or four by the end.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.collectible"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-skin",
+    "date": "2026-12-06",
+    "quote": "One I notice that you're reusing a lot of assets, which is somewhat confusing when you have the same chick that you've seen in three different acts / Every new monster needs a new skin.",
+    "rule": "Every enemy and person has a picture of their own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:gate:story.one-face-one-person"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-office",
+    "date": "2026-12-06",
+    "quote": "both the study and the rest should be in your office because you're going to the office. / We should just have it consistently be there.",
+    "rule": "Study and Rest are in the office, in every act.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:upgrade and rest are at the home in every act, with its example"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-optional-words",
+    "date": "2026-12-06",
+    "quote": "I think that the optional things, the fact that they have no impact AND that you say they have no impact is truly, worst of all possible worlds. / But spelling it out, again, loses both the mystery and the potential.",
+    "rule": "No text tells the player that an optional step has no effect.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:gate:story.no-text-says-no-effect"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-optional-pays",
+    "date": "2026-12-06",
+    "quote": "if it is an objective, something should happen because of it. / if you just leave it for the player and they can do it or not, that's an aesthetic choice. / I'd like it if you had a small benefit from all of them.",
+    "rule": "An optional objective pays something small, and a step left unexplained is an aesthetic choice.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.optional-step-pays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-optional-list",
+    "date": "2026-12-06",
+    "quote": "Something like they drop a little bit more coin, or you get an extra card pick, or maybe it triggers an elite to spawn (it's a hot tip; you have to chase it down the next turn or lose it), or you get a little bit of healing at the end. It can be randomized.",
+    "rule": "An optional step's reward may be gold, a card pick, a tip to an elite or a little healing, and may be random.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "brief:Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing. | observation:the kinds of reward on optional steps, counted"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-rarity-boss",
+    "date": "2026-12-06",
+    "quote": "Do the cards have rarity? Something that Slay the Spire did that I liked is that every boss always drops only rare cards, and just the mechanic of increasing rarity until you see a rare (so you're not getting draw screwed). I think that's good enough that we could just make that, or something like that, part of all the games.",
+    "rule": "A boss offers only rare cards, and the chance of a rare rises until one is seen, or something like it.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:a boss offers only rares, and the chance of a rare rises until one is seen, with its example"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-rarity",
+    "date": "2026-12-06",
+    "quote": "Again rarity kind of ties in with the swinginess because sometimes it is better to pick up a common than a rare. It is not a strict power comparison but generally the rare cards are the best, the most powerful, they'll be the most swingy. And the trick is having it so that rare cards are not just commons but better, but having them have sort of their own identity. Uncommons kind of in the middle.",
+    "rule": "Rares are generally the strongest and swingiest cards with an identity of their own, and uncommons sit between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.rarity-identity"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-rarity-guidelines",
+    "date": "2026-12-06",
+    "quote": "The rules are guidelines, they're not 100%. Slay the Spire has adrenaline, which is always a good card but it's not like a build-defining card. It's just you never are sad to pick up a fucking adrenaline.",
+    "rule": "The rarity rules are guidelines, and a rare that is simply always welcome is a good rare.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:advisory:content.rarity-identity"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-rarity-shown",
+    "date": "2026-12-06",
+    "quote": "Also card rarity should have a visual indication. Some sort of visual indication / It doesn't have to be super obvious (the rarity) but I feel like there are conventions, like a card border or however Slay the Spire does it. But a card border is like the Magic way. It should be pretty obvious.",
+    "rule": "A card shows its rarity at a glance, by a convention players know.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "S2",
+      "then": "check:gate:screen.affordances"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-hook",
+    "date": "2026-12-06",
+    "quote": "I think the $4 is the problem: it's totally inconsistent. It would make sense if it were a little bit of a parody but this seems to be played completely straight otherwise. It's kind of weird. It's not a bad story hook. It just doesn't fit.",
+    "rule": "The four-dollar hook does not fit the tone, and the story rewrite fixes it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "D2",
+      "then": "check:advisory:story.hook-fits-tone"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.15-shuffle-marks",
+    "date": "2026-12-06",
+    "quote": "Cards that came in after the shuffle don't need to be specifically marked. You can just shuffle.",
+    "rule": "Cards that came in after a shuffle carry no mark of their own.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:four-dollars",
+    "holder": {
+      "kind": "pending",
+      "unit": "Y1",
+      "then": "default:after a shuffle the cards in a scry are not marked as newer, with its example"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.15-patterns",
+    "date": "2026-12-06",
+    "quote": "one other minor inconsistency that I noticed came up: only some enemies have the Wiki and the mouseover showing their attack patterns",
+    "rule": "Every enemy shows its attack pattern on hover and in the wiki, not only some.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "D1",
+      "then": "check:gate:content.affordance-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.15-rl",
+    "date": "2026-12-06",
+    "quote": "a new Quern model is out and there is a new Inkling model. What's the feasibility of doing reinforcement learning on one of those models to get it to play the game?",
+    "rule": "Whether a model can be trained by reinforcement learning to play the game is a studied question, and no game waits on it.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "Q6",
+      "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
+    },
+    "proposed": []
+  }
+]
