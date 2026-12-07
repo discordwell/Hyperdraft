@@ -163,7 +163,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 87. Scry stacks: a scry can move or discard cards an earlier scry kept, and its new cards start after your window.
 88. You draw from the front of your window first.
 89. A card put on top of your draw pile joins the front of your window.
-90. A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; one revealing nothing does nothing.
+90. A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on.
 
 ### 2.9 Pairs
 
@@ -854,7 +854,7 @@ The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave sho
 The owner (BRIEF 5.12): "When I scry it should pop out and then I see all the cards at once. I don't have to click through them one by one. And remember that it's stacking", and "when my draw pile is too small, scrying should force a shuffle."
 
 - **Rules 86 and 87**: a scry reveals its cards at once beside the window and takes one answer, the window's cards and the new ones in any order and any of them discarded for good, so a later scry can move or discard what an earlier one kept; until moved, new cards follow the window in the order revealed.
-- **Rule 90**: a scry short of unseen cards shuffles the discard pile in below its cards and reveals on (it did not shuffle); its own discards reach the discard pile after that shuffle, and a scry that reveals nothing does nothing.
+- **Rule 90**: a scry short of unseen cards shuffles the discard pile in below its cards and reveals on (it did not shuffle); its own discards reach the discard pile after that shuffle. A scry that reveals nothing still orders the window (rule 86; it did nothing, scry look defect 5), and with no window it does nothing.
 - **Rule 85**: a card counts the window after its own scry, as rule 68 read it; a scry can now shrink the window, so Paper Trail, Stakeout, Eyes Open, Case Board and Cross-Check weigh keeping against discarding.
 - **Measured** (`yard/notes/scry.notes.md`): the expert on Hard over dev[0..200), paired with the old rule: 3 wins each, encounters played −0.07 [−0.31, 0.16], HP as the boss starts +0.48 [−0.56, 1.53]; the legwork-forced build: encounters +0.17 [−0.09, 0.43], HP as the boss starts +1.74 [−1.75, 5.23]. Fork 10 passes (section 9).
 - **Mayor Hale**: the black lamp now also turns Harrow Endures, Alone (Talk Dot down's form) into Harrow Remembers, as section 2.4 of act 3 says its swaps cover each form.

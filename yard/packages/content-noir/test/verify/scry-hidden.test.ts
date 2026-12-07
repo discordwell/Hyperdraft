@@ -53,8 +53,9 @@ describe("a scry shows only what it revealed (rules 86-90)", () => {
         const after = play(g, before, 1);
         const p = enc(after).pending?.choice;
         if (u + d === 0) {
-          // Rule 90: nothing left anywhere, so nothing is revealed and no choice opens.
-          expect(p ?? null).toBeNull();
+          // Rule 90: nothing left anywhere, so nothing is revealed; rule 86: the window still shows, to order, and with
+          // no window no choice opens (scry look, defect 5, 2026-12-06).
+          expect(p ?? null).toEqual(w === 0 ? null : { choice: "scryPlace", revealed: [], shuffledAt: null });
           return;
         }
         if (p?.choice !== "scryPlace") throw new Error("a scry should be pending");

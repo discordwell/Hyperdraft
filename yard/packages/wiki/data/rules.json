@@ -1068,7 +1068,7 @@
     {
       "n": 90,
       "section": "2.8",
-      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; one revealing nothing does nothing.",
+      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on.",
       "order": false,
       "terms": [],
       "cites": []

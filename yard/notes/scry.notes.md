@@ -201,3 +201,15 @@ The observation's `screen.pending` while a scry waits:
   d4: typedNumber (two digits within 800 ms past the 10th), digits name kept cards only, Backspace with none picked
   restores the tray's last. Fixture client-scry-twelve. The three new specs fail on the old files (picked 0; "2 placed
   before" under the scry-panel; 12 -> 2) and pass on the new. YARD_GFX_PORT added: yard-ux's gfx held 4831, 4841 busy.
+- [d5] core beginScry: a scry that reveals nothing pauses when the window holds cards (rule 86 orders the window);
+  rule 90's "one revealing nothing does nothing" dropped (rule 86 already says it: nothing to order), 5 words fewer;
+  rules.json regenerated; bible 11.24 says so. Tests: core scry.test (window-only shows, answer discards, scried
+  fires; no window does nothing), verify drink-scry-pairs, scry-hidden property. Trace gate identical (101 items: no
+  traced run meets a window-only scry), so no re-record.
+- [d3] observation: pending scry carries `by` (the paused frame's source card or Habit, else null). Panel draws it
+  first, apart behind a dashed rule, chevron mark with tooltip "Scrying"; geometry `rowX`/`by` (and the rows refitted
+  beside the tray they finally take: 16 cards + by at 1440 put a slot under the tray). Frame check holds the by card
+  whole and uncovered. Fixtures client-scry-window-only (Crime Scene over an empty draw pile; the test makes the four
+  topdeck choices by keys). +N new hidden at 0.
+- [seen] a 10-card window's chips wrap to a third row under the pile counters (WindowList in the left column):
+  pre-existing, likelier now that scries stack; left (twelve-1440x900.png).

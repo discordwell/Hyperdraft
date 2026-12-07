@@ -10,7 +10,7 @@ import type { ScryPending } from "../../src/encounter/scry.ts";
 import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
 
 const view = (uid: number): CardView => ({ uid: uid as CardUid, name: `C${uid}` }) as unknown as CardView;
-const pending = (win: readonly number[], rev: readonly number[]): ScryPending => ({ choice: "scryPlace", window: win.map(view), revealed: rev.map(view), shuffledAt: null });
+const pending = (win: readonly number[], rev: readonly number[]): ScryPending => ({ choice: "scryPlace", window: win.map(view), revealed: rev.map(view), shuffledAt: null, by: null });
 
 describe("the scry arrangement", () => {
   // The owner's case: scry 3 kept two in a new order and discarded one; scry 3 again shows those two and three new.
@@ -84,10 +84,18 @@ describe("the scry panel's geometry", () => {
     [1280, 720],
     [1440, 900],
   ] as const)
-    for (const n of [1, 3, 5, 8, 12, 16]) {
-      it(`${n} cards at ${w}x${h}: all in the panel, at least 80 px wide, over the stage and clear of the hand`, () => {
+    for (const n of [1, 3, 5, 8, 12, 16])
+      for (const by of [false, true]) {
+      it(`${n} cards at ${w}x${h}${by ? " and the card that scries" : ""}: all in the panel, at least 80 px wide, over the stage and clear of the hand`, () => {
         const l = layoutAt(w, h);
-        const g = scryGeometry(l, n);
+        const g = scryGeometry(l, n, by);
+        // The card that scries stands left of the row, as large as its cards, inside the panel (scry look, defect 3).
+        expect(g.by === null).toBe(!by);
+        if (g.by !== null) {
+          expect(g.by.x).toBeGreaterThanOrEqual(0);
+          expect(g.by.w).toBe(g.card.w);
+          expect(g.by.x + g.by.w).toBeLessThan(slotRect(g, 0).x);
+        }
         expect(g.card.w).toBeGreaterThanOrEqual(80);
         expect(g.card.w).toBeLessThanOrEqual(l.card.w);
         expect(g.panel.y).toBeGreaterThanOrEqual(l.stage.y);
@@ -102,7 +110,7 @@ describe("the scry panel's geometry", () => {
           expect(r.y + r.h).toBeLessThanOrEqual(g.panel.h);
         }
       });
-    }
+      }
 
   it("eight cards stand in one row at 1024 by 768", () => {
     expect(scryGeometry(layoutAt(1024, 768), 8).rows).toBe(1);

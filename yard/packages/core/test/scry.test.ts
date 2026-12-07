@@ -352,13 +352,25 @@ describe("scry (rules 85-90)", () => {
     expect(fake.shuffleKeys).toHaveLength(1);
   });
 
-  it("rule 90: a scry that finds no card anywhere does nothing, though the window holds cards, and the effect goes on", () => {
+  it("rule 86: a scry that finds no card anywhere still shows the window, to order or discard, and the effect goes on", () => {
+    // Regression (scry look, defect 5, 2026-12-06): with a window and nothing to reveal, the scry did nothing at all.
     const b = build(CELLAR_DECK);
-    put(b, "window", ["JabA"]);
+    put(b, "window", ["JabA", "DuckA"]);
+    runEffect(b, [{ op: "scry", n: 3 }, { op: "draw", n: 1 }]);
+    expect(choice(b)).toEqual({ window: ["JabA", "DuckA"], revealed: [], shuffledAt: null });
+    expect(fake.shuffleKeys).toEqual([]);
+    expect(scryMenu(b.es.enc)).toContainEqual([b.u("DuckA"), b.u("JabA")]);
+    answer(b, ["DuckA"]);
+    expect(hand(b)).toEqual(["DuckA"]);
+    expect(names(b, b.es.enc.piles.discard)).toEqual(["JabA"]);
+    expect(fake.hooks.filter((h) => h.startsWith("scried"))).toHaveLength(1);
+  });
+
+  it("rule 86: with no window and no card anywhere, a scry does nothing and the effect goes on", () => {
+    const b = build(CELLAR_DECK);
     runEffect(b, [{ op: "scry", n: 3 }, { op: "draw", n: 1 }]);
     expect(b.es.enc.pending).toBeNull();
-    expect(hand(b)).toEqual(["JabA"]);
-    expect(fake.shuffleKeys).toEqual([]);
+    expect(hand(b)).toEqual([]);
     expect(fake.hooks.filter((h) => h.startsWith("scried"))).toEqual([]);
   });
 

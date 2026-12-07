@@ -8,7 +8,9 @@
 // discard-into-draw mark. Drag a card to its place or into the discard tray; or tap a card and then where it goes; or
 // keys: a number picks that card, Left and Right move it, Backspace sends it to the tray or back, Enter is DONE. Any
 // card can go to the tray, an earlier one too, and comes back until DONE; nothing moves until then. A right-click or a
-// long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`).
+// long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`). The
+// card that scries stands first, apart from the row, so its words read while the cards are arranged (scry look,
+// defect 3, 2026-12-06); a scry that turned up nothing shows the window alone (rule 86, defect 5).
 
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
@@ -46,7 +48,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const face = new Map(shown.map((c) => [c.uid, c] as const));
   const isNew = new Set(p.revealed.map((c) => c.uid));
   const shuffled = new Set(p.shuffledAt === null ? [] : p.revealed.slice(p.shuffledAt).map((c) => c.uid));
-  const g = scryGeometry(layout, shown.length);
+  const g = scryGeometry(layout, shown.length, p.by !== null);
   const tray = trayRect(g);
   const set = (next: Arrangement) => arranger.set(next);
   /** Panel pixels from a client point. */
@@ -119,7 +121,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             if (e.target !== e.currentTarget) return;
             const q = local(e.clientX, e.clientY);
             tapRow(q.x, q.y);
-          }} style={{ position: "absolute", left: g.pad, top: g.pad + g.head, width: tray.x - g.pad - 8, height: tray.h }} />
+          }} style={{ position: "absolute", left: g.rowX, top: g.pad + g.head, width: tray.x - g.rowX - 8, height: tray.h }} />
+        {p.by !== null && g.by !== null && <By r={g.by} rule={(g.by.x + g.by.w + g.rowX) / 2} h={tray.h} badge={g.badge} c={p.by} act={props.m.act} />}
         {a.kept.map((uid, i) => {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
@@ -172,7 +175,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
           SCRY
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} placed before`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
-        <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />
+        {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
         {p.shuffledAt !== null && <ShuffleMark glyph={glyph * 0.8} />}
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {SCRY_LINE}
@@ -214,6 +217,28 @@ function ShuffleMark(props: { readonly glyph: number }) {
       <Sym name="chevron" size={props.glyph * 0.6} />
       <Sym name="deck" size={props.glyph} />
     </span>
+  );
+}
+
+/**
+ * The card that scries, first and apart from the row behind a dashed rule: not one of the cards arranged, so it has
+ * no number, only a mark whose tooltip says what it is.
+ */
+function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number }) {
+  const { r } = props;
+  const tip = useTip({ title: "Scrying", line: "This card scries. The rest of its words happen after DONE." }, { focusable: false });
+  return (
+    <>
+      <div data-scry-by={props.c.uid} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge }}>
+        <span {...tip} data-scry-by-mark="true" style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", padding: "0 7px", borderRadius: 12, border: "var(--stroke-hair) solid var(--paper)", boxSizing: "border-box" }}>
+          <Sym name="chevron" size={14} />
+        </span>
+        <div style={{ position: "absolute", left: 0, top: props.badge }}>
+          <Card face={props.c} act={props.act} w={r.w} h={r.h} tips />
+        </div>
+      </div>
+      <div aria-hidden="true" style={{ position: "absolute", left: props.rule - 1, top: r.y - props.badge, height: props.h, borderLeft: "var(--stroke) dashed var(--paper)", opacity: 0.6, pointerEvents: "none" }} />
+    </>
   );
 }
 

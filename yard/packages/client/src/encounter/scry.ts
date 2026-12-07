@@ -160,6 +160,10 @@ export type ScryGeometry = {
   readonly card: { readonly w: number; readonly h: number };
   readonly rows: number;
   readonly perRow: number;
+  /** Where the kept row starts inside the panel: after the card that scries, when it stands at the left. */
+  readonly rowX: number;
+  /** The card that scries, at the panel's left under the head, or null when no card scries (a relic). */
+  readonly by: Rect | null;
   readonly pad: number;
   readonly head: number;
   readonly badge: number;
@@ -174,14 +178,19 @@ export type ScryGeometry = {
  * stage, never past the left column's edge or the spend clip's. Every shown card is in the row at once, as large as
  * fits up to a hand card's size; the row keeps that size however many go to the tray, so nothing jumps. One row while
  * a card stays three quarters of a hand card's width or more, else two or three rows, whichever draws the cards
- * largest.
+ * largest. With `by`, the card that scries stands first at the same size, apart from the row behind a rule, so its
+ * words read while the cards are arranged (scry look, defect 3, 2026-12-06: Eyes Open's "if your window holds 4 or
+ * more" had to be remembered).
  */
-export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card">, shown: number): ScryGeometry {
+export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card">, shown: number, by = false): ScryGeometry {
   const pad = 12;
   const head = 44;
   const badge = 26;
   const gap = 12;
   const rowGap = 10;
+  /** The space between the card that scries and the row, a rule in its middle. */
+  const apart = by ? 24 : 0;
+  const lead = by ? 1 : 0;
   /** The head's title, counts, line, reset and DONE on one line. */
   const minW = 660;
   const ratio = l.card.h / l.card.w;
@@ -192,10 +201,10 @@ export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "left
   const n = Math.max(1, shown);
   const fit = (rows: number, tray: number) => {
     const perRow = Math.ceil(n / rows);
-    const rowW = right - left - 2 * pad - tray - 16;
-    const byW = (rowW - (perRow - 1) * gap) / perRow;
-    const byH = (foot - top - head - 2 * pad - rows * badge - (rows - 1) * rowGap) / rows / ratio;
-    return { rows, perRow, cw: Math.floor(Math.min(l.card.w, byW, byH)) };
+    const rowW = right - left - 2 * pad - tray - 16 - apart;
+    const fitW = (rowW - (perRow + lead - 1) * gap) / (perRow + lead);
+    const fitH = (foot - top - head - 2 * pad - rows * badge - (rows - 1) * rowGap) / rows / ratio;
+    return { rows, perRow, cw: Math.floor(Math.min(l.card.w, fitW, fitH)) };
   };
   const trayFor = (cw: number) => Math.round(Math.max(112, Math.min(150, cw + 16)));
   let best = fit(1, trayFor(l.card.w));
@@ -205,19 +214,23 @@ export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "left
       const f = fit(rows, trayFor(best.cw));
       if (f.cw > best.cw) best = f;
     }
+  // The tray grows with the cards: the rows chosen are fitted once more beside the tray they now take.
+  best = fit(best.rows, trayFor(best.cw));
   const tray = trayFor(best.cw);
   const card = { w: best.cw, h: Math.floor(best.cw * ratio) };
-  const w = Math.min(right - left, Math.max(minW, 2 * pad + best.perRow * card.w + (best.perRow - 1) * gap + 16 + tray));
+  const rowX = pad + lead * (card.w + gap) + apart;
+  const w = Math.min(right - left, Math.max(minW, rowX + pad + best.perRow * card.w + (best.perRow - 1) * gap + 16 + tray));
   const h = head + 2 * pad + best.rows * (badge + card.h) + (best.rows - 1) * rowGap;
   const x = Math.round(Math.max(left, Math.min(right - w, l.stage.x + (l.stage.w - w) / 2)));
-  return { panel: { x, y: Math.max(top, foot - h), w, h }, card, rows: best.rows, perRow: best.perRow, pad, head, badge, gap, rowGap, tray };
+  const byRect = by ? { x: pad, y: pad + head + badge, w: card.w, h: card.h } : null;
+  return { panel: { x, y: Math.max(top, foot - h), w, h }, card, rows: best.rows, perRow: best.perRow, rowX, by: byRect, pad, head, badge, gap, rowGap, tray };
 }
 
 /** Where card `i` of the kept row stands, inside the panel (its number badge above it). */
 export function slotRect(g: ScryGeometry, i: number): Rect {
   const row = Math.floor(i / g.perRow);
   const col = i % g.perRow;
-  return { x: g.pad + col * (g.card.w + g.gap), y: g.pad + g.head + row * (g.badge + g.card.h + g.rowGap) + g.badge, w: g.card.w, h: g.card.h };
+  return { x: g.rowX + col * (g.card.w + g.gap), y: g.pad + g.head + row * (g.badge + g.card.h + g.rowGap) + g.badge, w: g.card.w, h: g.card.h };
 }
 
 /**

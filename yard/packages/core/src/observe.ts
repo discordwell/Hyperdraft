@@ -11,7 +11,7 @@ import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
+import type { CardOffer, EffectCtx, EffectSource, GameState, Pending, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
@@ -339,9 +339,12 @@ export type EncounterView = {
    * revealed; their default places are the window's cards first, in order, then the revealed ones, which is where they
    * lie now. `shuffledAt` is the index in `revealed` of the first card revealed after the scry shuffled the discard
    * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
+   * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
+   * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
+   * defect 3, 2026-12-06).
    */
   readonly pending:
-    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null }
+    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null }
     | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
@@ -516,6 +519,12 @@ function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>)
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
   return faceViewOf({ game, combat: null }, def, offer.upgraded, symbols);
+}
+
+/** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
+function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardView | null {
+  const source = pending.stack.at(-1)?.ctx.source;
+  return source?.src === "card" || source?.src === "habit" ? cview(source.card) : null;
 }
 
 /**
@@ -884,7 +893,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       pending === null
         ? null
         : pending.choice.choice === "scryPlace"
-          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt }
+          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
     // V11: they happen next turn, so a count in them prints as its rule.

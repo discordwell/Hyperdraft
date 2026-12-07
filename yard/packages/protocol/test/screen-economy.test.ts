@@ -131,7 +131,7 @@ describe("what the smoke playtest found hard to read", () => {
   it("line 11 (rules 86-87, 2026-12-06): a pending scry lists the window and the new cards in draw order, and says how to answer once", () => {
     if (obs.screen.view !== "encounter") throw new Error("fixture");
     const [jab, snoop] = obs.run.deck;
-    const scrying = { ...obs, screen: { ...obs.screen, window: [jab!], pending: { choice: "scryPlace" as const, window: [jab!], revealed: [snoop!], shuffledAt: null } } };
+    const scrying = { ...obs, screen: { ...obs.screen, window: [jab!], pending: { choice: "scryPlace" as const, window: [jab!], revealed: [snoop!], shuffledAt: null, by: null } } };
     const lines = renderObservation(scrying).split("\n");
     const at = lines.indexOf("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
     expect(lines.slice(at + 1, at + 3)).toEqual(["  1. window: Jab #1", "  2. new: Snoop #2 (1) [lens]: Scry 3."]);

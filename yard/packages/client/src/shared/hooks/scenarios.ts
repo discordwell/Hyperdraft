@@ -330,4 +330,20 @@ const scryTwelve: Example = {
   ],
 };
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle, scryOwner, scryTwelve];
+/**
+ * A scry with nothing left to turn up: Crime Scene, played here, asks for the hand to put on top of an empty draw pile;
+ * the four put there, it scries 5 with no unseen card and an empty discard pile, so the panel shows the window alone
+ * (rule 86; scry look, defect 5, 2026-12-06: such a scry did nothing at all). The test makes the four choices.
+ */
+const WINDOW_ONLY: readonly (readonly [string, string])[] = [["Crime", "crime_scene"], ["Jab", "jab"], ["Duck", "duck"], ["Gumshoe", "gumshoe"], ["Snoop", "snoop"]];
+const scryWindowOnly: Example = {
+  id: "client-scry-window-only",
+  title: "Crime Scene over an empty draw pile: the scry shows the window alone",
+  teaches: [],
+  setup: ninth(WINDOW_ONLY, [WINDOW_ONLY.map(([l]) => l)]),
+  script: [
+    { act: { do: "play", card: "Crime", target: null } },
+  ],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle, scryOwner, scryTwelve, scryWindowOnly];

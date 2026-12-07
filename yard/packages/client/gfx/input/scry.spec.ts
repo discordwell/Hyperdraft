@@ -294,6 +294,65 @@ test("twelve cards: a number past the 10th takes two digits, and a number never 
   expect(errors).toEqual([]);
 });
 
+test("the card that scries stands in the panel, apart and unnumbered, its words read while the cards are arranged", async ({ page }) => {
+  // Regression (scry look, defect 3, 2026-12-06): Eyes Open's "if your window holds 4 or more" had to be remembered.
+  for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
+    await page.setViewportSize(size);
+    const errors = await open(page, { example: "client-scry-owner", at: "end" });
+    const by = page.locator("[data-region=scry-panel] [data-scry-by] [data-card]");
+    await expect(by).toHaveCount(1);
+    await expect(by).toContainText("Eyes Open");
+    await expect(by).toContainText(/window holds 4/);
+    const panel = (await page.locator("[data-region=scry-panel]").boundingBox())!;
+    const b = (await by.boundingBox())!;
+    expect(b.x >= panel.x && b.x + b.width <= panel.x + panel.width && b.y + b.height <= panel.y + panel.height).toBe(true);
+    const first = (await page.locator("[data-scry-card]").first().boundingBox())!;
+    expect(b.x + b.width).toBeLessThan(first.x);
+    // Not one of the cards arranged: five numbers, and DONE answers with the five alone.
+    await expect(page.locator("[data-scry-badge]")).toHaveCount(5);
+    const report = await page.evaluate(() => (window as unknown as { __yard: { check(): Promise<{ results: { check: string; problems: string[] }[] }> } }).__yard.check());
+    expect(report.results.filter((r) => r.check === "choice")).toEqual([]);
+    await page.mouse.move(2, 2);
+    await page.locator("[data-scry-by-mark]").hover();
+    await expect(page.locator("[role=tooltip][data-tip-open='Scrying']")).toBeVisible();
+    expect(await tipCovered(page)).toEqual([]);
+    await page.screenshot({ path: `${SHOTS}scrying-card-${size.width}x${size.height}.png` });
+    expect(errors).toEqual([]);
+  }
+});
+
+test("a scry with nothing left to turn up shows the window alone, to order or discard (rule 86)", async ({ page }) => {
+  // Regression (scry look, defect 5, 2026-12-06): with a window and no card anywhere else, the scry did nothing.
+  const errors = await open(page, { example: "client-scry-window-only", at: "end" });
+  // Crime Scene's choice: the hand, first card each time, onto the empty draw pile.
+  expect((await observation(page)).screen.pending?.choice).toBe("topdeck");
+  for (let i = 0; i < 4 && (await observation(page)).screen.pending?.choice === "topdeck"; i++) {
+    await page.keyboard.press("1");
+    await waitIdle(page);
+  }
+  if ((await observation(page)).screen.pending?.choice === "topdeck") await page.keyboard.press("Enter");
+  await waitIdle(page);
+  const o0 = await observation(page);
+  expect([o0.screen.hand.length, o0.screen.discard.length, o0.screen.pending?.choice]).toEqual([0, 0, "scryPlace"]);
+  await expect(page.locator("[data-region=scry-panel]")).toBeVisible();
+  expect(await row(page)).toEqual(["Snoop", "Gumshoe", "Duck", "Jab"]);
+  await expect(page.locator("[data-scry-card][data-new=true]")).toHaveCount(0);
+  await expect(page.locator("[data-scry-count=new]")).toHaveCount(0);
+  await expect(page.locator("[data-scry-by] [data-card]")).toContainText("Crime Scene");
+  await page.screenshot({ path: `${SHOTS}window-only-1440x900.png` });
+  // Duck to the front, Snoop to the tray; Crime Scene then draws the three kept first, Duck first (and, its draw pile
+  // empty, the discarded Snoop shuffled back in after them).
+  await dragTo(page, card(page, "Duck"), await before(card(page, "Snoop")));
+  await dragTo(page, card(page, "Snoop"), await centre(page.locator("[data-scry-tray]")));
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  const o = await observation(page);
+  expect(o.screen.pending).toBeNull();
+  expect(names(o.screen.hand).slice(0, 3)).toEqual(["Duck", "Gumshoe", "Jab"]);
+  expect(names(o.screen.window)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("eight cards at 1024 by 768: every one whole, readable and in the window, numbered 1 to 8, and DONE inside it", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   const errors = await open(page, { example: "client-scry-eight", at: "end" });

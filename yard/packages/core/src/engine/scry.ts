@@ -10,7 +10,9 @@
 // 2026-12-06, BRIEF 5.12 (the owner): "When I scry it should pop out and then I
 // see all the cards at once. I don't have to click through them one by one. And
 // remember that it's stacking." and "when my draw pile is too small, scrying
-// should force a shuffle." Rules 86, 87 and 90 say how.
+// should force a shuffle." Rules 86, 87 and 90 say how. A scry orders the
+// window with what it reveals, so it shows the window even when it reveals
+// nothing (scry look, defect 5, 2026-12-06: such a scry did nothing at all).
 
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
@@ -21,11 +23,12 @@ import { shuffleDiscardIntoDraw } from "./zones.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next N unseen cards at once and
- * pauses with a `scryPlace` choice holding them. Rule 90: when the unseen
- * cards run out first, the discard pile is shuffled in below them (once: this
- * scry's own discards wait for its answer) and the reveal goes on; with
- * nothing left anywhere it reveals what there was, and a scry that reveals
- * nothing does nothing.
+ * pauses with a `scryPlace` choice holding them and the window. Rule 90: when
+ * the unseen cards run out first, the discard pile is shuffled in below them
+ * (once: this scry's own discards wait for its answer) and the reveal goes
+ * on; with nothing left anywhere it reveals what there was. A scry that
+ * reveals nothing still shows the window; with no window either, it does
+ * nothing.
  */
 export function beginScry(es: EncSim, n: number): void {
   const total = n + staticTotal(es, "scryBonus");
@@ -43,7 +46,7 @@ export function beginScry(es: EncSim, n: number): void {
     revealed.push(card);
     es.log.emit({ e: "cardMoved", card, from: "unseen", to: "revealed", index: revealed.length - 1 });
   }
-  if (revealed.length === 0) return;
+  if (revealed.length === 0 && piles.window.length === 0) return;
   pause(es, { choice: "scryPlace", revealed, shuffledAt });
 }
 

@@ -669,8 +669,8 @@ function choice(e: EncounterView, obs: Observation): string[] {
 /**
  * A scry shows every card at once (2026-12-06, BRIEF 5.12, the owner: "When I scry it should pop out and then I see all
  * the cards at once."): each card the scry shows (the window's and the new ones) is drawn in the panel, wholly inside
- * it and the viewport, its middle not covered, at least 80 px wide, numbered in the order it is drawn; and DONE, a
- * legal answer, stands inside the viewport.
+ * it and the viewport, its middle not covered, at least 80 px wide, numbered in the order it is drawn; the card that
+ * scries the same, unnumbered (scry look, defect 3, 2026-12-06); and DONE, a legal answer, stands inside the viewport.
  */
 function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>, buttons: readonly HTMLElement[]): string[] {
   const out: string[] = [];
@@ -679,9 +679,9 @@ function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "
   const box = panel.getBoundingClientRect();
   const inside = (r: DOMRect, o: { left: number; top: number; right: number; bottom: number }) => r.left >= o.left - 0.5 && r.top >= o.top - 0.5 && r.right <= o.right + 0.5 && r.bottom <= o.bottom + 0.5;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-  [...p.window, ...p.revealed].forEach((c) => {
-    const el = panel.querySelector<HTMLElement>(`[data-scry-card="${c.uid}"] [data-card], [data-scry-out="${c.uid}"] [data-card]`);
-    if (el === null) return void out.push(`the scry panel does not draw ${c.name}`);
+  [...p.window, ...p.revealed, ...(p.by === null ? [] : [p.by])].forEach((c) => {
+    const el = panel.querySelector<HTMLElement>(c === p.by ? `[data-scry-by="${c.uid}"] [data-card]` : `[data-scry-card="${c.uid}"] [data-card], [data-scry-out="${c.uid}"] [data-card]`);
+    if (el === null) return void out.push(`the scry panel does not draw ${c.name}${c === p.by ? ", the card that scries" : ""}`);
     const r = el.getBoundingClientRect();
     if (!inside(r, box) || !inside(r, view)) out.push(`${c.name} stands outside the scry panel or the window`);
     if (r.width < 80) out.push(`${c.name} is ${Math.round(r.width)} px wide in the scry panel, too small to read`);

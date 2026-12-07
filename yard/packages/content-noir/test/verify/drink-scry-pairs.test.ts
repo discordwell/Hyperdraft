@@ -159,11 +159,20 @@ describe("rules 85-90: scry and the window", () => {
     s = scryKeep(g, s, [7, 6]);
     expect([enc(s).piles.window, enc(s).piles.unseen, enc(s).piles.discard]).toEqual([[7, 6], [10], [8, 9, 1]]);
   });
-  it("rule 90: with nothing unseen and an empty discard pile, a scry reveals nothing, though the window holds cards", () => {
+  it("rules 86, 90: with nothing unseen and an empty discard pile, a scry reveals nothing and shows the window to order", () => {
+    // Regression (scry look, defect 5, 2026-12-06): such a scry did nothing, so the window could not be reworked.
     let s = start(g, { case: "d_post", deck: deck("v_scry1", "v_scry1") });
     s = edit(s, (c) => { const p = enc(c).piles; p.window = p.unseen.splice(0) as never; });
+    const win = [...enc(s).piles.window];
+    expect(win.length).toBeGreaterThan(1);
     s = play(g, s, 1);
-    expect(enc(s).pending).toBeNull();
+    expect(enc(s).pending?.choice).toEqual({ choice: "scryPlace", revealed: [], shuffledAt: null });
+    // The screen names the card that scries, so its words can be read while the window is arranged (scry look, defect 3).
+    const o = observe(g, s);
+    if (o.screen.view !== "encounter" || o.screen.pending?.choice !== "scryPlace") throw new Error("a scry should show");
+    expect([o.screen.pending.by?.uid, o.screen.pending.window.length, o.screen.pending.revealed]).toEqual([1, win.length, []]);
+    s = scryKeep(g, s, [...win].reverse());
+    expect(enc(s).piles.window).toEqual([...win].reverse());
     expect(enc(s).shuffles).toBe(1);
   });
 });
