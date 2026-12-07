@@ -21,6 +21,8 @@ import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
+import type { RunLogBox } from "../session/runlog.ts";
+import { onLook } from "./looks.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -164,6 +166,9 @@ export type DayOffAsk = "rest" | "study" | "fence";
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
 
+/** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
+const PILES: ReadonlySet<DrawerKind> = new Set(["draw", "discard", "exhausted", "window", "deck"]);
+
 /** A card's name wherever the encounter shows it now. */
 function nameIn(enc: EncounterView, uid: number): string {
   return [...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted].find((c) => c.uid === uid)?.name ?? "A card";
@@ -213,6 +218,8 @@ export type StoreDeps = {
   /** Development and tests throw on a fold mismatch (§3.2 rule 4). */
   readonly strict: boolean;
   readonly randomSeed: () => number;
+  /** Where runs are recorded (BRIEF 5.13; session/runlog.ts), or null for a page that records nothing (tests, fixtures). */
+  readonly runlog?: RunLogBox | null;
 };
 
 export class Store {
@@ -276,7 +283,19 @@ export class Store {
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
+    this.deps.runlog?.setEnabled(this.settings.record);
+    onLook((what) => this.look(what));
     this.snap = this.build();
+  }
+
+  /** The player looked at something between actions (BRIEF 5.13; looks.ts): the run's record keeps it. */
+  look(what: string): void {
+    this.session?.look(what);
+  }
+
+  /** The page is being hidden: the record's settled lines go now (session.pageHidden). */
+  pageHidden(): void {
+    this.session?.pageHidden();
   }
 
   /** The game the screens read content from: the session's (a fixture may stage a case), else the page's. */
@@ -542,6 +561,7 @@ export class Store {
 
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
   goHub(h: Hub): void {
+    if (h.at !== this.hub.at) this.look(h.at === "district" ? `place:district:${h.district}` : `place:${h.at}`);
     this.hub = h;
     this.ask = null;
     if (h.at === "close") this.page = 0;
@@ -554,6 +574,7 @@ export class Store {
    * upgrade before forcing a spend").
    */
   askDayOff(off: DayOffAsk | null): void {
+    if (off !== null) this.look(`dayoff:${off}`);
     this.ask = off;
     this.removal = null;
     this.emit();
@@ -592,10 +613,12 @@ export class Store {
     const mode = opts.mode ?? "run";
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
+    // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
+    if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const session = SessionClass.newRun(
       this.deps.game,
       { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
-      { mode, store: mode === "run" ? this.deps.storage : null, profile },
+      { mode, store: mode === "run" ? this.deps.storage : null, profile, runlog: mode === "run" ? (this.deps.runlog ?? null) : null },
     );
     if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
     this.begin(session, true);
@@ -603,7 +626,7 @@ export class Store {
 
   continueRun(): boolean {
     if (this.saveLoad.kind !== "ok") return false;
-    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage), false);
+    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null), false);
     return true;
   }
 
@@ -968,6 +991,7 @@ export class Store {
   }
 
   openDrawer(k: DrawerKind | null): void {
+    if (k !== null && this.drawer !== k) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
     this.drawer = this.drawer === k ? null : k;
     this.emit();
   }
@@ -979,6 +1003,7 @@ export class Store {
   }
 
   inspect(t: InspectTarget | null): void {
+    if (t !== null) this.look(t.kind === "enemy" ? `enemy:e${t.uid}` : `step:${t.key}`);
     this.inspectTarget = t;
     this.emit();
   }
@@ -990,6 +1015,7 @@ export class Store {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
+    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);
     this.timeline.speed = this.settings.speed;
     writeSettings(this.deps.storage, this.settings);
     this.emit();

@@ -42,6 +42,8 @@ export type RecorderStart = {
   readonly setup: RunLogSetup;
   /** A sim's content overrides, which a reader applies before replaying (format.ts RunLogHeader.variant). */
   readonly variant?: unknown;
+  /** "save" when the actions so far were rebuilt from kept keys (build.ts), not recorded as played. Default "live". */
+  readonly source?: RunLogHeader["source"];
 };
 
 /** A clock in milliseconds, or null when times are not measured (bots, tests). */
@@ -71,7 +73,7 @@ export class RunRecorder {
       startedAt: init.startedAt,
       who: init.who,
       start: stateHash(start),
-      source: "live",
+      source: init.source ?? "live",
       ...(init.variant === undefined ? {} : { variant: init.variant }),
     };
     return new RunRecorder(game, now, { lines: [header], tentative: [], undo: [], look: [], tally: startTally(game, start), lastAt: now?.() ?? null, sent: 0, chunk: 0 });

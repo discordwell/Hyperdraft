@@ -15,7 +15,8 @@ import { setupOf } from "./replay.ts";
 export type KeptAction = { readonly key: string; readonly ms?: number; readonly undo?: readonly string[]; readonly look?: readonly Look[] };
 
 export type Built =
-  | { readonly ok: true; readonly log: RunLog; readonly state: GameState }
+  /** `recorder`: the recorder that wrote it, which a client resumes to record the rest of the run live. */
+  | { readonly ok: true; readonly log: RunLog; readonly state: GameState; readonly recorder: RunRecorder }
   /** `at`: the action (from 1) whose key this build does not take there. */
   | { readonly ok: false; readonly reason: string; readonly at: number };
 
@@ -28,7 +29,7 @@ export type BuildEnd = {
 /** Replays `actions` from `init.setup` and writes them as a log; the footer when the run is over or `end.abandoned`. */
 export function runLogFromActions(game: Game, init: RecorderStart, source: RunLogHeader["source"], actions: readonly KeptAction[], end: BuildEnd = {}): Built {
   let state = newRun(game, setupOf(init.setup));
-  const rec = RunRecorder.start(game, init, state, null);
+  const rec = RunRecorder.start(game, { ...init, source }, state, null);
   for (const [i, a] of actions.entries()) {
     const legal = legalAction(game, state, a.key);
     if (legal === null) return { ok: false, reason: `${a.key} is not legal there`, at: i + 1 };
@@ -39,10 +40,10 @@ export function runLogFromActions(game: Game, init: RecorderStart, source: RunLo
   }
   if (state.screen.screen === "over" || end.abandoned === true) rec.finish(state, end.endedAt ?? null);
   const lines = rec.allLines();
-  const header = { ...(lines[0] as RunLogHeader), source };
+  const header = lines[0] as RunLogHeader;
   const acts = lines.filter((l): l is RunLogAction => l.t === "act").map((l, i) => withKept(l, actions[i]!));
   const footer = lines.find((l) => l.t === "end") ?? null;
-  return { ok: true, log: { header, actions: acts, footer }, state };
+  return { ok: true, log: { header, actions: acts, footer }, state, recorder: rec };
 }
 
 function withKept(l: RunLogAction, a: KeptAction): RunLogAction {

@@ -1,0 +1,293 @@
+// Recording what players do (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to
+// see what players do? Because that would be good to do."). The session records the run with @yard/protocol's
+// RunRecorder; this box is the browser's side of it:
+//   - a random anonymous player id, kept in the browser (never a name);
+//   - the history of finished and abandoned runs, each run's whole log under its own key (one save slot is overwritten
+//     by the next run, so a finished run would otherwise be lost when a new one starts);
+//   - the outbox: chunks of settled lines, queued in the browser and sent in order to the build's run log address
+//     (`VITE_YARD_RUNLOG`, default `runlog` beside the page), each kept until the server answers, so a player who is
+//     offline loses nothing and notices nothing; a hidden page beacons what is queued, and a resend changes nothing on
+//     the server (it appends each line it does not hold);
+//   - the switch: Settings' RECORD RUNS; off, nothing is queued or sent, and what was queued is dropped.
+
+import type { Game, GameState } from "@yard/core";
+import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
+import { RunRecorder } from "@yard/protocol";
+import type { KeyValueStore } from "./save.ts";
+import { SAVE_KEY } from "./save.ts";
+
+export const PLAYER_KEY = "yard.noir.player";
+export const HISTORY_KEY = "yard.noir.runs";
+export const RUN_KEY = "yard.noir.run.";
+export const OUTBOX_KEY = "yard.noir.outbox";
+
+/** Finished and abandoned runs kept in the browser; the oldest goes when a newer one is kept. */
+export const HISTORY_RUNS = 40;
+/** Chunks queued while the address does not answer; past it the oldest go (the history still holds their runs). */
+export const OUTBOX_CHUNKS = 600;
+
+/** One run of the history, as its footer tells it. */
+export type HistoryRun = {
+  readonly runId: string;
+  readonly startedAt: string | null;
+  readonly endedAt: string | null;
+  readonly result: "won" | "lost" | "abandoned" | "unfinished";
+  readonly act: number;
+  readonly day: number;
+  readonly difficulty: string;
+  readonly actions: number;
+};
+
+/** How chunks leave the page: a POST answered or not, and a beacon for a page being hidden. */
+export type Transport = {
+  post(url: string, body: string): Promise<boolean>;
+  beacon(url: string, body: string): boolean;
+};
+
+export type RunLogBoxInit = {
+  readonly storage: KeyValueStore | null;
+  /** The address chunks go to, or null when this build sends nowhere. */
+  readonly url: string | null;
+  readonly transport: Transport | null;
+  /** The build's git commit (vite.config.ts), or null. */
+  readonly commit: string | null;
+  readonly now: () => number;
+  /** A random id of letters, digits and dashes. */
+  readonly randomId: () => string;
+  /** Settings' RECORD RUNS as the page loads. */
+  readonly enabled: boolean;
+};
+
+function readJson<T>(store: KeyValueStore | null, key: string, fallback: T): T {
+  if (store === null) return fallback;
+  try {
+    const raw = store.getItem(key);
+    return raw === null ? fallback : (JSON.parse(raw) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(store: KeyValueStore | null, key: string, v: unknown): void {
+  if (store === null) return;
+  try {
+    store.setItem(key, JSON.stringify(v));
+  } catch {
+    // A full or blocked store: the history or the queue is kept for this page only.
+  }
+}
+
+const sameChunk = (a: RunLogChunk, b: RunLogChunk) => a.runId === b.runId && a.chunk === b.chunk;
+
+export class RunLogBox {
+  readonly commit: string | null;
+  readonly now: () => number;
+  private readonly storage: KeyValueStore | null;
+  private readonly url: string | null;
+  private readonly transport: Transport | null;
+  private readonly randomId: () => string;
+  private on: boolean;
+  /** The queue when the store is blocked. */
+  private memory: RunLogChunk[] = [];
+  private flushing: Promise<void> | null = null;
+  private player: string | null = null;
+
+  constructor(init: RunLogBoxInit) {
+    this.storage = init.storage;
+    this.url = init.url;
+    this.transport = init.transport;
+    this.commit = init.commit;
+    this.now = init.now;
+    this.randomId = init.randomId;
+    this.on = init.enabled;
+  }
+
+  /** Settings' RECORD RUNS. Off drops what is queued. */
+  setEnabled(on: boolean): void {
+    this.on = on;
+    if (!on) {
+      this.memory = [];
+      if (this.storage !== null)
+        try {
+          this.storage.removeItem(OUTBOX_KEY);
+        } catch {
+          // Nothing queued can be read back either.
+        }
+    }
+  }
+
+  get enabled(): boolean {
+    return this.on;
+  }
+
+  /** The browser's anonymous player id, made on first use. */
+  playerId(): string {
+    if (this.player !== null) return this.player;
+    let id: string | null = null;
+    try {
+      id = this.storage?.getItem(PLAYER_KEY) ?? null;
+    } catch {
+      id = null;
+    }
+    if (id === null) {
+      id = `p-${this.randomId()}`;
+      try {
+        this.storage?.setItem(PLAYER_KEY, id);
+      } catch {
+        // A blocked store: a new id each page.
+      }
+    }
+    this.player = id;
+    return id;
+  }
+
+  newRunId(): string {
+    return `r-${this.randomId()}`;
+  }
+
+  iso(): string {
+    return new Date(this.now()).toISOString();
+  }
+
+  // ---------------------------------------------------------------------------
+  // History
+
+  /** Keeps a finished or abandoned run's whole log; the oldest run goes past HISTORY_RUNS. */
+  keep(lines: readonly RunLogLine[]): void {
+    const head = lines[0];
+    if (head?.t !== "head") return;
+    const end = lines[lines.length - 1];
+    const acts = lines.filter((l) => l.t === "act").length;
+    const entry: HistoryRun = {
+      runId: head.runId,
+      startedAt: head.startedAt,
+      endedAt: end?.t === "end" ? end.endedAt : null,
+      result: end?.t === "end" ? end.summary.result : "unfinished",
+      act: end?.t === "end" ? end.summary.act : 1,
+      day: end?.t === "end" ? end.summary.day : 1,
+      difficulty: head.setup.difficulty,
+      actions: acts,
+    };
+    const runs = this.history().filter((r) => r.runId !== entry.runId);
+    runs.push(entry);
+    const drop = runs.splice(0, Math.max(0, runs.length - HISTORY_RUNS));
+    for (const d of drop)
+      try {
+        this.storage?.removeItem(RUN_KEY + d.runId);
+      } catch {
+        // Already gone.
+      }
+    writeJson(this.storage, HISTORY_KEY, runs);
+    if (this.storage !== null)
+      try {
+        this.storage.setItem(RUN_KEY + entry.runId, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+      } catch {
+        // The index names the run; its lines did not fit.
+      }
+  }
+
+  /** The runs kept, oldest first. */
+  history(): HistoryRun[] {
+    const v = readJson<unknown>(this.storage, HISTORY_KEY, []);
+    return Array.isArray(v) ? (v as HistoryRun[]) : [];
+  }
+
+  /** A kept run's log as JSONL, or null. */
+  runText(runId: string): string | null {
+    try {
+      return this.storage?.getItem(RUN_KEY + runId) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // The outbox
+
+  /** What is queued, oldest first. */
+  queued(): RunLogChunk[] {
+    if (this.storage === null) return [...this.memory];
+    const v = readJson<unknown>(this.storage, OUTBOX_KEY, []);
+    return Array.isArray(v) ? (v as RunLogChunk[]) : [];
+  }
+
+  private writeQueue(q: readonly RunLogChunk[]): void {
+    const kept = q.slice(Math.max(0, q.length - OUTBOX_CHUNKS));
+    if (this.storage === null) this.memory = kept;
+    else writeJson(this.storage, OUTBOX_KEY, kept);
+  }
+
+  /** Queues a chunk and starts sending; nothing when recording is off or this build sends nowhere. */
+  send(chunk: RunLogChunk): void {
+    if (!this.on || this.url === null) return;
+    const q = this.queued().filter((c) => !sameChunk(c, chunk));
+    q.push(chunk);
+    this.writeQueue(q);
+    void this.flush();
+  }
+
+  /** Sends the queue in order, each chunk dropped once answered; stops at the first that is not (offline: it waits). */
+  flush(): Promise<void> {
+    if (this.flushing !== null) return this.flushing;
+    const url = this.url;
+    const t = this.transport;
+    if (!this.on || url === null || t === null) return Promise.resolve();
+    const run = async (): Promise<void> => {
+      for (;;) {
+        const next = this.queued()[0];
+        if (next === undefined) return;
+        const ok = await t.post(url, JSON.stringify(next)).catch(() => false);
+        if (!ok) return;
+        this.writeQueue(this.queued().filter((c) => !sameChunk(c, next)));
+      }
+    };
+    this.flushing = run().finally(() => {
+      this.flushing = null;
+    });
+    return this.flushing;
+  }
+
+  /** The page is being hidden: every queued chunk goes as a beacon, and stays queued until a POST is answered. */
+  beacon(): void {
+    const url = this.url;
+    const t = this.transport;
+    if (!this.on || url === null || t === null) return;
+    for (const c of this.queued()) t.beacon(url, JSON.stringify(c));
+  }
+
+  /**
+   * A run in the save slot that a new run is about to overwrite: its recorder finishes it as abandoned, and it is kept
+   * and sent. A save from another build is read as plain JSON; when its state cannot be summed up, the run is kept as
+   * it stands, unfinished.
+   */
+  abandonSaved(game: Game): void {
+    const env = readJson<{ readonly state?: GameState; readonly rec?: RecorderState } | null>(this.storage, SAVE_KEY, null);
+    if (env?.rec === undefined || env.state === undefined) return;
+    const rec = RunRecorder.resume(game, env.rec);
+    if (rec.finished) return;
+    try {
+      rec.finish(env.state, this.iso());
+    } catch {
+      this.keep(rec.allLines());
+      return;
+    }
+    this.keep(rec.allLines());
+    const chunk = rec.takeChunk();
+    if (chunk !== null) this.send(chunk);
+  }
+}
+
+/** The browser's transport: a keepalive POST, and sendBeacon. */
+export const browserTransport: Transport = {
+  post: (url, body) =>
+    fetch(url, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: body.length < 60_000 })
+      .then((r) => r.ok)
+      .catch(() => false),
+  beacon: (url, body) => {
+    try {
+      return typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && navigator.sendBeacon(url, body);
+    } catch {
+      return false;
+    }
+  },
+};

@@ -10,6 +10,7 @@ import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap } from "../app/context.tsx";
 import { INPUT_ATTR } from "../app/input.ts";
+import { looked, peekLook } from "../app/looks.ts";
 import { skin } from "../theme/skin.ts";
 import { Card } from "./card/Card.tsx";
 import { keywordList, wikiSlug } from "./card/keywords.ts";
@@ -37,6 +38,7 @@ class Peeks {
   show(face: CardFaceView, how: How): void {
     // A tooltip opened by the same press (a ware's, by long-press) gives way to the card, and opens no later in it.
     tips.clear();
+    looked(peekLook(face));
     if (how === "touch") tips.takePress();
     this.open = { face, how, since: performance.now() };
     this.emit();

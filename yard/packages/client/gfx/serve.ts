@@ -44,6 +44,13 @@ export function serve(port: number, skin = process.env["YARD_E2E_SKIN"], dir?: s
       res.writeHead(204).end();
       return;
     }
+    // A run's record (BRIEF 5.13; src/shared/session/runlog.ts): taken and dropped, as a static host with the run log
+    // handler would take it, so a played run's POST is no failed load (tools/play-server keeps them).
+    if (req.method === "POST" && url.pathname.endsWith("/runlog")) {
+      req.resume();
+      req.on("end", () => res.writeHead(204).end());
+      return;
+    }
     if (!url.pathname.startsWith(SUBPATH)) {
       res.writeHead(404).end("outside the subpath");
       return;

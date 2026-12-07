@@ -11,3 +11,5 @@ shots/
 play-build/
 # The graphics loop's output (gfx/run.ts): frames, photographs, sheets, report.
 gfx/out/
+# Run logs the dev server took (vite.config.ts, BRIEF 5.13).
+.runlog/
