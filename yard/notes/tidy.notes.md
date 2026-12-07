@@ -143,7 +143,7 @@ Done:
    their pattern, but a case's own swap (a swapAction in a step's or an optional's effect) was never said on the
    enemy's page: Mayor Hale's "Harrow Endures, Alone: gains 1 Grit" (Talk Dot down) was named and never explained;
    the Picket Captain's and the Chorister's case swaps were not said either. No pattern is hidden by a rule: V34f
-   (Mr. Bell's relic, "You cannot see enemy intents.") hides what an enemy does now, not its pattern, which the wiki
+   (the boss relic Smoked Glasses, "You cannot see enemy intents.") hides what an enemy does now, not its pattern, which the wiki
    prints; under it the pattern shows with no move ringed.
    Fix: core plan.ts reads a pattern for any actor (`waitingPattern` reads a waiting enemy on a copy of the fight with
    it come in now; `scenePattern` the Scene's). The client's tooltip can carry a drawing under its words (Tip.tsx
@@ -157,3 +157,14 @@ Done:
    test/encounter/patterns.test.ts (every content enemy, waiting and on the board, and every acting Scene: the
    tooltip's row holds every move); gfx/input/patterns.spec.ts (hover and press on a waiting figure, an enemy's
    figure, plate and chips, the Scene's chips).
+3. Coach notes on the screen's own things (run/hub/Margin.tsx, note-place.ts). Cause: a note always stood above its
+   thing, or below it when the thing was near the top, whatever stood there. Fix: placeNote tries places around the
+   thing, nearest first (above, below, right, left; centred, then flush with either end; rings 40 px further out),
+   held inside the window, and takes the first over none of the screen's own words, faces and numbers (KEEP_CLEAR: the
+   run bar, the office's caption and plaques, pins and their tags, the case band, plates, intent chips, tells, the
+   Scene's chips, speech lines, the hand, END TURN) or the pages and panels drawn over the screen (COVERS), else the
+   one over the least. A thing more than half under a page or panel waits for it. A thing is read with its hanging
+   label (THE MAP's plaque). The arrow runs from the note's facing edge to the thing's. Tests: test/run/note-place.test.ts
+   (the look's 1024 office caption and 1440 page, in design px); gfx/input/notes.spec.ts walks every note shown in the
+   first office, the map and a three-enemy fight at 1024, 1440 and 1920 and holds each clear (on the old placement the
+   office's note on the caption at 1024 and the spend note on three plates fail). shots/tidy/notes/.

@@ -4,8 +4,10 @@
 // "The map is the way out." stayed over Study's and Rest's looks, and the map's notes over the Fence's, since a day
 // off's look is drawn over the place it was opened from.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
+import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import { frameObs, frameWhere, loadFrame } from "./frames.ts";
 
@@ -86,3 +88,68 @@ test("no note stands over a day off's look: Rest and Study over the office, the 
   await expect(page.locator(note), "a note over the Fence's look").toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * Every note shown in turn (each stands its 6 s and goes) stands over none of the screen's own words, faces and numbers
+ * (note-place.ts KEEP_CLEAR and COVERS) and off its own thing. Regression (the tidy look, 2026-12-06): "The map is the
+ * way out." on the office's caption at 1024 and on the passage's page at 1440, "Each pin is a lead." on another pin,
+ * "Spend a card for its symbols instead." on the enemies' HP bars.
+ */
+async function eachNoteClear(page: Page, where: string, shot: string): Promise<number> {
+  let seen = 0;
+  for (let i = 0; i < 12 && (await page.locator(note).count()) > 0; i++) {
+    const bad = await page.locator(note).evaluate(
+      (n, [keep, covers]) => {
+        const r = n.getBoundingClientRect();
+        const thing = document.querySelector(n.getAttribute("data-note-at")!);
+        const cross = (b: DOMRect) => r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
+        const out: string[] = [];
+        for (const e of document.querySelectorAll(`${keep}, ${covers}`)) {
+          if (thing !== null && (e.contains(thing) || thing.contains(e))) continue;
+          if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
+          if (cross(e.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over ${e.outerHTML.slice(0, 90)}`);
+        }
+        if (thing !== null && cross(thing.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over its own thing`);
+        return out;
+      },
+      [KEEP_CLEAR, COVERS] as const,
+    );
+    expect(bad, `${where}: a note over the screen's own things`).toEqual([]);
+    await page.screenshot({ path: new URL(`../../shots/tidy/notes/${shot}-${i}.png`, import.meta.url).pathname });
+    seen++;
+    await hooks(page, (y) => y.clock.advance(6100));
+  }
+  return seen;
+}
+
+async function fresh(page: Page, size: { readonly width: number; readonly height: number }, id: string): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.setViewportSize(size);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  // As a run the player continues, with a new profile: every note untaught.
+  await loadFrame(page, [id], { save: true });
+  await hooks(page, (y) => y.settle());
+  await hooks(page, (y) => y.clock.freeze());
+  return errors;
+}
+
+for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+  test(`the office's and the map's notes stand over none of their screen's things at ${size.width} by ${size.height}`, async ({ page }) => {
+    const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0);
+    const errors = await fresh(page, size, office.id);
+    await page.keyboard.press("Escape");
+    expect(await eachNoteClear(page, "the office", `office-${size.width}`)).toBeGreaterThan(0);
+    await page.locator("[data-thing=wall_map]").click();
+    await expect(page.locator("[data-region=map]")).toBeVisible();
+    expect(await eachNoteClear(page, "the map", `map-${size.width}`)).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
+    const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
+    expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+}
