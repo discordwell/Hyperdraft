@@ -13,24 +13,25 @@
 // ends; lists random-deck encounters that never end (a deck that can neither
 // close the case nor lose) apart.
 //
-//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH]
+//   node packages/sim/bin/coverage.ts [encounters=3000] [runs=300] [t2runs=500] [--workers N] [--out PATH] [--game ID]
 //
 // `encounters` and `runs` are per policy (random, greedy); T2 runs are on the dev seeds, Regular.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { noir } from "@yard/content-noir";
-import { createLog } from "@yard/core";
+import { DEFAULT_GAME, createLog, gameArg, withoutGame } from "@yard/core";
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
 import {
   InvariantError,
-  NOIR,
   addCounters,
   chunk,
   defaultWorkers,
   encounterState,
+  gameRefOf,
   greedyPolicy,
+  loadGame,
+  manifestOf,
   mergeCoverage,
   mergeStats,
   neverFired,
@@ -47,7 +48,10 @@ import {
   seedsOf,
 } from "../src/index.ts";
 
-const args = process.argv.slice(2);
+const manifest = manifestOf(gameArg(process.argv.slice(2)));
+const ref = gameRefOf(manifest);
+const game = await loadGame(ref);
+const args = withoutGame(process.argv.slice(2));
 const flag = (name: string): string | undefined => {
   const i = args.indexOf(name);
   return i < 0 ? undefined : args.splice(i, 2)[1];
@@ -78,12 +82,12 @@ for (const [name, policy] of policies) {
   for (let i = 0; i < ENCOUNTERS; i++) {
     const s = 7_000_003 + i;
     const r = rand(s);
-    const setup = randomEncounterSetup(noir, r);
+    const setup = randomEncounterSetup(game, r);
     try {
       const log = createLog(true);
-      const start = encounterState(noir, setup, s, log);
+      const start = encounterState(game, setup, s, log);
       recordStart(sampledCov, start, log.take());
-      const played = playEncounter(noir, start, r, { cap: 3000, deep: true, policy, cov: sampledCov });
+      const played = playEncounter(game, start, r, { cap: 3000, deep: true, policy, cov: sampledCov });
       addCounters(sampledCounters, played.counters);
       if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions" });
     } catch (err) {
@@ -93,7 +97,7 @@ for (const [name, policy] of policies) {
   for (let i = 0; i < RUNS; i++) {
     const s = 8_000_003 + i;
     try {
-      const run = playRun(noir, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov: runCov });
+      const run = playRun(game, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov: runCov });
       addCounters(runCounters, run.counters);
       if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day})` });
     } catch (err) {
@@ -104,7 +108,7 @@ for (const [name, policy] of policies) {
 }
 
 // T2 on the worker pool, Tier 0 deep on every step.
-const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: NOIR, spec: { bot: "t2" }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
+const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: ref, spec: { bot: "t2" }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
 const t2 = newStats();
 try {
   const results = await runPool(tasks, workers);
@@ -117,14 +121,14 @@ mergeCoverage(runCov, t2.coverage);
 addCounters(runCounters, t2.counters);
 const wall = (performance.now() - t0) / 1000;
 
-const report = neverFired(noir, runCov);
+const report = neverFired(game, runCov);
 // Sampled encounters on top of the runs: what still never fired, and so what only a sampled encounter fired.
 const allCov = newCoverage();
 mergeCoverage(allCov, runCov);
 mergeCoverage(allCov, sampledCov);
-const withSampled = neverFired(noir, allCov);
+const withSampled = neverFired(game, allCov);
 const sampledOnly = Object.fromEntries(Object.entries(report).map(([k, v]) => [k, v.filter((id) => !(withSampled[k as keyof typeof withSampled] as string[]).includes(id))]));
-console.log(`fire census: ${ENCOUNTERS} encounters and ${RUNS} runs for each of random and greedy, ${t2.runs} T2 runs (${t2.won} won, ${t2.capped} capped); Tier 0 deep on every step; ${wall.toFixed(0)} s`);
+console.log(`fire census${manifest.id === DEFAULT_GAME ? "" : ` of ${manifest.id}`}: ${ENCOUNTERS} encounters and ${RUNS} runs for each of random and greedy, ${t2.runs} T2 runs (${t2.won} won, ${t2.capped} capped); Tier 0 deep on every step; ${wall.toFixed(0)} s`);
 console.log("\nIn whole runs (random, greedy and T2):");
 for (const [k, v] of Object.entries(report)) console.log(`\n${k} (${v.length}):${v.length === 0 ? " none" : `\n  ${v.join("\n  ")}`}`);
 const zero = Object.entries(runCounters).filter(([, v]) => v === 0).map(([k]) => k);

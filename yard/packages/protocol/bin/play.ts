@@ -1,21 +1,19 @@
-// The text game: `pnpm play [--seed N] [--hard] [--json] [--example ID] [--runlog FILE [--who human|NAME]]`. Reads
+// The text game: `pnpm play [--seed N] [--hard] [--json] [--example ID] [--runlog FILE [--who human|NAME]] [--game ID]`. Reads
 // one command a line from stdin, prints the screen after each. With --json, prints the Observation and the named
 // actions as one JSON line per state (for agents). With --runlog, writes the run's log (BRIEF 5.13, src/runlog) to FILE
 // as it is played, in the format the client and the sim's bots write: played by a model named NAME (default "text"),
-// or by a person with `--who human`; quitting before the end writes it as abandoned.
+// or by a person with `--who human`; quitting before the end writes it as abandoned. --game names the game by its
+// manifest (default four-dollars); its examples are its pack's `examples` export.
 // Unit: protocol (U7).
 
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { noir, wineCellarExample } from "@yard/content-noir";
-import { buildExampleState, newRun, observe, seed, step } from "@yard/core";
-import type { GameState } from "@yard/core";
+import { buildExampleState, gameArg, newRun, observe, packUrl, readManifest, seed, step } from "@yard/core";
+import type { Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
 import { RunRecorder, actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
-
-const examples = [wineCellarExample];
 
 type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly runlog: string | null; readonly who: Who };
 
@@ -36,11 +34,12 @@ function parseArgs(argv: readonly string[]): Options {
     }
     else if (a === "--json") json = true;
     else if (a === "--example") example = argv[++i] ?? null;
+    else if (a === "--game") i++;
     else if (a === "--seed") {
       const v = Number(argv[++i]);
       if (!Number.isSafeInteger(v) || v < 0 || v > 0xffffffff) throw new Error("--seed takes an integer from 0 to 4294967295");
       n = v;
-    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--json] [--example ${examples.map((e) => e.id).join("|")}] [--runlog FILE [--who human|NAME]]`);
+    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--json] [--example ID] [--runlog FILE [--who human|NAME]] [--game ID]`);
   }
   return { seed: n, hard, json, example, runlog, who };
 }
@@ -59,11 +58,15 @@ function gitCommit(): string | null {
 
 export async function main(argv: readonly string[]): Promise<void> {
   const opts = parseArgs(argv);
+  const m = readManifest(gameArg(argv));
+  const pack = (await import(packUrl(m))) as Record<string, unknown>;
+  const game = pack[m.pack.export] as Game;
+  const examples = (pack["examples"] ?? []) as readonly Example[];
   // An example starts from its stated setup, so the bible's replay can be played by hand.
   const example = opts.example === null ? null : examples.find((e) => e.id === opts.example);
   if (example === undefined) throw new Error(`no example ${opts.example}; examples: ${examples.map((e) => e.id).join(", ")}`);
   let state: GameState =
-    example === null ? newRun(noir, { seed: seed(opts.seed), difficulty: opts.hard ? "hard" : "regular" }) : buildExampleState(noir, example.setup);
+    example === null ? newRun(game, { seed: seed(opts.seed), difficulty: opts.hard ? "hard" : "regular" }) : buildExampleState(game, example.setup);
   const out = (line: string) => process.stdout.write(`${line}\n`);
   // The run's log (BRIEF 5.13): a whole run from its seed; an example's stated setup is no run's start.
   const file = example === null ? opts.runlog : null;
@@ -71,7 +74,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     file === null
       ? null
       : RunRecorder.start(
-          noir,
+          game,
           { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen } },
           state,
           () => Date.now(),
@@ -83,9 +86,9 @@ export async function main(argv: readonly string[]): Promise<void> {
   };
   flush();
 
-  let obs = observe(noir, state);
+  let obs = observe(game, state);
   const show = (happened: readonly string[]) => {
-    obs = observe(noir, state);
+    obs = observe(game, state);
     const named = actionNames(obs);
     if (opts.json) out(JSON.stringify({ happened, observation: obs, actions: named.map((n, i) => ({ n: i + 1, name: n.name, key: n.legal.key })) }));
     else out(`${happened.length === 0 ? "" : `\n${happened.map((l) => `> ${l}`).join("\n")}\n`}\n${renderObservation(obs)}`);
@@ -95,7 +98,7 @@ export async function main(argv: readonly string[]): Promise<void> {
 
   if (!opts.json) {
     const what = example === null ? `Seed ${opts.seed}${opts.hard ? ", hard" : ""}` : `Example ${example.title}, with its stated rolls`;
-    out(`HYPERDRAFT YARD, noir. ${what}. Type a number, an action's name, or "quit".`);
+    out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, or "quit".`);
   }
   let named = show([]);
   const lines = createInterface({ input: process.stdin, terminal: false });
@@ -108,7 +111,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       complain(parsed.error);
       continue;
     }
-    const result = step(noir, state, parsed.legal.action);
+    const result = step(game, state, parsed.legal.action);
     if (!result.ok) {
       complain(`rejected: ${result.rejected.reason}`);
       continue;
@@ -118,7 +121,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     state = result.state;
     if (state.screen.screen === "over") rec?.finish(state, new Date().toISOString());
     flush();
-    named = show(narrate(result.events, before, observe(noir, state)));
+    named = show(narrate(result.events, before, observe(game, state)));
     if (state.screen.screen === "over") break;
   }
   lines.close();

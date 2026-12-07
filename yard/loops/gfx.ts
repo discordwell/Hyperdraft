@@ -9,16 +9,20 @@
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
 //   pnpm gfx --id ref/v2-boss         one frame alone (repeat --tag or --id; --frames <file>, --workers <n>)
+//   --game ID                         the game (default four-dollars); only a game the client draws (steps.ts needClient)
 //
 // The art comes from YARD_ART_OUT when it is set (packages/client/scripts/sync-art.ts). Output: packages/client/gfx/out/.
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { withoutGame } from "../packages/core/src/manifest.ts";
+import { loopGame, needClient } from "./steps.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
 const GAME_FRAMES = `${yard}loops/frames.jsonl`;
-const argv = process.argv.slice(2);
+needClient(loopGame(process.argv.slice(2)), "pnpm gfx");
+const argv = withoutGame(process.argv.slice(2));
 const only = argv.some((a) => a === "--tag" || a === "--id");
 
 /** Runs a step to its end; a quiet one prints its output only when it fails. Whether it passed. */

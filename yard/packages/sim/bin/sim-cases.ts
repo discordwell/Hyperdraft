@@ -19,7 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { CaseTier } from "@yard/core";
 import type { CaseBoard, CaseReplay, FightRow, RunFlags } from "../src/index.ts";
-import { NOIR, caseLines, chunk, describeSpec, drawSpread, formatCaseLines, meanOf, parseFlags, rulingLines, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { caseLines, chunk, describeSpec, drawSpread, formatCaseLines, meanOf, oneGame, parseFlags, rulingLines, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 let harvest: string | null = null;
@@ -54,7 +54,7 @@ let done = 0;
 
 if (harvest !== null) {
   const seeds = seedsOf(base.pool, base.runs, base.from);
-  const jobs = chunk(seeds, 5).map((s) => ({ game: NOIR, spec: base.spec, seeds: s, difficulty: base.difficulty, overrides: base.overrides, tiers }));
+  const jobs = chunk(seeds, 5).map((s) => ({ game: base.game, spec: base.spec, seeds: s, difficulty: base.difficulty, overrides: base.overrides, tiers }));
   const res = await runJobs("caseHarvest", jobs, Math.max(1, base.workers), progress(jobs.length));
   process.stderr.write("\n");
   const boards: CaseBoard[] = res.flatMap((r) => r ?? []);
@@ -79,8 +79,9 @@ for (const list of byCase.values()) {
   for (let i = 0; i < n; i++) kept.push(list[Math.floor((i * list.length) / n)]!);
 }
 const arms: RunFlags[] = aText === null ? [base] : [parseFlags([...shared, ...splitFlags(aText)]), parseFlags([...shared, ...splitFlags(bText!)])];
+oneGame(arms);
 const parts = chunk(kept, 6);
-const jobs = parts.flatMap((bs) => arms.map((f) => ({ game: NOIR, spec: f.spec, difficulty: f.difficulty, overrides: f.overrides, boards: bs, samples: shuffles, ...(hp === undefined ? {} : { hp }) })));
+const jobs = parts.flatMap((bs) => arms.map((f) => ({ game: f.game, spec: f.spec, difficulty: f.difficulty, overrides: f.overrides, boards: bs, samples: shuffles, ...(hp === undefined ? {} : { hp }) })));
 const t0 = performance.now();
 const res = await runJobs("caseReplay", jobs, Math.max(1, base.workers), progress(jobs.length));
 process.stderr.write("\n");

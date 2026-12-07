@@ -1,0 +1,93 @@
+// A game's manifest (src/manifest.ts; docs/yard/harness/BUILD.md X1): one read, one error for an unknown id that lists
+// the known ones, a missing part named, and a `--game` that is never read as the first game when it names another.
+
+import { describe, expect, it } from "vitest";
+import type { Game } from "../src/index.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, gameIds, needPart, packUrl, parseManifest, readManifest, withoutGame } from "../src/manifest.ts";
+
+const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => parseManifest(raw, "toy", "yard/games/toy/game.json", "/repo", exists);
+const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
+
+describe("the manifests on the trunk", () => {
+  it("are the first game, the anchor and the probe pack, and the first game is the default", () => {
+    expect(gameIds()).toEqual(["anchor", "four-dollars", "probe"]);
+    expect(DEFAULT_GAME).toBe("four-dollars");
+  });
+
+  it("leave the first game where it was built: content-noir, docs/yard/noir and its art run", () => {
+    const m = readManifest("four-dollars");
+    expect(m.pack).toEqual({ module: "yard/packages/content-noir/src/index.ts", export: "noir" });
+    expect(m.docs).toBe("docs/yard/noir");
+    expect(m.art?.run).toBe("art-runs/yard-noir");
+  });
+
+  it("each name a module that exports its game", async () => {
+    for (const id of gameIds()) {
+      const m = readManifest(id);
+      const game = ((await import(packUrl(m))) as Record<string, Game | undefined>)[m.pack.export];
+      expect(game?.content, id).toBeTypeOf("object");
+      expect(game?.rules, id).toBeTypeOf("object");
+    }
+  });
+
+  it("say which part a game lacks, and the first game has every one", () => {
+    expect(() => needPart(readManifest("probe"), "wiki", "pnpm wiki:check")).toThrow("probe has no wiki: yard/games/probe/game.json names none, and pnpm wiki:check needs one");
+    expect(() => needPart(readManifest("anchor"), "client", "pnpm gfx")).toThrow(/anchor has no client/);
+    const first = readManifest("four-dollars");
+    for (const part of ["story", "docs", "art", "client", "wiki", "trace"] as const) expect(needPart(first, part, "a test")).toBeDefined();
+  });
+});
+
+describe("readManifest", () => {
+  it("refuses an unknown id with one error that lists the known ones", () => {
+    expect(() => readManifest("delve")).toThrow(ManifestError);
+    expect(() => readManifest("delve")).toThrow("no game 'delve'; the games are anchor, four-dollars, probe");
+    // Not a path into another folder.
+    expect(() => readManifest("../games/four-dollars")).toThrow(/no game/);
+  });
+});
+
+describe("parseManifest", () => {
+  it("reads a manifest with only its pack", () => {
+    const m = parse(toy);
+    expect(m).toMatchObject({ id: "toy", title: "Toy", pack: toy.pack, root: "/repo" });
+    expect(m.wiki).toBeUndefined();
+  });
+
+  it("refuses a key it does not know, so a misspelt part is never read as missing", () => {
+    expect(() => parse({ ...toy, wikki: "yard/x.ts" })).toThrow("unknown key 'wikki'");
+  });
+
+  it("refuses an id that is not its folder's", () => {
+    expect(() => parse({ ...toy, id: "four-dollars" })).toThrow("its id is \"four-dollars\", but its folder is 'toy'");
+  });
+
+  it("refuses a pack module that is not on disk", () => {
+    expect(() => parse(toy, () => false)).toThrow("its pack module yard/games/toy/content/src/index.ts does not exist");
+  });
+
+  it("holds every path inside the repository: never absolute, never above it", () => {
+    expect(() => parse({ ...toy, docs: "/srv/docs" })).toThrow(/docs .* must be a path from the repository's root/);
+    expect(() => parse({ ...toy, trace: "yard/../../trace.txt" })).toThrow(/trace .* must be a path/);
+    expect(() => parse({ ...toy, lanes: { gameplay: ["/tmp/**"] } })).toThrow(/lanes.gameplay\[0\]/);
+  });
+});
+
+describe("gameArg", () => {
+  it("is the first game when --game is not given, and the game named when it is", () => {
+    expect(gameArg(["--runs", "2"])).toBe("four-dollars");
+    expect(gameArg(["--runs", "2", "--game", "probe"])).toBe("probe");
+    expect(gameArg(["--game=anchor"])).toBe("anchor");
+  });
+
+  it("refuses --game with no id, and two games, never taking the last one silently", () => {
+    expect(() => gameArg(["--game"])).toThrow("--game needs a game's id");
+    expect(() => gameArg(["--game", "--runs"])).toThrow("--game needs a game's id");
+    expect(() => gameArg(["--game", "anchor", "--game=probe"])).toThrow("--game is given twice: anchor, probe");
+    expect(gameArg(["--game", "anchor", "--game", "anchor"])).toBe("anchor");
+  });
+
+  it("leaves the rest of the arguments for a tool that takes no game", () => {
+    expect(withoutGame(["--tag", "x", "--game", "probe", "--id", "y", "--game=anchor"])).toEqual(["--tag", "x", "--id", "y"]);
+  });
+});

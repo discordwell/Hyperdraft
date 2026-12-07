@@ -1,5 +1,6 @@
 // Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
+//   --game ID                   the game, by its manifest yard/games/ID/game.json (default four-dollars)
 //   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
@@ -29,14 +30,16 @@
 //   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
 //   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
-import type { Difficulty } from "@yard/core";
-import type { BotKind, BotSpec } from "./task.ts";
+import type { Difficulty, Game, Manifest } from "@yard/core";
+import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "@yard/core";
+import type { BotKind, BotSpec, GameRef } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";
 import { parseNumber, parseOverride } from "./overrides.ts";
 import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
+import { BENCH } from "./bench.ts";
 
 export type Config = {
   readonly spec: BotSpec;
@@ -45,6 +48,9 @@ export type Config = {
 };
 
 export type RunFlags = Config & {
+  /** The game the tasks load, from its manifest (`--game`), and its id. */
+  readonly game: GameRef;
+  readonly gameId: string;
   readonly runs: number;
   readonly pool: PoolName;
   readonly from: number;
@@ -102,9 +108,22 @@ function int(flag: string, v: string | undefined): number {
   return n;
 }
 
+const manifests = new Map<string, Manifest>();
+
+/** A game's manifest, read once a thread (parseFlags runs for every bot a trace or a digest builds). */
+export function manifestOf(id: string): Manifest {
+  let m = manifests.get(id);
+  if (m === undefined) manifests.set(id, (m = readManifest(id)));
+  return m;
+}
+
+/** Where a task's worker finds the game the manifest names. */
+export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(m), export: m.pack.export });
+
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
 export function parseFlags(argv0: readonly string[]): RunFlags {
   const argv = [...argv0];
+  let gameId: string | null = null;
   let skill: SkillName | null = null;
   let bot: BotKind = "t2";
   let runs = 100;
@@ -140,6 +159,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       return v;
     };
     switch (flag) {
+      case "--game": {
+        const v = next();
+        // A second --game (in an arm of sim:ab, say) that names another game is an error, never the last one silently.
+        if (gameId !== null && gameId !== v) throw new ManifestError(`--game is given twice: ${gameId}, ${v}`);
+        gameId = v;
+        break;
+      }
       case "--skill": {
         const v = next();
         if (!isSkill(v)) throw new Error(`--skill must be one of ${Object.keys(SKILLS).join(", ")}`);
@@ -296,7 +322,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
+  const game = manifestOf(gameId ?? DEFAULT_GAME);
+  return { game: gameRefOf(game), gameId: game.id, spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
 /**
@@ -308,14 +335,31 @@ export function defaultTaskSize(runs: number, workers: number): number {
   return Math.max(1, Math.min(100, Math.ceil(runs / (Math.max(1, workers) * 4))));
 }
 
+/** The STAND-IN bench's cases (bench.ts BENCH) the game's content lacks. */
+export const benchLacks = (game: Game): string[] => BENCH.map((f) => f.case).filter((c) => !Object.hasOwn(game.content.cases, c));
+
+/** A command that plays the STAND-IN bench refuses a game whose content lacks any of its cases, naming them. */
+export function needBench(game: Game, gameId: string, what: string): void {
+  const lacks = benchLacks(game);
+  if (lacks.length > 0) throw new ManifestError(`${gameId} has no STAND-IN bench: its content lacks the bench's cases ${lacks.join(", ")}, and ${what} plays them`);
+}
+
+/** The arms of a paired command play one game: a pair across two games compares nothing. */
+export function oneGame(arms: readonly { readonly gameId: string }[]): void {
+  const ids = [...new Set(arms.map((a) => a.gameId))];
+  if (ids.length > 1) throw new ManifestError(`the arms play different games (${ids.join(", ")}): give --game once, outside --a and --b`);
+}
+
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */
 export function splitFlags(s: string): string[] {
   return s.trim().split(/\s+/).filter((x) => x.length > 0);
 }
 
-export function describeSpec(c: Config & { readonly skill?: SkillName | null }): string {
+export function describeSpec(c: Config & { readonly skill?: SkillName | null; readonly gameId?: string }): string {
   const s = c.spec;
   const parts: string[] = [];
+  // The first game is the default and goes unnamed, so its labels read as they always did.
+  if (c.gameId !== undefined && c.gameId !== DEFAULT_GAME) parts.push(`game=${c.gameId}`);
   if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
   parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);

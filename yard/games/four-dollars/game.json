@@ -1,0 +1,12 @@
+{
+  "id": "four-dollars",
+  "title": "Four Dollars",
+  "pack": { "module": "yard/packages/content-noir/src/index.ts", "export": "noir" },
+  "story": "noirStory",
+  "docs": "docs/yard/noir",
+  "art": { "run": "art-runs/yard-noir", "style": "B", "references": "four-dollars.json", "table": "noir-client" },
+  "client": "yard/packages/client",
+  "wiki": "yard/packages/wiki/src/game.ts",
+  "trace": "yard/packages/sim/test/trace/digest.txt",
+  "lanes": { "gameplay": ["yard/packages/content-noir/**"], "graphics": ["art-runs/yard-noir/**"] }
+}

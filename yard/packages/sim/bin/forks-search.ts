@@ -8,7 +8,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { NOIR, chunk, parseFlags, runJobs, seedsOf } from "../src/index.ts";
+import { chunk, parseFlags, runJobs, seedsOf } from "../src/index.ts";
 import type { ScryCase, SpendCase } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -20,7 +20,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 const flags = parseFlags(rest);
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
-const jobs = chunk(seeds, 5).map((s) => ({ game: NOIR, spec: { ...flags.spec, bot: "t2" as const }, seeds: s, difficulty: flags.difficulty, spendEvery }));
+const jobs = chunk(seeds, 5).map((s) => ({ game: flags.game, spec: { ...flags.spec, bot: "t2" as const }, seeds: s, difficulty: flags.difficulty, spendEvery }));
 const t0 = performance.now();
 const results = (await runJobs("forks", jobs, flags.workers)).filter((r) => r !== undefined);
 const spends: SpendCase[] = results.flatMap((r) => r.spends);

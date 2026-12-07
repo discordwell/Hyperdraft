@@ -9,6 +9,8 @@
 //   [--workers N]                 threads, 2 by default; each plays whole items
 //   [--content path=value]...     play a variant of the content (a rule change shows here), as the sim tools take it
 //   [--tuning path=value]...
+//   [--game ID]                   another game (default four-dollars); one whose content lacks the STAND-IN bench's
+//                                 cases plays every item but the bench, and says so
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,15 +19,24 @@ import { CORE, behaviourItems, behaviourLine, compareDigests, digestLines, sameB
 import type { Overrides } from "../src/overrides.ts";
 import { applyOverrides, describeOverrides, parseOverride } from "../src/overrides.ts";
 import { gitCommit } from "../src/runlog.ts";
-import { NOIR, loadGame } from "../src/task.ts";
+import { DEFAULT_GAME, gameArg } from "@yard/core";
+import type { TraceItem } from "../src/trace.ts";
+import { loadGame } from "../src/task.ts";
+import { benchLacks, gameRefOf, manifestOf } from "../src/cli.ts";
 
 type Ask = { readonly index: number };
+type Data = { readonly overrides: Overrides; readonly game: string };
+
+/** The items a game can play: every one, but the bench where the game lacks its cases. */
+const itemsOf = (lacks: readonly string[]): TraceItem[] => behaviourItems().filter((it) => it.kind !== "bench" || lacks.length === 0);
 type Reply = { readonly index: number; readonly line: string } | { readonly index: number; readonly error: string };
 
 if (!isMainThread) {
   const port = parentPort!;
-  const game = applyOverrides(await loadGame(NOIR), (workerData as { overrides: Overrides }).overrides);
-  const items = behaviourItems();
+  const data = workerData as Data;
+  const base = await loadGame(gameRefOf(manifestOf(data.game)));
+  const game = applyOverrides(base, data.overrides);
+  const items = itemsOf(benchLacks(base));
   port.on("message", (ask: Ask) => {
     try {
       port.postMessage({ index: ask.index, line: behaviourLine(game, items[ask.index]!, CORE) } satisfies Reply);
@@ -43,13 +54,16 @@ if (!isMainThread) {
   const out = one("--out");
   const against = one("--against");
 
-  const items = behaviourItems();
+  const manifest = manifestOf(gameArg(argv));
+  const lacks = benchLacks(await loadGame(gameRefOf(manifest)));
+  if (lacks.length > 0) console.log(`behaviour digest: ${manifest.id} lacks the STAND-IN bench's cases (${lacks.join(", ")}): the bench item is left out`);
+  const items = itemsOf(lacks);
   const lines: string[] = new Array(items.length);
   const t0 = performance.now();
   await new Promise<void>((resolve, reject) => {
     let next = 0;
     let left = items.length;
-    const threads = Array.from({ length: Math.min(workers, items.length) }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { overrides } }));
+    const threads = Array.from({ length: Math.min(workers, items.length) }, () => new Worker(fileURLToPath(import.meta.url), { workerData: { overrides, game: manifest.id } satisfies Data }));
     const stop = (err?: Error) => {
       for (const w of threads) void w.terminate();
       if (err === undefined) resolve();
@@ -67,7 +81,7 @@ if (!isMainThread) {
     }
   });
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  const variant = describeOverrides(overrides);
+  const variant = `${manifest.id === DEFAULT_GAME ? "" : `${manifest.id}, `}${describeOverrides(overrides)}`;
   console.log(`behaviour digest: ${lines.length} items in ${secs} s on ${workers} workers (${variant})`);
 
   if (out !== undefined) {

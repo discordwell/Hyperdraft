@@ -64,3 +64,4 @@ export * from "./plan.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";
+export * from "./manifest.ts";

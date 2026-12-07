@@ -12,24 +12,27 @@
 // The test steps hold the machine's worker lock (packages/lock) while they run.
 // The fast tier is `pnpm game`.
 //
-//   pnpm game:soak [--workers N]     (default: the machine's fast cores less 4; at least 5 is best)
+//   pnpm game:soak [--workers N] [--game ID]     (default: the machine's fast cores less 4, at least 5 is best; the
+//                                                 game four-dollars, read once and handed to the census)
 
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { finish, runStep, vitest, workersOf } from "./steps.ts";
+import { finish, loopGame, runStep, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
-const workers = workersOf(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const game = loopGame(argv);
+const workers = workersOf(argv);
 const t0 = performance.now();
 // The trace gate's own threads and the census's main thread, out of the vitest workers.
 const trace = Math.max(1, Math.min(3, workers - 2));
 const census = join(tmpdir(), `yard-soak-census-${process.pid}.json`);
-console.log(`pnpm game:soak: ${workers} workers (tests ${Math.max(1, workers - trace - 1)}, the trace gate ${trace}, the census 1)`);
+console.log(`pnpm game:soak: ${game.id}, ${workers} workers (tests ${Math.max(1, workers - trace - 1)}, the trace gate ${trace}, the census 1)`);
 
 const steps: Step[] = [
   vitest("slow tests", "soak", Math.max(1, workers - trace - 1), { YARD_TRACE_WORKERS: String(trace) }, trace),
-  { name: "fire census (small)", cmd: "node", args: ["packages/sim/bin/coverage.ts", "300", "30", "20", "--workers", "1", "--out", census], slots: { hold: 1 } },
+  { name: "fire census (small)", cmd: "node", args: ["packages/sim/bin/coverage.ts", "300", "30", "20", "--workers", "1", "--out", census, "--game", game.id], slots: { hold: 1 } },
   // The runner's dry run (BUILD.md N1, N6): the whole stage graph with stub agents and a scripted registry, each lane
   // stage through a real lane of a scratch repository with a bare remote. About 4 minutes, the loop's longest step.
   { name: "harness dry run", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/dryrun/vitest.config.ts"] },

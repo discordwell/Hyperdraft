@@ -8,18 +8,23 @@
 //   - runs the harness's fast checks: the ledger as a test, its own tests, the screen checks' and the art check's.
 // The slow tests that play whole runs are `pnpm game:soak`.
 //
-//   pnpm game [--workers N]     (default: the machine's fast cores less 4)
+//   pnpm game [--workers N] [--game ID]     (default: the machine's fast cores less 4; the game four-dollars)
+//
+// --game is read once, here, and handed to the steps that read a game. A step that needs a part the game does not
+// have (a wiki) is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
-import { YARD, finish, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { YARD, finish, forGame, loopGame, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
-const workers = workersOf(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const game = loopGame(argv);
+const workers = workersOf(argv);
 const t0 = performance.now();
-console.log(`pnpm game: ${YARD} on ${workers} workers`);
+console.log(`pnpm game: ${game.id} in ${YARD} on ${workers} workers`);
 
 const steps: Step[] = [
   vitest("fast tests", "game", Math.max(1, workers - 1)),
-  { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"] },
+  { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts", "--game", game.id], needs: "wiki" },
   // The run log's server (tools/play-server, BRIEF 5.13): its handler is the hosted site's too.
   { name: "play-server tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/play-server/vitest.config.ts"] },
   tsc("tools/play-server"),
@@ -44,4 +49,4 @@ const steps: Step[] = [
   tsc("tools/art/check"),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
 ];
-process.exit(finish("pnpm game", t0, await Promise.all(steps.map(runStep))));
+process.exit(finish("pnpm game", t0, await Promise.all(forGame(steps, game).map(runStep))));

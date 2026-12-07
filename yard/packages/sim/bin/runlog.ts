@@ -1,7 +1,7 @@
 // The run log reader (BRIEF 5.13, the owner, 2026-12-06: "what are their options, what do they do, and what's the
 // status?"):
 //
-//   pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C]
+//   pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C] [--game ID]
 //
 // Reads every run log (.jsonl: the client's, a bot's, the text game's) and every client save (.json: the browser's
 // `yard.noir.save`, a sent run-*.json, converted as far as the save allows) under the paths, replays each through this
@@ -19,10 +19,10 @@
 
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { noir } from "@yard/content-noir";
+import { gameArg, withoutGame } from "@yard/core";
 import { refusalText } from "@yard/protocol";
 import type { CompareRow, RunDigest, SkillName } from "../src/index.ts";
-import { SKILLS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, gitCommit, loadLogs, makeBot, parseFlags, readRun, runAccount, runReport, splitFlags, turnsReport } from "../src/index.ts";
+import { SKILLS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, gameRefOf, gitCommit, loadGame, loadLogs, makeBot, manifestOf, parseFlags, readRun, runAccount, runReport, splitFlags, turnsReport } from "../src/index.ts";
 
 type Args = { readonly paths: string[]; readonly out: string | null; readonly bot: SkillName | null; readonly fight: number; readonly run: number; readonly futures: number; readonly commit: string | null };
 
@@ -54,17 +54,19 @@ function parseArgs(argv: readonly string[]): Args {
     else if (a.startsWith("--")) throw new Error(`unknown flag ${a}`);
     else paths.push(a);
   }
-  if (paths.length === 0) throw new Error("usage: pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C]");
+  if (paths.length === 0) throw new Error("usage: pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C] [--game ID]");
   return { paths, out, bot, fight, run, futures, commit };
 }
 
-const args = parseArgs(process.argv.slice(2));
+// The logs are read as the game's: one of another game is refused by its content hash, never read as this one.
+const game = await loadGame(gameRefOf(manifestOf(gameArg(process.argv.slice(2)))));
+const args = parseArgs(withoutGame(process.argv.slice(2)));
 const first = resolve(args.paths[0]!);
 const outDir = resolve(args.out ?? join(statSync(first, { throwIfNoEntry: false })?.isDirectory() === true ? first : dirname(first), "report"));
 mkdirSync(outDir, { recursive: true });
 const commit = gitCommit();
 
-const { logs, skipped } = loadLogs(noir, args.paths, { commit: args.commit });
+const { logs, skipped } = loadLogs(game, args.paths, { commit: args.commit });
 const refused: string[] = skipped.filter((s) => !s.reason.startsWith("not ")).map((s) => `${s.file}: ${s.reason}`);
 const decisions: string[] = [];
 const compares: string[] = [];
@@ -74,7 +76,7 @@ const t0 = performance.now();
 
 for (const [i, l] of logs.entries()) {
   process.stderr.write(`[${i + 1}/${logs.length}] ${l.file}: replaying\n`);
-  const r = readRun(noir, l, commit);
+  const r = readRun(game, l, commit);
   if (!r.ok) {
     refused.push(`${l.file}: ${refusalText(r.refusal)}`);
     continue;
@@ -95,8 +97,8 @@ for (const [i, l] of logs.entries()) {
 
 writeFileSync(join(outDir, "decisions.jsonl"), decisions.map((d) => `${d}\n`).join(""));
 if (spec !== null) writeFileSync(join(outDir, "compare.jsonl"), compares.map((d) => `${d}\n`).join(""));
-const corpus = corpusOf(noir, digests);
-writeFileSync(join(outDir, "summary.md"), corpusReport(noir, corpus, args.bot));
+const corpus = corpusOf(game, digests);
+writeFileSync(join(outDir, "summary.md"), corpusReport(game, corpus, args.bot));
 writeFileSync(join(outDir, "summary.json"), JSON.stringify(corpus, null, 1));
 if (refused.length > 0) writeFileSync(join(outDir, "refused.txt"), refused.map((x) => `${x}\n`).join(""));
 

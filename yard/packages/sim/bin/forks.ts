@@ -6,7 +6,7 @@
 // on the confirm pool. The frozen pool is never used. Forks 9 and 10 are
 // bin/forks-search.ts.
 //
-//   pnpm sim:forks [--runs 200] [--confirm-runs N] [--forks 1,2,3,4,6,7,8] [--workers N] [--task-size 20] [--no-confirm] [--fresh] [--cached]
+//   pnpm sim:forks [--runs 200] [--confirm-runs N] [--forks 1,2,3,4,6,7,8] [--workers N] [--task-size 20] [--no-confirm] [--fresh] [--cached] [--game ID]
 //
 // --cached builds the tables from the cached configurations alone, from
 // whatever source they were played with, playing nothing and writing nothing,
@@ -14,24 +14,27 @@
 // --cached --write it writes the tables, naming every source stamp used.
 //
 // Writes packages/sim/out/forks/dev-<runs>.md, confirm-<runs>.md and
-// summary-<runs>.json (with -f<forks> when only some forks run). Each
+// summary-<runs>.json (with -f<forks> when only some forks run); another --game than the first writes to
+// out/forks-<id>/. The forks are the first game's bible's: an arm that names what another game's content lacks fails. Each
 // configuration's runs are kept under out/forks/raw/ keyed by a hash of the
 // engine, mechanics, content and sim sources, so a rerun after a crash plays
 // only what is missing, and a rerun after any source change plays everything.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contentHash } from "@yard/core";
+import { DEFAULT_GAME, contentHash, gameArg, pathIn } from "@yard/core";
 import type { ForkConfig, ForkDef, ForkRow, ForkTable, PoolName, Task } from "../src/index.ts";
-import { FORKS, NOIR, betterArms, chunk, configsOf, criteriaTable, defaultWorkers, forkTableOf, loadGame, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, "../out/forks");
-const PACKAGES = join(here, "../..");
+import { FORKS, betterArms, chunk, configsOf, criteriaTable, defaultWorkers, forkTableOf, gameRefOf, loadGame, manifestOf, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
+const manifest = manifestOf(gameArg(argv));
+const game = gameRefOf(manifest);
+const here = dirname(fileURLToPath(import.meta.url));
+const OUT = join(here, manifest.id === DEFAULT_GAME ? "../out/forks" : `../out/forks-${manifest.id}`);
+const PACKAGES = join(here, "../..");
+
 let runs = 200;
 let confirmRuns: number | null = null;
 let forkNs: number[] = FORKS.map((f) => f.n);
@@ -62,6 +65,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (flag === "--fresh") fresh = true;
   else if (flag === "--cached") cachedOnly = true;
   else if (flag === "--write") writeCached = true;
+  else if (flag === "--game") next();
   else throw new Error(`unknown flag ${flag}`);
 }
 const forks: ForkDef[] = forkNs.map((n) => {
@@ -73,8 +77,10 @@ const forks: ForkDef[] = forkNs.map((n) => {
 /** A hash of every source a result depends on, so a cached configuration is reused only by the same code and content. */
 function sourceHash(): string {
   const h = createHash("sha1");
-  for (const pkg of ["core", "mechanics", "content-noir", "sim"]) {
-    const root = join(PACKAGES, pkg, "src");
+  // The game's content in its package's place: its module's folder, named by the package's folder.
+  const pack = dirname(pathIn(manifest, manifest.pack.module));
+  const roots: readonly (readonly [string, string])[] = [["core", join(PACKAGES, "core/src")], ["mechanics", join(PACKAGES, "mechanics/src")], [basename(dirname(pack)), pack], ["sim", join(PACKAGES, "sim/src")]];
+  for (const [pkg, root] of roots) {
     // The tables (fork-matrix.ts) read the rows and never change them.
     const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && !(pkg === "sim" && f === "fork-matrix.ts")).sort();
     for (const f of files) h.update(`${pkg}/${f}\n`).update(readFileSync(join(root, f)));
@@ -82,7 +88,7 @@ function sourceHash(): string {
   return h.digest("hex").slice(0, 12);
 }
 
-const base = await loadGame(NOIR);
+const base = await loadGame(game);
 const stamp = `${sourceHash()}-${contentHash(base.content).slice(0, 12)}`;
 
 /** The source stamps of the results the last `play` returned. */
@@ -116,7 +122,7 @@ async function play(configs: readonly ForkConfig[], pool: PoolName, n: number): 
     todo.push(c);
   }
   const chunks = chunk(seeds, taskSize);
-  const tasks: Task[] = todo.flatMap((c) => chunks.map((s) => ({ game: NOIR, spec: specOf(c), seeds: s, difficulty: "regular" as const, overrides: overridesOf(c.arm, base.content) })));
+  const tasks: Task[] = todo.flatMap((c) => chunks.map((s) => ({ game, spec: specOf(c), seeds: s, difficulty: "regular" as const, overrides: overridesOf(c.arm, base.content) })));
   process.stderr.write(`${pool}: ${configs.length} configurations, ${configs.length - todo.length} cached, ${todo.length} to play (${tasks.length} tasks of ${taskSize} runs) on ${workers} workers\n`);
   if (tasks.length === 0 || cachedOnly) return out;
   const parts = new Map<string, (ForkRow[] | undefined)[]>();

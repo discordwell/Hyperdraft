@@ -2,7 +2,11 @@
 // each one's output, print one line a step and the output of any that failed, and the workers flag.
 
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Manifest, Part } from "../packages/core/src/manifest.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, hasPart, needPart, pathIn, readManifest } from "../packages/core/src/manifest.ts";
 import { withSlots } from "../packages/lock/src/index.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
@@ -15,6 +19,8 @@ export type Step = {
   readonly env?: Readonly<Record<string, string>>;
   /** The worker lock's slots the step holds while it runs (BUILD.md E1); `inner` is the threads its tests start themselves. */
   readonly slots?: { readonly hold: number; readonly inner?: number };
+  /** The part of the game's manifest the step reads; a game without it lists the step as not run (forGame). */
+  readonly needs?: Part;
 };
 
 export type Done = { readonly step: Step; readonly ok: boolean; readonly seconds: number; readonly output: string };
@@ -69,6 +75,43 @@ export function finish(title: string, t0: number, done: readonly Done[]): number
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
   console.log(`\n${title}: ${failed.length === 0 ? "ok" : `${failed.length} of ${done.length} steps FAILED`} in ${secs} s`);
   return failed.length === 0 ? 0 : 1;
+}
+
+/** The game a loop runs on: `--game <id>` in its arguments (default four-dollars), its manifest read once. */
+export const loopGame = (argv: readonly string[]): Manifest => readManifest(gameArg(argv));
+
+/**
+ * The steps a game can run. A step that needs a part the game's manifest does not name (a wiki, say) is not run, and
+ * the loop says which part; it never runs that step on another game's part. The game's pack is typechecked even where
+ * the loop's list does not name its package, so a loop green on a game has compiled that game.
+ */
+export function forGame(steps: readonly Step[], game: Manifest): Step[] {
+  const run = steps.filter((s) => {
+    if (s.needs === undefined || hasPart(game, s.needs)) return true;
+    console.log(`not run ${s.name}: ${game.id} has no ${s.needs} (yard/games/${game.id}/game.json names none)`);
+    return false;
+  });
+  const pack = packProject(game);
+  if (!run.some((s) => s.args[0] === "-p" && s.args[1] === pack)) run.push(tsc(pack));
+  return run;
+}
+
+/** The pack's TypeScript project, from yard/: the nearest folder above its module that holds a tsconfig.json. */
+function packProject(game: Manifest): string {
+  const module = pathIn(game, game.pack.module);
+  for (let dir = dirname(module); relative(YARD, dir) !== "" && !relative(YARD, dir).startsWith(".."); dir = dirname(dir)) {
+    if (existsSync(join(dir, "tsconfig.json"))) return relative(YARD, dir);
+  }
+  return relative(YARD, dirname(module));
+}
+
+/**
+ * The graphics loops draw a game through its client. The client at yard/packages/client draws the first game alone until
+ * it takes a game's skin (BUILD.md X5), so another game, with a client or without one, is refused, never drawn as it.
+ */
+export function needClient(game: Manifest, what: string): void {
+  needPart(game, "client", what);
+  if (game.id !== DEFAULT_GAME) throw new ManifestError(`${game.id} names a client, but the client draws ${DEFAULT_GAME} alone until it takes a game's skin (BUILD.md X5), so ${what} cannot draw ${game.id}`);
 }
 
 /** `--workers N` from the arguments, or the machine's default (packages/sim/src/pool.ts defaultWorkers). */

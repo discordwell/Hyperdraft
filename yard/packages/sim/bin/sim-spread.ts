@@ -11,14 +11,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SpreadJob, SpreadRow } from "../src/index.ts";
-import { NOIR, chunk, describeSpec, parseFlags, runJobs, seedsOf } from "../src/index.ts";
+import { chunk, describeSpec, parseFlags, runJobs, seedsOf } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const at = argv.indexOf("--samples");
 const samples = at >= 0 ? Math.max(2, Number(argv.splice(at, 2)[1])) : 8;
 const flags = parseFlags(argv);
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
-const jobs: SpreadJob[] = chunk(seeds, 2).map((s) => ({ game: NOIR, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides, samples }));
+const jobs: SpreadJob[] = chunk(seeds, 2).map((s) => ({ game: flags.game, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides, samples }));
 let done = 0;
 const results = await runJobs("spread", jobs, Math.max(1, flags.workers), () => {
   done++;

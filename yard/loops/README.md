@@ -23,6 +23,11 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
   the art: set `YARD_ART_OUT` to the frozen art folder, for example
   `export YARD_ART_OUT=<main checkout>/art-runs/yard-noir/final/B-frozen-1205c`. Without it the build draws its
   stand-ins and the checks hold those instead.
+- Every loop, sim command, wiki and players command and the text game takes `--game <id>`: the game by its manifest,
+  `yard/games/<id>/game.json` (`packages/core/src/manifest.ts`), four-dollars when none is given. A step or command
+  that needs a part the game lacks (a wiki, a client, a recorded trace, the STAND-IN bench's cases) says which part:
+  `pnpm game` lists such a step as not run, and a command that needs it refuses. The graphics loops draw four-dollars
+  alone until the client takes a game's skin (BUILD.md X5).
 - The graphics loop draws only what the gameplay loop recorded: run `pnpm game:frames` once first. `pnpm gfx` and
   `pnpm gfx:input` stop with "run `pnpm game:frames` first" when `loops/frames.jsonl` is missing.
 - The machine is shared. Each sim and gameplay command takes `--workers N`; its default is the fast cores less 4.

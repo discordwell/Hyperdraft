@@ -14,19 +14,21 @@
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
 // unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
 //
-//   pnpm game:frames [--workers N] [--force]
+//   pnpm game:frames [--workers N] [--force] [--game ID]
 //   pnpm game:frames --seed N --every K [--skill expert] [--hard] [--out PATH]
 //       one whole run, every K-th state and the last, to draw whatever real play reaches (written to --out, by
 //       default loops/.cache/run-<skill>-<seed>-every-<K>.jsonl)
 
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DISTRICT_IDS, noir, noirCity } from "../packages/content-noir/src/index.ts";
+import { pathIn } from "../packages/core/src/manifest.ts";
+// The places between cases are the client's city, which is the first game's (steps.ts needClient).
+import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
-import { NOIR, SKILLS, TRACE_SKILLS, everyFrames, frameId, runJobs, seedsOf } from "../packages/sim/src/index.ts";
-import { workersOf } from "./steps.ts";
+import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
+import { loopGame, needClient, workersOf } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const CACHE = join(YARD, "loops/.cache");
@@ -38,6 +40,10 @@ const flag = (name: string): string | undefined => {
   const i = argv.indexOf(name);
   return i < 0 ? undefined : argv[i + 1];
 };
+const manifest = loopGame(argv);
+needClient(manifest, "pnpm game:frames");
+const ref = gameRefOf(manifest);
+const game = await loadGame(ref);
 const workers = workersOf(argv);
 const t0 = performance.now();
 const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
@@ -52,7 +58,8 @@ function gameHash(): string {
       else if (/\.(ts|json)$/.test(name)) h.update(`${relative(YARD, p)}\n`).update(readFileSync(p));
     }
   };
-  for (const d of ["packages/core/src", "packages/mechanics/src", "packages/content-noir/src", "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
+  const pack = relative(YARD, dirname(pathIn(manifest, manifest.pack.module)));
+  for (const d of ["packages/core/src", "packages/mechanics/src", pack, "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
   h.update(readFileSync(fileURLToPath(import.meta.url)));
   return h.digest("hex").slice(0, 16);
 }
@@ -74,7 +81,7 @@ if (every !== undefined) {
   const k = Number(every);
   if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
   const difficulty = argv.includes("--hard") ? "hard" : "regular";
-  const frames = everyFrames(noir, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
+  const frames = everyFrames(game, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
   const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
   writeFrames(out, frames);
   console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
@@ -95,7 +102,7 @@ if (existsSync(cached) && !argv.includes("--force")) {
 /** What the frames must cover: a name, and whether a state's tags satisfy it. `need`: the report fails without it. */
 type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean; readonly beatOf?: string };
 
-const content = noir.content;
+const content = game.content;
 const act1 = Object.values(content.cases).filter((c) => c.act === 1);
 const later = Object.values(content.cases).filter((c) => c.act !== 1);
 const days = content.economy.daysPerAct;
@@ -173,7 +180,7 @@ for (let r = 0; r < ROUNDS; r++) {
   });
   // Long jobs first, so the pool ends together; the results back in play order.
   const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
-  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);
+  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: ref, runs: [w] })), workers);
   const byIndex: Tagged[][] = [];
   jobs.forEach(({ i }, j) => (byIndex[i] = scanned[j] ?? []));
   states.push(...byIndex.flat());
@@ -231,7 +238,7 @@ for (const t of chosen) {
   const k = frameId({ ...t.where, at: -1 });
   groups.set(k, [...(groups.get(k) ?? []), t.where].sort((a, b) => a.at - b.at));
 }
-const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: NOIR, wanted })), workers)).flatMap((r) => r ?? []);
+const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: ref, wanted })), workers)).flatMap((r) => r ?? []);
 const order = new Map(chosen.map((t, i) => [frameId(t.where), i]));
 taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
 
