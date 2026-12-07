@@ -1,19 +1,25 @@
 // The late-notes file, `runs/<game>/late-notes.md` (DESIGN 1.4). A row the owner or a maintainer adds while a run
 // is going reaches every running stage without a restart: each brief says to read the file before starting, at
-// each append to the notes file, and before finishing, and each agent's result lists every row as `taken` or
-// `not mine`. From those results this module says where each row stands:
+// each append to the notes file, and before finishing, and each agent's result lists every row it read as `taken`
+// or `not mine`. From those results this module says where each row stands:
 //
 //   taken    a stage's result took it
 //   placed   intake or the sweep placed it (a stage, a check, a path), so a stage owns it whoever said `not mine`
-//   open     the stages that must read it have not all come back
-//   red      one cycle has passed and nobody took it: every stage that was running when it was added (or, when none
-//            was, the first launched after) came back with it `not mine` or unlisted. It goes back to intake.
+//   open     a stage that must read it has not come back, or it is owed (below) and the round it is owed to has not
+//            come back
+//   red      one cycle has passed and nobody took it. It goes back to intake.
 //
-// A result that leaves a row unlisted fails the stage's end: N2's `stage end` reads the same file and results.
+// Timing. A result lists the rows its agents read. A stage running when a row was written may have read the file for
+// the last time before it: if its result leaves the row out, the row was written after its last read, and it is
+// owed by the next round launched after it (a fix round or another stage). The cycle is the stages running when it
+// was written, if each of them listed it; otherwise the first rounds launched after it. A round launched after a row
+// was written that returns without listing it fails its stage's end (`unlistedFaults`, which `stage end` reads), and
+// the last stage does not close while a row is owed (`owedRows`, which `advance` reads).
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { appendJournal, type JournalRow } from "../run/journal.ts";
+import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
+import type { Fault } from "../run/guard.ts";
 import type { Tx } from "../run/state.ts";
 
 export type LateRow = {
@@ -129,33 +135,40 @@ export function placeLateNote(dir: string, game: string, id: string, where: stri
 
 // ---- what the results say -----------------------------------------------------------------------------------------
 
-/** The rows a stage's result lists: a shape's merged `late_notes`, or an agent's own. */
+/** The rows a stage's result lists: a shape's merged `late_notes`, and each of its `agents`' own. */
 export function listingOf(raw: unknown): Map<string, Listing> {
   const out = new Map<string, Listing>();
-  const list = typeof raw === "object" && raw !== null ? (raw as { late_notes?: unknown }).late_notes : undefined;
-  if (!Array.isArray(list)) return out;
-  for (const x of list) {
-    if (typeof x !== "object" || x === null) continue;
-    const { id, status, by } = x as { id?: unknown; status?: unknown; by?: unknown };
-    if (typeof id !== "string" || (status !== "taken" && status !== "not mine")) continue;
-    const was = out.get(id);
-    const by_ = Array.isArray(by) ? by.map(String) : [];
-    out.set(id, { id, status: was?.status === "taken" || status === "taken" ? "taken" : "not mine", by: [...(was?.by ?? []), ...by_] });
-  }
+  const take = (list: unknown) => {
+    if (!Array.isArray(list)) return;
+    for (const x of list) {
+      if (typeof x !== "object" || x === null) continue;
+      const { id, status, by } = x as { id?: unknown; status?: unknown; by?: unknown };
+      if (typeof id !== "string" || (status !== "taken" && status !== "not mine")) continue;
+      const was = out.get(id);
+      const by_ = Array.isArray(by) ? by.map(String) : [];
+      out.set(id, { id, status: was?.status === "taken" || status === "taken" ? "taken" : "not mine", by: [...(was?.by ?? []), ...by_] });
+    }
+  };
+  if (typeof raw !== "object" || raw === null) return out;
+  const r = raw as { late_notes?: unknown; agents?: unknown };
+  take(r.late_notes);
+  if (Array.isArray(r.agents)) for (const a of r.agents) take(typeof a === "object" && a !== null ? (a as { late_notes?: unknown }).late_notes : undefined);
   return out;
 }
 
 /** One part of a stage's round run by agents (a shape, not a job or the session), as the journal and results show it. */
-type Part = { readonly key: string; readonly started: string; readonly returned: string | null; readonly listing: Map<string, Listing> };
+type Part = { readonly key: string; readonly stage: string; readonly round: number; readonly started: string; readonly returned: string | null; readonly listing: Map<string, Listing> };
 
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 
+/** Every agent part the journal has started, with when it was launched (its first start: a revive carries on the same
+ * agents), when it came back, and what its result lists. */
 function partsOf(dir: string, journal: readonly JournalRow[]): Part[] {
-  const parts = new Map<string, { started: string; returned: string | null; file: string | null }>();
+  const parts = new Map<string, { stage: string; round: number; started: string; returned: string | null; file: string | null }>();
   for (const r of journal) {
     const key = `${String(r.stage)} r${String(r.round)} p${String(r["part"])}`;
     if (r.event === "started" && AGENT_WORK.has(String(r["work"]))) {
-      if (!parts.has(key)) parts.set(key, { started: r.at, returned: null, file: null });
+      if (!parts.has(key)) parts.set(key, { stage: String(r.stage), round: Number(r.round), started: r.at, returned: null, file: null });
     } else if (r.event === "result" && parts.has(key)) {
       const p = parts.get(key)!;
       p.returned ??= r.at;
@@ -171,8 +184,22 @@ function partsOf(dir: string, journal: readonly JournalRow[]): Part[] {
         // a result file not yet written whole: read as listing nothing
       }
     }
-    return { key, started: p.started, returned: p.returned, listing };
+    return { key, stage: p.stage, round: p.round, started: p.started, returned: p.returned, listing };
   });
+}
+
+/**
+ * The rounds that decide a row (see the head of this file). The stages running when it was written, when each that
+ * has come back listed it. Otherwise it is `owed`: the first rounds launched after it decide, and the stages still
+ * out from before it may yet take it.
+ */
+function cycleOf(row: LateRow, parts: readonly Part[]): { readonly decide: readonly Part[]; readonly wait: readonly Part[]; readonly owed: boolean } {
+  const running = parts.filter((p) => p.started <= row.at && (p.returned === null || p.returned > row.at));
+  if (running.length > 0 && running.every((p) => p.returned === null || p.listing.has(row.id))) return { decide: running, wait: running, owed: false };
+  const later = parts.filter((p) => p.started > row.at);
+  const first = later.reduce<string | null>((m, p) => (m === null || p.started < m ? p.started : m), null);
+  const decide = later.filter((p) => p.started === first);
+  return { decide, wait: [...decide, ...running], owed: true };
 }
 
 export type NoteState = {
@@ -182,6 +209,8 @@ export type NoteState = {
   readonly taken: readonly string[];
   readonly notMine: readonly string[];
   readonly waiting: readonly string[];
+  /** Written after the last read of every stage running then: the next round launched carries it. */
+  readonly owed: boolean;
 };
 
 /** Where every row stands, from the journal and the result files alone. */
@@ -190,14 +219,28 @@ export function noteStates(dir: string, journal: readonly JournalRow[]): NoteSta
   return readLateNotes(dir).map((row) => {
     const taken = parts.filter((p) => p.listing.get(row.id)?.status === "taken").map((p) => p.key);
     const notMine = parts.filter((p) => p.listing.get(row.id)?.status === "not mine").map((p) => p.key);
-    const running = parts.filter((p) => p.started <= row.at && (p.returned === null || p.returned > row.at));
-    const later = parts.filter((p) => p.started > row.at);
-    const firstLater = later.length ? later.reduce((m, p) => (p.started < m ? p.started : m), later[0]!.started) : null;
-    const cohort = running.length ? running : later.filter((p) => p.started === firstLater);
-    const waiting = cohort.filter((p) => p.returned === null).map((p) => p.key);
-    const state = taken.length ? "taken" : row.placed ? "placed" : cohort.length > 0 && waiting.length === 0 ? "red" : "open";
-    return { row, state, taken, notMine, waiting };
+    const { decide, wait, owed } = cycleOf(row, parts);
+    const waiting = wait.filter((p) => p.returned === null).map((p) => p.key);
+    const state = taken.length ? "taken" : row.placed ? "placed" : decide.length > 0 && waiting.length === 0 ? "red" : "open";
+    return { row, state, taken, notMine, waiting, owed };
   });
+}
+
+/** Rows no round has decided yet. While one is, the last stage does not close (it has no round after it). */
+export const owedRows = (dir: string, journal: readonly JournalRow[]): readonly NoteState[] => noteStates(dir, journal).filter((n) => n.state === "open");
+
+/**
+ * What fails a stage's end (1.4): a row its latest round leaves unlisted although a part of that round was launched
+ * after the row was written. A row written after every part's launch is the next round's, not this one's.
+ */
+export function unlistedFaults(dir: string | null, stage: string): Fault[] {
+  if (dir === null || !existsSync(lateNotesFile(dir))) return [];
+  const mine = partsOf(dir, readJournal(dir)).filter((p) => p.stage === stage && p.returned !== null);
+  const round = Math.max(0, ...mine.map((p) => p.round));
+  const last = mine.filter((p) => p.round === round);
+  return readLateNotes(dir)
+    .filter((r) => last.some((p) => p.started > r.at) && !last.some((p) => p.listing.has(r.id)))
+    .map((r) => ({ code: "late-note.unlisted", path: "late-notes.md", message: `row ${r.id} is listed as neither taken nor not mine in ${stage} round ${round}, which was launched after it was written (1.4)` }));
 }
 
 /** `advance`'s step 3: journals each row the first time it is taken, and the first time it turns red. */

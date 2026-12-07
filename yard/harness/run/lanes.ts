@@ -82,8 +82,14 @@ export function dirtyFiles(worktree: string): readonly string[] {
 /** The repository's top folder, from any folder inside it. */
 export const topOf = (dir: string): string => realpathSync(git(dir, ["rev-parse", "--show-toplevel"]).trim());
 
-/** The folder every worktree of the repository shares (`.git` of the main checkout). */
-export const commonDir = (repo: string): string => realpathSync(git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim());
+/** The folder every worktree of the repository shares (`.git` of the main checkout). Asked once a repository: every
+ * lane record is read through it. */
+const COMMON = new Map<string, string>();
+export const commonDir = (repo: string): string => {
+  let dir = COMMON.get(repo);
+  if (dir === undefined) COMMON.set(repo, (dir = realpathSync(git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim())));
+  return dir;
+};
 
 /** Each worktree of the repository and the branch it has checked out (null when detached). */
 export function worktrees(repo: string): readonly { readonly path: string; readonly branch: string | null; readonly head: string | null }[] {
@@ -121,10 +127,23 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
     ],
     graphics: ["yard/packages/client/**", ...["skin", "art", "style", "audio"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
     words: ["yard/packages/wiki/**", `${g}/wiki/**`],
-    harness: ["yard/harness/**", ...checkFiles],
+    // The loops, the workspace's script lines and its lock: every lane runs them, so only a harness: stage changes
+    // them. The workspace's member list and the root configs stay outside every lane: a game's packages are set up
+    // once, by the scaffold, in the session's own commit at T0.
+    harness: ["yard/harness/**", "yard/loops/**", "yard/package.json", "yard/pnpm-lock.yaml", ...checkFiles],
   };
   return [...own[lane], ...(extra[lane] ?? [])];
 }
+
+/** A game's documents (DESIGN 8.2): its research, its story's drafts and outline, from the repository root. */
+export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
+
+/**
+ * The stages that write the game's documents besides their lanes' paths: the theme phase's (T1 research, T2 the
+ * story, T6 style, T3 the mechanic's drafts, ...). The phase runs strictly in order (graph.ts), so no two stages
+ * write there at once, and no later stage writes there.
+ */
+export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme";
 
 /** A `harness:` stage (2.3): the one kind of stage that may write check files. Its id is `harness:<name>`. */
 export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z0-9-]*$/.test(stage);
@@ -249,6 +268,9 @@ export type Held = {
   /** The trunk commit the branch was made from. */
   readonly base: string;
   readonly started: string;
+  /** When it started by this machine's clock (milliseconds), which a run's own clock may not be: a process older than
+   * this is not one the stage left (L83). */
+  readonly since?: number;
   /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
   readonly looped?: string;
 };

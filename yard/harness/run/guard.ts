@@ -6,15 +6,14 @@
 //   pin.*            moves a game's release pin (2.4; pin.ts)
 //   diff.shrink      shrinks a tracked source file by more than half with no stated reason (P11)
 //   secret.*         adds a key, an address, or one of this machine's host or account names (the repository is public)
-//   late-note.*      leaves a late-note row unlisted in the stage's results (1.4)
+//
+// `stage end` adds the late-note rows a result leaves unlisted (1.4), by the timing rule of brief/late-notes.ts.
 //
 // Every fault is collected; nothing stops at the first. The check-files list, the game's extra lane paths and the
 // pin are read at the base commit, so a stage cannot loosen the rules its own diff is read by.
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import type { Lane } from "../graph.ts";
-import { type GameLanes, gitTry, isHarnessStage, lanePaths } from "./lanes.ts";
+import { type GameLanes, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 
 export type Fault = { readonly code: string; readonly path: string; readonly message: string };
@@ -72,11 +71,12 @@ export function readGameLanes(repo: string, rev: string, game: string): GameLane
   }
 }
 
-/** Everything a stage may write: its lanes' paths, and for F7 its game's release pin. */
+/** Everything a stage may write: its lanes' paths; for a theme stage its game's documents (lanes.ts); for F7 its
+ * game's release pin. */
 export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[]): readonly string[] {
   const extra = readGameLanes(repo, base, game);
   const checks = readCheckFiles(repo, base);
-  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(stage === PIN_STAGE ? [pinPath(game)] : [])];
+  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : [])];
 }
 
 // ---- what changed ---------------------------------------------------------------------------------------------------
@@ -191,69 +191,6 @@ function secretFaults(repo: string, base: string, head: string, privateWords: re
     lineNo += 1;
   }
   return out;
-}
-
-// ---- the late-notes file (1.4) -----------------------------------------------------------------------------------------
-
-/** A row of `runs/<game>/late-notes.md` as `yard note` writes it (N3): a `## <id>` block with a `- at: <iso>` line. */
-export type LateNote = { readonly id: string; readonly at: string | null };
-
-const ROW_ID = /^[A-Z][A-Z0-9.-]*[0-9][a-z0-9-]*$/;
-
-export function lateNoteRows(text: string): readonly LateNote[] {
-  const out: LateNote[] = [];
-  for (const block of text.split(/^## /m).slice(1)) {
-    const [head, ...rest] = block.split("\n");
-    const id = head!.trim();
-    if (!ROW_ID.test(id)) continue;
-    const at = rest.map((l) => /^- at: (\S+)/.exec(l)?.[1]).find((x) => x !== undefined) ?? null;
-    out.push({ id, at });
-  }
-  return out;
-}
-
-/**
- * What a stage's results list, from every result file under `results/<stage>/`: the shape's `late_notes`
- * (`[{ "id": "L144", "status": "taken" }]`, N3's result), at the top and under each of its `agents`, and when the
- * newest result was written. Only `taken` and `not mine` count.
- */
-export function listedRows(resultsDir: string): { readonly listed: ReadonlySet<string>; readonly newest: string | null } {
-  const listed = new Set<string>();
-  let newest: number | null = null;
-  if (!existsSync(resultsDir)) return { listed, newest: null };
-  const take = (list: unknown) => {
-    if (!Array.isArray(list)) return;
-    for (const n of list as { id?: unknown; status?: unknown }[])
-      if (typeof n?.id === "string" && (n.status === "taken" || n.status === "not mine")) listed.add(n.id);
-  };
-  for (const e of readdirSync(resultsDir, { withFileTypes: true, recursive: true })) {
-    if (!e.isFile() || !e.name.endsWith(".json")) continue;
-    const file = join(e.parentPath, e.name);
-    let r: { late_notes?: unknown; agents?: unknown };
-    try {
-      r = JSON.parse(readFileSync(file, "utf8")) as typeof r;
-    } catch {
-      continue;
-    }
-    newest = Math.max(newest ?? 0, statSync(file).mtimeMs);
-    take(r?.late_notes);
-    if (Array.isArray(r?.agents)) for (const a of r.agents as { late_notes?: unknown }[]) take(a?.late_notes);
-  }
-  return { listed, newest: newest === null ? null : new Date(newest).toISOString() };
-}
-
-/**
- * A row the stage's results leave unlisted fails its end (1.4). A row added after the stage's newest result was
- * written is not one the stage could have read: it goes to the stages still running, and to intake after a cycle.
- */
-export function lateNoteFaults(runDir: string | null, stage: string): Fault[] {
-  if (runDir === null) return [];
-  const file = join(runDir, "late-notes.md");
-  if (!existsSync(file)) return [];
-  const { listed, newest } = listedRows(join(runDir, "results", stage));
-  return lateNoteRows(readFileSync(file, "utf8"))
-    .filter((r) => !listed.has(r.id) && (newest === null || r.at === null || r.at <= newest))
-    .map((r) => ({ code: "late-note.unlisted", path: "late-notes.md", message: `row ${r.id} is listed as neither taken nor not mine in ${stage}'s results (1.4)` }));
 }
 
 // ---- the guard ----------------------------------------------------------------------------------------------------------

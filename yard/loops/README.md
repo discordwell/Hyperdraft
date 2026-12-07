@@ -7,7 +7,7 @@ enough to run after every change, and neither needs the other.
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, a small fire census, the harness runner's dry run and the lanes' tests. About 70 s. | Before a step is called done |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, a small fire census, the harness runner's dry run through real lanes and the lanes' tests. About 4 to 6 minutes, most of it the dry run. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -117,9 +117,12 @@ belong to its owner.
 - **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
   encounters and searches, and the trace gate; beside it the fire census at a small size
   (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends;
-  the harness runner's dry run (`harness/test/dryrun`, about 50 s): the stage graph walked on stubs through every
-  failure path; and the lanes' tests (`harness/test/stage`, about 50 s): `stage start`, checkpoints and `stage end` on
-  scratch repositories. Every soak test carries its own timeout, long enough for a loaded machine.
+  the harness runner's dry run (`harness/test/dryrun`, about 4 minutes): the stage graph walked on stubs through every
+  failure path, each lane stage through a real lane of a scratch repository with a bare remote; the lanes' tests
+  (`harness/test/stage`, about 50 s): `stage start`, checkpoints and `stage end` on scratch repositories; and
+  `advance` in its lanes (`harness/test/lanes-run`, about 35 s): a check file refused at `run.stage-end`, a session
+  killed mid-lane, a late row, a stage parked and resumed. Every soak test carries its own timeout, long enough for a
+  loaded machine.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a

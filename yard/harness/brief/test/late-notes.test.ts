@@ -90,7 +90,11 @@ describe("where a row stands", () => {
     const dir = fresh("states-b");
     appendJournal(dir, [started("T1", 1), started("T6", 1)]);
     await yardNote("--game", "states-b", "--runs", runs, "--now", at(2), "A row nobody owns.");
+    // T1 comes back without it: written after its last read, so it is owed by the next round (N6), not red yet.
     appendJournal(dir, [returned(dir, "T6", 3, [{ id: "LN1", status: "not mine" }]), returned(dir, "T1", 4, [])]);
+    expect(states(dir)).toEqual({ LN1: "open" });
+    expect(noteStates(dir, readJournal(dir))[0]!.owed).toBe(true);
+    appendJournal(dir, [started("T2", 5), returned(dir, "T2", 6, [])]);
     expect(states(dir)).toEqual({ LN1: "red" });
     expect(redLines(dir, readJournal(dir), "states-b")[0]).toMatch(/^red: late note LN1 \("A row nobody owns\."\) was taken by no stage in one cycle \(not mine: T6 r1 p0\)/);
     expect(notesStatusLine(dir, readJournal(dir))).toBe("Late notes: 1 rows; 0 taken, 0 placed, 0 open, 1 red (LN1: back to intake).");

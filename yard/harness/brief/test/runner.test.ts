@@ -18,6 +18,8 @@ import { main as note } from "../../cmd/note.ts";
 import { readJournal } from "../../run/journal.ts";
 import { initRun, readState } from "../../run/state.ts";
 import { scriptedHarness } from "../../test/dryrun/registry.ts";
+import { laneRepo } from "../../test/lanes-run/repo.ts";
+import { CONFIG_DIR } from "../../test/stage/scratch.ts";
 import { mirrorHarness } from "../integrate.ts";
 import { readLateNotes } from "../late-notes.ts";
 import { briefOf, type Call, StubClaude } from "./runtime.ts";
@@ -37,9 +39,13 @@ let adv: Advance;
 const stub = new StubClaude(home);
 const harness = scriptedHarness();
 const mirror = mirrorHarness();
+// The repository whose lanes the stages run in (N6): a scratch one, with a bare remote.
+const lanes = laneRepo();
 afterAll(() => {
   harness.remove();
   mirror.remove();
+  lanes.remove();
+  rmSync(CONFIG_DIR, { recursive: true, force: true });
   rmSync(scratch, { recursive: true, force: true });
 });
 
@@ -57,9 +63,9 @@ async function quiet<T>(f: () => Promise<T>): Promise<{ value: T; out: string }>
 }
 
 const advance = (h: number, extra: Partial<AdvanceOptions> = {}): Promise<Out> =>
-  adv.advance({ game, runs, harness: harness.dir, claude: stub.projects, now: at(h), workers: 1, launched: [], resume: null, sent: [], ...extra });
+  adv.advance({ game, runs, repo: lanes.repo, harness: harness.dir, claude: stub.projects, now: at(h), workers: 1, launched: [], resume: null, sent: [], ...extra });
 const advanceExit = async (h: number): Promise<number> =>
-  (await quiet(() => adv.main(["--game", game, "--runs", runs, "--harness", harness.dir, "--claude", stub.projects, "--now", at(h)]))).value;
+  (await quiet(() => adv.main(["--game", game, "--runs", runs, "--repo", lanes.repo, "--harness", harness.dir, "--claude", stub.projects, "--now", at(h)]))).value;
 const yardNote = (h: number, ...argv: string[]) => quiet(() => note(["--game", game, "--runs", runs, "--now", at(h), ...argv]));
 const workflowOf = (l: Launch) => (l.line as { workflow: { scriptPath: string; args: Record<string, unknown> } }).workflow;
 const nameOf = (c: Call | string) => (typeof c === "string" ? c : c.label).split(":").at(-1)!;

@@ -14,6 +14,7 @@ import type { LedgerRow } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { readLateNotes } from "./late-notes.ts";
 import { dutyOf } from "./roles.ts";
+import { gameDocsDir, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
@@ -95,17 +96,23 @@ const LOOP: Readonly<Record<Lane, string>> = {
   harness: "`pnpm game` is the harness lane's loop; it runs the ledger check and the harness's own tests.",
 };
 
+/** The lanes a stage holds, by name (2.3): a stage of several works in the first and writes the others' paths there. */
+const laneName = (lanes: readonly Lane[]): string =>
+  lanes.length <= 1 ? `the ${lanes[0] ?? "session's"} lane` : `the ${lanes[0]} lane, and holds the ${lanes.slice(1).join(" and ")} lanes too: their paths are written in the ${lanes[0]} lane's folder`;
+
 /** Seats that change no code: they write their report and notes, and nothing else. */
 const READS = new Set(["judge", "referee", "verifier", "looker", "art-looker", "diagnosis", "refuter", "mid-check", "player", "draft", "draft-codex"]);
 /** Seats that hand findings in as failing tests. */
 const TESTS = new Set(["reviewer", "investigator", "triage"]);
 
-function pathsOf(seat: Seat, lanes: readonly Lane[]): string {
+function pathsOf(seat: Seat, id: StageId, game: string): string {
+  const lanes = stageOf(id).lanes;
   const lane = lanes.length ? lanes.map((l) => `the ${l} lane`).join(" and ") : "no lane";
+  const docs = writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : "";
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
   if (seat.fanned) return "the paths the plan gives your part, and your report and notes under `run/`";
-  return `the paths of ${lane} as \`yard/harness/run/lanes.ts\` lists them, narrowed by any plan this round wrote, and your report and notes under \`run/\``;
+  return `the paths of ${lane} as \`yard/harness/run/lanes.ts\` lists them${docs}, narrowed by any plan this round wrote, and your report and notes under \`run/\``;
 }
 
 /** Where one round's part keeps its briefs, its agents' reports and their notes, inside the run folder. */
@@ -207,7 +214,7 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
   const lines = [
     `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. Then return the result your StructuredOutput tool asks for:`,
     "- `report`: that path.",
-    "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why).",
+    "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds ? "- `found`: each defect or finding a fixer must take, with `worst` (higher is worse)." : "- `found`: an empty list; you hand nothing to a fixer.",
     "- `open`: what you leave open, worst first.",
     "- `left`: what is not done, a line each.",
@@ -237,10 +244,12 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     round: String(input.round),
     round_role: input.role,
     shape: input.shape,
-    paths: pathsOf(seat, g.lanes),
+    paths: pathsOf(seat, input.id, input.game),
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
+    lane_name: laneName(g.lanes),
+    where: `pnpm yard stage where ${input.id} --game ${input.game}`,
     notes: `run/${placeOf(input.id, input.round, input.part).notes(seat.fanned ? "<your name>" : seat.name)}`,
   });
   const late = readLateNotes(input.dir);

@@ -4,7 +4,9 @@
 // folder, so a new one picks up where a killed one stopped.
 //
 // A launched workflow is a stub: it writes the record and the journal Claude Code writes when a run ends, at the
-// same paths under a scratch folder, with the result the scenario scripts. No agent and no model call runs.
+// same paths under a scratch folder, with the result the scenario scripts. No agent and no model call runs. Its
+// agents' work is one file in the stage's lane, found as a brief says (`yard stage where`): every stage runs in a
+// real lane of a scratch repository with a bare remote, and its end merges and pushes the trunk (N6).
 //
 // At every step the session also runs `advance` a second time with the same clock and no new input, and holds that
 // the run folder is byte for byte the same and the output the same.
@@ -18,6 +20,11 @@ import { STAGES, type StageId } from "../../graph.ts";
 import { appendDecisions } from "../../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../../run/journal.ts";
 import { type RunState, type StopNo, Tx, initRun, leaveStop, readState, writeState } from "../../run/state.ts";
+import { readLateNotes } from "../../brief/late-notes.ts";
+import { whereStage } from "../../run/stage.ts";
+import { snapshot } from "../stage/scratch.ts";
+import { Worker } from "node:worker_threads";
+import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
 import { scriptedHarness } from "./registry.ts";
 
 export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number };
@@ -33,6 +40,12 @@ export type WorkSpec = {
   readonly stepBack?: { readonly to: StageId; readonly why: string };
   /** The workflow has not returned at the first look: the session waits this many hours first. */
   readonly slow?: number;
+  /** Files its agents write in the stage's lane besides their own, by path from the repository root; null deletes. */
+  readonly lane?: Readonly<Record<string, string | null>>;
+  /** Late-note rows its agents take. Every other row in the file when they read it (at launch) is `not mine`. */
+  readonly takes?: readonly string[];
+  /** false: its agents never read the late-notes file, as no brief allows, and list no row. */
+  readonly reads?: boolean;
 };
 
 export type Script = {
@@ -54,6 +67,8 @@ export class DryRun {
   readonly runs = join(this.root, "runs");
   readonly claude = join(this.root, "claude");
   readonly harness: ReturnType<typeof scriptedHarness>;
+  /** The repository the stages run in: its trunk, its four lanes, its bare remote. */
+  readonly lanes: LaneRepo = laneRepo();
   readonly game = "probe";
   readonly dir = join(this.runs, this.game);
   readonly scriptFile = join(this.root, "script.json");
@@ -71,8 +86,12 @@ export class DryRun {
 
   readonly script: Script;
 
-  constructor(script: Script, without: readonly string[] = []) {
+  /** Whether each step also holds that a second advance leaves the lanes, the refs and the remote as they were. */
+  readonly laneTwice: boolean;
+
+  constructor(script: Script, without: readonly string[] = [], opts: { readonly laneTwice?: boolean } = {}) {
     this.script = script;
+    this.laneTwice = opts.laneTwice ?? false;
     this.harness = scriptedHarness(without);
     writeFileSync(this.scriptFile, JSON.stringify(script.verdicts));
     initRun(this.dir, { game: this.game, theme: `a dry run: ${script.name}`, stops: script.stops, created: this.now() });
@@ -88,7 +107,7 @@ export class DryRun {
   }
 
   options(extra: Partial<AdvanceOptions> = {}): AdvanceOptions {
-    return { game: this.game, runs: this.runs, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], ...extra };
+    return { game: this.game, runs: this.runs, repo: this.lanes.repo, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], ...extra };
   }
 
   async advance(extra: Partial<AdvanceOptions> = {}): Promise<AdvanceOut> {
@@ -108,8 +127,52 @@ export class DryRun {
 
   remove(): void {
     this.harness.remove();
+    this.lanes.remove();
     rmSync(this.root, { recursive: true, force: true });
   }
+
+  /** The dry run as plain data, for a worker that walked it to hand back (`walkApart`). */
+  data(): DryRunData {
+    const { root, hours, launches, halts, outs, seen, sent, laneClashes, laneWaits, script, laneTwice } = this;
+    return { root, harness: this.harness.dir, lanes: laneData(this.lanes), hours, launches, halts, outs, seen, sent, laneClashes, laneWaits, script, laneTwice };
+  }
+
+  /** A dry run another thread walked, read back from its data: the same folders, counts and outputs. */
+  static adopt(d: DryRunData): DryRun {
+    const run = Object.create(DryRun.prototype) as DryRun;
+    const runs = join(d.root, "runs");
+    const harness = { dir: d.harness, write: (path: string, text: string) => writeFileSync(join(d.harness, path), text), remove: () => rmSync(d.harness, { recursive: true, force: true }) };
+    return Object.assign(run, { ...d, runs, claude: join(d.root, "claude"), harness, lanes: adoptLaneRepo(d.lanes), game: "probe", dir: join(runs, "probe"), scriptFile: join(d.root, "script.json") });
+  }
+}
+
+export type DryRunData = {
+  readonly root: string;
+  readonly harness: string;
+  readonly lanes: LaneData;
+  readonly hours: number;
+  readonly launches: number;
+  readonly halts: number;
+  readonly outs: AdvanceOut[];
+  readonly seen: string[];
+  readonly sent: string[];
+  readonly laneClashes: string[];
+  readonly laneWaits: number;
+  readonly script: Script;
+  readonly laneTwice: boolean;
+};
+
+/**
+ * Walks a scenario on a thread of its own (`walk.ts`) and reads it back. A thread has its own `process.env`, which
+ * the scripted checks read, so scenarios walk side by side: through real lanes each costs minutes of git.
+ */
+export function walkApart(script: Script, haltAt: boolean): Promise<{ readonly run: DryRun; readonly fails: string[] }> {
+  return new Promise((done, fail) => {
+    const w = new Worker(new URL("./walk.ts", import.meta.url), { workerData: { script, haltAt } });
+    w.once("message", (m: { data: DryRunData; fails: string[] }) => done({ run: DryRun.adopt(m.data), fails: m.fails }));
+    w.once("error", fail);
+    w.once("exit", (code) => (code === 0 ? undefined : fail(new Error(`the walk of ${script.name} ended with ${code}`))));
+  });
 }
 
 /** The lanes two or more stages hold at once (ready, running or gating). A lane runs one stage at a time (2.3). */
@@ -144,10 +207,27 @@ function specOf(script: Script, l: { stage: StageId; round: number; part: number
 /** The record and journal Claude Code writes when a workflow run ends. */
 const runId = (run: DryRun, l: { stage: StageId; round: number; part: number }): string => `wf_${l.stage}-r${l.round}-p${l.part}-${++run.launches}`;
 
-function writeWorkflow(run: DryRun, l: Launch, spec: WorkSpec, revived: boolean, id: string): void {
+/** What the stub's agents do in the stage's lane: their own file, and the files the script gives them. */
+function workOf(run: DryRun, l: Launch, spec: WorkSpec): void {
+  workInLane(run.lanes.repo, run.game, l.stage, l.round, l.part);
+  if (spec.lane === undefined) return;
+  const folder = whereStage({ repo: run.lanes.repo, game: run.game, stage: l.stage });
+  for (const [path, text] of Object.entries(spec.lane)) {
+    if (text === null) rmSync(join(folder, path), { force: true });
+    else {
+      mkdirSync(join(folder, path, ".."), { recursive: true });
+      writeFileSync(join(folder, path), text);
+    }
+  }
+}
+
+function writeWorkflow(run: DryRun, l: Launch, spec: WorkSpec, revived: boolean, id: string, seen: readonly string[]): void {
+  workOf(run, l, spec);
   const session = join(run.claude, "-dry-project", "dry-session");
   const stopped = revived ? [] : (spec.stopped ?? []);
-  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), stopped };
+  const read = spec.reads === false ? [] : seen;
+  const late_notes = read.map((row) => ({ id: row, status: spec.takes?.includes(row) ? "taken" : "not mine" }));
+  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), ...(read.length ? { late_notes } : {}), stopped };
   mkdirSync(join(session, "workflows"), { recursive: true });
   mkdirSync(join(session, "subagents", "workflows", id), { recursive: true });
   const rows = [{ type: "launched" }, { type: "started", agentId: `a-${id}`, label: `${l.work}:${l.stage}` }, stopped.length ? { type: "failed", agentId: `a-${id}` } : { type: "result", agentId: `a-${id}`, result: "{}" }];
@@ -156,6 +236,7 @@ function writeWorkflow(run: DryRun, l: Launch, spec: WorkSpec, revived: boolean,
 }
 
 function writeFileResult(run: DryRun, l: Launch, spec: WorkSpec): void {
+  if (l.work === "job") workOf(run, l, spec);
   const file = join(run.dir, "results", l.stage, `r${l.round}`, `p${l.part}.json`);
   mkdirSync(join(file, ".."), { recursive: true });
   writeFileSync(file, JSON.stringify({ ...(spec.agentHours ? { agentHours: spec.agentHours } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}) }));
@@ -174,8 +255,10 @@ export async function step(run: DryRun, check: (cond: boolean, what: string) => 
   if (shared.length > 0) run.laneClashes.push(`${run.now()} (${out.standing}): ${shared.join("; ")}`);
   if (Object.values(held.stages).some((st) => st.hold?.startsWith("lane ") === true)) run.laneWaits += 1;
   const before = digest(run.dir);
+  const lanes = run.laneTwice ? snapshot(run.lanes) : "";
   const again = await run.advance();
   check(digest(run.dir) === before, `advance run twice changed the run folder (${run.script.name}, ${run.now()}, ${out.standing})`);
+  if (run.laneTwice) check(snapshot(run.lanes) === lanes, `advance run twice changed a lane, a ref or the remote (${run.script.name}, ${run.now()}, ${out.standing})`);
   check(JSON.stringify(again) === JSON.stringify(out), `advance run twice printed something else (${run.script.name}, ${run.now()})`);
   const launched: string[] = [];
   if (stopAt(out)) return { out, launched };
@@ -202,7 +285,9 @@ export async function step(run: DryRun, check: (cond: boolean, what: string) => 
     writeState(run.dir, s);
     return { out, launched };
   }
-  // Launch every line and record it, let the clock run while the work happens, then let the work return.
+  // Launch every line and record it, let the clock run while the work happens, then let the work return. The agents
+  // read the late-notes file as they start, and not again.
+  const seen = readLateNotes(run.dir).map((r) => r.id);
   const pairs: [StageId, string][] = [];
   const returns: (() => void)[] = [];
   for (const r of out.revive) {
@@ -210,7 +295,7 @@ export async function step(run: DryRun, check: (cond: boolean, what: string) => 
     const l: Launch = { stage: r.stage, round: s.round, part: s.part, work: s.work[s.part]!, role: s.role, line: null, then: "" };
     const id = runId(run, l);
     pairs.push([r.stage, id]);
-    returns.push(() => writeWorkflow(run, l, specOf(run.script, l), true, id));
+    returns.push(() => writeWorkflow(run, l, specOf(run.script, l), true, id, seen));
     launched.push(`${r.stage} revived`);
   }
   let hours = 1;
@@ -225,7 +310,7 @@ export async function step(run: DryRun, check: (cond: boolean, what: string) => 
     } else {
       const id = runId(run, l);
       pairs.push([l.stage, id]);
-      returns.push(() => writeWorkflow(run, l, spec, false, id));
+      returns.push(() => writeWorkflow(run, l, spec, false, id, seen));
     }
     launched.push(`${l.stage} r${l.round} p${l.part}`);
   }

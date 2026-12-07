@@ -18,7 +18,8 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { globRe, lateNoteRows, secretsIn } from "../../run/guard.ts";
+import { globRe, secretsIn } from "../../run/guard.ts";
+import { appendJournal } from "../../run/journal.ts";
 import { readRecord, refuseNever } from "../../run/lanes.ts";
 import { checkpoint, dropStage, endStage, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
@@ -197,23 +198,31 @@ describe("stage end refuses", () => {
       expect(secretsIn(line, ["n2secretword"]), line).toEqual([]);
   });
 
-  it("while a late-note row is unlisted in the stage's results (1.4)", async () => {
+  it("while a late-note row is unlisted by a round launched after it was written (1.4)", async () => {
     const s = fresh();
     const runs = join(s.root, "runs");
+    const dir = join(runs, "demo");
     const row = (id: string, at: string, rule: string) => `## ${id}\n- at: ${at}\n- by: owner\n- rule: ${rule}\n`;
-    write(runs, "demo/late-notes.md", ["# Late notes: demo", "", row("L900", "2026-12-07T00:00:00.000Z", "no timer"), row("L901", "2026-12-07T00:01:00.000Z", "ten drinks"), row("L902", "2999-01-01T00:00:00.000Z", "added after the results came back")].join("\n"));
-    write(runs, "demo/results/A3/r1/p0.json", JSON.stringify({ late_notes: [{ id: "L900", status: "taken", by: [] }] }));
+    // L902 is written while the round is out, after its agents' last read: the next round carries it (N6).
+    write(runs, "demo/late-notes.md", ["# Late notes: demo", "", row("L900", "2026-12-07T00:00:00.000Z", "no timer"), row("L901", "2026-12-07T00:01:00.000Z", "ten drinks"), row("L902", "2026-12-07T00:45:00.000Z", "added after the last read")].join("\n"));
+    const part = (p: number, started: string, back: string, notes: unknown) => {
+      write(runs, `demo/results/A3/r1/p${p}.json`, JSON.stringify(notes));
+      appendJournal(dir, [
+        { at: started, key: `started|A3|r1|p${p}|wf${p}`, event: "started", stage: "A3", round: 1, part: p, work: p === 0 ? "several" : "author", run: `wf${p}` },
+        { at: back, key: `result|A3|r1|p${p}`, event: "result", stage: "A3", round: 1, part: p, work: p === 0 ? "several" : "author", result: `results/A3/r1/p${p}.json` },
+      ]);
+    };
+    part(0, "2026-12-07T00:30:00.000Z", "2026-12-07T01:00:00.000Z", { late_notes: [{ id: "L900", status: "taken", by: [] }] });
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/timer.ts", "export const timer = null;\n");
     unit(s, "A3", "timer", ["yard/packages/sim/src"]);
     const r = await end(s, "A3", runs);
     expect(r.faults.map((f) => [f.code, f.message.split(" ")[1]])).toEqual([["late-note.unlisted", "L901"]]);
-    write(runs, "demo/results/A3/r1/p1.json", JSON.stringify({ agents: [{ late_notes: [{ id: "L901", status: "not mine", how: "the gameplay lane has no drinks" }] }] }));
+    part(1, "2026-12-07T01:10:00.000Z", "2026-12-07T02:00:00.000Z", { agents: [{ late_notes: [{ id: "L901", status: "not mine", how: "the gameplay lane has no drinks" }] }] });
+    // Part 1 was launched after L902 was written and lists it nowhere: the round owes it.
+    expect(codes((await end(s, "A3", runs)).faults)).toEqual(["late-note.unlisted"]);
+    write(runs, "demo/results/A3/r1/p1.json", JSON.stringify({ agents: [{ late_notes: [{ id: "L901", status: "not mine" }, { id: "L902", status: "taken" }] }] }));
     expect((await end(s, "A3", runs)).state).toBe("merged");
-    expect(lateNoteRows("# Late notes\n\n## L13-story\n- at: 2026-12-07T00:00:00Z\n\n## B5.13-resize\n- rule: x\n\n## not a row\n")).toEqual([
-      { id: "L13-story", at: "2026-12-07T00:00:00Z" },
-      { id: "B5.13-resize", at: null },
-    ]);
   });
 });
 

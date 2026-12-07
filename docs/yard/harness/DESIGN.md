@@ -276,11 +276,16 @@ strongest model.
 **The late-notes file.** Every generated brief carries the same three lines:
 read `late-notes.md` before you start, at each append to your notes file, and
 before you finish; its rows outrank this brief where the two differ. An agent's
-result lists each row id as `taken` or `not mine`. `stage end` fails a result
-that leaves a row unlisted. So a note reaches a running stage without a
-restart, and a missed note is a red gate, not a silence. A row that every
-running stage lists as `not mine`, and that the sweep placed nowhere, is red
-in `advance` after one cycle and goes back to intake.
+result lists each row id it read as `taken` or `not mine`. A stage may read
+the file for the last time before a row is written, so a row its result leaves
+out is owed by the next round launched after it, a fix round or another
+stage. `stage end` fails a round launched after a row was written that returns
+without listing it. So a note reaches a running stage without a restart, and a
+missed note is a red gate, not a silence. A row's cycle is the stages running
+when it was written, if each of them listed it, and otherwise the first rounds
+launched after it. A row that its whole cycle lists as `not mine`, and that the
+sweep placed nowhere, is red in `advance` and goes back to intake. The last
+stage does not close while a row is owed: no round is left to read it.
 
 What happens to the stage that owns the touched thing:
 
@@ -492,9 +497,14 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 The trunk is `main`. There is no long-lived branch.
 
 - **Four standing worktrees**, one a lane: gameplay, graphics, words, harness.
-  A lane runs one stage at a time. `stage start` refuses a dirty lane, then
-  resets the lane's branch to trunk. `stage end` merges it back. So a branch
-  lives for one stage.
+  A lane runs one stage at a time. `stage start` refuses a dirty lane or one
+  another stage holds, then gives the stage a branch of its own from the
+  trunk. `stage end` merges it back and deletes it. So a branch lives for one
+  stage. A stage that holds a lane but no longer runs (a step back reopened
+  it, or it waits for a renewed certificate) is parked when another stage
+  needs the lane: its work is committed on its branch, which is kept, and its
+  next start resumes that branch. Nothing resets a lane or throws a branch
+  away.
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -509,17 +519,28 @@ The trunk is `main`. There is no long-lived branch.
 
 | Lane | Paths |
 |---|---|
-| gameplay | `yard/packages/{core,mechanics,protocol,sim,discover,players,lint,lock}`, the game's `content`, `mechanics`, `examples`, `bible` |
+| gameplay | `yard/packages/{core,mechanics,protocol,sim,discover,players,lint,lock}`, the game's `content`, `mechanics`, `examples`, `bible`, `players`, `variants` |
 | graphics | `yard/packages/client`, the game's `skin`, `art`, `style`, `audio`, `art-runs/yard-<id>/` |
 | words | `yard/packages/wiki`, the game's `wiki` |
-| harness | `yard/harness/`, and every file on the check-files list (3.7). Only a `harness:` stage may write here. |
+| harness | `yard/harness/`, `yard/loops/`, `yard/package.json`, `yard/pnpm-lock.yaml`, and every file on the check-files list (3.7). Only a `harness:` stage may write here. |
+| a theme stage, T1 to T7 | Its lane's paths, and the game's documents, `docs/yard/<id>/` (8.2: the research, the story's drafts). The theme phase runs one stage at a time, so no two stages write there at once. |
+| F7 | The gameplay lane's paths, and the game's release pin (2.4). |
+
+A game's `game.json` may add paths to a lane. `yard/pnpm-workspace.yaml` and
+the root configs are in no lane: the scaffold sets a game's packages up once,
+in the session's own commit at T0, and a change to them changes every lane's
+build. A stage's agents start in the session's folder, the trunk's checkout,
+which no stage writes but for their reports and notes in the run folder. A
+brief names the stage's lane, never a folder: its first command, `pnpm yard
+stage where <stage> --game <id>`, prints the lane's folder from this machine's
+lane config, and the agents work only there.
 
 `stage end` does this, and run twice it leaves the same state:
 
 1. Refuse the merge when the diff leaves the stage's declared paths, touches a
    check file, shrinks a tracked source file by more than half with no stated
-   reason (P11), fails the `secrets` lint, leaves a late-note row unlisted, or
-   moves a game's release pin (2.4).
+   reason (P11), fails the `secrets` lint, leaves out a late-note row written
+   before its round was launched (1.4), or moves a game's release pin (2.4).
 2. Fetch, merge trunk into the lane, run the lane's loop at the merged head.
 3. Fast-forward `main` under a local lock. Push. A rejected push is fetched,
    merged and retried; it is not a failed stage. A push has a time limit and
@@ -527,8 +548,11 @@ The trunk is `main`. There is no long-lived branch.
    store's write token is renewed, because an expired one loops and neither
    fails nor ends. No hosted workflow fires on a push (L94): the trunk merge
    set the one that did to manual start.
-4. Rebuild the play copy (2.4). Reap the stage's process tree. Prune sim
-   output to the last two rounds.
+4. Rebuild the play copy (2.4). Reap what the end itself left in the lane;
+   a process the stage left refused the merge in step 1 (L83).
+
+Sim output is pruned to the last two rounds by the disk plan (BUILD.md N4),
+not by `stage end`.
 
 After any `harness:` stage that runs inside a game, `selftest` and `backtest`
 run, and every threshold the stage changed is listed in "Decided in your

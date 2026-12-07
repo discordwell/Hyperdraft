@@ -4,6 +4,9 @@
 //       the four lanes and what holds each; --make makes the standing worktrees, each detached at the trunk
 //   pnpm yard stage start <stage> --game <id>
 //       a branch from the trunk in the stage's lane; refuses a dirty lane and a lane another stage holds
+//   pnpm yard stage where <stage> --game <id>
+//       prints the folder of the lane the stage works in, while it holds it: its agents run this first, then work
+//       only there (a brief names no absolute path)
 //   pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]...
 //       commits one unit's result: its paths and nothing else (the stage's integrator runs it at each result)
 //   pnpm yard stage gate <stage> --game <id> [--workers N]
@@ -25,15 +28,16 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Fault } from "../run/guard.ts";
 import { makeLanes, topOf } from "../run/lanes.ts";
-import { checkpoint, dropStage, endStage, gateInLane, laneLines, movePin, startStage } from "../run/stage.ts";
+import { checkpoint, dropStage, endStage, gateInLane, laneLines, movePin, startStage, whereStage } from "../run/stage.ts";
 
-export const about = "start | checkpoint | gate | end | drop <stage> --game <id>; lanes; pin: a stage's branch, its commits, its merge";
+export const about = "start | where | checkpoint | gate | end | drop <stage> --game <id>; lanes; pin: a stage's branch, its commits, its merge";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
 const USAGE = [
   "usage: pnpm yard stage lanes [--make <folder>] [--trunk <branch>] [--remote <name> | --no-remote]",
   "       pnpm yard stage start <stage> --game <id>",
+  "       pnpm yard stage where <stage> --game <id>",
   "       pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]...",
   "       pnpm yard stage gate <stage> --game <id> [--workers N]",
   "       pnpm yard stage end <stage> --game <id> [--json]",
@@ -95,11 +99,15 @@ export async function main(argv: readonly string[]): Promise<number> {
       printFaults(r.faults);
       return r.ok ? 0 : 1;
     }
-    if (stage === undefined || game === undefined || !["start", "checkpoint", "gate", "end", "drop"].includes(what ?? "")) {
+    if (stage === undefined || game === undefined || !["start", "where", "checkpoint", "gate", "end", "drop"].includes(what ?? "")) {
       console.error(USAGE);
       return 2;
     }
     const a = { repo, game, stage };
+    if (what === "where") {
+      console.log(whereStage(a));
+      return 0;
+    }
     if (what === "start") {
       const r = startStage(a);
       for (const l of r.lines) console.log(l);
