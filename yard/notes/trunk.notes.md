@@ -246,3 +246,100 @@ d4c8900f (its head on 2026-12-07). Runs at 4 workers or fewer.
 - 2026-12-07: started. No owner-late-notes.md in yard-join or yard-trunk.
 - Start green: `pnpm game --workers 4` at fecdac57, 170 files, 3,343 tests; wiki:check 359 pages, coverage 167 of 185;
   harness tests 57; play-server 5.
+- 2026-12-07: owner-late-notes.md appeared mid-run (the maintainer's, for the join run): merge origin/yard-trunk
+  (47025553, wave 2a: N1, S2, M1) before finishing, `pnpm game` green with the harness steps, `yard ledger check` exit
+  0. The client faults it lists (resize pops, a disabled FOLLOW's cause, 31 words at rest) are the client stage's.
+  Read again at the end.
+
+## Merge 4: yard-core2 (d4c8900f), commit 5d952be0
+
+yard-core2 at its head d4c8900f ("act1-tuned carries the new client ask"); 33 commits not on the trunk, 18 of them the
+design branch's docs. Two merge bases (2562539f and the design branch's 99049674). 33 files conflicted; each read on
+both sides:
+
+| File | Resolved |
+|---|---|
+| bible 01-mechanics.md | Rule 101 the retune's (all missing HP), 102 the trunk's (the last act's boss pays nothing), 110 the trunk's wording with the retune's Study 2. The change log: 11.24 the trunk's scry, the retune's 11.24 and 11.25 renumbered 11.25 (summons) and 11.26 (the card rework). rules.json re-extracted: identical to the hand merge. |
+| core state.ts | SCHEMA 12: the trunk's 11 (scry window, just in) and the retune's 11 (exposedFresh, scried). |
+| core engine/scry.ts | The trunk's one-panel scry; the retune's `scried` count moved into its reveal loop (Paper Trail). |
+| core observe.ts | Faces carry both `rarity` (retune) and `upgrade` (trunk). |
+| content-noir index.ts | Both sides' exports; `noir` carries the tunings; `noirAct1` carries tunings over Act 1 alone, so a named tuning of it stays one act. |
+| loops/frames.ts, package.json | The trunk's city imports with the retune's --tuning; both sides' scripts (sim:damage beside discover, anchor, runlog). |
+| players session bin, session.ts, index.ts | The story (trunk) and the turn record and tunings (retune) together; `legalAction` (trunk) with `gameForRun` (retune). |
+| protocol bin/play.ts | --tuning (retune) beside --runlog and --who (trunk); the run log records the tuned game and names its tuning. |
+| sim cli.ts, trace.ts | --runlog and --tuning both. |
+| sim soak tests (twins, ladder, leaf, rule 129) | The trunk's Act 1 games and `legalAction` under the retune's `gameFromEnv`; the ladder's Act 1 task names the tuning too. |
+| sim harness-books | The trunk's `legalAction` replay and ACT1 seeds; R23 on the retune's seed 1000009 (see below). |
+| sim/protocol tests' card faces | `rarity` and `upgrade` both. |
+| content-noir tests | Legwork's Eyes Open (bar now 3) and Case Board (3) rewritten for the one-panel scry; Dead to Rights kept; Ahead of the Story's test gone with the card; the hit points test holds Big Sal 50 (retune) and the Chorister 40 (trunk). |
+| hand-run seed 16 file and test | Re-recorded (below). |
+| trace digest.txt | Re-recorded (below). |
+| wiki game.ts, html.ts, pages.ts, manual.ts | The trunk's site (skin B). The retune's Tunings page, footer note and `site/tunings.ts` are left out: the trunk's site has no footer and no place for them, and the wiki states loose's numbers (extra loose's differences are listed in notes/tune-extra-loose.notes.md). |
+
+Auto-merged files that used the old scry answer (verify-4a cards, verify samples) were ported to `scryDrop` and
+`scryKeep`.
+
+Defects the merge brought, fixed with tests:
+
+- A run log did not name its tuning: an extra-loose run's log replayed on loose and was refused at its content hash,
+  and a log built from a session's keys replayed the run on loose. `RunLogSetup.tuning` (protocol), written by the
+  text game, the session store, the sim's recorder and a save's rebuild; `replayRunLog`, `runLogFromActions` and
+  `runLogFromSave` play `gameForRun(base, setup)`; the parser checks it is a word. Tests: runlog.test "a run under a
+  named tuning" (the text game's log names it and replays; without the name it is refused; a log from keys plays the
+  setup's tuning).
+- The damage census (the retune's) looked a bot's choice up in the observation's listed actions, which the one-panel
+  scry keeps short (the first half's discover defect again): it stopped at the first unlisted scry answer. It and its
+  test's study helper go through core `legalAction`. Test: damage-census.test (3 failed before).
+- The discovery tool's comments said "audit-players method A" to "H"; Method is now a card, so no-ids.test failed.
+  Reworded "way A" to "H" (comments only).
+
+Tests that needed the joined world, not a fix in the game:
+
+- upgrade-face: Theory is now hits by symbols ("Deal 3 damage 4 times."), and its upgrade reads 4.
+- harness-books R23: on three acts the run goes on past the chained Act 1 boss, so the boss is in the run's case list,
+  not its last.
+- The summons test reads Acts 2 and 3 (step 1b, below).
+- The anchor: d67b7e99's Shaken a third breaks its `grit-and-shaken` example (the Shaken Mugger's Swing reads 4, not 5).
+  Named in its NO_LONGER_APPLY list and in harness/fixtures/anchor.md with the retune's other play changes (rule 76's
+  kept Exposed, rule 68's one target) and the commits that change no play. The anchor's content hash is unchanged.
+
+The wiki's player's text follows the joined rules: 43, 53, 65 (2/3), 75 (a third), 76 (kept Exposed), 96 (heal 5),
+101 (all missing HP), 110 (Study 2), 133 (Hard 3 and 90%), 173; the glossary's Exposed, Shaken and Study, and "How it
+differs" (Shaken is Weak but cuts a third; Study 2). The manual came to 12,055 words; tightened to 11,976 by leaving
+out "Familiar as X" where X is the term's own name (16 entries: Block, Draw, ...), the brief's own prose, and rules 43
+and 118's player's text. No rule dropped.
+
+The hand run: seed 1 is the first that meets every check on the joined game (`record-hand-run.ts 1 40`); the seed 16
+file goes.
+
+## Step 1b: Acts 2 and 3 under the retune's tests
+
+The summons test (content-noir/test/summons.test.ts) failed on five Acts 2 and 3 summons. Done, each with the owner's
+words (BRIEF 5.13) in a dated comment: the Picket Captain's Call the Line, Benny Lusk's Call It In and the Masked
+Guest's Ring for the Staff keep up to 1 (was 2); the Long Night's Hale's Shadow is capped at 1 (it had none). The
+story's lines (02-story.md) say the new caps, and Harlan Dunne's Men in the Water says up to 1, as the content always
+had.
+
+The Masked Guest's cap then failed lint 8 (incoming over the first three turns at least the band's bottom) in three Act
+3 rooms, each opening with one Lamplighter and the Guest, who rang a second in on turn 1: the Lamplighters' Round 8.3
+of 10, Ashworth's Mirrors 11.3 of 16, the Dead Cart 6.7 of 10 (probe, 120 seeds; with the old cap 15.0, 16.0, 11.3).
+The one he rang in now comes anyway, without a call: in the two ordinary rooms in the turn-2 wave, which comes in at
+the end of enemy turn 1 as his ring did (rule 177): with him in the opening row instead, lint 25 failed (a first wave
+stronger than the last). In Ashworth's Mirrors, an elite whose turn-2 wave is Ashworth's entrance, he stands in the
+opening row (18.0 of 16 to 32, top 26). A dated comment at each. Every other lint runs on every act and passes.
+
+Left for the whole-run tune (notes/acts-growth-targets.md, item by item; nothing here tunes Acts 2 and 3):
+
+- Summons items 4, 6, 7 and 9: the Tunnel Mouth's Up the Tunnel up to 3 (measure, or 2); the Act 3 coal cellar's
+  backup up to 6 (4, as Act 1's); the story's flood bringing "a Sandhog climbing out (up to 2)", which the content does
+  not do; measure Union Hall, Benny's Envelope, Ashworth's Mirrors and the Ball on Hard after.
+- Enemy growth by act for the bold decks: ordinary cases x1.6-2.0 into Act 2 and x1.4 into Act 3, elites to 80-100
+  and 105-130, Harlan Dunne about 305 and Mayor Hale about 460 with a per-turn loss limit, hits x1.5 and x2.2, and an
+  answer to each deck's power; the checks listed there (a deck that never built falls behind, a built one still feels
+  broken, Hard three acts 30-50% for the strongest line).
+- The act staging docs (act2-staged.md, act3-staged.md) still say "up to 2" for the three callers: design records,
+  left as written.
+
+Extra loose names Act 1 content only: its enemy paths are Big Sal, the Peacoat, the Professor and the Ragman; its card
+and relic numbers hold all run, since a card is the same card in every act. Acts 2 and 3's people are the same in both
+tunings.
