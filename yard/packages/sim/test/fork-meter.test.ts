@@ -3,14 +3,16 @@
 // two must agree wherever they measure the same thing.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noirAct1 } from "@yard/content-noir";
 import type { Game } from "@yard/core";
 import { ForkMeter, applyOverrides, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, ForkRow, StepSeen, Stats } from "../src/index.ts";
 
 // The runs draft by the prior table (policy/prior.json), so the cards they hold (this file needs "Paired:" cards
-// in the deck) do not move each time `pnpm sim:fit` refits the run policy.
-function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2", policy: "prior" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
+// in the deck) do not move each time `pnpm sim:fit` refits the run policy. Act 1 alone (the join, 2026-12-07): on the
+// joined game these runs reach Act 3, where the expert's search can kill a returning wave for ever (trunk.notes.md),
+// and what the meter counts is the same in any act.
+function measure(game: Game = noirAct1, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2", policy: "prior" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
   const meter = new ForkMeter(game);
   const stats = newStats();
   const bot = makeBot(game, spec);
@@ -49,7 +51,7 @@ describe("fork meter", () => {
   });
 
   it("finds no Paired card with pairs off", () => {
-    const off = measure(applyOverrides(noir, { tuning: [{ path: ["pairs"], value: false }], content: [] }), seedsOf("dev", 1));
+    const off = measure(applyOverrides(noirAct1, { tuning: [{ path: ["pairs"], value: false }], content: [] }), seedsOf("dev", 1));
     const outcomes = ["played", "spent", "discarded", "ended"];
     expect(sum(off.rows, "pairedPlayed") + sum(off.rows, "pairedSpent") + sum(off.rows, "pairedHeld")).toBe(0);
     expect(outcomes.reduce((a, o) => a + sum(off.rows, `pi.${o}`), 0)).toBe(0);

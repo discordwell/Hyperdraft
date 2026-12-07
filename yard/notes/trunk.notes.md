@@ -344,6 +344,35 @@ Extra loose names Act 1 content only: its enemy paths are Big Sal, the Peacoat, 
 and relic numbers hold all run, since a card is the same card in every act. Acts 2 and 3's people are the same in both
 tunings.
 
+## Merge 5: yard-core2 again (dcb2e6ea, teeth), commit aa4be792
+
+yard-core2 moved while this ran: six commits, "teeth" (the Ragman fights after one round and his loft charges interest
+after a countdown of 5; an Act 1 elite pays its take, a second card choice of 3 rares; T2's `underTheWin`; the trace
+re-recorded there). Merged at dcb2e6ea so no commit of yard-core2 is left out. Nine files conflicted:
+
+- Rule 90: the trunk's one-panel scry with teeth's sentence carried across, as teeth asked of the scry branch: "a
+  scry that reveals no card still counts as a scry". In the engine: a scry with no window and nothing to reveal fires
+  `scried` before returning (the trunk's other empty scries already fired it after their answer). core scry.test's
+  empty case now expects the one `scried`.
+- The wiki: the trunk's manual and case pages; the case page's elite pay gains "its take, 1 of 3 rare cards" from the
+  case's own close (cases.test holds Act 1's elite with it and Act 2's without). rules.json re-extracted, identical.
+- The hand run: seed 1 still meets every check; re-recorded (168 actions). The seed 16 file teeth re-recorded goes.
+- The digests: re-recorded after merge 6 (below).
+
+Teeth's two new tests looked a bot's choice up in the listed actions, the third time the join met that mistake. Both
+use `legalAction` now, and `sim/test/choice-lookup.test.ts` fails on that shape in any gameplay package's source, bin
+or test (it catches the old elite-take test). The manual rose to 12,032 words; back to 11,992 by tightening six glossary
+lines (Exposed, Off duty, Spend, Scry, Held symbols, Just in), rule 100's player text, and cutting the brief's two quick
+facts the rules quote in their sections (the hand's cap, the act's days). The Elite entry names the take.
+
+## Merge 6: origin/yard-trunk again (10950ab5, waves 3a and 3b), commit ff31f3e7
+
+The maintainer's second late note (14:05): the trunk moved again (N2, N3, N5, N6, E1, X2). Merged: its cloneState fix
+(bothDead shared, so `step` changed the state it was given) and the machine's worker lock (`packages/lock`; pool.ts
+merged clean) came with it. One conflict, loops/soak.ts: the retune's --tuning beside the lock's slots and the new
+harness steps. The behaviour digest's sampled fight is 32 decisions on the joined game (30 before). Item 3 of that note
+(a chip 2 to 4 px off between page loads, found by the picture diff) is the client stage's and is not touched here.
+
 ## What the client needs now (the first half's list and gameplay-client-asks.md)
 
 The client is the graphics loop's to change; each item read against `packages/client/src` at the join's head.
@@ -361,6 +390,11 @@ The client is the graphics loop's to change; each item read against `packages/cl
 | 9 | Rule 101's heal after a boss | Done by the merge: the engine heals all missing HP (Hard 90%); the client states no heal of its own. |
 | 10 | Named tunings | To do: `Session.newRun` takes no tuning and plays `noir`; it should play `gameForRun(noir, state.run)`, read a save's content hash against that game, offer the tuning (new-run screen or `VITE_YARD_TUNING`), show `RunView.tuning` on the run bar, and write `tuning` in its run log's setup (`RunLogSetup.tuning`, new in this join). |
 | 11 | A pass by fighting that sets a flag (`IfClearedView.text`, Sorkin's warning) | To do: the client prints no cleared room's text; the fist and the aim preview should. |
+| 12 | Teeth: the loft's countdown and interest (the Scene's chip as a clock, then +1 Grit at the Ragman) | To do. |
+| 13 | Teeth: a Scene's empty action by name (Bets, Scratching, the countdown), never greyed | To do. |
+| 14 | Teeth: the elite's lead says the take (`LeadView.pays[].rares`), and the take's reward screen titled by its case | To do. |
+| 15 | Rule 90's empty scry counts as a scry | Done by the merge (engine). |
+| 16 | The late notes' screen faults (the reward and Study pop at 1280; a disabled FOLLOW's cause at rest; 31 words at rest at 1024) and the picture diff's unsteady chips | To do (the client stage, per the late notes). The joined game makes the words fault common: the retune's hands pass 30 words at rest on about twenty recorded fights (known.ts). |
 
 ## The trace, re-recorded for both tunings
 
