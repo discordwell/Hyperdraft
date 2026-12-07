@@ -133,7 +133,8 @@ describe("the tell with a spend staged", () => {
     await assets();
     const s = edit(start(noir, { case: "rats_in_the_coal_cellar_act1", deck: Array<string>(10).fill("jab"), hp: 200 }), (c) => {
       const e = enc(c);
-      // Block the chute at 2 of 4, three rats on the coal, and the last wave (three rats, up to 6) told for next turn
+      // Block the chute at 2 of 4, three rats on the coal, and the last wave (three rats, up to 4 since tune-summons,
+      // 2026-12-06) told for next turn
       // (wave 1: wave 0 is the picker the calendar brings from day 9, rule 185).
       e.progress.beats[0]!.steps[0]!.placed = 2;
       e.waves[0]!.due = null;
@@ -143,17 +144,18 @@ describe("the tell with a spend staged", () => {
     const o = t.store.getSnapshot().obs;
     const tell = o?.screen.view === "encounter" ? o.screen.scene.tell : null;
     // The room's rat comes before the wave if nothing is spent, so the cap can cut it: three, at most.
-    expect(tell?.upTo).toBe(6);
+    expect(tell?.upTo).toBe(4);
     expect(tellChip(tell!).n).toBe("≤3");
     const drawn = (markup: string) => tagsWith(markup, { "data-tell-wave": "1" }).map((tag) => [tag.match(/data-tell-count="(\d+)"/)?.[1], tag.match(/data-tell="([^"]*)"/)?.[1]]);
     const before = drawn(render(t.store));
-    expect(before).toEqual([["3", "3 Sewer Rats come in, up to 6 Sewer Rats on the board"]]);
-    // Two Jabs' boots fill Block the chute: the room's rat does not come, the tell is as it was, and all three come.
+    expect(before).toEqual([["3", "3 Sewer Rats come in, up to 4 Sewer Rats on the board"]]);
+    // Two Jabs' boots fill Block the chute: the room's rat does not come, the tell is as it was, and the wave fills the
+    // room to its cap.
     for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
     expect(drawn(render(t.store))).toEqual(before);
     expect(t.store.press(t.store.endTurnKey()!)).toBeNull();
     const after = t.store.getSnapshot().obs;
-    expect(after?.screen.view === "encounter" ? after.screen.enemies.length : -1).toBe(6);
+    expect(after?.screen.view === "encounter" ? after.screen.enemies.length : -1).toBe(4);
   });
 
   // Rule 54 (2026-12-06, BRIEF 5.8): one who comes in during your turn is just in and does not act in the enemy turn

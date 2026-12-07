@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { actionKey, buildExampleState, cardId, caseId } from "@yard/core";
-import type { CardUid, EncounterView, Observation } from "@yard/core";
+import type { CardDef, CardUid, EncounterView, Game, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -86,6 +86,15 @@ describe("staged spends through a card's choice", () => {
     expect(store.getSnapshot().status).toBe("Jab is no longer staged: it went on top of your draw pile.");
   });
 
+  // Ahead of the Story left noir's pool with the retune (tune-cards, 2026-12-06); its static (spendFromWindow, V34a) is
+  // still the engine's and the client's, so this plays a copy of noir that holds the card (the join, 2026-12-07).
+  const ahead: CardDef = {
+    id: cardId("ahead_of_the_story"), name: "Ahead of the Story", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens"],
+    base: { cost: 2, keywords: [], effect: [], passives: { triggers: [], statics: [{ mod: "spendFromWindow" }] } },
+    upgraded: { cost: 1, keywords: [], effect: [], passives: { triggers: [], statics: [{ mod: "spendFromWindow" }] } },
+  };
+  const withAhead: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [ahead.id]: ahead } } };
+
   it("with Ahead of the Story, a staged window card a later scry moves off the front goes back with why", () => {
     const { store, clock } = testStore();
     const deck = ["Ahead", "PeepA", "PeepB", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "Shot"];
@@ -102,7 +111,7 @@ describe("staged spends through a card's choice", () => {
       picks: [],
       enemies: { Mugger: 1, Pickpocket: 2 },
     };
-    store.load(new Session(noir, buildExampleState(noir, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.load(new Session(withAhead, buildExampleState(withAhead, setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     clock.advance(1000);
     const press = (key: string) => {
       expect(store.press(key)).toBeNull();

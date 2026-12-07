@@ -39,3 +39,35 @@ found on the trunk, each at its cause with the check going green
 **For the check stage (trunk:check-b):** confirm all three by eye at 1280 and
 1024 wide, and that `pnpm yard check --stage G4` passes except `first-look`
 (which waits on a reader stage and is expected to be untrusted).
+
+## 2026-12-07 14:05, from the maintainer: the trunk moved again (now 10950ab5)
+
+Six more harness units landed on `origin/yard-trunk` after your merge of
+47025553: lanes and stage end, the stage shapes and briefs, `yard advance` in
+lanes, intake and the stop page, proof tools, and one worker lock for the
+machine. Read `yard-trunk/yard/notes/harness-wave-3a.md` and
+`harness-wave-3b.md`. Three things in them touch your work:
+
+1. **A real engine bug, fixed on the trunk** (`packages/core/src/engine/clone.ts`:
+   `cloneState` shared `turnState.bothDead`, so `step` changed the state it was
+   given and bot searches wrote into the real state; the client's undo is hit
+   too). The fix moved one line of the trunk's trace. The joined game needs the
+   same fix and its trace recorded again.
+2. **The worker lock** (`packages/lock`): both pools and the loops' test steps
+   now share the machine's slots, so two sessions' sims no longer stack. Keep
+   it when you resolve `packages/sim/src/pool.ts`.
+3. **A client fault for the graphics loop**, found by the new picture diff: on
+   some fights a chip (the wave's tell chip, a status chip, the Block chip)
+   lands 2 to 4 px off from one page load to the next (examples: greedy hard
+   1056836 action 51; careless hard 1056192 action 135). Find the cause (a
+   layout read before a font or a measure settles is the likely class) and fix
+   it with a test; the picture diff (`loops/picture-diff.ts`) should then list
+   no unsteady frame.
+
+**Whichever stage reads this first** (client, check or fix): merge
+`origin/yard-trunk` into yard-join before you finish, keep both sides of
+script-line conflicts, record the trace again for both tunings, and leave
+`pnpm game` green and `yard ledger check` at exit 0. If you are the check
+stage and change no code, say so in your result and leave the merge to the fix
+stage. Old frame records that the joined content refuses are recorded again
+with `pnpm game:frames`, not patched.
