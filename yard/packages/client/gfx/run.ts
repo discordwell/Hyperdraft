@@ -23,7 +23,8 @@ import { specificFor } from "./specific.ts";
 import { GREY_PICTURES, measure, oneHue } from "../e2e/palette.ts";
 
 export const OUT = new URL("out/", import.meta.url).pathname;
-const PORT = 4831;
+/** YARD_GFX_PORT moves it, so two worktrees on one machine can run the loop side by side. */
+const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 
 type Size = { readonly width: number; readonly height: number };
 export const FULL: Size = { width: 1440, height: 900 };

@@ -134,7 +134,7 @@ export const skinA: Skin = {
   gutter: 16,
   card: { wide: { w: 152, h: 212 }, narrow: { w: 120, h: 180 } },
   tapMin: 44,
-  layer: { stage: 0, live: 10, preview: 20, flight: 30, inspect: 40, dialog: 50, announce: 60 },
+  layer: { stage: 0, live: 10, preview: 20, flight: 30, inspect: 40, dialog: 50, tip: 55, announce: 60 },
   audio: {
     musicLufs: -18,
     ambienceLufs: -18,

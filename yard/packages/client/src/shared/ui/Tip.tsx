@@ -230,7 +230,7 @@ export function TipLayer() {
   });
   if (open === null) return null;
   const placed = at !== null && at.id === open.id;
-  const style: CSSProperties = { position: "absolute", left: placed ? at.x : 0, top: placed ? at.y : 0, visibility: placed ? "visible" : "hidden", maxWidth: WIDTH, padding: "7px 10px", zIndex: "var(--z-inspect)", pointerEvents: "none", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textAlign: "left", textTransform: "none" };
+  const style: CSSProperties = { position: "absolute", left: placed ? at.x : 0, top: placed ? at.y : 0, visibility: placed ? "visible" : "hidden", maxWidth: WIDTH, padding: "7px 10px", zIndex: "var(--z-tip)", pointerEvents: "none", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textAlign: "left", textTransform: "none" };
   return (
     <div ref={ref} id={TIP_ID} role="tooltip" className="paper" data-tip-open={open.words.title} data-pinned={open.pinned ? "true" : undefined} style={style}>
       <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" }}>

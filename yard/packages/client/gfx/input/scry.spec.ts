@@ -104,10 +104,22 @@ test("by keys: a number picks a card, Left and Right move it, Backspace discards
   await page.keyboard.press("1");
   await page.keyboard.press("Backspace");
   expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
-  // Back from the tray: picked by its number after the row's, then Backspace again; then out once more.
+  // A number names only a numbered card: 4 picks nothing, the tray's cards carry no number (scry look, defect 4).
   await page.keyboard.press("4");
+  await expect(page.locator("[data-scry-out][data-picked=true], [data-scry-card][data-picked=true]")).toHaveCount(0);
+  // Back from the tray: Backspace with nothing picked brings back the card put there last; out again by Down and
+  // Backspace (Down from the last kept card reaches the tray's).
   await page.keyboard.press("Backspace");
   expect(await row(page)).toEqual(["Sweet Talk", "Gumshoe", "Snoop", "Case File"]);
+  await page.keyboard.press("1");
+  await page.keyboard.press("Backspace");
+  expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
+  await page.keyboard.press("3");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("[data-scry-out][data-picked=true]")).toHaveCount(1);
+  await page.keyboard.press("Backspace");
+  expect(await row(page)).toEqual(["Sweet Talk", "Gumshoe", "Snoop", "Case File"]);
+  // Back, it is still picked: Backspace sends it out once more.
   await page.keyboard.press("Backspace");
   expect(await row(page)).toEqual(["Gumshoe", "Snoop", "Case File"]);
   await page.keyboard.press("Enter");
@@ -144,6 +156,142 @@ test("by touch: tap a card then where it goes, tap the tray to discard; a long-p
   expect(names((await observation(page)).screen.window)).toEqual(["Case File", "Sweet Talk", "Gumshoe"]);
   expect(errors).toEqual([]);
   await ctx.close();
+});
+
+test("a tap right after a drag picks its card, by mouse and by touch, and so does the next scry's first tap", async ({ page, browser }) => {
+  // Regression (scry look, defect 1, 2026-12-06): a drag's release set a flag only a card's tap cleared; a mouse drag's
+  // click lands on the panel, not a card, and a touch drag makes none, so the next tap did nothing, into the next scry.
+  const errors = await open(page, { example: "client-scry-owner", at: 1 });
+  const picked = page.locator("[data-scry-card][data-picked=true]");
+  expect(await row(page)).toEqual(["Snoop", "Sweet Talk", "Case File"]);
+  await dragTo(page, card(page, "Sweet Talk"), await centre(page.locator("[data-scry-tray]")));
+  await card(page, "Case File").click();
+  await expect(picked).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await dragTo(page, card(page, "Case File"), await before(card(page, "Snoop")));
+  expect(await row(page)).toEqual(["Case File", "Snoop"]);
+  await card(page, "Snoop").click();
+  await expect(picked).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // The last thing before DONE is a drag; the next scry's first tap picks.
+  await dragTo(page, card(page, "Snoop"), await before(card(page, "Case File")));
+  await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).click();
+  await waitIdle(page);
+  const eyes = (await observation(page)).screen.hand.find((h) => h.name === "Eyes Open")!.uid;
+  await page.locator(`[data-select="${eyes}"]`).click({ position: { x: 12, y: 60 } });
+  await page.locator(`[data-action-key="play:${eyes}"]`).click();
+  await waitIdle(page);
+  expect(await row(page)).toEqual(["Snoop", "Case File", "Rough Up", "Shot of Rye", "Jab"]);
+  await card(page, "Rough Up").click();
+  await expect(picked).toHaveCount(1);
+  expect(errors).toEqual([]);
+
+  // By touch: a touch drag makes no click, and the tap after it picks.
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+  const tp = await ctx.newPage();
+  const touchErrors = await open(tp, { example: "client-scry-owner", at: 1 });
+  const cdp = await ctx.newCDPSession(tp);
+  const touch = (type: string, at: readonly { x: number; y: number }[]) => cdp.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints: at.map((q) => ({ x: q.x, y: q.y })) });
+  const from = await centre(card(tp, "Sweet Talk"));
+  const to = await centre(tp.locator("[data-scry-tray]"));
+  await touch("touchStart", [from]);
+  for (let i = 1; i <= 10; i++) await touch("touchMove", [{ x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }]);
+  await touch("touchEnd", []);
+  expect(await row(tp)).toEqual(["Snoop", "Case File"]);
+  const c = await centre(card(tp, "Case File"));
+  await tp.touchscreen.tap(c.x, c.y);
+  await expect(tp.locator("[data-scry-card][data-picked=true]")).toHaveCount(1);
+  expect(touchErrors).toEqual([]);
+  await ctx.close();
+});
+
+/** Problems with the open tooltip: none open, or something drawn over it at its middle or near its corners. */
+async function tipCovered(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const tip = document.querySelector<HTMLElement>("[role=tooltip][data-tip-open]");
+    if (tip === null) return ["no tooltip open"];
+    const was = tip.style.pointerEvents;
+    tip.style.pointerEvents = "auto";
+    const b = tip.getBoundingClientRect();
+    const bad: string[] = [];
+    for (const [fx, fy] of [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]] as const) {
+      const el = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy);
+      if (el === null || !tip.contains(el)) bad.push(`"${tip.dataset["tipOpen"]}" at ${fx},${fy} under ${el === null ? "nothing (outside the window)" : el.outerHTML.slice(0, 90)}`);
+    }
+    tip.style.pointerEvents = was;
+    return bad;
+  });
+}
+
+test("the panel's own tooltips draw over the panel: its counts, the shuffle mark, a card's number, reset and the tray", async ({ page }) => {
+  // Regression (scry look, defect 2, 2026-12-06): every tooltip drew at the inspect layer, under the panel's dialog.
+  const errors = await open(page, { example: "client-scry-owner", at: "end" });
+  // A change first, so reset is live.
+  await page.keyboard.press("3");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Escape");
+  const anchors: readonly [string, string][] = [
+    ["[data-scry-count=placed]", "2 placed before"],
+    ["[data-scry-count=new]", "3 new"],
+    ["[data-scry-badge='1']", "Drawn 1st, placed before"],
+    ["[data-scry-badge='4']", "Drawn 4th, new"],
+    ["[data-control=scry-reset]", "As shown"],
+    ["[data-scry-tray] [data-tip]", "Discard"],
+  ];
+  for (const [sel, title] of anchors) {
+    await page.mouse.move(2, 2);
+    await page.locator(sel).first().hover();
+    await expect(page.locator(`[role=tooltip][data-tip-open="${title}"]`)).toBeVisible();
+    expect(await tipCovered(page)).toEqual([]);
+  }
+  await page.evaluate((s) => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load(s), { example: "client-scry-shuffle", at: "end" });
+  await waitIdle(page);
+  await page.mouse.move(2, 2);
+  await page.locator("[data-scry-shuffled]").hover();
+  await expect(page.locator("[role=tooltip][data-tip-open='Shuffled in']")).toBeVisible();
+  expect(await tipCovered(page)).toEqual([]);
+  await page.screenshot({ path: `${SHOTS}tooltip-over-panel-1440x900.png` });
+  expect(errors).toEqual([]);
+});
+
+test("twelve cards: a number past the 10th takes two digits, and a number never picks a card in the tray", async ({ page }) => {
+  // Regression (scry look, defect 4, 2026-12-06): 0 picked the 10th and an 11th card had no key.
+  const errors = await open(page, { example: "client-scry-twelve", at: "end" });
+  const p = (await observation(page)).screen.pending!;
+  expect([p.window!.length, p.revealed!.length]).toEqual([10, 2]);
+  const pickedPos = async () => page.locator("[data-scry-card][data-picked=true]").evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset["scryPos"])));
+  await page.keyboard.press("1");
+  await page.keyboard.press("2");
+  expect(await pickedPos()).toEqual([12]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await page.keyboard.press("1");
+  expect(await pickedPos()).toEqual([11]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("0");
+  expect(await pickedPos()).toEqual([10]);
+  // A second digit well after the first is a number of its own.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("2");
+  expect(await pickedPos()).toEqual([2]);
+  // Two in the tray: 11 and 12 now name nothing, and a number never reaches the tray.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await page.keyboard.press("2");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("1");
+  await page.keyboard.press("1");
+  await page.keyboard.press("Backspace");
+  await expect(page.locator("[data-scry-out]")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("1");
+  await page.keyboard.press("1");
+  await expect(page.locator("[data-scry-out][data-picked=true]")).toHaveCount(0);
+  await page.screenshot({ path: `${SHOTS}twelve-1440x900.png` });
+  expect(errors).toEqual([]);
 });
 
 test("eight cards at 1024 by 768: every one whole, readable and in the window, numbered 1 to 8, and DONE inside it", async ({ page }) => {

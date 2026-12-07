@@ -71,7 +71,7 @@ async function launch(kind: string): Promise<{ browser: Browser; pid: number }> 
 }
 
 const a = args();
-const server = await serve(4831);
+const server = await serve(Number(process.env["YARD_GFX_PORT"] ?? 4831));
 const { browser, pid } = await launch(a.browser);
 try {
   const page = await browser.newPage({ viewport: { width: a.w, height: a.h }, deviceScaleFactor: a.dpr });

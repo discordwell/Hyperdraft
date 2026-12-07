@@ -148,6 +148,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--z-flight": String(skin.layer.flight),
     "--z-inspect": String(skin.layer.inspect),
     "--z-dialog": String(skin.layer.dialog),
+    "--z-tip": String(skin.layer.tip),
     "--z-announce": String(skin.layer.announce),
   };
 }

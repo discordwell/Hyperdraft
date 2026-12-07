@@ -7,7 +7,7 @@ import type { CardUid, CardView } from "@yard/core";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ScryPending } from "../../src/encounter/scry.ts";
-import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, unchanged } from "../../src/encounter/scry.ts";
+import { answerKey, discard, fresh, gapAt, moveTo, restore, scryGeometry, shift, slotRect, trayRect, TYPE_MS, typedNumber, unchanged } from "../../src/encounter/scry.ts";
 
 const view = (uid: number): CardView => ({ uid: uid as CardUid, name: `C${uid}` }) as unknown as CardView;
 const pending = (win: readonly number[], rev: readonly number[]): ScryPending => ({ choice: "scryPlace", window: win.map(view), revealed: rev.map(view), shuffledAt: null });
@@ -51,6 +51,24 @@ describe("the scry arrangement", () => {
     expect(a.picked).toBe(9);
     a = shift(discard(a, 7 as CardUid), 7 as CardUid, 1);
     expect(a.kept).toEqual([9, 6, 10, 11, 7]);
+  });
+});
+
+describe("a number typed during a scry", () => {
+  // Regression (scry look, defect 4, 2026-12-06): 0 picked the 10th card and an 11th had no key.
+  it("names 1 to 9, and 0 the 10th, among the cards numbered", () => {
+    expect(typedNumber(null, "3", 0, 5)).toEqual({ n: 3, two: false });
+    expect(typedNumber(null, "0", 0, 10)).toEqual({ n: 10, two: false });
+    expect(typedNumber(null, "6", 0, 5)).toBeNull();
+    expect(typedNumber(null, "0", 0, 9)).toBeNull();
+  });
+  it("takes a second digit soon after the first as one number past the 10th, when there is that card", () => {
+    expect(typedNumber({ key: "1", at: 0 }, "2", 300, 12)).toEqual({ n: 12, two: true });
+    expect(typedNumber({ key: "1", at: 0 }, "1", TYPE_MS, 11)).toEqual({ n: 11, two: true });
+    // Too late, or no such card: the digit is a number of its own.
+    expect(typedNumber({ key: "1", at: 0 }, "2", TYPE_MS + 1, 12)).toEqual({ n: 2, two: false });
+    expect(typedNumber({ key: "1", at: 0 }, "3", 100, 12)).toEqual({ n: 3, two: false });
+    expect(typedNumber({ key: "0", at: 0 }, "1", 100, 12)).toEqual({ n: 1, two: false });
   });
 });
 

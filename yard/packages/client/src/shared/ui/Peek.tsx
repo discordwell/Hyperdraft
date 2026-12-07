@@ -12,6 +12,7 @@ import { useSnap } from "../app/context.tsx";
 import { INPUT_ATTR } from "../app/input.ts";
 import { skin } from "../theme/skin.ts";
 import { Card } from "./card/Card.tsx";
+import { swallowReleaseClick } from "./click.ts";
 import { keywordList, wikiSlug } from "./card/keywords.ts";
 import { Sym } from "./Sym.tsx";
 import { TIP_PRESS_MS, tips } from "./Tip.tsx";
@@ -210,21 +211,6 @@ export function peekFaces(face: CardFaceView): { readonly up: CardFaceView; read
   };
 }
 
-/** Swallows the click the press that closed a peek makes, and only that one (gone after a second if none comes). */
-function swallowNextClick(): void {
-  const click = (e: globalThis.MouseEvent) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    done();
-  };
-  const done = () => {
-    window.removeEventListener("click", click, { capture: true });
-    clearTimeout(timer);
-  };
-  const timer = setTimeout(done, 1000);
-  window.addEventListener("click", click, { capture: true });
-}
-
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
 /** The peek's cards' scale at most: over a reward's (1.6). */
@@ -272,7 +258,7 @@ export function PeekLayer(props: { readonly height: number }) {
       if (panel.current !== null && e.target instanceof Node && panel.current.contains(e.target)) return;
       peeks.hide();
       // The press that closed it does nothing else: its click is swallowed (a right press makes none).
-      if (e.button === 0) swallowNextClick();
+      if (e.button === 0) swallowReleaseClick();
     };
     const release = (e: globalThis.PointerEvent) => {
       if (e.button === 2 && open.how === "mouse" && performance.now() - open.since >= PEEK_HOLD_MS) peeks.hide();

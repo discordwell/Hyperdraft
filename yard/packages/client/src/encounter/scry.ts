@@ -79,6 +79,28 @@ export function pick(a: Arrangement, uid: CardUid | null): Arrangement {
   return { ...a, picked: uid === null || a.picked === uid ? null : uid };
 }
 
+/** How soon a second digit must follow the first to make one number with it (keys.ts). */
+export const TYPE_MS = 800;
+
+/** A digit typed during a scry, kept so a second one can follow it (keys.ts). */
+export type Typed = { readonly key: string; readonly at: number };
+
+/**
+ * The card number a digit names among `count` numbered cards, or null: 1 to 9, and 0 the 10th, as the hand's keys
+ * (SPEC §6.12); a digit typed within TYPE_MS of the one before makes a two-digit number with it (1 then 2, the 12th)
+ * when there is a card past the 10th of that number. `two` says the number took both digits. Regression (scry look,
+ * defect 4, 2026-12-06): an 11th card had no key.
+ */
+export function typedNumber(before: Typed | null, key: string, now: number, count: number): { readonly n: number; readonly two: boolean } | null {
+  if (!/^[0-9]$/.test(key)) return null;
+  if (before !== null && now - before.at <= TYPE_MS && before.key !== "0") {
+    const n = Number(before.key + key);
+    if (n > 10 && n <= count) return { n, two: true };
+  }
+  const n = key === "0" ? 10 : Number(key);
+  return n <= count ? { n, two: false } : null;
+}
+
 /** The answer (core `scryPlace`): the kept cards, front first; every shown card left out is discarded. */
 export function answerKey(a: Arrangement): string {
   return actionKey({ t: "scryPlace", window: [...a.kept] });
@@ -93,6 +115,8 @@ export function unchanged(a: Arrangement, p: ScryPending): boolean {
 /** The arrangement of each page's pending scry, as a tiny store React and the keys read. */
 export class Arranger {
   private a: Arrangement | null = null;
+  /** The digit typed last and when, for a number past the 10th card (typedNumber). */
+  typed: Typed | null = null;
   private readonly listeners = new Set<() => void>();
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);

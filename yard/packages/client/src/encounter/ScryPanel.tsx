@@ -11,11 +11,12 @@
 // long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`).
 
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { CardUid, CardView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { swallowReleaseClick } from "../shared/ui/click.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -37,7 +38,6 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   const arranger = arrangerOf(store);
   useSyncExternalStore(arranger.subscribe, arranger.version, arranger.version);
   const [held, setHeld] = useState<Held | null>(null);
-  const swallow = useRef(false);
   const { enc, layout } = props.m;
   const p = enc.pending;
   if (p === null || p.choice !== "scryPlace" || !props.m.live) return null;
@@ -91,7 +91,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       window.removeEventListener("pointercancel", up);
       setHeld(null);
       if (!moved) return;
-      swallow.current = true;
+      // The click a mouse drag's release makes is not a tap, wherever it lands (a touch drag makes none).
+      swallowReleaseClick();
       const q = local(ev.clientX, ev.clientY);
       const to = dropAt(q.x, q.y);
       const now = arranger.of(p);
@@ -101,14 +102,6 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
-  };
-  /** The click a drag's release makes is not a tap. */
-  const tap = (fn: () => void) => () => {
-    if (swallow.current) {
-      swallow.current = false;
-      return;
-    }
-    fn();
   };
   const glyph = Math.max(16, 24 * layout.u);
   const marker = held?.to ?? null;
@@ -125,13 +118,13 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         <div data-scry-row="true" aria-hidden="true" onClick={(e) => {
             if (e.target !== e.currentTarget) return;
             const q = local(e.clientX, e.clientY);
-            tap(() => tapRow(q.x, q.y))();
+            tapRow(q.x, q.y);
           }} style={{ position: "absolute", left: g.pad, top: g.pad + g.head, width: tray.x - g.pad - 8, height: tray.h }} />
         {a.kept.map((uid, i) => {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
           return (
-            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} shuffled={shuffled.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tap(() => tapKept(uid, i, local(e.clientX, e.clientY).x))()} />
+            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} shuffled={shuffled.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
           );
         })}
         {/* While a card is picked, every place it can go shows as a dashed mark between the cards. */}
@@ -141,9 +134,9 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             .filter((i) => a.kept[i] !== a.picked && a.kept[i - 1] !== a.picked)
             .map((i) => <div key={i} data-scry-gap={i} aria-hidden="true" style={at(gapMarker(g, i, a.kept.length), { borderLeft: "var(--stroke) dashed var(--spot)", pointerEvents: "none" })} />)}
         {markerRect !== null && <div data-scry-marker="true" aria-hidden="true" style={at(markerRect, { background: "var(--spot)", pointerEvents: "none" })} />}
-        <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={tap(() => tapTray(null))}>
+        <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={() => tapTray(null)}>
           {a.out.map((uid, i) => (
-            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tap(() => tapTray(uid))())} style={{ position: "absolute", left: 8, top: 34 + i * outStep, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
+            <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8, top: 34 + i * outStep, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
               <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} />
             </div>
           ))}

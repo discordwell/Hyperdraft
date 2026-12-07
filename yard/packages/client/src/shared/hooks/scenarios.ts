@@ -303,4 +303,31 @@ const scryOwner: Example = {
   ],
 };
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle, scryOwner];
+/**
+ * Twelve at once: two Canvasses and a Peephole kept all they turned up, so a second Peephole shows ten placed and two
+ * new. Past the 10th card a number takes two digits (scry look, defect 4, 2026-12-06: an 11th card had no key).
+ */
+const TWELVE: readonly (readonly [string, string])[] = [
+  ["CanvassA", "canvass"], ["CanvassB", "canvass"], ["PeepA", "peephole"], ["PeepB", "peephole"], ["Jab", "jab"],
+  ["Duck", "duck"], ["Gumshoe", "gumshoe"], ["Snoop", "snoop"], ["SweetTalk", "sweet_talk"], ["CaseFile", "case_file"],
+  ["RoughUp", "rough_up"], ["Shot", "shot_of_rye"], ["JabB", "jab"], ["DuckB", "duck"], ["SnoopB", "snoop"],
+  ["GumshoeB", "gumshoe"], ["CaseFileB", "case_file"], ["RoughUpB", "rough_up"],
+];
+const twelveKept = ["Duck", "Gumshoe", "Snoop", "SweetTalk", "CaseFile", "RoughUp", "Shot", "JabB", "DuckB", "SnoopB"];
+const scryTwelve: Example = {
+  id: "client-scry-twelve",
+  title: "A second Peephole over a window of ten: twelve at once",
+  teaches: [],
+  setup: ninth(TWELVE, [TWELVE.map(([l]) => l)]),
+  script: [
+    { act: { do: "play", card: "CanvassA", target: null } },
+    { act: { do: "scry", keep: twelveKept.slice(0, 4) } },
+    { act: { do: "play", card: "CanvassB", target: null } },
+    { act: { do: "scry", keep: twelveKept.slice(0, 8) } },
+    { act: { do: "play", card: "PeepA", target: null } },
+    { act: { do: "scry", keep: twelveKept } },
+    { act: { do: "play", card: "PeepB", target: null } },
+  ],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice, scryEight, scryShuffle, scryOwner, scryTwelve];
