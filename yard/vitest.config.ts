@@ -1,7 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 // The test tiers (loops-game, 2026-12-05; loops/README.md):
-//   game  the gameplay packages' fast tests, which `pnpm game` runs after every change;
+//   game  the gameplay packages' fast tests and the loops' own (loops/*.test.ts), which `pnpm game` runs after every
+//         change;
 //   soak  their slow tests (`*.soak.test.ts`: whole runs, thousands of encounters, the trace gate), which `pnpm
 //         game:soak` runs before a step is called done;
 //   client the client's tests (`pnpm client:test`), the graphics side's.
@@ -15,7 +16,7 @@ export default defineConfig({
       {
         test: {
           name: "game",
-          include: GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`),
+          include: [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "loops/*.test.ts"],
           exclude: ["**/*.soak.test.ts", "**/node_modules/**"],
           testTimeout: 60_000,
         },

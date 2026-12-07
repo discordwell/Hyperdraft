@@ -7,7 +7,7 @@ run expert regular 1063031: lost act 2 day 12 actions 320 2f077f42a045510ecfa56f
 run expert regular 1063038: lost act 2 day 6 actions 235 d0f343a624a18ed7a56bc691
 run expert hard 1063045: lost act 2 day 6 actions 228 622ae241f3ec975d638f525a
 run expert hard 1063052: lost act 1 day 11 actions 117 5b4dae6c331dff115a90946c
-encounter expert 7300001: victory actions 30 3ff601e3482cadeaf27c4756
+encounter expert 7300001: victory actions 30 c44bce8df758f78c737de03b
 encounter expert 7300002: victory actions 28 b7abc210e8f6e79cfefc0fa4
 encounter expert 7300003: victory actions 16 edcde7833a778140e254f251
 encounter expert 7300004: loss actions 51 4ee0e5c662b69eb1dbc2c9db

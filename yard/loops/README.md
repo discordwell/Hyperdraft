@@ -7,7 +7,7 @@ enough to run after every change, and neither needs the other.
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, a small fire census, the harness runner's dry run and the lanes' tests. About 70 s. | Before a step is called done |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, a small fire census, the harness runner's dry run and the lanes' tests. About 70 s. | Before a step is called done |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
 | `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
 | `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
@@ -121,6 +121,15 @@ belong to its owner.
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
   change to the game or the bots does: `node packages/sim/bin/trace.ts --write`.
+- **Proving a refactor that moves state** (BUILD.md X2). The trace gate hashes the state, so a move of one field
+  changes it. These hold behaviour instead. Before the refactor: `pnpm sim:digest --out <file>` (the legal actions
+  offered, the action taken, the health and each result, over the trace gate's items, 2 threads), `pnpm gfx:pictures
+  record loops/frames.jsonl --out <records>` (each frame as its start and the actions that reach it) and `pnpm
+  gfx:pictures take A`. After it: `pnpm sim:digest --against <file>` (exit 1 on any change), `pnpm gfx:pictures
+  convert <records> --out <frames>` (the frames made again in the new build; a frame whose path now plays to another
+  moment is refused), `pnpm gfx:pictures take B --frames <frames>` and `pnpm gfx:pictures diff A B`, which names each
+  changed picture's box and any shift of up to 4 px. A take draws in software and in two browsers, and lists a frame
+  the two drew differently as unsteady instead of judging it. About 1 s a frame.
 - **The tiers** are vitest projects in `vitest.config.ts`: a test file is slow (`*.soak.test.ts`) when it plays
   whole runs or many searches. Split a file whose cheap part should stay in `pnpm game` (search.test.ts' spend
   scoring is spend.test.ts; its tree against brute force is search.soak.test.ts).
