@@ -489,7 +489,7 @@ describe("the board (rules 108-111, 119, 147)", () => {
       hints: ["lips"],
       lastDay: 6,
       reward: "30 gold, a relic and a card",
-      pays: [{ gold: 30, relic: true, card: true }],
+      pays: [{ gold: 30, relic: true, card: true, rares: 0 }],
       cold: "sours",
       goesCold: { cold: "sours", days: 2 },
       redPencil: true,
@@ -497,7 +497,7 @@ describe("the board (rules 108-111, 119, 147)", () => {
       sameCase: [],
       pushedOutNext: false,
     });
-    expect(leadInfo(game, s.state.run, open("sal", 7, true))).toMatchObject({ reward: "30 gold and a relic", pays: [{ gold: 30, relic: true, card: false }], cold: "vanishes", goesCold: { cold: "vanishes" } });
+    expect(leadInfo(game, s.state.run, open("sal", 7, true))).toMatchObject({ reward: "30 gold and a relic", pays: [{ gold: 30, relic: true, card: false, rares: 0 }], cold: "vanishes", goesCold: { cold: "vanishes" } });
     expect(leadInfo(game, s.state.run, open("mid", 11))).toMatchObject({ reward: "15 gold and a card", pays: [{ gold: 15, relic: false, card: true }], cold: "never goes cold", goesCold: { cold: "never" }, redPencil: false });
   });
 });

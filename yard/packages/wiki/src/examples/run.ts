@@ -122,7 +122,7 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold, a relic and a rare card", cold: "vanishes", redPencil: true, hints: ["boot"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),

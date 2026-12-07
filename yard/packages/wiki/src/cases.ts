@@ -302,7 +302,7 @@ export function caseFacts(game: Game): CaseFacts[] {
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
-      reward: rewardText(game, c.tier, false),
+      reward: rewardText(game, c, false),
       followUps: c.followUps.map((id) => content.leads[id]?.title ?? id),
       reachedBy: reachedBy(game, c),
     };
