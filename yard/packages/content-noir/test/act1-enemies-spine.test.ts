@@ -234,15 +234,15 @@ describe("Act 1 elites (story section 10)", () => {
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 1)", () => {
+  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 2 Grit since tune-cards, 2026-12-06), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
-    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 10 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
-    // Turn 4: Rap 9 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
-    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 48]);
+    // Turn 4: Rap 10 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 47]);
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
     expect(enc(s).enemies[0]!.maxHp).toBe(62);
   });
 

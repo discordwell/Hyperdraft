@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
 | Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 1 Goon), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 50 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 1 Goon), Count the Money (gains 10 Block and 2 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -866,6 +866,17 @@ The owner (BRIEF 5.10): "enemies spawning their equal-power-level enemies feels 
 - **The wine cellar**'s drain and its backup keep up to 4 rats (was 6), and the coal cellar's backup up to 4 (was 6): the cellar was the one room whose head count climbed every turn.
 - **Unchanged**: Big Sal's Call the Boys (a Goon, up to 1) and the Nightbird, 8 HP and never attacking, who whistles in one Mack at a time: put her down before she whistles and no Mack comes; once he is in, he fights on without her. A first answer made Sal's man a Bagman, the Professor's a Greenhorn and the Nightbird's Mack a wave she called; measured, neither new enemy made its fight better, and they are gone.
 - Measured on the expert, Hard, every elite, paired over 300 dev seeds: the School 1.9 HP and half a turn cheaper (21.8 to 19.8) with 4 points fewer deaths; nothing else moved past its interval (Act 1 fight damage +0.4 [-0.4, 1.2]). The elites on Hard stay over the elite band and the boss inside his, as they were: sizing them is the Hard step's.
+
+### 11.25 The card rework, built bold (2026-12-06)
+
+The owner (BRIEF 5.8): "the giving one, Expose, that ends after the turn ends, is fairly weak. Weaken, the status effect, should probably do a little bit more. ... what would be my option for doing a big chunk of damage very quickly?"; (BRIEF 5.10): "games are meant to feel like you're breaking the game a little bit"; "you need to both allow for bolder play and plan for bolder play." Five designs and a research note were judged and one set built; the notes are `yard/notes/tune-cards.notes.md`.
+
+- **Rule 76**: an enemy keeps its Exposed the first time after you put Exposed on it, so Rough Up's 1 Exposed covers this turn and the next (Spire's own rule for the Vulnerable a player applies). Rule 53 points to it. **Rule 75**: Shaken cuts a third; rule 65 multiplies by 2/3. Rule 77 (Bleeding) is unchanged: the cards make it a plan.
+- **Constraint 22** keeps its anti-farm job only: nothing that outlasts the encounter is earned without limit inside it. Mean Drunk's stop at 4 Grit, Bad Temper's 5 and Lead Pipe's 4 are gone; Thermos carries up to 10.
+- **A power in every deck, in its own currency**: Bad Temper (2 Grit a turn), The Long Con (3 Bleeding to every enemy a turn), Dead to Rights (Grit a scry), On the Payroll (a card a turn for each Paired card), Airtight Case (2 a turn to every enemy, plus 2 a filled step). The multipliers that need a base: Dutch Courage (1 plus the Drunk, then doubled), Rub Salt In (Bleeding doubled), Throw the Book at Him (a hit for each card Exhausted), Paper Trail (scried this encounter), Jimmy (the fixer's Attack), Theory (hits by symbols), Haymaker (Grit three times, and spent it banks one), Throw Him Out (the kill splashes the room it clears), Twist the Knife (Bleeding cashed), Needle Beer (hits by Drunk), Black Coffee (cards by Drunk, its new job), Method (Grit a Hunch), Con Artist at 1 for 4.
+- **Merged**: Elementary into Theory, Cold Feet into Beat Him to It, Second Opinion into Off the Books; Ahead of the Story, Double Dealing and Leap of Logic (each taken on 0 of about 50 offers) left for the new powers. The pool stays 100.
+- **Enemies grow with the cards**: Big Sal 50 (was 36), the Professor 62 (was 44), the Ragman 180 (was 150); Big Sal's Count the Money and the Professor's Hold Forth gain 2 Grit (was 1), so a slow deck pays at an elite. The Peacoat stays 48 and the Ragman stops at 180 by lint 1 (a deck of one symbol closes every case). Acts 2 and 3's growth on Spire's shape is in `yard/notes/acts-growth-targets.md`.
+- **Optional steps always pay something small** beside their flag (BRIEF 5.14), and **rule 101 heals all your missing HP after a boss** (Hard 90%, rule 133).
 
 ## 12. Referee
 

@@ -45,8 +45,8 @@ const WANT: Record<string, Want> = {
   Razor: { hits: [6], status: { bleeding: 2 } }, Grab: { hits: [3], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [11], status: { shaken: 2 } },
   Distract: { hits: [], status: { exposed: 2 } },
   Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
-  "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 1 },
-  "Hold Forth": { hits: [], block: 12, grit: 1 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
+  "Count the Money": { hits: [], block: 10, grit: 2 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 1 },
+  "Hold Forth": { hits: [], block: 12, grit: 2 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   // tune-summons (2026-12-06; the owner, BRIEF 5.13): the Professor keeps 1 Pickpocket (was 2), the Ragman 2 Debtors (was 3).

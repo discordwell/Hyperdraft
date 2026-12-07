@@ -30,7 +30,8 @@ export const act1Elites: readonly EnemyDef[] = [
     id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 50,
     pattern: cycle([shakedown], [
       action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]),
-      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 1, self)]),
+      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit a count (was 1), so a slow deck pays at his desk (the Ragman's comment).
+      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 2, self)]),
       shakedown,
     ]),
     triggers: [],
@@ -66,7 +67,8 @@ export const act1Elites: readonly EnemyDef[] = [
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 62,
     pattern: cycle([], [
       action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
-      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 1, self)]),
+      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.
+      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 2, self)]),
       action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]),
     ]),
     triggers: [],

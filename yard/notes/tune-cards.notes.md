@@ -113,3 +113,84 @@ Why these and not the others:
   Vault from 185 for a book deck (180 is the most it allows). Measured (`expert-hard-v2`, paired with v1): won 95.3%
   (-1.7 [-3.4, 0.1]); elites 5.2 turns, 9.8 HP (+0.9 turns, +2.0 HP); boss 8.5 turns, 18.8 HP (+0.7, +2.3). Ordinary fights
   unchanged (3.8 turns, 6.6 HP). Run-level numbers wait for the refit.
+
+## 2. Loose (built) and extra loose (for its own step)
+
+Loose is the default game and is what this step built. Extra loose goes a step further the same way and is built by its
+own step after this one (BRIEF 5.11); these are the designers' extra-loose faces for it, with the loose face beside.
+
+| card or rule | loose (built) | extra loose (the designers') |
+|---|---|---|
+| Exposed (rule 74/76) | x1.5, kept the first drop | x1.75, kept the first drop (or Blackjack, a relic that sets it) |
+| Shaken (rule 75) | a third | a third (a deeper cut narrows every fight's spread: the opposite of swingier) |
+| Bad Temper | 2 energy, +2 Grit a turn (+3 upgraded) | 2 energy, +3 (+4); or Nothing to Lose (+2 Grit and 1 Bleeding on you a turn, cost 1/0) |
+| Dutch Courage | 1 + Drunk, doubled, Exhaust; upgraded +1 energy | 2 + Drunk, doubled; upgraded without Exhaust |
+| Haymaker | 15 + 2 a Grit (20 + 4), Spent: 1 Grit | 15 + 3 a Grit (20 + 5) |
+| Throw Him Out | 12, then 8 to all and Fill 1 (16, 10) | 14, then 10 (18, 14) |
+| Mean Drunk | +1 Grit a drink | +2 |
+| The Long Con | 1 (0): 3 Bleeding to all a turn | 1 (0): 4 to all |
+| Rub Salt In | 2 then double, Exhaust; upgraded the room | 3 then triple; Exhaust kept (geometric otherwise) |
+| Twist the Knife | apply 2, 4 + 2 a stack (3; 4 + 3) | apply 3, 4 + 3 (4; 4 + 4) |
+| Con Artist | 1 (0), 4 a status | 1 (0), 5 |
+| Dead to Rights | 1 (0), +1 Grit a scry | 1 (0), +2 |
+| Paper Trail | 1, 3 + 1 a card scried (3 + 2) | 3 + 2 (3 + 3) |
+| On the Payroll | 2 (1), a card a Paired card | 2 (1), a card and an energy a Paired card |
+| Jimmy | 3 twice plus once a Paired card (4) | 4 (5) |
+| Airtight Case | 2 (1), 2 + 2 a filled step to all | 3 + 3 |
+| Method | 1 (0), 2 Grit a Hunch | 3 Grit a Hunch |
+| Throw the Book at Him | up to 3, 5 a hit (7), Exhaust | up to 5, 6 a hit (8 and no Exhaust) |
+| Theory | 3 a hit (4) | 4 (5) |
+| Needle Beer | 3 a hit, twice plus a Drunk (4) | 4 (5) |
+| Black Coffee | a card plus one a Drunk, Drunk 0, Exhaust; upgraded 0 | and gain 1 energy |
+| Lead Pipe | +1 Grit a kill | +2 |
+| Thermos | up to 10 | the same |
+
+Not built here, each a good idea left for a step that can give it several users (section 1): Again (One-Two and Sap, a
+new rule 186), a card that calls the next wave (Last Call), Straight Razor's hit hook, Press Clippings (a count of elites
+closed), Calling In Favors (keys in the deck), the hot tip (an elite lead lost if not followed next day).
+
+## 3. Every cap and condition that remains, and the job each does that is not safety
+
+- **Rule 160, 30 plays a turn**: the one true infinite the engine stops (a zero-cost draw loop would never end a turn).
+  Held by the wiki example `thirty-plays` (Pick the Lock x40: the 31st play is refused) and lint 12 (no set of 3 or fewer
+  cards and relics gives back more energy and cards than it uses). No card built here makes a loop: the doublers that
+  would grow geometrically on every redraw Exhaust (below), and On the Payroll draws once a turn, from the hand drawn.
+- **Lint 22 / constraint 22, anti-farm**: nothing that outlasts the encounter (healing, gold, cards, relics) is earned
+  without limit by the turn, the kill, a drink, a status or a spend. Grit, statuses, energy and the spend limit end with
+  the encounter (rules 83, 97) and grow without limit.
+- **Prize Belt** (spend limit 2 or less): a real loop with Double Shift and kills that refill (the case's pace).
+- **Drunk 10** (rule 81): the owner's rule. **Hand of 10, spend limit at least 1** (rules 18, 23): rules of the table.
+- **Index Box** (all 5 symbols): at 4 it fires on most hands of any deck, a free play-and-spend every turn, a cracking
+  engine; the case side keeps its multipliers and stays easier than fighting, not trivial (BRIEF 5.8).
+- **Exhaust as timing, not safety**: Dutch Courage and Rub Salt In (doubling on every redraw is geometric: a fight that
+  ends on turn 6 whatever happens, not breaking it a little; when to double is the decision), Throw the Book at Him (one
+  burning a fight; its own count grows with each burning), Knuckle Up (Spire's Inflame), Black Coffee, Bathtub Gin, Under
+  the Table and the rest of part 4's loop list (each guards a real loop of energy and cards).
+- **Thermos 10**: the printed top a meter needs (readability), not 3.
+- **Counts, not caps**: Every Angle's four statuses, Theory's five symbols, Closing In's steps, Airtight Case's steps:
+  each counts a quantity the screen shows.
+- **Conditions that are the card's identity**: the window's 3 (Eyes Open, Case Board, Telegraphed, Cross-Check: Snoop's
+  own Scry 3 opens it), Rap Sheet's Exposed and Bleeding, the turn-1 relics, "if this defeats the target", Paired.
+- Removed: Mean Drunk's stop at 4, Bad Temper's 5 (the card is now the Demon Form), Lead Pipe's 4, Rap Sheet's third
+  status, the window's 4 (5 on Eyes Open's upgrade, which made the upgrade worse).
+
+## Progress (3)
+
+- The refit (`sim:fit --hard --runs 40 --rounds 1 --build-value out/tc/build-value.json --bench-acts 1`; a build model
+  fitted first on the new content, 221 builds benched, held-out r2 0.275): labels look one act past Act 1. 792 label
+  jobs, 3,220 s at load 15-17. Two bot defects found by it and fixed with behaviour tests (run-policy.test.ts):
+  - the census never measured `scriedThisEncounter` (Paper Trail's count) and priced it at the default 1;
+  - Bleeding on an enemy was a "debuff" beside Exposed and Shaken, whose weight fitted to 0, so the refit expert took
+    The Long Con on 0 of 57 offers; it is damage now (n stacks tick n, n-1, ... 1), and it takes it on 38 of 42.
+  Refit from the saved labels after both (13 s): held-out decisions lose 59.2 HP of act-and-bench value (the start table
+  80.0, a random pick 149.9), lambda 100.
+- The refit expert (`table-r2`, Hard, dev[0..300), paired with the shipped table on the same content): won 96.0% (+0.7
+  against the shipped 95.3%), act damage 52.0 (68.2), Study 3.0 a run and 6 upgrades, Rest 0, Fence 1.0; ordinary 3.3
+  turns, 4.0 HP; elites 7.8 turns, 12.2 HP; the boss 11.6 turns, 13.9 HP. It builds Block and draw (Duck upgraded
+  twice), slow and safe: the census's finding that draw and Block pay on Hard in Act 1, learned by the policy.
+  The STAND-IN bench of its leaving builds -15.3 [-18.1, -12.6] against the shipped table's -16.7 [-19.9, -13.4]
+  (34 and 39 builds, not paired).
+- So the late fights must punish a slow deck. Probed on the refit expert: the Ragman's Grit 3 a debt and 2 a count with
+  the elites' 2: won 91.0% (-5.0), boss 17.0 HP, elites 13.7 HP, but lint 1 fails his Vault from Call in a Debt 2 (a
+  lens or key deck of one symbol wins 8 of 20); the Ragman stays. Built: Big Sal's Count the Money and the Professor's
+  Hold Forth gain 2 Grit (was 1): won 93.7% (-2.3 [-4.3, -0.4]), elites 13.7 HP (+1.3), passing lint 1.

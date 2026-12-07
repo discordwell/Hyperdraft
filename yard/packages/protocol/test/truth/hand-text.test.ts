@@ -102,3 +102,20 @@ describe("hand card numbers", () => {
     expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
   });
 });
+
+// Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
+describe("the kept Exposed on the screen", () => {
+  it("Rough Up's Exposed is marked as kept until the enemy turn's drop, and lasts into the next turn", () => {
+    const s = playOut(begin(["rough_up", "jab", "duck", "snoop", "jab"]), 1, 1).state;
+    const o = observe(noir, s);
+    const v = o.screen;
+    if (v.view !== "encounter") throw new Error("not in an encounter");
+    const hit = v.enemies[0]!;
+    expect(hit).toMatchObject({ exposedFresh: true, statuses: { exposed: 1 } });
+    expect(renderObservation(o)).toContain("Exposed 1 (none lost this enemy turn, rule 76)");
+    const next = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const n = observe(noir, next).screen;
+    if (n.view !== "encounter") throw new Error("not in an encounter");
+    expect(n.enemies.find((e) => e.uid === hit.uid)).toMatchObject({ exposedFresh: false, statuses: { exposed: 1 } });
+  });
+});
