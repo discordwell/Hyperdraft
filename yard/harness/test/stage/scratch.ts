@@ -30,13 +30,15 @@ export const write = (root: string, path: string, text: string): void => {
   writeFileSync(join(root, path), text);
 };
 
-/** What the lane's loop does, read from a file the test writes: pass, fail, sleep, or race (another session pushes once). */
+/** What the lane's loop does, read from a file the test writes: pass, fail, sleep, wait <ms> (its own tests take that
+ * long), or race (another session pushes once). */
 const LOOP = `import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const file = process.env.N2_LOOP_FILE;
 const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
 if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
 if (mode === "sleep") setTimeout(() => {}, 60000);
+if (mode.startsWith("wait ")) setTimeout(() => {}, Number(mode.slice(5)));
 if (mode.startsWith("race ")) {
   const [, remote, other, marker] = mode.split(" ");
   if (!existsSync(marker)) {
@@ -124,7 +126,10 @@ export function scratch(): Scratch {
       rmSync(root, { recursive: true, force: true });
     },
   };
-  s.config({ loops, push: { limit: 20, tries: 3 }, private: ["n2secretword"], standing: [] });
+  // The bench before each loop: a small workload, its best speed kept here, and no load on the machine, so the budget
+  // is the loop's own (a test of the bench gives its own load split).
+  const bench = { threads: 1, units: 200_000, file: join(root, "bench.json"), load: { total: 0, own: 0, outside: 0, ownProcs: 0 } };
+  s.config({ loops, push: { limit: 20, tries: 3 }, private: ["n2secretword"], standing: [], bench });
   s.loop("pass");
   return s;
 }

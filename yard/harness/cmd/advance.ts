@@ -372,7 +372,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
       ? "Restart job: installed."
       : "Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.",
     `Bill: ${billLines(billOf(journal, run.plan)).join("; ")}`,
-    "Load: the journal samples the machine's load at every gate; the harness's own process tree is counted by N4.",
+    "Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.",
     `First run: ${STAGES.filter((g) => s.stages[g.id]!.firstRun).length} stages have never completed under the harness.`,
     notesStatusLine(dir, journal),
     lanes,

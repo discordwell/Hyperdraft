@@ -1,0 +1,207 @@
+// Jobs (BUILD.md N4a: "A job prints its bill, writes chunks and continues after a kill"; DESIGN 2.1, 2.5, 2.8, 3.6).
+// The job runs chunks of a made-up measurement under a worker lock of the test's own, in the OS temp folder.
+
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
+import { parseResult } from "../../run/state.ts";
+import { YARD, alive, scratch, until } from "./scratch.ts";
+
+const s = scratch("job");
+afterAll(() => s.cleanup());
+
+let lock = "";
+let chunkScript = "";
+beforeAll(() => {
+  lock = s.dir("lock");
+  process.env["YARD_LOCK_DIR"] = lock;
+  process.env["YARD_LOCK_SLOTS"] = "2";
+  // A made-up volume of 1 TiB, so a job here never reads this machine's disk: with under 5 GiB free (the floor) every
+  // job refused, and the tests read the disk, not the job. The floor test gives its own small volume.
+  process.env["YARD_TEST_VOLUME_BYTES"] = String(1024 ** 4);
+  process.env["YARD_TEST_VOLUME_ROOT"] = s.root;
+  // A chunk: logs that it ran, notes the worker lock's holders while it runs, sleeps, writes its seeds' "results".
+  chunkScript = s.write(
+    "chunk.cjs",
+    `const fs = require("node:fs");
+const [chunk, from, to, out, log, ms] = process.argv.slice(2);
+fs.appendFileSync(log, chunk + " " + process.pid + "\\n");
+const holders = fs.readdirSync(process.env.YARD_LOCK_DIR).filter((f) => f.endsWith(".json")).length;
+setTimeout(() => {
+  const seeds = []; for (let i = Number(from); i < Number(to); i++) seeds.push({ seed: i, won: i % 3 === 0 });
+  fs.writeFileSync(out, JSON.stringify({ chunk, seeds, holders, covered: Boolean(process.env.YARD_LOCK_COVER), workers: Number(process.env.YARD_JOB_WORKERS) }));
+}, Number(ms));`,
+  );
+});
+
+const spec = (log: string, ms: number, n = 4, extra: Partial<JobSpec> = {}): JobSpec =>
+  parseSpec(
+    {
+      what: "a made-up win rate over 40 seeds",
+      arms: 1,
+      seeds: 40,
+      interval: "about 15 points either way",
+      chunkThreadSeconds: 0.5,
+      workers: 1,
+      wallBudget: 120,
+      cmd: [process.execPath, chunkScript, "{chunk}", "{from}", "{to}", "{out}", log, String(ms)],
+      chunks: Array.from({ length: n }, (_, i) => ({ id: `c${i + 1}`, from: i * 10, to: i * 10 + 10 })),
+      ...extra,
+    },
+    "test",
+  );
+
+const ran = (log: string): string[] => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => l.split(" ")[0]!) : []);
+
+describe("the definition", () => {
+  it("refuses a spec that does not say what it measures, its interval, or a command for a chunk", () => {
+    expect(() => parseSpec({ arms: 1, seeds: 1, interval: "", chunks: [{ id: "a" }], cmd: ["x"], chunkThreadSeconds: 1, workers: 1, wallBudget: 1 }, "s")).toThrow(/'what'/);
+    expect(() => parseSpec({ what: "w", arms: 1, seeds: 1, chunks: [{ id: "a" }], cmd: ["x"], chunkThreadSeconds: 1, workers: 1, wallBudget: 1 }, "s")).toThrow(/'interval'/);
+    expect(() => parseSpec({ what: "w", arms: 1, seeds: 1, interval: "i", chunks: [{ id: "a" }], chunkThreadSeconds: 1, workers: 1, wallBudget: 1 }, "s")).toThrow(/no command/);
+    expect(() => parseSpec({ what: "w", arms: 1, seeds: 1, interval: "i", chunks: [{ id: "a" }, { id: "a" }], cmd: ["x"], chunkThreadSeconds: 1, workers: 1, wallBudget: 1 }, "s")).toThrow(/twice/);
+  });
+
+  it("puts a stage's chunks beside its results, under jobs/, so the disk plan prunes them by round", () => {
+    expect(chunksFor("/r/runs/toy/results/A5/r2/p0.json")).toBe("/r/runs/toy/jobs/A5/r2/p0");
+    expect(chunksFor("/elsewhere/out.json")).toBe("/elsewhere/out.json.chunks");
+  });
+});
+
+describe("a job", () => {
+  it("prints its bill before it runs, writes one file a chunk under the worker lock, and a result advance reads", async () => {
+    const log = join(s.dir("one"), "ran.log");
+    const out = join(s.root, "one", "runs", "toy", "results", "A5", "r1", "p0.json");
+    const lines: string[] = [];
+    const r = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 50), chunks: chunksFor(out), cwd: s.root, print: (l) => lines.push(l) });
+    expect(r).toEqual({ code: 0, done: 4, of: 4 });
+    // The bill comes first, with its declared parts and the estimate.
+    expect(lines[0]).toBe("job A5, round 1: a made-up win rate over 40 seeds");
+    expect(lines[1]).toMatch(/1 arm x 40 seeds, expected interval about 15 points either way; 4 chunks on 1 worker each/);
+    expect(lines[2]).toMatch(/estimate: 0\.00 thread-hours \(1 thread-seconds a chunk\)/);
+    const dir = chunksFor(out);
+    expect(readdirSync(dir).filter((f) => f.endsWith(".json")).sort()).toEqual(["c1.json", "c2.json", "c3.json", "c4.json"]);
+    const c1 = JSON.parse(readFileSync(join(dir, "c1.json"), "utf8"));
+    expect(c1.result.seeds).toHaveLength(10);
+    // Under the lock: a holder was in the folder while the chunk ran, and the chunk was covered by its lease.
+    expect(c1.result.holders).toBeGreaterThanOrEqual(1);
+    expect(c1.result.covered).toBe(true);
+    expect(c1.result.workers).toBe(1);
+    const res = JSON.parse(readFileSync(out, "utf8"));
+    expect(res.job.complete).toBe(true);
+    expect(res.chunks.map((c: { id: string }) => c.id)).toEqual(["c1", "c2", "c3", "c4"]);
+    expect(res.chunks[0].file).toBe("../../../jobs/A5/r1/p0/c1.json");
+    expect(JSON.stringify(res)).not.toContain(s.root); // no absolute path in a file git tracks
+    expect(parseResult(res)).toMatchObject({ halt: null, stopped: [] });
+    expect(readdirSync(lock).filter((f) => f.endsWith(".json"))).toEqual([]); // every slot given back
+  });
+
+  it("continues after a kill: the chunks done are kept, the chunk running is stopped and run again, nothing is left running", async () => {
+    const dir = s.dir("kill");
+    const log = join(dir, "ran.log");
+    const specFile = join(dir, "spec.json");
+    // The third chunk is slow, so it is still running when the job is killed and when the job starts again.
+    const sp = spec(log, 600, 4);
+    const slowCmd = sp.cmd!.map((a, i) => (i === sp.cmd!.length - 1 ? "8000" : a));
+    writeFileSync(specFile, JSON.stringify({ ...sp, chunks: sp.chunks.map((c) => (c.id === "c3" ? { ...c, cmd: slowCmd } : c)) }));
+    const out = join(dir, "runs", "toy", "results", "T5", "r1", "p0.json");
+    const chunks = chunksFor(out);
+    const args = [join(YARD, "harness", "bin", "yard.ts"), "job", "T5", "--game", "toy", "--round", "1", "--out", out, "--spec", specFile];
+    const env = { ...process.env, YARD_LOCK_DIR: lock, YARD_LOCK_SLOTS: "2" };
+
+    const first = spawn(process.execPath, args, { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
+    let said = "";
+    first.stdout.on("data", (d: Buffer) => void (said += d.toString()));
+    s.track(first.pid!);
+    // Kill it while its third chunk runs.
+    await until(() => ran(log).length === 3, 30_000, "the third chunk to start");
+    const third = Number(readFileSync(log, "utf8").trim().split("\n")[2]!.split(" ")[1]);
+    s.track(third);
+    first.kill("SIGKILL");
+    await until(() => first.exitCode !== null || first.signalCode !== null, 5000, "the job to die");
+    expect(said).toMatch(/^job T5, round 1: a made-up win rate/);
+    expect(readdirSync(chunks).filter((f) => /^c\d\.json$/.test(f)).sort()).toEqual(["c1.json", "c2.json"]);
+    expect(alive(third)).toBe(true); // the chunk runs on in its own group after its job died
+    expect(existsSync(out)).toBe(false);
+
+    const second = spawnSync(process.execPath, args, { cwd: dir, env, encoding: "utf8", timeout: 60_000 });
+    expect(second.status).toBe(0);
+    expect(second.stdout).toMatch(/stopped 1 process a killed start of this job left running/);
+    expect(second.stdout).toMatch(/done 2 of 4 chunks at \d+ thread-seconds a chunk, measured; left 2/);
+    expect(alive(third)).toBe(false);
+    // c1 and c2 ran once; c3 was killed and ran again; c4 ran once.
+    expect(ran(log)).toEqual(["c1", "c2", "c3", "c3", "c4"]);
+    expect(JSON.parse(readFileSync(out, "utf8")).job.complete).toBe(true);
+    expect(readdirSync(join(chunks, "started"))).toEqual([]);
+    expect(existsSync(join(chunks, "job.lock"))).toBe(false);
+
+    const third2 = spawnSync(process.execPath, args, { cwd: dir, env, encoding: "utf8" });
+    expect(third2.stdout).toMatch(/done already/);
+    expect(ran(log)).toHaveLength(5);
+  });
+
+  it("refuses to start under the disk floor, and writes the halt advance reads (DESIGN 2.8)", () => {
+    const dir = s.dir("floor");
+    const log = join(dir, "ran.log");
+    const specFile = join(dir, "spec.json");
+    writeFileSync(specFile, JSON.stringify(spec(log, 10, 2, { outputBytes: 1_000_000 })));
+    const out = join(dir, "runs", "toy", "results", "A5", "r1", "p0.json");
+    const env = { ...process.env, YARD_LOCK_DIR: lock, YARD_TEST_VOLUME_BYTES: String(5 * 1024 ** 3), YARD_TEST_VOLUME_ROOT: dir };
+    const r = spawnSync(process.execPath, [join(YARD, "harness", "bin", "yard.ts"), "job", "A5", "--game", "toy", "--round", "1", "--out", out, "--spec", specFile], { cwd: dir, env, encoding: "utf8" });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/a made-up volume of 5\.0 GiB has .* free: refused/);
+    expect(ran(log)).toEqual([]);
+    expect(parseResult(JSON.parse(readFileSync(out, "utf8"))).halt?.reason).toBe("disk-floor");
+  });
+
+  it("stops at its wall budget with the chunks done kept, and continues when started again", async () => {
+    const dir = s.dir("budget");
+    const log = join(dir, "ran.log");
+    const out = join(dir, "results", "F3", "r1", "p0.json");
+    const lines: string[] = [];
+    const slow = spec(log, 4000, 2, { wallBudget: 1 });
+    const r = await runJob({ stage: "F3", game: "toy", round: 1, out, spec: slow, chunks: chunksFor(out), cwd: dir, print: (l) => lines.push(l) });
+    expect(r.code).toBe(3);
+    expect(lines.join("\n")).toMatch(/ran past the wall budget .* 0 of 2 chunks done; start it again to continue/);
+    expect(existsSync(out)).toBe(false);
+    const r2 = await runJob({ stage: "F3", game: "toy", round: 1, out, spec: spec(log, 20, 2), chunks: chunksFor(out), cwd: dir, print: () => {} });
+    expect(r2.code).toBe(0);
+  });
+
+  it("halts when the harness's own processes hold the machine above its slots for the window (DESIGN 2.8), stopping its chunk", async () => {
+    const dir = s.dir("slots");
+    const log = join(dir, "ran.log");
+    const out = join(dir, "results", "A5", "r1", "p0.json");
+    const lines: string[] = [];
+    const r = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 20_000, 2), chunks: chunksFor(out), cwd: dir, print: (l) => lines.push(l), overSlots: { windowMs: 400, sampleMs: 100, slots: 8, sample: () => 11 } });
+    expect(r.code).toBe(1);
+    const pid = Number(readFileSync(log, "utf8").trim().split(" ")[1]);
+    await until(() => !alive(pid), 5000, "the chunk to be stopped");
+    const halt = parseResult(JSON.parse(readFileSync(out, "utf8"))).halt;
+    expect(halt?.reason).toBe("over-slots");
+    expect(halt?.message).toMatch(/held 11\.0 cores against 8 slots/);
+  });
+
+  it("refuses a second start while the first runs", async () => {
+    const dir = s.dir("twice");
+    const log = join(dir, "ran.log");
+    const out = join(dir, "results", "A5", "r1", "p0.json");
+    const a = runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 800, 1), chunks: chunksFor(out), cwd: dir, print: () => {} });
+    await until(() => ran(log).length === 1, 10_000, "the first start's chunk");
+    const lines: string[] = [];
+    const b = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 800, 1), chunks: chunksFor(out), cwd: dir, print: (l) => lines.push(l) });
+    expect(b.code).toBe(1);
+    expect(lines[0]).toMatch(/already running \(process \d+\)/);
+    expect((await a).code).toBe(0);
+  });
+
+  it("prints the bill alone with --bill, and what is left on a restart", () => {
+    const sp = spec("/dev/null", 1, 4);
+    const lines = billLines("A5", 2, sp, [
+      { id: "c1", ms: 2000, slots: 1, at: "", result: null },
+      { id: "c2", ms: 4000, slots: 1, at: "", result: null },
+    ]);
+    expect(lines[3]).toBe("  done 2 of 4 chunks at 3 thread-seconds a chunk, measured; left 2: 0.00 thread-hours, about 0.00 h");
+  });
+});

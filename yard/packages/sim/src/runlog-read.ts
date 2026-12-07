@@ -7,9 +7,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { Action, CardDef, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import * as core from "@yard/core";
 import { observe } from "@yard/core";
 import type { CaseLine, RecorderState, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
-import { RunLogError, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
+import { RunLogError, buildOf, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
 import { gameForLog } from "./runlog.ts";
 
 // ---------------------------------------------------------------------------
@@ -21,7 +22,16 @@ import { gameForLog } from "./runlog.ts";
  * far as it goes.
  */
 export type LoadedLog = { readonly file: string; readonly log: RunLog; readonly converted: boolean; readonly problems?: readonly string[] };
-export type Skipped = { readonly file: string; readonly reason: string };
+/** A file not read, and why. `shape`: what a save says of its build, read from the file, when it is a save. */
+export type Skipped = { readonly file: string; readonly reason: string; readonly shape?: Shape };
+
+/**
+ * What a log or save says of its build before any replay: the state schema it was written at and the named tuning it
+ * was played on (null: the game's own). Both are read from the file, so a save of an older or newer schema, or a run
+ * on a tuning this build lacks, is named and not guessed (BUILD.md Q5: the retune adds the tuning and moves the
+ * schema).
+ */
+export type Shape = { readonly schema: number | null; readonly tuning: string | null };
 
 /** Files under the paths: each file given, and each .jsonl and .json in a folder given (not deeper). */
 function filesOf(paths: readonly string[]): string[] {
@@ -96,7 +106,7 @@ export function loadLogs(game: Game, paths: readonly string[], opts: { readonly 
     const r = runLogFromSave(game, { state: env.state, journal: env.journal, ...(env.rec === undefined ? {} : { rec: env.rec }) }, { runId: `save-${id}`.slice(0, 64), playerId: "p-save-0000", commit });
     if (!r.ok) {
       const at = r.at === null ? "" : ` at action ${r.at}`;
-      skipped.push({ file, reason: `a save this build cannot replay${at}: ${r.reason}. ${commit === null ? "Its build is not named beside it." : `Replay it with commit ${commit}.`}` });
+      skipped.push({ file, reason: `a save this build cannot replay${at}: ${r.reason}. ${commit === null ? "Its build is not named beside it." : `Replay it with commit ${commit}.`}`, shape: shapeOfSave(v) });
       continue;
     }
     logs.push({ file, log: r.log, converted: r.from === "journal" });
@@ -132,9 +142,28 @@ export type ReadRun = {
   readonly summary: RunSummary;
 };
 
-/** Replays a log (its variant applied) into its steps, or the refusal. */
+/**
+ * The retune's `withNamedTuning` (core tunings.ts, on yard-core2), read from core at run time: absent on a build that has
+ * no named tunings, where a tuned run is refused by its content hash, as any run of other content is.
+ */
+const withNamedTuning = (core as unknown as { readonly withNamedTuning?: (game: Game, name: string) => Game }).withNamedTuning;
+
+/** The game a log plays: its variant applied, then the named tuning it was played on, where this build has tunings. */
+function gameOfLog(base: Game, log: RunLog): Game {
+  const game = gameForLog(base, log.header.variant);
+  const tuning = tuningOfLog(log);
+  return tuning === null || withNamedTuning === undefined ? game : withNamedTuning(game, tuning);
+}
+
+/** Replays a log (its variant and tuning applied) into its steps, or the refusal. */
 export function readRun(base: Game, l: LoadedLog, commit: string | null): { readonly ok: true; readonly run: ReadRun } | { readonly ok: false; readonly refusal: Refusal } {
-  const game = gameForLog(base, l.log.header.variant);
+  let game: Game;
+  try {
+    game = gameOfLog(base, l.log);
+  } catch (e) {
+    const reason = `it was played on the tuning ${JSON.stringify(tuningOfLog(l.log))}, which this build cannot make (${e instanceof Error ? e.message : String(e)})`;
+    return { ok: false, refusal: { reason, at: null, wants: l.log.header.build, have: buildOf(base, commit) } };
+  }
   const steps: ReadStep[] = [];
   let tally: TallyState | null = null;
   const r = replayRunLog(game, l.log, {
@@ -498,4 +527,99 @@ export function legalCard(s: GameState, l: LegalAction): string | null {
   if (a.t === "play" || a.t === "chooseCard" || a.t === "removeCard" || a.t === "upgrade") return cardIdOf(s, a.card);
   if (a.t === "takeCard" || a.t === "buyCard") return a.card;
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// A person's run (BUILD.md Q5; BRIEF 5.13, the owner: "I finally beat a run. Can you see what I did?")
+
+/** Whether a person played the run (the header's `who`), not a bot or a model. */
+export const isHuman = (log: RunLog): boolean => log.header.who.kind === "human";
+
+/**
+ * The named tuning a run was played on, or null for the game's own. The retune adds `tuning` to the setup; a log from
+ * before it has none, so the field is read from the header as it is, not from this build's type of it.
+ */
+export function tuningOfLog(log: RunLog): string | null {
+  const t = (log.header.setup as { readonly tuning?: unknown }).tuning;
+  return typeof t === "string" && t !== "" ? t : null;
+}
+
+export const shapeOfLog = (log: RunLog): Shape => ({ schema: log.header.build.schema, tuning: tuningOfLog(log) });
+
+/** A client save's shape: its schema (the envelope's, else its state's) and the tuning its run state names. */
+function shapeOfSave(v: unknown): Shape {
+  const env = v as { readonly schema?: unknown; readonly state?: { readonly schema?: unknown; readonly run?: { readonly tuning?: unknown } } };
+  const schema = typeof env.schema === "number" ? env.schema : typeof env.state?.schema === "number" ? env.state.schema : null;
+  const tuning = env.state?.run?.tuning;
+  return { schema, tuning: typeof tuning === "string" && tuning !== "" ? tuning : null };
+}
+
+/** One card drafted, upgraded or removed, where and how ("reward", "fence", "study", "fight", "event"). */
+export type DeckMove = { readonly card: string; readonly act: number; readonly day: number; readonly via: string; readonly upgraded?: boolean };
+
+/** What a run did to its deck: the cards it took in (a reward, a purchase, a card a case or event gave), upgraded and removed. */
+export type DeckWork = { readonly drafted: readonly DeckMove[]; readonly upgraded: readonly DeckMove[]; readonly removed: readonly DeckMove[] };
+
+/** The run's deck changes (runAccount's `+card`, `-card` and `card+`) as what it drafted, upgraded and removed. */
+export function deckWork(acc: RunAccount): DeckWork {
+  const drafted: DeckMove[] = [];
+  const upgraded: DeckMove[] = [];
+  const removed: DeckMove[] = [];
+  for (const d of acc.deck) {
+    const at = { act: d.act, day: d.day, via: d.via };
+    if (d.change.startsWith("+")) {
+      const up = d.change.endsWith("+") && d.change.length > 2;
+      drafted.push({ card: up ? d.change.slice(1, -1) : d.change.slice(1), ...at, upgraded: up });
+    } else if (d.change.startsWith("-")) removed.push({ card: d.change.slice(1), ...at });
+    else if (d.change.endsWith("+")) upgraded.push({ card: d.change.slice(0, -1), ...at });
+  }
+  return { drafted, upgraded, removed };
+}
+
+/**
+ * How a run used one card: its life (drawn, played, spent, discarded, damage dealt and Block given by its plays), the
+ * copies in the final deck, and what it was mostly used for. `spend` is a card spent more often than played; a spent
+ * card is spent for its symbols, and also for its text on being spent when it has one (`spentText`).
+ */
+export type CardUse = CardLife & { readonly card: string; readonly inDeck: number; readonly use: "play" | "spend" | null; readonly spentText: boolean };
+
+/** Every card the run drew or holds, the most used first (plays and spends together). */
+export function cardUses(run: ReadRun, acc: RunAccount): CardUse[] {
+  const inDeck = new Map<string, number>();
+  for (const c of run.summary.deck) inDeck.set(c.replace(/\+$/, ""), (inDeck.get(c.replace(/\+$/, "")) ?? 0) + 1);
+  const ids = new Set([...acc.cards.keys(), ...inDeck.keys()]);
+  ids.delete("?");
+  const none: CardLife = { drawn: 0, played: 0, spent: 0, discarded: 0, dealt: 0, block: 0 };
+  return [...ids]
+    .map((card): CardUse => {
+      const l = acc.cards.get(card) ?? none;
+      const d = cardDef(run.game, card);
+      const spentText = d !== undefined && d.type !== "junk" && ((d.base.spent?.length ?? 0) > 0 || (d.upgraded.spent?.length ?? 0) > 0);
+      const use = l.played === 0 && l.spent === 0 ? null : l.spent > l.played ? "spend" : "play";
+      return { card, ...l, inDeck: inDeck.get(card) ?? 0, use, spentText };
+    })
+    .sort((a, b) => b.played + b.spent - (a.played + a.spent) || b.inDeck - a.inDeck || a.card.localeCompare(b.card));
+}
+
+/**
+ * How far a run got (DESIGN 4.4, C0: "its rate of reaching each boss"): its result, the act and day it ended on, and
+ * each boss case it met, by act, and whether it got through it.
+ */
+export type Reach = {
+  readonly result: RunSummary["result"];
+  readonly act: number;
+  readonly day: number;
+  readonly bosses: readonly { readonly act: number; readonly case: string; readonly beaten: boolean }[];
+};
+
+export function reachOf(s: RunSummary): Reach {
+  const bosses = s.cases.filter((c) => c.tier === "boss").map((c) => ({ act: c.act, case: c.case, beaten: c.how === "cracked" || c.how === "passed" }));
+  return { result: s.result, act: s.act, day: s.day, bosses };
+}
+
+/** Whether `a` got further than `b`: a won run beats any other; then the later act; then the later day. */
+export function further(a: Reach, b: Reach): boolean {
+  if ((a.result === "won") !== (b.result === "won")) return a.result === "won";
+  if (a.act !== b.act) return a.act > b.act;
+  return a.day > b.day;
 }

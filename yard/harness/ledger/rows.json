@@ -1340,7 +1340,7 @@
     "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "N4",
+      "unit": "N4b",
       "then": "default:the play copy serves the latest build after every merge, and STATUS.md shows each stage's last progress"
     },
     "proposed": []
@@ -1356,7 +1356,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/lanes.ts",
-      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, and stage end fails a loop that runs past it"
+      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end fails a loop that runs past it"
     },
     "proposed": []
   },
@@ -1400,7 +1400,7 @@
     "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "N4",
+      "unit": "N4b",
       "then": "check:gate:run.job-bill"
     },
     "proposed": []
@@ -1415,7 +1415,7 @@
     "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "N4",
+      "unit": "N4b",
       "then": "check:gate:run.browser-hygiene"
     },
     "proposed": []
@@ -1551,7 +1551,7 @@
     "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "N4",
+      "unit": "N4b",
       "then": "default:the served play copy is the whole run as it stands"
     },
     "proposed": []
@@ -2625,9 +2625,9 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "Q5",
-      "then": "default:`yard owner-runs` reads every recorded human run and prints its count first"
+      "kind": "default",
+      "path": "harness/cmd/owner-runs.ts",
+      "example": "`pnpm yard owner-runs` prints its count first; on the trunk today: 'Human runs: 0 (n = 0, not a measurement). None on disk in playtests/owner-runs/logs, playtests/owner-runs, packages/client/.runlog.'"
     },
     "proposed": []
   },

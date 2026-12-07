@@ -7,7 +7,8 @@
 //   - the harness runner's dry run (harness/test/dryrun): the stage graph walked on stubs through real lanes, every
 //     failure path;
 //   - the lanes and `stage end` (harness/test/stage) on scratch repositories;
-//   - `advance` running every stage in its lane (harness/test/lanes-run) on scratch repositories.
+//   - `advance` running every stage in its lane (harness/test/lanes-run) on scratch repositories;
+//   - the reaper, the disk plan, jobs, the bench and the browser guard (harness/test/machine).
 // The test steps hold the machine's worker lock (packages/lock) while they run.
 // The fast tier is `pnpm game`.
 //
@@ -46,6 +47,9 @@ const steps: Step[] = [
   // `advance` running each stage in its lane (BUILD.md N6), on scratch repositories with a bare remote: a check file
   // refused at run.stage-end, a session killed mid-lane, a late row, park and resume. About 35 s.
   { name: "lanes-run tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/lanes-run/vitest.config.ts"] },
+  // The reaper, the disk plan, jobs, the bench and the browser guard (BUILD.md N4a), on processes and scratch
+  // repositories in the OS temp folder, with a worker lock and a made-up volume of their own. About 35 s.
+  { name: "machine tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "harness/test/machine/vitest.config.ts"] },
 ];
 const done = await Promise.all(steps.map(runStep));
 rmSync(census, { force: true });

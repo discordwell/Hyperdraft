@@ -4,10 +4,10 @@
 import type { Game } from "@yard/core";
 import { legalAction, observe } from "@yard/core";
 import { nameActions, narrate } from "@yard/protocol";
-import type { CompareRow } from "./runlog-compare.ts";
-import { agreementOf } from "./runlog-compare.ts";
-import type { DecisionKind, ReadRun, RunAccount } from "./runlog-read.ts";
-import { runBuildOf, median, whoName } from "./runlog-read.ts";
+import type { C0Reading, Claim, CompareRow, DeckDiffRow, LabReading } from "./runlog-compare.ts";
+import { agreementOf, daysOffOf, deckAgainst } from "./runlog-compare.ts";
+import type { CardUse, DeckMove, DeckWork, DecisionKind, Reach, ReadRun, RunAccount, Shape } from "./runlog-read.ts";
+import { median, reachOf, runAccount, runBuildOf, tuningOfLog, whoName } from "./runlog-read.ts";
 
 const KINDS: readonly DecisionKind[] = ["play", "spend", "scry", "hand", "pick", "relic", "day", "fence", "study"];
 
@@ -317,6 +317,150 @@ export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
     time: [...time].map(([k, xs]) => ({ kind: k.split("|")[0] as DecisionKind, who: k.split("|")[1]!, n: xs.length, medianMs: median(xs) })).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)),
     agreement: KINDS.filter((k) => ag.has(k)).map((k) => ({ kind: k, ...ag.get(k)! })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// People's runs (BUILD.md Q5: `pnpm yard owner-runs`; BRIEF 5.13, the owner: "I finally beat a run. Can you see what I
+// did?")
+
+/** One player's line on a person's start, and its agreement with the person's choices, when compared. */
+export type PlayerLine = { readonly name: string; readonly line: ReadRun; readonly agreement: ReadonlyMap<DecisionKind, { n: number; agree: number }> | null };
+
+/** One person's run as `yard owner-runs` reads it. */
+export type HumanRunRead = {
+  readonly run: ReadRun;
+  readonly work: DeckWork;
+  readonly uses: readonly CardUse[];
+  /** The search's best deck (card ids, "+" after an upgraded one); null when no lab report is on disk. */
+  readonly best: readonly string[] | null;
+  readonly players: readonly PlayerLine[];
+  /** The final deck in the lab against the search's best; a string says why it was not read. */
+  readonly lab: LabReading | string;
+  readonly claims: readonly Claim[];
+  /** Where the run's deck was saved as a regression case, when it beat the search's best. */
+  readonly saved: string | null;
+};
+
+export type HumanRunsRead = {
+  /** Each folder looked in, and the human runs found there (read or refused). */
+  readonly folders: readonly { readonly dir: string; readonly found: number }[];
+  readonly runs: readonly HumanRunRead[];
+  readonly refused: readonly { readonly file: string; readonly reason: string; readonly shape: Shape | null }[];
+  /** Files holding a run already read from another file, counted once. */
+  readonly same: readonly string[];
+  readonly c0: C0Reading;
+  /** Where the search's best came from (a lab report), or why there is none. */
+  readonly bestFrom: string;
+  /** Where the strategy file was read from, or that there is none. */
+  readonly strategy: string;
+};
+
+/** The line `yard owner-runs` prints when no person's run is on disk: one line, the count first. */
+export function noHumanRunsLine(folders: readonly string[]): string {
+  return `Human runs: 0 (n = 0, not a measurement). None on disk in ${folders.join(", ")}.`;
+}
+
+const RESULT: Readonly<Record<string, string>> = { won: "WON", lost: "LOST", abandoned: "ABANDONED", unfinished: "IN PLAY" };
+
+const where = (r: Reach): string => (r.result === "won" ? "won" : `${r.result === "unfinished" ? "stopped" : r.result} at act ${r.act} day ${r.day}`);
+
+/** "Spit on Your Hands ×2 (1.3 reward, 2.5 fence)", by card in the order first moved. */
+function moves(game: Game, ms: readonly DeckMove[]): string {
+  if (ms.length === 0) return "none";
+  const by = new Map<string, DeckMove[]>();
+  for (const m of ms) by.set(m.card, [...(by.get(m.card) ?? []), m]);
+  return [...by]
+    .map(([card, xs]) => `${cardName(game, card)}${xs.some((x) => x.upgraded === true) ? "+" : ""}${xs.length > 1 ? ` ×${xs.length}` : ""} (${xs.map((x) => `${at(x)} ${x.via}`).join(", ")})`)
+    .join("; ");
+}
+
+/** "only in this deck: A ×2, B+; only in theirs: C" from a deck comparison. */
+function diffLine(game: Game, rows: readonly DeckDiffRow[], theirs: string): string {
+  if (rows.length === 0) return "the same cards";
+  const side = (more: (r: DeckDiffRow) => number, up: (r: DeckDiffRow) => number) =>
+    rows
+      .filter((r) => more(r) > 0 || up(r) > 0)
+      .map((r) => `${cardName(game, r.card)}${more(r) > 1 ? ` ×${more(r)}` : ""}${up(r) > 0 ? ` (${up(r)} more upgraded)` : ""}`)
+      .join(", ");
+  const mine = side((r) => r.mine - r.theirs, (r) => Math.max(0, r.mineUp - r.theirsUp));
+  const other = side((r) => r.theirs - r.mine, (r) => Math.max(0, r.theirsUp - r.mineUp));
+  return `only in this deck: ${mine || "nothing"}; only in ${theirs}: ${other || "nothing"}`;
+}
+
+const forWhat = (u: CardUse): string => (u.use === null ? "–" : u.use === "play" ? "play" : u.spentText ? "spend: its text and marks" : "spend: its marks");
+
+const daysLine = (m: ReadonlyMap<string, number>): string => [...m].map(([k, n]) => `${k} ${n}`).join(", ") || "none";
+
+function humanRun(game: Game, h: HumanRunRead): string {
+  const r = h.run;
+  const head = r.log.header;
+  const s = r.summary;
+  const tuning = tuningOfLog(r.log);
+  const out: string[] = [];
+  out.push(`## ${head.runId} · ${RESULT[s.result] ?? s.result} · act ${s.act} day ${s.day} · ${head.setup.difficulty} · tuning: ${tuning ?? "the game's own (none named)"} · seed ${head.setup.seed}`);
+  out.push("");
+  out.push(`${r.file}${r.converted ? " (from a save)" : ""} · build ${head.build.commit ?? "?"} (content ${head.build.contentHash}, schema ${head.build.schema}) · ${r.steps.length} actions`);
+  out.push("");
+  out.push(`Deck at the end (${s.deck.length}): ${s.deck.map((c) => cardName(game, c)).join(", ")}`);
+  out.push("");
+  out.push(`Drafted (${h.work.drafted.length}): ${moves(game, h.work.drafted)}`);
+  out.push(`Upgraded (${h.work.upgraded.length}): ${moves(game, h.work.upgraded)}`);
+  out.push(`Removed (${h.work.removed.length}): ${moves(game, h.work.removed)}`);
+  out.push("");
+  out.push("Played most, and for what:");
+  out.push("");
+  out.push(table(["card", "in deck", "drawn", "played", "dealt", "block", "spent", "for"], h.uses.filter((u) => u.use !== null).slice(0, 10).map((u) => [cardName(game, u.card), u.inDeck, u.drawn, u.played, u.dealt, u.block, u.spent, forWhat(u)])));
+  const mineDays = daysOffOf(runAccount(r));
+  out.push(h.best === null ? "Against the search's best: no lab report on disk." : `Against the search's best: ${diffLine(game, deckAgainst(s.deck, h.best), "the best")}.`);
+  for (const p of h.players) {
+    const l = p.line.summary;
+    const ag = p.agreement;
+    const agreed = ag === null ? null : [...ag.values()].reduce((a, x) => ({ n: a.n + x.n, agree: a.agree + x.agree }), { n: 0, agree: 0 });
+    out.push(
+      `Against ${p.name} on the same start: it ${where(reachOf(l))}, this run ${where(reachOf(s))}. Decks: ${diffLine(game, deckAgainst(s.deck, l.deck), p.name)}. Days off: this run ${daysLine(mineDays)}; ${p.name} ${daysLine(daysOffOf(runAccount(p.line)))}.` +
+        (agreed === null ? "" : ` Agrees on ${agreed.agree} of ${agreed.n} of this run's decisions (${pct(agreed.agree, agreed.n)}): ${[...ag!].map(([k, x]) => `${k} ${pct(x.agree, x.n)}`).join(", ")}.`),
+    );
+  }
+  if (typeof h.lab === "string") out.push(`Lab: not read (${h.lab}).`);
+  else {
+    const l = h.lab;
+    out.push(`Lab: ${l.mean >= 0 ? "+" : ""}${l.mean.toFixed(1)} HP left (${l.lo.toFixed(1)} to ${l.hi.toFixed(1)}) against the search's best, each deck with its relics, over ${l.fights} held-out fights of act ${l.act}, pilot ${l.pilot}: ${l.beats ? "beats it" : "does not beat it"}.${h.saved === null ? "" : ` Saved as a regression case: ${h.saved}.`}`);
+  }
+  out.push(h.claims.length === 0 ? "Claims: none." : `Claims (${h.claims.length}, sent to the lab): ${h.claims.map((c) => `${cardName(game, c.card)}, ${c.what === "upgrade" ? "its upgrade" : c.what} (${c.evidence})`).join("; ")}.`);
+  out.push(`Every action, and what each did: pnpm sim:runlog ${r.file}`);
+  out.push("");
+  return out.join("\n");
+}
+
+/** C0's table: each act's boss reached (and got through) by the people and by each player, on the same starts. */
+export function c0Report(c: C0Reading): string {
+  const out: string[] = [];
+  out.push("## C0: each act's boss, reached (got through), on the same starts");
+  out.push("");
+  out.push(c.acts.length === 0 ? "No run reached a boss.\n" : table(["who", ...c.acts.map((a) => `act ${a}`)], Object.entries(c.bosses).map(([who, xs]) => [who, ...xs.map((x) => `${x.reached} (${x.beaten}) of ${c.n}`)])));
+  for (const a of c.ahead) out.push(`Further than ${a.player}: ${a.run} ${where(a.human)}; ${a.player} ${where(a.bot)}.`);
+  if (c.ahead.length > 0) out.push("");
+  out.push(c.why);
+  return out.join("\n");
+}
+
+/** What `yard owner-runs` prints: the count first, then each run, then C0. */
+export function humanRunsReport(game: Game, r: HumanRunsRead): string {
+  const out: string[] = [];
+  const results = Object.entries(r.runs.reduce<Record<string, number>>((m, x) => ({ ...m, [x.run.summary.result]: (m[x.run.summary.result] ?? 0) + 1 }), {}))
+    .map(([k, n]) => `${n} ${k === "unfinished" ? "in play" : k}`)
+    .join(", ");
+  out.push(`Human runs: ${r.runs.length} read${results === "" ? "" : ` (${results})`}${r.refused.length > 0 ? `, ${r.refused.length} refused` : ""}. ${r.c0.why}.`);
+  out.push(`Looked in: ${r.folders.map((f) => `${f.dir} (${f.found})`).join(", ")}.`);
+  if (r.same.length > 0) out.push(`Counted once: ${r.same.join(", ")} (the same run as another file, or the start of it).`);
+  for (const x of r.refused) out.push(`Refused: ${x.file}: ${x.reason}${x.shape === null ? "" : ` (schema ${x.shape.schema ?? "?"}, tuning: ${x.shape.tuning ?? "the game's own"})`}`);
+  out.push(`The search's best: ${r.bestFrom}. Strategy: ${r.strategy}.`);
+  const reopened = r.runs.filter((x) => typeof x.lab !== "string" && x.lab.beats);
+  out.push(reopened.length === 0 ? "Discovery: unchanged; no person's deck beat the search's best." : `Discovery reopens: ${reopened.map((x) => x.run.log.header.runId).join(", ")} beat the search's best in the lab.`);
+  out.push("");
+  for (const h of r.runs) out.push(humanRun(game, h));
+  out.push(c0Report(r.c0));
+  return out.join("\n");
 }
 
 export function corpusReport(game: Game, c: Corpus, bot: string | null): string {
