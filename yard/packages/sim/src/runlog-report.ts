@@ -2,6 +2,8 @@
 // words; card, case and relic names from the content.
 
 import type { Game } from "@yard/core";
+import { legalAction, observe } from "@yard/core";
+import { nameActions, narrate } from "@yard/protocol";
 import type { CompareRow } from "./runlog-compare.ts";
 import { agreementOf } from "./runlog-compare.ts";
 import type { DecisionKind, ReadRun, RunAccount } from "./runlog-read.ts";
@@ -113,6 +115,33 @@ export function runReport(run: ReadRun, acc: RunAccount, compare: { readonly bot
   out.push("");
 
   if (compare !== null) out.push(compareSection(run, compare.bot, compare.rows));
+  return out.join("\n");
+}
+
+/**
+ * What happened, action by action (the owner, 2026-12-06, BRIEF 5.13: "what happens on each turn"; the ux look found
+ * the replay rebuilt it but no report printed it): each action named as the text game names it, then the game's own
+ * log of what it did (protocol narrate: what the player may see, the turns numbered), grouped by day and case, with
+ * HP where it changed.
+ */
+export function turnsReport(run: ReadRun): string {
+  const g = run.game;
+  const out: string[] = [`# Turn by turn · ${run.log.header.runId}`, ""];
+  let where = "";
+  for (const st of run.steps) {
+    const enc = st.before.screen.screen === "encounter" ? st.before.screen.enc : null;
+    const here = `${st.before.run.act}.${st.before.run.day}${enc === null ? "" : ` · ${caseName(g, enc.caseId)}`}`;
+    if (here !== where) {
+      out.push(`## ${here}`, "");
+      where = here;
+    }
+    const legal = legalAction(g, st.before, st.entry.key);
+    const name = legal === null ? st.entry.key : (nameActions(g, st.before, [legal])[0]?.name ?? st.entry.key);
+    const hp = st.after.run.hp === st.before.run.hp ? "" : ` · HP ${st.before.run.hp} → ${st.after.run.hp}`;
+    out.push(`**${st.n}. ${name}**${hp}`, "");
+    for (const l of narrate(st.events, st.obs, observe(g, st.after), { turns: "number" })) out.push(`- ${l}`);
+    out.push("");
+  }
   return out.join("\n");
 }
 

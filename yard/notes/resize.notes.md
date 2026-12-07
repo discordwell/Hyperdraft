@@ -109,3 +109,12 @@ card, the ending's picture). Pre-existing, one line: the case card's picture is 
 - [x] stills (shots/ux-fix/stills/): fight at 1440x900, 1728x1117, 2560x1440 @2, both builds; buffers 2880x1800,
   3456x2160 both, 4608x2880 -> 3600x2250 at 5K; mean abs pixel difference at 5K 0.3 of 255; the detail crop
   (fight-5k-detail-uncapped-left-capped-right.png) shows no difference by eye.
+
+## Left (after the look)
+
+- A snap across 1280 swaps the reward's and the Fence's columns for rows in the same frame as the window. A snap moves
+  the whole window in one frame and the layout follows it in step; the glide is for drags, where a step change
+  would otherwise be the only thing that jumps. Gliding every piece on a snap would put motion where the window
+  itself does not move. Not changed.
+- Right after a reload the fight shows blank card faces and an empty stage until the art loads (the look, in passing,
+  at Fast): not the resize's. Not changed.

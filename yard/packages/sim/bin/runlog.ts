@@ -10,6 +10,7 @@
 //   decisions.jsonl     one row per decision: its kind, its options with their features, the choice, the state
 //   <run id>.report.md  the run: fights, the deck as it grew, what was offered and taken, each card's life, the days
 //                       off, the time and looks, and the bot's view of it
+//   <run id>.turns.md   what happened, turn by turn: each action and the game's own log of it, by day and case
 //   compare.jsonl       each decision against the bot (SKILL, default expert): its choice, agreement, and for the
 //                       measured disagreements a rollout of each side over N futures (default 3), the cost their mean
 //   summary.md, .json   over every run: results by who, where runs end, pick rates and win rates by pick and build,
@@ -21,7 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { noir } from "@yard/content-noir";
 import { refusalText } from "@yard/protocol";
 import type { CompareRow, RunDigest, SkillName } from "../src/index.ts";
-import { SKILLS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, gitCommit, loadLogs, makeBot, parseFlags, readRun, runAccount, runReport, splitFlags } from "../src/index.ts";
+import { SKILLS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, gitCommit, loadLogs, makeBot, parseFlags, readRun, runAccount, runReport, splitFlags, turnsReport } from "../src/index.ts";
 
 type Args = { readonly paths: string[]; readonly out: string | null; readonly bot: SkillName | null; readonly fight: number; readonly run: number; readonly futures: number; readonly commit: string | null };
 
@@ -88,6 +89,7 @@ for (const [i, l] of logs.entries()) {
     for (const c of rows) compares.push(JSON.stringify(c));
   }
   writeFileSync(join(outDir, `${run.log.header.runId}.report.md`), runReport(run, acc, rows === null || args.bot === null ? null : { bot: args.bot, rows }));
+  writeFileSync(join(outDir, `${run.log.header.runId}.turns.md`), turnsReport(run));
   digests.push(digestOf(run, acc, rows));
 }
 

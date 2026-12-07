@@ -12,7 +12,7 @@ import { newRun, seed } from "@yard/core";
 import type { RunLog } from "@yard/protocol";
 import { assembleLog, runLogText } from "@yard/protocol";
 import type { LoadedLog } from "../src/index.ts";
-import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport } from "../src/index.ts";
+import { RUN_DEFAULTS, SearchBot, BOT_DEFAULTS, compareRun, corpusOf, decisionRows, digestOf, harnessRecorder, loadLogs, newStats, playMeasuredRun, readRun, runAccount, runReport, turnsReport } from "../src/index.ts";
 
 /** A greedy bot's run, recorded: G1 is fast and plays to the Fence, rewards and days off. */
 function greedyLog(runSeed: number, cap: number): RunLog {
@@ -50,6 +50,15 @@ describe("reading a run log", () => {
     const text = runReport(run, acc, null);
     expect(text).toContain("## Fights");
     expect(text).toContain(log.footer!.summary.cases[0]!.name);
+  });
+
+  // The owner, 2026-12-06 (BRIEF 5.13): "what happens on each turn"; the ux look found nothing printed it.
+  it("the turn-by-turn account names every action and tells what each did, by day and case", () => {
+    const text = turnsReport(run);
+    expect(text.match(/^\*\*\d+\. /gm)).toHaveLength(log.actions.length);
+    expect(text).toContain(`## 1.1 · ${log.footer!.summary.cases[0]!.name}`);
+    expect(text).toMatch(/^- Turn 2\./m);
+    expect(text).toMatch(/HP \d+ → \d+/);
   });
 
   it("a bot compared with its own run agrees on every decision", () => {
@@ -169,5 +178,6 @@ describe("refusals and inputs", () => {
     expect(readFileSync(join(dir, "report", "decisions.jsonl"), "utf8").trim().split("\n")).toHaveLength(log.actions.length);
     expect(existsSync(join(dir, "report", `${log.header.runId}.report.md`))).toBe(true);
     expect(readFileSync(join(dir, "report", "summary.md"), "utf8")).toContain("# 1 run");
+    expect(existsSync(join(dir, "report", `${log.header.runId}.turns.md`))).toBe(true);
   });
 });

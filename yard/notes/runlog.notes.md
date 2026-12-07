@@ -94,7 +94,9 @@ docker-compose.prod.yml, say `runlogs/<game>/`). The contract is `tools/play-ser
 - `runId` must match `^[A-Za-z0-9-]{8,64}$` (it is the file name); each line's `t` is head, act (with an integer
   `n` >= 1 and a `key`) or end; a header must name the chunk's run (400 with the reason otherwise);
 - append to `<folder>/<runId>.jsonl` each line whose identity (`head`, `act:<n>`, `end`) the file does not hold yet, one
-  append at a time per run; answer 200 `{"ok": true, "appended": k}`.
+  append at a time per run, starting on a new line when the file ends mid-line (a torn write); answer 200
+  `{"ok": true, "appended": k}`. Read the whole body before answering 413, so the client gets the 413 and drops the
+  chunk (a reset connection reads as offline, and the chunk would be sent again for ever).
 
 A Python port, for `src/server/runlog.py`:
 
@@ -130,16 +132,18 @@ def mount_runlog(app: FastAPI, url: str, folder: Path) -> None:
             return JSONResponse({"ok": False, "error": "not a run log chunk"}, 400)
         file = folder / f"{run_id}.jsonl"
         with _locks.setdefault(run_id, threading.Lock()):
-            held = set()
-            if file.exists():
-                for raw in file.read_text().splitlines():
-                    try: held.add(_ident(json.loads(raw)))
-                    except (ValueError, KeyError): pass
+            held, text = set(), file.read_text() if file.exists() else ""
+            for raw in text.splitlines():
+                try: held.add(_ident(json.loads(raw)))
+                except (ValueError, KeyError): pass
             fresh = []
             for l in lines:
                 if _ident(l) not in held: held.add(_ident(l)); fresh.append(l)
             folder.mkdir(parents=True, exist_ok=True)
-            with file.open("a") as f: f.writelines(json.dumps(l, separators=(",", ":")) + "\n" for l in fresh)
+            # After a torn line (a write cut short) the next line starts on its own, or it is glued on and lost.
+            torn = "\n" if text and not text.endswith("\n") else ""
+            if fresh:
+                with file.open("a") as f: f.write(torn + "".join(json.dumps(l, separators=(",", ":")) + "\n" for l in fresh))
         return {"ok": True, "appended": len(fresh)}
 ```
 
@@ -182,3 +186,45 @@ is recorded live and read here directly.
 - 19:36 Storage budgets: the history keeps at most 30 runs and 1.2 M characters, the outbox 0.4 M, oldest first out,
   so the save always fits in the browser's ~5 MB beside them (regression test). Look-ups between two actions capped at
   64, then one "more". Targeted tests green after both; pushed.
+
+## The look's defects (notes/ux-look.md, 72755576), fixing
+
+- [x] 1 RECORD RUNS off then on mid-run: server copy without its start
+- [x] 2 reader skips a log whose header is past 4,000 characters
+- [x] 4 reader all or nothing: a torn line refuses the run; a torn append glues the next line on
+- [x] 5 between-fight costs are single playouts, no caveat
+- [x] 6 time per decision not comparable (no speed, input, window; ms includes animation)
+- [x] 7 abandoned runs count as losses in pick and build win rates
+- [x] 8 a save's own record ignored by the reader (no times, undos, looks; in play reads ABANDONED)
+- [x] 9 a body over 1 MB gets a reset, not 413
+- [x] 10 look names: dayoff on a taken day, pile:deck, tooltip titles with live numbers
+- [x] committed 6f0e9a76 (targeted tests green: protocol 18, sim runlog-read 10, client runlog 15 + client suite 351, play-server 5)
+- [ ] loops green, captures, pushed
+
+### How each was fixed (6f0e9a76)
+
+- 1: off holds the queue (nothing sent) and `Session.sendChunk` takes no lines unless `box.sending`; on again the next
+  chunk starts at the last line sent. The flush race (a chunk queued as a flush ended waited for the next flush) is
+  fixed in the same commit: `flushing` is let go inside the loop's last step, and a flush starts only with a queue.
+- 2, 4: protocol `readRunLog`/`assembleLines` (lenient, problems named), `parseRunLog`/`assembleLog` strict on top. The
+  reader uses the lenient one; LoadedLog/ReadRun carry `problems`; the report says "Read short: ..."; the CLI prints
+  them. The handler adds a newline before appending after a torn line (and the Python port above does the same).
+- 5: `compareRun(..., { futures })`: future k reseeds `run.seed` for both sides alike; cost = mean, `range` = low/high.
+- 6: `RunLogAction.wait` (recorder `ready()`, called from Store.onSettle; first call after an action counts; an undo
+  puts back the wait of the action before); header `client` {speed, input, width, height, dpr}. Own time = ms - wait.
+  Older logs (no client) keep their times in the run report with a line saying they include the animation, and are
+  left out of the corpus's time table.
+- 7: corpus win rates over won + lost only; `unfinished` its own column; builds have `ended`.
+- 8: `runLogFromSave` reads `rec` (replayed and checked against the saved state), `from: "record" | "journal"`.
+- 9: readBody reads through past the limit, answers 413 with a reason.
+- 10: back-out only for dayoff (askDayOff to another or null, goHub); PILES without deck; `tipLook` (numbers as #).
+- Missing 1 (the owner's "what happens on each turn", the look's Partly): `pnpm sim:runlog` writes
+  `<run id>.turns.md`, each action named as the text game names it and the game's own log of it (protocol narrate,
+  turns numbered), by day and case, HP where it changed (sim `turnsReport`). Read on the look's logs:
+  shots/ux-fix/runlog/report/ (the look's 4 runs and 4 broken logs: 7 read, the headerless run 4 refused with its
+  reason, the torn, cut and lost ones read short and say why).
+- In the real client (shots/ux-fix/switch.ts, no hooks, two builds served by tools/play-server): a run started with
+  RECORD RUNS off, two turns ended, the page hidden, recording switched on in Settings, a turn more, hidden again.
+  cc59b23a's server copy: action 3 alone, no header ("does not read: no header line, though it holds 1 actions").
+  This branch: head, 1, 2, 3, reads whole, its header naming the client.
+- Trace gate: 101 items, 0 differ (233 s, 4 workers).
