@@ -15,6 +15,7 @@ import {
   linesToAppend,
   parseChunk,
   parseRunLog,
+  readRunLog,
   refusalText,
   replayRunLog,
   runLogFromActions,
@@ -278,6 +279,88 @@ describe("chunks as a server takes them", () => {
     const p = longRun(20);
     const lines = p.rec.allLines().filter((l) => !(l.t === "act" && l.n === 7));
     expect(() => assembleLog(lines)).toThrow(/action 7 is missing/);
+  });
+});
+
+// Regression (ux look, 2026-12-06, defect 4): one torn line or one lost chunk made the reader refuse the whole run.
+describe("a log that is not whole is read as far as it goes", () => {
+  const p = longRun(30);
+  const text = runLogText(assembleLog(p.rec.allLines()));
+  const rows = text.trimEnd().split("\n");
+
+  it("a torn line is skipped and named; the rest reads and replays", () => {
+    // The footer torn mid-write: every action is held, the end is not.
+    const torn = [...rows.slice(0, -1), rows.at(-1)!.slice(0, 40)].join("\n");
+    const r = readRunLog(torn);
+    expect(r.problems).toEqual([`line ${rows.length} is not JSON (a write cut short): skipped`]);
+    expect(r.log.actions).toHaveLength(rows.length - 2);
+    expect(r.log.footer).toBeNull();
+    expect(replayRunLog(noir, r.log).ok).toBe(true);
+    expect(() => parseRunLog(torn)).toThrow(/not JSON/);
+  });
+
+  it("a lost chunk cuts the log before it, the footer with it, and says so", () => {
+    const lost = rows.filter((_, i) => i < 10 || i > 14).join("\n");
+    const r = readRunLog(lost);
+    expect(r.log.actions.map((a) => a.n)).toEqual(Array.from({ length: 9 }, (_, i) => i + 1));
+    expect(r.log.footer).toBeNull();
+    expect(r.problems.join(" ")).toMatch(/action 10 is missing .* read to action 9/);
+    expect(replayRunLog(noir, r.log).ok).toBe(true);
+  });
+
+  it("lines in any order read whole, the header anywhere", () => {
+    const r = readRunLog([...rows].reverse().join("\n"));
+    expect(r.problems).toEqual([]);
+    expect(runLogText(r.log)).toBe(text);
+  });
+
+  it("with no header there is nothing to replay, and the reason says the start never arrived", () => {
+    expect(() => readRunLog(rows.slice(1).join("\n"))).toThrow(/no header line, though it holds \d+ actions: its first chunk never arrived/);
+  });
+});
+
+// Regression (ux look, 2026-12-06, defect 6): an action's time held the animation before it.
+describe("the replay's wait rides beside each action's time", () => {
+  it("ready() keeps how long the replay ran; an undo puts back the wait of the action before", () => {
+    let clock = 0;
+    const { state: start, init } = startOf(5, "regular");
+    const rec = RunRecorder.start(noir, init, start, () => clock);
+    const step1 = (undoable: boolean) => {
+      const l = rec.allLines();
+      const state = l.length === 1 ? start : stateAfter(l);
+      const a = legalActions(noir, state).find((x) => x.action.t === "play") ?? legalActions(noir, state)[0]!;
+      const r = step(noir, state, a.action);
+      if (!r.ok) throw new Error("rejected");
+      rec.commit(a.key, a.action, r.events, r.state, undoable);
+    };
+    const stateAfter = (l: readonly RunLogLine[]) => {
+      let st = start;
+      for (const x of l) {
+        if (x.t !== "act") continue;
+        const a = legalActions(noir, st).find((y) => y.key === x.key)!;
+        const r = step(noir, st, a.action);
+        if (!r.ok) throw new Error("rejected");
+        st = r.state;
+      }
+      return st;
+    };
+    clock = 1000;
+    step1(false);
+    clock = 1600;
+    rec.ready();
+    clock = 1700;
+    rec.ready();
+    clock = 2600;
+    step1(true);
+    let acts = rec.allLines().filter((l): l is RunLogAction => l.t === "act");
+    expect(acts[1]).toMatchObject({ ms: 1600, wait: 600 });
+    clock = 3000;
+    rec.undo();
+    clock = 4000;
+    step1(false);
+    acts = rec.allLines().filter((l): l is RunLogAction => l.t === "act");
+    expect(acts).toHaveLength(2);
+    expect(acts[1]).toMatchObject({ ms: 3000, wait: 600 });
   });
 });
 

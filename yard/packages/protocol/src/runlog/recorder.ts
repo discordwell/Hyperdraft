@@ -6,7 +6,7 @@
 // append-only. The whole recorder is plain JSON (RecorderState), saved beside the run so a reload picks it up.
 
 import type { Action, EventBlock, Game, GameState } from "@yard/core";
-import type { Look, RunLogAction, RunLogChunk, RunLogFooter, RunLogHeader, RunLogLine, RunLogSetup, Who } from "./format.ts";
+import type { ClientInfo, Look, RunLogAction, RunLogChunk, RunLogFooter, RunLogHeader, RunLogLine, RunLogSetup, Who } from "./format.ts";
 import { HASH_EVERY, RUNLOG_FORMAT } from "./format.ts";
 import { stateHash } from "./hash.ts";
 import { buildOf } from "./replay.ts";
@@ -15,6 +15,12 @@ import { startTally, tallyStep, tallySummary } from "./tally.ts";
 
 /** An action an undo may still take back: its line, and the fold and the last action's time from before it. */
 type Tentative = { readonly line: RunLogAction; readonly tally: TallyState; readonly lastAt: number | null };
+
+/** The state less its `wait`. */
+function noWait<T extends { readonly wait?: number }>(s: T): T {
+  const { wait: _, ...rest } = s;
+  return rest as T;
+}
 
 /** A recorder as plain JSON. */
 export type RecorderState = {
@@ -26,6 +32,8 @@ export type RecorderState = {
   readonly tally: TallyState;
   /** When the last action still standing was taken (or the run started), by the recorder's clock; null unmeasured. */
   readonly lastAt: number | null;
+  /** How long the client's replay of that action ran before the player could act (format.ts RunLogAction.wait); absent until it ends. */
+  readonly wait?: number;
   /** Lines already handed out in chunks, and the next chunk's number. */
   readonly sent: number;
   readonly chunk: number;
@@ -44,6 +52,8 @@ export type RecorderStart = {
   readonly variant?: unknown;
   /** "save" when the actions so far were rebuilt from kept keys (build.ts), not recorded as played. Default "live". */
   readonly source?: RunLogHeader["source"];
+  /** The client a person plays on (format.ts ClientInfo); absent for a bot. */
+  readonly client?: ClientInfo;
 };
 
 /** Look-ups kept between two actions; the next is kept as "more" and the rest dropped. */
@@ -78,6 +88,7 @@ export class RunRecorder {
       start: stateHash(start),
       source: init.source ?? "live",
       ...(init.variant === undefined ? {} : { variant: init.variant }),
+      ...(init.client === undefined ? {} : { client: init.client }),
     };
     return new RunRecorder(game, now, { lines: [header], tentative: [], undo: [], look: [], tally: startTally(game, start), lastAt: now?.() ?? null, sent: 0, chunk: 0 });
   }
@@ -117,6 +128,7 @@ export class RunRecorder {
       n,
       key,
       ...(at !== null && this.s.lastAt !== null ? { ms: Math.max(0, Math.round(at - this.s.lastAt)) } : {}),
+      ...(at !== null && this.s.wait !== undefined ? { wait: Math.round(this.s.wait) } : {}),
       ...(this.s.undo.length > 0 ? { undo: this.s.undo } : {}),
       ...(this.s.look.length > 0 ? { look: this.s.look } : {}),
       ...(n % HASH_EVERY === 0 ? { hash: stateHash(after) } : {}),
@@ -124,9 +136,21 @@ export class RunRecorder {
     const tally = tallyStep(this.game, this.s.tally, action, events, after);
     const entry: Tentative = { line, tally: this.s.tally, lastAt: this.s.lastAt };
     const tentative = [...this.s.tentative, entry];
+    const s = noWait(this.s);
     this.s = undoable
-      ? { ...this.s, tentative, undo: [], look: [], tally, lastAt: at }
-      : { ...this.s, lines: [...this.s.lines, ...tentative.map((x) => x.line)], tentative: [], undo: [], look: [], tally, lastAt: at };
+      ? { ...s, tentative, undo: [], look: [], tally, lastAt: at }
+      : { ...s, lines: [...s.lines, ...tentative.map((x) => x.line)], tentative: [], undo: [], look: [], tally, lastAt: at };
+  }
+
+  /**
+   * The player can act again: the client's replay of the last step has ended (or was cut short). The next action
+   * carries how long that took as its `wait`, so a reader can tell the player's own time from the animation's (ux look,
+   * 2026-12-06, defect 6). Only the first call after an action counts.
+   */
+  ready(): void {
+    const at = this.now?.() ?? null;
+    if (at === null || this.finished || this.s.lastAt === null || this.s.wait !== undefined) return;
+    this.s = { ...this.s, wait: Math.max(0, at - this.s.lastAt) };
   }
 
   /**
@@ -138,12 +162,14 @@ export class RunRecorder {
     const last = t[t.length - 1];
     if (last === undefined) return;
     this.s = {
-      ...this.s,
+      ...noWait(this.s),
       tentative: t.slice(0, -1),
       undo: [...(last.line.undo ?? []), ...this.s.undo, last.line.key],
       look: [...(last.line.look ?? []), ...this.s.look],
       tally: last.tally,
       lastAt: last.lastAt,
+      // The time runs again from the action before the one taken back, and so does the wait for its replay.
+      ...(last.line.wait === undefined ? {} : { wait: last.line.wait }),
     };
   }
 

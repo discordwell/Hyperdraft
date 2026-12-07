@@ -105,11 +105,14 @@ export function tallyStep(game: Game, t0: TallyState, _action: Action, events: r
   return { ...t, lines, hp: after.run.hp, act: after.run.act, day: after.run.day };
 }
 
-/** The summary of the run as it stands in `state`: "abandoned" unless it ended. */
-export function tallySummary(t: TallyState, state: GameState): RunSummary {
+/**
+ * The summary of the run as it stands in `state`: `open` unless it ended ("abandoned" for a footer; a reader reads a
+ * log with no footer as "unfinished").
+ */
+export function tallySummary(t: TallyState, state: GameState, open: "abandoned" | "unfinished" = "abandoned"): RunSummary {
   const run = state.run;
   const s = state.screen;
-  const result = s.screen === "over" ? s.result : (t.result ?? "abandoned");
+  const result = s.screen === "over" ? s.result : (t.result ?? open);
   const enc = s.screen === "encounter" ? s.enc : null;
   const last = t.lines[t.lines.length - 1] ?? null;
   const lost = result === "lost";

@@ -19,6 +19,14 @@ export function looked(what: string): void {
   listener?.(what);
 }
 
+/**
+ * A tooltip's look: its title with every number written `#`, so one tooltip is one name however its numbers move
+ * (ux look, 2026-12-06, defect 10: "tip:Draw pile, 5 unseen" and "tip:Draw pile, 4 unseen" were two).
+ */
+export function tipLook(title: string): string {
+  return `tip:${title.replace(/\d+/g, "#")}`;
+}
+
 /** A card's peek: by uid for a card the player owns, by card id for one offered. */
 export function peekLook(face: CardFaceView): string {
   const uid = (face as { readonly uid?: number }).uid;

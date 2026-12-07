@@ -64,6 +64,12 @@ export function runReport(run: ReadRun, acc: RunAccount, compare: { readonly bot
     `Run ${h.runId} · ${h.setup.difficulty} · seed ${h.setup.seed} · ${run.steps.length} actions${totalMs > 0 ? ` · ${duration(totalMs)}` : ""} · build ${h.build.commit ?? "?"} (content ${h.build.contentHash})${run.converted ? " · from a save (no times, undos or looks)" : ""}`,
   );
   out.push("");
+  if (h.client !== undefined) {
+    out.push(`Played at ${h.client.speed} speed · ${h.client.input} · ${h.client.width}x${h.client.height} at ${h.client.dpr}x`);
+    out.push("");
+  }
+  for (const p of run.problems) out.push(`Read short: ${p}.`);
+  if (run.problems.length > 0) out.push("");
   out.push(`Ended: ${endWhere} · HP ${s.hp}/${s.maxHp} · $${s.gold} · build: ${runBuildOf(g, s)}`);
   out.push("");
   out.push(`Relics: ${s.relics.map((r) => relicName(g, r)).join(", ") || "none"}`);
@@ -101,6 +107,7 @@ export function runReport(run: ReadRun, acc: RunAccount, compare: { readonly bot
 
   out.push("## Time and looks");
   out.push("");
+  if (h.client === undefined && totalMs > 0) out.push("Times run from one action to the next, the animation included: this log is from before the wait for each replay was kept.\n");
   out.push(table(["decision", "count", "median s", "total"], KINDS.filter((k) => (acc.ms.get(k)?.length ?? 0) > 0).map((k) => [k, acc.ms.get(k)!.length, secs(median(acc.ms.get(k)!)), duration(acc.ms.get(k)!.reduce((a, b) => a + b, 0))])));
   out.push(`Undos: ${acc.undos}. Looked at: ${[...acc.looks].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing recorded"}.`);
   out.push("");
@@ -121,9 +128,12 @@ function compareSection(run: ReadRun, bot: string, rows: readonly CompareRow[]):
   out.push("");
   out.push(table(["decision", "count", "agree", "rate"], KINDS.filter((k) => ag.has(k)).map((k) => [k, ag.get(k)!.n, ag.get(k)!.agree, pct(ag.get(k)!.agree, ag.get(k)!.n)])));
   const measured = rows.filter((r) => r.cost !== undefined);
-  const line = (r: CompareRow) => [`${r.n}`, `${r.act}.${r.day}`, r.case === null ? r.kind : `${caseName(g, r.case)} t${r.turn}`, r.playerName, r.botName, r.cost!, outcome(r)];
-  const head = ["#", "act.day", "where", "player", bot, "cost", "rollouts (player / bot)"];
-  out.push(`Measured ${measured.length} disagreements by rollout. Cost: what the player's choice lost against the bot's (a fight: HP at its end; between fights: 10 a case won, 100 the run won, HP/10).`);
+  const spreadOf = (r: CompareRow) => (r.range === undefined || r.futures === undefined ? "" : r.futures === 1 ? "1" : `${r.futures}: ${r.range[0]} to ${r.range[1]}`);
+  const line = (r: CompareRow) => [`${r.n}`, `${r.act}.${r.day}`, r.case === null ? r.kind : `${caseName(g, r.case)} t${r.turn}`, r.playerName, r.botName, r.cost!, spreadOf(r), outcome(r)];
+  const head = ["#", "act.day", "where", "player", bot, "cost", "futures: low to high", "own future (player / bot)"];
+  const most = Math.max(0, ...measured.map((r) => r.futures ?? 1));
+  out.push(`Measured ${measured.length} disagreements by rollout. Cost: what the player's choice lost against the bot's (a fight: HP at its end; between fights: 10 a case won, 100 the run won, HP/10), the mean over ${most === 1 ? "one future, the run's own" : `${most} futures, the run's own and ${most - 1} with the cards to come drawn again`}, the same for both sides.`);
+  if (most === 1) out.push("One future is one draw of the cards to come: rank by it, do not quote it.");
   out.push("");
   out.push("### Where the bot's choice came out ahead");
   out.push("");
@@ -171,18 +181,24 @@ export function digestOf(run: ReadRun, acc: RunAccount, compare: readonly Compar
     screen: run.summary.ended.screen,
     build: runBuildOf(run.game, run.summary),
     offers: acc.offers,
-    ms: acc.ms,
+    // Only a player's own times compare (a header that names its client; before, the animation was included).
+    ms: run.log.header.client === undefined ? new Map() : acc.ms,
     agreement: compare === null ? null : agreementOf(compare),
   };
 }
 
+/**
+ * Over many runs. Win rates count only runs that ended, won or lost: an abandoned run or one still in play says
+ * nothing of whether a pick wins (ux look, 2026-12-06, defect 7: they counted as losses). `runsTaken`, `runsNot` and a
+ * build's `ended` are such runs.
+ */
 export type Corpus = {
   readonly runs: number;
-  readonly byWho: Record<string, { runs: number; won: number; lost: number; abandoned: number }>;
+  readonly byWho: Record<string, { runs: number; won: number; lost: number; abandoned: number; unfinished: number }>;
   readonly ends: { readonly act: number; readonly where: string; readonly lost: number; readonly abandoned: number }[];
   readonly picks: { readonly card: string; readonly offered: number; readonly taken: number; readonly wonTaken: number; readonly runsTaken: number; readonly wonNot: number; readonly runsNot: number }[];
   readonly relics: { readonly relic: string; readonly offered: number; readonly taken: number }[];
-  readonly builds: { readonly build: string; readonly runs: number; readonly won: number }[];
+  readonly builds: { readonly build: string; readonly runs: number; readonly ended: number; readonly won: number }[];
   readonly time: { readonly kind: DecisionKind; readonly who: string; readonly n: number; readonly medianMs: number | null }[];
   readonly agreement: { readonly kind: DecisionKind; readonly n: number; readonly agree: number }[];
 };
@@ -193,16 +209,18 @@ export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
   const ends = new Map<string, { act: number; where: string; lost: number; abandoned: number }>();
   const picks = new Map<string, { card: string; offered: number; taken: number; wonTaken: number; runsTaken: number; wonNot: number; runsNot: number }>();
   const relics = new Map<string, { relic: string; offered: number; taken: number }>();
-  const builds = new Map<string, { build: string; runs: number; won: number }>();
+  const builds = new Map<string, { build: string; runs: number; ended: number; won: number }>();
   const time = new Map<string, number[]>();
   const ag = new Map<DecisionKind, { n: number; agree: number }>();
   for (const d of ds) {
-    const w = (byWho[d.who] ??= { runs: 0, won: 0, lost: 0, abandoned: 0 });
+    const w = (byWho[d.who] ??= { runs: 0, won: 0, lost: 0, abandoned: 0, unfinished: 0 });
     w.runs++;
     if (d.result === "won") w.won++;
     else if (d.result === "lost") w.lost++;
+    else if (d.result === "unfinished") w.unfinished++;
     else w.abandoned++;
-    if (d.result !== "won") {
+    const ended = d.result === "won" || d.result === "lost";
+    if (d.result === "lost" || d.result === "abandoned") {
       const where = d.endedIn === null ? `(${d.screen}, day ${d.day})` : caseName(game, d.endedIn);
       const k = `${d.act}|${where}`;
       const e = ends.get(k) ?? { act: d.act, where, lost: 0, abandoned: 0 };
@@ -234,7 +252,7 @@ export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
         for (const r of o.taken) relics.get(r)!.taken++;
       }
     }
-    for (const c of offeredHere) {
+    for (const c of ended ? offeredHere : []) {
       const p = picks.get(c)!;
       if (takenHere.has(c)) {
         p.runsTaken++;
@@ -244,8 +262,9 @@ export function corpusOf(game: Game, ds: readonly RunDigest[]): Corpus {
         p.wonNot += won;
       }
     }
-    const b = builds.get(d.build) ?? { build: d.build, runs: 0, won: 0 };
+    const b = builds.get(d.build) ?? { build: d.build, runs: 0, ended: 0, won: 0 };
     b.runs++;
+    if (ended) b.ended++;
     b.won += won;
     builds.set(d.build, b);
     for (const [k, xs] of d.ms) {
@@ -275,7 +294,8 @@ export function corpusReport(game: Game, c: Corpus, bot: string | null): string 
   const out: string[] = [];
   out.push(`# ${c.runs} run${c.runs === 1 ? "" : "s"}`);
   out.push("");
-  out.push(table(["who", "runs", "won", "lost", "abandoned", "win rate"], Object.entries(c.byWho).map(([w, x]) => [w, x.runs, x.won, x.lost, x.abandoned, pct(x.won, x.runs)])));
+  out.push("Win rates count only runs that ended, won or lost.\n");
+  out.push(table(["who", "runs", "won", "lost", "abandoned", "in play", "win rate"], Object.entries(c.byWho).map(([w, x]) => [w, x.runs, x.won, x.lost, x.abandoned, x.unfinished, pct(x.won, x.won + x.lost)])));
   out.push("## Where runs end");
   out.push("");
   out.push(table(["act", "where", "lost", "abandoned"], c.ends.map((e) => [e.act, e.where, e.lost, e.abandoned])));
@@ -292,8 +312,8 @@ export function corpusReport(game: Game, c: Corpus, bot: string | null): string 
   out.push(table(["relic", "offered", "taken", "rate"], c.relics.map((r) => [relicName(game, r.relic), r.offered, r.taken, pct(r.taken, r.offered)])));
   out.push("## Builds (the archetype most of a run's own cards belong to)");
   out.push("");
-  out.push(table(["build", "runs", "won", "win rate"], c.builds.map((b) => [b.build, b.runs, b.won, pct(b.won, b.runs)])));
-  out.push("## Time per decision (median seconds, where measured)");
+  out.push(table(["build", "runs", "ended", "won", "win rate"], c.builds.map((b) => [b.build, b.runs, b.ended, b.won, pct(b.won, b.ended)])));
+  out.push("## Time per decision (median seconds of the player's own time, where measured)");
   out.push("");
   out.push(table(["decision", "who", "count", "median s"], c.time.map((t) => [t.kind, t.who, t.n, secs(t.medianMs)])));
   if (bot !== null) {

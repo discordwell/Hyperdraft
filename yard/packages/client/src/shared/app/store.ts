@@ -22,6 +22,7 @@ import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
+import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
@@ -167,7 +168,8 @@ export type DayOffAsk = "rest" | "study" | "fence";
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
 
 /** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
-const PILES: ReadonlySet<DrawerKind> = new Set(["draw", "discard", "exhausted", "window", "deck"]);
+/** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
+const PILES: ReadonlySet<DrawerKind> = new Set(["draw", "discard", "exhausted", "window"]);
 
 /** A card's name wherever the encounter shows it now. */
 function nameIn(enc: EncounterView, uid: number): string {
@@ -562,6 +564,7 @@ export class Store {
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
   goHub(h: Hub): void {
     if (h.at !== this.hub.at) this.look(h.at === "district" ? `place:district:${h.district}` : `place:${h.at}`);
+    this.backOutOfDayOff();
     this.hub = h;
     this.ask = null;
     if (h.at === "close") this.page = 0;
@@ -574,10 +577,18 @@ export class Store {
    * upgrade before forcing a spend").
    */
   askDayOff(off: DayOffAsk | null): void {
-    if (off !== null) this.look(`dayoff:${off}`);
+    if (off !== this.ask) this.backOutOfDayOff();
     this.ask = off;
     this.removal = null;
     this.emit();
+  }
+
+  /**
+   * A day off's look left without taking it is the look the record keeps (`dayoff:<what>`, @yard/protocol's Look): a day
+   * off taken is its own action (ux look, 2026-12-06, defect 10: every look was kept, the taken ones too).
+   */
+  private backOutOfDayOff(): void {
+    if (this.ask !== null) this.look(`dayoff:${this.ask}`);
   }
 
   /**
@@ -618,10 +629,17 @@ export class Store {
     const session = SessionClass.newRun(
       this.deps.game,
       { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
-      { mode, store: mode === "run" ? this.deps.storage : null, profile, runlog: mode === "run" ? (this.deps.runlog ?? null) : null },
+      { mode, store: mode === "run" ? this.deps.storage : null, profile, runlog: mode === "run" ? (this.deps.runlog ?? null) : null, client: this.clientInfo() },
     );
     if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
     this.begin(session, true);
+  }
+
+  /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
+  private clientInfo(): ClientInfo {
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    const w = typeof window === "undefined" ? null : window;
+    return { speed: this.settings.speed, input: coarse ? "touch" : "mouse", width: w?.innerWidth ?? 0, height: w?.innerHeight ?? 0, dpr: w?.devicePixelRatio ?? 1 };
   }
 
   continueRun(): boolean {
@@ -769,6 +787,8 @@ export class Store {
   private onSettle(): void {
     const s = this.session;
     if (s === null) return;
+    // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
+    s.ready();
     const obs = s.obs();
     this.before = obs;
     this.shownObs = obs;

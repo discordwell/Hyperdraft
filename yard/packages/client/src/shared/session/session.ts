@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
 import { actionKey, endTurnPlan, enemyPattern, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
-import type { RecorderState } from "@yard/protocol";
+import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -79,6 +79,8 @@ export type SessionInit = {
   readonly runlog?: RunLogBox | null;
   /** The recorder saved with the run. */
   readonly rec?: RecorderState | null;
+  /** The client the run is played on, named in a new run's record (format.ts ClientInfo). */
+  readonly client?: ClientInfo;
 };
 
 /** A step's events that close a chunk of the record (BRIEF 5.13): a case's end, a new day, the run's end. */
@@ -195,6 +197,7 @@ export class Session {
           commit: box.commit,
           startedAt: box.iso(),
           setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
+          ...(init.client === undefined ? {} : { client: init.client }),
         },
         state,
         box.now,
@@ -371,9 +374,16 @@ export class Session {
     if (ended || chunkEnds(events)) this.sendChunk();
   }
 
+  /** The record's settled lines not sent yet go as one chunk; none are taken while the box is not sending (runlog.ts). */
   private sendChunk(): void {
+    if (this.box?.sending !== true) return;
     const chunk = this.recorder?.takeChunk() ?? null;
-    if (chunk !== null) this.box?.send(chunk);
+    if (chunk !== null) this.box.send(chunk);
+  }
+
+  /** The client's replay of the last step has ended: the next action's time is the player's own from here (recorder.ready). */
+  ready(): void {
+    this.recorder?.ready();
   }
 
   /** The player looked at something between actions (format.ts Look): it rides on the next action's line. */

@@ -1,7 +1,7 @@
 // The run log reader (BRIEF 5.13, the owner, 2026-12-06: "what are their options, what do they do, and what's the
 // status?"):
 //
-//   pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--commit C]
+//   pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C]
 //
 // Reads every run log (.jsonl: the client's, a bot's, the text game's) and every client save (.json: the browser's
 // `yard.noir.save`, a sent run-*.json, converted as far as the save allows) under the paths, replays each through this
@@ -11,7 +11,7 @@
 //   <run id>.report.md  the run: fights, the deck as it grew, what was offered and taken, each card's life, the days
 //                       off, the time and looks, and the bot's view of it
 //   compare.jsonl       each decision against the bot (SKILL, default expert): its choice, agreement, and for the
-//                       measured disagreements a rollout of each side
+//                       measured disagreements a rollout of each side over N futures (default 3), the cost their mean
 //   summary.md, .json   over every run: results by who, where runs end, pick rates and win rates by pick and build,
 //                       time per decision, agreement by kind
 //   refused.txt         the logs and saves this build cannot rebuild, and why
@@ -23,7 +23,7 @@ import { refusalText } from "@yard/protocol";
 import type { CompareRow, RunDigest, SkillName } from "../src/index.ts";
 import { SKILLS, compareRun, corpusOf, corpusReport, decisionRows, digestOf, gitCommit, loadLogs, makeBot, parseFlags, readRun, runAccount, runReport, splitFlags } from "../src/index.ts";
 
-type Args = { readonly paths: string[]; readonly out: string | null; readonly bot: SkillName | null; readonly fight: number; readonly run: number; readonly commit: string | null };
+type Args = { readonly paths: string[]; readonly out: string | null; readonly bot: SkillName | null; readonly fight: number; readonly run: number; readonly futures: number; readonly commit: string | null };
 
 function parseArgs(argv: readonly string[]): Args {
   const paths: string[] = [];
@@ -31,6 +31,7 @@ function parseArgs(argv: readonly string[]): Args {
   let bot: SkillName | null = "expert";
   let fight = 40;
   let run = 8;
+  let futures = 3;
   let commit: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -47,12 +48,13 @@ function parseArgs(argv: readonly string[]): Args {
       else throw new Error(`--bot takes none or a skill: ${Object.keys(SKILLS).join(", ")}`);
     } else if (a === "--fight-rollouts") fight = Number(next());
     else if (a === "--run-rollouts") run = Number(next());
+    else if (a === "--futures") futures = Math.max(1, Math.floor(Number(next())) || 1);
     else if (a === "--commit") commit = next();
     else if (a.startsWith("--")) throw new Error(`unknown flag ${a}`);
     else paths.push(a);
   }
-  if (paths.length === 0) throw new Error("usage: pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--commit C]");
-  return { paths, out, bot, fight, run, commit };
+  if (paths.length === 0) throw new Error("usage: pnpm sim:runlog <files or folders> [--out DIR] [--bot SKILL|none] [--fight-rollouts N] [--run-rollouts N] [--futures N] [--commit C]");
+  return { paths, out, bot, fight, run, futures, commit };
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -81,8 +83,8 @@ for (const [i, l] of logs.entries()) {
   const acc = runAccount(run);
   let rows: CompareRow[] | null = null;
   if (spec !== null) {
-    process.stderr.write(`[${i + 1}/${logs.length}] comparing ${run.steps.length} decisions with ${args.bot}, up to ${args.fight} fight and ${args.run} run rollouts\n`);
-    rows = compareRun(run, { makeBot: () => makeBot(run.game, spec), fightRollouts: args.fight, runRollouts: args.run });
+    process.stderr.write(`[${i + 1}/${logs.length}] comparing ${run.steps.length} decisions with ${args.bot}, up to ${args.fight} fight and ${args.run} run rollouts over ${args.futures} futures\n`);
+    rows = compareRun(run, { makeBot: () => makeBot(run.game, spec), fightRollouts: args.fight, runRollouts: args.run, futures: args.futures });
     for (const c of rows) compares.push(JSON.stringify(c));
   }
   writeFileSync(join(outDir, `${run.log.header.runId}.report.md`), runReport(run, acc, rows === null || args.bot === null ? null : { bot: args.bot, rows }));
@@ -98,4 +100,5 @@ if (refused.length > 0) writeFileSync(join(outDir, "refused.txt"), refused.map((
 
 console.log(`${digests.length} run${digests.length === 1 ? "" : "s"} read, ${decisions.length} decisions, ${refused.length} refused, ${skipped.filter((x) => x.reason.startsWith("not ")).length} other files skipped; ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 for (const x of refused) console.log(`  refused ${x}`);
+for (const l of logs) for (const p of l.problems ?? []) console.log(`  read short ${l.file}: ${p}`);
 console.log(`Reports: ${outDir}`);

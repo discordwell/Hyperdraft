@@ -98,6 +98,68 @@ describe("refusals and inputs", () => {
     expect(Object.keys(c.byWho).sort()).toEqual(["bot:greedy", "human"]);
   });
 
+  // Regression (ux look, 2026-12-06, defects 2 and 4): a log whose chunks arrived last first was skipped as "not a run
+  // log" (the header past its first 4,000 characters), and one torn line refused the whole run.
+  it("a log in any order reads; a torn or cut one reads as far as it goes and says why; one with no start is refused, saying so", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-short-"));
+    const rows = runLogText(log).trimEnd().split("\n");
+    writeFileSync(join(dir, "backwards.jsonl"), [...rows].reverse().join("\n") + "\n");
+    writeFileSync(join(dir, "torn.jsonl"), [...rows.slice(0, 30), rows[30]!.slice(0, 25), ...rows.slice(31)].join("\n") + "\n");
+    writeFileSync(join(dir, "headless.jsonl"), rows.slice(1).join("\n") + "\n");
+    writeFileSync(join(dir, "other.jsonl"), '{"hello":1}\n');
+    const { logs, skipped } = loadLogs(noir, [dir], { commit: null });
+    const byName = new Map(logs.map((l) => [l.file.replace(/^.*\//, ""), l]));
+    expect(byName.get("backwards.jsonl")?.log.actions).toHaveLength(log.actions.length);
+    expect(byName.get("backwards.jsonl")?.problems).toBeUndefined();
+    const torn = byName.get("torn.jsonl")!;
+    expect(torn.log.actions).toHaveLength(29);
+    expect(torn.problems?.join(" ")).toMatch(/line 31 is not JSON .* action 30 is missing/);
+    const r = readRun(noir, torn, null);
+    expect(r.ok && r.run.summary.result).toBe("unfinished");
+    expect(r.ok && runReport(r.run, runAccount(r.run), null)).toContain("Read short: line 31 is not JSON");
+    expect(skipped.map((x) => [x.file.replace(/^.*\//, ""), x.reason])).toEqual([
+      ["headless.jsonl", expect.stringMatching(/^no header line, though it holds \d+ actions: its first chunk never arrived$/)],
+      ["other.jsonl", "not a run log (no line of one)"],
+    ]);
+  });
+
+  // Regression (ux look, 2026-12-06, defect 7): an abandoned run counted as a loss in the pick and build win rates.
+  it("win rates count only runs that ended", () => {
+    const r = readRun(noir, loaded, null);
+    if (!r.ok) throw new Error(r.refusal.reason);
+    const acc = runAccount(r.run);
+    const d = digestOf(r.run, acc, null);
+    const card = acc.offers.find((o) => o.kind === "card" && o.taken.length > 0)!.taken[0]!;
+    const c = corpusOf(noir, [
+      { ...d, runId: "r-won", result: "won" },
+      { ...d, runId: "r-left", result: "abandoned" },
+      { ...d, runId: "r-open", result: "unfinished" },
+    ]);
+    const pick = c.picks.find((p) => p.card === card)!;
+    expect([pick.runsTaken, pick.wonTaken]).toEqual([1, 1]);
+    expect(c.builds[0]).toMatchObject({ runs: 3, ended: 1, won: 1 });
+    expect(c.byWho[d.who]).toMatchObject({ runs: 3, won: 1, abandoned: 1, unfinished: 1 });
+    expect(c.ends.map((e) => e.abandoned)).toEqual([1]);
+  });
+
+  // Regression (ux look, 2026-12-06, defect 5): a cost between fights was one playout each side, printed as a measure.
+  it("a measured disagreement is the mean over several futures, and the report says how many", () => {
+    const r = readRun(noir, loaded, null);
+    if (!r.ok) throw new Error(r.refusal.reason);
+    const cmp = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 2, runRollouts: 0, futures: 3 });
+    const measured = cmp.filter((x) => x.cost !== undefined);
+    expect(measured.length).toBeGreaterThan(0);
+    for (const m of measured) {
+      expect(m.futures).toBe(3);
+      expect(m.range![0]).toBeLessThanOrEqual(m.cost!);
+      expect(m.range![1]).toBeGreaterThanOrEqual(m.cost!);
+    }
+    const text = runReport(r.run, runAccount(r.run), { bot: "fallible", rows: cmp });
+    expect(text).toContain("the mean over 3 futures");
+    const one = compareRun(r.run, { makeBot: () => new SearchBot(noir, { ...BOT_DEFAULTS, fallible: { epsilon: 30, salt: 3 } }), fightRollouts: 1, runRollouts: 0 });
+    expect(runReport(r.run, runAccount(r.run), { bot: "fallible", rows: one })).toContain("do not quote it");
+  });
+
   it("pnpm sim:runlog writes the decisions, a report per run and the summary", () => {
     const dir = mkdtempSync(join(tmpdir(), "yard-runlog-bin-"));
     writeFileSync(join(dir, "a.jsonl"), runLogText(log));

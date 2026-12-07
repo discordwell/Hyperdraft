@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { RunLogChunk, RunLogLine } from "@yard/protocol";
+import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
 import { assembleLog, parseRunLog, replayRunLog, runLogFromSave, stateHash } from "@yard/protocol";
 import { greedyPolicy, rand } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
@@ -17,6 +17,7 @@ import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.t
 import type { Transport } from "../../src/shared/session/runlog.ts";
 import { HISTORY_CHARS, HISTORY_KEY, OUTBOX_CHARS, OUTBOX_KEY, RUN_KEY, RunLogBox } from "../../src/shared/session/runlog.ts";
 import { Store } from "../../src/shared/app/store.ts";
+import { tipLook } from "../../src/shared/app/looks.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 
 type Net = { readonly transport: Transport; readonly posted: RunLogChunk[]; readonly beacons: RunLogChunk[]; online: boolean; status: number; calls: number };
@@ -164,22 +165,62 @@ describe("a run played in the client is recorded", () => {
     expect(n.beacons).toEqual([]);
   });
 
-  it("the switch off sends nothing and drops the queue; the history is still kept in the browser", async () => {
+  it("the switch off sends nothing; the history is still kept in the browser", async () => {
+    const store = memoryStore();
+    const n = net();
+    const b = box(store, n, false);
+    const s = Session.newRun(noir, { seed: 5, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(s, 5, 2000);
+    await b.flush();
+    s.pageHidden();
+    s.abandon();
+    expect(n.posted).toEqual([]);
+    expect(n.beacons).toEqual([]);
+    expect(JSON.parse(store.getItem(HISTORY_KEY)!)).toHaveLength(1);
+  });
+
+  // Regression (ux look, 2026-12-06, defect 1): off dropped the queue and the lines taken while off, so a run switched
+  // off and on again reached the server without its start (actions 14 to 20, no header) and the reader skipped it.
+  it("switched off and on again mid-run, the run still reaches the server whole, from its start", async () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
     const b = box(store, n);
     const s = Session.newRun(noir, { seed: 5, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
-    const m = play(s, 5, 40);
+    let m = play(s, 5, 40);
     expect(b.queued().length).toBeGreaterThan(0);
     b.setEnabled(false);
-    expect(store.getItem(OUTBOX_KEY)).toBeNull();
     n.online = true;
-    play(s, 5, 2000, m);
+    m = play(s, 5, 60, m);
+    s.pageHidden();
     await b.flush();
-    s.abandon();
     expect(n.posted).toEqual([]);
-    expect(JSON.parse(store.getItem(HISTORY_KEY)!)).toHaveLength(1);
+    b.setEnabled(true);
+    const final = play(s, 5, 2000, m);
+    if (s.obs().screen.view !== "over") s.abandon();
+    await b.flush();
+    const sent = assembleLog(lines(n.posted));
+    expect(sent.actions.map((a) => a.key)).toEqual(assembleLog(s.recordLines()!).actions.map((a) => a.key));
+    const r = replayRunLog(noir, sent, { commit: "test0001" });
+    expect(r.ok && stateHash(r.state)).toBe(stateHash(final));
+  });
+
+  it("a run started with the switch off and switched on later reaches the server whole", async () => {
+    const store = memoryStore();
+    const n = net();
+    const b = box(store, n, false);
+    const s = Session.newRun(noir, { seed: 11, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    const m = play(s, 11, 12);
+    expect(s.obs().screen.view).not.toBe("over");
+    s.pageHidden();
+    b.setEnabled(true);
+    play(s, 11, 2000, m);
+    if (s.obs().screen.view !== "over") s.abandon();
+    await b.flush();
+    const sent = assembleLog(lines(n.posted));
+    expect(sent.header.runId).toBe((s.recordLines()![0] as { runId: string }).runId);
+    expect(sent.actions.length).toBe(assembleLog(s.recordLines()!).actions.length);
+    expect(sent.footer).not.toBeNull();
   });
 
   it("the store records look-ups: a drawer, a pile, an enemy, a day off, a place", () => {
@@ -198,8 +239,74 @@ describe("a run played in the client is recorded", () => {
     const s = st.currentSession()!;
     s.act(s.obs().legal.find((l) => l.action.t === "endTurn")!.key);
     const first = assembleLog(s.recordLines()!).actions[0]!;
-    expect(first.look?.slice(0, 4)).toEqual(["pile:discard", "pile:deck", "drawer:settings", "tip:Exposed"]);
+    // The deck is a drawer, not a fight's pile (ux look, 2026-12-06, defect 10).
+    expect(first.look?.slice(0, 4)).toEqual(["pile:discard", "drawer:deck", "drawer:settings", "tip:Exposed"]);
     expect(first.look?.some((x) => x.startsWith("enemy:e"))).toBe(enemy.view === "encounter" && enemy.enemies.length > 0);
+  });
+
+  // Regression (ux look, 2026-12-06, defect 10): a day off was kept as looked at even when it was then taken, and a
+  // tooltip's name carried its live numbers, so one tooltip was many names.
+  it("a day off is kept as a look only when backed out of, and a tooltip by one name whatever its numbers", () => {
+    expect(tipLook("Draw pile, 5 unseen")).toBe(tipLook("Draw pile, 14 unseen"));
+    expect(tipLook("HP 31 of 70")).toBe("tip:HP # of #");
+    const store = memoryStore();
+    const b = box(store, net());
+    const st = new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: b });
+    st.setSettings({ speed: "instant" });
+    st.newRun("regular", { seed: 7 });
+    const s = st.currentSession()!;
+    const bot = rand(7);
+    let mirror = newRun(noir, { seed: seed(7), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
+    for (let i = 0; i < 400 && !s.obs().legal.some((l) => l.action.t === "offDuty"); i++) {
+      const c = s.act(greedyPolicy(bot, s.obs().legal, mirror, noir).key);
+      if (!c.ok) throw new Error("refused");
+      const m = step(noir, mirror, c.action);
+      if (!m.ok) throw new Error("mirror refused");
+      mirror = m.state;
+    }
+    const offs = s.obs().legal.filter((l) => l.action.t === "offDuty").map((l) => (l.action as { what: string }).what);
+    expect(offs.length).toBeGreaterThan(0);
+    const look = offs.find((w) => w === "study" || w === "fence") ?? offs[0]!;
+    // Looked at and backed out of: kept.
+    st.askDayOff(look as "study");
+    st.askDayOff(null);
+    // Looked at and taken: the day off is its own action, not a look.
+    st.askDayOff("rest");
+    const before = s.recordLines()!.length;
+    s.act(s.obs().legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest")!.key);
+    st.askDayOff(null);
+    const acts = assembleLog(s.recordLines()!).actions;
+    const taken = acts[acts.length - 1]!;
+    expect(acts.length).toBeGreaterThanOrEqual(before - 1);
+    expect(taken.key).toContain("rest");
+    expect(taken.look ?? []).toEqual([`dayoff:${look}`]);
+  });
+
+  // Regression (ux look, 2026-12-06, defect 6): an action's time held the replay before it, so times could not be
+  // compared between speeds; the run did not say the speed, the pointer or the window either.
+  it("each action keeps how long the replay before it ran, and the run names the client it was played on", () => {
+    const store = memoryStore();
+    let t = 1_700_000_000_000;
+    const b = new RunLogBox({ storage: store, url: "http://play.test/runlog", transport: net().transport, commit: "test0001", now: () => t, randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
+    const clock = new ManualClock();
+    const st = new Store({ game: noir, clock, storage: store, strict: true, randomSeed: () => 7, runlog: b });
+    st.setSettings({ speed: "normal" });
+    st.newRun("regular", { seed: 7 });
+    clock.advance(60_000);
+    const s = st.currentSession()!;
+    const head = s.recordLines()![0] as { client?: { speed: string; input: string } };
+    expect(head.client).toMatchObject({ speed: "normal", input: "mouse" });
+    const endTurn = () => s.obs().legal.find((l) => l.action.t === "endTurn")!.key;
+    t += 2000;
+    expect(st.press(endTurn())).toBeNull();
+    // The replay runs 3 s of the page's time, then the player takes 1.5 s.
+    t += 3000;
+    clock.advance(60_000);
+    clock.advance(1_000);
+    t += 1500;
+    expect(st.press(endTurn())).toBeNull();
+    const acts = assembleLog(s.recordLines()!).actions;
+    expect(acts[1]).toMatchObject({ ms: 4500, wait: 3000 });
   });
 
   it("guided and fixture sessions, and a page with no box, record nothing", () => {
@@ -238,6 +345,23 @@ describe("what the browser keeps stays small, so the save always fits beside it"
 });
 
 describe("a save from before the recorder", () => {
+  // Regression (ux look, 2026-12-06, defect 8): a save's own record was ignored, so its times, undos and looks were
+  // lost and a run still in play read as abandoned.
+  it("a save with its record is read as recorded, and a run in play has no end", () => {
+    const store = memoryStore();
+    const b = box(store, net());
+    const s = Session.newRun(noir, { seed: 12, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(s, 12, 60);
+    const env = JSON.parse(store.getItem(SAVE_KEY)!) as { state: GameState; journal: { key: string }[]; rec: RecorderState };
+    expect(env.rec).toBeDefined();
+    const r = runLogFromSave(noir, env, { runId: "r-ignored-0001", playerId: "p-ignored-0001", commit: null });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.from).toBe("record");
+    expect(r.log).toEqual(assembleLog(s.recordLines()!));
+    expect(r.log.footer).toBeNull();
+    expect(r.log.actions.some((a) => a.ms !== undefined)).toBe(true);
+  });
+
   it("becomes a record of the run as far as the save allows, and the run records on from there", () => {
     const store = memoryStore();
     const s = Session.newRun(noir, { seed: 6, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE });

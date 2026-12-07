@@ -70,14 +70,29 @@ export type RunLogHeader = {
   readonly source: "live" | "save";
   /** A sim's content overrides (sim Overrides), which a reader applies to the game before replaying; absent for a player's run. */
   readonly variant?: unknown;
+  /** How a person played, as the run started: what a reader needs to compare one player's times with another's; absent for a bot. */
+  readonly client?: ClientInfo;
+};
+
+/**
+ * The client a person played on (ux look, 2026-12-06, defect 6: times could not be compared between players): the
+ * animation speed setting, the primary pointer, and the window in CSS pixels with its pixel ratio.
+ */
+export type ClientInfo = {
+  readonly speed: string;
+  readonly input: "mouse" | "touch";
+  readonly width: number;
+  readonly height: number;
+  readonly dpr: number;
 };
 
 /**
  * What a player looked at between two actions, each "kind" or "kind:what", in the order looked at. Kinds: `peek` (a
- * card's face: `peek:c12` a card by uid, `peek:<card id>` one outside the deck), `tip` (a tooltip: `tip:<what>`),
- * `pile` (a pile opened: `pile:draw`), `drawer` (a drawer: `drawer:deck`), `enemy` (an enemy's pattern: `enemy:e3`),
- * `step` (a case step: `step:<key>`), `dayoff` (a day off looked at and backed out of: `dayoff:study`), `place` (a
- * place between cases: `place:map`), `wiki`.
+ * card's face: `peek:c12` a card by uid, `peek:<card id>` one outside the deck), `tip` (a tooltip by its title, every
+ * number in it written `#`, so one tooltip has one name: `tip:Draw pile, # unseen`), `pile` (a fight's pile opened:
+ * `pile:draw`, `pile:discard`, `pile:exhausted`, `pile:window`), `drawer` (a drawer: `drawer:deck`), `enemy` (an
+ * enemy's pattern: `enemy:e3`), `step` (a case step: `step:<key>`), `dayoff` (a day off looked at and backed out of,
+ * not taken: `dayoff:study`), `place` (a place between cases: `place:map`), `wiki`.
  */
 export type Look = string;
 
@@ -90,6 +105,12 @@ export type RunLogAction = {
   readonly key: string;
   /** Milliseconds since the previous action (or since the run started); absent when not measured. */
   readonly ms?: number;
+  /**
+   * Of `ms`, how long the client's replay of the previous action ran before the player could act, or acted and cut it
+   * short; `ms - wait` is the player's own time (ux look, 2026-12-06, defect 6: times held the animation, so they
+   * could not be compared between speeds). Absent with no replay to wait for (a bot, the text game, an older log).
+   */
+  readonly wait?: number;
   /** The keys of actions taken back since the previous action, in the order they were taken back. */
   readonly undo?: readonly string[];
   /** What the player looked at since the previous action. */
@@ -129,7 +150,8 @@ export type EndedAt = {
 
 /** The footer's summary: the result and the run's shape, readable without a replay and meaningful after the content changes. */
 export type RunSummary = {
-  readonly result: "won" | "lost" | "abandoned";
+  /** "unfinished": a log with no footer as a reader reads it (a run still in play, or one whose end never arrived); never in a footer. */
+  readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly act: number;
   readonly day: number;
   readonly hp: number;
@@ -206,11 +228,18 @@ export function parseLine(v: unknown): RunLogLine | string {
 }
 
 /**
- * A log from its lines in any order, as a server's appends or a folder of chunks leave them: the first of each line
- * kept (lineId), actions sorted by number. Throws a RunLogError when there is no header, two runs are mixed, or an
- * action is missing (a lost chunk).
+ * A log read as far as its lines allow, and what kept it from being whole: a reader replays the part it has (ux look,
+ * 2026-12-06, defect 4: one torn line or one lost chunk used to refuse the whole run).
  */
-export function assembleLog(lines: readonly RunLogLine[]): RunLog {
+export type ReadLog = { readonly log: RunLog; readonly problems: readonly string[] };
+
+/**
+ * A log from its lines in any order, as a server's appends or a folder of chunks leave them: the first of each line
+ * kept (lineId), actions sorted by number. A missing action (a lost chunk) cuts the log before it, and the footer goes
+ * with it, since a replay can rebuild nothing past the gap; each cut is named in `problems`. Throws a RunLogError only
+ * when there is no header: without its start, nothing can be replayed.
+ */
+export function assembleLines(lines: readonly RunLogLine[]): ReadLog {
   let header: RunLogHeader | null = null;
   let footer: RunLogFooter | null = null;
   const acts = new Map<number, RunLogAction>();
@@ -219,31 +248,57 @@ export function assembleLog(lines: readonly RunLogLine[]): RunLog {
     else if (l.t === "end") footer ??= l;
     else if (!acts.has(l.n)) acts.set(l.n, l);
   }
-  if (header === null) throw new RunLogError("no header line");
-  const actions = [...acts.values()].sort((a, b) => a.n - b.n);
-  actions.forEach((a, i) => {
-    if (a.n !== i + 1) throw new RunLogError(`action ${i + 1} is missing (the next held is ${a.n}): a chunk was lost`);
-  });
-  if (footer !== null && footer.n !== actions.length) throw new RunLogError(`the footer counts ${footer.n} actions and the log holds ${actions.length}`);
-  return { header, actions, footer };
+  if (header === null) throw new RunLogError(acts.size > 0 || footer !== null ? `no header line, though it holds ${acts.size} actions: its first chunk never arrived` : "no header line");
+  const problems: string[] = [];
+  const sorted = [...acts.values()].sort((a, b) => a.n - b.n);
+  const gap = sorted.findIndex((a, i) => a.n !== i + 1);
+  const actions = gap < 0 ? sorted : sorted.slice(0, gap);
+  if (gap >= 0) problems.push(`action ${gap + 1} is missing (the next held is ${sorted[gap]!.n}): a chunk was lost, so the run is read to action ${gap}`);
+  if (footer !== null && footer.n !== actions.length) {
+    if (gap < 0) problems.push(`the footer counts ${footer.n} actions and the log holds ${actions.length}: a chunk was lost`);
+    problems.push(`its footer (${footer.summary.result}) is not read`);
+    footer = null;
+  }
+  return { log: { header, actions, footer }, problems };
 }
 
-/** A log from JSONL text. Blank lines are skipped; a line that is not JSON or not a line throws a RunLogError naming it. */
-export function parseRunLog(text: string): RunLog {
+/** assembleLines for a log that must be whole: any problem throws a RunLogError naming it. */
+export function assembleLog(lines: readonly RunLogLine[]): RunLog {
+  const r = assembleLines(lines);
+  if (r.problems.length > 0) throw new RunLogError(r.problems.join("; "));
+  return r.log;
+}
+
+/**
+ * A log from JSONL text, read as far as it goes: blank lines are skipped; a line that is not JSON (a write cut short)
+ * or not a run log line is skipped and named in `problems`; then assembleLines. Throws a RunLogError only when no
+ * header line is held.
+ */
+export function readRunLog(text: string): ReadLog {
   const lines: RunLogLine[] = [];
+  const skipped: string[] = [];
   text.split("\n").forEach((raw, i) => {
     if (raw.trim() === "") return;
     let v: unknown;
     try {
       v = JSON.parse(raw);
     } catch {
-      throw new RunLogError(`line ${i + 1} is not JSON`);
+      skipped.push(`line ${i + 1} is not JSON (a write cut short): skipped`);
+      return;
     }
     const l = parseLine(v);
-    if (typeof l === "string") throw new RunLogError(`line ${i + 1}: ${l}`);
-    lines.push(l);
+    if (typeof l === "string") skipped.push(`line ${i + 1}: ${l}: skipped`);
+    else lines.push(l);
   });
-  return assembleLog(lines);
+  const r = assembleLines(lines);
+  return { log: r.log, problems: [...skipped, ...r.problems] };
+}
+
+/** A log from JSONL text that must be whole: readRunLog, and any problem throws a RunLogError naming it. */
+export function parseRunLog(text: string): RunLog {
+  const r = readRunLog(text);
+  if (r.problems.length > 0) throw new RunLogError(r.problems.join("; "));
+  return r.log;
 }
 
 /** A log as JSONL text: the header, the actions, the footer. */

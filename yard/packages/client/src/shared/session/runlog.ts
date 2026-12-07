@@ -8,7 +8,10 @@
 //     (`VITE_YARD_RUNLOG`, default `runlog` beside the page), each kept until the server answers, so a player who is
 //     offline loses nothing and notices nothing; a hidden page beacons what is queued, and a resend changes nothing on
 //     the server (it appends each line it does not hold);
-//   - the switch: Settings' RECORD RUNS; off, nothing is queued or sent, and what was queued is dropped.
+//   - the switch: Settings' RECORD RUNS; off, nothing is sent: what is queued waits, and the session takes no more
+//     lines out of its record, so when it is on again the run goes on from the last line sent, its start included.
+//     (ux look, 2026-12-06, defect 1: off dropped the queue and the lines taken meanwhile, so a run switched off and
+//     on reached the server without its start, and the reader could not read it.)
 
 import type { Game, GameState } from "@yard/core";
 import type { RecorderState, RunLogChunk, RunLogLine } from "@yard/protocol";
@@ -110,18 +113,10 @@ export class RunLogBox {
     this.on = init.enabled;
   }
 
-  /** Settings' RECORD RUNS. Off drops what is queued. */
+  /** Settings' RECORD RUNS. Off sends nothing and keeps what is queued; on sends it. */
   setEnabled(on: boolean): void {
     this.on = on;
-    if (!on) {
-      this.memory = [];
-      if (this.storage !== null)
-        try {
-          this.storage.removeItem(OUTBOX_KEY);
-        } catch {
-          // Nothing queued can be read back either.
-        }
-    }
+    if (on) void this.flush();
   }
 
   get enabled(): boolean {
@@ -235,9 +230,14 @@ export class RunLogBox {
     else writeJson(this.storage, OUTBOX_KEY, kept);
   }
 
-  /** Queues a chunk and starts sending; nothing when recording is off or this build sends nowhere. */
+  /** Whether a session may take lines out of its record now: recording is on and this build sends somewhere. */
+  get sending(): boolean {
+    return this.on && this.url !== null;
+  }
+
+  /** Queues a chunk and starts sending; nothing when recording is off or this build sends nowhere (see `sending`). */
   send(chunk: RunLogChunk): void {
-    if (!this.on || this.url === null) return;
+    if (!this.sending) return;
     const q = this.queued().filter((c) => !sameChunk(c, chunk));
     q.push(chunk);
     this.writeQueue(q);
@@ -253,23 +253,29 @@ export class RunLogBox {
     if (this.flushing !== null) return this.flushing;
     const url = this.url;
     const t = this.transport;
-    if (!this.on || url === null || t === null || this.noEndpoint) return Promise.resolve();
+    if (!this.on || url === null || t === null || this.noEndpoint || this.queued().length === 0) return Promise.resolve();
+    // The loop lets go of `flushing` in the same step it stops, so a chunk queued after that starts a new flush. It
+    // used to let go a microtask later: a chunk queued in between joined a flush already over and waited for the next
+    // one (found fixing the ux look's defect 1: every chunk of a run switched on mid-run waited for a reload).
     const run = async (): Promise<void> => {
-      for (;;) {
-        const next = this.queued()[0];
-        if (next === undefined) return;
-        const status = await t.post(url, JSON.stringify(next)).catch(() => 0);
-        if (status === 404 || status === 405 || status === 501) {
-          this.noEndpoint = true;
-          return;
+      try {
+        for (;;) {
+          const next = this.queued()[0];
+          if (next === undefined) return;
+          const status = await t.post(url, JSON.stringify(next)).catch(() => 0);
+          if (status === 404 || status === 405 || status === 501) {
+            this.noEndpoint = true;
+            return;
+          }
+          if (status === 0 || status >= 500 || status === 408 || status === 429) return;
+          this.writeQueue(this.queued().filter((c) => !sameChunk(c, next)));
         }
-        if (status === 0 || status >= 500 || status === 408 || status === 429) return;
-        this.writeQueue(this.queued().filter((c) => !sameChunk(c, next)));
+      } finally {
+        this.flushing = null;
       }
     };
-    this.flushing = run().finally(() => {
-      this.flushing = null;
-    });
+    // The queue is not empty, so the loop awaits a POST before it can stop: `flushing` is set before it lets go.
+    this.flushing = run();
     return this.flushing;
   }
 
@@ -298,7 +304,7 @@ export class RunLogBox {
       return;
     }
     this.keep(rec.allLines());
-    const chunk = rec.takeChunk();
+    const chunk = this.sending ? rec.takeChunk() : null;
     if (chunk !== null) this.send(chunk);
   }
 }

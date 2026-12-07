@@ -8,15 +8,19 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { Action, CardDef, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import { observe } from "@yard/core";
-import type { CaseLine, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
-import { RunLogError, parseRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
+import type { CaseLine, RecorderState, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
+import { RunLogError, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
 import { gameForLog } from "./runlog.ts";
 
 // ---------------------------------------------------------------------------
 // Inputs
 
-/** A log to read: from a run log file, or converted from a client save (`converted`, with no times, undos or looks). */
-export type LoadedLog = { readonly file: string; readonly log: RunLog; readonly converted: boolean };
+/**
+ * A log to read: from a run log file, or from a client save (`converted`: rebuilt from its journal, with no times,
+ * undos or looks). `problems`: what kept the file from being read whole (a torn line, a lost chunk), the log read as
+ * far as it goes.
+ */
+export type LoadedLog = { readonly file: string; readonly log: RunLog; readonly converted: boolean; readonly problems?: readonly string[] };
 export type Skipped = { readonly file: string; readonly reason: string };
 
 /** Files under the paths: each file given, and each .jsonl and .json in a folder given (not deeper). */
@@ -47,9 +51,11 @@ function commitBeside(file: string, given: string | null): string | null {
 }
 
 /**
- * Reads every log under `paths`. A .jsonl is a run log; a .json holding a client save (`state` and `journal`, as the
- * browser's `yard.noir.save` slot or a sent run-*.json) is converted (protocol runLogFromSave) through `game`. Anything
- * else is skipped with the reason.
+ * Reads every log under `paths`. A .jsonl is a run log, read as far as it goes (protocol readRunLog: the server appends
+ * lines in the order they arrive, so the header may come anywhere; a torn line or a lost chunk is named, not fatal);
+ * one with no header is refused with the reason. A .json holding a client save (`state` and `journal`, as the browser's
+ * `yard.noir.save` slot or a sent run-*.json) is read from its record, or converted from its journal (protocol
+ * runLogFromSave) through `game`. Anything else is skipped with the reason.
  */
 export function loadLogs(game: Game, paths: readonly string[], opts: { readonly commit: string | null }): { readonly logs: LoadedLog[]; readonly skipped: Skipped[] } {
   const logs: LoadedLog[] = [];
@@ -63,14 +69,13 @@ export function loadLogs(game: Game, paths: readonly string[], opts: { readonly 
       continue;
     }
     if (file.endsWith(".jsonl")) {
-      if (!text.trimStart().startsWith('{"t":"head"') && !/"t":"head"/.test(text.slice(0, 4000))) {
-        skipped.push({ file, reason: "not a run log (no header line)" });
-        continue;
-      }
       try {
-        logs.push({ file, log: parseRunLog(text), converted: false });
+        const r = readRunLog(text);
+        logs.push({ file, log: r.log, converted: false, ...(r.problems.length > 0 ? { problems: r.problems } : {}) });
       } catch (e) {
-        skipped.push({ file, reason: e instanceof RunLogError ? e.message : String(e) });
+        // "not ..." is a file that holds no run log at all; any other reason is a run log refused.
+        const reason = e instanceof RunLogError ? e.message : String(e);
+        skipped.push({ file, reason: reason === "no header line" ? "not a run log (no line of one)" : reason });
       }
       continue;
     }
@@ -81,20 +86,20 @@ export function loadLogs(game: Game, paths: readonly string[], opts: { readonly 
       skipped.push({ file, reason: "not JSON" });
       continue;
     }
-    const env = v as { state?: GameState; journal?: { key: string }[] };
+    const env = v as { state?: GameState; journal?: { key: string }[]; rec?: RecorderState };
     if (typeof v !== "object" || v === null || env.state === undefined || !Array.isArray(env.journal)) {
       skipped.push({ file, reason: "not a save (no state and journal)" });
       continue;
     }
     const commit = commitBeside(file, opts.commit);
     const id = basename(file, extname(file)).replace(/[^A-Za-z0-9-]/g, "-").padEnd(8, "0").slice(0, 64);
-    const r = runLogFromSave(game, { state: env.state, journal: env.journal }, { runId: `save-${id}`.slice(0, 64), playerId: "p-save-0000", commit });
+    const r = runLogFromSave(game, { state: env.state, journal: env.journal, ...(env.rec === undefined ? {} : { rec: env.rec }) }, { runId: `save-${id}`.slice(0, 64), playerId: "p-save-0000", commit });
     if (!r.ok) {
       const at = r.at === null ? "" : ` at action ${r.at}`;
       skipped.push({ file, reason: `a save this build cannot replay${at}: ${r.reason}. ${commit === null ? "Its build is not named beside it." : `Replay it with commit ${commit}.`}` });
       continue;
     }
-    logs.push({ file, log: r.log, converted: true });
+    logs.push({ file, log: r.log, converted: r.from === "journal" });
   }
   return { logs, skipped };
 }
@@ -117,6 +122,8 @@ export type ReadRun = {
   readonly file: string;
   readonly log: RunLog;
   readonly converted: boolean;
+  /** What kept the file from being read whole (LoadedLog.problems); empty when it was. */
+  readonly problems: readonly string[];
   readonly game: Game;
   readonly start: GameState;
   readonly final: GameState;
@@ -139,8 +146,8 @@ export function readRun(base: Game, l: LoadedLog, commit: string | null): { read
     },
   });
   if (!r.ok) return { ok: false, refusal: r.refusal };
-  const summary = tallySummary(tally!, r.state);
-  return { ok: true, run: { file: l.file, log: l.log, converted: l.converted, game, start: r.start, final: r.state, steps, summary } };
+  const summary = tallySummary(tally!, r.state, l.log.footer === null ? "unfinished" : "abandoned");
+  return { ok: true, run: { file: l.file, log: l.log, converted: l.converted, problems: l.problems ?? [], game, start: r.start, final: r.state, steps, summary } };
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +299,7 @@ export type DecisionRow = {
   readonly scry?: { readonly window: readonly string[]; readonly discarded: readonly string[] };
   readonly state: Record<string, unknown>;
   readonly ms?: number;
+  readonly wait?: number;
   readonly undo?: readonly string[];
   readonly look?: readonly string[];
 };
@@ -331,6 +339,7 @@ export function decisionRows(run: ReadRun): DecisionRow[] {
       ...(scry === undefined ? {} : { scry }),
       state: stateSummary(s, st.obs),
       ...(st.entry.ms === undefined ? {} : { ms: st.entry.ms }),
+      ...(st.entry.wait === undefined ? {} : { wait: st.entry.wait }),
       ...(st.entry.undo === undefined ? {} : { undo: st.entry.undo }),
       ...(st.entry.look === undefined ? {} : { look: st.entry.look }),
     };
@@ -351,7 +360,7 @@ export type RunAccount = {
   readonly cards: ReadonlyMap<string, CardLife>;
   readonly fights: readonly CaseLine[];
   readonly daysOff: readonly DayOff[];
-  /** Milliseconds per decision kind, where measured. */
+  /** The player's own milliseconds per decision kind, where measured: each action's time less its wait for the replay before it. */
   readonly ms: ReadonlyMap<DecisionKind, readonly number[]>;
   readonly undos: number;
   readonly looks: ReadonlyMap<string, number>;
@@ -382,7 +391,7 @@ export function runAccount(run: ReadRun): RunAccount {
     const kind = decisionKind(s, a);
     if (st.entry.ms !== undefined) {
       const xs = ms.get(kind) ?? [];
-      xs.push(st.entry.ms);
+      xs.push(Math.max(0, st.entry.ms - (st.entry.wait ?? 0)));
       ms.set(kind, xs);
     }
     undos += st.entry.undo?.length ?? 0;
