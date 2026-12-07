@@ -166,6 +166,13 @@ test("between fights a symbol's words open: a hover at 1440, a long press with a
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
+  // A lead's pay in the case file, with the mouse (the board's hover, which went with the board in the trunk's merge).
+  await loadFrame(page, [frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.some((l) => l.pays.length > 0)).id]);
+  await page.keyboard.press("f");
+  await page.locator("[data-region=leads] [data-pay-gold]").first().hover();
+  await expect(tip).toHaveAttribute("data-tip-open", /gold$/);
+  await page.mouse.move(2, 2);
+  await expect(tip).toHaveCount(0);
   // The days off left on the map, with the mouse.
   await onMap(frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && o.legal.some((l) => l.action.t === "offDuty")).id);
   await page.locator("[data-off-duty-left]").hover();

@@ -200,3 +200,38 @@ No enemy is new on yard-core2 (the Bagman and the Greenhorn were withdrawn), so 
 `pnpm wiki:build` clean; `pnpm gfx` green (366 frames, 717 pictures, 0 failing); `pnpm gfx:input` green (159);
 discover's soak tier green at merge 1 (nothing since touched it). Not merged into main: the maintainer joins yard-core2
 first. No owner-late-notes.md appeared.
+
+## Fixes after trunk check A (trunk-check-a.md)
+
+No owner-late-notes.md at the start or the end. "What the client needs", items 1 and 2, are done here.
+
+1. **A just-in enemy's chips** (rule 54; the check's defect 1). His row now leads with the just-in mark (a hat on a
+   peg, `justIn` in the symbol table, a stand-in for `ui/glyph.just_in`; the gameplay side's tooltip words), on the
+   first chip's left edge so the row grows by about 22 at u = 1. His chips are drawn grey and flat (`later`), each
+   tooltip titled "Next turn · …"; the Inspect panel says NEXT TURN. `plannedIntent` gives a just-in actor's move
+   whenever he stands to make it, staged or not, so an arrival a spend brings in walks in with the mark (it drew no
+   chip before). An arrival's row is placed at its drawn width (`ways.ts arrivalW`): placed as a door's 120, the
+   Guest from Below's row behind the mark reached over a fighter's chips (gfx, run/expert/regular/1056038/376).
+   Gates: truth.test "one just in" over every recorded state with one (fails before the fix on 1056038/572), the
+   checkEveryEnd assertion and the Talk terms test (both fail before); the frames' `rows` check now fails a row whose
+   mark disagrees with `justIn` (it failed both Guests at 572 with the mark hidden); plan.spec checks the mark on Big
+   Sal and the Goon; e2e displayed.ts compares the mark with `justIn`.
+2. **"How this game differs"** (the check's defect 2). Scry is out of "works as usual"; "Pairs and the window" says a
+   scry reveals all its cards, stacks and shuffles a short draw pile in (rules 85, 86, 87, 90); "Enemies come in
+   waves" says one who comes in during your turn is just in (rule 54). Test: glossary.test "How it differs" (fails on
+   the old text).
+3. **`PlanUnknown.hiddenPick`** is gone from core's type, the client's `unknownLine` and the heart tag (items 2 of the
+   client asks). DESIGN.md's plan paragraph says what the plan names now.
+4. **The discover bins** spell `@yard/content-plant` and `@yard/content-probe` whole. no-ids.test reads every
+   `@yard/content-…` the source spells: none in src, only the two test games in bin (fails on the old joined string).
+5. **wine-cellar.ts**: the comment says heal 3 [96].
+6. **The lead's pay hover** (dropped with the board in merge 2) is back in run-screens' tooltip test, on the case file.
+
+At the head: `pnpm game --workers 4` green (166 files, 3,249 tests; wiki:check 359 pages, coverage 167 of 185);
+`pnpm gfx --workers 3` (VITEST_MAX_WORKERS=1, port 4861, the B art) green: 366 frames, 717 pictures, 0 failing, drawn
+20 passed; `pnpm gfx:input` (port 4861) green, 159 passed. `pnpm game:frames` not rerun: nothing here changes play (a
+type, a comment and wiki text), so the frames file stands. The skin-A picture of 1056038/572 at 1440 (drawn only with
+`--id`) holds a "0" at 2.32 to 1 with or without these changes: the Landlord's room chip among the Tenants', known.
+
+Left: item 3 of the client asks (`BoardView.restHeals`) and the retune's items 4 to 10 (yard-core2). The hat is a
+stand-in glyph until `ui/glyph.just_in` is painted.
