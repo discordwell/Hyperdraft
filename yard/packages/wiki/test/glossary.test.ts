@@ -86,6 +86,22 @@ describe("Drunk's thresholds", () => {
   });
 });
 
+// Regression (trunk check A, 2026-12-07, defect 2): "How it differs" listed Scry among what works as usual and did not
+// say a scry stacks or that a short draw pile shuffles (rules 87 and 90, the owner's scry, BRIEF 5.12); nor that one who
+// comes in during your turn waits a turn (rule 54, BRIEF 5.8).
+describe("How it differs", () => {
+  it("calls Scry no usual thing and names the owner's departures: the one-panel scry that stacks and shuffles, and the just in", () => {
+    const usual = findTerms(compileTerms(wiki.terms), wiki.differ.standard.join(" ")).map((h) => h.term.id);
+    expect(usual).not.toContain("scry");
+    const cited = wiki.differ.different.flatMap((d) => d.rules);
+    for (const r of [86, 87, 90, 54]) expect(cited, `rule ${r}`).toContain(r);
+    const said = wiki.differ.different.map((d) => d.text).join(" ");
+    expect(said).toMatch(/Scry stacks/);
+    expect(said).toMatch(/shuffled in/);
+    expect(said).toMatch(/just in/);
+  });
+});
+
 describe("the linked-term check", () => {
   const result = buildWiki({ seeds: 20 });
   const model = buildModel(source, book, [], loadNoExample());

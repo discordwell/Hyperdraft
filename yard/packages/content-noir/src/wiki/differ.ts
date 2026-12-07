@@ -11,7 +11,7 @@ export const differ: WikiData["differ"] = {
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
     "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak, Bleeding is Poison.",
-    "Exhaust, Scry, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
+    "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
     "After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
     "The Fence is the shop. Rest heals. Elites are harder fights for better rewards.",
   ],
@@ -43,8 +43,8 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Enemies come in waves",
-      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where: the tell. Clear the room and the next wave comes at once. Elites and bosses never run out: their last wave comes again.",
-      rules: [176, 179, 180, 182],
+      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where: the tell. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.",
+      rules: [176, 179, 180, 54, 182],
     },
     {
       title: "Kills pay nothing",
@@ -58,8 +58,8 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Pairs and the window",
-      text: "Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. Scry shows the top of your draw pile as your window, so you can set up the next draw.",
-      rules: [91, 94, 85, 86],
+      text: "Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. The cards on top of your draw pile that you have seen are your window. Scry reveals all its cards at once; you arrange them and your window in any order, discarding any. Scry stacks: a second scry can move or discard what the first kept. If your draw pile runs short, your discard pile is shuffled in below.",
+      rules: [91, 94, 85, 86, 87, 90],
     },
     {
       title: "Drinking",
