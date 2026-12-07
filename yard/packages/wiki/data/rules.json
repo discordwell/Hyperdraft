@@ -646,10 +646,12 @@
     {
       "n": 43,
       "section": "2.4",
-      "text": "When an optional step fills, its printed reward happens at once.",
+      "text": "When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        96
+      ]
     },
     {
       "n": 44,

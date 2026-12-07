@@ -269,7 +269,10 @@ function board(v: BoardView): string[] {
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
     const pushed = l.pushedOutNext ? " Tomorrow's new lead pushes it off the board if the board is still full then (rule 116)." : "";
-    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)} Cold: ${sentence(l.cold)}`);
+    // Rules 120 and 132 (act1-tuned, 2026-12-07; break-bleed met them only on the forced morning): the board says from the
+    // first day that a lead that never goes cold must be followed on its last day, as the client's lead card does.
+    const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed (rule ${l.redPencil ? 132 : 120}).` : ` Cold: ${sentence(l.cold)}`;
+    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same case as ${l.sameCase.join(" and ")}, and a case is played only once (rule 122).`);

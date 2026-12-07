@@ -597,6 +597,16 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   settle(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
+  if (cleared !== null && cleared.then === "passed") {
+    // Rule 181 and the case's close (act1-tuned, 2026-12-07): what a close only by fighting sets is said where the
+    // player chooses to fight, as the rival's result is, so Sorkin's warning to the Ragman (ruling 18) is on the screen.
+    const flags = passFlags(kase.onClose);
+    const meaning = (f: FlagId): string => {
+      const m = es.game.content.flags[f]?.meaning ?? f;
+      return m.endsWith(".") ? m.slice(0, -1) : m;
+    };
+    return flags.length === 0 ? cleared : { ...cleared, text: `${cleared.text}, which sets ${flags.map((f) => `*${f}* (${meaning(f)})`).join(" and ")}` };
+  }
   if (cleared === null || cleared.comes.length === 0) return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
@@ -625,6 +635,11 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   if (comes.length === 0) return null;
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
   return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
+}
+
+/** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
+function passFlags(effect: Effect): FlagId[] {
+  return effect.flatMap((op): FlagId[] => (op.op === "if" && op.cond.cond === "passed" ? op.then.flatMap((t) => (t.op === "setFlag" ? [t.flag] : [])) : []));
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */

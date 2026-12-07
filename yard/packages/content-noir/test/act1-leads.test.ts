@@ -305,6 +305,14 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(s.run.flags).toContain(RAGMAN_WARNED);
     expect(view(s).meter?.result).toBe("Set *ragman_warned*");
   });
+  // act1-tuned (2026-12-07; break-bleed measured it): ruling 18's warning when the case is passed by fighting was on no
+  // screen. Once the last wave is in, the room's line says what passing sets, beside the rival's own line.
+  it("once the last wave is in, clearing the room says it passes the case and sets ragman_warned", () => {
+    let s = begin(C.SORKIN, 1, STARTER);
+    for (let t = 0; t < 5 && view(s).fightThrough === null; t++) s = pass(s);
+    expect(view(s).fightThrough).not.toBeNull();
+    expect(view(s).ifCleared).toMatchObject({ then: "passed", text: "the case is passed, which sets *ragman_warned* (The Ragman was warned)" });
+  });
   it("a reader who closes it on turn 3 beats the runner: sorkin_tickets, and no ragman_warned", () => {
     let s = start(game, { case: C.SORKIN, deck: Array<string>(15).fill(plain("book")) });
     s = end(game, s, [1, 2]);
