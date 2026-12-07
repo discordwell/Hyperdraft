@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "@yard/core";
-import { observe, step, withNamedTuning } from "@yard/core";
+import { legalAction, observe, step, withNamedTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fightState, makeBot, parseFlags, publicModel } from "../src/index.ts";
 
@@ -18,7 +18,7 @@ function closed(game: Game, caseId: string): GameState {
   for (let i = 0; i < 6000 && state.screen.screen === "encounter"; i++) {
     const obs = observe(game, state);
     const d = bot.decide(obs, publicModel(game, state));
-    const r = step(game, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+    const r = step(game, state, legalAction(game, state, d.key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     state = r.state;
   }

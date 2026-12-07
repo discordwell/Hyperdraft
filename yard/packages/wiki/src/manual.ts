@@ -158,9 +158,8 @@ export function buildManual(model: Model): Manual {
           kind: "terms",
           items: [
             ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
-            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words).
-            ["Your hand", `At most ${eco.handCap} cards (rule 18).`],
-            ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
+            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words); the hand's
+            // cap and the act's days are rules 18, 106 and 109, quoted in their sections (the join, 2026-12-07, likewise).
             ...buildActs,
           ],
         },

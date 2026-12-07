@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { observe, step } from "@yard/core";
+import { legalAction, observe, step } from "@yard/core";
 import { EVAL_WEIGHTS, applyOverrides, fightState, loadGame, makeBot, mix, NOIR, parseFlags, publicModel, underTheWin } from "../src/index.ts";
 
 /** break-unlucky's run D (dev seed 1000619, extra loose), as it left Act 1's day 11. */
@@ -49,7 +49,7 @@ describe("a won encounter outranks every open state of it (the fight tool's stal
       if (chuteOnly === null && open.length === 1 && open[0]!.name === "Out the rag chute") chuteOnly = enc.turn;
       ended = enc.turn;
       const d = bot.decide(obs, publicModel(game, state));
-      const legal = obs.legal.find((l) => l.key === d.key)!;
+      const legal = legalAction(game, state, d.key)!;
       const r = step(game, state, legal.action, { events: false });
       if (!r.ok) throw new Error("rejected");
       state = r.state;
