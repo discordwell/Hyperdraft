@@ -296,7 +296,8 @@ test("the card that scries stands in the panel, apart and unnumbered, its words 
     const by = page.locator("[data-region=scry-panel] [data-scry-by] [data-card]");
     await expect(by).toHaveCount(1);
     await expect(by).toContainText("Eyes Open");
-    await expect(by).toContainText(/window holds 4/);
+    // Tune-cards (2026-12-06): Eyes Open asks a window of 3 (it asked 4).
+    await expect(by).toContainText(/window holds 3/);
     const panel = (await page.locator("[data-region=scry-panel]").boundingBox())!;
     const b = (await by.boundingBox())!;
     expect(b.x >= panel.x && b.x + b.width <= panel.x + panel.width && b.y + b.height <= panel.y + panel.height).toBe(true);
