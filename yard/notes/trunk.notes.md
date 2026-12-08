@@ -483,3 +483,27 @@ the rest of such a run is that turn again). Then:
   size (1047 of 1024, 1308 of 1280, 1472 of 1440); a waiting wave at x 0.02 stood its first at -99. Test:
   stage/inside-picture.test.ts (3 fail before). The frames' `figures` check now fails a waiting figure past the edge.
 - `pnpm game --workers 4` green at 7b72b2ac: 189 files, 3,500 tests (1 skipped, the sweep); harness 83; ledger ok.
+- The trace gate (loose, no `--write`): 101 items, 0 differ, identical (657 s on 4 workers). No rule changed here (a lead's
+  pay is read by no bot; the rest is the client, the CLI and the reports), so extra loose's gate was not run.
+- `pnpm gfx --workers 3` (VITEST_MAX_WORKERS=1, port 4881, final/B) green in 337 s: 350 frames, 701 pictures, 0 failing;
+  facts 1,750 pages, 0 mismatches, 6 of 6 plants; drawn 20 passed. The 27 known findings no frame shows are the
+  check's 27. `pnpm gfx:input` (port 4881) green in 268 s, 164 passed; the resize sweep ok.
+- `pnpm yard check --stage G4`: every check passes but first-look (no plan.ts yet, expected). clipping passes on 1,750
+  pages. The verdict file it wrote was removed.
+- origin/yard-trunk moved again (b2b26b0e: delve's T1 research, the story stage's five drafts). Merged as d7b59d3f, no
+  conflict. b2b26b0e raised T2 to five drafts and left three of its own brief and shape tests expecting two; they read
+  five here (c30006d6). `pnpm game --workers 4` green after: 189 files, 3,500 tests; shapes and briefs 57. The merge
+  touches no client file, so the gfx loops above stand.
+
+## Left, and why
+
+- The fight bar's extra-loose mark, a lone "+" beside HARD: V1 put the mark to the owner, and every other glyph
+  already means something on the fight screen. A word there grows the fight's words at rest, which the gfx facts
+  cannot measure on extra loose (its frames are not in the loop). Waits on the owner's answer or a painted glyph.
+- The wiki is loose's numbers only: the trunk's site has no place for a tuning (the join left the Tunings page out).
+- The first Study look's blank pictures: only seen in a live browser, once a run; the cause (fetch or decode as the
+  look opens) is not placed without a timing measure in a browser.
+- Augie over the trapped sandhog in Section Four: known.ts staging, the motion branch's.
+- Study's grid steps from 6 columns to 5 at about 1217 px: the faces keep their size and glide; not a pop.
+- Already in the base, one line: the take's tooltip says the economy's offer size (3); with the Retainer every card
+  reward, the take's included, offers 2.
