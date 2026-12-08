@@ -121,6 +121,15 @@ Deliverable: yard/notes/motion-design.md.
   0.50. The mesh costs a tenth of a millisecond at most; no fallback by class.
 - pnpm game: 26 of 27 steps green; `harness tests` fails one test (owner-runs, the bots' order) at the base too, fixed
   on the join branch after this branch was cut (247c541a).
+- pnpm gfx (2 pages): typecheck, 475 unit tests, the build, the facts and the drawn specs green; the frames step fails
+  49 of 699 pictures (29 frames: words at rest over the cap, a chip or the tell over a face, a word's contrast). The
+  starting commit's build fails the same 49 pictures for the same reasons, so none is this work's (the chips and card
+  faces are the other run's).
+- pnpm gfx:input (2 workers): the resize sweep fails the reward and study screens (cards jump 53 to 79 px on a resize);
+  the starting build fails the same two the same way (the fight screen passes). The input specs, run after it: 173
+  passed, 3 failed, every motion spec green. scry.spec:291 and seams.spec:16 (the wiki is not built) fail on the
+  starting build too; peek.spec:543 (Study's scroll after an upgrade, 44 px) is flaky on both builds (start 1 of 3,
+  this 2 of 3).
 
 ## State
 
@@ -197,6 +206,10 @@ Deliverable: yard/notes/motion-design.md.
   0.50. The mesh costs a tenth of a millisecond at most; no fallback by class.
 - pnpm game: 26 of 27 steps green; `harness tests` fails one test (owner-runs, the bots' order) at the base too, fixed
   on the join branch after this branch was cut (247c541a).
+- pnpm gfx (2 pages): typecheck, 475 unit tests, the build, the facts and the drawn specs green; the frames step fails
+  49 of 699 pictures (29 frames: words at rest over the cap, a chip or the tell over a face, a word's contrast). The
+  starting commit's build fails the same 49 pictures for the same reasons, so none is this work's (the chips and card
+  faces are the other run's).
 
 ## State
 
