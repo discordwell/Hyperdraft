@@ -223,6 +223,24 @@ describe("a run played in the client is recorded", () => {
     expect(sent.footer).not.toBeNull();
   });
 
+  // The site tells a player once that runs are recorded (docs/yard/site/DESIGN.md 4.4): on the new-run screen of a
+  // browser that never started a run, where the page records; gone once a run starts, and never with RECORD RUNS off.
+  it("the new-run screen's notice shows until this browser's first run, and only while recording is on", () => {
+    const store = memoryStore();
+    const b = box(store, net());
+    const st = new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: b });
+    expect(st.recordNotice).toBe(true);
+    st.setSettings({ record: false });
+    expect(st.recordNotice).toBe(false);
+    st.setSettings({ record: true, speed: "instant" });
+    st.newRun("regular", { seed: 7 });
+    expect(st.recordNotice).toBe(false);
+    // The next page of the same browser.
+    expect(new Store({ game: noir, clock: new ManualClock(), storage: store, strict: true, randomSeed: () => 7, runlog: box(store, net()) }).recordNotice).toBe(false);
+    // A page that records nothing says nothing.
+    expect(new Store({ game: noir, clock: new ManualClock(), storage: memoryStore(), strict: true, randomSeed: () => 7, runlog: null }).recordNotice).toBe(false);
+  });
+
   it("the store records look-ups: a drawer, a pile, an enemy, a day off, a place", () => {
     const store = memoryStore();
     const n = net();

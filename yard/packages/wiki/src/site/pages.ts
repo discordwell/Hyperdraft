@@ -693,7 +693,7 @@ export function checksPage(model: Model, checks: readonly CheckResult[]): string
  * the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The player is told
  * what is recorded and can turn it off; the wiki says the same.
  */
-export const RECORDING = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Settings' RECORD RUNS turns it off; off, nothing is sent.";
+export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing is sent.";
 
 function home(model: Model): string {
   const from = "index.html";

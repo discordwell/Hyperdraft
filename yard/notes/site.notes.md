@@ -30,3 +30,6 @@ Goal: join yard-trunk into yard-site; study the site as it is; write docs/yard/s
 
 ## Build (S1-S5)
 - 2026-12-08: build started. origin/yard-trunk still 8fe59168 (no re-join needed). main at c5e570a0 (docs only).
+- cf59e448: manifest formerly/cover; shelf-build cmd (pnpm shelf:build); hosted.ts + tests (every 4.2 row); bundle.ts (rolldown via client's vite; 17 kB, node: imports only).
+- 33a45ce2: build-yard over pins + games-json.mjs (python test on a scratch repo); roguelike.py list/formerly/art root/forward route (+tests); Shelf/FrontDoor fetch list; compose runlog service + volume hyperdraft-yard-runs + art-runs ro mount (host var HYPERDRAFT_YARD_ART_RUNS_PATH); Makefile seeds pins' art (pinned-art.sh); deploy.sh check via check-shelf.py (+test). frontend/node_modules is a symlink to ~/Projects/HYPERDRAFT/frontend/node_modules (same lock), excluded locally.
+- Next: client ?hooks&record, one-time notice, RECORD_NOTE; brand.md words; pin; reader; fetch; local-site.sh; proof.

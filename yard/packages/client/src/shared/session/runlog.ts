@@ -145,6 +145,16 @@ export class RunLogBox {
     return id;
   }
 
+  /** Whether this browser ever started a run: its player id is made then (session.ts). */
+  get started(): boolean {
+    if (this.player !== null) return true;
+    try {
+      return this.storage?.getItem(PLAYER_KEY) != null;
+    } catch {
+      return false;
+    }
+  }
+
   newRunId(): string {
     return `r-${this.randomId()}`;
   }

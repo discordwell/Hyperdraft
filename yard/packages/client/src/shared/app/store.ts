@@ -306,6 +306,12 @@ export class Store {
   private variantChoice: TuningName | null;
   readonly errors: string[] = [];
 
+  /** Whether the new-run screen says runs are recorded: this page records, and this browser never started a run. */
+  get recordNotice(): boolean {
+    const box = this.deps.runlog ?? null;
+    return box !== null && box.sending && !box.started;
+  }
+
   constructor(deps: StoreDeps) {
     this.deps = deps;
     this.settings = readSettings(deps.storage);

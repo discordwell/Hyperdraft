@@ -37,13 +37,14 @@ if (params.has("hooks") && params.has("frozen")) {
 const storage = browserStore();
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
 // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
-// history). A page under test hooks records nothing.
+// history). A page under test hooks records nothing, unless the address also says `record` (the site's browser check:
+// docs/yard/site/DESIGN.md 7.3).
 const runlogUrl = ((): string | null => {
   const v = import.meta.env["VITE_YARD_RUNLOG"] as string | undefined;
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = params.has("hooks")
+const runlog = params.has("hooks") && !params.has("record")
   ? null
   : new RunLogBox({
       storage,

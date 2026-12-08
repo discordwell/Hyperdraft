@@ -45,8 +45,13 @@ function switchSkin(save: () => void): void {
   globalThis.location.replace(url.toString());
 }
 
-/** What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"). */
-export const RECORD_NOTE = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Off: nothing is sent.";
+/**
+ * What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"); and the line the
+ * new-run screen shows once, before a browser's first run (NewRun.tsx). Proposed for the owner's approval in
+ * docs/design/brand.md ("Recording runs"), 2026-12-08 (docs/yard/site/DESIGN.md 4.4).
+ */
+export const RECORD_NOTE = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Off: nothing is sent.";
+export const RECORD_NOTICE = "Runs are recorded without a name, to tune the game: the cards, the choices, the times. Turn it off in Settings.";
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
