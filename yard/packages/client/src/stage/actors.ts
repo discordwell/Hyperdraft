@@ -226,6 +226,16 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
   return out;
 }
 
+/**
+ * Where a figure is drawn among the others (Pixi's zIndex): by where its feet meet the floor, further back first; one
+ * seen through an opening behind the room (`floor`); the one acting (the lamp's holder) in front of anyone on its own
+ * line. Augie walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the
+ * Mugger in front of it: the move was hidden by the man it passed (this stage's look, 2026-12-07).
+ */
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.25 : 0);
+}
+
 /** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */
 export function inRow(r: Rig): boolean {
   return r.who !== "augie" && r.kind === "fighter" && r.leaveAt === null;

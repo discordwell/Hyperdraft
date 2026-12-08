@@ -19,7 +19,7 @@ import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
-import { ActorView, inRow } from "./actors.ts";
+import { ActorView, depthOf, inRow } from "./actors.ts";
 import type { DirectorEnv, Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
@@ -461,6 +461,7 @@ export class StageApp {
     const enc = presented.encounter;
     // The lamp's pool: the stage's pool token (light, as the plates draw it).
     const light = pixiColor(skin.stage.pool);
+    const lamp = d.lampHolder();
     const spots = new Map<Who, Spot>();
     for (const [who, v] of this.views) {
       if (d.rigs.has(who)) continue;
@@ -492,8 +493,9 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter.
-      v.root.zIndex = r.clip === null ? s.ground : Math.min(s.ground, scene.floor - 1);
+      // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
+      // one acting passes in front of anyone on its line.
+      v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp);
       spots.set(r.who, v.spot(s, r));
     }
     // The stage punch: the picture and its figures together, never the page (4.9).

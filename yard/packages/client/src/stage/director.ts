@@ -985,6 +985,11 @@ export class Director {
     return this.env.painted?.(r.who, pose) === true;
   }
 
+  /** How long Augie takes to walk back from his approach to a blow: his walk's pace (ui-v2 section 9), never under its 200. */
+  private walkBack(a: Rig): number {
+    return Math.max(beat.back, walkMs(a.approach, this.width));
+  }
+
   /** How long a change from painting `from` to `to` is blended: by how far its head travels (`BLEND`). */
   private blendMs(r: Rig, from: string, to: string): number {
     const a = this.env.head?.(r.who, from) ?? null;
@@ -1246,8 +1251,11 @@ export class Director {
       // blow cuts in.
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a), Math.min(this.blendMs(a, "contact", this.raisePose(a)), Math.max(60, dur - hs - 60)));
       // Home in its rest painting, blended from the blow's by how far its head goes (the owner, 2026-12-07, BRIEF 5.16:
-      // "the same for attacking"), where the fast return moved it 20 to 40 px in a frame.
-      a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest, this.reduced ? undefined : this.blendMs(a, a.pose.final(), a.rest));
+      // "the same for attacking"), where the fast return moved it 20 to 40 px in a frame. Augie walks back from his
+      // approach in his walking painting and takes his step's pose as he arrives, as on any walk.
+      if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
+      else if (a.approach > 0) a.pose.cut(t + dur, "idle", this.blendMs(a, a.pose.final(), "idle")).cut(t + dur + this.walkBack(a), a.rest, this.blendMs(a, "idle", a.rest));
+      else a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
     }
     const by = this.struckAt(a, t);
     if (v === undefined) return;
@@ -1269,6 +1277,8 @@ export class Director {
   /** The attacker's blow (4.6): contact on `t`, the hold, the follow-through; home in the act's tail, over `homeMs`. */
   private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean, homeMs: number): void {
     const s = this.scale();
+    // A walk back from the blow before (another hit of this play) never starts: this blow lands first.
+    if (a.walk !== null && a.walk.t0 >= t) a.walk = null;
     const c = CLASS[a.weight];
     const big = a.weight === "heavy" || a.weight === "boss";
     // Contacts of several blows alternate high and low, and the lean with them.
@@ -1338,9 +1348,13 @@ export class Director {
     }
     this.fx.push({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
     if (a.approach > 0) {
-      // Back at once in his rest painting, leaning back as he goes (no standing at the target, 4.8).
-      a.lunge.to(t + dur, beat.back, 0, ease.inOut);
-      a.tilt.to(t + dur, 60, -2 * DEG, ease.out).to(t + dur + 60, beat.back, 0, ease.inOut);
+      // Back at once, leaning back as he goes (no standing at the target, 4.8), walking at his walk's pace with its steps:
+      // ui-v2's 200 ms took him up to 150 px in a frame, gone from the target in one picture and home in the next.
+      const ms = this.walkBack(a);
+      const steps = Math.max(2, Math.round(ms / beat.walkBobPeriod));
+      a.lunge.to(t + dur, ms, 0, ease.smooth);
+      a.walk = { t0: t + dur, t1: t + dur + ms, period: ms / steps, amp: 4 * s };
+      a.tilt.to(t + dur, 60, -2 * DEG, ease.out).to(t + dur + 60, ms - 60, 0, ease.inOut);
       a.squash.to(t + dur, beat.ret, 0, ease.out);
     } else if (kind !== "sweep") this.home(a, t + dur, homeMs);
   }

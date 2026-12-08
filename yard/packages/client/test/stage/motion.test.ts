@@ -14,9 +14,9 @@ import type { Weight } from "../../src/shared/theme/weight.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "../../src/shared/theme/weight.ts";
 import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
-import { ActorView, MESH, inRow, meshPositions } from "../../src/stage/actors.ts";
+import { ActorView, MESH, depthOf, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own } from "../../src/stage/director.ts";
+import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own, walkMs } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, RETURN_MS, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
@@ -479,7 +479,44 @@ describe("an attack", () => {
     expect(look(d, "augie", t).pose).toBe("boot");
     // Back home by the end of the walk back, with no standing at the target.
     expect(look(d, "augie", t + dur + 1).x).toBeLessThan(look(d, "augie", t + dur).x + 0.01);
-    expect(look(d, "augie", t + dur + beat.back).x).toBeCloseTo(a.slot.final(), 3);
+    const back = walkMs(a.approach, 1440);
+    expect(look(d, "augie", t + dur + back).x).toBeCloseTo(a.slot.final(), 3);
+    // Regression (art top-up 5's stage, 2026-12-07): ui-v2's 200 ms back took him up to 150 px in a 60 Hz frame, gone
+    // from the target in one picture and home in the next. He walks back at his walk's pace, in steps, in his walking
+    // painting, and takes his step's pose as he arrives.
+    let most = 0;
+    for (let u = t + dur; u < t + dur + back; u += 1000 / 60) most = Math.max(most, Math.abs(look(d, "augie", u + 1000 / 60).x - look(d, "augie", u).x));
+    expect(most).toBeLessThan((1.6 * a.approach) / (back / (1000 / 60)));
+    expect(look(d, "augie", t + dur + back / 2).pose).toBe("idle");
+    expect(Math.min(...[0.2, 0.4, 0.6, 0.8].map((k) => look(d, "augie", t + dur + back * k).y - a.feetY))).toBeLessThan(-1);
+  });
+
+  // Regression (art top-up 5's stage, 2026-12-07): figures on one floor line were drawn in the order they were placed,
+  // so Augie walked behind Dunne to punch the Sandhog and a Goon lunging from the back of the row went behind the
+  // Mugger: the move was hidden by the man it passed. The figure acting is drawn in front of its line.
+  it("draws the figure acting in front of anyone on its floor line, never in front of one nearer the camera", () => {
+    const d = stage([{ uid: 1, id: "goon" }, { uid: 2, id: "goon", x: 1100 }], { target: 2 });
+    d.blowAt = 330;
+    d.playCard(7, 0);
+    expect(d.lampHolder()).toBe("augie");
+    const ground = look(d, "augie", 200).ground;
+    expect(ground).toBe(look(d, 1, 200).ground);
+    expect(depthOf(ground, false, 590, true)).toBeGreaterThan(depthOf(ground, false, 590, false));
+    expect(depthOf(ground, false, 590, true)).toBeLessThan(depthOf(ground + 1, false, 590, false));
+    expect(depthOf(ground, true, 590, true)).toBeLessThan(depthOf(590, false, 590, false));
+  });
+
+  it("walks Augie back only after a play's last blow on the enemy he went to", () => {
+    const d = stage([{ uid: 1, id: "goon" }], { target: 1 });
+    d.blowAt = 330;
+    d.playCard(7, 0);
+    const dur = 220 + windowPause(4, "medium");
+    d.hit(1, 4, 0, "augie", 330, dur);
+    d.hit(1, 4, 0, "augie", 330 + dur, dur);
+    const a = rig(d, "augie");
+    // At the second blow he is still at the enemy, not bobbing off on the first blow's walk back.
+    expect(a.walk!.t0).toBe(330 + 2 * dur);
+    expect(look(d, "augie", 330 + dur).pose).toBe("boot");
   });
 });
 
