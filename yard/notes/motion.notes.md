@@ -168,3 +168,16 @@ Deliverable: yard/notes/motion-design.md.
   a frame and began to recover, so the burst read as three separate hits. The director now counts the blows the act's
   intent has left (`strikes`): before the last, the victim holds its painting, knock and lean until the next blow; one
   recovery after the last (the design's "one recovery at the end").
+- Idles measured from the captures (v2-crowd5, 6 s, the probe's head and the body's rise): light, every man's head 6.7
+  px peak to peak (start: 3.6 to 3.9), Big Sal 6.4, the sway 0.55 to 1.0 degrees peak to peak, the feet 0; lively, a
+  man's head 9.3 px, Big Sal 9.0, the sway up to 2.3 degrees with a weight shift.
+- Strips for the reviewer: packages/client/shots/motion/<move>.jpg (git-ignored), made by strips.py from three
+  captures (the starting commit's build, light, lively; YARD_MOTION_SAME_TICK=0, so the start's row shows its frame of
+  lag): idle, enemy-punch, arrival, blocked, augie-jab, kill, multi-hit, bleed-tick, debuffs, buff, boss-blow,
+  raise-chop, rat-killed, rat-bite, gun-burst, bottle.
+
+## State
+
+- Built and tested; strips made. Open: the paintings to ask for (design 4.12) are still asks; the shadow's 15% widening
+  toward a lunge and the 60% pause of each blow before a burst's last are not built (the first is barely visible, the
+  second is the timeline's and would change the hit windows).

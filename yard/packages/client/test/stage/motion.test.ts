@@ -21,6 +21,7 @@ import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
+import { motionLevel } from "../../src/stage/level.ts";
 
 const DEG = Math.PI / 180;
 
@@ -606,5 +607,18 @@ describe("the beats", () => {
     expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("medium")).dur).toBe(400);
     expect(eventTiming({ e: "defeated", enemy: 7, how: "killed" } as never, inAct("boss")).dur).toBe(800);
     expect(eventTiming({ e: "defeated", enemy: 7, how: "fled" } as never, inAct("boss")).dur).toBe(350);
+  });
+});
+
+describe("the level", () => {
+  // The owner, 2026-12-07 (BRIEF 5.16; 5.11: the step asked for and one beyond, both playable): light by default, lively
+  // one choice away, and reduced motion still off. A saved "full" (from before the levels) reads as light.
+  it("reads the setting: light by default and from a saved full, lively when chosen, off when reduced", () => {
+    expect(motionLevel("system", false)).toBe("light");
+    expect(motionLevel("full", false)).toBe("light");
+    expect(motionLevel("lively", false)).toBe("lively");
+    expect(motionLevel("reduced", false)).toBe("off");
+    expect(motionLevel("system", true)).toBe("off");
+    expect(motionLevel("lively", true)).toBe("lively");
   });
 });
