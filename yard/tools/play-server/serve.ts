@@ -4,7 +4,7 @@
 //
 // GET / is the play page: every variant of the game side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11:
 // "let me play both the loose and the extra loose ones"), each a link to the game under it and marked "draft, not
-// measured" until a certificate covers it. GET serves files under --dir (index.html for a folder, the game itself at
+// measured" until a certificate covers it; a game with one tuning is one link. GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
 // header naming its variant. Logs go to a folder outside git unless --logs names one. Read them with
 // `pnpm sim:runlog <logs>`.
@@ -27,11 +27,16 @@ export const DRAFT = "draft, not measured";
 
 const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The play page: the game's variants side by side, each a link to the game under it. `name` is the game as a player knows it. */
+/**
+ * The play page: the game's variants side by side, each a link to the game under it; a game with none (the first game
+ * since 2026-12-08, BRIEF 5.19: one tuning) is one link to the game. `name` is the game as a player knows it.
+ */
 export function playPage(game: Game, name: string): string {
-  const cards = variantsOf(game)
+  const variants = variantsOf(game);
+  const links = variants.length === 0 ? [{ href: "index.html", data: "", title: "Play", about: "Regular or Hard, chosen as the run starts." }] : variants.map((v) => ({ href: `index.html?variant=${encodeURIComponent(v.name)}`, data: ` data-variant="${esc(v.name)}"`, title: v.title, about: v.about }));
+  const cards = links
     .map(
-      (v) => `    <a class="v" href="index.html?variant=${encodeURIComponent(v.name)}" data-variant="${esc(v.name)}">
+      (v) => `    <a class="v" href="${v.href}"${v.data}>
       <span class="t">${esc(v.title)}</span>
       <span class="a">${esc(v.about)}</span>
       <span class="d">${DRAFT}</span>
@@ -170,5 +175,6 @@ function parseArgs(argv: readonly string[]): PlayServerOptions {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
   const s = await startPlayServer(o);
-  console.log(`play server: ${s.url} lists ${variantsOf(noir).map((v) => v.title).join(" and ")} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
+  const shown = variantsOf(noir).map((v) => v.title);
+  console.log(`play server: ${s.url} lists ${shown.length === 0 ? "the game" : shown.join(" and ")} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
 }

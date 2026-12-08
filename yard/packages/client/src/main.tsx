@@ -54,7 +54,7 @@ const runlog = params.has("hooks")
       randomId: () => crypto.randomUUID(),
       enabled: readSettings(storage).record,
     });
-// The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=extra-loose` in the address, else
+// The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=NAME` in the address, else
 // the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
 // name the game does not have is ignored. A new run under another variant moves the address with it.
 const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);

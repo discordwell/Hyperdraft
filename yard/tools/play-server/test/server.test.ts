@@ -5,12 +5,13 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Game, NamedTuning } from "../../../packages/core/src/index.ts";
 import { legalActions, newRun, seed, step, variantsOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { DRAFT, startPlayServer } from "../serve.ts";
+import { DRAFT, playPage, startPlayServer } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -53,24 +54,35 @@ describe("the play server", () => {
   });
 
   // BUILD.md V1 (the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the play
-  // page lists every variant of the game, loose first, each a link to the game under it, marked as not measured yet.
-  it("lists every variant of the game on its page, each marked draft, not measured", async () => {
+  // page lists every variant of the game, the default first, each a link to the game under it, marked as not measured
+  // yet. The first game has one tuning since 2026-12-08 (BRIEF 5.19), so its page is one link to the game, and the
+  // variants are held on a test game: noir's content with a test tuning beside it.
+  const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+  const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
+  const links = (page: string) => [...page.matchAll(/<a class="v" href="([^"]+)"(?: data-variant="([^"]+)")?>/g)].map((m) => [m[1], m[2] ?? null]);
+
+  it("lists the first game as one link to it, marked draft, not measured", async () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
     expect(page).toContain("Four Dollars");
-    const links = [...page.matchAll(/<a class="v" href="([^"]+)" data-variant="([^"]+)">/g)].map((m) => [m[1], m[2]]);
-    expect(links).toEqual(variantsOf(noir).map((v) => [`index.html?variant=${v.name}`, v.name]));
-    expect(links.map((l) => l[1])).toEqual(["loose", "extra-loose"]);
-    expect(page.split(DRAFT).length - 1).toBe(links.length);
-    for (const v of variantsOf(noir)) expect(page).toContain(v.title);
+    expect(links(page)).toEqual([["index.html", null]]);
+    expect(page.split(DRAFT).length - 1).toBe(1);
+  });
+
+  it("lists every variant of a game that has them, the default first, each marked draft, not measured", () => {
+    const page = playPage(tuned, "Four Dollars");
+    expect(links(page)).toEqual(variantsOf(tuned).map((v) => [`index.html?variant=${v.name}`, v.name]));
+    expect(links(page).map((l) => l[1])).toEqual(["base", "step"]);
+    expect(page.split(DRAFT).length - 1).toBe(2);
+    for (const v of variantsOf(tuned)) expect(page).toContain(v.title);
   });
 
   it("records a run with its variant, and the log replays under it", async () => {
-    const xl = withNamedTuning(noir, "extra-loose");
-    let state = newRun(noir, { seed: seed(4), difficulty: "hard", tuning: "extra-loose" });
+    const xl = withNamedTuning(tuned, "step");
+    let state = newRun(tuned, { seed: seed(4), difficulty: "hard", tuning: "step" });
     const runId = "r-server-variant-0001";
-    const rec = RunRecorder.start(xl, { runId, playerId: "p-test-0001", who: { kind: "human" }, commit: null, startedAt: null, setup: { seed: 4, difficulty: "hard", coldOpen: state.run.coldOpen, tuning: "extra-loose" } }, state);
+    const rec = RunRecorder.start(xl, { runId, playerId: "p-test-0001", who: { kind: "human" }, commit: null, startedAt: null, setup: { seed: 4, difficulty: "hard", coldOpen: state.run.coldOpen, tuning: "step" } }, state);
     for (let i = 0; i < 6; i++) {
       const l = legalActions(xl, state)[0]!;
       const s = step(xl, state, l.action);
@@ -81,8 +93,8 @@ describe("the play server", () => {
     rec.finish(state, null);
     expect((await post("runlog", JSON.stringify(rec.takeChunk()))).status).toBe(200);
     const log = parseRunLog(readFileSync(join(logs, `${runId}.jsonl`), "utf8"));
-    expect(log.header.setup.tuning).toBe("extra-loose");
-    const r = replayRunLog(noir, log);
+    expect(log.header.setup.tuning).toBe("step");
+    const r = replayRunLog(tuned, log);
     expect(r.ok).toBe(true);
   });
 

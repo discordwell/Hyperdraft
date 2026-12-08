@@ -16,8 +16,6 @@ const OUT = new URL("../out/shots/drawn/", import.meta.url).pathname;
 const SCREENS: readonly { readonly name: string; readonly go: (p: Page) => Promise<void>; readonly words: boolean; readonly query?: string }[] = [
   { name: "title", go: async () => {}, words: true },
   { name: "new-run", go: (p) => p.locator("[data-control=new-run]").click(), words: true },
-  // BUILD.md V1: NEW RUN with the address's variant chosen (the owner, 2026-12-06, BRIEF 5.11).
-  { name: "new-run-extra-loose", go: (p) => p.locator("[data-control=new-run]").click(), words: true, query: "&variant=extra-loose" },
   { name: "settings", go: (p) => p.locator("[data-control=settings]").click(), words: false },
   { name: "credits", go: (p) => p.locator("[data-control=credits]").click(), words: false },
 ];
