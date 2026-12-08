@@ -18,6 +18,7 @@ import type { Box, ControlFact } from "../../../packages/client/src/shared/facts
 import type { Check, Fault } from "../types.ts";
 import type { FrameFacts, Page } from "./facts.ts";
 import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault, tally } from "./facts.ts";
+import { screenOf } from "./screen.ts";
 
 /** The least part of a cut picture that stays in view, each way: WCAG 2.2's least pointer target (2.5.8), 24 CSS px. */
 export const POINTER = 24;
@@ -71,10 +72,11 @@ export type Allowed = { readonly control: string; readonly reason: "picture" | "
 
 /** What is clipped on one page, and what is cut but allowed, with the reason. */
 export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
-  const { w, h } = f.page.window;
+  const s = screenOf(f);
+  const { w, h } = s.window;
   const faults: Clipped[] = [];
   const allowed: Allowed[] = [];
-  const shown = f.controls.filter((c) => c.shown && c.box.w >= 1 && c.box.h >= 1);
+  const shown = s.controls.filter((c) => c.shown && c.box.w >= 1 && c.box.h >= 1);
   // The sides on which some control in a scroller proves its scroller's edge is inside the window.
   const scrollEdge = new Set<Side>();
   for (const c of shown) if (c.scroller && cutByFrame(c)) for (const side of SIDES) if (frameEdgeInside(c, side, w, h)) scrollEdge.add(side);
@@ -114,7 +116,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.clipped-move-on", "screen.clipped-by-frame"],
+  plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

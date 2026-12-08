@@ -1,7 +1,7 @@
 // The resize sweep's three tests (BUILD.md S2: "A planted jump on resize fails each of the sweep's three tests"), on a
 // real sweep of the fight screen and on small screens made here.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import resizeSweep from "../resize-sweep.check.ts";
@@ -101,12 +101,23 @@ describe("screen.resize-sweep", () => {
   });
 
   it("is blind with no record, and untrusted on a record of another client build", async () => {
-    expect((await resizeSweep.run(NO_GAME, t.ctx)).state).toBe("blind");
+    const none = await resizeSweep.run(NO_GAME, t.ctx);
+    expect(none.state).toBe("blind");
+    expect(none.evidence).toBe("no resize record for four-dollars: run pnpm gfx:input --game four-dollars (its resize sweep writes loops/.cache/four-dollars/resize/record.json)");
     const ctx = plantRecord(t.ctx, "stale-build", sweepBase());
     mkdirSync(join(ctx.root, "packages", "client", "dist"), { recursive: true });
     writeFileSync(join(ctx.root, "packages", "client", "dist", "index.html"), "<!doctype html><title>another build</title>");
     const v = await resizeSweep.run(NO_GAME, ctx);
     expect(v.state).toBe("untrusted");
-    expect(v.evidence).toMatch(/run `node loops\/resize.ts`/);
+    expect(v.evidence).toMatch(/run `node loops\/resize.ts --game four-dollars`/);
+  });
+
+  it("reads the record of the game it is run on, and is blind to a game with no client", async () => {
+    const ctx = plantRecord(t.ctx, "per-game", sweepBase());
+    expect(existsSync(join(ctx.root, "loops", ".cache", "four-dollars", "resize", "record.json"))).toBe(true);
+    expect((await resizeSweep.run(NO_GAME, ctx)).state).toBe("pass");
+    // The same record is the first game's alone: another game's sweep is its own folder's.
+    const anchor = await resizeSweep.run(NO_GAME, { ...ctx, gameId: "anchor" });
+    expect([anchor.state, anchor.examined, anchor.evidence]).toEqual(["blind", 0, "anchor has no client: yard/games/anchor/game.json names none, so no page of it is drawn"]);
   });
 });
