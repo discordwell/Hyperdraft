@@ -7,10 +7,13 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readManifest } from "../core/node/manifest.ts";
 import { shellModule } from "./bin/build.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 const game = shellModule(process.env["YARD_GAME"]);
+// The manifest's title and hook, for a client that takes its words from its manifest (the client template does).
+const manifest = readManifest(game.id);
 
 /** `virtual:yard-game` is the game's client module. */
 function yardGame(module: string): Plugin {
@@ -33,7 +36,12 @@ function buildCommit(): string | null {
 export default defineConfig({
   base: "./",
   plugins: [yardGame(game.module), react()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id) },
+  define: {
+    "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()),
+    "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
+    "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
+    "import.meta.env.VITE_YARD_HOOK": JSON.stringify(manifest.hook ?? null),
+  },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
   resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },

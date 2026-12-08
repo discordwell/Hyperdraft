@@ -1,0 +1,111 @@
+// The parts of a plate under a figure (ui-v2 D6 to D8): health as two numbers and a bar in the owner's ink, Block as a
+// shield at the bar's left (spent before health), and the status row, Street Fighter style (the owner, 2026-12-04,
+// BRIEF 5.4: "I just want to do it Street Fighter style, where you have your status conditions under your character").
+// No names and no words: each part's words are its tooltip.
+//
+// The page contract (page.ts): a number says the engine's field it shows (`data-value-of`, named by `valueField`, which
+// the game's `FactsTable.truth` names the same way); a status chip says its owner and glyph (`data-status-of`,
+// `data-status`), its count its text.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { FigureId, StatusChip as StatusChipModel } from "../../game.ts";
+import { useSnap } from "../../app/context.tsx";
+import { Glyph, useGlyphTitle } from "../Glyph.tsx";
+import type { TipWords } from "../Tip.tsx";
+import { useTip } from "../Tip.tsx";
+
+/** The fields a plate's numbers show, as the game's `FactsTable.truth` names them. */
+export const valueField = {
+  hp: (figure: FigureId): string => `${figure}.hp`,
+  maxHp: (figure: FigureId): string => `${figure}.maxHp`,
+  block: (figure: FigureId): string => `${figure}.block`,
+} as const;
+
+/** The bar: health filled in the owner's ink (ShellTokens.plate.health), over the trough. */
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string }) {
+  const max = Math.max(1, props.max);
+  const hp = Math.max(0, Math.min(props.hp, max));
+  return (
+    <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / max}%`, background: `var(--hp-${props.owner})` }} />
+    </span>
+  );
+}
+
+/** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
+export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
+  return (
+    <span className="display" style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
+      <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
+      <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
+        /{props.max}
+      </span>
+    </span>
+  );
+}
+
+/** Block's shield with its number on it, at the bar's left (ui-v2 D6). */
+export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords }) {
+  const tip = useTip(props.tip);
+  const s = 28 * props.u;
+  return (
+    <span {...tip} role="img" aria-label={`${props.tip.title} ${props.n}`} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)" }}>
+      <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+        <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
+      </svg>
+      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
+        {props.n}
+      </span>
+    </span>
+  );
+}
+
+/** A chip's look: its glyph and what follows it, in the chip's ink, a dashed edge for a chip not yet true. */
+export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; readonly label: string }) {
+  const snap = useSnap();
+  const title = useGlyphTitle(props.glyph);
+  const u = props.u;
+  return (
+    <span
+      {...props.attrs}
+      role="img"
+      aria-label={props.label}
+      style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...props.style }}
+    >
+      <span
+        className="display"
+        style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: 18 * u, lineHeight: 1 }}
+      >
+        <Glyph name={props.glyph} size={Math.max(12, 20 * u)} />
+        {props.children}
+      </span>
+      {snap.shell.settings.labels && (
+        <span className="small" data-label-of={props.glyph} style={{ fontSize: Math.max(11, 11 * u), whiteSpace: "nowrap" }}>
+          {title}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** One status chip under its owner: its glyph and its count, its words a tooltip. */
+export function StatusChip(props: { readonly figure: FigureId; readonly chip: StatusChipModel; readonly u: number }) {
+  const c = props.chip;
+  const tip = useTip({ title: useGlyphTitle(c.glyph), line: c.tip });
+  return (
+    <ChipFace glyph={c.glyph} u={props.u} label={`${c.n} ${c.glyph}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
+      <span>{c.n}</span>
+    </ChipFace>
+  );
+}
+
+/** The status row (ui-v2 D6): each status now with its count, under the figure's bar. */
+export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number }) {
+  return (
+    <span data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+      {props.statuses.map((c) => (
+        <StatusChip key={c.glyph} figure={props.figure} chip={c} u={props.u} />
+      ))}
+    </span>
+  );
+}

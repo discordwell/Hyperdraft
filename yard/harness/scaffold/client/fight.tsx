@@ -1,0 +1,143 @@
+// The fight's table (packages/shell/src/game.ts `Views.fight`), drawn over the stage the shell draws from `stage`
+// (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the hand
+// along the bottom, the energy, the piles and END TURN. A card with one way to play it is a button that plays it; a
+// card with a target is picked up, then its target's plate plays it, or it is dragged onto the target. Words at rest
+// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips.
+
+import type { PointerEvent } from "react";
+import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import { designPoint, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Shape } from "./engine.tsx";
+import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "./table.tsx";
+
+type Props = ViewProps<Shape>;
+
+const CARD = { w: 120, h: 170 } as const;
+
+/** The plays of a card: its keys, each with its target (null: none). */
+export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
+  return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
+}
+
+/** END TURN with nothing spent. */
+export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
+  return legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst)?.key ?? null;
+}
+
+function Counter(props: { readonly glyph: string; readonly n: number; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-zone={props.zone} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+      <Glyph name={props.glyph} size={26} />
+      <span data-value-of={props.valueOf}>{props.n}</span>
+    </span>
+  );
+}
+
+export function Fight(props: Props) {
+  const { model: m, send, box } = props;
+  const o = m.shown ?? m.obs;
+  const enc = encounterOf(o);
+  if (o === null || enc === null) return null;
+  const v = m.view?.encounter ?? null;
+  const enemies = enc.enemies.filter((e) => v === null || v.enemies.some((x) => x.uid === e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  const aim = m.aim;
+  const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
+  const end = endTurnKey(m.legal);
+  const hp = m.view?.hp ?? o.run.hp;
+  const act = (key: ActionKey) => send({ kind: "act", key });
+  const pick = (uid: number) => {
+    const plays = playsOf(m.legal, uid);
+    if (plays.length === 1) act(plays[0]!.key);
+    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+  };
+  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const p = designPoint(r.left, r.top);
+    startDrag({
+      uid,
+      from: "hand",
+      event: e.nativeEvent,
+      card: { x: p.x, y: p.y, w: CARD.w, h: CARD.h },
+      blocked: () => m.shell.replayKind === "other",
+      onDrop: (card, target) => {
+        const plays = playsOf(m.legal, card);
+        const key = target === null ? null : (plays.find((x) => (x.target === null ? target === "stage" : enemyId(x.target) === target))?.key ?? null);
+        if (key === null) return "none";
+        act(key);
+        return "taken";
+      },
+    });
+  };
+  const hero = placed(HERO);
+  return (
+    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+      <RunBar
+        style={{ ...at(l.bar) }}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        right={<BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />}
+        variant={o.run.tuning?.name ?? null}
+      />
+      {/* The stage takes a card dropped on no one: a play with no target. */}
+      <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {enemies.map((e) => {
+        const f = placed(enemyId(e.uid));
+        const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
+        const plate = enemyPlate(e, v, enc.intentsHidden);
+        return (
+          <div key={e.uid} data-drop={enemyId(e.uid)}>
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
+          </div>
+        );
+      })}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+        <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
+          <Counter glyph="energy" n={v?.energy ?? enc.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
+          <Counter glyph="draw" n={enc.unseenCount} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
+          <Counter glyph="discard" n={enc.discard.length} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+        </div>
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h, display: "flex", justifyContent: "center", gap: 10 }}>
+          {enc.hand.map((h) => {
+            const plays = playsOf(m.legal, h.uid);
+            const face = <Card face={faceOf(h)} w={CARD.w} h={CARD.h} zone="hand" playable={h.playable} kindWord={false} tips selected={aim === h.uid} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const style = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            return plays.length === 1 ? (
+              <ActionButton key={h.uid} actionKey={plays[0]!.key} style={style}>
+                {face}
+              </ActionButton>
+            ) : (
+              <UiButton key={h.uid} control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style}>
+                {face}
+              </UiButton>
+            );
+          })}
+        </div>
+        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
+          <UndoButton />
+          <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+            END TURN
+          </ActionButton>
+        </div>
+      </div>
+      <DragLayer faceOf={(uid) => {
+        const h = enc.hand.find((x) => x.uid === uid);
+        return h === undefined ? null : faceOf(h);
+      }} w={CARD.w} h={CARD.h} />
+    </div>
+  );
+}

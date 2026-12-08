@@ -1,0 +1,136 @@
+// The table's parts the shell draws (game.ts `CardFace`, `CardSlots`, `PlateModel`, `Intent`, `StatusChip`), as the
+// page contract says them (page.ts ATTR): a card says its uid and zone and draws its rarity on every face, a null cost
+// draws no mark and a game's slots draw in place of the shell's; a plate says whose it is and which of the engine's
+// numbers it shows, its health in the owner's ink, its statuses under it; an intent is glyph and number, or the unread
+// stamp; label mode prints each glyph's name under it; a glyph the game lacks is drawn as a dashed box and counted.
+
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import type { CardFace, Skin } from "../src/game.ts";
+import { Card } from "../src/ui/card/Card.tsx";
+import { textParts } from "../src/ui/card/keywords.ts";
+import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
+import { IntentRow } from "../src/ui/plate/IntentChips.tsx";
+import { Plate } from "../src/ui/plate/Plate.tsx";
+import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
+import { newRun, observe } from "./fixture/engine.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
+
+const face = (over: Partial<CardFace> = {}): CardFace => ({ ...faceOf(7, "hit"), ...over });
+
+describe("a card", () => {
+  it("says its uid, zone and rarity, draws its glyphs and marks its keywords", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(Card, { face: face({ text: "Deal 6 {glyph:hit}. Gain 2 Block." }), w: 152, h: 212, zone: "bench:2" }));
+    expect(tagsWith(m, { "data-card-uid": "7", "data-card-zone": "bench:2", "data-rarity": "starter" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-glyph": "hit" }).length).toBeGreaterThanOrEqual(1);
+    expect(tagsWith(m, { "data-keyword": "Block" })).toHaveLength(1);
+    expect(m).toContain('class="card-cost');
+  });
+
+  it("draws no cost mark for a null cost, and a corner for an uncommon or a rare", () => {
+    const { store } = testStore();
+    const plain = render(store, createElement(Card, { face: face({ cost: null }), w: 152, h: 212 }));
+    expect(plain).not.toContain("card-cost");
+    expect(tagsWith(plain, { "data-rarity-mark": "uncommon" })).toHaveLength(0);
+    for (const r of ["uncommon", "rare"] as const) expect(tagsWith(render(store, createElement(Card, { face: face({ rarity: r }), w: 152, h: 212 })), { "data-rarity-mark": r }), r).toHaveLength(1);
+  });
+
+  it("draws a game's own marks in the frame's slots", () => {
+    const slotted: Skin = { ...tinySkin, card: { cost: (f) => createElement("b", { "data-own-cost": String(f.cost) }), rarity: () => createElement("i", { "data-own-rarity": "yes" }), band: () => createElement("u", { "data-own-band": "yes" }) } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [slotted], pick: () => slotted } } });
+    const m = render(store, createElement(Card, { face: face({ rarity: "rare" }), w: 152, h: 212 }));
+    expect(tagsWith(m, { "data-own-cost": "1" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-own-rarity": "yes" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-own-band": "yes" })).toHaveLength(1);
+    expect(m).not.toContain("card-cost");
+    expect(m).not.toContain("data-rarity-mark");
+  });
+
+  it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
+    expect(textParts("Gain {glyph:guard} and blocks. block", { Block: "Off a hit." })).toEqual([
+      { t: "text", text: "Gain " },
+      { t: "glyph", name: "guard" },
+      { t: "text", text: " and " },
+      { t: "keyword", text: "blocks", keyword: { name: "Block", meaning: "Off a hit." } },
+      { t: "text", text: ". " },
+      { t: "keyword", text: "block", keyword: { name: "Block", meaning: "Off a hit." } },
+    ]);
+  });
+});
+
+describe("a plate", () => {
+  const o = observe({ ...newRun({ seed: 1, difficulty: "regular", variant: null }), block: 4 });
+  it("says whose it is and the engine's fields its numbers show, its health in the owner's ink, statuses under it", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(m, { "data-plate-of": "hero" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-value-of": "hero.hp" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-value-of": "hero.block" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-hp-bar": "hero" })).toHaveLength(1);
+    expect(m).toContain("var(--hp-hero)");
+    expect(tagsWith(m, { "data-status-of": "hero", "data-status": "guard" })).toHaveLength(1);
+    expect(store.game.facts.truth(o)).toMatchObject({ "hero.hp": o.hp, "hero.block": 4 });
+  });
+
+  it("is a button carrying the key when it takes an action", () => {
+    const { store } = testStore();
+    store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));
+    const m = render(store, createElement(Plate, { plate: plates(o).foe!, name: "The foe", actionKey: "end" }));
+    expect(tagsWith(m, { "data-action-key": "end" })).toHaveLength(1);
+  });
+});
+
+describe("an intent", () => {
+  it("is glyph and number, times shown before it", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 4, times: 2, tip: "It hits you." }], unread: false }, u: 1 }));
+    expect(tagsWith(m, { "data-intent-of": "foe" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-chip-glyph": "hit", "data-chip-n": "4", "data-chip-times": "2" })).toHaveLength(1);
+    expect(m).toContain("2×");
+  });
+
+  it("is one dashed stamp when it cannot be read, and nothing with no intent", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [], unread: true }, u: 1 }));
+    expect(tagsWith(m, { "data-intent-unread": "true" })).toHaveLength(1);
+    expect(m).not.toContain("data-chip-glyph");
+    expect(render(store, createElement(IntentRow, { figure: "foe", intent: null, u: 1 }))).toBe("");
+  });
+
+  it("prints each glyph's name under it in label mode", () => {
+    const { store } = testStore();
+    const row = createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 4, times: 1, tip: "It hits you." }], unread: false }, u: 1 });
+    expect(tagsWith(render(store, row), { "data-label-of": "hit" })).toHaveLength(0);
+    store.send({ kind: "settings", patch: { labels: true } });
+    expect(tagsWith(render(store, row), { "data-label-of": "hit" })).toHaveLength(1);
+  });
+});
+
+describe("a glyph", () => {
+  it("the game lacks is drawn as a dashed box and counted", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(Glyph, { name: "nonesuch" }));
+    expect(m).toContain("stroke-dasharray");
+    expect(glyphErrors).toContain('no glyph "nonesuch"');
+  });
+});
+
+describe("the shell's own pages", () => {
+  it("draw the title with NEW RUN and SETTINGS, CONTINUE only with a save to load", () => {
+    const { store } = testStore();
+    const m = render(store);
+    expect(m).toContain(tiny.words.title);
+    expect(tagsWith(m, { "data-control": "new-run" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-control": "settings" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-control": "continue" })).toHaveLength(0);
+  });
+
+  it("draw the new-run page with Regular or Hard and the game's tunings", () => {
+    const { store } = testStore();
+    store.send({ kind: "newRunPage" });
+    const m = render(store);
+    for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(m, { "data-setting": s }), s).toHaveLength(1);
+    expect(tagsWith(m, { "data-control": "start" })).toHaveLength(1);
+  });
+});

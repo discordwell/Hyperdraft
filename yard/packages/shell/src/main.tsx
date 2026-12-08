@@ -1,0 +1,104 @@
+// Start-up (SPEC §12 main.tsx): the game the build names (`virtual:yard-game`, from the manifest's `client`), its skin's
+// tokens and faces, the store with its save and its run log, the test hooks under ?hooks=1, then the app. Nothing here
+// names a game.
+
+import type { ClientInfo } from "@yard/protocol";
+import { createRoot } from "react-dom/client";
+import game from "virtual:yard-game";
+import { App } from "./app/App.tsx";
+import { PartsContext, StoreContext } from "./app/context.tsx";
+import { trackInput } from "./app/input.ts";
+import { trackWikiLinks } from "./app/looks.ts";
+import { Store } from "./app/store.ts";
+import type { GameShape } from "./game.ts";
+import { installHooks } from "./hooks/hooks.ts";
+import { RunLogBox, browserTransport } from "./session/runlog.ts";
+import { browserStore, readSettings } from "./session/save.ts";
+import { BrowserClock } from "./stage/clock.ts";
+import { Stage } from "./stage/Stage.tsx";
+import { createReplayer } from "./stage/timeline.ts";
+import { installSkin } from "./theme/css.ts";
+
+const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
+if (game.id !== id) throw new Error(`the build is of ${String(id)}, its client module says ${game.id}`);
+
+const params = new URLSearchParams(location.search);
+const hooks = params.has("hooks");
+const clock = new BrowserClock();
+// A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
+// every CSS transition and animation at its end (theme/css.ts); the stage holds its idles at rest.
+if (hooks && params.has("frozen")) {
+  clock.freeze();
+  document.documentElement.dataset["frozen"] = "";
+}
+trackInput();
+const storage = browserStore();
+// Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
+// `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
+// history). A page under test hooks records nothing.
+const runlogUrl = ((): string | null => {
+  const v = import.meta.env["VITE_YARD_RUNLOG"] as string | undefined;
+  const at = v === undefined ? "runlog" : v;
+  return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
+})();
+const runlog = hooks
+  ? null
+  : new RunLogBox({
+      ns: game.ns,
+      storage,
+      url: runlogUrl,
+      transport: browserTransport,
+      commit: (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null,
+      now: () => Date.now(),
+      randomId: () => crypto.randomUUID(),
+      enabled: readSettings(storage, game.ns).record,
+    });
+const store: Store<GameShape> = new Store<GameShape>({
+  game,
+  clock,
+  storage,
+  strict: import.meta.env.DEV,
+  randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
+  replayer: createReplayer,
+  runlog,
+  // The variant the page plays (BUILD.md V1; BRIEF 5.11): `?variant=` in the address; a name the game lacks is ignored.
+  variant: params.get("variant"),
+  onVariant: (name) => {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", name);
+    history.replaceState(history.state, "", url);
+  },
+  clientInfo: (): ClientInfo => {
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    return { speed: store.getSnapshot().shell.settings.speed, input: coarse ? "touch" : "mouse", width: innerWidth, height: innerHeight, dpr: devicePixelRatio };
+  },
+  skinFromAddress: params.get("skin"),
+});
+installSkin(store.skin);
+document.title = game.words.title;
+trackWikiLinks(document);
+if (runlog !== null) {
+  // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") store.pageHidden();
+  });
+  addEventListener("pagehide", () => store.pageHidden());
+  addEventListener("online", () => void runlog.flush());
+  void runlog.flush();
+}
+
+// Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips.
+const ready = store.skin.fonts.load(document.fonts);
+if (hooks) installHooks(store, clock, ready);
+
+const root = document.getElementById("root");
+if (root === null) throw new Error("no #root");
+void ready.then(() =>
+  createRoot(root).render(
+    <StoreContext.Provider value={store}>
+      <PartsContext.Provider value={{ Stage }}>
+        <App />
+      </PartsContext.Provider>
+    </StoreContext.Provider>,
+  ),
+);

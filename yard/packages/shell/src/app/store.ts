@@ -1,0 +1,510 @@
+// The shell's store: one object that wires the session (the game's engine), the replayer (what the screen presents,
+// the stage builder's) and the shell's own state (game.ts `ShellState`) with the game's slice of it (`Slice`: its local
+// state and the model its views draw from), and the one path every press takes (SPEC §3.2, §6.10; game.ts `Input`).
+// React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
+
+import type { ClientInfo } from "@yard/protocol";
+import type { Clock, Delivered, Difficulty, Envelope, EventOf, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import { DEFAULT_SETTINGS } from "../game.ts";
+import type { RunLogBox } from "../session/runlog.ts";
+import type { KeyValueStore } from "../session/save.ts";
+import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
+import type { Accepted } from "../session/session.ts";
+import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { onLook } from "./looks.ts";
+
+/** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
+export const INERT_MS = 300;
+
+/** The shell's drawer: the game's are named by the game (Views.drawers). */
+export const SETTINGS_DRAWER = "settings";
+
+// LOCAL TYPES (X5 builder B, 2026-12-08). game.ts is the architect's; these are the changes B's part needs, written in
+// the unit's result and used here until game.ts takes them or says otherwise.
+//
+// 1. `Input` has no way to open the shell's new-run page: the title's NEW RUN must show Regular or Hard and the
+//    variants before a run starts, and `newRun` starts one. Proposed: `{ kind: "newRunPage" }`.
+// 2. `Slice` has no way for Escape to clear what a view holds ("Escape: closes what is open, else clears the local
+//    state's pick", game.ts `Input.cancel`): the shell cannot know which part of the local state is a pick. Proposed:
+//    `Slice.cancel?(local): local | null`, null when nothing is held.
+export type ShellInput<Msg> = Input<Msg> | { readonly kind: "newRunPage" };
+type Cancels<G extends GameShape> = { cancel?(local: LocalOf<G>): LocalOf<G> | null };
+const cancelOf = <G extends GameShape>(slice: Slice<G>) => (slice as Slice<G> & Cancels<G>).cancel;
+
+/** Everything React draws from, rebuilt on every change. */
+export type Snapshot<G extends GameShape> = {
+  readonly shell: ShellState;
+  readonly model: ModelOf<G>;
+  /** The newest observation, and the legal actions on it. */
+  readonly obs: ObsOf<G> | null;
+  readonly legal: readonly Legal<G>[];
+};
+
+export type StoreDeps<G extends GameShape> = {
+  readonly game: GameClient<G>;
+  readonly clock: Clock;
+  readonly storage: KeyValueStore | null;
+  /** Development and tests throw on a fold that does not end on the expected view (§3.2 rule 4). */
+  readonly strict: boolean;
+  readonly randomSeed: () => number;
+  /** The replayer (the stage builder's `createReplayer`, a fake in tests). */
+  readonly replayer: (deps: ReplayerDeps<G>) => Replayer<G>;
+  /** Where runs are recorded (BRIEF 5.13; session/runlog.ts), or null for a page that records nothing (tests, fixtures). */
+  readonly runlog?: RunLogBox | null;
+  /** The variant the page plays when its address (`?variant=`) or its build names one: it preselects the new-run page's choice. */
+  readonly variant?: string | null;
+  /** The page's address is told the variant a new run plays, when the page names one. */
+  readonly onVariant?: (name: string) => void;
+  /** The client a new run's record names, or null (a test). */
+  readonly clientInfo?: () => ClientInfo | null;
+  /** The skin the page's address names (`?skin=`), or null: the page draws with it over the saved setting. */
+  readonly skinFromAddress?: string | null;
+};
+
+/** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
+type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
+
+export class Store<G extends GameShape> {
+  readonly game: GameClient<G>;
+  readonly replayer: Replayer<G>;
+  /** The skin the page draws with, chosen at start-up (game.ts `SkinSet.pick`). */
+  readonly skin: Skin;
+  readonly errors: string[] = [];
+  private readonly deps: StoreDeps<G>;
+  private session: Session<G> | null = null;
+  private snap: Snapshot<G>;
+  private readonly listeners = new Set<() => void>();
+  private screen: ShellState["screen"] = "title";
+  /** The observation the presented page draws from (§3.4): a step's first until a cut, then the newest. */
+  private shownObs: ObsOf<G> | null = null;
+  private local: LocalOf<G>;
+  private drawer: string | null = null;
+  private status: string | null = null;
+  private announce: readonly string[] = [];
+  private inertUntil = 0;
+  private lastKind: "own" | "other" = "other";
+  private inertTimer: ReturnType<typeof setTimeout> | null = null;
+  private settings: Settings;
+  private slot: SaveRead<G>;
+  private sessions = 0;
+  /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
+  private pageVariant: string | null;
+  /** The new-run page's choice (ShellState.variant). */
+  private variantChoice: string | null;
+  /** What the stage does for the page, while one draws (StageProps.onApi). */
+  stageApi: StageApi | null = null;
+
+  constructor(deps: StoreDeps<G>) {
+    this.deps = deps;
+    this.game = deps.game;
+    this.settings = readSettings(deps.storage, deps.game.ns);
+    this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
+    this.pageVariant = this.knownVariant(deps.variant ?? null);
+    this.slot = this.readSave();
+    this.variantChoice = this.firstChoice();
+    this.local = deps.game.slice.init();
+    this.replayer = deps.replayer({
+      clock: deps.clock,
+      engine: deps.game.engine,
+      cues: deps.game.cues,
+      obs: () => this.session?.obs() ?? null,
+      motion: () => this.settings.motion,
+      strict: deps.strict,
+    });
+    this.replayer.setSpeed(this.settings.speed);
+    this.replayer.subscribe((d) => this.onCue(d));
+    this.replayer.onSettle((s) => this.onSettle(s));
+    this.deps.runlog?.setEnabled(this.settings.record);
+    onLook((what) => this.look(what));
+    this.snap = this.build();
+  }
+
+  /** The shell's one clock (SPEC §1 #18): the replay and the stage run on it. */
+  get clock(): Clock {
+    return this.deps.clock;
+  }
+
+  // -------------------------------------------------------------------------
+  // React
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  getSnapshot = (): Snapshot<G> => this.snap;
+
+  private emit(): void {
+    this.snap = this.build();
+    for (const fn of [...this.listeners]) fn();
+  }
+
+  private shellState(): ShellState {
+    const s = this.session;
+    return {
+      screen: this.screen,
+      busy: this.replayer.busy(),
+      replayKind: this.replayer.kind(),
+      inert: this.isInert(),
+      drawer: this.drawer,
+      status: this.status,
+      announce: this.announce,
+      undoDepth: s?.undoDepth() ?? 0,
+      settings: this.settings,
+      save: this.slot.view,
+      saveError: s?.saveError ?? null,
+      variant: this.variantChoice,
+      mode: s?.mode ?? null,
+      revision: s?.revision ?? 0,
+      session: this.sessions,
+    };
+  }
+
+  private build(): Snapshot<G> {
+    const shell = this.shellState();
+    const obs = this.session?.obs() ?? null;
+    const legal = this.session?.legal() ?? [];
+    const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
+    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell });
+    return { shell, model, obs, legal };
+  }
+
+  // -------------------------------------------------------------------------
+  // Reading the game (public data only)
+
+  obs(): ObsOf<G> | null {
+    return this.session?.obs() ?? null;
+  }
+
+  nameOf(key: string): string {
+    return this.session?.nameOf(key) ?? key;
+  }
+
+  isLegal(key: string): boolean {
+    return this.session?.isLegal(key) ?? false;
+  }
+
+  /** The run's seed, once the run is over (§7.8). */
+  seedIfOver(): number | null {
+    return this.session?.seedIfOver() ?? null;
+  }
+
+  /** The current session, for the test hooks and tests. */
+  currentSession(): Session<G> | null {
+    return this.session;
+  }
+
+  /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
+  interceptsInput(): boolean {
+    return this.replayer.busy() && this.replayer.kind() === "other";
+  }
+
+  private isInert(): boolean {
+    return this.deps.clock.now() < this.inertUntil;
+  }
+
+  /** The player looked at something between actions (BRIEF 5.13; looks.ts): the run's record keeps it. */
+  look(what: string): void {
+    this.session?.look(what);
+  }
+
+  /** The page is being hidden: the record's settled lines go now (Session.pageHidden). */
+  pageHidden(): void {
+    this.session?.pageHidden();
+  }
+
+  // -------------------------------------------------------------------------
+  // The one input path
+
+  /** Every press a view makes. `act` returns the refusal reason, "skipped" or "inert", or null when it was taken. */
+  send = (input: ShellInput<MsgOf<G>>): string | null => {
+    switch (input.kind) {
+      case "act":
+        return this.press(input.key);
+      case "local":
+        this.local = this.game.slice.update(this.local, input.msg, this.obs());
+        this.saveKept();
+        this.emit();
+        return null;
+      case "drawer":
+        this.openDrawer(input.open);
+        return null;
+      case "skip":
+        this.skip();
+        return null;
+      case "undo":
+        return this.undo() ? null : "nothing to undo";
+      case "cancel":
+        this.cancel();
+        return null;
+      case "settings":
+        this.setSettings(input.patch);
+        return null;
+      case "look":
+        this.look(input.what);
+        return null;
+      case "newRun":
+        this.newRun(input.difficulty, { variant: input.variant });
+        return null;
+      case "continue":
+        return this.continueRun() ? null : "no save to continue";
+      case "title":
+        this.toTitle();
+        return null;
+      case "newRunPage":
+        this.openNewRun();
+        return null;
+    }
+  };
+
+  /** Sends one action. Returns the refusal reason, or null when it was accepted. */
+  press(key: string): string | null {
+    const s = this.session;
+    if (s === null) return NO_LONGER_POSSIBLE;
+    if (this.interceptsInput()) {
+      this.skip();
+      return "skipped";
+    }
+    if (this.isInert()) return "inert";
+    // §6.10: during the player's own replay, a new action first jumps it to its end.
+    if (this.replayer.busy()) this.replayer.finish();
+    const r = s.act(key);
+    if (!r.ok) {
+      this.status = r.reason;
+      this.emit();
+      return r.reason;
+    }
+    this.afterCommit(r);
+    return null;
+  }
+
+  private afterCommit(r: Accepted<G>): void {
+    const c = r.committed;
+    this.status = null;
+    this.announce = c.lines;
+    this.shownObs = c.before;
+    this.lastKind = r.kind;
+    this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
+    this.saveKept();
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c) });
+    this.emit();
+  }
+
+  private onCue(d: Delivered<EventOf<G>>): void {
+    this.local = this.game.slice.onCue?.(d, this.local) ?? this.local;
+    // A cut is the picture changing: the page draws the newest observation from here.
+    if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
+    if (!d.snap) this.emit();
+  }
+
+  private onSettle(s: Settled): void {
+    const session = this.session;
+    if (session === null) return;
+    // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
+    session.ready();
+    this.shownObs = session.obs();
+    this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
+    if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
+    // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start.
+    if (this.lastKind === "other") this.holdInert();
+    this.saveKept();
+    this.emit();
+  }
+
+  private holdInert(): void {
+    this.inertUntil = this.deps.clock.now() + INERT_MS;
+    if (this.inertTimer !== null) clearTimeout(this.inertTimer);
+    this.inertTimer = setTimeout(() => {
+      this.inertTimer = null;
+      this.emit();
+    }, INERT_MS + 10);
+  }
+
+  /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
+  settleNow(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.inertUntil = 0;
+    this.emit();
+  }
+
+  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
+  skip(): void {
+    this.replayer.skip();
+    this.emit();
+  }
+
+  /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
+  cancel(): void {
+    const held = this.drawer === null ? (cancelOf(this.game.slice)?.(this.local) ?? null) : null;
+    if (this.drawer !== null) this.drawer = null;
+    else if (held !== null) this.local = held;
+    else if (this.replayer.busy()) this.replayer.finish();
+    this.emit();
+  }
+
+  undo(): boolean {
+    const s = this.session;
+    if (s === null || !s.undo()) return false;
+    this.replayer.reset(s.view());
+    this.shownObs = s.obs();
+    this.status = null;
+    this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
+    this.saveKept();
+    this.emit();
+    return true;
+  }
+
+  openDrawer(name: string | null): void {
+    if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
+    this.drawer = this.drawer === name ? null : name;
+    this.emit();
+  }
+
+  setStatus(line: string | null): void {
+    this.status = line;
+    this.emit();
+  }
+
+  setSettings(patch: Partial<Settings>): void {
+    this.settings = parseSettings({ ...this.settings, ...patch });
+    if (patch.record !== undefined) this.deps.runlog?.setEnabled(this.settings.record);
+    this.replayer.setSpeed(this.settings.speed);
+    writeSettings(this.deps.storage, this.game.ns, this.settings);
+    this.emit();
+  }
+
+  resetSettings(): void {
+    this.setSettings(DEFAULT_SETTINGS);
+  }
+
+  // -------------------------------------------------------------------------
+  // Starting and leaving
+
+  private knownVariant(name: string | null | undefined): string | null {
+    return name == null ? null : (this.game.engine.variants.find((v) => v.name === name)?.name ?? null);
+  }
+
+  private defaultVariant(): string | null {
+    return this.game.engine.variants.find((v) => v.isDefault)?.name ?? null;
+  }
+
+  /** The new-run page's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
+  private firstChoice(): string | null {
+    if (this.pageVariant !== null) return this.pageVariant;
+    return this.knownVariant(this.slot.env?.variant) ?? this.defaultVariant();
+  }
+
+  /** The slot as the title reads it. A run of another variant than the page names is kept in the slot and not offered. */
+  private readSave(): SaveRead<G> {
+    const engine = this.game.engine;
+    if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
+    const o = readSlot<G>(this.deps.storage, expectOf(this.game));
+    if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
+    if (o.kind === "stale") return { view: { kind: "stale", why: o.why }, profile: o.profile, env: null };
+    const env = o.envelope;
+    if (this.pageVariant !== null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
+      const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
+      return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
+    }
+    return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
+  }
+
+  /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */
+  private profileNow(): ProfileOf<G> {
+    if (this.session !== null && this.session.mode === "run") return this.session.profile;
+    return this.slot.profile === null ? this.game.engine.profiles.fresh : this.game.engine.profiles.parse(this.slot.profile);
+  }
+
+  private keptNow(): unknown {
+    return this.game.slice.kept?.write(this.local) ?? null;
+  }
+
+  /** The slice changed what a reload keeps: the save is written again (a run's only). */
+  private saveKept(): void {
+    if (this.game.slice.kept !== undefined) this.session?.save();
+  }
+
+  /**
+   * A new run under `opts.variant`, else the new-run page's choice. A run started under another variant than the
+   * page's address names moves the address with it, so a reload loads it.
+   */
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null } = {}): void {
+    const mode = opts.mode ?? "run";
+    const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
+    const profile = this.profileNow();
+    // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
+    if (mode === "run" && this.session?.mode === "run") this.session.abandon();
+    const run = mode === "run";
+    const session = Session.newRun(
+      this.game,
+      { seed: (opts.seed ?? this.deps.randomSeed()) >>> 0, difficulty, variant },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow() },
+    );
+    if (run) {
+      this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
+      this.variantChoice = variant;
+      if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
+        this.pageVariant = variant;
+        this.deps.onVariant?.(variant);
+      }
+    }
+    this.begin(session, this.game.slice.init());
+  }
+
+  continueRun(): boolean {
+    const env = this.slot.env;
+    if (env === null) return false;
+    const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow() }), kept ?? this.game.slice.init());
+    return true;
+  }
+
+  /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
+  loadFixture(state: G["state"]): void {
+    this.begin(Session.fixture(this.game, state, this.profileNow()), this.game.slice.init());
+  }
+
+  private begin(session: Session<G>, local: LocalOf<G>): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.session = session;
+    this.sessions++;
+    this.screen = "game";
+    this.clearUi();
+    this.shownObs = session.obs();
+    this.replayer.reset(session.view());
+    // The player can act on the session's first observation.
+    this.local = this.game.slice.onSettle?.(session.obs(), local) ?? local;
+    this.saveKept();
+    this.emit();
+  }
+
+  toTitle(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.screen = "title";
+    this.session = null;
+    this.shownObs = null;
+    this.local = this.game.slice.init();
+    this.slot = this.readSave();
+    this.clearUi();
+    this.emit();
+  }
+
+  openNewRun(): void {
+    this.screen = "newRun";
+    this.variantChoice = this.firstChoice();
+    this.emit();
+  }
+
+  private clearUi(): void {
+    this.drawer = null;
+    this.status = null;
+    this.announce = [];
+    this.inertUntil = 0;
+  }
+}
+
+/** The input a view may send, as its props type it (game.ts `Send`): the store's `send` with its result dropped. */
+export const sendOf =
+  <G extends GameShape>(store: Store<G>) =>
+  (input: Input<MsgOf<G>>): void =>
+    void store.send(input);

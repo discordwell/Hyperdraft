@@ -1,0 +1,206 @@
+// A card drawn in code (SPEC §5.6; game.ts `CardFace`): a frame with round corners in the card's ink, a title bar with
+// the cost mark, a picture window (the game's picture, or its glyph on the card's ground), the rules text, and the
+// rarity on every face (BRIEF 5.14). The frame is the shell's; a game draws its own marks in the frame's slots
+// (`CardSlots`: the cost, the rarity, a band across the foot), and a null cost draws no mark. The text is the game's,
+// untouched; each keyword it defines prints in small caps and, pointed at, says what it means; `{glyph:<name>}` is
+// drawn as the glyph.
+//
+// The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CardFace } from "../../game.ts";
+import { useStore } from "../../app/context.tsx";
+import { Art } from "../Art.tsx";
+import { useFontsIn } from "../fonts.ts";
+import { Glyph } from "../Glyph.tsx";
+import { useTip } from "../Tip.tsx";
+import type { Keyword } from "./keywords.ts";
+import { textParts } from "./keywords.ts";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
+import { installCardCss } from "./style.ts";
+
+installCardCss();
+
+export type CardProps = {
+  readonly face: CardFace;
+  readonly w: number;
+  readonly h: number;
+  /** The zone it is drawn in (page.ts `data-card-zone`: `hand`, `bench:2`, `reward`), or none for a face shown apart. */
+  readonly zone?: string | undefined;
+  /** False knocks the cost mark out: it cannot be played now. */
+  readonly playable?: boolean | undefined;
+  /** Keyword tooltips on pointing; off where the card is too small to point at words. */
+  readonly tips?: boolean | undefined;
+  /** The kind's word on the face (default on); a hand may leave it to the tooltip to keep the words at rest few. */
+  readonly kindWord?: boolean | undefined;
+  readonly faceDown?: boolean | undefined;
+  readonly selected?: boolean | undefined;
+  readonly style?: CSSProperties | undefined;
+  /** The press that picks it up or drags it (ui/drag.ts). */
+  readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
+  readonly onClick?: (() => void) | undefined;
+};
+
+/** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
+export function framePath(w: number, h: number, s: number, r: number): string {
+  const i = s / 2;
+  return `M${i + r} ${i}H${w - i - r}A${r} ${r} 0 0 1 ${w - i} ${i + r}V${h - i - r}A${r} ${r} 0 0 1 ${w - i - r} ${h - i}H${i + r}A${r} ${r} 0 0 1 ${i} ${h - i - r}V${i + r}A${r} ${r} 0 0 1 ${i + r} ${i}Z`;
+}
+
+function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; readonly tips: boolean }) {
+  const tip = useTip({ title: props.keyword.name, line: props.keyword.meaning }, { focusable: false });
+  return (
+    <span className="kw" data-keyword={props.keyword.name} {...(props.tips ? tip : {})}>
+      {props.text}
+    </span>
+  );
+}
+
+/** Rules text with each keyword in small caps and each glyph drawn. */
+export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean }) {
+  const store = useStore();
+  const out: ReactNode[] = textParts(props.text, store.game.words.keywords).map((p, i) =>
+    p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <Glyph key={i} name={p.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em" }} />,
+  );
+  return <>{out}</>;
+}
+
+export function CardBack(props: { readonly w: number; readonly h: number }) {
+  const d = Math.round(props.w / 5);
+  return (
+    <div style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--card-frame)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+      <svg width={d} height={d * 1.4} viewBox="0 0 10 14">
+        <path d="M5 0L10 7L5 14L0 7Z" style={{ fill: "currentColor" }} />
+      </svg>
+    </div>
+  );
+}
+
+/** A size the title is tried at, and whether it may wrap onto a second line. */
+type NameStep = { readonly px: number; readonly wrap: boolean };
+
+/**
+ * The title's sizes in the order tried: on one line down to 14 px (13 narrow), then a title of two words or more on two
+ * lines, then smaller on one line and last on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px
+ * where two lines at 14 read better).
+ */
+function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
+  const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
+  const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
+}
+/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
+const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
+/** Past 11 px, the picture window gives the text its height, down to this share of its own. */
+const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
+
+type Fit = { readonly name: number; readonly text: number; readonly art: number };
+
+export function Card(props: CardProps) {
+  const f = props.face;
+  const store = useStore();
+  const slots = store.skin.card;
+  const { w, h } = props;
+  const narrow = w < 136;
+  // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the title to
+  // 11 px and then two lines, the text to 11 px and then into the picture window's height. The "+" of an upgraded
+  // title stands outside the part that can shrink, so an upgraded card never reads as plain (regression, 2026-12-03,
+  // VERIFY-client defect 3: at 120 by 180 nine texts were cut mid-sentence).
+  const start: Fit = { name: 0, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const names = nameSteps(narrow, f.title.trim().includes(" "));
+  const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
+  const fonts = useFontsIn();
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}`;
+  const now = fit.key === fitKey ? fit.fit : start;
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const kindTip = useTip({ title: f.kind, line: f.title }, { focusable: false });
+  useLayoutEffect(() => {
+    const name = nameRef.current;
+    const text = textRef.current;
+    if (name === null || text === null) return;
+    const texts = narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide;
+    let next: Fit = now;
+    const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
+    if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
+    if (text.scrollHeight > text.clientHeight + 1) {
+      if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
+      else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
+    }
+    if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
+  }, [fitKey, now]);
+  if (props.faceDown === true) return <CardBack w={w} h={h} />;
+  const stroke = 3;
+  const pad = narrow ? 5 : 7;
+  const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
+  const disc = narrow ? 22 : 26;
+  const nameStep = names[now.name]!;
+  const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
+  const artW = w - 2 * pad;
+  const artH = Math.round((artW / 2) * ART_STEPS[now.art]!);
+  const radius = Math.min(10, w / 12);
+  const knocked = props.playable === false;
+  const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
+  const cost =
+    slots?.cost !== undefined ? (
+      slots.cost(f)
+    ) : f.cost === null ? null : (
+      <span className="card-cost display" data-playable={knocked ? "false" : "true"} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
+        {f.cost}
+      </span>
+    );
+  return (
+    <div
+      className="card"
+      data-card={f.title}
+      data-card-uid={f.uid}
+      data-card-zone={props.zone}
+      data-card-kind={f.kind}
+      data-rarity={f.rarity}
+      data-upgraded={f.upgraded ? "true" : undefined}
+      data-selected={props.selected === true ? "true" : undefined}
+      onPointerDown={props.onPointerDown}
+      onClick={props.onClick}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
+    >
+      <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
+        <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: rarityFrame(f.rarity) ?? "var(--card-frame)", strokeWidth: stroke }} />
+        {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+      </svg>
+      {rarityMark}
+      <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: 4 + rarityCornerRoom(f.rarity, w), borderRadius: Math.max(2, radius - 4) }}>
+          {cost}
+          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1 }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameStep.px, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
+              {f.title}
+            </span>
+            {f.upgraded && (
+              <span data-plus="true" style={{ flex: "none" }}>
+                +
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: 6, overflow: "hidden", borderRadius: 2 }}>
+          {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.max(16, Math.min(artH - 6, 48))} />}
+          {props.kindWord !== false && (
+            <span {...kindTip} className="display card-kind">
+              {f.kind}
+            </span>
+          )}
+        </div>
+        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center" }}>
+          <RulesText text={f.text} size={textSize} tips={props.tips === true} />
+        </div>
+      </div>
+      {slots?.band !== undefined && (
+        <div className="card-band" style={{ height: band }}>
+          {slots.band(f)}
+        </div>
+      )}
+    </div>
+  );
+}
