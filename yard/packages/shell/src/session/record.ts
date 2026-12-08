@@ -1,0 +1,238 @@
+// The run's record for any game (BRIEF 5.13, the owner: "what are their options, what do they do, and what's the
+// status?"). The engine is deterministic, so a run is its start and the keys of its actions: what was legal, what was
+// chosen and what happened at step i are the engine's, rebuilt by stepping the keys again from the start (the shell's
+// node/replay.ts). The record keeps only what a replay cannot know: the build, the setup and the profile the run started
+// from, each action's key and time, the undos and what the player looked at.
+//
+// The lines are @yard/protocol's run log, format 1 (packages/protocol/src/runlog/format.ts), so the play server's
+// handler, the hosted run-log service and the reader take them unchanged; a shell game's header names its game by its
+// manifest id and its start by its setup and profile, and names no cold open (the chassis's own word): `coldOpen` is
+// written empty because format 1 asks for it. An action an undo may still take back stays home until an action that
+// cannot be undone settles it, so a line sent is never withdrawn and every chunk is append-only. The whole recorder is
+// plain JSON, saved with the run. Pure: no DOM, no Node.
+
+import type { ClientInfo, Look, RunLogAction } from "@yard/protocol";
+import type { ActionKey, Difficulty, Engine, GameShape, RecordStart, StateOf } from "../game.ts";
+import { HASH_EVERY, RUNLOG_FORMAT } from "../../../protocol/src/runlog/format.ts";
+import { stateHash } from "../../../protocol/src/runlog/hash.ts";
+
+/** What a header says of the run's start: the setup, and the profile the engine started it from. */
+export type RecordSetup = {
+  readonly seed: number;
+  readonly difficulty: Difficulty;
+  /** Format 1's field for the chassis's cold open: always empty here. */
+  readonly coldOpen: "";
+  /** The variant the run plays (format 1's `tuning`); absent for the game's own. */
+  readonly tuning?: string;
+  /** The profile `Engine.newRun` read: a replay starts the run from the same one. */
+  readonly profile: unknown;
+};
+
+export type RecordHeader = {
+  readonly t: "head";
+  readonly format: typeof RUNLOG_FORMAT;
+  /** The game's manifest id: a reader finds the game by it. */
+  readonly game: string;
+  readonly build: { readonly commit: string | null; readonly contentHash: string; readonly schema: number; readonly tuning: null };
+  readonly setup: RecordSetup;
+  readonly runId: string;
+  readonly playerId: string;
+  readonly startedAt: string | null;
+  readonly who: { readonly kind: "human" };
+  /** The state hash the run starts in: a replay checks it before the first action. */
+  readonly start: string;
+  readonly source: "live";
+  readonly client?: ClientInfo;
+};
+
+export type RecordFooter = {
+  readonly t: "end";
+  readonly n: number;
+  readonly hash: string;
+  readonly endedAt: string | null;
+  readonly summary: { readonly result: "won" | "lost" | "abandoned" };
+  readonly undo?: readonly string[];
+  readonly look?: readonly Look[];
+  readonly ms?: number;
+};
+
+export type RecordLine = RecordHeader | RunLogAction | RecordFooter;
+
+/** Some lines of one run, numbered from 0 per run (format 1's RunLogChunk). */
+export type RecordChunk = { readonly runId: string; readonly chunk: number; readonly lines: readonly RecordLine[] };
+
+/** An action an undo may still take back: its line, and the last action's time from before it. */
+type Tentative = { readonly line: RunLogAction; readonly lastAt: number | null };
+
+/** The recorder as plain JSON (Envelope.rec). */
+export type RecordState = {
+  /** The header and every settled action, then the footer once the run ended. */
+  readonly lines: readonly RecordLine[];
+  readonly tentative: readonly Tentative[];
+  readonly undo: readonly string[];
+  readonly look: readonly Look[];
+  /** When the last action still standing was taken (or the run started), by the recorder's clock; null unmeasured. */
+  readonly lastAt: number | null;
+  /** How long the replay of that action ran before the player could act; absent until it ends. */
+  readonly wait?: number;
+  /** Lines already handed out in chunks, and the next chunk's number. */
+  readonly sent: number;
+  readonly chunk: number;
+};
+
+/** Look-ups kept between two actions; the next is kept as "more" and the rest dropped (as @yard/protocol's LOOK_CAP). */
+export const LOOK_CAP = 64;
+
+const noWait = (s: RecordState): RecordState => {
+  const { wait: _, ...rest } = s;
+  return rest;
+};
+
+/** The game as the record needs it: its id, and the engine's build and hash. */
+export type RecordGame<G extends GameShape> = { readonly id: string; readonly engine: Pick<Engine<G>, "schema" | "contentHash" | "variantOf"> };
+
+/** The header of a run that starts in `state` from `init` and `profile`. */
+export function recordHeader<G extends GameShape>(game: RecordGame<G>, init: RecordStart, state: StateOf<G>, profile: unknown): RecordHeader {
+  const variant = init.setup.variant;
+  return {
+    t: "head",
+    format: RUNLOG_FORMAT,
+    game: game.id,
+    build: { commit: init.commit, contentHash: game.engine.contentHash(variant) ?? "", schema: game.engine.schema, tuning: null },
+    setup: { seed: init.setup.seed, difficulty: init.setup.difficulty, coldOpen: "", ...(variant === null ? {} : { tuning: variant }), profile },
+    runId: init.runId,
+    playerId: init.playerId,
+    startedAt: init.startedAt,
+    who: { kind: "human" },
+    start: stateHash(state),
+    source: "live",
+    ...(init.client === null ? {} : { client: init.client }),
+  };
+}
+
+export class RunRecord<G extends GameShape> {
+  private s: RecordState;
+  private readonly now: (() => number) | null;
+
+  private constructor(s: RecordState, now: (() => number) | null) {
+    this.s = s;
+    this.now = now;
+  }
+
+  /** A record of a run that starts in `state`, from the profile the engine read. */
+  static start<G extends GameShape>(game: RecordGame<G>, init: RecordStart, state: StateOf<G>, profile: unknown, now: (() => number) | null): RunRecord<G> {
+    return new RunRecord<G>({ lines: [recordHeader(game, init, state, profile)], tentative: [], undo: [], look: [], lastAt: now?.() ?? null, sent: 0, chunk: 0 }, now);
+  }
+
+  /** A record saved with `snapshot()`, or null when it cannot be read (the run is then played on unrecorded). */
+  static resume<G extends GameShape>(saved: unknown, now: (() => number) | null): RunRecord<G> | null {
+    if (typeof saved !== "object" || saved === null) return null;
+    const s = saved as Partial<RecordState>;
+    if (!Array.isArray(s.lines) || s.lines[0]?.t !== "head" || !Array.isArray(s.tentative) || !Array.isArray(s.undo) || !Array.isArray(s.look) || typeof s.sent !== "number" || typeof s.chunk !== "number") return null;
+    return new RunRecord<G>(saved as RecordState, now);
+  }
+
+  snapshot(): RecordState {
+    return this.s;
+  }
+
+  get header(): RecordHeader {
+    return this.s.lines[0] as RecordHeader;
+  }
+
+  /** Actions recorded so far, tentative ones included. */
+  private actions(): number {
+    return this.s.lines.length - 1 + this.s.tentative.length;
+  }
+
+  get finished(): boolean {
+    return this.s.lines[this.s.lines.length - 1]?.t === "end";
+  }
+
+  /**
+   * One action the engine took, as `after` stands once it is: `undoable` is whether an undo may take it back now; any
+   * other action settles every action before it.
+   */
+  commit(key: ActionKey, after: StateOf<G>, undoable: boolean): void {
+    if (this.finished) return;
+    const at = this.now?.() ?? null;
+    const n = this.actions() + 1;
+    const s = this.s;
+    const line: RunLogAction = {
+      t: "act",
+      n,
+      key,
+      ...(at !== null && s.lastAt !== null ? { ms: Math.max(0, Math.round(at - s.lastAt)) } : {}),
+      ...(at !== null && s.wait !== undefined ? { wait: Math.round(s.wait) } : {}),
+      ...(s.undo.length > 0 ? { undo: s.undo } : {}),
+      ...(s.look.length > 0 ? { look: s.look } : {}),
+      ...(n % HASH_EVERY === 0 ? { hash: stateHash(after) } : {}),
+    };
+    const tentative = [...s.tentative, { line, lastAt: s.lastAt }];
+    const base = noWait(s);
+    this.s = undoable ? { ...base, tentative, undo: [], look: [], lastAt: at } : { ...base, lines: [...s.lines, ...tentative.map((x) => x.line)], tentative: [], undo: [], look: [], lastAt: at };
+  }
+
+  /** The player can act again: the next action carries how long the replay of the last one held them as its `wait`. */
+  ready(): void {
+    const at = this.now?.() ?? null;
+    if (at === null || this.finished || this.s.lastAt === null || this.s.wait !== undefined) return;
+    this.s = { ...this.s, wait: Math.max(0, at - this.s.lastAt) };
+  }
+
+  /** The last action was taken back: its line goes, and the next action carries its key after the undos before it. */
+  undo(): void {
+    const t = this.s.tentative;
+    const last = t[t.length - 1];
+    if (last === undefined) return;
+    this.s = {
+      ...noWait(this.s),
+      tentative: t.slice(0, -1),
+      undo: [...(last.line.undo ?? []), ...this.s.undo, last.line.key],
+      look: [...(last.line.look ?? []), ...this.s.look],
+      lastAt: last.lastAt,
+      // The time runs again from the action before the one taken back, and so does the wait for its replay.
+      ...(last.line.wait === undefined ? {} : { wait: last.line.wait }),
+    };
+  }
+
+  /** The player looked at something: the same look twice in a row counts once; past LOOK_CAP the rest are one "more". */
+  look(what: Look): void {
+    const looks = this.s.look;
+    if (this.finished || looks[looks.length - 1] === what || looks.length > LOOK_CAP) return;
+    this.s = { ...this.s, look: [...looks, looks.length === LOOK_CAP ? "more" : what] };
+  }
+
+  /** The footer: the run ended (won or lost) or was abandoned, as `state` stands. Settles every action first. */
+  finish(state: StateOf<G>, result: "won" | "lost" | "abandoned", endedAt: string | null): void {
+    if (this.finished) return;
+    const lines = [...this.s.lines, ...this.s.tentative.map((x) => x.line)];
+    const at = this.now?.() ?? null;
+    const footer: RecordFooter = {
+      t: "end",
+      n: lines.length - 1,
+      hash: stateHash(state),
+      endedAt,
+      summary: { result },
+      ...(this.s.undo.length > 0 ? { undo: this.s.undo } : {}),
+      ...(this.s.look.length > 0 ? { look: this.s.look } : {}),
+      ...(at !== null && this.s.lastAt !== null ? { ms: Math.max(0, Math.round(at - this.s.lastAt)) } : {}),
+    };
+    this.s = { ...this.s, lines: [...lines, footer], tentative: [], undo: [], look: [] };
+  }
+
+  /** The settled lines not yet handed out, as the next chunk; null when there are none. */
+  takeChunk(): RecordChunk | null {
+    const fresh = this.s.lines.slice(this.s.sent);
+    if (fresh.length === 0) return null;
+    const chunk: RecordChunk = { runId: this.header.runId, chunk: this.s.chunk, lines: fresh };
+    this.s = { ...this.s, sent: this.s.lines.length, chunk: this.s.chunk + 1 };
+    return chunk;
+  }
+
+  /** Every line so far, tentative actions included (the browser's history, a test). */
+  allLines(): RecordLine[] {
+    if (this.finished) return [...this.s.lines];
+    return [...this.s.lines, ...this.s.tentative.map((x) => x.line)];
+  }
+}

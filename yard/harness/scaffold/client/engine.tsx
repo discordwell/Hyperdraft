@@ -1,6 +1,7 @@
 // The engine as the browser sees it (packages/shell/src/game.ts `Engine`): the harness's chassis (packages/core) with
-// the game's pack (../content/index.ts), and @yard/protocol's names, narration and run recorder. The session in the
-// shell is the only holder of the state; everything here is a function of it.
+// the game's pack (../content/index.ts), and @yard/protocol's names and narration. The session in the shell is the only
+// holder of the state; everything here is a function of it. The shell records the run itself, from the setup and the
+// action keys (packages/shell/src/session/record.ts), so a game's engine carries no recorder.
 //
 // The client template (docs/yard/harness/X5-shell.md section 3): a game's T7 copies this folder to
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
@@ -8,9 +9,8 @@
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, step, variantsOf } from "../../../packages/core/src/index.ts";
-import type { RecorderState } from "../../../packages/protocol/src/index.ts";
-import { RunRecorder, actionNames, narrate } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Recorder, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import { actionNames, narrate } from "../../../packages/protocol/src/index.ts";
+import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
@@ -85,27 +85,10 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 
 const played = (state: GameState) => gameForRun(game, state.run);
 
-function recorder(r: RunRecorder): Recorder<Shape> {
-  return {
-    commit: (key, s, undoable) => r.commit(key, s.action, asBlocks(s.log), s.state, undoable),
-    undo: () => r.undo(),
-    look: (what) => r.look(what),
-    ready: () => r.ready(),
-    finish: (state, at) => void r.finish(state, at),
-    get finished() {
-      return r.finished;
-    },
-    takeChunk: () => r.takeChunk(),
-    allLines: () => r.allLines(),
-    snapshot: () => r.snapshot(),
-  };
-}
-
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
-  content: game.content.name,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
@@ -154,28 +137,5 @@ export const engine: Engine<Shape> = {
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
     afterRun: (profile, state) => profileAfterRun(profile, state),
-  },
-  record: {
-    start: (init, state, now) =>
-      recorder(
-        RunRecorder.start(
-          played(state),
-          {
-            runId: init.runId,
-            playerId: init.playerId,
-            who: { kind: "human" },
-            commit: init.commit,
-            startedAt: init.startedAt,
-            setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) },
-            ...(init.client === null ? {} : { client: init.client }),
-          },
-          state,
-          now,
-        ),
-      ),
-    resume: (saved, state, now) => {
-      if (typeof saved !== "object" || saved === null || !Array.isArray((saved as Partial<RecorderState>).lines)) return null;
-      return recorder(RunRecorder.resume(played(state), saved as RecorderState, now));
-    },
   },
 };
