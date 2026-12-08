@@ -53,3 +53,36 @@
   judgment of T0 (a by-hand row) and `launch T1 r1 build`. It passed "Build a YARD game: ..." as the theme, and its
   reading guessed the art stages from bare stage ids; both fixed (skill wording; the judge's stage list names each
   stage). The trunk's branch here is yard-trunk, so the skill now names --trunk.
+- 19:15 The fresh session's answer listed what the skill left unclear: "waiting" after a judge line, the expected
+  exit 2 of the first call, pnpm's banner before the standing line, the long timeout, where the lanes go, whether to
+  commit the run folder. The skill now says each (70 lines). Scratch repositories y1 and y2, their lanes and the
+  inbox the fresh session made (~/.yard, which did not exist before) removed.
+
+- 19:13 At 8b26ecce: pnpm game (four-dollars, 4 workers) green in 141 s; N1's dry run 28/28 in 291 s; N2's stage
+  tests 25/25; N6's lanes-run 6/6; harness tests 78 (yard new's 9 among them); intake 60.
+
+## Starting delve on the trunk
+
+The trunk's checkout is on branch yard-trunk (sparse: yard, docs/yard, .github/workflows); this machine has no lanes.
+After this branch is merged there and `pnpm install --offline` has run, from its `yard/` folder:
+
+1. Save the owner's message (BRIEF 5.16, the second request, as dictated) to a file outside the repository.
+2. `pnpm yard new "<theme>" --game delve --trunk yard-trunk --message <file>`: prints the standing line and the
+   disk plan, writes the judge's instructions to ~/.yard/inbox/delve/intake-prompt.md, exits 2, writes nothing else.
+3. The session writes its reading (JSON, as the instructions say) outside the repository and runs the same command
+   with `--reading <file>`. It needs about 5 minutes (pnpm game on delve).
+4. `pnpm yard note --game delve --by maintainer --placed T1 "<the maintainer's reading of 5.16>"` for what the
+   owner's words do not hold (an original block-world game, none of Minecraft's names or assets).
+5. `pnpm yard advance --game delve` prints `judge T0 r1`; `pnpm yard advance --game delve --judged T0=pass --why
+   "<what the session read in results/T0/r1/p0.json>"` prints `launch T1 r1 build` with its briefs.
+
+Today step 3 is refused: delve's plan at the first game's 458 pictures is 13.0 GiB, and with the 5 GiB floor needs
+18.0 GiB; the volume had 13.9 to 15.7 GiB free during this unit.
+
+## Open
+- Every stage with no registered check waits for the session's judgment, a by-hand row: 17 of 32 stages today.
+- T6's art checks read `tools/art/check/references/<id>.json`, a check file no theme stage may write.
+- The graphics lane's loop is `pnpm gfx`, which draws the first game alone until X5.
+- Stage start does not set a lane's cones by stage (F1's art batch works in the gameplay lane, which lacks the art).
+- The disk plan counts the lanes' modules whole; pnpm clones them.
+- Who commits `yard/runs/<id>/` after advance is not settled (N6).
