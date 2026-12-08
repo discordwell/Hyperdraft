@@ -6,7 +6,10 @@
 # - into: a blow's frame (a cut into a hit, raise or strike painting, or a new number while in one: a burst's next
 #   blow) and the 250 ms before it (the wind-up, the travel and the cut itself, by design: notes/motion-design.md 4.6,
 #   4.7);
-# - back: every later frame that is not a blow's: its recovery, the hold, the return to rest.
+# - follow: later frames while it still shows the painting it took on the blow (a striker's follow-through, a victim's
+#   spring back after the hit pause, fast by design);
+# - back: every frame from its first change of painting after that: the way back to rest (into a recover painting,
+#   back to rest), a walk home after a blow.
 # Each move is read twice: the head on the canvas, and the head against the feet (what the painting, its lean and its
 # return do, without a walk or a lunge carrying the whole figure).
 # A figure being killed (leaving) is left out. Usage, from yard/:
@@ -42,13 +45,18 @@ def figure_moves(rs, fps):
         if not blows:
             continue
         moves = []
+        held = None
         for (i0, a), (i1, b) in zip(s, s[1:]):
+            if i1 in blows:
+                held = b["pose"]
             if i1 != i0 + 1 or i1 < blows[0] - LEAD * fps // 1000:
                 continue
             ca, cb = a["crown"], b["crown"]
             d = math.hypot(cb["x"] - ca["x"], cb["y"] - ca["y"])
             rel = math.hypot((cb["x"] - b["x"]) - (ca["x"] - a["x"]), (cb["y"] - b["y"]) - (ca["y"] - a["y"]))
-            phase = "into" if any(0 <= c - i1 <= LEAD * fps // 1000 for c in blows) else "back"
+            phase = "into" if any(0 <= c - i1 <= LEAD * fps // 1000 for c in blows) else "follow" if b["pose"] == held else "back"
+            if phase == "back":
+                held = None
             moves.append((i1, d, rel, a["pose"], b["pose"], phase, b["id"]))
         out[who] = moves
     return out
@@ -58,7 +66,8 @@ def report(path, name, fps):
     res = []
     for who, moves in figure_moves(rows(path), fps).items():
         back = [m for m in moves if m[5] == "back"]
-        res.append((name, who, moves[0][6], max(back, key=lambda m: m[1]) if back else None, max(back, key=lambda m: m[2]) if back else None, max(moves, key=lambda m: m[1])))
+        follow = [m for m in moves if m[5] == "follow"]
+        res.append((name, who, moves[0][6], max(back, key=lambda m: m[1]) if back else None, max(back, key=lambda m: m[2]) if back else None, max(follow, key=lambda m: m[1]) if follow else None, max(moves, key=lambda m: m[1])))
     return res
 
 
@@ -69,10 +78,11 @@ def main():
     for n in names:
         if only and n not in only:
             continue
-        for name, who, idv, head, rel, allm in report(f"{d}/{n}.jsonl", n, FPS):
+        for name, who, idv, head, rel, fol, allm in report(f"{d}/{n}.jsonl", n, FPS):
             h = f"{head[1]:5.1f} px f{head[0]} ({head[3]}->{head[4]})" if head else "-"
             r = f"{rel[2]:5.1f} px f{rel[0]} ({rel[3]}->{rel[4]})" if rel else "-"
-            print(f"{name:24s} {str(who):6s} {idv:15s} back: head {h:34s} on its feet {r:34s} | any {allm[1]:5.1f} ({allm[3]}->{allm[4]})")
+            f = f"{fol[1]:5.1f} ({fol[4]})" if fol else "-"
+            print(f"{name:24s} {str(who):6s} {idv:15s} back: head {h:38s} on its feet {r:38s} | follow-through {f:18s} | any {allm[1]:5.1f} ({allm[3]}->{allm[4]})")
 
 
 if __name__ == "__main__":
