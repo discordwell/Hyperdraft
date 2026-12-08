@@ -53,3 +53,6 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
   PAGE over wall map). Stub 0/90. So advisory until the first game passes.
 - Next: pnpm gfx / gfx:input / yard check T7 on bench and stub; docs (X5-shell.md, harness-X5.md recipe); merge
   origin/yard-trunk; first game: pnpm game, git diff packages/client empty.
+- Gates at f00dc8dd: bench pnpm gfx green (19 frames, 35 pictures, 95 pages, 8/8 plants), gfx:input green (resize 8
+  kinds 3 plants, 11 specs incl. play + start), yard check T7 7/7 pass (covered advisory pass). Stub: gfx green (18,
+  34, 90 pages, 8/8), gfx:input green (11 specs), T7 7/7 pass. Load average 40-90 throughout.
