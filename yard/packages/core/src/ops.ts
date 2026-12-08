@@ -120,7 +120,11 @@ export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
 export type RewardGrant =
   | { readonly grant: "gold"; readonly amount: number }
-  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" }
+  /**
+   * `rare`: three rares. `power`: the first card one of the game's power cards (Economy.powers), whatever its rarity,
+   * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
+   */
+  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" };
 
 // ---------------------------------------------------------------------------

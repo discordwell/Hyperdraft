@@ -27,7 +27,7 @@ function grantText(g: RewardGrant): string {
     case "gold":
       return `${g.amount} gold`;
     case "card":
-      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : "a rare card";
+      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
       return g.tier === "boss" ? "a boss relic" : "a relic";
   }

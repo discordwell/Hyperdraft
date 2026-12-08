@@ -23,10 +23,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { CaseId } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "@yard/content-noir";
 import type { Build, BuildFight, CardArmsFile, CensusRun } from "../src/index.ts";
-import { NOIR, abLines, byBuildLines, chunk, describeSpec, fightTableLines, inOutValues, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
+import { abLines, byBuildLines, chunk, describeSpec, fightTableLines, inOutValues, loadGame, luckLines, parseFlags, runJobs, runLines, seedsOf } from "../src/index.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
 if (mode === "ab") {
@@ -89,7 +87,7 @@ const write = (path: string | null, data: unknown): void => {
 
 if (mode === "runs") {
   const seeds = seedsOf(flags.pool, flags.runs, flags.from);
-  const jobs = chunk(seeds, flags.taskSize).map((s) => ({ game: NOIR, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides }));
+  const jobs = chunk(seeds, flags.taskSize).map((s) => ({ game: flags.game, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides }));
   const res = await runJobs("censusRuns", jobs, Math.max(1, flags.workers), progress(jobs.length));
   process.stderr.write("\n");
   const runs: CensusRun[] = res.flatMap((r) => r ?? []);
@@ -106,7 +104,8 @@ if (mode === "runs") {
 }
 
 // Fight mode: the builds, the cases, the flags each case is met with.
-const content = noir.content;
+// The game --game names (BUILD.md X1; the join, 2026-12-07: this command came from the retune after X1).
+const content = (await loadGame(flags.game)).content;
 const tiers = new Set(["normal", "elite", "boss"]);
 const caseIds: string[] = cases.flatMap((c) =>
   tiers.has(c) ? Object.values(content.cases).filter((d) => d.tier === c && d.act === 1).map((d) => d.id as string) : [c],
@@ -114,9 +113,11 @@ const caseIds: string[] = cases.flatMap((c) =>
 // The Hard-only elite is met only on Hard (rule 132); every case is checked to exist.
 for (const c of caseIds) if (content.cases[c as CaseId] === undefined) throw new Error(`no case ${c}`);
 // Rule 185: day 5 sets word_out and day 9 ragman_paying, which bring the ordinary cases' later people.
-const late = [...(day >= 5 ? [WORD_OUT] : []), ...(day >= 9 ? [RAGMAN_PAYING] : [])];
+// The first game's flags by their ids (a game without them sets nothing: they are kept only where the content has them).
+const known = (ids: readonly string[]): string[] => ids.filter((f) => f in content.flags);
+const late = known([...(day >= 5 ? ["word_out"] : []), ...(day >= 9 ? ["ragman_paying"] : [])]);
 // A boss form is met with the flags that choose it (rule 107), as lint 8 reads it.
-const caseFlags: Record<string, string[]> = { sorkins_vault: [SORKIN_TICKETS], the_roofs: [SORKIN_TICKETS, RAGMAN_WARNED] };
+const caseFlags: Record<string, string[]> = { sorkins_vault: known(["sorkin_tickets"]), the_roofs: known(["sorkin_tickets", "ragman_warned"]) };
 
 let builds: { id: number; build: Build }[];
 if (starter) {
@@ -132,7 +133,7 @@ if (starter) {
 }
 // A job a case and a few builds, so one build into many cases still spreads over the workers.
 const jobs = chunk(builds, 4).flatMap((b) => caseIds.map((c) => ({
-  game: NOIR, spec: flags.spec, difficulty: flags.difficulty, overrides: flags.overrides, builds: b, cases: [c], samples, hp, day,
+  game: flags.game, spec: flags.spec, difficulty: flags.difficulty, overrides: flags.overrides, builds: b, cases: [c], samples, hp, day,
   flags: late, caseFlags, only, turnCap,
 })));
 const res = await runJobs("fightBuilds", jobs, Math.max(1, flags.workers), progress(jobs.length));

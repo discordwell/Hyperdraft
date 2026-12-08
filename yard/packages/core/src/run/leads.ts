@@ -487,7 +487,8 @@ export type LeadCold =
 
 /** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
 export function rewardOf(game: Game, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
-  const rares = kase.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier === "rare").length;
+  // A take on extra loose offers a power first (tier "power"); it is still the take of rares the lead says it pays.
+  const rares = kase.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power")).length;
   return { gold: game.content.economy.gold[kase.tier], relic: kase.tier !== "normal", card: !soured, rares };
 }
 

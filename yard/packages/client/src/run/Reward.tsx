@@ -9,9 +9,8 @@
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, CaseId, Content } from "@yard/core";
-import { useSnap, useStore } from "../shared/app/context.tsx";
-import type { JournalEntry } from "../shared/session/journal.ts";
+import type { CardFaceView, CardSymbol } from "@yard/core";
+import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -92,25 +91,7 @@ function Skip(props: { readonly actionKey: string | null }) {
   );
 }
 
-/**
- * An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11): closing an Act 1 elite's
- * case opens its relic, its card, then the take, a choice of rares titled by the case ("Big Sal's take"). The take is
- * the card choice after the case's own card, or its first when the lead had soured (it pays no card then). Null for any
- * other screen.
- */
-export function takeTitle(content: Content, closed: CaseId | null, journal: readonly JournalEntry[], soured: boolean): string | null {
-  const def = closed === null ? undefined : content.cases[closed];
-  if (def?.tier !== "elite") return null;
-  const since = journal.length - 1 - journal.findLastIndex((e) => e.caseName !== null);
-  const chosen = journal.slice(journal.length - since).filter((e) => e.t === "takeCard" || e.t === "skipCard").length;
-  if (chosen < (soured ? 0 : 1)) return null;
-  const who = def.opening?.who;
-  const name = who?.by === "enemy" ? (content.enemies[who.enemy]?.name ?? null) : null;
-  return name === null ? `${def.name}: the take` : `${name}'s take`;
-}
-
 export function Reward(props: { readonly frame: Frame }) {
-  const store = useStore();
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
   const obs = snap.shown;
@@ -123,9 +104,9 @@ export function Reward(props: { readonly frame: Frame }) {
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt).
   const faceK = faceScaleAt(props.frame.size.w, OFFER_K.narrow, OFFER_K.wide);
-  const followed = store.currentSession()?.followed() ?? null;
-  const soured = followed !== null && followed.pays.every((p) => !p.card);
-  const take = choice.choice === "card" ? takeTitle(store.game.content, snap.encounter?.case.id ?? null, snap.journal, soured) : null;
+  // An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11), named by its case
+  // (RewardView: "Big Sal's take"): its relic, its card, then the take, a choice of rares (on extra loose a power first).
+  const take = choice.choice === "card" ? choice.take : null;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">

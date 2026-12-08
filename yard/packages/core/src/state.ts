@@ -452,7 +452,8 @@ export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
 
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
-  | { readonly choice: "card"; readonly options: readonly CardOffer[] }
+  /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
+  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
@@ -463,7 +464,7 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true }
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey };
 
