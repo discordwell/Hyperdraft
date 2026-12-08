@@ -31,3 +31,17 @@ Another builder in this worktree owns yard/tools/art and harness/checks/art.
   parity, stop page, story places (probe, stub), audio (stub) moved off delve. Found: placesOf read a shell client's
   words at `<module>/src`; fixed. Lint harness/test/live-games.test.ts + plant harness/plants/lint/names-live-game.txt.
   The four tools/art tests are the art builder's: carried by name in NOT_YET until moved.
+- The dry run found the trunk rows keyed by the merge commit: a killed advance's rerun wrote other keys than an
+  unbroken run (dryrun.test.ts "advance killed inside a gate"). Keyed by launch and gate now (`trunk|<s>|r<n>|p<k>|launch`,
+  `trunk|<s>|r<n>|gate`), the commits in the fields.
+
+## Checks at the head (2026-12-08, machine load 58 to 177 from other runs)
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck` (every project) | exit 0 |
+| `pnpm game --workers 2` (four-dollars) | ok in 877.8 s wall: the fast tests waited for the worker lock (8 of 8 slots held by other runs' sims); their own time 275.6 s, 3530 pass. Harness tests 111 pass, briefs 64, intake and stop page 67, story checks 41, screen checks 55, art checks 42, audio 11, ledger ok |
+| stage suite | 37 pass (117.8 s) |
+| machine suite | 39 pass (49.7 s) |
+| lanes-run suite | 10 pass (128.7 s); one earlier run failed a double-advance digest once at the T6 launch and did not fail again in three runs |
+| dry run | 28 pass (567.6 s) after the trunk rows' keys were fixed |
