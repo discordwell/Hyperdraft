@@ -467,3 +467,14 @@ Left, worst first (none is a fault of this stage's code):
    light, a victim's 6 to 10).
 6. As the paintings stage left them: two breaths alike over some 6 s windows (minor); the 60% hit pause of each blow
    before a burst's last (the timeline's).
+
+### Loops on the final code (ea940191 and its tests; 2 workers, final/B as it stood at 21:39)
+
+- pnpm game: 26 of 27 steps; `harness tests` fails owner-runs (the bots' order), the base's own (fixed by 247c541a on
+  yard-join and yard-trunk, in neither this branch nor the join branch it was cut from).
+- pnpm gfx: typecheck, unit tests, build, facts and drawn green; frames 49 of 699 pictures failing, 76 with a finding.
+  The base (97524223's build, the probe alone, served in dist's place) gives the same 76 pictures with the same findings,
+  check for check (words at rest 41, a chip or the tell over a face 22, contrast 15, and 8 more).
+- pnpm gfx:input: the resize sweep fails the reward and study screens with the same jumps, px for px, on the base; the
+  fight screen passes. The input specs alone: 196 passed, scry.spec:291 failing, as on the base's build. paintings.spec's
+  21 pass (top-up 5's five contacts, seven falls, three recovers among them).
