@@ -1,0 +1,1525 @@
+{
+ "game": "delve",
+ "method": "6fb7d8d6992a",
+ "named": {
+  "style": "pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)",
+  "quote": "the myth told in prints (the maintainer, LN15); the owner has named no style for delve yet"
+ },
+ "covers": {
+  "what": "direction B's 23 pictures (research.md 4.2), whole, as T1 measured them by this measure.py (docs/yard/delve/research/references/references.json); a store screenshot is named by its store, a print by its Commons title",
+  "crop": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "sources": [
+   {
+    "file": "monument-valley/0",
+    "title": "Monument Valley, store screenshot 0 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 0,
+     "file": "ss_319b7a1b2d7f915948b39f5a3a122ac7511215b5"
+    }
+   },
+   {
+    "file": "monument-valley/1",
+    "title": "Monument Valley, store screenshot 1 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 1,
+     "file": "ss_0474efd930abd8f71baca1dd9536102c6d81df70"
+    }
+   },
+   {
+    "file": "monument-valley/2",
+    "title": "Monument Valley, store screenshot 2 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 2,
+     "file": "ss_c3c31892e894f72d70f2d3ad02018678ba817093"
+    }
+   },
+   {
+    "file": "monument-valley/3",
+    "title": "Monument Valley, store screenshot 3 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 3,
+     "file": "ss_ec78324ecc18d1cce20735d686aa0f5625211a20"
+    }
+   },
+   {
+    "file": "monument-valley/4",
+    "title": "Monument Valley, store screenshot 4 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 4,
+     "file": "ss_747754e9b8f75a23edaef78ac878ef484e80e0a0"
+    }
+   },
+   {
+    "file": "monument-valley/5",
+    "title": "Monument Valley, store screenshot 5 (R21)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1927720,
+     "id": 5,
+     "file": "ss_e65bb12ed5a23d5ef5289bec6b852a88d50b2c2e"
+    }
+   },
+   {
+    "file": "okami-hd/0",
+    "title": "Okami HD, store screenshot 0 (R38)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 587620,
+     "id": 0,
+     "file": "ss_3da8f9bf08227a90ecf03819f391a49ba18d521a"
+    }
+   },
+   {
+    "file": "okami-hd/1",
+    "title": "Okami HD, store screenshot 1 (R38)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 587620,
+     "id": 1,
+     "file": "ss_21797469f5b8a59e5013944931b111b39af37401"
+    }
+   },
+   {
+    "file": "okami-hd/2",
+    "title": "Okami HD, store screenshot 2 (R38)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 587620,
+     "id": 2,
+     "file": "ss_71f6af1f989df2aa6bc4e07a9ae407609c264b2e"
+    }
+   },
+   {
+    "file": "okami-hd/3",
+    "title": "Okami HD, store screenshot 3 (R38)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 587620,
+     "id": 3,
+     "file": "ss_cd53a4f4e19997789b43d4ffbfae495a338da93e"
+    }
+   },
+   {
+    "file": "okami-hd/4",
+    "title": "Okami HD, store screenshot 4 (R38)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 587620,
+     "id": 4,
+     "file": "ss_710d81600bb11d79bb0f9335a408f5c242183ec2"
+    }
+   },
+   {
+    "file": "hokusai/0",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Great Wave off Kanagawa2.jpg"
+   },
+   {
+    "file": "hokusai/1",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Great Wave unrestored.jpg"
+   },
+   {
+    "file": "hokusai/2",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Katsushika Hokusai, published by Nishimuraya Yohachi (Eijudō) - Fine Wind, Clear Weather (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views o... - Google Art Project - Cropped.jpg"
+   },
+   {
+    "file": "hokusai/3",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Katsushika Hokusai - Thirty-Six Views of Mount Fuji- The Great Wave Off the Coast of Kanagawa - Google Art Project.jpg"
+   },
+   {
+    "file": "hokusai/4",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Red Fuji southern wind clear morning.jpg"
+   },
+   {
+    "file": "hokusai/5",
+    "title": "Hokusai prints (R44)",
+    "year": null,
+    "commons": "File:Tsunami by hokusai 19th century.jpg"
+   },
+   {
+    "file": "hiroshige/0",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:Ōhashi Atake no yūdachi-名所江戸百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP123602.jpg"
+   },
+   {
+    "file": "hiroshige/1",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:「名所江戸百景 よし原 日本堤」-“Nihon Embankment at Yoshiwara,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Yoshiwara, Nihonzutsumi) MET DP121473.jpg"
+   },
+   {
+    "file": "hiroshige/2",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:「名所江戸百景 深川洲崎十万坪」-“Jūmantsubo Plain at Fukagawa Susaki,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Fukagawa Susaki Jūmantsubo) MET DP121668.jpg"
+   },
+   {
+    "file": "hiroshige/3",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:「名所江戸百景 蓑輪 金杉 三河しま」-“Minowa, Kanasugi at Mikawashima,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Minowa Kanasugi, Mikawashima) MET DP121662.jpg"
+   },
+   {
+    "file": "hiroshige/4",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:名所江戶百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP121526.jpg"
+   },
+   {
+    "file": "hiroshige/5",
+    "title": "Hiroshige prints (R45)",
+    "year": null,
+    "commons": "File:歌川広重画 「名所江戸百景 駒形堂吾嬬橋」-“Azuma Bridge from Komagatadō Temple,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Komagatadō Azumabashi) MET DP121530.jpg"
+   }
+  ],
+  "measures": [
+   {
+    "file": "monument-valley/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0014,
+      "orange": 0.0001,
+      "yellow": 0.0004,
+      "lime": 0.0072,
+      "green": 0.0005,
+      "emerald": 0.0327,
+      "cyan": 0.1495,
+      "azure": 0.1245,
+      "blue": 0.6563,
+      "violet": 0.0073,
+      "magenta": 0.0024,
+      "rose": 0.0009
+     },
+     "saturated": 0.9833,
+     "muted": 0.0073,
+     "neutral": 0.0056,
+     "black": 0,
+     "white": 0.0038,
+     "chroma": 34.62,
+     "L_mean": 39.87,
+     "top_band": "blue",
+     "top_band_share": 0.6563
+    }
+   },
+   {
+    "file": "monument-valley/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0,
+      "yellow": 0.0181,
+      "lime": 0.4557,
+      "green": 0.2654,
+      "emerald": 0.0073,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.7465,
+     "muted": 0.0659,
+     "neutral": 0.1026,
+     "black": 0.0844,
+     "white": 0.0006,
+     "chroma": 35.21,
+     "L_mean": 48.62,
+     "top_band": "lime",
+     "top_band_share": 0.4557
+    }
+   },
+   {
+    "file": "monument-valley/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0637,
+      "orange": 0.0004,
+      "yellow": 0.0044,
+      "lime": 0.0082,
+      "green": 0.0101,
+      "emerald": 0.0069,
+      "cyan": 0.0011,
+      "azure": 0.0005,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0062
+     },
+     "saturated": 0.1016,
+     "muted": 0.097,
+     "neutral": 0.5709,
+     "black": 0,
+     "white": 0.2305,
+     "chroma": 11.56,
+     "L_mean": 83.73,
+     "top_band": "red",
+     "top_band_share": 0.0637
+    }
+   },
+   {
+    "file": "monument-valley/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.0007,
+      "yellow": 0.0006,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.117,
+      "azure": 0.2082,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3265,
+     "muted": 0.0797,
+     "neutral": 0.0401,
+     "black": 0.5527,
+     "white": 0.0009,
+     "chroma": 21.53,
+     "L_mean": 29.81,
+     "top_band": "azure",
+     "top_band_share": 0.2082
+    }
+   },
+   {
+    "file": "monument-valley/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.4536,
+      "orange": 0.067,
+      "yellow": 0.0051,
+      "lime": 0.0119,
+      "green": 0.0011,
+      "emerald": 0.0027,
+      "cyan": 0.1677,
+      "azure": 0.0083,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.7174,
+     "muted": 0.1504,
+     "neutral": 0.1086,
+     "black": 0,
+     "white": 0.0237,
+     "chroma": 34.62,
+     "L_mean": 61.15,
+     "top_band": "red",
+     "top_band_share": 0.4536
+    }
+   },
+   {
+    "file": "monument-valley/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0001,
+      "azure": 0.0014,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0016,
+     "muted": 0.0397,
+     "neutral": 0.0337,
+     "black": 0.9241,
+     "white": 0.001,
+     "chroma": 8.37,
+     "L_mean": 12.34,
+     "top_band": "azure",
+     "top_band_share": 0.0014
+    }
+   },
+   {
+    "file": "okami-hd/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.016,
+      "orange": 0.0371,
+      "yellow": 0.0039,
+      "lime": 0.0009,
+      "green": 0.0005,
+      "emerald": 0,
+      "cyan": 0.0004,
+      "azure": 0.0001,
+      "blue": 0.0001,
+      "violet": 0.0086,
+      "magenta": 0.0103,
+      "rose": 0.0127
+     },
+     "saturated": 0.0907,
+     "muted": 0.0388,
+     "neutral": 0.1127,
+     "black": 0.7127,
+     "white": 0.0451,
+     "chroma": 12.38,
+     "L_mean": 20.74,
+     "top_band": "orange",
+     "top_band_share": 0.0371
+    }
+   },
+   {
+    "file": "okami-hd/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0202,
+      "orange": 0.1841,
+      "yellow": 0.088,
+      "lime": 0.0018,
+      "green": 0.0003,
+      "emerald": 0.0008,
+      "cyan": 0.0021,
+      "azure": 0.0004,
+      "blue": 0.0001,
+      "violet": 0.0004,
+      "magenta": 0.0028,
+      "rose": 0.0085
+     },
+     "saturated": 0.3093,
+     "muted": 0.1485,
+     "neutral": 0.1925,
+     "black": 0.3458,
+     "white": 0.0038,
+     "chroma": 18.28,
+     "L_mean": 31.21,
+     "top_band": "orange",
+     "top_band_share": 0.1841
+    }
+   },
+   {
+    "file": "okami-hd/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0026,
+      "orange": 0.0583,
+      "yellow": 0.0484,
+      "lime": 0.0204,
+      "green": 0.0231,
+      "emerald": 0.0856,
+      "cyan": 0.059,
+      "azure": 0.227,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.5244,
+     "muted": 0.1893,
+     "neutral": 0.1218,
+     "black": 0.1582,
+     "white": 0.0063,
+     "chroma": 20.06,
+     "L_mean": 50.02,
+     "top_band": "azure",
+     "top_band_share": 0.227
+    }
+   },
+   {
+    "file": "okami-hd/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0231,
+      "orange": 0.2867,
+      "yellow": 0.0607,
+      "lime": 0.0135,
+      "green": 0.0117,
+      "emerald": 0.0046,
+      "cyan": 0.008,
+      "azure": 0.2438,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6521,
+     "muted": 0.0754,
+     "neutral": 0.0556,
+     "black": 0.2046,
+     "white": 0.0123,
+     "chroma": 29.89,
+     "L_mean": 41.46,
+     "top_band": "orange",
+     "top_band_share": 0.2867
+    }
+   },
+   {
+    "file": "okami-hd/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0101,
+      "orange": 0.077,
+      "yellow": 0.5432,
+      "lime": 0.0147,
+      "green": 0.001,
+      "emerald": 0.0025,
+      "cyan": 0.0019,
+      "azure": 0.0016,
+      "blue": 0,
+      "violet": 0.0003,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6523,
+     "muted": 0.131,
+     "neutral": 0.1416,
+     "black": 0.07,
+     "white": 0.0051,
+     "chroma": 25.27,
+     "L_mean": 59.2,
+     "top_band": "yellow",
+     "top_band_share": 0.5432
+    }
+   },
+   {
+    "file": "hokusai/0",
+    "colour": {
+     "pixels": 179200,
+     "bands": {
+      "red": 0,
+      "orange": 0.0184,
+      "yellow": 0.0149,
+      "lime": 0.0001,
+      "green": 0,
+      "emerald": 0.0018,
+      "cyan": 0.0007,
+      "azure": 0.0365,
+      "blue": 0.0002,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0727,
+     "muted": 0.7658,
+     "neutral": 0.0866,
+     "black": 0.0739,
+     "white": 0.0011,
+     "chroma": 16.33,
+     "L_mean": 64.32,
+     "top_band": "azure",
+     "top_band_share": 0.0365
+    }
+   },
+   {
+    "file": "hokusai/1",
+    "colour": {
+     "pixels": 177152,
+     "bands": {
+      "red": 0,
+      "orange": 0.3035,
+      "yellow": 0.0386,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0565,
+      "blue": 0.0004,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.399,
+     "muted": 0.2734,
+     "neutral": 0.1921,
+     "black": 0.1348,
+     "white": 0.0007,
+     "chroma": 19.11,
+     "L_mean": 59.32,
+     "top_band": "orange",
+     "top_band_share": 0.3035
+    }
+   },
+   {
+    "file": "hokusai/2",
+    "colour": {
+     "pixels": 177664,
+     "bands": {
+      "red": 0.2119,
+      "orange": 0.0233,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0.0149,
+      "cyan": 0.0238,
+      "azure": 0.102,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3759,
+     "muted": 0.3865,
+     "neutral": 0.1958,
+     "black": 0.0418,
+     "white": 0,
+     "chroma": 20.27,
+     "L_mean": 47.52,
+     "top_band": "red",
+     "top_band_share": 0.2119
+    }
+   },
+   {
+    "file": "hokusai/3",
+    "colour": {
+     "pixels": 180224,
+     "bands": {
+      "red": 0,
+      "orange": 0.1323,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0056,
+      "blue": 0.0288,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1667,
+     "muted": 0.2928,
+     "neutral": 0.3605,
+     "black": 0.1262,
+     "white": 0.0537,
+     "chroma": 13.94,
+     "L_mean": 63.69,
+     "top_band": "orange",
+     "top_band_share": 0.1323
+    }
+   },
+   {
+    "file": "hokusai/4",
+    "colour": {
+     "pixels": 175104,
+     "bands": {
+      "red": 0.226,
+      "orange": 0.0161,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0.0003,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.2942,
+      "blue": 0.0004,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.5371,
+     "muted": 0.158,
+     "neutral": 0.1382,
+     "black": 0.0729,
+     "white": 0.0938,
+     "chroma": 28.8,
+     "L_mean": 47.93,
+     "top_band": "azure",
+     "top_band_share": 0.2942
+    }
+   },
+   {
+    "file": "hokusai/5",
+    "colour": {
+     "pixels": 176128,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.0781,
+      "yellow": 0.0042,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.128,
+      "blue": 0.0001,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2105,
+     "muted": 0.198,
+     "neutral": 0.1832,
+     "black": 0.0002,
+     "white": 0.408,
+     "chroma": 13.93,
+     "L_mean": 77.32,
+     "top_band": "azure",
+     "top_band_share": 0.128
+    }
+   },
+   {
+    "file": "hiroshige/0",
+    "colour": {
+     "pixels": 172032,
+     "bands": {
+      "red": 0.0157,
+      "orange": 0.2165,
+      "yellow": 0.0004,
+      "lime": 0.0001,
+      "green": 0.0001,
+      "emerald": 0,
+      "cyan": 0.0003,
+      "azure": 0.0183,
+      "blue": 0.0002,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.2516,
+     "muted": 0.2639,
+     "neutral": 0.4454,
+     "black": 0.0124,
+     "white": 0.0267,
+     "chroma": 13.85,
+     "L_mean": 59.83,
+     "top_band": "orange",
+     "top_band_share": 0.2165
+    }
+   },
+   {
+    "file": "hiroshige/1",
+    "colour": {
+     "pixels": 176128,
+     "bands": {
+      "red": 0.0122,
+      "orange": 0.1368,
+      "yellow": 0,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0.0002,
+      "azure": 0.0006,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1498,
+     "muted": 0.256,
+     "neutral": 0.5098,
+     "black": 0,
+     "white": 0.0845,
+     "chroma": 10.54,
+     "L_mean": 61.56,
+     "top_band": "orange",
+     "top_band_share": 0.1368
+    }
+   },
+   {
+    "file": "hiroshige/2",
+    "colour": {
+     "pixels": 175104,
+     "bands": {
+      "red": 0.0146,
+      "orange": 0.043,
+      "yellow": 0.0024,
+      "lime": 0.0022,
+      "green": 0.0031,
+      "emerald": 0,
+      "cyan": 0.013,
+      "azure": 0.0222,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1004,
+     "muted": 0.3493,
+     "neutral": 0.4528,
+     "black": 0,
+     "white": 0.0975,
+     "chroma": 12.62,
+     "L_mean": 70.47,
+     "top_band": "orange",
+     "top_band_share": 0.043
+    }
+   },
+   {
+    "file": "hiroshige/3",
+    "colour": {
+     "pixels": 173056,
+     "bands": {
+      "red": 0.039,
+      "orange": 0.2001,
+      "yellow": 0.028,
+      "lime": 0.0051,
+      "green": 0.0039,
+      "emerald": 0.0002,
+      "cyan": 0.0001,
+      "azure": 0.09,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.3663,
+     "muted": 0.4062,
+     "neutral": 0.1515,
+     "black": 0,
+     "white": 0.076,
+     "chroma": 17.98,
+     "L_mean": 65.52,
+     "top_band": "orange",
+     "top_band_share": 0.2001
+    }
+   },
+   {
+    "file": "hiroshige/4",
+    "colour": {
+     "pixels": 176640,
+     "bands": {
+      "red": 0.0156,
+      "orange": 0.1623,
+      "yellow": 0.0015,
+      "lime": 0.0026,
+      "green": 0.0022,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0005,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.1846,
+     "muted": 0.2981,
+     "neutral": 0.4579,
+     "black": 0.0002,
+     "white": 0.0592,
+     "chroma": 12.43,
+     "L_mean": 63.31,
+     "top_band": "orange",
+     "top_band_share": 0.1623
+    }
+   },
+   {
+    "file": "hiroshige/5",
+    "colour": {
+     "pixels": 171520,
+     "bands": {
+      "red": 0.0109,
+      "orange": 0.0774,
+      "yellow": 0.0003,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0062,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.0948,
+     "muted": 0.2848,
+     "neutral": 0.5852,
+     "black": 0,
+     "white": 0.0352,
+     "chroma": 12.33,
+     "L_mean": 55.29,
+     "top_band": "orange",
+     "top_band_share": 0.0774
+    }
+   }
+  ]
+ },
+ "summary": {
+  "n": 23,
+  "bands": {
+   "red": {
+    "mean": 0.04942608695652174,
+    "p10": 0,
+    "median": 0.0122,
+    "p90": 0.18226000000000012
+   },
+   "orange": {
+    "mean": 0.0921391304347826,
+    "p10": 0.00016000000000000007,
+    "median": 0.067,
+    "p90": 0.21322000000000002
+   },
+   "yellow": {
+    "mean": 0.03752608695652174,
+    "p10": 0,
+    "median": 0.0039,
+    "p90": 0.05824000000000001
+   },
+   "lime": {
+    "mean": 0.023669565217391303,
+    "p10": 0,
+    "median": 0.0009,
+    "p90": 0.01446
+   },
+   "green": {
+    "mean": 0.014056521739130436,
+    "p10": 0,
+    "median": 0.0003,
+    "p90": 0.011380000000000001
+   },
+   "emerald": {
+    "mean": 0.006956521739130433,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.013380000000000006
+   },
+   "cyan": {
+    "mean": 0.023691304347826084,
+    "p10": 0,
+    "median": 0.0004,
+    "p90": 0.10540000000000005
+   },
+   "azure": {
+    "mean": 0.06853913043478262,
+    "p10": 0.00042,
+    "median": 0.0183,
+    "p90": 0.22324000000000002
+   },
+   "blue": {
+    "mean": 0.029852173913043477,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0004
+   },
+   "violet": {
+    "mean": 0.0007217391304347827,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0003800000000000001
+   },
+   "magenta": {
+    "mean": 0.0006739130434782609,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.0019200000000000016
+   },
+   "rose": {
+    "mean": 0.0012304347826086956,
+    "p10": 0,
+    "median": 0,
+    "p90": 0.005140000000000004
+   }
+  },
+  "redOrange": {
+   "mean": 0.14156521739130437,
+   "p10": 0.0008600000000000001,
+   "median": 0.08829999999999999,
+   "p90": 0.29122000000000003
+  },
+  "chroma": {
+   "mean": 19.30086956521739,
+   "p10": 11.714,
+   "median": 17.98,
+   "p90": 33.674
+  },
+  "saturated": {
+   "mean": 0.3484826086956522,
+   "p10": 0.09152,
+   "median": 0.3093,
+   "p90": 0.7043800000000001
+  }
+ },
+ "picked": {
+  "style": "print",
+  "batch": "final/print, the cast (the two model sheets, the figures and the bystander), draft-1's kept pictures",
+  "n": 20,
+  "saturated": {
+   "mean": 0.7217,
+   "se": 0.0272,
+   "floor": 0.6672
+  },
+  "chroma": 28.293,
+  "redOrange": 0.0118
+ },
+ "accepted": {
+  "what": "the first game's, carried until the owner accepts a screen of delve's: the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
+  "plates": [
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_alley",
+    "edgeBand": 0.0021
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_office",
+    "edgeBand": 0.0038
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_rooftop",
+    "edgeBand": 0.0075
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0115
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.007
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0421
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.049
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0309
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0118
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.025
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0244
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0337
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0099
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0326
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.03
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0214
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0383
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0127
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0324
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0549
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0005
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0203
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0084
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0279
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0083
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0465
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0175
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.0349
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0152
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0645
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0213
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0034
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0655
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.012
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0059
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.021
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0239
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0198
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0323
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0251
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0618
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.01
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0121
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0109
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.0062
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0227
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0415
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.0462
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0299
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0113
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.0235
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0224
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0314
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0315
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.0253
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0375
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0123
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0296
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0516
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0003
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0188
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0266
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0069
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0456
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.005
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0167
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.034
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0146
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0634
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0025
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0648
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.0114
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.0225
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0194
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0601
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0103
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.0081
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0196
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0186
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0287
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0094
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0117
+   }
+  ],
+  "edgeBandMax": 0.0655
+ },
+ "discarded": [
+  {
+   "style": "B-orange",
+   "why": "the first game's: the cleared batch, set aside at \"maybe a bit less orange--for whatever reason all of your designs are primarily orange/black\" (2026-12-03)",
+   "n": 87,
+   "redOrange": 0.6229,
+   "top": "red"
+  },
+  {
+   "style": "C",
+   "why": "the first game's: the Dark Deco cel batch, set aside when the owner took C back: \"I love the vibrancy of B I just wish it weren't so busy\" (2026-12-03)",
+   "n": 50,
+   "redOrange": 0.2415,
+   "top": "orange"
+  }
+ ]
+}

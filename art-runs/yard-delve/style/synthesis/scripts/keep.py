@@ -1,0 +1,82 @@
+"""The kept style, `print`: draft-1's kept pictures under the catalog's names, in `final/print/`.
+
+The art check reads a game's kept finals at `<art run>/final/<style>` (yard/harness/checks/art/run.ts) and takes a
+picture's kind from its file name (yard/tools/art/check/batch.ts parseName). Draft-1 named its files for itself
+(`wren.idle.png`, `ground_fell.1440x900.png`), which the check reads as "other". This copies them, unchanged, under
+the names the check reads: `sheet.<id>`, `char.<id>.<pose>`, `person.<id>`, `bg.<place>.<id>`, `card.<id>`,
+`relic.<id>`, `panel.<id>`. People take the story bible's ids (yard/games/delve/bible/story.ts); creatures the
+story's names. Figures are the matted sprites (codex_image.py matte), as draft-1 measured them.
+
+It generates nothing and changes no pixel. Run again, it converges: a picture in final/print that is not in the
+table is removed.
+
+    python3 keep.py            copy, and print what was kept
+    python3 keep.py --check    exit 1 when final/print differs from the table
+"""
+
+import filecmp
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+RUN = HERE.parents[2]  # art-runs/yard-delve
+D1 = RUN / "style" / "draft-1"
+OUT = RUN / "final" / "print"
+
+PEOPLE = {"wren": "player", "stowe": "villain"}
+CREATURES = {"stone": "risen_stone", "eel": "salt_eel", "hungry": "heat_hungry"}
+
+
+def table() -> dict[str, Path]:
+    """Each kept picture's catalog file name, and the draft-1 file it is."""
+    t: dict[str, Path] = {}
+    for short, bid in PEOPLE.items():
+        t[f"sheet.{bid}.png"] = D1 / "raw" / f"sheet.{short}.png"
+        for pose in ("idle", "attack", "contact", "hit"):
+            t[f"char.{bid}.{pose}.png"] = D1 / "sprites" / f"{short}.{pose}.png"
+    for short, cid in CREATURES.items():
+        for pose in ("idle", "attack", "hit"):
+            t[f"char.{cid}.{pose}.png"] = D1 / "sprites" / f"{short}.{pose}.png"
+    t["person.smith.png"] = D1 / "sprites" / "keld.idle.png"
+    for card in ("lampstone", "bluesilver_pick", "salt_wall", "roots_edge"):
+        t[f"card.{card}.png"] = D1 / "raw" / f"card.{card}.png"
+    for relic in ("moss_lamp", "shell_pearl"):
+        t[f"relic.{relic}.png"] = D1 / "sprites" / f"relic.{relic}.png"
+    t["panel.intro_well.png"] = D1 / "raw" / "intro.well.png"
+    t["panel.down_the_throat.png"] = D1 / "raw" / "panel.down_the_throat.png"
+    for place in ("fell", "salt", "noon"):
+        t[f"bg.{place}.ground.png"] = D1 / "screens" / f"ground_{place}.1440x900.png"
+    return t
+
+
+def main() -> int:
+    t = table()
+    missing = [str(src) for src in t.values() if not src.exists()]
+    if missing:
+        print("missing sources:\n  " + "\n  ".join(missing))
+        return 1
+    check = "--check" in sys.argv[1:]
+    differs = []
+    OUT.mkdir(parents=True, exist_ok=True)
+    for f in sorted(OUT.iterdir()):
+        if f.is_file() and f.name not in t:
+            differs.append(f"extra {f.name}")
+            if not check:
+                f.unlink()
+    for name, src in sorted(t.items()):
+        dst = OUT / name
+        if dst.exists() and filecmp.cmp(src, dst, shallow=False):
+            continue
+        differs.append(f"{'stale' if dst.exists() else 'absent'} {name}")
+        if not check:
+            shutil.copyfile(src, dst)
+    if check:
+        print("final/print matches the table" if not differs else "final/print differs:\n  " + "\n  ".join(differs))
+        return 1 if differs else 0
+    print(f"final/print: {len(t)} pictures ({len(differs)} written or removed)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

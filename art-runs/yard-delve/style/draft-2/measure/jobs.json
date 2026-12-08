@@ -1,0 +1,234 @@
+[
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
+  "kind": "sheet"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
+  "kind": "sheet"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.keld.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.stowe.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/sheet.stowe.png",
+  "kind": "sheet"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/sheet.wren.png",
+  "kind": "sheet"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.keld.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.stowe.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.attack.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.hit.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/trial.vivid.eel.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/trial.vivid.wren.idle.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/relic.bell.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/sprites/relic.lamp.png",
+  "kind": "figure"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.colour.r2.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.knocker.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.lampstone.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/card.wall.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/panel.call.stowe.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/raw/panel.intro.well.png",
+  "kind": "picture"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.fell.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.fell.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.hall.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.hall.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.salt.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/fight.salt.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/home.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/home.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.fell.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.fell.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.hall.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.hall.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.salt.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/plate.salt.1440x900.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/run.fell.1024x768.png",
+  "kind": "plate"
+ },
+ {
+  "path": "art-runs/yard-delve/style/draft-2/screens/run.fell.1440x900.png",
+  "kind": "plate"
+ }
+]

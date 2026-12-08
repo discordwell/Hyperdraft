@@ -1,0 +1,3554 @@
+{
+ "rows": [
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
+   "size": [
+    1536,
+    1024
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 64133,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0036,
+     "yellow": 0.0869,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0905,
+    "muted": 0.0816,
+    "neutral": 0.8226,
+    "black": 0.0,
+    "white": 0.0053,
+    "chroma": 6.81,
+    "L_mean": 75.81,
+    "top_band": "yellow",
+    "top_band_share": 0.0869
+   },
+   "group": "cast, as made",
+   "name": "sheet.stowe"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
+   "size": [
+    1536,
+    1024
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 61686,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0331,
+     "yellow": 0.0003,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0338,
+    "muted": 0.028,
+    "neutral": 0.9343,
+    "black": 0.0007,
+    "white": 0.0032,
+    "chroma": 6.78,
+    "L_mean": 60.09,
+    "top_band": "orange",
+    "top_band_share": 0.0331
+   },
+   "group": "cast, as made",
+   "name": "sheet.wren"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 58069,
+    "bands": {
+     "red": 0.0002,
+     "orange": 0.0,
+     "yellow": 0.0011,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0012,
+    "muted": 0.19,
+    "neutral": 0.6534,
+    "black": 0.0,
+    "white": 0.1554,
+    "chroma": 7.16,
+    "L_mean": 76.87,
+    "top_band": "yellow",
+    "top_band_share": 0.0011
+   },
+   "edges": {
+    "edge_share": 0.1271
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     33,
+     129,
+     963,
+     1487
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.eel.attack"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 67190,
+    "bands": {
+     "red": 0.0002,
+     "orange": 0.0,
+     "yellow": 0.0002,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0004,
+    "muted": 0.0843,
+    "neutral": 0.7083,
+    "black": 0.0,
+    "white": 0.207,
+    "chroma": 6.35,
+    "L_mean": 77.95,
+    "top_band": "red",
+    "top_band_share": 0.0002
+   },
+   "edges": {
+    "edge_share": 0.1156
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     141,
+     62,
+     863,
+     1499
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.eel.hit"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.eel.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 61354,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0,
+    "muted": 0.0108,
+    "neutral": 0.8906,
+    "black": 0.0,
+    "white": 0.0986,
+    "chroma": 5.5,
+    "L_mean": 76.91,
+    "top_band": "red",
+    "top_band_share": 0.0
+   },
+   "edges": {
+    "edge_share": 0.0806
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     166,
+     48,
+     855,
+     1489
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.eel.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.keld.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 73972,
+    "bands": {
+     "red": 0.0226,
+     "orange": 0.095,
+     "yellow": 0.0027,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.1172,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.2375,
+    "muted": 0.4079,
+    "neutral": 0.3393,
+    "black": 0.0,
+    "white": 0.0152,
+    "chroma": 15.77,
+    "L_mean": 59.54,
+    "top_band": "azure",
+    "top_band_share": 0.1172
+   },
+   "edges": {
+    "edge_share": 0.1843
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     151,
+     37,
+     821,
+     1515
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.keld.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 78336,
+    "bands": {
+     "red": 0.0016,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0036,
+     "blue": 0.0001,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0052,
+    "muted": 0.6251,
+    "neutral": 0.3349,
+    "black": 0.0,
+    "white": 0.0348,
+    "chroma": 11.99,
+    "L_mean": 65.52,
+    "top_band": "azure",
+    "top_band_share": 0.0036
+   },
+   "edges": {
+    "edge_share": 0.1057
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     33,
+     108,
+     988,
+     1478
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.stone.attack"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 70462,
+    "bands": {
+     "red": 0.0006,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0026,
+     "blue": 0.0001,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0033,
+    "muted": 0.5521,
+    "neutral": 0.4187,
+    "black": 0.0,
+    "white": 0.0259,
+    "chroma": 11.54,
+    "L_mean": 66.1,
+    "top_band": "azure",
+    "top_band_share": 0.0026
+   },
+   "edges": {
+    "edge_share": 0.1007
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     100,
+     70,
+     961,
+     1490
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.stone.hit"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.stone.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 79093,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.002,
+     "blue": 0.0005,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0025,
+    "muted": 0.6217,
+    "neutral": 0.3569,
+    "black": 0.0,
+    "white": 0.0189,
+    "chroma": 12.03,
+    "L_mean": 62.98,
+    "top_band": "azure",
+    "top_band_share": 0.002
+   },
+   "edges": {
+    "edge_share": 0.1004
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     146,
+     52,
+     857,
+     1495
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.stone.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.stowe.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 55484,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0223,
+     "yellow": 0.0734,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0957,
+    "muted": 0.0875,
+    "neutral": 0.8002,
+    "black": 0.0,
+    "white": 0.0166,
+    "chroma": 7.48,
+    "L_mean": 77.0,
+    "top_band": "yellow",
+    "top_band_share": 0.0734
+   },
+   "edges": {
+    "edge_share": 0.1859
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     148,
+     36,
+     820,
+     1524
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.stowe.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 33476,
+    "bands": {
+     "red": 0.0107,
+     "orange": 0.0,
+     "yellow": 0.0034,
+     "lime": 0.0006,
+     "green": 0.0104,
+     "emerald": 0.0024,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.3245,
+     "violet": 0.0339,
+     "magenta": 0.0,
+     "rose": 0.0003
+    },
+    "saturated": 0.3861,
+    "muted": 0.4432,
+    "neutral": 0.1605,
+    "black": 0.0005,
+    "white": 0.0097,
+    "chroma": 17.91,
+    "L_mean": 54.66,
+    "top_band": "blue",
+    "top_band_share": 0.3245
+   },
+   "edges": {
+    "edge_share": 0.2169
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     19,
+     283,
+     947,
+     1431
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.tender.attack"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 34389,
+    "bands": {
+     "red": 0.0113,
+     "orange": 0.0,
+     "yellow": 0.0028,
+     "lime": 0.0016,
+     "green": 0.0141,
+     "emerald": 0.0033,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.1187,
+     "violet": 0.2238,
+     "magenta": 0.0,
+     "rose": 0.0002
+    },
+    "saturated": 0.3758,
+    "muted": 0.4384,
+    "neutral": 0.1768,
+    "black": 0.0005,
+    "white": 0.0085,
+    "chroma": 17.16,
+    "L_mean": 53.72,
+    "top_band": "violet",
+    "top_band_share": 0.2238
+   },
+   "edges": {
+    "edge_share": 0.2628
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     137,
+     66,
+     944,
+     1508
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.tender.hit"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.tender.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 32628,
+    "bands": {
+     "red": 0.0116,
+     "orange": 0.0,
+     "yellow": 0.0037,
+     "lime": 0.0008,
+     "green": 0.0103,
+     "emerald": 0.0104,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.1959,
+     "violet": 0.1533,
+     "magenta": 0.0,
+     "rose": 0.0002
+    },
+    "saturated": 0.3862,
+    "muted": 0.4791,
+    "neutral": 0.1305,
+    "black": 0.0015,
+    "white": 0.0026,
+    "chroma": 17.55,
+    "L_mean": 50.29,
+    "top_band": "blue",
+    "top_band_share": 0.1959
+   },
+   "edges": {
+    "edge_share": 0.2791
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     250,
+     29,
+     700,
+     1521
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.tender.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 52626,
+    "bands": {
+     "red": 0.0002,
+     "orange": 0.0184,
+     "yellow": 0.0001,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0187,
+    "muted": 0.0559,
+    "neutral": 0.9199,
+    "black": 0.0002,
+    "white": 0.0052,
+    "chroma": 7.18,
+    "L_mean": 62.97,
+    "top_band": "orange",
+    "top_band_share": 0.0184
+   },
+   "edges": {
+    "edge_share": 0.1973
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     39,
+     244,
+     1000,
+     1387
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.wren.attack"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 58646,
+    "bands": {
+     "red": 0.0008,
+     "orange": 0.0348,
+     "yellow": 0.0001,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0357,
+    "muted": 0.0328,
+    "neutral": 0.9133,
+    "black": 0.0005,
+    "white": 0.0177,
+    "chroma": 7.11,
+    "L_mean": 61.2,
+    "top_band": "orange",
+    "top_band_share": 0.0348
+   },
+   "edges": {
+    "edge_share": 0.2515
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     152,
+     37,
+     793,
+     1512
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.wren.hit"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/char.wren.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 52735,
+    "bands": {
+     "red": 0.0016,
+     "orange": 0.0364,
+     "yellow": 0.0003,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0384,
+    "muted": 0.0716,
+    "neutral": 0.868,
+    "black": 0.0011,
+    "white": 0.021,
+    "chroma": 7.75,
+    "L_mean": 62.11,
+    "top_band": "orange",
+    "top_band_share": 0.0364
+   },
+   "edges": {
+    "edge_share": 0.2787
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     189,
+     51,
+     784,
+     1493
+    ]
+   },
+   "group": "cast, as made",
+   "name": "char.wren.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/sheet.stowe.png",
+   "size": [
+    1536,
+    1024
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 64181,
+    "bands": {
+     "red": 0.0001,
+     "orange": 0.0062,
+     "yellow": 0.1036,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.1098,
+    "muted": 0.1311,
+    "neutral": 0.7536,
+    "black": 0.0,
+    "white": 0.0054,
+    "chroma": 9.79,
+    "L_mean": 75.8,
+    "top_band": "yellow",
+    "top_band_share": 0.1036
+   },
+   "group": "cast, graded",
+   "name": "sheet.stowe (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/sheet.wren.png",
+   "size": [
+    1536,
+    1024
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 67423,
+    "bands": {
+     "red": 0.0004,
+     "orange": 0.0355,
+     "yellow": 0.0009,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0004,
+     "azure": 0.0001,
+     "blue": 0.0166,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0539,
+    "muted": 0.3556,
+    "neutral": 0.5869,
+    "black": 0.0006,
+    "white": 0.003,
+    "chroma": 10.45,
+    "L_mean": 59.65,
+    "top_band": "orange",
+    "top_band_share": 0.0355
+   },
+   "group": "cast, graded",
+   "name": "sheet.wren (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 58069,
+    "bands": {
+     "red": 0.0055,
+     "orange": 0.0,
+     "yellow": 0.0049,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0688,
+     "azure": 0.0189,
+     "blue": 0.097,
+     "violet": 0.0186,
+     "magenta": 0.0001,
+     "rose": 0.0034
+    },
+    "saturated": 0.2173,
+    "muted": 0.2712,
+    "neutral": 0.3562,
+    "black": 0.0,
+    "white": 0.1553,
+    "chroma": 12.12,
+    "L_mean": 76.88,
+    "top_band": "blue",
+    "top_band_share": 0.097
+   },
+   "edges": {
+    "edge_share": 0.1286
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     33,
+     129,
+     963,
+     1487
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.eel.attack (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 67190,
+    "bands": {
+     "red": 0.0068,
+     "orange": 0.0,
+     "yellow": 0.005,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0008,
+     "azure": 0.0006,
+     "blue": 0.066,
+     "violet": 0.0083,
+     "magenta": 0.0,
+     "rose": 0.0034
+    },
+    "saturated": 0.091,
+    "muted": 0.3174,
+    "neutral": 0.389,
+    "black": 0.0,
+    "white": 0.2026,
+    "chroma": 10.77,
+    "L_mean": 77.93,
+    "top_band": "blue",
+    "top_band_share": 0.066
+   },
+   "edges": {
+    "edge_share": 0.1167
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     141,
+     62,
+     863,
+     1499
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.eel.hit (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.eel.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 61354,
+    "bands": {
+     "red": 0.0015,
+     "orange": 0.0,
+     "yellow": 0.0018,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0038,
+     "azure": 0.0003,
+     "blue": 0.0075,
+     "violet": 0.0008,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0157,
+    "muted": 0.3783,
+    "neutral": 0.5069,
+    "black": 0.0,
+    "white": 0.0991,
+    "chroma": 9.32,
+    "L_mean": 76.91,
+    "top_band": "blue",
+    "top_band_share": 0.0075
+   },
+   "edges": {
+    "edge_share": 0.0819
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     166,
+     48,
+     855,
+     1489
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.eel.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.keld.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 73972,
+    "bands": {
+     "red": 0.0235,
+     "orange": 0.0952,
+     "yellow": 0.0067,
+     "lime": 0.0168,
+     "green": 0.02,
+     "emerald": 0.0001,
+     "cyan": 0.0434,
+     "azure": 0.4463,
+     "blue": 0.0025,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6545,
+    "muted": 0.192,
+    "neutral": 0.139,
+    "black": 0.0,
+    "white": 0.0145,
+    "chroma": 24.6,
+    "L_mean": 59.54,
+    "top_band": "azure",
+    "top_band_share": 0.4463
+   },
+   "edges": {
+    "edge_share": 0.1879
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     151,
+     37,
+     821,
+     1515
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.keld.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 78336,
+    "bands": {
+     "red": 0.0025,
+     "orange": 0.0,
+     "yellow": 0.0016,
+     "lime": 0.016,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.1181,
+     "azure": 0.5156,
+     "blue": 0.0196,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0001
+    },
+    "saturated": 0.6735,
+    "muted": 0.2283,
+    "neutral": 0.0638,
+    "black": 0.0,
+    "white": 0.0344,
+    "chroma": 20.38,
+    "L_mean": 65.53,
+    "top_band": "azure",
+    "top_band_share": 0.5156
+   },
+   "edges": {
+    "edge_share": 0.1097
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     33,
+     108,
+     988,
+     1478
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.stone.attack (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 70462,
+    "bands": {
+     "red": 0.0027,
+     "orange": 0.0,
+     "yellow": 0.0015,
+     "lime": 0.0033,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.1355,
+     "azure": 0.4056,
+     "blue": 0.0461,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0002
+    },
+    "saturated": 0.5949,
+    "muted": 0.3188,
+    "neutral": 0.0609,
+    "black": 0.0,
+    "white": 0.0254,
+    "chroma": 19.62,
+    "L_mean": 66.1,
+    "top_band": "azure",
+    "top_band_share": 0.4056
+   },
+   "edges": {
+    "edge_share": 0.1045
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     100,
+     70,
+     961,
+     1490
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.stone.hit (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.stone.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 79093,
+    "bands": {
+     "red": 0.0023,
+     "orange": 0.0,
+     "yellow": 0.0013,
+     "lime": 0.0164,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.1195,
+     "azure": 0.4834,
+     "blue": 0.0378,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0001
+    },
+    "saturated": 0.6608,
+    "muted": 0.2594,
+    "neutral": 0.061,
+    "black": 0.0,
+    "white": 0.0187,
+    "chroma": 20.46,
+    "L_mean": 62.99,
+    "top_band": "azure",
+    "top_band_share": 0.4834
+   },
+   "edges": {
+    "edge_share": 0.1046
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     146,
+     52,
+     857,
+     1495
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.stone.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.stowe.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 55484,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0157,
+     "yellow": 0.1008,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.1166,
+    "muted": 0.2166,
+    "neutral": 0.6494,
+    "black": 0.0,
+    "white": 0.0175,
+    "chroma": 10.89,
+    "L_mean": 77.02,
+    "top_band": "yellow",
+    "top_band_share": 0.1008
+   },
+   "edges": {
+    "edge_share": 0.1854
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     148,
+     36,
+     820,
+     1524
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.stowe.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 33476,
+    "bands": {
+     "red": 0.0109,
+     "orange": 0.0001,
+     "yellow": 0.0083,
+     "lime": 0.001,
+     "green": 0.0347,
+     "emerald": 0.0077,
+     "cyan": 0.0115,
+     "azure": 0.1172,
+     "blue": 0.4024,
+     "violet": 0.2475,
+     "magenta": 0.0012,
+     "rose": 0.0016
+    },
+    "saturated": 0.8441,
+    "muted": 0.1135,
+    "neutral": 0.0327,
+    "black": 0.0005,
+    "white": 0.0093,
+    "chroma": 30.42,
+    "L_mean": 54.66,
+    "top_band": "blue",
+    "top_band_share": 0.4024
+   },
+   "edges": {
+    "edge_share": 0.2168
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     19,
+     283,
+     947,
+     1431
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.tender.attack (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 34389,
+    "bands": {
+     "red": 0.0115,
+     "orange": 0.0,
+     "yellow": 0.0087,
+     "lime": 0.0018,
+     "green": 0.0648,
+     "emerald": 0.011,
+     "cyan": 0.0117,
+     "azure": 0.0901,
+     "blue": 0.344,
+     "violet": 0.2912,
+     "magenta": 0.0008,
+     "rose": 0.0018
+    },
+    "saturated": 0.8375,
+    "muted": 0.1225,
+    "neutral": 0.0327,
+    "black": 0.0004,
+    "white": 0.0067,
+    "chroma": 29.17,
+    "L_mean": 53.71,
+    "top_band": "blue",
+    "top_band_share": 0.344
+   },
+   "edges": {
+    "edge_share": 0.2631
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     137,
+     66,
+     944,
+     1508
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.tender.hit (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.tender.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 32628,
+    "bands": {
+     "red": 0.0119,
+     "orange": 0.0,
+     "yellow": 0.0092,
+     "lime": 0.0007,
+     "green": 0.0569,
+     "emerald": 0.0192,
+     "cyan": 0.0247,
+     "azure": 0.1129,
+     "blue": 0.4019,
+     "violet": 0.2402,
+     "magenta": 0.0013,
+     "rose": 0.0018
+    },
+    "saturated": 0.8808,
+    "muted": 0.079,
+    "neutral": 0.0361,
+    "black": 0.0015,
+    "white": 0.0026,
+    "chroma": 29.81,
+    "L_mean": 50.28,
+    "top_band": "blue",
+    "top_band_share": 0.4019
+   },
+   "edges": {
+    "edge_share": 0.278
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     250,
+     29,
+     700,
+     1521
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.tender.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.attack.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 52626,
+    "bands": {
+     "red": 0.0002,
+     "orange": 0.025,
+     "yellow": 0.0014,
+     "lime": 0.0001,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0008,
+     "azure": 0.0105,
+     "blue": 0.0318,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0698,
+    "muted": 0.4328,
+    "neutral": 0.4922,
+    "black": 0.0002,
+    "white": 0.0051,
+    "chroma": 11.55,
+    "L_mean": 62.97,
+    "top_band": "blue",
+    "top_band_share": 0.0318
+   },
+   "edges": {
+    "edge_share": 0.1992
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     39,
+     244,
+     1000,
+     1387
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.wren.attack (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.hit.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 58646,
+    "bands": {
+     "red": 0.0012,
+     "orange": 0.0396,
+     "yellow": 0.0002,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0001,
+     "azure": 0.0002,
+     "blue": 0.0232,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0645,
+    "muted": 0.3917,
+    "neutral": 0.5253,
+    "black": 0.0005,
+    "white": 0.0181,
+    "chroma": 11.21,
+    "L_mean": 61.2,
+    "top_band": "orange",
+    "top_band_share": 0.0396
+   },
+   "edges": {
+    "edge_share": 0.2533
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     152,
+     37,
+     793,
+     1512
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.wren.hit (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/finals/char.wren.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 52735,
+    "bands": {
+     "red": 0.0017,
+     "orange": 0.0406,
+     "yellow": 0.0055,
+     "lime": 0.0207,
+     "green": 0.0003,
+     "emerald": 0.0001,
+     "cyan": 0.0115,
+     "azure": 0.0135,
+     "blue": 0.0264,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.1202,
+    "muted": 0.4251,
+    "neutral": 0.4327,
+    "black": 0.0011,
+    "white": 0.0209,
+    "chroma": 12.26,
+    "L_mean": 62.11,
+    "top_band": "orange",
+    "top_band_share": 0.0406
+   },
+   "edges": {
+    "edge_share": 0.2808
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     189,
+     51,
+     784,
+     1493
+    ]
+   },
+   "group": "cast, graded",
+   "name": "char.wren.idle (graded)"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/trial.vivid.eel.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 61569,
+    "bands": {
+     "red": 0.0164,
+     "orange": 0.0002,
+     "yellow": 0.0095,
+     "lime": 0.0158,
+     "green": 0.0,
+     "emerald": 0.0004,
+     "cyan": 0.1826,
+     "azure": 0.0574,
+     "blue": 0.0014,
+     "violet": 0.0899,
+     "magenta": 0.0,
+     "rose": 0.0017
+    },
+    "saturated": 0.3753,
+    "muted": 0.0567,
+    "neutral": 0.3984,
+    "black": 0.0,
+    "white": 0.1696,
+    "chroma": 14.01,
+    "L_mean": 75.63,
+    "top_band": "cyan",
+    "top_band_share": 0.1826
+   },
+   "edges": {
+    "edge_share": 0.1534
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     154,
+     39,
+     853,
+     1481
+    ]
+   },
+   "group": "vivid trial",
+   "name": "trial.vivid.eel.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/trial.vivid.wren.idle.png",
+   "size": [
+    1024,
+    1536
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 55533,
+    "bands": {
+     "red": 0.0004,
+     "orange": 0.0445,
+     "yellow": 0.0004,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.0003,
+     "blue": 0.015,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0605,
+    "muted": 0.3247,
+    "neutral": 0.5875,
+    "black": 0.0035,
+    "white": 0.0238,
+    "chroma": 10.82,
+    "L_mean": 61.44,
+    "top_band": "orange",
+    "top_band_share": 0.0445
+   },
+   "edges": {
+    "edge_share": 0.3159
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     150,
+     37,
+     767,
+     1508
+    ]
+   },
+   "group": "vivid trial",
+   "name": "trial.vivid.wren.idle"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/relic.bell.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 59919,
+    "bands": {
+     "red": 0.0265,
+     "orange": 0.0162,
+     "yellow": 0.0008,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0004,
+     "azure": 0.0,
+     "blue": 0.0,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.0438,
+    "muted": 0.4903,
+    "neutral": 0.4388,
+    "black": 0.0,
+    "white": 0.0271,
+    "chroma": 12.59,
+    "L_mean": 67.34,
+    "top_band": "red",
+    "top_band_share": 0.0265
+   },
+   "edges": {
+    "edge_share": 0.1151
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     267,
+     83,
+     897,
+     1154
+    ]
+   },
+   "group": "relic",
+   "name": "relic.bell"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/sprites/relic.lamp.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": true,
+   "colour": {
+    "pixels": 81356,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0161,
+     "lime": 0.0509,
+     "green": 0.204,
+     "emerald": 0.0166,
+     "cyan": 0.0213,
+     "azure": 0.0125,
+     "blue": 0.0072,
+     "violet": 0.0866,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.4152,
+    "muted": 0.4727,
+    "neutral": 0.0826,
+    "black": 0.0,
+    "white": 0.0295,
+    "chroma": 20.18,
+    "L_mean": 71.9,
+    "top_band": "green",
+    "top_band_share": 0.204
+   },
+   "edges": {
+    "edge_share": 0.1216
+   },
+   "matte": {
+    "pieces": 1,
+    "stray": 0,
+    "cut": [],
+    "box": [
+     273,
+     139,
+     944,
+     1138
+    ]
+   },
+   "group": "relic",
+   "name": "relic.lamp"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/card.colour.r2.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 262144,
+    "bands": {
+     "red": 0.0004,
+     "orange": 0.0041,
+     "yellow": 0.0003,
+     "lime": 0.0004,
+     "green": 0.0049,
+     "emerald": 0.0013,
+     "cyan": 0.0,
+     "azure": 0.0049,
+     "blue": 0.3598,
+     "violet": 0.2654,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6416,
+    "muted": 0.1828,
+    "neutral": 0.1332,
+    "black": 0.0001,
+    "white": 0.0423,
+    "chroma": 24.58,
+    "L_mean": 71.4,
+    "top_band": "blue",
+    "top_band_share": 0.3598
+   },
+   "edges": {
+    "edge_share": 0.1465
+   },
+   "group": "card",
+   "name": "card.colour.r2"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/card.knocker.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 262144,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.1065,
+     "azure": 0.0847,
+     "blue": 0.0058,
+     "violet": 0.0001,
+     "magenta": 0.0,
+     "rose": 0.0017
+    },
+    "saturated": 0.1988,
+    "muted": 0.4121,
+    "neutral": 0.2448,
+    "black": 0.0002,
+    "white": 0.1441,
+    "chroma": 14.2,
+    "L_mean": 74.89,
+    "top_band": "cyan",
+    "top_band_share": 0.1065
+   },
+   "edges": {
+    "edge_share": 0.0908
+   },
+   "group": "card",
+   "name": "card.knocker"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/card.lampstone.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 262144,
+    "bands": {
+     "red": 0.0005,
+     "orange": 0.0145,
+     "yellow": 0.0001,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.4569,
+     "blue": 0.0046,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.4765,
+    "muted": 0.2539,
+    "neutral": 0.2625,
+    "black": 0.0008,
+    "white": 0.0063,
+    "chroma": 16.47,
+    "L_mean": 43.5,
+    "top_band": "azure",
+    "top_band_share": 0.4569
+   },
+   "edges": {
+    "edge_share": 0.1612
+   },
+   "group": "card",
+   "name": "card.lampstone"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/card.wall.png",
+   "size": [
+    1254,
+    1254
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 262144,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0002,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.009,
+     "azure": 0.1514,
+     "blue": 0.4587,
+     "violet": 0.0094,
+     "magenta": 0.0021,
+     "rose": 0.0018
+    },
+    "saturated": 0.6326,
+    "muted": 0.3374,
+    "neutral": 0.0209,
+    "black": 0.0018,
+    "white": 0.0073,
+    "chroma": 20.72,
+    "L_mean": 69.64,
+    "top_band": "blue",
+    "top_band_share": 0.4587
+   },
+   "edges": {
+    "edge_share": 0.1411
+   },
+   "group": "card",
+   "name": "card.wall"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/panel.call.stowe.png",
+   "size": [
+    1672,
+    941
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 147456,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0052,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0,
+     "azure": 0.4389,
+     "blue": 0.0277,
+     "violet": 0.0018,
+     "magenta": 0.0014,
+     "rose": 0.001
+    },
+    "saturated": 0.476,
+    "muted": 0.248,
+    "neutral": 0.2637,
+    "black": 0.0,
+    "white": 0.0124,
+    "chroma": 18.03,
+    "L_mean": 58.24,
+    "top_band": "azure",
+    "top_band_share": 0.4389
+   },
+   "edges": {
+    "edge_share": 0.2894
+   },
+   "group": "panel",
+   "name": "panel.call.stowe"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/raw/panel.intro.well.png",
+   "size": [
+    1672,
+    941
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 147456,
+    "bands": {
+     "red": 0.0001,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0017,
+     "azure": 0.2977,
+     "blue": 0.0045,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.304,
+    "muted": 0.5137,
+    "neutral": 0.1697,
+    "black": 0.0003,
+    "white": 0.0123,
+    "chroma": 16.59,
+    "L_mean": 55.11,
+    "top_band": "azure",
+    "top_band_share": 0.2977
+   },
+   "edges": {
+    "edge_share": 0.2805
+   },
+   "group": "panel",
+   "name": "panel.intro.well"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.fell.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0009,
+     "yellow": 0.0014,
+     "lime": 0.0009,
+     "green": 0.0001,
+     "emerald": 0.0,
+     "cyan": 0.0279,
+     "azure": 0.5471,
+     "blue": 0.0481,
+     "violet": 0.0097,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6365,
+    "muted": 0.2021,
+    "neutral": 0.101,
+    "black": 0.0,
+    "white": 0.0604,
+    "chroma": 22.32,
+    "L_mean": 52.3,
+    "top_band": "azure",
+    "top_band_share": 0.5471
+   },
+   "edges": {
+    "edge_share": 0.0551,
+    "edge_share_band": 0.0548
+   },
+   "group": "screen",
+   "name": "fight.fell.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.fell.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0008,
+     "yellow": 0.0017,
+     "lime": 0.0007,
+     "green": 0.0002,
+     "emerald": 0.0,
+     "cyan": 0.0267,
+     "azure": 0.5257,
+     "blue": 0.0519,
+     "violet": 0.0133,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6214,
+    "muted": 0.2037,
+    "neutral": 0.1046,
+    "black": 0.0,
+    "white": 0.0703,
+    "chroma": 22.17,
+    "L_mean": 53.21,
+    "top_band": "azure",
+    "top_band_share": 0.5257
+   },
+   "edges": {
+    "edge_share": 0.0643,
+    "edge_share_band": 0.0745
+   },
+   "group": "screen",
+   "name": "fight.fell.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.hall.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0014,
+     "yellow": 0.0043,
+     "lime": 0.0005,
+     "green": 0.0006,
+     "emerald": 0.002,
+     "cyan": 0.1398,
+     "azure": 0.0078,
+     "blue": 0.1852,
+     "violet": 0.3182,
+     "magenta": 0.0,
+     "rose": 0.0001
+    },
+    "saturated": 0.6601,
+    "muted": 0.0687,
+    "neutral": 0.0591,
+    "black": 0.0,
+    "white": 0.2121,
+    "chroma": 27.5,
+    "L_mean": 71.42,
+    "top_band": "violet",
+    "top_band_share": 0.3182
+   },
+   "edges": {
+    "edge_share": 0.0669,
+    "edge_share_band": 0.0468
+   },
+   "group": "screen",
+   "name": "fight.hall.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.hall.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0013,
+     "yellow": 0.0041,
+     "lime": 0.0004,
+     "green": 0.0006,
+     "emerald": 0.0022,
+     "cyan": 0.1279,
+     "azure": 0.0102,
+     "blue": 0.18,
+     "violet": 0.3184,
+     "magenta": 0.0,
+     "rose": 0.0001
+    },
+    "saturated": 0.6455,
+    "muted": 0.0688,
+    "neutral": 0.062,
+    "black": 0.0,
+    "white": 0.2237,
+    "chroma": 26.91,
+    "L_mean": 72.01,
+    "top_band": "violet",
+    "top_band_share": 0.3184
+   },
+   "edges": {
+    "edge_share": 0.073,
+    "edge_share_band": 0.068
+   },
+   "group": "screen",
+   "name": "fight.hall.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.salt.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0002,
+     "orange": 0.0009,
+     "yellow": 0.0014,
+     "lime": 0.0005,
+     "green": 0.0001,
+     "emerald": 0.0004,
+     "cyan": 0.2582,
+     "azure": 0.0076,
+     "blue": 0.0174,
+     "violet": 0.0096,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.2964,
+    "muted": 0.5675,
+    "neutral": 0.0976,
+    "black": 0.0,
+    "white": 0.0386,
+    "chroma": 17.75,
+    "L_mean": 60.26,
+    "top_band": "cyan",
+    "top_band_share": 0.2582
+   },
+   "edges": {
+    "edge_share": 0.0444,
+    "edge_share_band": 0.0404
+   },
+   "group": "screen",
+   "name": "fight.salt.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/fight.salt.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0003,
+     "orange": 0.0008,
+     "yellow": 0.0018,
+     "lime": 0.0004,
+     "green": 0.0002,
+     "emerald": 0.0004,
+     "cyan": 0.246,
+     "azure": 0.0102,
+     "blue": 0.0186,
+     "violet": 0.0132,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.2918,
+    "muted": 0.5649,
+    "neutral": 0.0957,
+    "black": 0.0,
+    "white": 0.0477,
+    "chroma": 17.79,
+    "L_mean": 60.67,
+    "top_band": "cyan",
+    "top_band_share": 0.246
+   },
+   "edges": {
+    "edge_share": 0.0545,
+    "edge_share_band": 0.0575
+   },
+   "group": "screen",
+   "name": "fight.salt.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/home.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0009,
+     "orange": 0.0018,
+     "yellow": 0.0015,
+     "lime": 0.0005,
+     "green": 0.0003,
+     "emerald": 0.0001,
+     "cyan": 0.0692,
+     "azure": 0.5294,
+     "blue": 0.0508,
+     "violet": 0.0022,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6568,
+    "muted": 0.1104,
+    "neutral": 0.0775,
+    "black": 0.0,
+    "white": 0.1552,
+    "chroma": 24.06,
+    "L_mean": 56.12,
+    "top_band": "azure",
+    "top_band_share": 0.5294
+   },
+   "edges": {
+    "edge_share": 0.0655,
+    "edge_share_band": 0.0824
+   },
+   "group": "screen",
+   "name": "home.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/home.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.001,
+     "orange": 0.0015,
+     "yellow": 0.0019,
+     "lime": 0.0004,
+     "green": 0.0003,
+     "emerald": 0.0001,
+     "cyan": 0.0636,
+     "azure": 0.5349,
+     "blue": 0.0497,
+     "violet": 0.001,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6545,
+    "muted": 0.0992,
+    "neutral": 0.0922,
+    "black": 0.0,
+    "white": 0.1541,
+    "chroma": 23.78,
+    "L_mean": 56.68,
+    "top_band": "azure",
+    "top_band_share": 0.5349
+   },
+   "edges": {
+    "edge_share": 0.0701,
+    "edge_share_band": 0.0788
+   },
+   "group": "screen",
+   "name": "home.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.fell.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0445,
+     "azure": 0.6272,
+     "blue": 0.04,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.7117,
+    "muted": 0.184,
+    "neutral": 0.0739,
+    "black": 0.0,
+    "white": 0.0304,
+    "chroma": 23.41,
+    "L_mean": 48.86,
+    "top_band": "azure",
+    "top_band_share": 0.6272
+   },
+   "edges": {
+    "edge_share": 0.017,
+    "edge_share_band": 0.0239
+   },
+   "group": "plate",
+   "name": "plate.fell.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.fell.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.0354,
+     "azure": 0.6302,
+     "blue": 0.0405,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.7061,
+    "muted": 0.189,
+    "neutral": 0.0748,
+    "black": 0.0,
+    "white": 0.0302,
+    "chroma": 23.34,
+    "L_mean": 48.85,
+    "top_band": "azure",
+    "top_band_share": 0.6302
+   },
+   "edges": {
+    "edge_share": 0.02,
+    "edge_share_band": 0.0406
+   },
+   "group": "plate",
+   "name": "plate.fell.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.hall.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0019,
+     "cyan": 0.2161,
+     "azure": 0.0,
+     "blue": 0.1752,
+     "violet": 0.3651,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.7583,
+    "muted": 0.0362,
+    "neutral": 0.005,
+    "black": 0.0,
+    "white": 0.2005,
+    "chroma": 30.47,
+    "L_mean": 71.0,
+    "top_band": "violet",
+    "top_band_share": 0.3651
+   },
+   "edges": {
+    "edge_share": 0.0305,
+    "edge_share_band": 0.0153
+   },
+   "group": "plate",
+   "name": "plate.hall.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.hall.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0024,
+     "cyan": 0.2094,
+     "azure": 0.0,
+     "blue": 0.1767,
+     "violet": 0.3711,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.7596,
+    "muted": 0.0327,
+    "neutral": 0.0054,
+    "black": 0.0,
+    "white": 0.2023,
+    "chroma": 30.55,
+    "L_mean": 70.78,
+    "top_band": "violet",
+    "top_band_share": 0.3711
+   },
+   "edges": {
+    "edge_share": 0.0296,
+    "edge_share_band": 0.0308
+   },
+   "group": "plate",
+   "name": "plate.hall.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.salt.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.3547,
+     "azure": 0.0005,
+     "blue": 0.0093,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.3645,
+    "muted": 0.5855,
+    "neutral": 0.0499,
+    "black": 0.0,
+    "white": 0.0001,
+    "chroma": 19.06,
+    "L_mean": 57.26,
+    "top_band": "cyan",
+    "top_band_share": 0.3547
+   },
+   "edges": {
+    "edge_share": 0.0091,
+    "edge_share_band": 0.0099
+   },
+   "group": "plate",
+   "name": "plate.salt.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/plate.salt.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0,
+     "orange": 0.0,
+     "yellow": 0.0,
+     "lime": 0.0,
+     "green": 0.0,
+     "emerald": 0.0,
+     "cyan": 0.3519,
+     "azure": 0.0004,
+     "blue": 0.0079,
+     "violet": 0.0,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.3602,
+    "muted": 0.5934,
+    "neutral": 0.0464,
+    "black": 0.0,
+    "white": 0.0001,
+    "chroma": 19.09,
+    "L_mean": 57.19,
+    "top_band": "cyan",
+    "top_band_share": 0.3519
+   },
+   "edges": {
+    "edge_share": 0.0105,
+    "edge_share_band": 0.0211
+   },
+   "group": "plate",
+   "name": "plate.salt.1440x900"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/run.fell.1024x768.png",
+   "size": [
+    1024,
+    768
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 196608,
+    "bands": {
+     "red": 0.0016,
+     "orange": 0.0,
+     "yellow": 0.0004,
+     "lime": 0.0001,
+     "green": 0.0002,
+     "emerald": 0.0064,
+     "cyan": 0.0271,
+     "azure": 0.5268,
+     "blue": 0.0423,
+     "violet": 0.0001,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6053,
+    "muted": 0.089,
+    "neutral": 0.2304,
+    "black": 0.0,
+    "white": 0.0754,
+    "chroma": 22.04,
+    "L_mean": 59.62,
+    "top_band": "azure",
+    "top_band_share": 0.5268
+   },
+   "edges": {
+    "edge_share": 0.0396,
+    "edge_share_band": 0.0351
+   },
+   "group": "screen",
+   "name": "run.fell.1024x768"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/screens/run.fell.1440x900.png",
+   "size": [
+    1440,
+    900
+   ],
+   "alpha": false,
+   "colour": {
+    "pixels": 163840,
+    "bands": {
+     "red": 0.0016,
+     "orange": 0.0,
+     "yellow": 0.0005,
+     "lime": 0.0001,
+     "green": 0.0003,
+     "emerald": 0.006,
+     "cyan": 0.0245,
+     "azure": 0.5546,
+     "blue": 0.0463,
+     "violet": 0.0002,
+     "magenta": 0.0,
+     "rose": 0.0
+    },
+    "saturated": 0.6343,
+    "muted": 0.0868,
+    "neutral": 0.2081,
+    "black": 0.0,
+    "white": 0.0708,
+    "chroma": 22.57,
+    "L_mean": 58.47,
+    "top_band": "azure",
+    "top_band_share": 0.5546
+   },
+   "edges": {
+    "edge_share": 0.0402,
+    "edge_share_band": 0.0385
+   },
+   "group": "screen",
+   "name": "run.fell.1440x900"
+  }
+ ],
+ "summary": {
+  "cast, as made": {
+   "n": 16,
+   "redOrange": 0.01908125,
+   "black": 0.0003125,
+   "chroma": 10.379375,
+   "saturated": 0.1069375,
+   "top": "blue",
+   "top_share": 0.0399875,
+   "cyan_azure": 0.007837499999999999,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 0.0038562500000000003,
+    "orange": 0.015224999999999999,
+    "yellow": 0.010937500000000001,
+    "lime": 0.0001875,
+    "green": 0.002175,
+    "emerald": 0.00100625,
+    "cyan": 0.0,
+    "azure": 0.007837499999999999,
+    "blue": 0.0399875,
+    "violet": 0.0256875,
+    "magenta": 0.0,
+    "rose": 4.375e-05
+   }
+  },
+  "cast, graded": {
+   "n": 16,
+   "redOrange": 0.0212875,
+   "black": 0.00030000000000000003,
+   "chroma": 17.05125,
+   "saturated": 0.37530625,
+   "top": "azure",
+   "top_share": 0.13845,
+   "cyan_azure": 0.17286249999999997,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 0.00516875,
+    "orange": 0.01611875,
+    "yellow": 0.0163375,
+    "lime": 0.0048000000000000004,
+    "green": 0.01104375,
+    "emerald": 0.0023812499999999997,
+    "cyan": 0.0344125,
+    "azure": 0.13845,
+    "blue": 0.095175,
+    "violet": 0.0504125,
+    "magenta": 0.0002125,
+    "rose": 0.000775
+   }
+  },
+  "vivid trial": {
+   "n": 2,
+   "redOrange": 0.03075,
+   "black": 0.00175,
+   "chroma": 12.415,
+   "saturated": 0.2179,
+   "top": "cyan",
+   "top_share": 0.0913,
+   "cyan_azure": 0.12015,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 0.008400000000000001,
+    "orange": 0.02235,
+    "yellow": 0.0049499999999999995,
+    "lime": 0.0079,
+    "green": 0.0,
+    "emerald": 0.0002,
+    "cyan": 0.0913,
+    "azure": 0.02885,
+    "blue": 0.008199999999999999,
+    "violet": 0.04495,
+    "magenta": 0.0,
+    "rose": 0.00085
+   }
+  },
+  "relic": {
+   "n": 2,
+   "redOrange": 0.02135,
+   "black": 0.0,
+   "chroma": 16.384999999999998,
+   "saturated": 0.2295,
+   "top": "green",
+   "top_share": 0.102,
+   "cyan_azure": 0.0171,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 0.01325,
+    "orange": 0.0081,
+    "yellow": 0.00845,
+    "lime": 0.02545,
+    "green": 0.102,
+    "emerald": 0.0083,
+    "cyan": 0.01085,
+    "azure": 0.00625,
+    "blue": 0.0036,
+    "violet": 0.0433,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "card": {
+   "n": 4,
+   "redOrange": 0.004875000000000001,
+   "black": 0.000725,
+   "chroma": 18.9925,
+   "saturated": 0.487375,
+   "top": "blue",
+   "top_share": 0.207225,
+   "cyan_azure": 0.20334999999999998,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 0.000225,
+    "orange": 0.0046500000000000005,
+    "yellow": 0.00015,
+    "lime": 0.0001,
+    "green": 0.001225,
+    "emerald": 0.000325,
+    "cyan": 0.028874999999999998,
+    "azure": 0.174475,
+    "blue": 0.207225,
+    "violet": 0.06872500000000001,
+    "magenta": 0.000525,
+    "rose": 0.0008749999999999999
+   }
+  },
+  "panel": {
+   "n": 2,
+   "redOrange": 5e-05,
+   "black": 0.00015,
+   "chroma": 17.310000000000002,
+   "saturated": 0.39,
+   "top": "azure",
+   "top_share": 0.3683,
+   "cyan_azure": 0.36915000000000003,
+   "edgeBand": null,
+   "edgeBandMax": null,
+   "bands": {
+    "red": 5e-05,
+    "orange": 0.0,
+    "yellow": 0.0026,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.00085,
+    "azure": 0.3683,
+    "blue": 0.0161,
+    "violet": 0.0009,
+    "magenta": 0.0007,
+    "rose": 0.0005
+   }
+  },
+  "screen": {
+   "n": 10,
+   "redOrange": 0.00162,
+   "black": 0.0,
+   "chroma": 22.689,
+   "saturated": 0.57026,
+   "top": "azure",
+   "top_share": 0.32543000000000005,
+   "cyan_azure": 0.42652000000000007,
+   "edgeBand": 0.057679999999999995,
+   "edgeBandMax": 0.0824,
+   "bands": {
+    "red": 0.0006799999999999999,
+    "orange": 0.0009400000000000001,
+    "yellow": 0.0019000000000000002,
+    "lime": 0.00045000000000000004,
+    "green": 0.00029,
+    "emerald": 0.00176,
+    "cyan": 0.10109000000000001,
+    "azure": 0.32543000000000005,
+    "blue": 0.06903,
+    "violet": 0.06859000000000001,
+    "magenta": 0.0,
+    "rose": 2e-05
+   }
+  },
+  "plate": {
+   "n": 6,
+   "redOrange": 0.0,
+   "black": 0.0,
+   "chroma": 24.319999999999997,
+   "saturated": 0.6100666666666666,
+   "top": "azure",
+   "top_share": 0.20971666666666666,
+   "cyan_azure": 0.4117166666666666,
+   "edgeBand": 0.0236,
+   "edgeBandMax": 0.0406,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0007166666666666667,
+    "cyan": 0.20199999999999999,
+    "azure": 0.20971666666666666,
+    "blue": 0.07493333333333334,
+    "violet": 0.12269999999999999,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  }
+ },
+ "refsA": {
+  "sets": [
+   {
+    "id": "lego-builders-journey",
+    "redOrange": 0.1587,
+    "black": 0.0364,
+    "chroma": 25.24,
+    "dominant": "orange",
+    "edgeBand": 0.0413
+   },
+   {
+    "id": "townscaper",
+    "redOrange": 0.1479,
+    "black": 0.0501,
+    "chroma": 21.16,
+    "dominant": "red",
+    "edgeBand": 0.2737
+   },
+   {
+    "id": "dorfromantik",
+    "redOrange": 0.3135,
+    "black": 0.0572,
+    "chroma": 22.8,
+    "dominant": "orange",
+    "edgeBand": 0.1957
+   },
+   {
+    "id": "islanders",
+    "redOrange": 0.1149,
+    "black": 0.0407,
+    "chroma": 31.31,
+    "dominant": "cyan",
+    "edgeBand": 0.0668
+   },
+   {
+    "id": "tiny-glade",
+    "redOrange": 0.1063,
+    "black": 0.193,
+    "chroma": 27.08,
+    "dominant": "blue",
+    "edgeBand": 0.0885
+   },
+   {
+    "id": "tilt-shift",
+    "redOrange": 0.2089,
+    "black": 0.0888,
+    "chroma": 22.34,
+    "dominant": "orange",
+    "edgeBand": 0.1297
+   }
+  ],
+  "n": 36,
+  "redOrange": 0.17501944444444442,
+  "black": 0.07770277777777779,
+  "chroma": 24.988888888888887,
+  "chroma_p10": 16.57,
+  "chroma_p90": 35.625,
+  "saturated": 0.5112194444444444,
+  "top": "orange",
+  "top_share": 0.1406722222222222,
+  "cyan_azure": 0.12756944444444446,
+  "edgeBand": 0.13261111111111112,
+  "all43": {
+   "n": 43,
+   "bands": {
+    "red": {
+     "mean": 0.03620697674418605,
+     "p10": 0.00434,
+     "median": 0.0241,
+     "p90": 0.08508000000000003
+    },
+    "orange": {
+     "mean": 0.12068139534883722,
+     "p10": 0.01796,
+     "median": 0.1018,
+     "p90": 0.26338
+    },
+    "yellow": {
+     "mean": 0.04018372093023256,
+     "p10": 0.0034400000000000003,
+     "median": 0.02,
+     "p90": 0.09050000000000005
+    },
+    "lime": {
+     "mean": 0.025818604651162792,
+     "p10": 0.0006399999999999999,
+     "median": 0.0142,
+     "p90": 0.06336000000000001
+    },
+    "green": {
+     "mean": 0.021653488372093025,
+     "p10": 0.00022000000000000003,
+     "median": 0.004,
+     "p90": 0.04516000000000002
+    },
+    "emerald": {
+     "mean": 0.007906976744186047,
+     "p10": 4.000000000000004e-05,
+     "median": 0.0029,
+     "p90": 0.02178
+    },
+    "cyan": {
+     "mean": 0.022176744186046513,
+     "p10": 0.0001,
+     "median": 0.0023,
+     "p90": 0.06816000000000003
+    },
+    "azure": {
+     "mean": 0.05435581395348837,
+     "p10": 0.0005,
+     "median": 0.0312,
+     "p90": 0.14110000000000003
+    },
+    "blue": {
+     "mean": 0.023344186046511627,
+     "p10": 0.0,
+     "median": 0.004,
+     "p90": 0.08588000000000001
+    },
+    "violet": {
+     "mean": 0.007425581395348837,
+     "p10": 0.0,
+     "median": 0.0011,
+     "p90": 0.029500000000000047
+    },
+    "magenta": {
+     "mean": 0.007169767441860465,
+     "p10": 0.0,
+     "median": 0.0007,
+     "p90": 0.021360000000000032
+    },
+    "rose": {
+     "mean": 0.008006976744186047,
+     "p10": 0.0,
+     "median": 0.0013,
+     "p90": 0.01664000000000003
+    }
+   },
+   "redOrange": {
+    "mean": 0.15688837209302325,
+    "p10": 0.044980000000000006,
+    "median": 0.1509,
+    "p90": 0.28096000000000004
+   },
+   "chroma": {
+    "mean": 20.617441860465114,
+    "p10": 11.002,
+    "median": 20.76,
+    "p90": 28.67000000000001
+   },
+   "saturated": {
+    "mean": 0.37494186046511624,
+    "p10": 0.17496,
+    "median": 0.3744,
+    "p90": 0.5637200000000001
+   },
+   "black": {
+    "mean": 0.31046976744186044,
+    "p10": 0.03726,
+    "median": 0.2411,
+    "p90": 0.6864800000000002
+   },
+   "edgePicture": {
+    "mean": 0.27049534883720927,
+    "p10": 0.1644,
+    "median": 0.2692,
+    "p90": 0.36448
+   },
+   "edgePlate": {
+    "mean": 0.12628139534883723,
+    "p10": 0.05088,
+    "median": 0.1157,
+    "p90": 0.18734
+   },
+   "edgeBand": {
+    "mean": 0.1414186046511628,
+    "p10": 0.06352000000000001,
+    "median": 0.1365,
+    "p90": 0.22058
+   }
+  }
+ },
+ "likeness": {
+  "faces": {
+   "wren.sheet": {
+    "box": [
+     80,
+     38,
+     120,
+     92
+    ],
+    "scale": 0.3333
+   },
+   "wren.idle": {
+    "box": [
+     269,
+     128,
+     386,
+     276
+    ],
+    "scale": 0.8605
+   },
+   "wren.attack": {
+    "box": [
+     300,
+     102,
+     372,
+     173
+    ],
+    "scale": 0.5317
+   },
+   "wren.hit": {
+    "box": [
+     200,
+     127,
+     342,
+     272
+    ],
+    "scale": 0.7975
+   },
+   "wren.card.lampstone": {
+    "box": [
+     241,
+     97,
+     312,
+     191
+    ],
+    "scale": 0.4083
+   },
+   "wren.card.colour": {
+    "box": [
+     178,
+     152,
+     224,
+     212
+    ],
+    "scale": 0.4083
+   },
+   "wren.panel.well": {
+    "box": [
+     206,
+     50,
+     234,
+     86
+    ],
+    "scale": 0.3062
+   },
+   "stowe.sheet": {
+    "box": [
+     245,
+     8,
+     276,
+     49
+    ],
+    "scale": 0.3333
+   },
+   "stowe.idle": {
+    "box": [
+     248,
+     16,
+     366,
+     119
+    ],
+    "scale": 0.7608
+   },
+   "stowe.panel.call": null,
+   "keld.idle": {
+    "box": [
+     200,
+     31,
+     353,
+     125
+    ],
+    "scale": 0.763
+   }
+  },
+  "pairs": [
+   [
+    "wren.attack",
+    "wren.idle",
+    0.6148
+   ],
+   [
+    "wren.card.colour",
+    "wren.card.lampstone",
+    0.5983
+   ],
+   [
+    "wren.card.lampstone",
+    "wren.sheet",
+    0.5645
+   ],
+   [
+    "wren.card.lampstone",
+    "wren.panel.well",
+    0.5472
+   ],
+   [
+    "wren.card.colour",
+    "wren.sheet",
+    0.5283
+   ],
+   [
+    "wren.card.colour",
+    "wren.panel.well",
+    0.4946
+   ],
+   [
+    "wren.idle",
+    "wren.panel.well",
+    0.4877
+   ],
+   [
+    "wren.panel.well",
+    "wren.sheet",
+    0.4364
+   ],
+   [
+    "stowe.idle",
+    "wren.attack",
+    0.4087
+   ],
+   [
+    "wren.hit",
+    "wren.idle",
+    0.3879
+   ],
+   [
+    "stowe.idle",
+    "stowe.sheet",
+    0.3802
+   ],
+   [
+    "wren.attack",
+    "wren.panel.well",
+    0.3787
+   ],
+   [
+    "keld.idle",
+    "stowe.idle",
+    0.3647
+   ],
+   [
+    "stowe.idle",
+    "wren.panel.well",
+    0.3441
+   ],
+   [
+    "stowe.idle",
+    "wren.card.colour",
+    0.3436
+   ],
+   [
+    "stowe.idle",
+    "wren.card.lampstone",
+    0.3422
+   ],
+   [
+    "stowe.idle",
+    "wren.sheet",
+    0.3353
+   ],
+   [
+    "wren.card.lampstone",
+    "wren.idle",
+    0.3345
+   ],
+   [
+    "stowe.sheet",
+    "wren.panel.well",
+    0.3273
+   ],
+   [
+    "wren.card.colour",
+    "wren.hit",
+    0.3168
+   ],
+   [
+    "wren.hit",
+    "wren.sheet",
+    0.3104
+   ],
+   [
+    "stowe.sheet",
+    "wren.card.colour",
+    0.297
+   ],
+   [
+    "stowe.idle",
+    "wren.idle",
+    0.2876
+   ],
+   [
+    "wren.card.colour",
+    "wren.idle",
+    0.286
+   ],
+   [
+    "wren.attack",
+    "wren.hit",
+    0.2843
+   ],
+   [
+    "stowe.sheet",
+    "wren.sheet",
+    0.2576
+   ],
+   [
+    "stowe.sheet",
+    "wren.attack",
+    0.2558
+   ],
+   [
+    "wren.hit",
+    "wren.panel.well",
+    0.2547
+   ],
+   [
+    "wren.card.lampstone",
+    "wren.hit",
+    0.2479
+   ],
+   [
+    "stowe.sheet",
+    "wren.card.lampstone",
+    0.2416
+   ],
+   [
+    "keld.idle",
+    "wren.hit",
+    0.2329
+   ],
+   [
+    "keld.idle",
+    "wren.card.colour",
+    0.2202
+   ],
+   [
+    "stowe.sheet",
+    "wren.hit",
+    0.217
+   ],
+   [
+    "wren.idle",
+    "wren.sheet",
+    0.207
+   ],
+   [
+    "keld.idle",
+    "wren.card.lampstone",
+    0.2016
+   ],
+   [
+    "stowe.sheet",
+    "wren.idle",
+    0.2012
+   ],
+   [
+    "keld.idle",
+    "wren.attack",
+    0.2007
+   ],
+   [
+    "keld.idle",
+    "wren.sheet",
+    0.1996
+   ],
+   [
+    "keld.idle",
+    "wren.idle",
+    0.194
+   ],
+   [
+    "keld.idle",
+    "stowe.sheet",
+    0.192
+   ],
+   [
+    "wren.attack",
+    "wren.card.lampstone",
+    0.1811
+   ],
+   [
+    "keld.idle",
+    "wren.panel.well",
+    0.1766
+   ],
+   [
+    "stowe.idle",
+    "wren.hit",
+    0.1573
+   ],
+   [
+    "wren.attack",
+    "wren.card.colour",
+    0.1554
+   ],
+   [
+    "wren.attack",
+    "wren.sheet",
+    0.138
+   ]
+  ],
+  "windows": 462
+ },
+ "outlines": {
+  "fight.fell.1440x900": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 20.2,
+    "under10": 0.068
+   },
+   {
+    "name": "char.stone.idle",
+    "dim": false,
+    "median_dE": 17.3,
+    "under10": 0.142
+   },
+   {
+    "name": "char.stone.idle",
+    "dim": true,
+    "median_dE": 19.9,
+    "under10": 0.07
+   }
+  ],
+  "fight.salt.1440x900": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 19.1,
+    "under10": 0.149
+   },
+   {
+    "name": "char.eel.idle",
+    "dim": false,
+    "median_dE": 16.9,
+    "under10": 0.159
+   },
+   {
+    "name": "char.eel.idle",
+    "dim": false,
+    "median_dE": 20.0,
+    "under10": 0.016
+   }
+  ],
+  "fight.hall.1440x900": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 32.2,
+    "under10": 0.0
+   },
+   {
+    "name": "char.tender.idle",
+    "dim": false,
+    "median_dE": 26.7,
+    "under10": 0.007
+   },
+   {
+    "name": "char.stowe.idle",
+    "dim": false,
+    "median_dE": 39.0,
+    "under10": 0.004
+   }
+  ],
+  "run.fell.1440x900": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 26.0,
+    "under10": 0.036
+   }
+  ],
+  "home.1440x900": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 25.8,
+    "under10": 0.025
+   }
+  ],
+  "fight.fell.1024x768": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 20.9,
+    "under10": 0.042
+   },
+   {
+    "name": "char.stone.idle",
+    "dim": false,
+    "median_dE": 16.9,
+    "under10": 0.138
+   },
+   {
+    "name": "char.stone.idle",
+    "dim": true,
+    "median_dE": 18.8,
+    "under10": 0.131
+   }
+  ],
+  "fight.salt.1024x768": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 19.9,
+    "under10": 0.138
+   },
+   {
+    "name": "char.eel.idle",
+    "dim": false,
+    "median_dE": 16.5,
+    "under10": 0.172
+   },
+   {
+    "name": "char.eel.idle",
+    "dim": false,
+    "median_dE": 19.3,
+    "under10": 0.023
+   }
+  ],
+  "fight.hall.1024x768": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 34.0,
+    "under10": 0.0
+   },
+   {
+    "name": "char.tender.idle",
+    "dim": false,
+    "median_dE": 24.4,
+    "under10": 0.001
+   },
+   {
+    "name": "char.stowe.idle",
+    "dim": false,
+    "median_dE": 37.5,
+    "under10": 0.005
+   }
+  ],
+  "run.fell.1024x768": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 24.5,
+    "under10": 0.056
+   }
+  ],
+  "home.1024x768": [
+   {
+    "name": "char.wren.idle",
+    "dim": false,
+    "median_dE": 26.0,
+    "under10": 0.028
+   }
+  ]
+ },
+ "firstGame": {
+  "discarded": [
+   {
+    "style": "B-orange",
+    "why": "the cleared batch, set aside at \"maybe a bit less orange--for whatever reason all of your designs are primarily orange/black\" (2026-12-03)",
+    "n": 87,
+    "redOrange": 0.6229,
+    "top": "red"
+   },
+   {
+    "style": "C",
+    "why": "the Dark Deco cel batch, set aside when the owner took C back: \"I love the vibrancy of B I just wish it weren't so busy\" (2026-12-03)",
+    "n": 50,
+    "redOrange": 0.2415,
+    "top": "orange"
+   }
+  ],
+  "picked": {
+   "style": "B",
+   "batch": "raw/B, the cast (model sheets, figures, busts, bystanders)",
+   "n": 221,
+   "saturated": {
+    "mean": 0.3617,
+    "se": 0.0152,
+    "floor": 0.3314
+   },
+   "chroma": 20.8302,
+   "redOrange": 0.2632
+  },
+  "acceptedEdgeBandMax": 0.0655
+ },
+ "verdict": [
+  {
+   "line": "not led by orange",
+   "pass": true,
+   "why": "every set's dominant hue"
+  },
+  {
+   "line": "red plus orange at most the references'",
+   "pass": true,
+   "why": "cast 2.1% against 17.5%"
+  },
+  {
+   "line": "not led by near-black",
+   "pass": true,
+   "why": "most near-black of any set 0.2%"
+  },
+  {
+   "line": "cast chroma inside the references' spread",
+   "pass": true,
+   "why": "17.1 against 16.6 to 35.6"
+  },
+  {
+   "line": "every figure keeps its outline (median edge dE at least 12)",
+   "pass": true,
+   "why": "lowest 16.5 (char.eel.idle)"
+  },
+  {
+   "line": "every plate's figure band no busier than the first game's accepted screens",
+   "pass": true,
+   "why": "busiest plate 4.1% against 6.6%"
+  }
+ ]
+}
