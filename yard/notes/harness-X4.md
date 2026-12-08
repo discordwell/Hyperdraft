@@ -90,7 +90,7 @@ The client compiles against the new action and events with mechanical edits only
 3. **What X4 left in the chassis named for the first game:** the case's goals with symbol goals and held symbols, the
    spend limit, Drunk's marks, Paired, energy, and the text game's spend sugar. A case must have a step.
 4. **Not built, with their first reader to come:** module actions between fights (A.2's `legal`/`apply`; delve's forge
-   spending ore, round 2), a count of a card's tier for core's operations, A.2's `won`, `progress`, `features`,
+   spending ore, round 2), a count of a card's tier for core's operations, A.2's `won`, `features`,
    `frameTags` and three hooks, and `run.close` on a loss.
 5. **Asks.** `T3-contract` and `T3-plan-path` are answered here; `yard/runs/delve/asks.jsonl` is the delve run's, so
    the coordinating session closes them.

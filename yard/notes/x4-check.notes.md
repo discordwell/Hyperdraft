@@ -11,3 +11,6 @@ Progress log, appended as work goes. Continue from the last entry.
 - Engine plants (x4c/plants.py, 16 plants over the 8 points, Study, migration, L62 guard): all 16 caught by the builder's tests (contract.test.ts, save-migrate.test.ts).
 - Fixed and committed ce2bccf6 (each regression test fails without its fix, x4c/revert.py, 8 of 8): risk init/observe unguarded (L62 holes); risk turnEnd skipped on the winning Work (delve's act count loses the last Work's digs); EndTurnPlan.mech (price before Work); gate: distinct growth, first game's modules lent by the scaffold refused, probe plays random listed/grown payloads + plain-JSON state. yard/DESIGN.md stale slot names fixed.
 - Gate on the delve cut: pass. The doc's deliberate break 1 (noise freezes a block when it bills) planted in the cut: builder's probe PASSES it, the new probe fails it with L62.
+- 54e35f2e: `progress` (A.2) added; the probe holds it to never fall inside a fight (delve promise 16, break 2). Test fails without the check.
+- Real schema-12 saves made at the base (x4c/tools/saves.ts make: reward, fence, upgraded board, mid-fight) load at head via migrateSave and play 55-71 greedy steps identical to the base build.
+- Synthesis re-read at 17:15 (round 2 written; results/T3/r2/p0/revise.md). Section 6 unchanged from what I used; 19.1 says "the contract is not built ... does not fit yet".
