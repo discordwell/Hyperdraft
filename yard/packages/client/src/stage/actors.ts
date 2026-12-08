@@ -213,6 +213,8 @@ export class ActorView {
   readonly body = new Sprite();
   /** The painting as a mesh, drawn in the body's place while it breathes or bends; the sprite at rest. */
   private mesh: MeshPlane | null = null;
+  /** The painting just left for the rest painting, over the body, dissolving out (rig.ts `Sample.ghost`). */
+  private ghost: Sprite | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
   private readonly pool = new Graphics();
@@ -339,7 +341,9 @@ export class ActorView {
       this.filter = want;
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
       if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
+      if (this.ghost !== null) this.ghost.filters = [...(this.body.filters ?? [])];
     }
+    this.drawGhost(s, k);
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);
     // Seen through an opening, it stands on no floor of the room: no shadow, no pool.
@@ -400,6 +404,28 @@ export class ActorView {
     m.visible = true;
     // The sprite stays in the scene (its bounds, its filters' state) but draws nothing while the mesh draws it.
     this.body.renderable = false;
+  }
+
+  /** The painting it just left, over it and fading out, drawn as the body is (its scale, tint and filter). */
+  private drawGhost(s: Sample, k: number): void {
+    const art = s.ghost === null ? undefined : this.arts.get(s.ghost.pose);
+    if (s.ghost === null || art === undefined || art === this.shown || s.drain > 0) {
+      if (this.ghost !== null) this.ghost.visible = false;
+      return;
+    }
+    let g = this.ghost;
+    if (g === null) {
+      g = new Sprite();
+      g.filters = [...(this.body.filters ?? [])];
+      this.ghost = g;
+      this.fig.addChild(g);
+    }
+    g.texture = art.texture;
+    g.anchor.set((art.placed?.anchor ?? art.feetX) / art.width, (art.placed?.baseline ?? art.bottom) / art.height);
+    g.scale.set(k * art.poseScale * s.sx, k * art.poseScale * s.sy);
+    g.tint = this.body.tint;
+    g.alpha = s.ghost.alpha;
+    g.visible = true;
   }
 
   /**

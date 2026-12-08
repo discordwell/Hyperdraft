@@ -125,11 +125,19 @@ export class Steps<T> {
     return this;
   }
 
-  /** Forgets steps that no time from `now` on can see. */
+  /** Forgets steps that no time from `now` on can see, keeping the one before the step showing (`cutAt` reads it). */
   prune(now: number): void {
     let last = -1;
     for (let i = 0; i < this.steps.length && this.steps[i]!.t <= now; i++) last = i;
-    if (last > 0) this.steps.splice(0, last);
+    if (last > 1) this.steps.splice(0, last - 1);
+  }
+
+  /** The cut that shows at `t`: when it came and the value before it; null before the first. */
+  cutAt(t: number): { readonly t: number; readonly from: T } | null {
+    let i = -1;
+    for (let j = 0; j < this.steps.length && this.steps[j]!.t <= t; j++) i = j;
+    if (i < 0) return null;
+    return { t: this.steps[i]!.t, from: i === 0 ? this.rest : this.steps[i - 1]!.v };
   }
 
   /** Stands at `v` with nothing queued: a snap, or a figure placed in a pose. */

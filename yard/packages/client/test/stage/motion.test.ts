@@ -18,7 +18,7 @@ import { ActorView, MESH, inRow, meshPositions } from "../../src/stage/actors.ts
 import type { Rig, Who } from "../../src/stage/director.ts";
 import { CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
-import { IDLES, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
+import { GHOST_MS, IDLES, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 import { motionLevel } from "../../src/stage/level.ts";
@@ -262,7 +262,7 @@ describe("the mesh", () => {
     inner.arts.set("idle", art);
     inner.idle = art;
     const r = { who: 1, kind: "fighter", height: 200, clip: null } as unknown as Rig;
-    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
+    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", ghost: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
     v.draw(r, at(null), { flash: null, ink: null }, 0);
     expect(v.body.renderable).toBe(true);
     expect(inner.mesh).toBeNull();
@@ -523,6 +523,22 @@ describe("a hit taken", () => {
     const back = 500 + hs + CLASS.medium.hold;
     expect(rig(d, "augie").squash.at(back)).toBeCloseTo(0.03, 4);
     expect(rig(d, "augie").squash.at(back + 140)).toBeCloseTo(0, 4);
+  });
+
+  // Regression (motion look, defect 7): a painting cut back to rest jumped (Augie's head 30 px from hurt to idle in one
+  // frame). It dissolves out over 120 ms, a page that prunes every frame included; a cut into a hit stays a cut.
+  it("dissolves the hurt painting back into the rest painting, and cuts into a hit at once", () => {
+    const d = stage([{ uid: 9, id: "goon" }]);
+    const hs = windowPause(7, "medium");
+    d.hit("augie", 7, 0, 9, 500, 220 + hs);
+    const back = 500 + hs + CLASS.medium.hold;
+    expect(look(d, "augie", 500).ghost).toBeNull();
+    expect(look(d, "augie", back - 1).pose).toBe("hurt");
+    expect(look(d, "augie", back)).toMatchObject({ pose: "idle", ghost: { pose: "hurt", alpha: 1 } });
+    d.prune(back + 30);
+    expect(look(d, "augie", back + 60).ghost?.alpha).toBeCloseTo(1 - 60 / GHOST_MS, 5);
+    expect(look(d, "augie", back + GHOST_MS).ghost).toBeNull();
+    expect(look(d, "augie", back + 10, { level: "off" }).ghost).toBeNull();
   });
 
   it("braces into a blow Block stops whole: no painting, no flash, a small knock, a guard mark, the attacker bounced off", () => {

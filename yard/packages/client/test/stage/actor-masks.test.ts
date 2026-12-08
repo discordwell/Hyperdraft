@@ -23,7 +23,7 @@ function viewWithArt(): ActorView {
 }
 
 const rig = (over: Partial<Rig>): Rig => ({ who: 1, kind: "fighter", height: 200, clip: null, ...over }) as Rig;
-const at = (over: Partial<Sample>): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, ...over });
+const at = (over: Partial<Sample>): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", ghost: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, ...over });
 const FILTERS = { flash: null, ink: null };
 
 describe("a figure's masks", () => {
