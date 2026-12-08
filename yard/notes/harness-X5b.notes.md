@@ -1,0 +1,29 @@
+# X5b running notes
+
+Unit X5b: close the gaps the X5 check left open before the second game (delve) builds its client on the shell.
+Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-shell`. Base 7a6a062c.
+
+## Items
+
+1. Generic run recorder in the shell; sim:runlog and owner-runs replay a shell game's run; stub records with it;
+   template carries no recorder.
+2. No pop-in at a fight's start (stage tells views when figures arrive; plates/intents/statuses wait; hero entry;
+   backdrop on frame 1; unknown numbers not shown as 0). Frames at 1440x900 and 1024x768 per motion level. Test.
+3. Draw flies from pile zone; discard flies to pile; drag ghost sized per card; intent tooltip per chip; blow number
+   pops at every level but off, where a still mark shows.
+4. play.spec policy progress rule; bench fixture game in the tests' folder (three slots, no pool), standing proof.
+5. Screen check: control partly covered by another control, registered, with a plant; gate or advisory.
+6. Play server index lists the served game's variants; undo history over reload (or why not).
+7. Run-layer slot typed in game.ts, used by the stub's grid.
+
+## Progress
+
+- (start) Read worker.md, SKILL.md, X5-shell.md, harness-X5.md, harness-X5-check.md.
+- Item 1 done (c65fc09e). The shell's RunRecord (src/session/record.ts) writes format 1 lines; header.game = manifest id,
+  setup carries the profile newRun read, coldOpen "" (format 1 requires the field). Engine.record and Engine.content
+  removed. src/engine.ts holds the DOM-free engine contract (game.ts re-exports) so Node readers typecheck under
+  node-only tsconfigs. node/load.ts uses vite runnerImport (about 0.5-0.8 s). sim:runlog: shell runs read through the
+  engine; with no --game the chassis game comes from the headers' content name; a run of another game refused with
+  `--game <id>`. owner-runs: --game <shell game> reads only it; no --game appends shell runs after the first game's.
+  Proof: test/record.test.ts (handler + readRunLog + replay), test/readers.test.ts (both CLIs). Shell tests 31 files 199.
+  Open: `yard runs` (main's) maps header.game by content name, so it refuses shell runs ("names the game stub").
