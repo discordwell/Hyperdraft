@@ -262,3 +262,47 @@ should run the trace gate under each named tuning. Left open; not L2's change.
 
 `node packages/sim/bin/trace.ts --workers 8` at 741949ee: 101 items, 0 differ, identical, in 624.9 s (1605 CPU-s;
 bench 1.05 before and after, load 14.1 before, 11.6 after, other runs sharing the machine).
+
+### `pnpm game:soak --workers 4` at 741949ee (02:29 to 02:59)
+
+1801.5 s, 7 of 8 steps green; bench 1.11 before, 1.02 after; load 12.2 before, 7.8 after; 5187 user and 282 system s.
+A scratch worktree ran a 4-second script beside it at 02:40 (the extra-loose plant above); nothing else of mine.
+
+| Step | Time | Result |
+|---|---|---|
+| machine tests | 46.9 s | 39 pass |
+| lanes-run tests | 63.0 s | 6 pass |
+| stage tests | 67.5 s | 25 pass (no commit and no worktree change in this repository while it ran) |
+| harness dry run | 263.3 s | 28 pass |
+| slow tests (2 workers) | 716.0 s | 16 files, 57 pass |
+| fire census (small) | 1108.6 s | green |
+| sweeps (after the census) | 232.8 s | 6 files, 22 pass, eb8e3ce8's T2 act assertion among them |
+| trace gate (1 thread) | 1801.1 s | both files timed out, as in the builder's soak: behaviour-digest.soak at 1,200 s, trace.soak at 600 s |
+
+`git diff --stat b2d7cebd HEAD` is empty on packages/sim/src, packages/sim/bin, packages/core, content-noir's src and
+variants, behaviour-digest.soak.test.ts, behaviour-plants.ts, trace.soak.test.ts and loops/soak.ts: the timeout is the
+base's. The trace gate's own check passed apart (above, 624.9 s on 8 workers).
+
+### The trunk
+
+`git fetch origin yard-trunk` at 01:58, 02:59 and before the push: still b2d7cebd, this branch's base. `git merge
+origin/yard-trunk`: already up to date. Nothing under games/delve or runs/delve to take.
+
+### `pnpm game --workers 4` at 2f7a1710, the check's samples in (03:00 to 03:13)
+
+Same method as above. Every run green: 189 files, 3491 pass, 22 skipped. The machine was busier (other runs); after
+delve 1 the bench read 1.51, and four-dollars 2 waited from 03:02 to 03:06 for it to read 1.10 or less.
+
+| Run | Wall s | Fast tests s | Harness tests s | CPU s | Bench before, after | Load before, after |
+|---|---|---|---|---|---|---|
+| four-dollars 1, 03:00 | 64.0 | 63.6 | 37.2 | 293 | 1.01, 1.05 | 7.1, 11.1 |
+| delve 1, 03:01 | 66.4 | 66.1 | 37.7 | 298 | 1.02, 1.51 | 11.1, 14.0 |
+| four-dollars 2, 03:06 | 69.8 | 69.5 | 41.8 | 313 | 1.06, 1.04 | 32.1, 22.2 |
+| delve 2, 03:07 | 70.0 | 69.6 | 40.6 | 308 | 1.09, 1.02 | 21.1, 14.5 |
+| four-dollars 3, 03:09 | 69.4 | 68.9 | 42.7 | 302 | 1.03, 1.01 | 14.5, 16.5 |
+| delve 3, 03:10 | 66.1 | 65.8 | 39.0 | 297 | 1.02, 1.03 | 16.5, 15.7 |
+| anchor, 03:11 | 65.3 | 64.9 | 38.7 | 295 | 1.02, 1.02 | 15.7, 14.1 |
+| probe, 03:12 | 64.0 | 63.7 | 37.0 | 292 | 1.02, 1.05 | 14.1, 12.9 |
+
+Best of three and median: four-dollars 64.0 and 69.4 s; delve 66.1 and 66.4 s. Anchor 65.3, probe 64.0 (one run each).
+All inside 90 s by 20 s or more. `pnpm yard ledger check` at 2f7a1710: exit 0 (202 rows).
