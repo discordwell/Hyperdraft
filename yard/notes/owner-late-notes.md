@@ -71,3 +71,28 @@ script-line conflicts, record the trace again for both tunings, and leave
 stage and change no code, say so in your result and leave the merge to the fix
 stage. Old frame records that the joined content refuses are recorded again
 with `pnpm game:frames`, not patched.
+
+## 2026-12-07 20:45, from the maintainer: the teeth's independent check is done (yard-core2 dbcf30b5, yard/notes/teeth-check.md)
+
+Merge yard-core2's head (docs only since the 22981b76 you already hold). Then, on this branch, with tests, before the
+build to play is made:
+
+1. **Extra loose is no longer a step beyond loose on the spike.** A power card is played by the boss in 49% of the
+   expert's loose runs and 46% of its extra-loose runs, because on extra loose the powers are uncommon and so the
+   elite's take (three rares) never offers one. Ruling: on extra loose the take's first card is always one of the
+   power cards (drawn from them, whatever their rarity) and the other two are rares as now. Measure power-by-the-boss
+   on both tunings after it; extra loose must lead.
+2. **Rule 100 promises the take for every elite case, and only Act 1's three have it.** Ruling: every elite case in
+   every act gives the take. The elite-take test reads the elite cases from the content, not from a list of three.
+3. **The text game shows the take as a bare "Choose a card:" and no card's rarity anywhere.** Name the take in the
+   text game and show rarity there, since the model players read it.
+4. **The client's asks from the teeth** (yard-core2's teeth notes list them: the loft's countdown and interest chip,
+   the elite's lead and its take screen, rule 90's sentence for the scry branch) go into the client stage's list.
+5. **Trunk moved again:** origin/yard-trunk now holds X1 (a game argument on every sim command, both loops and the
+   wiki and players commands: `parseFlags` takes `--game`, and your `--tuning` goes beside it), Y1 (`yard new`), and
+   the second game's scaffold under yard/games/delve and yard/runs/delve. Merge it before finishing; wave new's
+   record (yard/notes/harness-wave-new.md, "For the join branch") names where the two meet. Do not edit
+   yard/games/delve or yard/runs/delve.
+
+Not for this branch (recorded so nobody starts them here): Regular is +12.3 over Hard on loose and needs the core
+change of the teeth design's item 4b; no sim line ever Rests, so elite routes read 6 to 23 points too low.
