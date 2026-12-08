@@ -1,0 +1,135 @@
+[
+ {
+  "name": "contact-chorister",
+  "savePath": "notes/motion-tools/saves/anim5-contact-chorister.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-bookkeeper",
+  "savePath": "notes/motion-tools/saves/anim5-contact-bookkeeper.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-professor",
+  "savePath": "notes/motion-tools/saves/anim5-contact-professor.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-penhallow",
+  "savePath": "notes/motion-tools/saves/anim5-contact-penhallow.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "contact-dunne",
+  "savePath": "notes/motion-tools/saves/anim5-contact-dunne.json",
+  "acts": [
+   {
+    "t": "end"
+   }
+  ]
+ },
+ {
+  "name": "kill-bouncer",
+  "savePath": "notes/motion-tools/saves/anim5-kill-bouncer.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "gumshoe",
+    "target": "bouncer"
+   }
+  ]
+ },
+ {
+  "name": "kill-picket_captain",
+  "savePath": "notes/motion-tools/saves/anim5-kill-picket_captain.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "haymaker",
+    "target": "picket_captain"
+   }
+  ]
+ },
+ {
+  "name": "kill-gus",
+  "savePath": "notes/motion-tools/saves/anim5-kill-gus.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "cheap_shot",
+    "target": "gus"
+   }
+  ]
+ },
+ {
+  "name": "kill-penhallow",
+  "savePath": "notes/motion-tools/saves/anim5-kill-penhallow.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "rough_up",
+    "target": "penhallow"
+   }
+  ]
+ },
+ {
+  "name": "kill-sandhog",
+  "savePath": "notes/motion-tools/saves/anim5-kill-sandhog.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jab",
+    "target": "sandhog"
+   }
+  ]
+ },
+ {
+  "name": "hit-goon",
+  "savePath": "notes/motion-tools/saves/anim5-hit-goon.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jab",
+    "target": "goon"
+   }
+  ]
+ },
+ {
+  "name": "hit-mugger",
+  "savePath": "notes/motion-tools/saves/anim5-hit-mugger.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "jab",
+    "target": "mugger"
+   }
+  ]
+ },
+ {
+  "name": "hit-pickpocket",
+  "savePath": "notes/motion-tools/saves/anim5-hit-pickpocket.json",
+  "acts": [
+   {
+    "t": "play",
+    "card": "rough_up",
+    "target": "pickpocket"
+   }
+  ]
+ }
+]
