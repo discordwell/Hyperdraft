@@ -63,5 +63,5 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
   pnpm game --workers 2 ok in 404.3 s (37 steps; fast tests 196 files 3,528 tests). The first pnpm game run failed only
   the new play-page test past vitest's 5 s at load 40+ (it passed alone); fixed in 87e5d5a7 and the rerun was green.
 - Open: `yard runs` (main) maps runs by content name, refusing shell runs; screen.covered advisory (first game 371/1750);
-  a picture backdrop on frame 1 is only requested (decoding="sync"); bench fixture has no cost-2 card in the scaffold
-  pack, so a two-slot card is shown only by the fight-bench frame's layout, not in play.
+  a picture backdrop on frame 1 is only requested (decoding="sync"); the scaffold pack has no card of cost 2, so the
+  bench never shows a card two slots wide (its engine and fight draw one; no frame or run reaches it).
