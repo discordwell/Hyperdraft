@@ -1380,8 +1380,10 @@ export class Director {
         if (!this.punches.some((p) => p.t0 === t)) this.punch(t, toward, 5);
       }
       // Hold the hurt pose (Augie's stagger, if the blow put him on a knee) into the fall (killed) or the loss: this drops
-      // the hit's return to idle.
+      // the hit's return to idle. Augie sags as he goes, on through the loss until the ink closes, never standing frozen
+      // (the paintings stage's strips: 130 ms still on one knee before the loss, and 100 ms after it).
       r.pose.cut(t, r.pose.at(t) === "stagger" ? "stagger" : hurtPose(r));
+      if (who === "augie" && !this.reduced) r.squash.to(t + 200, 1400, 0.06, ease.soft);
       return;
     }
     if (cause === "bleeding") {

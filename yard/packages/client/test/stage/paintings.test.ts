@@ -317,6 +317,10 @@ describe("Augie's stagger", () => {
     const k = blow(big, 9, 18);
     big.hp("augie", "damage", 0, k.t);
     expect(look(big, "augie", k.t + k.dur - 1).pose).toBe("stagger");
+    // He sags on through the loss until the ink closes, never frozen on his knee.
+    const lost = k.t + k.dur + 200;
+    big.encounterEnded("loss", lost);
+    for (let u = k.t + 220; u < lost + 300; u += 33) expect(rig(big, "augie").squash.at(u + 33), String(u)).toBeGreaterThan(rig(big, "augie").squash.at(u) + 1e-4);
   });
 
   it("gets up from one knee into his rest painting from where his head was, with no jump", async () => {
