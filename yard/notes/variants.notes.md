@@ -138,3 +138,32 @@ session continues from the last line.
   (its journal reading is gone).
 - Ruling 4: the teeth's client asks were already in this unit's list and done (the loft's countdown and interest,
   the elite's lead and its take screen); rule 90's sentence was done by the merge.
+- Frames: `pnpm game:frames` recorded loops/frames.jsonl again on the rulings' content (the old saves' content hash
+  is refused; 37 min on 2 workers). frames.extra-loose.jsonl was not recorded again (stopped: no loop reads it; `pnpm
+  game:frames --tuning extra-loose` does it, about as long). The re-recorded frames moved every frame id after the first
+  elite, so known.ts takes the classes it already lists at their new ids; one new finding was this unit's (a scry over
+  a hand of seven showed its cards' type words: the scry panel's and a dragged card's faces drop them too).
+
+## The late notes of 22:55 (art top-up 4 in final/B)
+
+- 23:40 Taken. Hale's Shadow and Benny Lusk draw their own figures (ART_OF empty; the Shadow's plum shade on the stage,
+  the wiki and its face disc gone: its painting is plum-dark already). The Runner and the Debtor show their own figures:
+  their rows' own files come first, and DERIVED_ENEMY stays only as the fallback where an art set lacks them (this
+  branch's art tools make no job for a row with a parent; the art hub's tools on main hold their own skins). The two
+  sandhogs stand as their own paintings the same way (DRAWN_AS_ENEMY with the own `person.<id>` file first; facing
+  from DRAWN_FACING; height from the manifest's person, the trapped man 0.21, lying); PAINTED_IN is empty, so the
+  trapped sandhog is drawn. The Yard Bull's face disc follows his canvas (663 to 747 wide, anchor 363): 0.488 of it.
+  Rain on a district plate is the manifest's (`rainsOn`), so the Narrows rains. The new poses (contact, guard, stagger,
+  defeat, attack2) break nothing: the catalog builds rows from content's poses, the client tests pass on the new
+  manifest. `pnpm yard art check --game four-dollars --parts coverage`: 341 keys, 0 without a picture of their own.
+- Pictures that changed and why, by key: card/{airtight_case, dead_to_rights, method, on_the_payroll, rub_salt_in,
+  throw_the_book} (drawn stand-in to painting; 40, 1, 2, 12 and 4 frames hold the first five in a pile or hand);
+  char/runner/* (4 frames) and char/debtor/* (24) their own figures; char/benny_lusk/* (2) its own file;
+  char/hales_shadow/* (no frame reaches Act 3's boss); char/yard_bull/* (10) and char/sandhog/* (15) on re-laid
+  canvases; person/old_sandhog and person/trapped_sandhog (Section Four: the trapped man drawn where the plate had him,
+  Augie over him as he digs him out: known.ts, staging); bg/district/* (11 frames: the plates to the bottom edge,
+  the Narrows raining). gfx at the end: 350 frames, 701 pictures, 0 failing but that one, now known.
+- The play copy again, on the final build (content 6e7f6337, extra loose 585e4441): both runs through their first
+  fight and first reward on Hard, no page errors, titles "Four Dollars · 73c8ed91-dirty" and "Four Dollars · Extra
+  loose · 73c8ed91-dirty"; `pnpm sim:runlog`: 2 runs read, 18 decisions, 0 refused. Screenshots replaced in
+  packages/client/shots/variants/.
