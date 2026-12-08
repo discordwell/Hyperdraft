@@ -5,8 +5,10 @@
 # - a pop: a frame where the figure's drawn box jumps, against its feet, more than a tenth of its height at its top or
 #   either side (a walk or a lunge moves the box with the feet, so only the painting's own change counts), with what
 #   painting it came from and went to. A cut into a hit or an attack is a cut by design (notes/motion-design.md
-#   4.7); a cut back to rest is drawn from where the painting it left had its head (actors.ts `returning`), which the
-#   box does not show, so those are listed apart.
+#   4.7); a cut back to rest, or to the idle painting, is drawn from where the painting it left had its head (actors.ts
+#   `returning`), which the box does not show, so those are listed apart.
+# A pause that starts on the frame a figure cut into its painting is a blow's hit pause, held by design (4.7): it is
+# listed with its length, as is a loss's last frame.
 # Usage, from yard/: python3 notes/motion-tools/anim/flow.py <capture dir> [scene...]
 import json, os, sys
 
@@ -33,7 +35,9 @@ def scene(path):
     for who, seq in track.items():
         rest = rests.get(who, seq[0][2]["pose"])
         run = 0
+        since = 0
         for (i0, t0, a), (i1, t1, b) in zip(seq, seq[1:]):
+            since = since + 1 if a["pose"] == b["pose"] else 0
             if i1 != i0 + 1:
                 run = 0
                 continue
@@ -41,12 +45,12 @@ def scene(path):
             ab, bb = a["box"], b["box"]
             jump = max(abs((ab["y"] - a["y"]) - (bb["y"] - b["y"])), abs((ab["x"] - a["x"]) - (bb["x"] - b["x"])), abs((ab["x"] + ab["w"] - a["x"]) - (bb["x"] + bb["w"] - b["x"])))
             if jump > 0.1 * h and not b["leaving"] and not b["ink"]:
-                kind = "cut in" if b["pose"] in REACT and b["pose"] != a["pose"] else "return" if b["pose"] == rest and a["pose"] != rest else "pop"
+                kind = "cut in" if b["pose"] in REACT and b["pose"] != a["pose"] else "return" if b["pose"] in (rest, "idle") and a["pose"] != b["pose"] else "pop"
                 out.append(("jump", kind, who, b["id"], i1, round(t1), a["pose"], b["pose"], jump))
             still = a["pose"] == b["pose"] and b["pose"] != rest and abs(a["x"] - b["x"]) < 0.5 and abs(a["y"] - b["y"]) < 0.5 and not b["leaving"]
             run = run + 1 if still else 0
             if run == 3:
-                out.append(("pause", "", who, b["id"], i1 - 3, round(seq[0][1]), b["pose"], "", 0))
+                out.append(("pause", "hit pause" if since == run else "", who, b["id"], i1 - 3, round(seq[0][1]), b["pose"], "", 0))
     return out
 
 
@@ -58,6 +62,6 @@ for f in sorted(os.listdir(root)):
     for o in scene(f"{root}/{f}"):
         kind, sub, who, id_, i, t, p0, p1, jump = o
         if kind == "pause":
-            print(f"{f[:-6]:24} pause  {id_:14} from frame {i} in {p0}")
+            print(f"{f[:-6]:24} pause  {id_:14} from frame {i} in {p0}{' (from its first frame: a hit pause or a held pose)' if sub else ''}")
         elif sub != "cut in":
             print(f"{f[:-6]:24} {sub:6} {id_:14} frame {i} {p0} -> {p1} {jump:.0f} px")

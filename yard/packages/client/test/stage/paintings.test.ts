@@ -164,8 +164,10 @@ describe("a raise painter's contact painting", () => {
       expect(look(d, 1, t + hs - 1).pose, p.id).toBe("contact");
       // Then it recovers: home and in its rest painting by the end of the hit's window.
       expect(look(d, 1, t + dur).pose, p.id).toBe("idle");
-      // Not a chop over the painting: it strikes as a blow, and its mark stands at the weapon's end.
-      expect(d.fx.find((f) => f.kind === "impact"), p.id).toMatchObject({ by: 1 });
+      // Not a chop over the painting: it strikes as a blow, and its mark stands at the weapon's end; a thrown bottle's
+      // where it lands, on Augie.
+      const mark = d.fx.find((f) => f.kind === "impact") as { by?: Who } | undefined;
+      expect(mark?.by, p.id).toBe(p.how === "bottle" ? undefined : 1);
       if (p.how !== "bottle") expect(look(d, 1, t - 41).pose, p.id).toBe(raise);
     }
   });
@@ -255,10 +257,12 @@ describe("Augie's guard", () => {
     expect(look(d, "augie", 500).pose).toBe("idle");
     // Settling into his guard the whole play, not standing frozen in it.
     for (let u = 17; u < 500; u += 17) expect(Math.abs(look(d, "augie", u).x - look(d, "augie", u - 17).x) + Math.abs(look(d, "augie", u).y - look(d, "augie", u - 17).y), String(u)).toBeGreaterThan(0.05);
-    // Another skill keeps its own painting.
+    // Another skill keeps its own painting, and he settles in it too (the paintings stage: a read stood still 300 ms).
     const other = stage([{ uid: 9, id: "goon" }], { painted: true, guards: false });
     other.playCard(3, 0);
+    other.playEnd(600);
     expect(look(other, "augie", 0).pose).toBe("book");
+    for (let u = 17; u < 600; u += 17) expect(Math.abs(look(other, "augie", u).y - look(other, "augie", u - 17).y), String(u)).toBeGreaterThan(0.01);
   });
 });
 

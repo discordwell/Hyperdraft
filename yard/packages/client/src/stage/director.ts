@@ -188,6 +188,8 @@ export const FALL_MS = 120;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
+/** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
+const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
 export const STAGGER_AT = 15;
 
@@ -801,8 +803,8 @@ export class Director {
       if (this.reduced) return;
       // Settling into it while the play lasts, never standing frozen in it.
       a.squash.to(t, 90, 0.035, ease.out);
-      a.tilt.to(t, 90, -2.5 * DEG, ease.out).to(t + 90, 420, -1 * DEG, ease.linear);
-      a.lunge.to(t, 90, -10 * s, ease.out).to(t + 90, 420, -4 * s, ease.linear);
+      a.tilt.to(t, 90, -2.5 * DEG, ease.out).to(t + 90, SETTLE_MS, -1 * DEG, ease.linear);
+      a.lunge.to(t, 90, -10 * s, ease.out).to(t + 90, SETTLE_MS, -4 * s, ease.linear);
       return;
     }
     if (pose === "boot") {
@@ -837,19 +839,21 @@ export class Director {
     a.pose.cut(t, pose);
     if (this.reduced) return;
     const lively = this.level === "lively";
-    // A small beat of doing it: a lean in to talk, a crouch to look, a lift to read, a tilt to drink, a shove.
+    // A small beat of doing it: a lean in to talk, a crouch to look, a lift to read, a tilt to drink, a shove. Each then
+    // carries on, slowly, while the play lasts (a play runs half a second at least), so he never stands frozen in the
+    // card's painting (the paintings stage's captures: 300 ms and more still after a talk, a look or a read).
     if (pose === "lips") {
-      a.lunge.to(t, 140, 18 * s, ease.out);
+      a.lunge.to(t, 140, 18 * s, ease.out).to(t + 140, SETTLE_MS, 24 * s, ease.linear);
       if (lively) a.nod.to(t, 75, -0.015, ease.out).to(t + 75, 75, 0, ease.inOut).to(t + 150, 75, -0.015, ease.out).to(t + 225, 75, 0, ease.inOut);
     } else if (pose === "lens" || pose === "key" || pose === "look") {
-      a.squash.to(t, 120, 0.035, ease.out);
-      a.nod.to(t, 120, -0.01, ease.out);
+      a.squash.to(t, 120, 0.035, ease.out).to(t + 120, SETTLE_MS, 0.045, ease.linear);
+      a.nod.to(t, 120, -0.01, ease.out).to(t + 120, SETTLE_MS, -0.016, ease.linear);
     } else if (pose === "force") {
       a.lunge.to(t, 90, 30 * s, ease.out).to(t + 90, 200, 0, ease.out);
       a.squash.to(t, 60, 0.08, ease.out).to(t + 60, 200, 0, ease.out);
     } else {
-      a.lift.to(t, 90, -8 * s, ease.out).to(t + 90, 160, 0, ease.in);
-      if (pose === "book") a.rise.to(t, 90, 0.02, ease.out).to(t + 90, 160, 0, ease.inOut);
+      a.lift.to(t, 90, -8 * s, ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
+      if (pose === "book") a.rise.to(t, 90, 0.02, ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
     }
     // SPEC §8.2: the drink stand-in is idle with a 6 degree tilt; lively lets him sway as it goes down.
     if (pose === "drink" && !this.env.hasArt("drink")) a.tilt.to(t, 120, -0.105, ease.out);
@@ -1183,8 +1187,8 @@ export class Director {
       if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a));
       a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
     }
-    // A blow struck in a contact painting marks where its weapon ends (art top-up 4).
-    const by = a !== undefined && a.pose.at(t) === "contact" ? a.who : undefined;
+    // A blow struck in a contact painting marks where its weapon ends (art top-up 4); a thrown bottle lands on the victim.
+    const by = a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
     if (v === undefined) return;
     this.flinch(v, t);
     const n = attacker !== null && v.chain.by === attacker && t <= v.chain.until ? v.chain.n + 1 : 1;
@@ -1363,7 +1367,7 @@ export class Director {
         this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === t));
         const a = took.by === null ? undefined : this.rigs.get(took.by);
         const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
-        const by = a !== undefined && a.pose.at(t) === "contact" ? a.who : undefined;
+        const by = a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
         this.react(r, { t, amount: took.amount, through: Math.max(0, took.amount - took.absorbed), hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by });
         // Every kill jolts the stage (unless the blow's own punch already did).
         if (!this.punches.some((p) => p.t0 === t)) this.punch(t, toward, 5);
