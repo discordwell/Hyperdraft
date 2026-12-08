@@ -1,6 +1,6 @@
 {
   "id": "delve",
-  "title": "Delve",
+  "title": "The Buried Sun",
   "pack": {
     "module": "yard/games/delve/content/index.ts",
     "export": "game"

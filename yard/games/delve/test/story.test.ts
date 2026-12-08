@@ -1,0 +1,51 @@
+// The owner's rule on the story's names (LN12, 2026-12-08): "no identifier in code or content carries the title or the
+// hook, so changing either later is cheap". Four Dollars keyed its hook object `four-dollars` and its hook spread into
+// everything; delve's first story encoding (T2 round 1, draft-3) keyed its facts by the hook's words. This reads the
+// title from the manifest, so it names no title itself, and fails on any key of the bible or the pack that carries one
+// of its words. The title is the hook's key words (docs/yard/delve/story/synthesis.md, section 2), so they guard both.
+
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+
+const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string };
+
+const SMALL = new Set(["the", "a", "an", "of", "and", "in", "on", "to"]);
+
+/** A name's words, lower case: `boss-1.harm` is boss, harm; `kitFixed` is kit, fixed. */
+const wordsOf = (key: string): readonly string[] =>
+  key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 0);
+
+/** Every key the bible gives a thing: people, facts, scenes, groups, objects, the kit's kinds, dated events. */
+function bibleKeys(): readonly string[] {
+  return [
+    ...story.cast.map((p) => p.id),
+    ...story.facts.map((f) => f.id),
+    ...story.scenes.flatMap((s) => [s.key, ...(s.group === undefined ? [] : [s.group])]),
+    ...story.objects.map((o) => o.id),
+    ...story.pictures.map((p) => p.key),
+    ...(story.collectible?.kinds ?? []),
+    ...Object.keys(story.chronology?.events ?? {}),
+  ];
+}
+
+/** Every key of the pack's content tables (cards, enemies, cases, people, and any table a later stage adds). */
+function contentKeys(): readonly string[] {
+  return Object.values(game.content as Record<string, unknown>).flatMap((table) =>
+    typeof table === "object" && table !== null && !Array.isArray(table) ? Object.keys(table) : [],
+  );
+}
+
+describe("the story's names (LN12)", () => {
+  const title = wordsOf(manifest.title).filter((w) => !SMALL.has(w));
+
+  it("reads a title of its own from the manifest", () => {
+    expect(title.length).toBeGreaterThan(0);
+  });
+
+  it("gives no key of the bible or the pack a word of the title", () => {
+    const carrying = [...bibleKeys(), ...contentKeys()].filter((k) => wordsOf(k).some((w) => title.includes(w)));
+    expect(carrying).toEqual([]);
+  });
+});
