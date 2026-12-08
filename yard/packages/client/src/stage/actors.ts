@@ -368,6 +368,18 @@ export class ActorView {
     return (r.side === 1 ? art.right - ax : ax - art.left) * k * art.poseScale;
   }
 
+  /**
+   * How high above its feet its painting in `pose` reaches furthest toward the other side (`tip`'s height at rest), in the
+   * canvas's pixels as drawn, or null until loaded: a blow's lean carries its weapon end this high (director.ts `endX`).
+   */
+  endUp(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ay = art.placed?.baseline ?? art.bottom;
+    return (ay - (r.side === 1 ? art.ends.right : art.ends.left)) * k * art.poseScale;
+  }
+
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
   private scaleOf(r: Rig): number {
     return this.naturalScale(r) * (r.who === "augie" || r.kind !== "fighter" ? 1 : this.rowK);

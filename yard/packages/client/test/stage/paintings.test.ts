@@ -14,7 +14,7 @@ import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, posesOf } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Fx, Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, Director, FALL_MS, RECOVER_HOLD, STAGGER_AT } from "../../src/stage/director.ts";
+import { BLEND, CLASS, Director, FALL_MS, RAISE_MS, RECOVER_HOLD, REACH, STAGGER_AT, own } from "../../src/stage/director.ts";
 import type { Spot } from "../../src/stage/effects.ts";
 import { FxLayer } from "../../src/stage/effects.ts";
 import type { Sample } from "../../src/stage/rig.ts";
@@ -144,11 +144,16 @@ function record(d: Director): string {
   return JSON.stringify(out);
 }
 
-/** An enemy's act with one blow on Augie: the wind-up through its class's lead, the hit on its cue. */
+/**
+ * An enemy's act with one blow on Augie, timed as the store times it (its class's lead, and its step out of the row when
+ * its blow cannot reach him from its slot): the wind-up through the lead, the hit on its cue.
+ */
 function blow(d: Director, uid: number, amount: number, absorbed = 0, at = 0): { readonly t: number; readonly hs: number; readonly dur: number } {
   const r = rig(d, uid);
+  const t = at + ACT_LEAD[r.weight] + d.stepOut(uid);
+  d.blowAt = t;
+  d.actHits = 1;
   d.actStart(uid, at);
-  const t = at + ACT_LEAD[r.weight];
   const hs = windowPause(amount, r.weight);
   const dur = 220 + hs;
   d.hit("augie", amount, absorbed, uid, t, dur);
@@ -175,7 +180,8 @@ describe("a raise painter's contact painting", () => {
       const d = stage([{ uid: 1, id: p.id, role: p.role }], { painted: true, how: p.how });
       const raise = p.role === "boss" ? "attack1" : "attack";
       const { t, hs, dur } = blow(d, 1, 12);
-      expect(look(d, 1, 1).pose, p.id).toBe(raise);
+      // The raise for the blow's last 220 ms at most (it steps out of the row in its idle first).
+      expect(look(d, 1, Math.max(1, t - RAISE_MS + 1)).pose, p.id).toBe(raise);
       expect(look(d, 1, t).pose, p.id).toBe("contact");
       expect(look(d, 1, t + hs - 1).pose, p.id).toBe("contact");
       // Then it recovers: home and in its rest painting by the end of the hit's window.
@@ -641,7 +647,9 @@ describe("art top-up 5's recover paintings", () => {
     await art();
     for (const id of RECOVERERS) {
       const v = drawnView(id);
-      const d = stage([{ uid: 1, id }], { painted: true, how: "fist", views: new Map<Who, ActorView>([[1, v]]) });
+      // Within reach of Augie: it strikes from its slot (one stepped out of the row walks home, below).
+      const x = 400 + 0.3 * 340 + 0.25 * 340 - 24 + REACH * CLASS.medium.reach * own({ who: 1 }, 9);
+      const d = stage([{ uid: 1, id, x }], { painted: true, how: "fist", views: new Map<Who, ActorView>([[1, v]]) });
       const { t, hs, dur } = blow(d, 1, 7);
       const ms = rig(d, 1).pose.cutAt(t + dur)!.blend!;
       expect(ms, id).toBeGreaterThan(BLEND.min);

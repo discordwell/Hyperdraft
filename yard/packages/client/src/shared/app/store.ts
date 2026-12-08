@@ -27,6 +27,7 @@ import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
+import { stageReach } from "../../stage/reach.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -785,9 +786,11 @@ export class Store {
     // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
     // when the stage moves: with motion off nothing winds up or falls slower, so every enemy is timed as before (motion
     // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
+    // An enemy that cannot reach Augie from where it stands steps out first, as long as the stage says (stage/reach.ts).
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
-    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null) } : r.replay);
+    const step = stageReach(this).get();
+    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(step === null ? {} : { step }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 

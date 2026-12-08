@@ -197,6 +197,11 @@ export class StageApp {
         const v = this.views.get(who);
         return r === undefined || v === undefined ? null : v.front(r, pose);
       },
+      endUp: (who, pose) => {
+        const r = this.driver.director.rigs.get(who);
+        const v = this.views.get(who);
+        return r === undefined || v === undefined ? null : v.endUp(r, pose);
+      },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
       head: (who, pose) => {
@@ -589,6 +594,11 @@ export class StageApp {
   private plateDrawn(): NonNullable<StageProbe["plate"]> {
     const b = this.plate.getBounds();
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
+  }
+
+  /** How long enemy `uid` steps out of the row to strike Augie from where it stands now (director.ts `stepOut`). */
+  stepOut(uid: number): number {
+    return this.destroyed ? 0 : this.driver.director.stepOut(uid);
   }
 
   destroy(): void {

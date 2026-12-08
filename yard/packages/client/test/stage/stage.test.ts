@@ -25,13 +25,20 @@ describe("the stage", () => {
     const hit = m.cues.find((c) => isHit(c.d));
     expect(hit, "the Ragpicker's hit").toBeDefined();
     const t = hit!.t;
-    // Wind-up: in the act's lead the Ragpicker pulls back, away from Augie, still in its idle pose, and in the lead's last
-    // 40 ms travels in (notes/motion-design.md 4.6).
+    // Out of the row: the Ragpicker cannot reach Augie from its slot, so in the act's lead it steps out toward him (the
+    // owner, BRIEF 5.4: a blow reaches the man it hits), then winds up from there, pulled back, still in its idle pose,
+    // and in the lead's last 40 ms travels in (notes/motion-design.md 4.6).
+    const act = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "start")!.t;
+    expect(m.look(1, act)!.x).toBeCloseTo(slot, 3);
+    let out = slot;
+    for (let u = act; u < t - 45; u += 8) out = Math.min(out, m.look(1, u)!.x);
+    expect(out).toBeLessThan(slot - 40);
     const windUp = m.look(1, t - 45)!;
-    expect(windUp.x).toBeGreaterThan(slot);
+    expect(windUp.x).toBeGreaterThan(out + 10);
+    expect(windUp.x).toBeLessThan(slot);
     expect(windUp.pose).toBe("idle");
     // The travel in ends on the blow the timeline lays, wherever it lands in the act (stage/driver.ts `firstBlow`).
-    expect(m.look(1, t - 5)!.x).toBeLessThan(slot - 20);
+    expect(m.look(1, t - 5)!.x).toBeLessThan(windUp.x - 20);
     // S12, 40 ms after the hit starts: the attack pose at full lunge; Augie in his hurt pose, flashing paper, knocked back.
     const enemy = m.look(1, t + 40)!;
     const augie = m.look("augie", t + 40)!;
@@ -42,9 +49,10 @@ describe("the stage", () => {
     expect(augieAt - augie.x).toBeGreaterThan(10);
     // Hit-stop: the attacker holds its lunge until the stop ends.
     expect(m.look(1, t + beat.strike + 60)!.x).toBe(enemy.x);
-    // Return: back in its slot, idle, by the end of its act; Augie stands where he stood.
+    // Return: back in its slot, idle, once it has walked home (at most ui-v2's longest walk after the hit's window); Augie
+    // stands where he stood.
     const end = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "end")!.t;
-    const after = m.look(1, end + beat.ret + 10)!;
+    const after = m.look(1, Math.max(end + beat.ret, t + hit!.d.dur + beat.walkMax) + 10)!;
     expect(after.pose).toBe("idle");
     expect(Math.abs(after.x - slot)).toBeLessThan(1);
     expect(Math.abs(m.look("augie", end + 400)!.x - augieAt)).toBeLessThan(1);

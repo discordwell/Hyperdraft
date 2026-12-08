@@ -19,6 +19,7 @@ import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
+import { stageReach } from "../../src/stage/reach.ts";
 import { testStore } from "../shared/store-runs.ts";
 
 export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" } as const;
@@ -71,6 +72,7 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
     if (scene === null) {
       if (driver !== null) {
         unsubscribe();
+        stageReach(store).set(null);
         driver = null;
       }
       return;
@@ -83,6 +85,8 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
         ...(painted === undefined ? {} : { painted: (who: Who, pose: string) => painted(d.director.rigs.get(who)?.id ?? "", pose) }),
       });
       driver = d;
+      // As the stage canvas does: the store times each enemy's act by its step out of the row.
+      stageReach(store).set((uid) => d.director.stepOut(uid));
       unsubscribe = store.timeline.subscribe((cue) => {
         d.onCue(cue);
         if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });

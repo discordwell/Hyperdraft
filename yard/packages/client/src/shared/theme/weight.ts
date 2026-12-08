@@ -33,6 +33,26 @@ export function weightOf(id: string, role = ""): Weight {
 /** An enemy act's lead, its wind-up (ms at Normal): today's 100, a heavy enemy's 180 and a boss's 220 (named, 4.10). */
 export const ACT_LEAD: Readonly<Record<Weight, number>> = { small: 100, medium: 100, heavy: 180, boss: 220 };
 
+/**
+ * An enemy whose blow cannot reach Augie from where it stands steps out of the row to striking distance as its act
+ * begins, strikes, and walks home (2026-12-07, the owner's ask, BRIEF 5.16: "the same for attacking"; BRIEF 5.4: staging
+ * must make sense. The second pass's look found blows from the back of the row landing 300 to 700 px short of Augie).
+ * Its act's lead grows by the steps' time, named here by class: `base` ms for any step out, and one ms for every `pace`
+ * px it covers at 1440 wide (a brisk run: a man's stride of about 200 px every 80 ms). A man covers 300 px in 175 ms and
+ * 700 in 329; a heavy 300 in 233; a boss 300 in 250; a rat scurries. A blow that reaches from where it stands grows nothing.
+ */
+export const STEP_OUT: Readonly<Record<Weight, { readonly base: number; readonly pace: number }>> = {
+  small: { base: 50, pace: 3.2 },
+  medium: { base: 60, pace: 2.6 },
+  heavy: { base: 90, pace: 2.1 },
+  boss: { base: 100, pace: 2 },
+};
+
+/** How long a figure of class `w` takes to step out `px` (at 1440 wide) toward its victim, in ms at Normal; 0 for none. */
+export function stepOutMs(w: Weight, px: number): number {
+  return px <= 0 ? 0 : Math.round(STEP_OUT[w].base + px / STEP_OUT[w].pace);
+}
+
 /** The hit pause a blow's attacker gives, against today's `hitStop` (4.2). */
 const PAUSE_K: Readonly<Record<Weight, number>> = { small: 0.8, medium: 1, heavy: 1.2, boss: 1.25 };
 

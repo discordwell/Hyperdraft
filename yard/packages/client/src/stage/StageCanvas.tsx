@@ -17,6 +17,7 @@ import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { stageReach } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
@@ -120,6 +121,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
+      // How long each enemy steps out to strike, so the store times its act by it (stage/reach.ts).
+      stageReach(store).set((uid) => a.stepOut(uid));
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
@@ -131,6 +134,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current?.destroy();
       app.current = null;
       stageFit(store).set(1);
+      stageReach(store).set(null);
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.

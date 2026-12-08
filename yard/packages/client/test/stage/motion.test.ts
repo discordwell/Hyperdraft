@@ -11,7 +11,7 @@ import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
 import { hitStop } from "../../src/shared/theme/skin.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, defeatMs, windowPause } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, defeatMs, weightOf, windowPause } from "../../src/shared/theme/weight.ts";
 import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, inRow, meshPositions } from "../../src/stage/actors.ts";
@@ -280,9 +280,18 @@ describe("the mesh", () => {
   });
 });
 
-/** An enemy's act with one blow on Augie: the wind-up through the lead, the hit on its cue. */
+/**
+ * Where a figure stands to strike Augie (at 400) from its slot, its blow's lunge just reaching him: no step out of the row
+ * (the heights' reach, with no paintings measured: a fifth less than a third of its height ahead, a quarter of his).
+ */
+function within(c: Cast, level: "light" | "lively" = "light"): number {
+  const full = REACH * CLASS[weightOf(c.id, c.role ?? "")].reach * own({ who: c.uid }, 9) * (level === "lively" ? 1.15 : 1);
+  return 400 + 0.3 * (c.height ?? 340) + 0.25 * 340 - 24 + full;
+}
+
+/** An enemy's act with one blow on Augie, standing within reach of him: the wind-up through the lead, the hit on its cue. */
 function blow(cast: Cast, o: { readonly how?: HowDone | null; readonly amount?: number; readonly absorbed?: number; readonly level?: "light" | "lively" } = {}) {
-  const d = stage([cast], { how: o.how ?? "fist", level: o.level ?? "light" });
+  const d = stage([{ ...cast, x: cast.x ?? within(cast, o.level) }], { how: o.how ?? "fist", level: o.level ?? "light" });
   const r = rig(d, cast.uid);
   const lead = ACT_LEAD[r.weight];
   d.actStart(cast.uid, 0);
@@ -327,13 +336,18 @@ describe("an attack", () => {
     const contact = 660 - 400 - 0.3 * 340 - 0.25 * 340 + 24;
     expect(near.slot - look(near.d, 4, near.t).x).toBeCloseTo(Math.max(0.4 * full, contact), 3);
     expect(near.slot - look(near.d, 4, near.t).x).toBeLessThan(full - 20);
-    // With the paintings measured (actors.ts front): his attack painting reaches 191 px ahead of his feet, Augie's 80.
-    const d = new Director({ ...env(), front: (who: Who) => (who === "augie" ? 80 : 191) });
+    // With the paintings measured (actors.ts front, endUp): his attack painting reaches 191 px ahead of his feet, 200 px
+    // up, Augie's 80. On the number's frame its end stands 24 px into Augie as he is drawn then (his knock, his stretch),
+    // where two fifths of the boss's reach drove it 31 px further, and the blow still travels in from its wind-up.
+    const d = new Director({ ...env(), front: (who: Who) => (who === "augie" ? 80 : 191), endUp: () => 200 });
     d.place(scene([{ uid: 4, id: "ragman", role: "boss", x: 691 }]), 0);
     d.actStart(4, 0);
-    d.hit("augie", 10, 0, 4, ACT_LEAD.boss, 360);
-    const r = rig(d, 4);
-    expect(r.slot.final() - look(d, 4, ACT_LEAD.boss).x).toBeCloseTo(0.4 * REACH * CLASS.boss.reach * own(r, 9), 3);
+    const t = ACT_LEAD.boss;
+    d.hit("augie", 10, 0, 4, t, 360);
+    const a = look(d, 4, t);
+    const v = look(d, "augie", t);
+    expect(a.x - 191 * a.sx + Math.sin(a.skew) * 200 * a.sy - (v.x + 80 * v.sx)).toBeCloseTo(-24, 3);
+    expect(look(d, 4, t - 41).x - a.x).toBeGreaterThan(40);
   });
 
   it("winds up through the act's lead by class: drawn back, still moving, then the travel in its last 40 ms", () => {
@@ -363,7 +377,7 @@ describe("an attack", () => {
   });
 
   it("stands in its idle until its wind-up when the blow lands later than the act's lead, and travels in on it", () => {
-    const d = stage([CLASSES[2]!]);
+    const d = stage([{ ...CLASSES[2]!, x: within(CLASSES[2]!) }]);
     const r = rig(d, 3);
     const slot = r.slot.final();
     // The Peacoat's case: a word before the swing puts the blow 274 ms into the act, not 180.
@@ -415,7 +429,7 @@ describe("an attack", () => {
   // raised gavel the whole 600 ms and the -5 drew no flinch. The tick now flinches him in his hurt painting, he stands in
   // his idle until his wind-up, and the raise shows for its last 220 ms at most.
   it("flinches a raise painter at a tick before its blow, then winds up and raises only for the blow", () => {
-    const d = stage([{ uid: 1, id: "hale", role: "boss" }], { how: "club" });
+    const d = stage([{ uid: 1, id: "hale", role: "boss", x: within({ uid: 1, id: "hale", role: "boss" }) }], { how: "club" });
     const r = rig(d, 1);
     const slot = r.slot.final();
     d.blowAt = 600;
@@ -872,7 +886,7 @@ describe("defects", () => {
     expect(bites.length).toBeGreaterThanOrEqual(2);
     let held = 0;
     for (let i = 1; i < bites.length; i++) {
-      if (bites[i]! - bites[i - 1]! > 220 + 100 + CLASS.medium.hold + HOLD_GAP) continue;
+      if (bites[i]! - bites[i - 1]! > 100 + CLASS.medium.hold + HOLD_GAP) continue;
       held++;
       for (let u = bites[i - 1]!; u < bites[i]!; u += 8) expect(m.look("augie", u)!.pose, String(u)).toBe("hurt");
     }

@@ -38,6 +38,12 @@ export type Replay = {
    * as a man.
    */
   readonly weight?: (uid: number) => Weight | null;
+  /**
+   * How long an enemy, by uid, steps out of the row to strike Augie before its wind-up (theme/weight.ts `STEP_OUT`), in
+   * ms at Normal, 0 for one that strikes from where it stands; the stage measures it from where the figures stand
+   * (stage/reach.ts). An act that strikes Augie leads by it more, and the enemy turn's cap holds it. Without it, none.
+   */
+  readonly step?: (uid: number) => number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -56,6 +62,9 @@ type LayoutState = {
   /** The marks not yet laid; each is laid once, at its anchor. */
   readonly marks: Mark[];
   readonly weight: (uid: number) => Weight | null;
+  readonly step: (uid: number) => number;
+  /** The step-outs laid so far (ms): an enemy turn's cap grows by those of its acts. */
+  stepped: number;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -100,12 +109,22 @@ function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, event
   push(s, { t: "mark", mark: m, within }, at, tm.dur);
 }
 
+/** Whether an act strikes Augie: an attack's hit on him anywhere inside it. */
+function strikesPlayer(entries: readonly LogEntry[]): boolean {
+  return entries.some((x) => ("block" in x ? strikesPlayer(x.children) : x.e === "hit" && x.attack && x.target.unit === "player"));
+}
+
 function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
   let own: Actor = actor;
   if (b.block === "enemyTurn") s.actors.enterTurn(enemyRow(s.view));
   if (b.block === "enemyAct") own = s.actors.enterAct(b, enemyRow(s.view));
   if (b.block === "sceneAct") own = "scene";
-  const bt = blockTiming(b.block, b.block === "enemyAct" && typeof own === "number" ? s.weight(own) : null);
+  const timing = blockTiming(b.block, b.block === "enemyAct" && typeof own === "number" ? s.weight(own) : null);
+  // An enemy that strikes Augie from where it cannot reach him steps out first: its act leads by the steps' time.
+  const step = b.block === "enemyAct" && typeof own === "number" && strikesPlayer(b.children) ? Math.max(0, s.step(own)) : 0;
+  s.stepped += step;
+  const steppedBefore = s.stepped;
+  const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
   const start = s.t;
   s.prev = null;
   s.afterHit = false;
@@ -119,14 +138,16 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   layoutEntries(b.children, [...within, b.block], own, s);
   let end = Math.max(s.t, s.busyUntil);
   const natural = end - childStart;
-  if (bt.cap !== null && natural > bt.cap) {
-    const f = bt.cap / natural;
+  // The cap (an enemy turn's budget, SPEC §8.6) holds the step-outs of the acts inside it on top of the rest.
+  const cap = bt.cap === null ? null : bt.cap + (s.stepped - steppedBefore);
+  if (cap !== null && natural > cap) {
+    const f = cap / natural;
     for (let i = first; i < s.cues.length; i++) {
       const c = s.cues[i]!;
       c.at = childStart + (c.at - childStart) * f;
       c.dur *= f;
     }
-    end = childStart + bt.cap;
+    end = childStart + cap;
   }
   end = Math.max(end + bt.tail, start + bt.min);
   s.t = end;
@@ -148,8 +169,8 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0 };
   for (const beat of beats) {
     push(s, { t: "beat", beat, edge: "start" }, s.t, beatTimings[beat]);
     s.t += beatTimings[beat];
@@ -249,7 +270,7 @@ export class Timeline {
     if (this.running) this.finish();
     this.id++;
     this.current = replay;
-    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight);
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step);
     this.cues = laid.cues;
     this.total = laid.total;
     this.next = 0;
