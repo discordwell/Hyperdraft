@@ -79,6 +79,7 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
   const status = (await (await page.request.get(`${SITE}/roguelike/${game.id}/art/B/status.json`)).json()) as { real: Record<string, string> };
   const artMissing = (p: string) => Object.keys(status.real).length === 0 && p.startsWith(`/roguelike/${game.id}/art/`);
   expect(missing.filter((p) => !artMissing(p))).toEqual([]);
-  expect(errors.slice(missing.filter(artMissing).length)).toEqual([]);
+  // Each missing file is also a console error; those are the art manifest's, checked above.
+  expect(errors.filter((e) => !e.includes("status of 404"))).toEqual([]);
   if (process.env["YARD_SITE_OUT"] !== undefined) writeFileSync(process.env["YARD_SITE_OUT"], `${JSON.stringify({ first, second, sent }, null, 1)}\n`);
 });
