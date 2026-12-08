@@ -11,7 +11,7 @@ import { tierText } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
 import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
-import { familiarLine, possessive, slugOf, termAnchor, termPath } from "../glossary.ts";
+import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
 import { RARITY_ORDER } from "../model.ts";
 import type { Manual } from "../manual.ts";
@@ -137,7 +137,7 @@ function glossaryPage(model: Model): string {
   const game = model.wiki.title;
   const entry = (t: Term) => {
     const cards = model.cards.filter((c) => c.terms.includes(t)).length;
-    const fam = t.familiar === null ? `<span class="own">${esc(possessive(game))} own</span>` : `<span class="fam">Familiar as <strong>${esc(t.familiar.name)}</strong>: ${esc(t.familiar.line)}.</span>`;
+    const fam = t.familiar === null ? `<span class="own">Only in ${esc(game)}</span>` : `<span class="fam">Familiar as <strong>${esc(t.familiar.name)}</strong>: ${esc(t.familiar.line)}.</span>`;
     const more = [
       t.rules.length === 0 ? "" : `Rules ${ruleRefs(model, from, t.rules)}`,
       cards === 0 ? "" : a(from, `cards/index.html?kw=${t.id}`, `${cards} card${cards === 1 ? "" : "s"} with it`),
@@ -158,7 +158,7 @@ function glossaryPage(model: Model): string {
     path: from,
     title: "Keywords and statuses",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every word the cards, enemies, cases and rules use, in a line each. ${mapped} of them are behaviours you know from other deckbuilders under their own names here; the rest are ${esc(possessive(game))} own. Hover any underlined word anywhere in the wiki for its line here.`,
+    lede: `Every word the cards, enemies, cases and rules use, in a line each. ${mapped} of them are behaviours you know from other deckbuilders under their own names here; the rest are only in ${esc(game)}. Hover any underlined word anywhere in the wiki for its line here.`,
     body: `<p class="jump">${jump}</p>${groups}\n${rarityLegend(model, from)}\n${intentKey(model, from)}`,
   });
 }
