@@ -414,14 +414,14 @@ Costs are energy, symbols are in brackets, and upgrades are printed in full. Num
 
 | Card | Type, cost | Text | Symbols | Upgraded |
 |---|---|---|---|---|
-| Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 9 damage. |
-| Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 8 Block. |
-| Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 11 damage. Apply 2 Exposed. |
-| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 4. Draw 1 card. |
+| Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 11 damage. |
+| Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 9 Block. |
+| Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 14 damage. Apply 2 Exposed. |
+| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 5. Draw 1 card. |
 | Sweet Talk | Skill, 1 | Apply 2 Shaken. | [lips] | Apply 3 Shaken. |
 | Shot of Rye | Skill, 0 | Gain 1 energy. Drink. | [lips] | Gain 1 energy. Draw 1 card. Drink. |
-| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 2 cards. |
-| Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 6 damage. Gain 6 Block. |
+| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. |
+| Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 7 damage. Gain 7 Block. |
 
 Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy **[R: spire-economy rec 4]**, and the two weakest effects carry two symbols each **[R: dual-use rec 4]**. No two starters show 4 different symbols, so the starter never makes a Hunch: Hunch is a deckbuilding goal.
 
@@ -461,7 +461,7 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 
 | Relic | Rarity | Text | For |
 |---|---|---|---|
-| Brass Knuckles | Common | Start each encounter with 1 Grit. | Bruiser |
+| Brass Knuckles | Common | Start each encounter with 2 Grit. | Bruiser |
 | Pocket Loupe | Common | Whenever you scry, scry 1 more. | Legwork |
 | Rap Sheet | Uncommon | At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy. | Grifter, status variety |
 | Matchbook | Common | Whenever a card you draw becomes Paired, gain 2 Block. | Fixer |

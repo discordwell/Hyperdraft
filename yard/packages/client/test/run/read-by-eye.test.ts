@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
-import { A1_2, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
+import { A1_2, A1_9, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -61,7 +61,7 @@ describe("between cases", () => {
       expect(one.includes("data-pay-card"), `${l.lead} pays a card`).toBe(l.pays.some((p) => p.card));
       expect(one.includes("data-pay-relic"), `${l.lead} pays a relic`).toBe(l.pays.some((p) => p.relic));
       // Teeth (gameplay-client-asks.md): an elite's take, one more card a choice of rares (LeadView.pays[].takes).
-      expect([...one.matchAll(/data-pay-take="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s takes`).toEqual(l.pays.flatMap((p) => p.takes));
+      expect([...one.matchAll(/data-pay-take="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s takes`).toEqual(l.pays.flatMap((p) => p.takes.map((t) => t.tier)));
 
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
@@ -74,29 +74,34 @@ describe("between cases", () => {
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
   });
 
-  it("draws an elite's take on its lead: one more card a choice of rares, with the rare corner (teeth)", async () => {
+  // Rule 100 (the one tuning, 2026-12-08, BRIEF 5.19): an elite's own card reward joins its take, one choice of a Habit,
+  // a rare and 3 at elite odds; soured, the take alone. Trunk check B, defect 1: the take offers a Habit first (the
+  // maintainer's ruling, 2026-12-07), and the tooltip had promised 3 rares. The known fault (trunk notes): the tooltip
+  // said the content's offer size, 3, where the Retainer made the take 2; it says the run's now.
+  it("draws an elite's take as one choice with its own card, counted with the relics held: the Retainer's is 1 fewer", async () => {
     await assets();
-    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
-    if (obs.screen.view !== "board") throw new Error("not a board");
-    const l = obs.screen.leads[0]!;
-    const lead = { ...l, pays: [{ gold: 30, relic: true, card: true, takes: ["rare" as const] }] };
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} })));
-    expect(tagsWith(markup, { "data-pay-take": "rare" })).toHaveLength(1);
-    expect(markup).toContain('data-rarity-mark="rare"');
-    expect(unescape(markup)).toContain("A choice of 3 rares when the case closes.");
-  });
-
-  // Trunk check B, defect 1: on extra loose the take offers a Habit first, whatever its rarity (the maintainer's ruling,
-  // 2026-12-07), and the lead's tooltip still promised 3 rares.
-  it("draws extra loose's take as a Habit and 2 rares, never as 3 rares", async () => {
-    await assets();
-    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
-    if (obs.screen.view !== "board") throw new Error("not a board");
-    const lead = { ...obs.screen.leads[0]!, pays: [{ gold: 30, relic: true, card: true, takes: ["power" as const] }] };
-    const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
-    expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
-    expect(markup).toContain("A Habit and 2 rares to choose from when the case closes.");
-    expect(markup).not.toContain("A choice of 3 rares");
+    const tip = (relics: readonly string[], soured: boolean): string => {
+      const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { relics });
+      if (obs.screen.view !== "board") throw new Error("not a board");
+      const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+      s.run.relics = relics.map(relicId);
+      s.screen = { screen: "board" };
+      s.run.day = 5;
+      s.run.leads = [{ lead: A1_9, lastDay: 7, soured }];
+      s.run.offered = [A1_9];
+      const lead = (observe(noir, s).screen as Extract<Observation["screen"], { view: "board" }>).leads[0]!;
+      const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
+      expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
+      expect(tagsWith(markup, { "data-pay-card": "true" })).toHaveLength(0);
+      expect(markup).toContain('data-rarity-mark="rare"');
+      return markup;
+    };
+    expect(tip([], false)).toContain("Pick one of 5 when the case closes: a Habit, a rare and 3 at elite odds.");
+    const retainer = tip(["retainer"], false);
+    expect(retainer).toContain("Pick one of 4 when the case closes: a Habit, a rare and 2 at elite odds.");
+    expect(retainer).not.toContain("of 5");
+    expect(tip(["retainer"], true)).toContain("Pick one of 2 when the case closes: a Habit and a rare.");
+    expect(tip([], true)).toContain("Pick one of 3 when the case closes: a Habit and 2 rares.");
   });
 
   it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {

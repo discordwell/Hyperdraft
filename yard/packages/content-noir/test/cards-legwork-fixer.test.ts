@@ -58,37 +58,25 @@ const cost = (id: string, upgraded: boolean) => {
 // Text
 
 const designed: Record<string, readonly [string, string]> = {
-  shoe_leather: ["Deal 5 damage. Scry 2.", "Deal 7 damage. Scry 3."],
+  shoe_leather: ["Deal 7 damage. Scry 2.", "Deal 9 damage. Scry 3."],
   peephole: ["Scry 2.", "Scry 3."],
-  stakeout: ["Gain 3 Block, plus 1 for each card in your window.", "Gain 4 Block, plus 2 for each card in your window."],
+  stakeout: ["Gain 4 Block, plus 2 for each card in your window.", "Gain 5 Block, plus 3 for each card in your window."],
   follow_the_trail: ["Draw cards equal to the number of cards in your window.", "Costs 1. Draw cards equal to the number of cards in your window."],
   tip_off: ["Draw 2 cards. Put 2 cards from your hand on top of your draw pile.", "Draw 3 cards. Put 2 cards from your hand on top of your draw pile."],
-  dragnet: ["Deal 4 damage to all enemies. Scry 3.", "Deal 6 damage to all enemies. Scry 4."],
+  dragnet: ["Deal 5 damage to all enemies. Scry 3.", "Deal 7 damage to all enemies. Scry 4."],
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
-  eyes_open: ["Scry 3. If your window holds 3 or more cards, gain 1 energy.", "Scry 4. If your window holds 3 or more cards, gain 1 energy."],
-  dead_to_rights: ["Whenever you scry, gain 1 Grit.", "Costs 0. Whenever you scry, gain 1 Grit."],
-  crime_scene: [
-    "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.",
-    "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.",
-  ],
-  case_board: ["If your window holds 3 or more cards, your spend limit is 1 higher.", "Costs 1. If your window holds 3 or more cards, your spend limit is 1 higher."],
+  eyes_open: ["Scry 3. If your window holds 2 or more cards, gain 1 energy.", "Scry 4. If your window holds 2 or more cards, gain 1 energy."],
+  dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
+  crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
+  case_board: ["If your window holds 2 or more cards, your spend limit is 1 higher.", "Costs 1. If your window holds 2 or more cards, your spend limit is 1 higher."],
   sleeve_card: ["Pocket. Gain 5 Block. Paired: gain 8 Block instead.", "Pocket. Gain 7 Block. Paired: gain 11 Block instead."],
   jimmy: ["Deal 3 damage twice, plus once for each Paired card in your hand.", "Deal 4 damage twice, plus once for each Paired card in your hand."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
-  under_the_table: [
-    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.",
-    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust.",
-  ],
+  under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
-  marked_bill: [
-    "Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust.",
-    "Pocket. Paired: gain 2 energy. Spent: next turn, draw 1 card. Exhaust.",
-  ],
-  on_the_payroll: ["At the start of your turn, draw cards equal to the number of Paired cards in your hand.", "Costs 1. At the start of your turn, draw cards equal to the number of Paired cards in your hand."],
-  the_fix_is_in: [
-    "At the end of your turn, Paired cards left in your hand stay in your hand.",
-    "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand.",
-  ],
+  marked_bill: ["Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust.", "Pocket. Paired: gain 2 energy. Spent: next turn, draw 1 card. Exhaust."],
+  on_the_payroll: ["At the start of your turn, draw cards equal to the number of Paired cards in your hand.", "Costs 0. At the start of your turn, draw cards equal to the number of Paired cards in your hand."],
+  the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand."],
 };
 
 describe("bible part 4 sections 2 and 4: text", () => {
@@ -124,7 +112,7 @@ describe("bible part 4 sections 2 and 4: slots (these cards are not yet in the c
 // Legwork
 
 describe("Legwork", () => {
-  it.each([[false, 5, 2], [true, 7, 3]])("Shoe Leather (upgraded %s) deals %i to the chosen enemy only, then scries %i", (up, n, k) => {
+  it.each([[false, 7, 2], [true, 9, 3]])("Shoe Leather (upgraded %s) deals %i to the chosen enemy only, then scries %i", (up, n, k) => {
     let s = play(g, withCard("shoe_leather", up), 1, 2);
     expect([hp(s, 1), hp(s, 2), p(s).energy]).toEqual([200, 200 - n, 2]);
     s = scryAllBack(s);
@@ -139,7 +127,7 @@ describe("Legwork", () => {
     expect(windowOf(s)).toEqual([6, 7, 8].slice(0, k));
   });
 
-  it.each([[false, 0, 3], [false, 4, 7], [true, 0, 4], [true, 4, 12]])("Stakeout (upgraded %s) with a window of %i gains %i Block", (up, w, b) => {
+  it.each([[false, 0, 4], [false, 4, 12], [true, 0, 5], [true, 4, 17]])("Stakeout (upgraded %s) with a window of %i gains %i Block", (up, w, b) => {
     const s = play(g, withWindow(withCard("stakeout", up), w), 1);
     expect([p(s).block, p(s).energy]).toEqual([b, 2]);
   });
@@ -172,7 +160,7 @@ describe("Legwork", () => {
     expect(hand(s).slice(0, 2)).toEqual([drawn[0], 3]);
   });
 
-  it.each([[false, 4, 3], [true, 6, 4]])("Dragnet (upgraded %s) deals %i to every enemy, then scries %i", (up, n, k) => {
+  it.each([[false, 5, 3], [true, 7, 4]])("Dragnet (upgraded %s) deals %i to every enemy, then scries %i", (up, n, k) => {
     let s = play(g, withCard("dragnet", up), 1);
     expect([hp(s, 1), hp(s, 2), p(s).energy]).toEqual([200 - n, 200 - n, 1]);
     s = scryAllBack(s);
@@ -198,7 +186,8 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([3, 4, 5]);
   });
 
-  // 2026-12-06: both faces ask a window of 3 (the upgrade asked 5 and was worse than the base in a window of 4).
+  // 2026-12-06: both faces ask the same window (the upgrade asked 5 and was worse than the base in a window of 4); 2 on
+  // extra loose, the one tuning.
   it.each([
     [false, 0, 3],
     [false, 1, 3],
@@ -213,26 +202,25 @@ describe("Legwork", () => {
 
   it("Eyes Open reads the window after its scry: a card scried to the discard pile can miss the bar", () => {
     let s = play(g, withCard("eyes_open"), 1);
-    const [a, b, c] = scryShows(s);
-    void b;
-    s = scryKeep(g, s, [a!, c!]);
-    expect([windowOf(s).length, p(s).energy]).toEqual([2, 2]);
+    const [a] = scryShows(s);
+    s = scryKeep(g, s, [a!]);
+    expect([windowOf(s).length, p(s).energy]).toEqual([1, 2]);
   });
 
   it("Eyes Open (rule 87, 2026-12-06): discarding the card an earlier scry kept also counts against the bar", () => {
     const s = play(g, withWindow(withCard("eyes_open"), 1), 1);
-    const [w, x, y] = scryShows(s);
-    expect([scryKeep(g, s, [x!, y!]), scryKeep(g, s, [x!, y!, w!])].map((t) => [windowOf(t).length, p(t).energy])).toEqual([[2, 2], [3, 3]]);
+    const [w, x] = scryShows(s);
+    expect([scryKeep(g, s, [x!]), scryKeep(g, s, [x!, w!])].map((t) => [windowOf(t).length, p(t).energy])).toEqual([[1, 2], [2, 3]]);
   });
 
   // 2026-12-06, BRIEF 5.10: Legwork's Demon Form, a Grit for each scry that revealed a card (V24).
-  it.each([[false, 1], [true, 0]])("Dead to Rights (upgraded %s, costs %i): each scry gains 1 Grit, every later scry too", (up, c) => {
+  it.each([[false, 1], [true, 0]])("Dead to Rights (upgraded %s, costs %i): each scry gains 2 Grit, every later scry too", (up, c) => {
     let s = play(g, withCard("dead_to_rights", up, ["snoop", "snoop", ...FILLER.slice(2)]), 1);
     expect([where(s, 1), p(s).energy, p(s).statuses.grit]).toEqual(["habits", 3 - c, 0]);
     s = scryAllBack(play(g, s, 2)); // Snoop: Scry 3, then draw 1
-    expect(p(s).statuses.grit).toBe(1);
-    s = scryAllBack(play(g, s, 3)); // the second Snoop
     expect(p(s).statuses.grit).toBe(2);
+    s = scryAllBack(play(g, s, 3)); // the second Snoop
+    expect(p(s).statuses.grit).toBe(4);
   });
 
   it.each([[false, 1], [true, 0]])("Crime Scene (upgraded %s, costs %i) puts 5 back, scries 5 and draws the 5 it chose, then Exhausts", (up, c) => {
@@ -261,13 +249,13 @@ describe("Legwork", () => {
     expect(hand(s)).toEqual([3, 2, 6, 7, 8]);
   });
 
-  it.each([[false, 2], [true, 1]])("Case Board (upgraded %s, costs %i): a window of 3 or more gives a third spend, read live", (up, c) => {
+  it.each([[false, 2], [true, 1]])("Case Board (upgraded %s, costs %i): a window of 2 or more gives a third spend, read live", (up, c) => {
     let s = play(g, withCard("case_board", up), 1);
     expect([where(s, 1), p(s).energy]).toEqual(["habits", 3 - c]);
     expect(widestSpend(s)).toBe(2);
-    expect(widestSpend(withWindow(s, 2))).toBe(2);
-    expect(widestSpend(withWindow(s, 3))).toBe(3);
-    const r = endSpend(withWindow(s, 3), [2, 3, 4]);
+    expect(widestSpend(withWindow(s, 1))).toBe(2);
+    expect(widestSpend(withWindow(s, 2))).toBe(3);
+    const r = endSpend(withWindow(s, 2), [2, 3, 4]);
     expect(Number(caseShape(r.state)[0]!.split("/")[0])).toBeGreaterThan(0);
   });
 });
@@ -370,7 +358,7 @@ describe("Fixer", () => {
   });
 
   // 2026-12-06, BRIEF 5.10: the Fixer's Demon Form. Rule 13 draws, then start-of-turn effects read the hand just drawn.
-  it.each([[false, 2], [true, 1]])("On the Payroll (upgraded %s, costs %i): each later turn draws a card for each Paired card in the hand", (up, c) => {
+  it.each([[false, 1], [true, 0]])("On the Payroll (upgraded %s, costs %i): each later turn draws a card for each Paired card in the hand", (up, c) => {
     // Turn 2 draws uids 6 to 10: Duck, Duck (a pair), Jab, Snoop, Jab; so it draws 2 more.
     const deck = ["jab", "snoop", "jab", "sweet_talk", "duck", "duck", "jab", "snoop", "jab", "sweet_talk", "jab", "snoop", "jab", "duck", "jab"];
     let s = play(g, withCard("on_the_payroll", up, deck), 1);

@@ -464,7 +464,8 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true }
+  /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier }
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey };
 

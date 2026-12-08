@@ -92,8 +92,13 @@ export const bruiserCards: readonly CardDef[] = [
     id: cardId("dutch_courage"), name: "Dutch Courage", rarity: "rare", archetype: "bruiser", type: "skill", symbols: ["boot"],
     // 2026-12-06, BRIEF 5.10 (a power that spikes): last call, the Drunk turned into Grit and then doubled, once a fight
     // (Exhaust: one event turn; the every-turn growth is Bad Temper's). Rule 68 reads your Grit after the first gain.
-    base: face(0, [gainGrit({ base: 2, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1))], ["exhaust"]),
-    upgraded: face(0, [gainGrit({ base: 3, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1)), gainEnergy(1)], ["exhaust"]),
+    // The one tuning's dial (2026-12-08, BRIEF 5.19, the owner: "Feels like scaling grit is very very strong ... the
+    // double grit card"): it costs 1 on both faces (the upgrade's energy pays it back) and its first gain is 1 again, plus
+    // 1 a Drunk; the doubling stays. Extra loose's 0 cost and 2 (3) made it the card sweep's largest outlier in every act
+    // (Act 2 +5.7 / +9.0 HP a fight where rares sit at -2.5); only both changes bring both faces into the rares' spread
+    // (Act 2 -1.8 / -0.7, Act 3 -0.1 / +0.7; notes/one-tuning-design.md 3.4).
+    base: face(1, [gainGrit({ base: 1, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1))], ["exhaust"]),
+    upgraded: face(1, [gainGrit({ base: 1, per: 1, of: { count: "drunk" } }), gainGrit(perGrit(1)), gainEnergy(1)], ["exhaust"]),
   },
   {
     id: cardId("bad_temper"), name: "Bad Temper", rarity: "uncommon", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],

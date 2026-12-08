@@ -12,10 +12,10 @@ const opt = (s: Parameters<typeof enc>[0]) => enc(s).progress.optional;
 const PAD12 = Array(12).fill("f_none");
 
 describe("cards with part 4 vocabulary", () => {
-  // "Deal 5 damage. Spent: gain 1 Grit."
-  it("Spit on Your Hands played: 5 damage, no Grit", () => {
+  // "Deal 7 damage. Spent: gain 1 Grit."
+  it("Spit on Your Hands played: 7 damage, no Grit", () => {
     const s = play(begin("v4_post", ["spit_on_your_hands"]), 1, 1);
-    expect([hp(s, 1), my(s, "grit")]).toEqual([195, 0]);
+    expect([hp(s, 1), my(s, "grit")]).toEqual([193, 0]);
   });
   it("Spit on Your Hands spent: 1 Grit for the fight, so next turn's Jab deals 7", () => {
     let s = end(begin("v4_post", ["spit_on_your_hands", "f_none", "f_none", "f_none", "f_none", "jab"]), [1]);
@@ -25,30 +25,30 @@ describe("cards with part 4 vocabulary", () => {
     expect(hp(s, 1)).toBe(193);
   });
 
-  // "Deal 4 damage once for each card you played this turn."
+  // "Deal 5 damage once for each card you played this turn."
   it("Combination after two cards hits twice; its text in hand shows the number", () => {
     let s = play(play(begin("v4_post", ["f_none", "f_none", "combination"]), 1), 2);
-    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 4 damage twice.");
+    expect(view(s).hand.find((h) => h.uid === 3)?.text).toBe("Deal 5 damage twice.");
     s = play(s, 3, 1);
-    expect(hp(s, 1)).toBe(192);
+    expect(hp(s, 1)).toBe(190);
   });
-  it("Combination first deals nothing; with 2 Grit after Knuckle Up and a free card it is (4+2) x 2", () => {
+  it("Combination first deals nothing; with 3 Grit after Knuckle Up and a free card it is (5+3) x 2", () => {
     expect(hp(play(begin("v4_post", ["combination"]), 1, 1), 1)).toBe(200);
     const s = play(play(play(begin("v4_post", ["knuckle_up", "f_none", "combination"]), 1), 2), 3, 1);
-    expect(hp(s, 1)).toBe(188);
+    expect(hp(s, 1)).toBe(184);
   });
 
-  // "Gain 4 Block, plus 2 for each Grit you have."
+  // "Gain 4 Block, plus 3 for each Grit you have."
   it("Iron Jaw with no Grit: 4 Block", () => {
     expect(block(play(begin("v4_post", ["iron_jaw"]), 1))).toBe(4);
   });
-  it("Iron Jaw+ after Knuckle Up (2 Grit): 6 + 3 x 2", () => {
-    expect(block(play(play(begin("v4_post", ["knuckle_up", up("iron_jaw")]), 1), 2))).toBe(12);
+  it("Iron Jaw+ after Knuckle Up (3 Grit): 6 + 4 x 3", () => {
+    expect(block(play(play(begin("v4_post", ["knuckle_up", up("iron_jaw")]), 1), 2))).toBe(18);
   });
 
-  // "Whenever you play a Drink card, if you have 3 or fewer Grit, gain 1 Grit."
-  it("Mean Drunk: a played drink gives 1 Grit", () => {
-    expect(my(play(play(begin("v4_post", ["mean_drunk", "shot_of_rye"]), 1), 2), "grit")).toBe(1);
+  // "Whenever you play a Drink card, gain 2 Grit."
+  it("Mean Drunk: a played drink gives 2 Grit", () => {
+    expect(my(play(play(begin("v4_post", ["mean_drunk", "shot_of_rye"]), 1), 2), "grit")).toBe(2);
   });
   it("Mean Drunk: a spent drink gives none; Mean Drunk+ costs 0", () => {
     let s = play(begin("v4_post", [up("mean_drunk"), "shot_of_rye"]), 1);
@@ -57,16 +57,16 @@ describe("cards with part 4 vocabulary", () => {
     expect(my(s, "grit")).toBe(0);
   });
 
-  // "Deal 4 damage. Apply Exposed equal to your Grit."
-  it("Low Blow with no Grit: 4 damage, no Exposed", () => {
+  // "Deal 6 damage. Apply Exposed equal to your Grit."
+  it("Low Blow with no Grit: 6 damage, no Exposed", () => {
     const s = play(begin("v4_post", ["low_blow"]), 1, 1);
-    expect([hp(s, 1), st(s, 1, "exposed")]).toEqual([196, 0]);
+    expect([hp(s, 1), st(s, 1, "exposed")]).toEqual([194, 0]);
   });
-  it("Low Blow with 2 Grit: 6 damage, 2 Exposed, and a Jab after it hits (6+2) x 1.5", () => {
+  it("Low Blow with 3 Grit: 9 damage, 3 Exposed, and a Jab after it hits (6+3) x 1.5", () => {
     let s = play(play(begin("v4_post", ["knuckle_up", "low_blow", "jab"]), 1), 2, 1);
-    expect([hp(s, 1), st(s, 1, "exposed")]).toEqual([194, 2]);
+    expect([hp(s, 1), st(s, 1, "exposed")]).toEqual([191, 3]);
     s = play(s, 3, 1);
-    expect(hp(s, 1)).toBe(182);
+    expect(hp(s, 1)).toBe(178);
   });
 
   // "Deal 12 damage. If this defeats the target, Fill 1."
@@ -74,9 +74,9 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_frail_steps", ["throw_him_out"]), 1, 1);
     expect(placed(s)).toEqual([1, 0, 0]);
   });
-  it("Throw Him Out+ on a survivor: 16 damage, no Fill", () => {
+  it("Throw Him Out+ on a survivor: 18 damage, no Fill", () => {
     const s = play(begin("v4_frail_steps", [up("throw_him_out")]), 1, 2);
-    expect(hp(s, 2)).toBe(184);
+    expect(hp(s, 2)).toBe(182);
     expect(placed(s)).toEqual([0, 0, 0]);
   });
 
@@ -111,15 +111,15 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(3);
   });
 
-  // "Scry 3. If your window holds 3 or more cards, gain 1 energy." (2026-12-06: 3, not 4)
+  // "Scry 3. If your window holds 2 or more cards, gain 1 energy." (2026-12-06: 3, not 4; extra loose 2)
   it("Eyes Open from an empty window: its own Scry 3 makes the window 3, so 1 energy back", () => {
     const s = scryAllBack(play(begin("v4_post", ["eyes_open"], { pad: PAD12 }), 1));
     expect([windowOf(s).length, energy(s)]).toEqual([3, 3]);
   });
-  it("Eyes Open with a scried card put in the discard pile: window 2, no energy", () => {
+  it("Eyes Open with two scried cards put in the discard pile: window 1, no energy", () => {
     let s = play(begin("v4_post", ["eyes_open"], { pad: PAD12 }), 1);
-    s = scryDrop(s, 1);
-    expect([windowOf(s).length, energy(s)]).toEqual([2, 2]);
+    s = scryDrop(s, 2);
+    expect([windowOf(s).length, energy(s)]).toEqual([1, 2]);
   });
   it("Eyes Open after Canvass: window 7, 1 energy back", () => {
     let s = scryAllBack(play(begin("v4_post", ["canvass", "eyes_open"], { pad: PAD12 }), 1));
@@ -137,14 +137,14 @@ describe("cards with part 4 vocabulary", () => {
     expect([st(s, 1, "shaken"), block(s)]).toEqual([3, 8]);
   });
 
-  // "Apply 2 Bleeding. Deal 4 damage, plus 2 for each Bleeding on the target." (2026-12-06)
-  it("Twist the Knife on a fresh target: 2 Bleeding, then 4 + 2 x 2 = 8", () => {
+  // "Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target." (2026-12-06)
+  it("Twist the Knife on a fresh target: 3 Bleeding, then 4 + 3 x 3 = 13", () => {
     const s = play(begin("v4_post", ["twist_the_knife"]), 1, 1);
-    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([2, 192]);
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([3, 187]);
   });
-  it("Twist the Knife after Mark: 6 Bleeding, 16, and the Bleeding stays", () => {
+  it("Twist the Knife after Mark: 8 Bleeding, 28, and the Bleeding stays", () => {
     const s = play(play(begin("v4_post", ["mark", "twist_the_knife"]), 1, 1), 2, 1);
-    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([6, 184]);
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([8, 172]);
   });
 
   // "Deal 3 damage twice, plus once for each Paired card in your hand." (2026-12-06)
@@ -256,21 +256,21 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(end(begin("v4_post", ["loose_thread"], { pad: PAD12 }), [1])).length).toBe(7);
   });
 
-  // "Deal 4 damage twice. If your window holds 4 or more cards, deal 4 damage twice."
-  it("Telegraphed with no window: 8", () => {
-    expect(hp(play(begin("v4_post", ["telegraphed"]), 1, 1), 1)).toBe(192);
+  // "Deal 5 damage twice. If your window holds 2 or more cards, deal 5 damage twice."
+  it("Telegraphed with no window: 10", () => {
+    expect(hp(play(begin("v4_post", ["telegraphed"]), 1, 1), 1)).toBe(190);
   });
-  it("Telegraphed after Canvass (window 4): 16", () => {
+  it("Telegraphed after Canvass (window 4): 20", () => {
     const s = play(scryAllBack(play(begin("v4_post", ["canvass", "telegraphed"], { pad: PAD12 }), 1)), 2, 1);
-    expect(hp(s, 1)).toBe(184);
+    expect(hp(s, 1)).toBe(180);
   });
 
-  // "Deal 3 damage once, plus once for each different symbol among the other cards in your hand." (2026-12-06)
-  it("Theory with boot, lens, lips, key in hand: 5 hits of 3", () => {
-    expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(185);
+  // "Deal 4 damage once, plus once for each different symbol among the other cards in your hand." (2026-12-06)
+  it("Theory with boot, lens, lips, key in hand: 5 hits of 4", () => {
+    expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(180);
   });
-  it("Theory with a wild, a blank and its own boot only: 1 hit of 3", () => {
-    expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(197);
+  it("Theory with a wild, a blank and its own boot only: 1 hit of 4", () => {
+    expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(196);
   });
 
   // "Scry 3. Put a card from your hand on top of your draw pile."
@@ -310,13 +310,13 @@ describe("cards with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Deal 8 damage. If this defeats the target, draw 1 card."
+  // "Deal 10 damage. If this defeats the target, draw 1 card."
   it("Brass Tacks kills and draws 1", () => {
     expect(hand(play(begin("v4_frail", ["brass_tacks"], { pad: PAD12 }), 1, 1)).length).toBe(5);
   });
   it("Brass Tacks on a survivor draws nothing", () => {
     const s = play(begin("v4_frail", ["brass_tacks"], { pad: PAD12 }), 1, 3);
-    expect([hp(s, 3), hand(s).length]).toEqual([192, 4]);
+    expect([hp(s, 3), hand(s).length]).toEqual([190, 4]);
   });
 
   // "Fill 1 on the optional step. Exhaust."
@@ -347,12 +347,12 @@ describe("cards with part 4 vocabulary", () => {
     expect(block(s)).toBe(7);
   });
 
-  // "Deal 4 damage, plus 3 for each card Exhausted this encounter."
+  // "Deal 4 damage, plus 4 for each card Exhausted this encounter."
   it("Burned Bridges with nothing Exhausted: 4", () => {
     expect(hp(play(begin("v4_post", ["burned_bridges"]), 1, 1), 1)).toBe(196);
   });
-  it("Burned Bridges after Double Shift is Exhausted: 7", () => {
-    expect(hp(play(play(begin("v4_post", ["double_shift", "burned_bridges"]), 1), 2, 1), 1)).toBe(193);
+  it("Burned Bridges after Double Shift is Exhausted: 8", () => {
+    expect(hp(play(play(begin("v4_post", ["double_shift", "burned_bridges"]), 1), 2, 1), 1)).toBe(192);
   });
 
   // "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust."
@@ -460,9 +460,9 @@ describe("cards from the random third", () => {
     const s = play(begin("v4_biter", [up("bluff")]), 1, 1);
     expect([energy(s), exhausted(s)]).toEqual([3, [1]]);
   });
-  it("Closing In: 4 with no filled step, 8 with one", () => {
-    expect(hp(play(begin("v4_steps", ["closing_in"]), 1, 1), 1)).toBe(196);
-    expect(hp(play(begin("v4_steps", ["closing_in"], { relics: ["press_card"] }), 1, 1), 1)).toBe(192);
+  it("Closing In: 5 with no filled step, 10 with one", () => {
+    expect(hp(play(begin("v4_steps", ["closing_in"]), 1, 1), 1)).toBe(195);
+    expect(hp(play(begin("v4_steps", ["closing_in"], { relics: ["press_card"] }), 1, 1), 1)).toBe(190);
   });
   it("Coffee Royale: 1 energy, scry 3 kept in the window, then the front one drawn, Drunk 1; next turn Drunk 0", () => {
     let s = scryAllBack(play(begin("v4_post", ["coffee_royale"], { pad: PAD12 }), 1));
@@ -470,20 +470,20 @@ describe("cards from the random third", () => {
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
-  it("Double Cross Paired hits twice (14), unpaired once (7)", () => {
+  it("Double Cross Paired hits twice (16), unpaired once (8)", () => {
     const s = begin("v4_post", ["f_key", "double_cross"]);
     expect(paired(s)).toContain(2);
-    expect(hp(play(s, 2, 1), 1)).toBe(186);
-    expect(hp(play(begin("v4_post", ["double_cross"]), 1, 1), 1)).toBe(193);
+    expect(hp(play(s, 2, 1), 1)).toBe(184);
+    expect(hp(play(begin("v4_post", ["double_cross"]), 1, 1), 1)).toBe(192);
   });
-  it("Every Angle: 4 on a clean target, 8 on a Shaken one (Sweet Talk)", () => {
-    expect(hp(play(begin("v4_post", ["every_angle"]), 1, 1), 1)).toBe(196);
-    expect(hp(play(play(begin("v4_post", ["sweet_talk", "every_angle"]), 1, 1), 2, 1), 1)).toBe(192);
+  it("Every Angle: 5 on a clean target, 10 on a Shaken one (Sweet Talk)", () => {
+    expect(hp(play(begin("v4_post", ["every_angle"]), 1, 1), 1)).toBe(195);
+    expect(hp(play(play(begin("v4_post", ["sweet_talk", "every_angle"]), 1, 1), 2, 1), 1)).toBe(190);
   });
-  it("Flurry: 9; on an Exposed target (Rough Up) each 3 is 4", () => {
-    expect(hp(play(begin("v4_post", ["flurry"]), 1, 1), 1)).toBe(191);
+  it("Flurry: 12; on an Exposed target (Rough Up) each 3 is 4", () => {
+    expect(hp(play(begin("v4_post", ["flurry"]), 1, 1), 1)).toBe(188);
     const s = play(play(begin("v4_post", ["rough_up", "flurry"]), 1, 1), 2, 1);
-    expect(hp(s, 1)).toBe(200 - 9 - 12);
+    expect(hp(s, 1)).toBe(200 - 9 - 16);
   });
   it("Follow the Trail after Canvass draws the 4-card window", () => {
     const s = play(scryAllBack(play(begin("v4_post", ["canvass", "follow_the_trail"], { pad: PAD12 }), 1)), 2);
@@ -496,20 +496,21 @@ describe("cards from the random third", () => {
     expect(hp(play(begin("v4_post", ["haymaker"]), 1, 1), 1)).toBe(185);
     expect(hp(play(begin("v4_post", [up("haymaker")]), 1, 1), 1)).toBe(180);
   });
-  it("Inside Man: 6 Block; Paired also 1 energy back", () => {
-    expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([6, 2]);
+  it("Inside Man: 7 Block; Paired also 1 energy back", () => {
+    expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([7, 2]);
     const s = play(begin("v4_post", ["f_key", "inside_man"]), 2);
-    expect([block(s), energy(s)]).toEqual([6, 3]);
+    expect([block(s), energy(s)]).toEqual([7, 3]);
   });
-  it("Knuckle Up: 2 Grit, Exhausted; upgraded 3", () => {
+  it("Knuckle Up: 3 Grit, Exhausted; upgraded 4, not Exhausted", () => {
     const s = play(begin("v4_post", ["knuckle_up"]), 1);
-    expect([my(s, "grit"), exhausted(s)]).toEqual([2, [1]]);
-    expect(my(play(begin("v4_post", [up("knuckle_up")]), 1), "grit")).toBe(3);
+    expect([my(s, "grit"), exhausted(s)]).toEqual([3, [1]]);
+    const u = play(begin("v4_post", [up("knuckle_up")]), 1);
+    expect([my(u, "grit"), exhausted(u)]).toEqual([4, []]);
   });
-  // "Deal 3 damage, plus 1 for each card you have scried this encounter." (2026-12-06)
-  it("Paper Trail after Canvass (4 scried): 3 + 4; with nothing scried 3", () => {
+  // "Deal 3 damage, plus 2 for each card you have scried this encounter." (2026-12-06)
+  it("Paper Trail after Canvass (4 scried): 3 + 8; with nothing scried 3", () => {
     const s = play(scryAllBack(play(begin("v4_post", ["canvass", "paper_trail"], { pad: PAD12 }), 1)), 2, 1);
-    expect(hp(s, 1)).toBe(193);
+    expect(hp(s, 1)).toBe(189);
     expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(197);
   });
   // The maintainer's ruling 21 (2026-12-04): Drink 1.

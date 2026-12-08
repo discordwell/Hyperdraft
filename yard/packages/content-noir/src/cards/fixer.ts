@@ -41,8 +41,11 @@ export const fixerCards: readonly CardDef[] = [
     // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then
     // spends. It was a Block card on the "Block plus per X" template (act1-rulings 16-17).
     id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "attack", symbols: ["wild"],
-    base: face(1, [damage(4, { times: { base: 2, per: 1, of: paired } })]),
-    upgraded: face(1, [damage(5, { times: { base: 2, per: 1, of: paired } })]),
+    // The one tuning's dial (2026-12-08, BRIEF 5.19, the owner: "find the cards that are over-tuned by themselves and make
+    // them a little bit less so"): 3 a hit (4 upgraded), loose's, from extra loose's 4 (5): the one common over its
+    // rarity's spread in Acts 1 and 2 (robust z +3.0 / +3.8 and +3.4 / +2.9 on HP / damage a turn; notes/one-tuning-design.md 3.1).
+    base: face(1, [damage(3, { times: { base: 2, per: 1, of: paired } })]),
+    upgraded: face(1, [damage(4, { times: { base: 2, per: 1, of: paired } })]),
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
