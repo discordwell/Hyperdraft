@@ -2,11 +2,13 @@
 // browser and without building or testing the client, side by side:
 //   - typechecks the gameplay packages, their tests and bins, and the loops, and compiles the client against them
 //     (tsc -p packages/client: the contract check, so a protocol change never leaves the trunk uncompiled);
-//   - runs the fast tests of the gameplay packages (vitest's `game` project): the engine, the content and every
-//     content lint, the rules' examples, the text game, the simulated players' and the sims' unit tests;
-//   - checks the rules' text (wiki:check).
+//   - runs the fast tests of the gameplay packages (vitest's `game` and `game-isolated` projects): the engine, the
+//     content and every content lint, the rules' examples, the text game, the simulated players' and the sims' unit
+//     tests, and the rules' text (packages/wiki/test/build.test.ts builds the wiki and holds every check `pnpm
+//     wiki:check` runs);
 //   - runs the harness's fast checks: the ledger as a test, its own tests, the screen checks' and the art check's.
-// The slow tests that play whole runs are `pnpm game:soak`.
+// The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 90 s
+// (DESIGN 2.5): 62 s on 4 workers at ordinary load, from 117 s before L1 (2026-12-07).
 //
 //   pnpm game [--workers N]     (default: the machine's fast cores less 4)
 
@@ -17,9 +19,12 @@ const workers = workersOf(process.argv.slice(2));
 const t0 = performance.now();
 console.log(`pnpm game: ${YARD} on ${workers} workers`);
 
+const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
+
 const steps: Step[] = [
-  vitest("fast tests", "game", Math.max(1, workers - 1)),
-  { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"] },
+  // Both fast projects: `game`, whose files share a worker, and `game-isolated`, the files that mock a module. A test
+  // tagged `sweep` is the soak's; its file's other tests are the sample run here (vitest.config.ts).
+  withArgs(vitest("fast tests", "game*", Math.max(1, workers - 1)), "--tags-filter", "!sweep"),
   // The run log's server (tools/play-server, BRIEF 5.13): its handler is the hosted site's too.
   { name: "play-server tests", cmd: "node_modules/.bin/vitest", args: ["run", "--config", "tools/play-server/vitest.config.ts"] },
   tsc("tools/play-server"),

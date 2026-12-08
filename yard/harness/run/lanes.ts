@@ -162,7 +162,7 @@ export const branchOf = (game: string, stage: string): string => `yard/${game}/$
 /** A loop: the command run from the worktree's `yard/` at the merged head, and its budget in seconds (2.5, L86). */
 export type LoopSpec = { readonly cmd: readonly string[]; readonly budget: number; readonly what: string };
 
-/** Each lane's one loop. The words lane's wiki check and the harness's own tests are steps of `pnpm game`. */
+/** Each lane's one loop. The words lane's wiki checks (packages/wiki/test/build.test.ts) and the harness's own tests run in `pnpm game`. */
 export function defaultLoop(lane: Lane): LoopSpec {
   const game: LoopSpec = { cmd: ["pnpm", "game"], budget: LIMITS["loop.game"].value, what: "pnpm game" };
   if (lane === "graphics") return { cmd: ["pnpm", "gfx"], budget: LIMITS["loop.gfx"].value * 60, what: "pnpm gfx" };

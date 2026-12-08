@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { threadId } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { capacity, fastCores, holders, lease, machineSlots, withSlots } from "../src/index.ts";
+import { POLL_MS, capacity, fastCores, holders, lease, machineSlots, withSlots } from "../src/index.ts";
 import type { Lease } from "../src/index.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
@@ -17,6 +17,8 @@ const SLOTS = 3;
 let dir = "";
 const started: ChildProcessWithoutNullStreams[] = [];
 const leases: Lease[] = [];
+// Put back after each test: the game project runs the next file in this process (loops/shared-worker.ts).
+const saved = { ...process.env };
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "yard-lock-test-"));
@@ -29,6 +31,7 @@ afterEach(() => {
   for (const l of leases.splice(0)) l.release();
   for (const c of started.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill("SIGKILL");
   rmSync(dir, { recursive: true, force: true });
+  process.env = { ...saved };
 });
 
 const held = (): number => holders().held;
@@ -290,6 +293,30 @@ describe("withSlots", () => {
     expect(files()).toEqual([]);
     expect(await withSlots(2, ({ slots }) => slots)).toBe(2);
     expect(files()).toEqual([]);
+  });
+
+  // Regression (L1, 2026-12-07): a lease that held part of its least let its process end, as though workers kept it
+  // alive, so `pnpm game` exited 13 ("unsettled top-level await") with no line for its fast tests when they waited on a
+  // busy machine after its other steps had ended.
+  it("keeps its process alive while it waits holding part of its least", async () => {
+    const big = take(SLOTS, { min: 1, what: "a job above its share" });
+    await within(big.ready());
+    await until(() => big.held === SLOTS);
+    const child = spawn(process.execPath, [join(FIX, "step.ts")], { env: process.env });
+    started.push(child);
+    let out = "";
+    child.stdout.on("data", (d: Buffer) => void (out += d.toString()));
+    const exited = new Promise<number | null>((r) => child.once("exit", (code) => r(code)));
+    const step = () => holders().holders.find((h) => h.what === "test step");
+    await until(() => step() !== undefined);
+    // The job above its share gives back one of the two slots it owes; the step takes it and still waits for its least.
+    big.give(1);
+    await until(() => child.exitCode !== null || step()?.held === 1);
+    await new Promise((r) => setTimeout(r, 10 * POLL_MS));
+    expect(child.exitCode).toBe(null);
+    big.release();
+    expect(await within(exited)).toBe(0);
+    expect(JSON.parse(out)).toEqual({ slots: 2 });
   });
 
   it("covers the processes it starts, so a pool under a test runner never waits on the runner's own slots", async () => {
