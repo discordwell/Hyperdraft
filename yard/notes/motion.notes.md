@@ -295,3 +295,67 @@ and Augie flicking between rat bites; (11) the bystander's idle.
   breaths alike) starts every room spread, and some pair of seven will always be alike over some 6 s.
 - Still not built: the shadow's widening toward a lunge; the 60% pause of each blow before a burst's last.
 - CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
+
+## 2026-12-07, paintings stage (art top-up 4's poses on the stage)
+
+Task: teach the stage the paintings art top-up 4 added (yard/notes/art-topup-4.notes.md in the main checkout), then the
+look's open defects that need no painting (the shadow toward a lunge; anything in the strips that reads as a pause or a
+pop). Art: final/B as it stood (YARD_ART_OUT); another run kept adding to it during this stage (contact frames for the
+Bookkeeper, the Chorister, the Professor, Penhallow and Dunne, falls for Gus, the Bouncer, the Sandhog, the Picket
+Captain and Penhallow at 21:16): the stage takes those the same way, with no code per figure.
+
+- How the stage learns a painting: resolve.ts `morePoses(id)` lists the poses the finals' manifest gives the painting a
+  figure is drawn as (catalog.ts ART_OF: Benny Lusk is Benny's) beyond its catalog rows, each only with its file on disk;
+  sync-art.ts copies every pose the manifest lists for a painting the catalog draws; actors.ts loads them with the
+  figure, and the director asks `painted(who, pose)`, which reads the figure's loaded art (app.ts). Without the env's
+  word, or with a pose off the manifest or off the disk, the figure moves exactly as before: paintings.test.ts takes each
+  new pose out of a manifest (from the list, and from the disk) and compares every rig sample and mark, every 8 ms over
+  two seconds, with a stage that knows none.
+- A raise painter (any figure with a `contact` painting, and the old list): the raise (attack, Hale's attack1/2) from the
+  wind-up's start, the contact painting from the hit's cue, the frame its number shows, held through the hit pause and
+  the follow-through, home in the rest painting; it strikes as a blow (a heavy's slam), not the chop drawn over the
+  raise. Two blows in one act (Hale's Harrow Remembers) raise again between them. The Bootlegger's bottle: the raise
+  through the wind-up, the empty hand from the moment the bottle leaves, so no second bottle stays in his hand.
+- The mark: at the contact painting's weapon end (actors.ts `tip`: the alpha's furthest point toward the victim, measured
+  at load, its lean applied), frozen where it was first drawn. Found in the strips: most blows come from across the room
+  (Benny Lusk 600 px from Augie) and the weapon ends in the air, so a blow whose weapon falls short marks the victim's
+  front at the weapon's height. A thrown bottle marks its victim.
+- Augie's guard: on a hit Block stops whole (held as a hit painting is, back to rest from where its head was) and for a
+  Block card (a skill whose first effect is Block; StageCanvas.tsx `guards`), settling into it while the play lasts. His
+  stagger: a hit of 15 or more that gets through (the number on the page), held into a death; the loss's last frame,
+  falling into it from the hurt painting (rig.ts `fall`: the new painting starts stretched to the old one's head, at most
+  1.5 times, and comes down faster and faster over 120 ms), then sagging forward until the ink closes. Getting up from
+  one knee comes back from as far (two thirds of his height; a fifth short jumped 16% of him in a frame).
+- Falls: a figure with a `defeat` painting that is no boss (Big Sal, the Peacoat, Ashworth) falls into it at the kill
+  (the `defeated` cue), lands at 120 ms with a squash, dust and the stage shake of its class (a heavy 8 px down, 3 across;
+  a man none), holds it in colour 170 ms, inks and drains by 540 ms; the beat stays 400 ms (the drain runs past it and
+  holds no press). A boss falls into its defeat painting the same way and keeps its named 800 ms.
+- Ashworth's attack2: his blows take his two attack paintings by turns over the fight (a count of blows on the rig).
+- The shadow (design 4.9, the fix stage's "left"): under the overhead light it stretches the way the body leans, by up to
+  a quarter at a blow's 6 degrees, its back edge under the feet (toward a blow, back with a knock or a wind-up).
+- Stills found by measure (anim/flow.py over the captures) and fixed, each with a regression test: an attacker stood at
+  the end of its recoil (a blocked Goon 200 ms, Augie 100 ms after a Haymaker), Augie stood in his hurt painting between
+  the boss's men's blows and the cellar's rats (200 ms) and between a burst's shots, stood in a card's painting after its
+  first beat (300 ms and more: a talk, a look, a read, a Duck), stood tall in a buff's hold, and on one knee before the
+  loss's ink. A pop: at a step whose pose is not his idle he cut to his idle to walk to a blow (47 px); his idle now counts
+  as rest for the head-matched return.
+- Captures (capture.ts, held clock at 30 a second, 1440 by 900): the owner's build (art-runs/yard-noir/review/play-build-
+  motion, 096dab53, served as it is), light and lively, 28 scenes each: the fix stage's and anim/scenes.json (recorded
+  fights picked by anim/pick.ts; a kill sets its figure's HP to 1 and finds the play that kills it, a loss sets Augie's HP
+  to 1, Ashworth's two blows set it to 500). capture.ts now waits for the page to take a press before a scene's next act
+  (a press during a replay skipped it) and tries a refused photograph again. Strips: notes/motion-paint/ (the owner's
+  build, light, lively). Numbers (anim/measure.py):
+
+| Move | owner's build | light | lively |
+|---|---|---|---|
+| Yard Bull, Flatfoot, Benny Lusk, Picket Captain, Sandhog: painting the frame before its number, then on it | attack, attack | attack, contact | attack, contact |
+| Hale | attack1, attack1 | attack1, contact | attack1, contact |
+| The Bootlegger's bottle | idle, attack | contact (from the release), contact | contact, contact |
+| Duck, then a blow Block stops whole: Augie's painting | book; lips | guard; guard | guard; guard |
+| A hit of 15 or more: Augie's painting on its number | hurt | stagger | stagger |
+| A loss: Augie's last painting | hurt | stagger | stagger |
+| Ashworth's blows in turn | attack, attack | attack, attack2 | attack, attack2 |
+| Big Sal, the Peacoat, Ashworth killed: painting, frames in colour, frames until gone | hit, 3, 12 | defeat, 9, 16 | defeat, 9, 16 |
+| The Ragman killed | defeat, 15, 24 | defeat, 15, 24 | defeat, 15, 24 |
+| A Goon killed (no fall painting) | hit, 3, 12 | hit, 3, 12 | hit, 3, 12 |
+| Figures standing still mid-move 133 ms or more, 28 scenes (hit pauses and a loss's held end left out) | 28 | 0 | 0 |
