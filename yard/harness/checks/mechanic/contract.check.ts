@@ -9,10 +9,11 @@
 // game's, which the scaffold's pack carries), so the game's own modules are the ones loaded. Then a probe plays three
 // runs' first turns with the engine's guard on, each turn ending on a payload the module lists or grows, chosen at
 // random, so the risk module hears real turn ends and bills: the guard stops a risk hook that writes the defining
-// module's state (L62), and the modules' state must stay plain JSON. A game with no plan has not reached T4: the check
-// is blind and says so.
+// module's state (L62), the modules' state must stay plain JSON, and the defining module's progress, where it states
+// one, never falls inside a fight. A game with no plan has not reached T4: the check is blind and says so.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
+import type { GameState } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -24,7 +25,7 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "observe", "narrate"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "beforeBlock", "draw", "intentHidden", "progress", "observe", "narrate"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close"] as const) fn(m.run[k], `run.${k}`);
   if (m.endTurn !== undefined) {
@@ -101,6 +102,13 @@ function seeded(n: number): () => number {
 async function probe(game: Game): Promise<Fault[]> {
   const core = await import("../../../packages/core/src/index.ts");
   const payloads = core.payloadsOf(game);
+  const { defining } = game.rules.mechanics;
+  /** The defining module's progress in the fight on screen, or null outside a fight or for a module that states none. */
+  const progressOf = (s: GameState): number | null => {
+    const progress = defining.progress;
+    if (progress === undefined || s.screen.screen !== "encounter" || s.screen.enc.outcome !== null) return null;
+    return progress(core.encSim({ game, state: s, log: core.createLog(false) }), core.mechState(core.encSim({ game, state: s, log: core.createLog(false) }), defining));
+  };
   try {
     for (const runSeed of [1, 2, 3]) {
       const next = seeded(runSeed);
@@ -111,6 +119,7 @@ async function probe(game: Game): Promise<Fault[]> {
         const ends = legal.filter((l) => l.action.t === "endTurn");
         const plays = legal.filter((l) => l.action.t === "play");
         let action = (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+        const before = progressOf(s);
         if (plays.length > 0 && next() < 0.5) action = pickOf(plays).action;
         else if (ends.length > 0) {
           const es = core.encSim({ game, state: s, log: core.createLog(false) });
@@ -126,6 +135,10 @@ async function probe(game: Game): Promise<Fault[]> {
         const r = core.step(game, s, action);
         if (!r.ok) return [fault("mechanic.probe", "rules.mechanics", `the engine refused ${core.actionKey(action)} in the probe`)];
         s = r.state;
+        const after = progressOf(s);
+        if (after !== null && (after < 0 || after > 1)) return [fault("mechanic.progress", "rules.mechanics.defining.progress", `the defining module's progress is ${after}, outside 0 to 1`)];
+        if (before !== null && after !== null && after < before - 1e-9)
+          return [fault("mechanic.progress", "rules.mechanics.defining.progress", `the defining module's progress fell from ${before} to ${after} inside a fight, after ${core.actionKey(action)}: nothing a foe or the risk module does lowers it`)];
         const mech = { run: s.run.mech, fight: s.screen.screen === "encounter" ? s.screen.enc.mech : undefined };
         if (!plainJson(mech.run ?? null) || !plainJson(mech.fight ?? null))
           return [fault("mechanic.json", "rules.mechanics", "a module's state is not plain JSON (a save keeps only that, and the engine's clone copies only that)")];

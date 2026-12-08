@@ -116,3 +116,20 @@ describe("the mechanic contract's check, the independent check's plants", async 
     expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.json"]);
   });
 });
+
+describe("the mechanic contract's check, progress (A.2; delve's promise 16 and its second deliberate break)", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type S = { readonly height: number; readonly stacked: number };
+  const withProgress = (progress: (s: S) => number): Game => ({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: { ...cairn, progress: (_es, s) => progress(s as unknown as S) }, risk: echo } } });
+
+  it("passes a progress that only grows: the stones stacked this fight", async () => {
+    const v = await check.run(withProgress((s) => Math.min(1, s.stacked / 30)), ctxOf("x4-fixture", PLAN));
+    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
+  });
+
+  it("fails a progress that a foe lowers: the cairn's height, which hits knock down", async () => {
+    const v = await check.run(withProgress((s) => Math.min(1, s.height / 30)), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.progress"]);
+  });
+});

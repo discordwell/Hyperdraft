@@ -92,6 +92,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /** Ask 6: whether this enemy's intent is hidden now. */
   readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
+  /**
+   * How far its own objective has come in this fight, 0 to 1 (A.2; delve's seam dug over the seam). Nothing a foe or
+   * the risk module does lowers it: `mechanic.contract`'s probe fails a module whose progress falls inside a fight.
+   */
+  readonly progress?: (es: EncSim, s: S) => number;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */

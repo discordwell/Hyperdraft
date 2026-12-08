@@ -22,6 +22,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   beforeBlock?: (es, s, hit: { amount, attack, flags, source }) => { pass: number; block: boolean };
   draw?: (es, s, chassis: number) => number;
   intentHidden?: (es, s, enemy) => boolean;
+  progress?: (es, s) => number;              // 0 to 1 in this fight; never falls (the gate's probe holds it)
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
 };
 ```
@@ -39,10 +40,13 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 - **What it reads and writes.** A module reads anything public in `es` and calls core's exported verbs (`dealHit`,
   `addBlock`, `addEnemy`, `gainGold`, `emitMech`). **A risk module writes none of the defining module's state (L62).**
   Its hooks are given only their own state; its `writes` may not name the defining module (`mechanic.contract`);
-  and every risk hook runs under a comparison of the defining module's JSON before and after, which throws
+  and every risk member the engine calls (`init`, the hooks, `canPlay`, `beforeBlock`, `draw`, `intentHidden`,
+  `observe`, `run.close`) runs under a comparison of the defining module's JSON before and after, which throws
   `L62: the risk module ... wrote the defining module ...'s state`. Its bill lands through chassis paths (an
   arrival), which meet the defining module's step before Block as any hit does.
-- **Left out of A.2:** `legal`, `apply` (mid-turn and between-fight module actions), `won`, `progress`, `features`,
+- **What a payload would do.** `endTurnPlan(game, state, payload)` carries the modules' events of that turn end
+  (`mech`, absent when they say nothing), so a screen shows a row's price before Work.
+- **Left out of A.2:** `legal`, `apply` (mid-turn and between-fight module actions), `won`, `features`,
   `frameTags`, and the hooks `cardPlayed`, `cardDrawn`, `enemyDefeated`. Neither real mechanic needs them in T4. Each
   comes back with its first reader and its test.
 
@@ -53,7 +57,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
 | Fight start | the case's goals; the first shuffle; each module's `init` (defining, then risk), reading its run state |
 | Turn start | Block goes; Bleeding; **risk `turnStart`, then defining `turnStart`**; the draw, sized by each `draw` |
 | A play | the chassis's checks; each module's `canPlay` |
-| Turn end | **defining `turnEnd(payload)`, then risk `turnEnd(heard)`**; the hand discarded; statuses drop |
+| Turn end | **defining `turnEnd(payload)`, then risk `turnEnd(heard)`**, the risk module's also on a turn end that won the fight; the hand discarded; statuses drop |
 | A hit on you | its number; **each `beforeBlock`, defining first**; Block, unless one said `block: false`; HP |
 | Intents shown | hidden where `hideIntents` stands or any module's `intentHidden` says so, enemy by enemy |
 | Room cleared | the next wave, or the fight won; the last wave again only when the defining module has a `secondWay` |
@@ -84,6 +88,8 @@ case's goals, Drunk), so neither has `init`. The spend limit is a chassis limit 
 `mechanic.contract` (`yard/harness/checks/mechanic/contract.check.ts`): T4's gate, which T3's gate text names (T3's
 session reads the mechanic document against this page; the modules are T4's to write, and a blind gate holds its
 stage). The plan (`yard/games/<id>/bible/plan.ts`, written by T4) names a defining and a risk module; each is the
-game's, with its role and its members' types; the risk module's `writes` names nothing of the defining module's; the
-plan names three or more growth systems (L9); a probe plays the first fight's turns under the L62 guard. A game with
-no plan is blind, with that reason.
+game's, with its role and its members' types, and neither is a first-game module the scaffold's pack lends; the risk
+module's `writes` names nothing of the defining module's; the plan names three or more distinct growth systems (L9);
+a probe plays three runs' first turns under the L62 guard, ending each turn on a payload the module lists or grows,
+chosen at random, and holds the modules' state to plain JSON and the defining module's `progress` to never falling.
+A game with no plan is blind, with that reason.
