@@ -243,3 +243,22 @@ Best of three and median: four-dollars 59.6 and 60.8 s; delve 59.6 and 61.0 s. I
 | a write of cufflink as an Act 3 case closes, which only Act 1 reads (act3/cases.ts) | green, all 3490 fast tests and every typecheck | fails: lint 6, "cufflink @ case the_lamplighters_round onClose" | **a missing sample** for the content (R16's test guards the model, not the content). Fixed (eb8e3ce8): "lint 6, act by act", each act's model alone (about 0.2 s for all three): a write needs a reader in its act or a later one, a read a writer in its act or an earlier one. Sound against the sweep, since a run never goes back an act. It fails on the plant and passes on the content |
 | the census's rows lose the elite fights | green | green | neither run fights an elite (both seed 7 runs; T2 meets two bosses and no elite); no loss from the move |
 | an encounter's digest line keeps its result and length but loses its decisions' hash (sim/src/behaviour-digest.ts) | green | green | neither the sample nor the whole share catches it: the digest test guards the move and the rule change, not the hash. The base has the same gap; no loss from the move |
+| Flurry's base hits 4 to 5 under extra loose only (variants/extra-loose.ts) | green, all 3491 fast tests | the default soak plays loose and does not see it; `pnpm game:soak --tuning extra-loose`'s trace gate does: the 12 greedy encounter items of the trace gate under extra loose, against digest.extra-loose.txt, differ 12 of 12 on the plant and 0 of 12 on the clean tree (a scratch worktree, 3.8 s) | see below |
+
+Fixed by the check (eb8e3ce8): `packages/sim/test/damage-census.test.ts` and `packages/content-noir/test/content.test.ts`
+(the two rows marked a missing sample). Clean, both files: 101 pass, 6 skipped, 5.1 s.
+
+**The extra-loose number.** Only the extra-loose soak catches it, and the trace gate records the state's JSON, which
+holds the content's hash, so it catches every change to extra loose's content, meant or not. `pnpm game` cannot tell a
+meant change of a tuning's number from a slip, and a stage's end runs only `pnpm game`, so a slip in extra loose reaches
+the trunk and stays until someone runs `pnpm game:soak --tuning extra-loose`; the plain soak does not. That was so at the
+base too (the trace gate has been the soak's since L1, and L2 moved nothing about tunings). For a stage that changes
+four-dollars' numbers it is not enough: such a stage's done should include the extra-loose soak, or the plain soak
+should run the trace gate under each named tuning. Left open; not L2's change.
+
+**Selective running** was not built, so there is no selector to construct an unreachable change against.
+
+### The trace gate on loose (02:07 to 02:18)
+
+`node packages/sim/bin/trace.ts --workers 8` at 741949ee: 101 items, 0 differ, identical, in 624.9 s (1605 CPU-s;
+bench 1.05 before and after, load 14.1 before, 11.6 after, other runs sharing the machine).

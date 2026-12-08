@@ -520,8 +520,8 @@ describe("authoring lints (part 1 section 5)", () => {
   // `pnpm game`'s sample of the two sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
   // an Act 3 case closed passed every fast test). Each act's model alone takes milliseconds. A run never goes back an
   // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
-  // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site an enemy
-  // shares between acts counts in whichever act serves it.
+  // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site in more
+  // than one act (an enemy's) passes when one of its acts has what it needs.
   it("lint 6, act by act (pnpm game's sample): every write of a flag has a reader in its act or a later one, and every read a writer in its act or an earlier one", () => {
     const actOnly = (n: number) => <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === n));
     const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }) }));
