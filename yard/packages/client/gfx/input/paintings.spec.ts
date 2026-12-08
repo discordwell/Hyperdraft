@@ -1,7 +1,8 @@
-// Art top-up 4's paintings on the fight stage, in the built page with the real art (the owner, 2026-12-07, BRIEF 5.16:
-// "reaction animations for when they're being hit ... and the same for attacking"): each figure that paints its attack
-// as a raise strikes in its contact painting on the frame its number shows; Augie puts his guard up for a Block card and
-// meets a blow Block stops whole with it; Big Sal falls in his defeat painting at the kill. On recorded fights (the
+// Art top-up 4's and 5's paintings on the fight stage, in the built page with the real art (the owner, 2026-12-07, BRIEF
+// 5.16: "reaction animations for when they're being hit ... and the same for attacking"): each figure that paints its
+// attack as a raise strikes in its contact painting on the frame its number shows; Augie puts his guard up for a Block
+// card and meets a blow Block stops whole with it; each heavy with a fall painting falls in it at the kill; the Goon, the
+// Mugger and the Pickpocket come back from a hit through their recover paintings. On recorded fights (the
 // gameplay loop's frames), on a clock the test holds. A painting the art has not got is skipped: the stage then moves as
 // before (test/stage/paintings.test.ts holds that).
 
@@ -27,6 +28,8 @@ type Win = {
     settled(): Promise<void>;
     observation(): Observation;
     act(k: string): Promise<unknown>;
+    select(uid: number | null): void;
+    idle(): boolean;
     clock: { freeze(): void; advance(ms: number): Promise<void> };
   };
   __yardStage?: { probe(): Probe };
@@ -34,7 +37,21 @@ type Win = {
 
 const probe = (page: Page): Promise<Probe> => page.evaluate(() => (window as unknown as Win).__yardStage!.probe());
 const advance = (page: Page, ms: number): Promise<void> => page.evaluate((m) => (window as unknown as Win).__yard.clock.advance(m), ms);
-const pops = (page: Page): Promise<number> => page.evaluate(() => document.querySelectorAll("[data-fx=pop]").length);
+/**
+ * How many numbers have shown so far: each pop element is counted once, the first frame it shows. A count of those on
+ * the page missed a number that showed on the frame another went (the Flood's 5, then Dunne's 17 at Sluice Gate Nine).
+ */
+const pops = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const w = window as unknown as { __popsSeen?: number };
+    for (const e of document.querySelectorAll<HTMLElement>("[data-fx=pop]")) {
+      if (e.dataset["counted"] === undefined) {
+        e.dataset["counted"] = "1";
+        w.__popsSeen = (w.__popsSeen ?? 0) + 1;
+      }
+    }
+    return w.__popsSeen ?? 0;
+  });
 
 /** The poses the page's art lists for a painting (the finals' manifest it was built with). */
 async function listed(page: Page, id: string): Promise<readonly string[]> {
@@ -64,7 +81,12 @@ async function open(page: Page, save: GameState | { readonly reference: string }
   return errors;
 }
 
+/**
+ * Presses `key` once the page takes presses: a press while a replay runs is skipped (a fight a few turns on opens on its
+ * Scene's beat). The store's idle reads a snapshot an empty select rebuilds on the held clock (capture.ts does the same).
+ */
 async function press(page: Page, key: string): Promise<void> {
+  for (let i = 0; i < 600 && !(await page.evaluate(() => ((window as unknown as Win).__yard.select(null), (window as unknown as Win).__yard.idle()))); i++) await advance(page, FRAME);
   await page.evaluate((k) => void (window as unknown as Win).__yard.act(k), key);
   await page.waitForTimeout(100);
 }
@@ -74,25 +96,43 @@ const endKey = (o: Observation): string | undefined => o.legal.find((l) => l.act
 type Ev = { readonly e?: string; readonly block?: string; readonly label?: string; readonly children?: readonly Ev[]; readonly [k: string]: unknown };
 const flat = (xs: readonly Ev[], act: string | null = null): { readonly ev: Ev; readonly act: string | null }[] => xs.flatMap((x) => (x.block !== undefined ? flat(x.children ?? [], x.block === "enemyAct" ? (x.label ?? null) : act) : [{ ev: x, act }]));
 
-/** The first recorded turn start whose empty end of turn has `id`'s blow get through to Augie, as its save. */
+/**
+ * The first recorded turn start whose empty end of turn has `id`'s blow get through to Augie, as its save; else the
+ * first that comes to one after empty ends of turn (at most four, Augie's HP kept full): art top-up 5's contact painters
+ * strike on no recorded turn start.
+ */
 function blowBy(id: string): GameState | null {
   const name = noir.content.enemies[id as keyof typeof noir.content.enemies]?.name.toLowerCase();
-  for (const f of allFrames()) {
-    if (!f.tags.includes("turn-start")) continue;
-    const o = observe(noir, f.save as never);
-    if (o.screen.view !== "encounter") continue;
-    const e = o.screen.enemies.find((x) => x.enemy === id && !x.justIn);
+  const strikes = (s: GameState): { readonly hits: boolean; readonly next: GameState | null } => {
+    const o = observe(noir, s as never);
+    const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
     const end = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
-    if (e === undefined || end === undefined) continue;
-    const r = stepGame(noir, f.save as never, end.action, { events: true }) as { ok: boolean; events?: readonly Ev[] };
-    if (!r.ok) continue;
-    const names = [name, e.cast?.toLowerCase()];
-    if (flat(r.events ?? []).some(({ ev, act }) => ev.e === "hit" && (ev["target"] as { unit: string }).unit === "player" && (ev["amount"] as number) > (ev["absorbed"] as number) && names.includes(act?.toLowerCase()))) return f.save as GameState;
+    if (e === undefined || end === undefined) return { hits: false, next: null };
+    const r = stepGame(noir, s as never, end.action, { events: true }) as { ok: boolean; events?: readonly Ev[]; state?: GameState };
+    if (!r.ok) return { hits: false, next: null };
+    // Its name and the name it is cast as, never "no name": a blow of the room (the Flood) is in no enemy's act, and an
+    // enemy cast as nobody matched it (Sluice Gate Nine's water read as Dunne's blow).
+    const names = [name, e.cast?.toLowerCase()].filter((x) => x !== undefined);
+    const hits = flat(r.events ?? []).some(({ ev, act }) => ev.e === "hit" && (ev["target"] as { unit: string }).unit === "player" && (ev["amount"] as number) > (ev["absorbed"] as number) && act !== null && names.includes(act.toLowerCase()));
+    return { hits, next: r.state ?? null };
+  };
+  const starts = allFrames().filter((f) => f.tags.includes("turn-start"));
+  for (const f of starts) if (strikes(f.save as GameState).hits) return f.save as GameState;
+  for (const f of starts) {
+    let s: GameState | null = JSON.parse(JSON.stringify(f.save)) as GameState;
+    for (let turn = 0; turn < 4 && s !== null; turn++) {
+      const run = (s as unknown as { run: { hp: number; maxHp: number } }).run;
+      run.hp = run.maxHp;
+      const x = strikes(s);
+      if (x.hits && turn > 0) return s;
+      s = x.next;
+    }
   }
   return null;
 }
 
-for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale"]) {
+// Art top-up 4's (a few) and top-up 5's contact painters.
+for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale", "chorister", "bookkeeper", "professor", "penhallow", "dunne"]) {
   test(`strikes ${id}'s blow in its contact painting on the frame its number shows, after its raise`, async ({ page }) => {
     const save = blowBy(id);
     test.skip(save === null, `no recorded turn with ${id}'s blow`);
@@ -159,36 +199,76 @@ test("puts Augie's guard up for a Duck, and meets the Goon's punch with it when 
   throw new Error("the Goon's punch never landed");
 });
 
-test("falls Big Sal in his defeat painting at the kill", async ({ page }) => {
-  // A recorded fight with Big Sal standing, his HP set to 1, and the first play aimed at him that kills him.
-  let found: { save: GameState; key: string } | null = null;
+/**
+ * A recorded fight with `id` standing, its HP set to `hp`, and the first play aimed at it whose events pass `want`: the
+ * save and the play's key, or null.
+ */
+function aimedAt(id: string, hp: number, want: (evs: ReturnType<typeof flat>, uid: number) => boolean): { readonly save: GameState; readonly key: string } | null {
   for (const f of allFrames()) {
-    if (!f.tags.includes("turn-start") || found !== null) continue;
+    if (!f.tags.includes("turn-start")) continue;
     const o0 = observe(noir, f.save as never);
-    const sal = o0.screen.view === "encounter" ? o0.screen.enemies.find((e) => e.enemy === "big_sal" && !e.justIn) : undefined;
-    if (sal === undefined) continue;
+    const e = o0.screen.view === "encounter" ? o0.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
+    if (e === undefined) continue;
     const save = JSON.parse(JSON.stringify(f.save)) as GameState;
-    (save as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } }).screen.enc.enemies.find((e) => e.uid === sal.uid)!.hp = 1;
+    (save as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } }).screen.enc.enemies.find((x) => x.uid === e.uid)!.hp = hp;
     const o = observe(noir, save as never);
-    const kill = o.legal.find((l) => {
-      if (l.action.t !== "play" || (l.action as { target: number | null }).target !== sal.uid) return false;
+    const play = o.legal.find((l) => {
+      if (l.action.t !== "play" || (l.action as { target: number | null }).target !== e.uid) return false;
       const r = stepGame(noir, save as never, l.action, { events: true }) as { ok: boolean; events?: readonly Ev[] };
-      return r.ok && flat(r.events ?? []).some(({ ev }) => ev.e === "defeated" && ev["enemy"] === sal.uid);
+      return r.ok && want(flat(r.events ?? []), e.uid);
     });
-    if (kill !== undefined) found = { save, key: kill.key };
+    if (play !== undefined) return { save, key: play.key };
   }
-  test.skip(found === null, "no recorded fight with Big Sal");
-  const errors = await open(page, found!.save);
-  test.skip(!(await listed(page, "big_sal")).includes("defeat"), "the art has no fall for Big Sal");
-  await press(page, found!.key);
-  for (let ms = 0; ms < 8000; ms += FRAME) {
-    await advance(page, FRAME);
-    const sal = (await probe(page)).figures.find((f) => f.id === "big_sal" && f.kind === "fighter");
-    if (sal?.leaving === true) {
-      expect(sal.pose).toBe("defeat");
-      expect(errors).toEqual([]);
-      return;
+  return null;
+}
+
+// Big Sal's and the Peacoat's falls (art top-up 4) and the five art top-up 5 painted.
+for (const id of ["big_sal", "peacoat", "bouncer", "picket_captain", "gus", "penhallow", "sandhog"]) {
+  test(`falls ${id} in its defeat painting at the kill`, async ({ page }) => {
+    const found = aimedAt(id, 1, (evs, uid) => evs.some(({ ev }) => ev.e === "defeated" && ev["enemy"] === uid));
+    test.skip(found === null, `no recorded fight with ${id}`);
+    const errors = await open(page, found!.save);
+    test.skip(!(await listed(page, id)).includes("defeat"), `the art has no fall for ${id}`);
+    await press(page, found!.key);
+    for (let ms = 0; ms < 8000; ms += FRAME) {
+      await advance(page, FRAME);
+      const f = (await probe(page)).figures.find((x) => x.id === id && x.kind === "fighter");
+      if (f?.leaving === true) {
+        expect(f.pose).toBe("defeat");
+        expect(errors).toEqual([]);
+        return;
+      }
     }
-  }
-  throw new Error("Big Sal never fell");
-});
+    throw new Error(`${id} never fell`);
+  });
+}
+
+// Art top-up 5's recover paintings: after Augie's blow the figure comes back from its hit painting through its recover
+// painting to rest, and its head (as drawn: the probe's crown) never jumps on the way, where a cut back moved it 13 to
+// 47 px in a frame (the owner, 2026-12-07, BRIEF 5.16: "reaction animations for when they're being hit").
+for (const id of ["goon", "mugger", "pickpocket"]) {
+  test(`brings ${id} back from a hit through its recover painting to rest, its head a few pixels a frame`, async ({ page }) => {
+    // A blow that gets through and puts no status on it, which has its own stagger.
+    const found = aimedAt(id, 99, (evs, uid) => evs.some(({ ev }) => ev.e === "hit" && (ev["target"] as { uid?: number }).uid === uid && (ev["amount"] as number) > (ev["absorbed"] as number)) && !evs.some(({ ev }) => ev.e === "status"));
+    test.skip(found === null, `no recorded fight with ${id}`);
+    const errors = await open(page, found!.save);
+    test.skip(!(await listed(page, id)).includes("recover"), `the art has no recover painting for ${id}`);
+    await press(page, found!.key);
+    const seen: string[] = [];
+    let was: { readonly x: number; readonly y: number } | null = null;
+    let most = 0;
+    for (let ms = 0; ms < 5000; ms += FRAME) {
+      await advance(page, FRAME);
+      const f = (await probe(page)).figures.find((x) => x.id === id && x.kind === "fighter") as (Figure & { readonly crown: { readonly x: number; readonly y: number } | null }) | undefined;
+      if (f === undefined || f.crown === null) continue;
+      if (seen[seen.length - 1] !== f.pose) seen.push(f.pose);
+      // From the change out of the hit painting on: the way back.
+      if (seen.includes("hit") && f.pose !== "hit" && was !== null) most = Math.max(most, Math.hypot(f.crown.x - was.x, f.crown.y - was.y));
+      was = f.crown;
+      if (seen.includes("recover") && f.pose === "idle" && ms > 2500) break;
+    }
+    expect(seen.slice(seen.indexOf("hit"))).toEqual(["hit", "recover", "idle"]);
+    expect(most).toBeLessThan(7);
+    expect(errors).toEqual([]);
+  });
+}
