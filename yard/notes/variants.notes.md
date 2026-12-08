@@ -88,3 +88,29 @@ session continues from the last line.
   dirt is the two audio files a build re-dates, not code). No page errors. `pnpm sim:runlog <runlogs> --bot none`:
   2 runs read, 22 decisions, 0 refused; the extra loose header names `tuning: "extra-loose"` and content 42a37ff4
   (loose 9f4baa10). Screenshots: packages/client/shots/variants/{loose,extra-loose}-{0..4}-*.png.
+- 21:40 gfx:input on the merged head: 163 of 164, the one failing "Study keeps every card where it was and its scroll"
+  (peek.spec, defect 5), about one load in eight before this unit's Study changes too (run with the old Study.tsx and
+  style.ts: 1 of 8). Cause, measured: ScrollMore's 44 px strip under the grid went when the list reached its end, the
+  grid grew 44 px, its scroll was cut to fit, and that cut value was the one kept for the Study after the first
+  upgrade; the new Study also mounted a frame before its strip came in, and the same cut happened there. Fix: the strip
+  stays (empty) while the list overflows the room it has without it, and Study sets the kept scroll again the next
+  frame. 16 of 16 after.
+- 22:00 The loops at 9ca8a4c2 on port 4882 with final/B: `pnpm gfx` green (348 frames, 699 pictures, 0 failing; facts
+  1740 pages; drawn 20 incl. NEW RUN with extra loose chosen, both skins, both sizes); `pnpm gfx:input` green (164,
+  incl. variants.spec's five; the resize sweep ok on all 14 screens, reward and Study included).
+  `pnpm yard check --stage G4`: resize-sweep, pending-choice, words-at-rest-fight, words-at-rest, glyphs pass;
+  first-look fails as expected (waits on a reader stage); clipping fails on one page the base already has:
+  run/expert/regular/1056017/244 at 1024x768, a told wave of three waits at the door and the third Goon stands past
+  the right edge (staging of the joined game's waiting spot; this unit changed no stage position).
+
+## What is left, and why
+
+- The six new cards (airtight_case, dead_to_rights, method, on_the_payroll, rub_salt_in, throw_the_book) draw the
+  game's drawn stand-in (status "drawn"); their art lines are in notes/art-topup-2.md for the art run. No image made.
+- `ui/glyph.just_in` is still the hat stand-in (art-topup-2.md).
+- The wiki has no Tunings page (the join left it out; core2's later fix to it is not carried). The play page carries
+  each variant's sentence.
+- The Crowd's Bets and the chute's Scratching show as the clock with the name in the tooltip, not drawn on the chip:
+  drawn, it was a word past the fight's 30 at rest.
+- A JSON variant file (`readVariant` on parsed JSON) is supported by core, but the sim and the text game take a
+  variant by name only; a variant that is not in the game's folder is not a flag yet.
