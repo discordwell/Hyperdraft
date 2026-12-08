@@ -630,7 +630,7 @@ export class Director {
     const s = this.scale();
     r.walk = { t0: t, t1: t + ms, period: b.period, amp: b.amp * s, ...(b.squash > 0 ? { squash: b.squash } : {}) };
     const way = Math.sign(x - start.x) * r.side;
-    if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(t, 120, way * b.lean * this.lv(1.3), ease.out).to(t + ms - 120, 160, 0, ease.out);
+    if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
     if (r.weight === "boss" || (r.weight === "heavy" && this.level === "lively")) for (let k = 1, at = t + b.period; at < t + ms && k <= 4; k++, at += b.period) this.dust(r, at, 0.6);
     // It lands with a settle, and dust at its feet.
     r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);
@@ -1059,7 +1059,8 @@ export class Director {
     // The painting's cut back to idle lands with a settle, not a pop.
     v.squash.set(back, 0.02).to(back, 120, 0, ease.out);
     if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 100, high: high + 0.12, toward: h.toward });
-    const size = (this.level === "lively" ? 20 : 14) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.5 : 1);
+    // Radius 18 px at light, 24 at lively: the design's 14 and 20 read as specks on a 340 px figure on screen.
+    const size = (this.level === "lively" ? 24 : 18) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.5 : 1);
     this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 200 : 120), high, size, kill: h.kill, toward: h.toward });
     if (h.heavy) this.dust(v, t, 1);
   }

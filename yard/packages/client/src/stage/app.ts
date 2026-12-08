@@ -101,6 +101,8 @@ export type StageProbe = {
   readonly drawnAt: number;
   /** How far the stage punch has the picture moved now, in px (notes/motion-design.md 4.9). */
   readonly punch: number;
+  /** Whether a move the director runs is under way (the idles aside). */
+  readonly moving: boolean;
   /** The enemies' row scale this frame (layout/encounter.ts rowFit): 1 when the row stands at its figures' own sizes. */
   readonly rowK: number;
   /** The background picture's key, whether it is the reverse shot, and where it is drawn on the canvas. */
@@ -154,7 +156,11 @@ export class StageApp {
   private idleNow = 0;
   private idleHeld = 0;
   private idleSeen = Number.NaN;
-  /** A tick is asked for after this frame's cues land (see `onCue`). */
+  /**
+   * A tick is asked for at the end of this frame. The clock ran the stage's tick before the timeline delivered the
+   * frame's cues, so the canvas showed every replay one frame behind the page and drew a blow a frame after its number
+   * (notes/motion-design.md, defect 2): the tick now runs after every loop of the frame, before the browser paints.
+   */
   private late = false;
   private rowK = 1;
   /** Something shown changed outside the clock (a scene, a cue, a size, an image), so the next tick renders. */
@@ -194,10 +200,11 @@ export class StageApp {
     this.look = new LookLayer((p) => this.track(p), this.plate);
     this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
     app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
-    // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
+    // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes. The
+    // tick runs once the frame's loops have all run, after the timeline has delivered the frame's cues (see `late`).
     deps.clock.loop(() => {
       if (this.destroyed) return false;
-      this.tick();
+      this.tickLate();
       return true;
     });
   }
@@ -359,19 +366,20 @@ export class StageApp {
     for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
   }
 
-  /**
-   * A cue lands. The clock runs the stage's tick before the timeline delivers a frame's cues, so the canvas drew a cue
-   * one frame after the page showed its number (notes/motion-design.md, defect 2): the stage ticks again once the
-   * frame's cues have all landed, before the browser paints, so a blow lands on the frame its number shows.
-   */
+  /** A cue lands: drawn at the end of this frame, with the frame's other cues (`late`), so a blow lands on the frame its number shows. */
   onCue(d: Delivered): void {
     this.driver.onCue(d);
     this.invalidate();
+    this.tickLate();
+  }
+
+  /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered (`late`). */
+  private tickLate(): void {
     if (this.late || this.destroyed) return;
     this.late = true;
     queueMicrotask(() => {
       this.late = false;
-      if (this.dirty && !this.destroyed) this.tick();
+      if (!this.destroyed) this.tick();
     });
   }
 
@@ -521,6 +529,7 @@ export class StageApp {
       renders: this.renders,
       drawnAt: this.drawnAt,
       punch: d.punchAt(t),
+      moving: d.moving(t),
       rowK: this.rowK,
       plate: this.plate.texture === Texture.EMPTY ? null : this.plateDrawn(),
       dip: d.dipAt(t),

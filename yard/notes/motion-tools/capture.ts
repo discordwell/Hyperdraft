@@ -4,16 +4,18 @@
 // pose, the marks, and the damage pops the page shows. Writes <out>/<scene>/NNNN.jpg and <out>/<scene>.jsonl.
 //
 // Run from yard/ after a client build with the real art (YARD_ART_OUT): node notes/motion-tools/capture.ts <out> [scene...]
-// One browser, one page. Port 4877 (YARD_MOTION_PORT moves it).
+// One browser, one page. Port 4877 (YARD_MOTION_PORT moves it). YARD_MOTION_DIST serves another build (the starting
+// commit's, for the comparison strips); YARD_MOTION_LEVEL opens the page at ?motion=<level> (off, light, lively).
+// A scene may load a save from a JSON file (`savePath`): a fight real play recorded, for a gunman's or a bottle's act.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { launch } from "../../packages/client/gfx/browser.ts";
 import { serve } from "../../packages/client/gfx/serve.ts";
 
 type Act = { readonly t: "play"; readonly card: string; readonly at?: "first" | string } | { readonly t: "end" } | { readonly t: "wait"; readonly ms: number };
-type Scene = { readonly name: string; readonly spec: unknown; readonly acts: readonly Act[]; readonly restMs?: number };
+type Scene = { readonly name: string; readonly spec?: unknown; readonly savePath?: string; readonly acts: readonly Act[]; readonly restMs?: number };
 
 const FRAME = 1000 / 30;
 
@@ -38,6 +40,9 @@ const SCENES: readonly Scene[] = [
   { name: "boss", spec: { reference: "v2-boss" }, acts: [{ t: "play", card: "knuckle_up" }, { t: "end" }] },
   // The small class: a Jab that kills a rat in the crowded cellar, then the rats' turn.
   { name: "cellar", spec: { reference: "v2-cellar" }, acts: [{ t: "play", card: "jab", at: "first" }, { t: "end" }] },
+  // A gunman's burst and a thrown bottle, from fights real play recorded (motion-tools/saves/, picked by pick-saves.ts).
+  { name: "gun", savePath: "notes/motion-tools/saves/gun.json", acts: [{ t: "end" }] },
+  { name: "bottle", savePath: "notes/motion-tools/saves/bottle.json", acts: [{ t: "end" }] },
 ];
 
 type Probe = {
@@ -55,7 +60,9 @@ const out = process.argv[2];
 if (out === undefined) throw new Error("usage: node notes/motion-tools/capture.ts <out> [scene...]");
 const only = process.argv.slice(3);
 const port = Number(process.env["YARD_MOTION_PORT"] ?? 4877);
-const server = await serve(port, "B");
+const dist = process.env["YARD_MOTION_DIST"];
+const level = process.env["YARD_MOTION_LEVEL"];
+const server = await serve(port, "B", dist);
 const browser = await launch();
 const ev = <T>(page: Page, js: string): Promise<T> => page.evaluate(js) as Promise<T>;
 
@@ -83,10 +90,11 @@ async function run(scene: Scene): Promise<void> {
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`${server.url}index.html?hooks=1`);
+  await page.goto(`${server.url}index.html?hooks=1${level === undefined ? "" : `&motion=${level}`}`);
   await ev(page, "window.__yard.ready()");
   await ev(page, "window.__yard.setSpeed('normal')");
-  await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), scene.spec);
+  if (scene.savePath !== undefined) await page.evaluate((s) => (window as unknown as { __yard: { loadSave(x: unknown): Promise<void> } }).__yard.loadSave(s), JSON.parse(readFileSync(scene.savePath, "utf8")) as unknown);
+  else await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), scene.spec);
   await ev(page, "window.__yard.settle()");
   await ev(page, "window.__yard.settled()");
   for (let i = 0; i < 200; i++) {

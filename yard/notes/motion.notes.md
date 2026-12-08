@@ -117,3 +117,24 @@ Deliverable: yard/notes/motion-design.md.
   budget.ts, mesh-proto.html, mesh-proto.ts). Strips: notes/motion-strips/ (today-*, defect-*, mesh-proto-*).
 - Client build in packages/client/dist was finished by hand (vite build) after the music download stalled on the
   network in music.ts --ensure (a fetch with no timeout); the art and the stage do not depend on it.
+
+## 2026-12-07, build stage (notes/motion-design.md built)
+
+- Baseline build saved before any change (the starting commit's client with the frozen art) in the run's scratchpad,
+  for the comparison strips and the latency measure.
+- Built: shared/theme/weight.ts (classes, ACT_LEAD, hitPause/windowPause, defeatMs); durations.ts and timeline.ts time
+  the named beats (the store hands the timeline each enemy's class from its known enemies: core's View has no enemy
+  id); rig.ts (class idles centred on the painting, skew, the Body deformation, lively fidgets); director.ts (classes on
+  every rig, wind-ups by how a blow is thrown, contact on the cue, reactions by class, several hits building, kill,
+  wince, buff/brace/stagger/tremble, arrival bob and settle, marks, punch, pauses); actors.ts (MeshPlane 4x16 drawn
+  only while the body deforms, the sprite at rest, so a frozen page is drawn exactly as before; rowX for defect 1);
+  effects.ts (impact, guard, muzzle, tracer, bottle, dust); app.ts (world container for the punch, a tick after the
+  frame's cues for defect 2, the level, the idle clock that holds through a pause at lively); level.ts (?motion=).
+- Changed from the design, on evidence:
+  - The breath is centred on the painting (the chest goes up and down about it), not raised from it: with the lively
+    depths the head rose 3.3% of its height and broke rule 6 (3%); centred it rises at most 1.7%.
+  - Phases by placement order, not by a hash of who: a hash put a bystander in step with a Goon (correlation 0.95).
+    The nth figure placed takes the rate frac(n x 0.5226) and the phase frac(n x golden ratio); 0.5226 came from a
+    search keeping ten figures' breaths under 0.36 correlation over 30 s.
+  - The lively rat hop (6 px) is kept though it lifts a rat 7% of its height; only the breath is held to 3%.
+  - A blocked-whole hit with no damage (amount 0) braces like a blocked one (it used to show a 6 px knock).
