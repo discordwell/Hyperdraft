@@ -68,7 +68,9 @@ function brief(id: string, title: string, theme: string, stops: readonly StopNo[
 }
 
 /** The pack's TypeScript project: `pnpm game --game <id>` typechecks it (loops/steps.ts forGame). */
-const TSCONFIG = `${JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions: { types: ["node"] }, include: ["content/**/*.ts", "test/**/*.ts"] }, null, 2)}\n`;
+// The game's plan (bible/plan.ts, which T4 writes and only the harness imports) and its modules are typechecked with
+// the pack, so a plan's misnamed part is a type error before mechanic.contract reads it.
+const TSCONFIG = `${JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions: { types: ["node"] }, include: ["content/**/*.ts", "mechanics/**/*.ts", "bible/**/*.ts", "test/**/*.ts"] }, null, 2)}\n`;
 
 /** The files of a new game's folder, by path from the repository's root. */
 export function gameFiles(o: { readonly id: string; readonly title: string; readonly theme: string; readonly stops: readonly StopNo[]; readonly date: string }): Readonly<Record<string, string>> {

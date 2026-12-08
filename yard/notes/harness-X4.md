@@ -32,7 +32,8 @@ The client compiles against the new action and events with mechanical edits only
 
 1. Write the plan first: `yard/games/<id>/bible/plan.ts`, `export const plan: Plan` (`yard/harness/checks/types.ts`),
    from the mechanic document's plan section: `source`, `counts`, `mechanics: { defining: "<id>", risk: "<id>" }`
-   and `growth` (three or more names).
+   and `growth` (three or more names). The game's `tsconfig.json` includes `bible/**/*.ts` and `mechanics/**/*.ts`
+   (a game scaffolded before the X4 check lacks them: add them), so `pnpm game` typechecks the plan against `Plan`.
 2. Write the two modules under `yard/games/<id>/mechanics/` (the gameplay lane owns it), each a `Mechanic` from
    `packages/core/src/mechanic.ts`, importing core by path as the pack does. Each exports its module; the defining
    one must have `endTurn` (`none`, `menu`, `problem`, `name`, `cards`, `search.seeds`, and `search.grow` when a
