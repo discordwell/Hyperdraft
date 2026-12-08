@@ -1,0 +1,37 @@
+// The card face's own rules (Card.tsx), installed once for every page that draws a card: a hand, a bench, a reward.
+// Tokens only (SPEC §9); nothing here animates.
+
+export const CARD_CSS = `
+.card { user-select: none; -webkit-user-select: none; }
+.card[data-selected="true"] { outline: var(--stroke-heavy) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-card); }
+.card-cost {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; background: var(--ink); color: var(--paper); line-height: 1;
+  border: var(--stroke-hair) solid var(--card-frame);
+}
+.card-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--card-frame); }
+.card-window { display: grid; place-items: center; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--card-frame); }
+.card-kind {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap;
+  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px; background: var(--card); color: var(--on-card);
+  border-radius: 3px 3px 0 0;
+}
+.card-band {
+  position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: center;
+  padding: 0 6px; background: var(--ink); color: var(--paper); border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
+  font-size: var(--fs-xs);
+}
+.kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
+`;
+
+let installed = false;
+
+/** Adds the stylesheet to the page once. A no-op in Node, where tests render to markup. */
+export function installCardCss(doc: Document | undefined = globalThis.document): void {
+  if (installed || doc === undefined) return;
+  installed = true;
+  const el = doc.createElement("style");
+  el.id = "yard-card";
+  el.textContent = CARD_CSS;
+  doc.head.appendChild(el);
+}

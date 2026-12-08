@@ -1,0 +1,31 @@
+// The template's glyphs (packages/shell/src/game.ts `GlyphSet`): each an SVG body in a 24-unit box in the current
+// colour, with its name for a tooltip and label mode. Intents, statuses, the bar's items and a card's picture window
+// draw from it.
+
+import type { GlyphSet } from "../../../packages/shell/src/game.ts";
+
+const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
+const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+export const glyphs: GlyphSet = {
+  health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
+  gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
+  deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
+  energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Energy" },
+  draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
+  discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
+  hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
+  guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
+  grit: { svg: fill("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"), title: "Grit" },
+  exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9v3l2 2"), title: "Exposed" },
+  shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
+  bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
+  arrive: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Arrives" },
+  flee: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Flees" },
+  junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
+  elite: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4") + fill("M3 3l3 0 0 3Z"), title: "Hard fight" },
+  rest: { svg: line("M3 18h18M5 18v-5h14v5M7 13v-2h4v2M15 8h4l-4 4h4"), title: "Rest" },
+  upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
+  dig: { svg: line("M12 3v13M7 11l5 5 5-5M5 21h14"), title: "Dig on" },
+  act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
+};

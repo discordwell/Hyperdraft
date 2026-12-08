@@ -26,7 +26,8 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pathIn } from "../packages/core/node/manifest.ts";
 import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
-// The places between cases are the client's city, which is the first game's (steps.ts needClient).
+// The places between cases are the client's city: the first game's, whose client is the one with its own build that
+// records frames by play (a game the shell draws stops above).
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
 import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
@@ -38,7 +39,12 @@ const flag = (name: string): string | undefined => {
   return i < 0 ? undefined : argv[i + 1];
 };
 const manifest = loopGame(argv);
-needClient(manifest, "pnpm game:frames");
+// A game the shell draws has no player yet that records its frames (X4's frameTags): its client scripts them, and its
+// page gives them to the graphics loop (`__yard.frames()`), which keeps them in loops/.cache/<id>/frames.jsonl.
+if (needClient(manifest, "pnpm game:frames").kind === "shell") {
+  console.log(`game:frames: ${manifest.id} is drawn by the shell: its frames are the ones its client scripts, which \`pnpm gfx --game ${manifest.id}\` reads from its page into loops/.cache/${manifest.id}/frames.jsonl. Nothing to record until a player plays it.`);
+  process.exit(0);
+}
 const asWritten = await loadGame(gameRefOf(manifest));
 const tuningFlag = flag("--tuning");
 const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;

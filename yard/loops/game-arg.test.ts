@@ -1,6 +1,6 @@
 // The loops take a game (docs/yard/harness/BUILD.md X1): `--game` read once and handed down. A step that needs a part
 // the game lacks is listed as not run, the game's own pack is always typechecked, and a graphics loop never draws
-// another game in place of the one named.
+// another game in place of the one named: a game is drawn by the client its manifest names (loops/client.ts).
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -42,14 +42,16 @@ describe("gameTableSteps", () => {
 });
 
 describe("needClient", () => {
-  it("passes the game the client draws, and refuses a game without a client", () => {
-    expect(() => needClient(readManifest("four-dollars"), "pnpm gfx")).not.toThrow();
+  it("passes any game whose manifest names a client, and refuses a game without one", () => {
+    expect(needClient(readManifest("four-dollars"), "pnpm gfx")).toEqual({ kind: "app", dir: "yard/packages/client", dist: "yard/packages/client/dist" });
+    const shell = { ...readManifest("probe"), client: "yard/games/probe/client/index.ts" };
+    expect(needClient(shell, "pnpm gfx")).toEqual({ kind: "shell", module: "yard/games/probe/client/index.ts", dist: "yard/packages/shell/dist/probe" });
     expect(() => needClient(readManifest("anchor"), "pnpm gfx")).toThrow("anchor has no client: yard/games/anchor/game.json names none, and pnpm gfx needs one");
   });
 
-  it("refuses another game that names the client, which draws the first game alone", () => {
+  it("refuses another game that names a client with its own build, which draws one game", () => {
     const copied = { ...readManifest("probe"), client: "yard/packages/client" };
-    expect(() => needClient(copied, "pnpm gfx")).toThrow(/probe names a client, but the client draws four-dollars alone/);
+    expect(() => needClient(copied, "pnpm gfx")).toThrow("probe names the client yard/packages/client, which four-dollars names too: a client with its own build draws one game, so pnpm gfx cannot draw probe with it");
   });
 });
 
@@ -60,7 +62,7 @@ describe("the loops", () => {
     expect(() => loopGame(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
   });
 
-  it("refuse to draw a game the client does not draw, before building anything", () => {
+  it("refuse to draw a game with no client, before building anything", () => {
     for (const loop of ["frames", "gfx", "gfx-input", "full"]) {
       const r = spawnSync(process.execPath, [`loops/${loop}.ts`, "--game", "probe"], { cwd: YARD, encoding: "utf8" });
       expect(r.status, loop).not.toBe(0);

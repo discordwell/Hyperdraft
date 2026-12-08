@@ -1,0 +1,785 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+// Frame facts, version 2 (docs/yard/harness/X5-shell.md; DESIGN.md 7.4): what a screen check needs from one frame of a
+// page drawn on the shell, at one window size, stored as data so the check runs with no browser. Copied from the first
+// game's client (packages/client/src/shared/facts.ts, version 1, which stays that game's) and cut to the page contract
+// (src/page.ts): the walker reads the attributes a shell page writes and `window.__yard.facts()`, never a game's
+// observation, so it reads any game's page the same way.
+//
+// `collectFacts` is the one function that reads a page. It is self-contained (no import, no module-level name) because
+// `page.evaluate` sends its source into the page. Everything else here is a pure function of a fact file: the verdicts
+// the frames pass prints and the screen checks read (harness/checks/screen/screen.ts reads version 1 and 2 alike).
+
+import type { GamePageFacts, PageKind, WordKind } from "../src/page.ts";
+
+/** Bumped when the shape of a fact file or what the walker reads changes; part of every cache key. */
+export const FACTS_VERSION = 2;
+
+/** A box in the window's CSS pixels. */
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+/** What stands at a point of the page, described. */
+export type Hit = {
+  readonly tag: string;
+  /** The nearest `data-region` around it, or null. */
+  readonly region: string | null;
+  /** Its own words or its aria-label, cut to 30 characters. */
+  readonly label: string;
+  /** The control it belongs to (an index into `controls`), or null. */
+  readonly control: number | null;
+  /** Inside a veil (`data-veil`), which dims cards on purpose during a choice. */
+  readonly veil: boolean;
+  /** The overlay it belongs to (an index into `overlays`), when it stands over something not its own. */
+  readonly overlay: number | null;
+};
+
+/** One point of an element read with `elementFromPoint`. `own`: the hit is the element, inside it, or around it. */
+export type Probe = { readonly at: readonly [number, number]; readonly by: Hit | null; readonly own: boolean };
+
+/** Where a box is cut: by the window's edge, by an ancestor that clips its overflow, by both, or not at all. */
+export type Clip = "none" | "window" | "ancestor" | "both";
+
+export type ControlFact = {
+  readonly i: number;
+  /** Stable within a frame: `move-on:<name>`, `action:<key>`, `control:<name>`, a region, a label or its words. */
+  readonly id: string;
+  readonly tag: string;
+  readonly role: string | null;
+  /** `button`, `link`, `field`, or `focusable` (an element with a tooltip reached by Tab). */
+  readonly kind: "button" | "link" | "field" | "focusable";
+  /** Its words (`textContent`, trimmed, cut to 60) and its aria-label. */
+  readonly text: string;
+  readonly aria: string | null;
+  /** Its data attributes, each value cut to 60 characters. */
+  readonly attrs: Readonly<Record<string, string>>;
+  readonly box: Box;
+  /** What is left of the box after the window and every clipping ancestor, or null when nothing is. */
+  readonly seen: Box | null;
+  readonly clip: Clip;
+  /** Visibility not hidden and `checkVisibility` with opacity. */
+  readonly shown: boolean;
+  /** `checkVisibility` with visibility only. */
+  readonly rendered: boolean;
+  /** Inside an element that scrolls. */
+  readonly scroller: boolean;
+  /** Always false on a shell page: the page contract has no gallery mark (the first game's client's facts do). */
+  readonly gallery: boolean;
+  /** Under an `[inert]` part of the page. */
+  readonly inert: boolean;
+  /** The element's own `disabled`. */
+  readonly disabled: boolean;
+  /** `aria-disabled="true"`. */
+  readonly ariaDisabled: boolean;
+  /** Its `href`, for a link. */
+  readonly href: string | null;
+  /** Its `data-move-on` name, or null. */
+  readonly moveOn: string | null;
+  /**
+   * Its words are cut by a box inside it, or by its own: an element of it that clips its overflow holds text wider or
+   * taller than it shows ("END T" for END TURN). Measured with scrollWidth and scrollHeight, so a box merely touching
+   * the frame's edge is not counted (the X5 check, 2026-12-08: a label cut inside its button passed every check).
+   */
+  readonly labelCut: boolean;
+  /**
+   * Of the middle and four points near the corners, (50%,50%), (8%,15%), (92%,15%), (8%,85%), (92%,85%) in that order,
+   * those where `elementFromPoint` finds something not its own (`own` false), or nothing (`by` null: off the window).
+   */
+  readonly misses: readonly Probe[];
+  /** What stands over any of its points, each once. */
+  readonly coveredBy: readonly Hit[];
+  /**
+   * For a disabled control (either way): what says why, each line prefixed by where: `hover:` its tooltip (seen only
+   * when pointed at), `described:` what its aria-describedby shows, `prompt:` the pending choice's prompt drawn on the
+   * page (`[data-words=prompt]`). Null when enabled.
+   */
+  readonly why: readonly string[] | null;
+  /** Its words' drawn size in window pixels, or null with no words. */
+  readonly font: number | null;
+};
+
+/** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
+export type CardFact = {
+  readonly uid: number;
+  /** The game's word for where it is drawn (`hand`, `bench:2`, `reward`). */
+  readonly zone: string;
+  /** The copy under the pointer while a card is dragged (`data-drag-ghost`). */
+  readonly ghost: boolean;
+  /** Its aria-label, or its words, cut to 30 characters. */
+  readonly name: string;
+  readonly box: Box;
+  /** `checkVisibility` with visibility only. */
+  readonly rendered: boolean;
+  /** The point inside its left edge: `own` is the card itself. */
+  readonly edge: Probe;
+  /** What stands over its left edge or its middle, each once; never a veil. */
+  readonly coveredBy: readonly Hit[];
+};
+
+export type TextRun = {
+  /** The text node's words, trimmed. */
+  readonly text: string;
+  /** The tokens with a letter in them. */
+  readonly tokens: readonly string[];
+  readonly kind: WordKind | string;
+  /** The block it counts toward (a screen or card word's nearest ancestor that is not inline), by first appearance; null otherwise. */
+  readonly block: number | null;
+  /** It reads as a turn number or Heat, outside a rule. */
+  readonly clock: boolean;
+  /** The `data-region` of every ancestor, nearest first. */
+  readonly regions: readonly string[];
+  /** The union of its line boxes. */
+  readonly box: Box;
+  readonly clip: Clip;
+  /** What stands over its first line's middle when that is not the text itself, or null. */
+  readonly over: Hit | null;
+  /** Its font size as drawn, in window pixels (the computed size times every scale around it). */
+  readonly font: number;
+  readonly colour: string;
+  /** Against what is drawn behind it, read off the frame's photograph; null where that is not measured. */
+  readonly contrast: number | null;
+};
+
+export type OverlayFact = {
+  readonly i: number;
+  readonly tag: string;
+  readonly region: string | null;
+  readonly role: string | null;
+  readonly box: Box;
+  /** What it stands over: control ids, `card:<uid>` and `text:<words>`, each once. */
+  readonly covers: readonly string[];
+};
+
+/** A figure's intent as drawn (`data-intent-of`): each chip a glyph, with the engine's number and how many times. */
+export type IntentFact = {
+  readonly of: string;
+  readonly box: Box;
+  readonly chips: readonly { readonly glyph: string | null; readonly n: number | null; readonly times: number | null; readonly text: string; readonly box: Box }[];
+};
+
+/** A status chip (`data-status-of`, `data-status`): its count is its text's first number. */
+export type StatusFact = { readonly owner: string; readonly status: string; readonly shown: number | null; readonly box: Box };
+
+/** The plate under a figure (`data-plate-of`): its statuses are drawn under it. */
+export type PlateFact = { readonly of: string; readonly box: Box };
+
+export type NumberFact = {
+  readonly text: string;
+  /** The number the run shows (its first whole number, sign dropped). */
+  readonly shown: number;
+  /** The field its `data-value-of` names, or null for a number the page does not mark. */
+  readonly field: string | null;
+  /** The engine's value for that field (`__yard.facts().truth`), or null when the game gives none. */
+  readonly engine: number | null;
+  readonly box: Box;
+};
+
+export type PageFacts = {
+  /** `body[data-page-kind]`, or null when the page does not say. */
+  readonly kind: PageKind | null;
+  /** `body[data-page-over]`: what is drawn over the page (a panel pressed anywhere to go on, or `drawer:<name>`), or null. */
+  readonly over: string | null;
+  /** `body[data-pending]`: the pending choice, or null. */
+  readonly pending: string | null;
+  readonly busy: boolean;
+  readonly inert: boolean;
+  readonly window: { readonly w: number; readonly h: number };
+  /** The design box: where it stands, its design size and its scale. */
+  readonly app: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly k: number } | null;
+  /** Each element with `data-turn`, which no page may have (page.ts ATTR.turn). */
+  readonly turnMarks: readonly string[];
+};
+
+/** What the walker reads off one page. */
+export type PageRead = {
+  readonly page: PageFacts;
+  /** What the game says of the page (`__yard.facts()`), or null when the page has no hooks. */
+  readonly game: GamePageFacts | null;
+  readonly controls: readonly ControlFact[];
+  readonly cards: readonly CardFact[];
+  readonly text: readonly TextRun[];
+  readonly overlays: readonly OverlayFact[];
+  readonly intents: readonly IntentFact[];
+  readonly statuses: readonly StatusFact[];
+  readonly plates: readonly PlateFact[];
+  readonly numbers: readonly NumberFact[];
+};
+
+/** One fact file: one frame at one size of the grid. */
+export type FrameFacts = PageRead & {
+  readonly version: typeof FACTS_VERSION;
+  readonly frame: { readonly id: string; readonly tags: readonly string[]; readonly hash: string };
+  readonly size: { readonly w: number; readonly h: number };
+  readonly build: string;
+};
+
+// ---------------------------------------------------------------------------
+// The walker. Runs in the page; reads, never changes, what is drawn.
+
+/**
+ * Reads the page as drawn. `png`, the page's photograph at its size as base64, gives each text run its contrast; without
+ * it every contrast is null. Self-contained: `page.evaluate(collectFacts, { png })` sends its source into the page.
+ */
+export async function collectFacts(input: { readonly png: string | null }): Promise<PageRead> {
+  const vw = innerWidth;
+  const vh = innerHeight;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }) => ({ x: r.left, y: r.top, w: r.width, h: r.height });
+  const regionOf = (el: Element): string | null => el.closest("[data-region]")?.getAttribute("data-region") ?? null;
+  const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+  const squash = (s: string) => s.trim().replace(/\s+/g, " ");
+
+  /** The part of a rect left inside the window and every clipping ancestor, and where it was cut. */
+  const clipOf = (r: { left: number; top: number; right: number; bottom: number }, el: Element): { seen: { left: number; top: number; right: number; bottom: number }; byWindow: boolean; byAncestor: boolean } => {
+    let l = Math.max(0, r.left);
+    let t = Math.max(0, r.top);
+    let ri = Math.min(vw, r.right);
+    let b = Math.min(vh, r.bottom);
+    const byWindow = r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5;
+    let byAncestor = false;
+    for (let e: Element | null = el; e !== null && e !== document.documentElement; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.overflowX === "visible" && s.overflowY === "visible" && s.clip === "auto") continue;
+      const c = e.getBoundingClientRect();
+      if (e !== el && (r.left < c.left - 0.5 || r.top < c.top - 0.5 || r.right > c.right + 0.5 || r.bottom > c.bottom + 0.5)) byAncestor = true;
+      l = Math.max(l, c.left);
+      t = Math.max(t, c.top);
+      ri = Math.min(ri, c.right);
+      b = Math.min(b, c.bottom);
+    }
+    return { seen: { left: l, top: t, right: ri, bottom: b }, byWindow, byAncestor };
+  };
+  const clipName = (w: boolean, a: boolean) => (w && a ? "both" : w ? "window" : a ? "ancestor" : "none") as Clip;
+  const shownOf = (el: Element) => getComputedStyle(el).visibility !== "hidden" && (el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false;
+  /** The drawn scale around an element: its box over its layout size, through every transform. */
+  const scaleOf = (el: Element): number => {
+    for (let e: Element | null = el; e !== null; e = e.parentElement) {
+      const h = e as HTMLElement;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+    }
+    return 1;
+  };
+
+  // What the game says of the page, where the page has the hooks.
+  const game = ((): GamePageFacts | null => {
+    try {
+      return ((window as unknown as { __yard?: { facts?: () => GamePageFacts } }).__yard?.facts?.() ?? null) as GamePageFacts | null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const body = document.body;
+  const KINDS = ["title", "newRun", "run", "fight", "reward", "service", "rest", "ending"];
+  const kind = body.getAttribute("data-page-kind");
+  const page = {
+    kind: (kind !== null && KINDS.includes(kind) ? kind : null) as PageKind | null,
+    over: body.getAttribute("data-page-over"),
+    pending: body.getAttribute("data-pending"),
+    busy: body.getAttribute("data-busy") === "true",
+    inert: body.getAttribute("data-inert") === "true",
+    window: { w: vw, h: vh },
+    app: ((): { x: number; y: number; w: number; h: number; k: number } | null => {
+      const el = document.querySelector<HTMLElement>("[data-region=app]");
+      if (el === null) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: el.offsetWidth, h: el.offsetHeight, k: el.offsetWidth > 0 ? r.width / el.offsetWidth : 1 };
+    })(),
+    turnMarks: [...document.querySelectorAll("[data-turn]")].map((el) => `data-turn on <${el.tagName.toLowerCase()}>`),
+  };
+
+  // ---- Controls.
+  const CONTROL = 'button, [data-control], a[href], [data-move-on], [role=button], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+  const controlEls = [...document.querySelectorAll(CONTROL)].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && el.closest("script, style, noscript") === null;
+  });
+  const controlIndex = new Map<Element, number>(controlEls.map((el, i) => [el, i]));
+  const controlOf = (el: Element): number | null => {
+    for (let e: Element | null = el; e !== null; e = e.parentElement) {
+      const i = controlIndex.get(e);
+      if (i !== undefined) return i;
+    }
+    return null;
+  };
+  // Overlays: what stands over something not its own, found by the probes, and every dialog and tooltip shown.
+  const overlayEls: Element[] = [];
+  const overlayCovers: Set<string>[] = [];
+  type Cover = { readonly id: string; readonly el: Element };
+  /** What stands over the covered element: the hit's ancestor just below the nearest one they share. */
+  const overlayOf = (hit: Element, covered: Cover): number => {
+    let root = hit;
+    while (root.parentElement !== null && !root.parentElement.contains(covered.el)) root = root.parentElement;
+    let i = overlayEls.indexOf(root);
+    if (i < 0) {
+      i = overlayEls.length;
+      overlayEls.push(root);
+      overlayCovers.push(new Set());
+    }
+    overlayCovers[i]!.add(covered.id);
+    return i;
+  };
+  const hitOf = (el: Element | null, covered: Cover | null): Hit | null => {
+    if (el === null) return null;
+    const own = squash(el.getAttribute("aria-label") ?? el.textContent ?? "");
+    return { tag: el.tagName.toLowerCase(), region: regionOf(el), label: cut(own, 30), control: controlOf(el), veil: el.closest("[data-veil]") !== null, overlay: covered === null ? null : overlayOf(el, covered) };
+  };
+  const sameHit = (a: Hit, b: Hit) => a.tag === b.tag && a.region === b.region && a.label === b.label && a.control === b.control && a.overlay === b.overlay;
+  const pushHit = (list: Hit[], h: Hit) => {
+    if (!list.some((x) => sameHit(x, h))) list.push(h);
+  };
+
+  const POINTS = [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]] as const;
+  const ids = new Map<string, number>();
+  const idOf = (el: Element, tag: string, i: number): string => {
+    const a = (n: string) => el.getAttribute(n);
+    const base =
+      a("data-move-on") !== null ? `move-on:${a("data-move-on")}`
+      : a("data-action-key") !== null ? `action:${a("data-action-key")}`
+      : a("data-control") !== null ? `control:${a("data-control")}`
+      : a("data-region") !== null ? `region:${a("data-region")}`
+      : a("aria-label") !== null ? `label:${cut(a("aria-label")!, 40)}`
+      : (el.textContent ?? "").trim() !== "" ? `text:${cut(squash(el.textContent ?? ""), 40)}`
+      : `${tag}#${i}`;
+    const n = ids.get(base) ?? 0;
+    ids.set(base, n + 1);
+    return n === 0 ? base : `${base}~${n + 1}`;
+  };
+  /** Whether a part of `el` that clips its overflow holds words that overflow it by more than a pixel. */
+  const labelCutOf = (el: Element): boolean => {
+    for (const e of [el, ...el.querySelectorAll("*")]) {
+      if (e.closest("[data-card]") !== null && e !== el) continue;
+      const s = getComputedStyle(e);
+      if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const h = e as HTMLElement;
+      if ((h.textContent ?? "").trim() === "") continue;
+      if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  const promptShown = [...document.querySelectorAll<HTMLElement>("[data-words=prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
+  const controls = controlEls.map((el, i) => {
+    const tag = el.tagName.toLowerCase();
+    const r = el.getBoundingClientRect();
+    const c = clipOf(r, el);
+    const id = idOf(el, tag, i);
+    const probes = POINTS.map(([fx, fy]) => {
+      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      const own = hit !== null && (el.contains(hit) || hit.contains(el));
+      return { at: [fx, fy] as const, by: own ? null : hitOf(hit, hit === null ? null : { id, el }), own };
+    }).filter((p) => !p.own);
+    const coveredBy: Hit[] = [];
+    for (const p of probes) if (p.by !== null) pushHit(coveredBy, p.by);
+    const disabled = (el as HTMLButtonElement).disabled === true;
+    const ariaDisabled = el.getAttribute("aria-disabled") === "true";
+    const why: string[] = [];
+    if (disabled || ariaDisabled) {
+      // `hover:` is what a tooltip would say when pointed at, not on the screen at rest; `described:` and `prompt:` are.
+      for (const t of [el, ...el.querySelectorAll("[data-tip]")]) if (t.getAttribute("data-tip") !== null) why.push(`hover: ${t.getAttribute("data-tip")}`);
+      const tipAround = el.closest("[data-tip]");
+      if (tipAround !== null && tipAround !== el) why.push(`hover: ${tipAround.getAttribute("data-tip")}`);
+      const title = el.getAttribute("title");
+      if (title !== null) why.push(`hover: ${title}`);
+      for (const d of (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((x) => x !== "")) {
+        const t = document.getElementById(d)?.textContent?.trim();
+        if (t !== undefined && t !== "") why.push(`described: ${cut(t, 80)}`);
+      }
+      if (promptShown !== undefined) why.push(`prompt: ${cut(squash(promptShown.textContent ?? ""), 80)}`);
+    }
+    const attrs: Record<string, string> = {};
+    for (const at of el.attributes) if (at.name.startsWith("data-")) attrs[at.name.slice(5)] = cut(at.value, 60);
+    const words = (el.textContent ?? "").trim();
+    const kind = tag === "button" || el.getAttribute("role") === "button" || el.hasAttribute("data-control") || el.hasAttribute("data-move-on") ? "button" : tag === "a" ? "link" : tag === "input" || tag === "select" || tag === "textarea" ? "field" : "focusable";
+    let scroller = false;
+    for (let e = el.parentElement; e !== null; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (/(auto|scroll)/.test(s.overflowX + s.overflowY)) scroller = true;
+    }
+    const seen = c.seen.right > c.seen.left && c.seen.bottom > c.seen.top ? { x: c.seen.left, y: c.seen.top, w: c.seen.right - c.seen.left, h: c.seen.bottom - c.seen.top } : null;
+    return {
+      i,
+      id,
+      tag,
+      role: el.getAttribute("role"),
+      kind: kind as "button" | "link" | "field" | "focusable",
+      text: cut(words, 60),
+      aria: el.getAttribute("aria-label"),
+      attrs,
+      box: boxOf(r),
+      seen,
+      clip: clipName(c.byWindow, c.byAncestor),
+      shown: shownOf(el),
+      rendered: (el as HTMLElement).checkVisibility?.({ visibilityProperty: true }) !== false,
+      scroller,
+      gallery: false,
+      inert: el.closest("[inert]") !== null,
+      disabled,
+      ariaDisabled,
+      href: el.getAttribute("href"),
+      moveOn: el.getAttribute("data-move-on"),
+      labelCut: labelCutOf(el),
+      misses: probes,
+      coveredBy,
+      why: disabled || ariaDisabled ? why : null,
+      font: words === "" ? null : r2(Number.parseFloat(getComputedStyle(el).fontSize) * scaleOf(el)),
+    };
+  });
+
+  // ---- Cards: every card drawn, its zone, and its left edge as a pending choice's check reads it.
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => {
+    const uid = Number(el.getAttribute("data-card-uid"));
+    const r = el.getBoundingClientRect();
+    const covered = `card:${uid}`;
+    const ex = r.left + Math.min(12, r.width / 4);
+    const ey = r.top + r.height / 2;
+    const eh = document.elementFromPoint(ex, ey);
+    const eOwn = eh !== null && el.contains(eh);
+    const edge = { at: [ex, ey] as const, by: hitOf(eh, eOwn || eh === null || eh.closest("[data-veil]") !== null ? null : { id: covered, el }), own: eOwn };
+    const mh = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const mOwn = mh !== null && el.contains(mh);
+    const coveredBy: Hit[] = [];
+    if (!edge.own && edge.by !== null && !edge.by.veil) pushHit(coveredBy, edge.by);
+    if (!mOwn && mh !== null && mh.closest("[data-veil]") === null) pushHit(coveredBy, hitOf(mh, { id: covered, el })!);
+    return {
+      uid,
+      zone: el.getAttribute("data-card-zone") ?? "",
+      ghost: el.closest("[data-drag-ghost]") !== null,
+      name: cut(squash(el.getAttribute("aria-label") ?? el.textContent ?? ""), 30),
+      box: boxOf(r),
+      rendered: el.checkVisibility({ visibilityProperty: true }),
+      edge,
+      coveredBy,
+    };
+  });
+
+  // ---- Text: every visible run, counted by where it stands.
+  const cardZ = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => ({ el, z: Number(getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
+  /** A word under a card drawn over its own card is not seen (a fanned hand). */
+  const underLaterCard = (el: Element, r: DOMRect): boolean => {
+    const card = el.closest("[data-card-uid]");
+    const mine = cardZ.find((h) => h.el === card);
+    if (mine === undefined) return false;
+    const x = (r.left + r.right) / 2;
+    const y = (r.top + r.bottom) / 2;
+    return cardZ.some((h) => h.z > mine.z && x > h.r.left && x < h.r.right && y > h.r.top && y < h.r.bottom);
+  };
+  const kindOf = (el: Element): string => {
+    const tagged = el.closest<HTMLElement>("[data-words]");
+    if (tagged !== null) return tagged.getAttribute("data-words")!;
+    if (el.closest("[role=tooltip]") !== null) return "tooltip";
+    if (el.closest("[data-card]") !== null) return "cards";
+    return "screen";
+  };
+  const blockOf = (el: Element): Element => {
+    let e: Element = el;
+    while (e.parentElement !== null && getComputedStyle(e).display.startsWith("inline")) e = e.parentElement;
+    return e;
+  };
+  const blockIds = new Map<Element, number>();
+
+  // The photograph, for contrast: decoded once onto a canvas.
+  let photo: { g: CanvasRenderingContext2D; w: number; h: number; k: number } | null = null;
+  if (input.png !== null) {
+    const img = new Image();
+    img.src = `data:image/png;base64,${input.png}`;
+    await img.decode();
+    const cv = document.createElement("canvas");
+    cv.width = img.width;
+    cv.height = img.height;
+    const g = cv.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0);
+    photo = { g, w: img.width, h: img.height, k: img.width / vw };
+  }
+  const lum = (r: number, g: number, b: number): number => {
+    const lin = (v: number) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  /** The run's colour against the paint around its letters; null where it is not measured. */
+  const contrastOf = (el: Element, rects: readonly DOMRect[]): number | null => {
+    if (photo === null || !shownOf(el)) return null;
+    const s = getComputedStyle(el);
+    const svg = el instanceof SVGElement;
+    const m = (svg ? s.fill : s.color).match(/[\d.]+/g)?.map(Number);
+    if (m === undefined || (m[3] ?? 1) < 0.99) return null;
+    const lt = lum(m[0]!, m[1]!, m[2]!);
+    const outline = svg && s.paintOrder.startsWith("stroke") && parseFloat(s.strokeWidth) > 0 ? s.stroke.match(/^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/)?.slice(1).map(Number) : undefined;
+    if (outline !== undefined) return r2(ratio(lt, lum(outline[0]!, outline[1]!, outline[2]!)));
+    for (const r of rects) {
+      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      if (hit === null || !(el.contains(hit) || hit.contains(el))) continue;
+      const x0 = Math.max(0, Math.floor(r.left * photo.k));
+      const y0 = Math.max(0, Math.floor(r.top * photo.k));
+      const w = Math.min(photo.w, Math.ceil(r.right * photo.k)) - x0;
+      const h = Math.min(photo.h, Math.ceil(r.bottom * photo.k)) - y0;
+      if (w < 3 || h < 3) continue;
+      const d = photo.g.getImageData(x0, y0, w, h).data;
+      const around: number[] = [];
+      for (let i = 0; i < d.length; i += 4) {
+        const l = lum(d[i]!, d[i + 1]!, d[i + 2]!);
+        if (ratio(l, lt) > 1.25) around.push(l);
+      }
+      const bg = around.length < (w * h) / 4 ? lt : around.sort((a, b) => a - b)[Math.floor(around.length / 2)]!;
+      return r2(ratio(lt, bg));
+    }
+    return null;
+  };
+
+  const text: TextRun[] = [];
+  const textEls: Element[] = [];
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+    const node = n as Text;
+    const el = node.parentElement;
+    if (el === null || !/[\p{L}\d]/u.test(node.data) || el.closest("script, style, noscript") !== null) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = [...range.getClientRects()];
+    const counted = rects.filter((r) => {
+      const c = clipOf(r, el).seen;
+      return c.right - c.left >= 2 && c.bottom - c.top >= 2 && !underLaterCard(el, r);
+    });
+    if (counted.length === 0) continue;
+    const tokens = node.data.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+    const kind = kindOf(el);
+    let block: number | null = null;
+    if (tokens.length > 0 && (kind === "screen" || kind === "cards")) {
+      const b = blockOf(el);
+      block = blockIds.get(b) ?? blockIds.size;
+      blockIds.set(b, block);
+    }
+    const x0 = Math.min(...rects.map((r) => r.left));
+    const y0 = Math.min(...rects.map((r) => r.top));
+    const whole = { left: x0, top: y0, right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
+    const c = clipOf(whole, el);
+    const first = rects[0]!;
+    const mid = document.elementFromPoint((first.left + first.right) / 2, (first.top + first.bottom) / 2);
+    const words = node.data.trim();
+    const over = mid === null || el.contains(mid) || mid.contains(el) ? null : hitOf(mid, { id: `text:${cut(squash(words), 30)}`, el });
+    const s = getComputedStyle(el);
+    textEls.push(el);
+    text.push({
+      text: words,
+      tokens,
+      kind,
+      block,
+      clock: tokens.length > 0 && kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data)),
+      regions: ((): string[] => {
+        const out: string[] = [];
+        for (let e: Element | null = el.closest("[data-region]"); e !== null; e = e.parentElement?.closest("[data-region]") ?? null) out.push(e.getAttribute("data-region")!);
+        return out;
+      })(),
+      box: { x: r2(whole.left), y: r2(whole.top), w: r2(whole.right - whole.left), h: r2(whole.bottom - whole.top) },
+      clip: clipName(c.byWindow, c.byAncestor),
+      over,
+      font: r2(Number.parseFloat(s.fontSize) * scaleOf(el)),
+      colour: el instanceof SVGElement ? s.fill : s.color,
+      contrast: contrastOf(el, rects),
+    });
+  }
+
+  // Every dialog and tooltip shown, beside what the probes found standing over something.
+  for (const el of document.querySelectorAll("[role=dialog], [role=tooltip], [aria-modal=true]")) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && shownOf(el) && !overlayEls.includes(el)) {
+      overlayEls.push(el);
+      overlayCovers.push(new Set());
+    }
+  }
+  const overlays = overlayEls.map((el, i) => ({ i, tag: el.tagName.toLowerCase(), region: el.getAttribute("data-region") ?? regionOf(el), role: el.getAttribute("role"), box: boxOf(el.getBoundingClientRect()), covers: [...overlayCovers[i]!] }));
+
+  // ---- Intents, statuses and plates as drawn.
+  const first = (t: string): number | null => {
+    const m = t.match(/\d+/);
+    return m === null ? null : Number(m[0]);
+  };
+  const numOf = (el: Element): number | null => {
+    const clone = el.cloneNode(true) as Element;
+    for (const x of clone.querySelectorAll(".sr-only")) x.remove();
+    return first(clone.textContent ?? "");
+  };
+  const intAttr = (el: Element, name: string): number | null => {
+    const v = el.getAttribute(name);
+    return v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+  };
+  const intents = [...document.querySelectorAll("[data-intent-of]")].filter(shownOf).map((el) => ({
+    of: el.getAttribute("data-intent-of")!,
+    box: boxOf(el.getBoundingClientRect()),
+    chips: [...el.querySelectorAll("[data-chip-glyph], [data-chip-n]")].map((c) => ({
+      glyph: c.getAttribute("data-chip-glyph") || null,
+      n: intAttr(c, "data-chip-n"),
+      times: intAttr(c, "data-chip-times"),
+      text: cut((c.textContent ?? "").trim(), 30),
+      box: boxOf(c.getBoundingClientRect()),
+    })),
+  }));
+  const ownerOf = (el: Element): string => el.closest("[data-status-of]")?.getAttribute("data-status-of") ?? regionOf(el) ?? "page";
+  const statuses = [...document.querySelectorAll("[data-status]")].filter(shownOf).map((el) => ({ owner: ownerOf(el), status: el.getAttribute("data-status")!, shown: numOf(el), box: boxOf(el.getBoundingClientRect()) }));
+  const plates = [...document.querySelectorAll("[data-plate-of]")].filter(shownOf).map((el) => ({ of: el.getAttribute("data-plate-of")!, box: boxOf(el.getBoundingClientRect()) }));
+
+  // ---- Numbers: every visible run with a digit; a marked one (`data-value-of`) beside the engine's value.
+  const truth = game?.truth ?? {};
+  const ownerRun = (i: number): Element | null => textEls[i]!.closest("[data-value-of]");
+  // What each marked element shows: its visible runs in order, a screen reader's left out.
+  const shownIn = new Map<Element, string[]>();
+  text.forEach((t, i) => {
+    const owner = ownerRun(i);
+    if (owner === null) return;
+    const aside = textEls[i]!.closest(".sr-only");
+    if (aside !== null && owner.contains(aside)) return;
+    shownIn.set(owner, [...(shownIn.get(owner) ?? []), t.text]);
+  });
+  const numbers: NumberFact[] = [];
+  const done = new Set<Element>();
+  text.forEach((t, i) => {
+    if (!/\d/.test(t.text)) return;
+    const owner = ownerRun(i);
+    if (owner === null) {
+      numbers.push({ text: cut(t.text, 30), shown: first(t.text)!, field: null, engine: null, box: t.box });
+      return;
+    }
+    if (done.has(owner)) return;
+    done.add(owner);
+    const shown = (shownIn.get(owner) ?? []).join("");
+    const n = first(shown);
+    if (n === null) return;
+    const field = owner.getAttribute("data-value-of")!;
+    const v = truth[field];
+    numbers.push({ text: cut(shown, 30), shown: n, field, engine: typeof v === "number" ? v : null, box: boxOf(owner.getBoundingClientRect()) });
+  });
+
+  return { page, game, controls, cards, text, overlays, intents, statuses, plates, numbers };
+}
+
+// ---------------------------------------------------------------------------
+// Verdicts from facts: what the frames pass prints and the screen checks read (through harness/checks/screen/screen.ts).
+
+const round = Math.round;
+
+/** A fight at rest: the fight's page, with no panel pressed anywhere over it. */
+export const fightAtRest = (f: PageRead): boolean => f.page.kind === "fight" && f.page.over === null;
+
+/**
+ * The words at rest against the page's budget. A fight at rest holds the screen's and the cards' words to `fightBudget`
+ * (the owner's, harness/targets.ts `screen.words-at-rest-fight`), with no block of five words and no turn number or
+ * Heat; any other page holds its screen's and story's words to the budget the game gives its kind (`facts().budget`;
+ * none, no limit) and shows no turn number.
+ */
+export function wordsProblems(f: PageRead, fightBudget: number): string[] {
+  const { page } = f;
+  const of = (k: string) => f.text.filter((r) => r.kind === k).flatMap((r) => r.tokens);
+  const screen = of("screen");
+  const story = of("story");
+  const clock = [...page.turnMarks, ...f.text.filter((r) => r.clock).map((r) => `"${r.text}"`)];
+  if (fightAtRest(f)) {
+    const cards = of("cards");
+    const atRest = screen.length + cards.length;
+    const blocks = new Map<number, string[]>();
+    for (const r of f.text) if (r.block !== null) blocks.set(r.block, [...(blocks.get(r.block) ?? []), ...r.tokens]);
+    const long = [...blocks.values()].filter((w) => w.length >= 5);
+    return [
+      ...(atRest > fightBudget ? [`${atRest} words at rest (screen ${screen.length} + cards ${cards.length}): ${[...screen, ...cards].join(" ")}`] : []),
+      ...long.map((w) => `a block of ${w.length} words: ${w.join(" ")}`),
+      ...clock.map((c) => `a turn number or Heat: ${c}`),
+    ];
+  }
+  const words = screen.length + story.length;
+  const budget = f.game?.budget ?? null;
+  const name = page.over ?? page.kind ?? "page";
+  if (budget !== null && words > budget) return [`${words} words on ${name} over ${budget}: ${[...screen, ...story].join(" ")}`];
+  return clock.map((c) => `a turn number: ${c}`);
+}
+
+/** Every control stands inside the window, but for those in a scroller or a gallery. */
+export function offScreenProblems(f: PageRead): string[] {
+  const { w, h } = f.page.window;
+  const out: string[] = [];
+  for (const c of f.controls) {
+    if (!(c.tag === "button" || "control" in c.attrs || (c.tag === "a" && c.href !== null))) continue;
+    if (!c.shown || c.box.w === 0 || c.box.h === 0 || c.gallery || c.scroller) continue;
+    const r = c.box;
+    if (r.x < -1 || r.y < -1 || r.x + r.w > w + 1 || r.y + r.h > h + 1) out.push(`"${c.text.slice(0, 30)}" stands off the window (${round(r.x)},${round(r.y)} to ${round(r.x + r.w)},${round(r.y + r.h)})`);
+  }
+  return out;
+}
+
+const hitWords = (by: Hit | null): string => (by === null ? "nothing (cut by its box)" : `<${by.tag}${by.region === null ? "" : ` in ${by.region}`}>`);
+
+/** Each enabled control that moves the game on stands whole inside the window, and nothing covers it. */
+export function moveOnProblems(f: PageRead): string[] {
+  if (f.page.over !== null) return [];
+  const { w, h } = f.page.window;
+  const out: string[] = [];
+  for (const c of f.controls) {
+    if (c.moveOn === null || c.disabled || c.inert || !c.shown || !c.rendered) continue;
+    const r = c.box;
+    if (r.w < 1 || r.h < 1) continue;
+    if (r.x < -0.5 || r.y < -0.5 || r.x + r.w > w + 0.5 || r.y + r.h > h + 0.5) {
+      out.push(`${c.moveOn} stands outside the window (${round(r.x)},${round(r.y)} to ${round(r.x + r.w)},${round(r.y + r.h)} in ${w} by ${h})`);
+      continue;
+    }
+    const p = c.misses[0];
+    if (p !== undefined) out.push(`${c.moveOn} is covered at ${round(p.at[0] * 100)}%,${round(p.at[1] * 100)}% by ${hitWords(p.by)}`);
+  }
+  return out;
+}
+
+/** The cards a pending choice must leave drawn and uncovered: those in the zones the game names (`facts().reach`). */
+export function reachCards(f: PageRead): readonly CardFact[] {
+  const zones = f.game?.reach ?? [];
+  return f.cards.filter((c) => !c.ghost && zones.includes(c.zone));
+}
+
+/** During a pending choice in a fight at rest, every card in reach is drawn and nothing but a veil stands over its edge. */
+export function reachProblems(f: PageRead): string[] {
+  const choice = f.page.pending;
+  if (choice === null || !fightAtRest(f)) return [];
+  const out: string[] = [];
+  for (const card of reachCards(f)) {
+    if (!card.rendered) {
+      out.push(`card ${card.name} is not drawn during the ${choice} choice`);
+      continue;
+    }
+    const by = card.edge.by;
+    if (by === null || (!by.veil && !card.edge.own)) out.push(`card ${card.name} is covered during the ${choice} choice${by === null ? "" : ` (by ${hitWords(by)})`}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Readings a screen check makes of a fact file.
+
+/** Controls whose box stands outside the window, by more than `slack` pixels. */
+/** Controls whose words are cut inside them (`labelCut`). */
+export function cutLabels(f: PageRead): readonly ControlFact[] {
+  return f.controls.filter((c) => c.shown && c.labelCut === true);
+}
+
+export function outsideWindow(f: PageRead, slack = 0.5): readonly ControlFact[] {
+  const { w, h } = f.page.window;
+  return f.controls.filter((c) => c.box.x < -slack || c.box.y < -slack || c.box.x + c.box.w > w + slack || c.box.y + c.box.h > h + slack);
+}
+
+/** Every element a card has over it, by uid. */
+export function cardCovers(f: PageRead): ReadonlyMap<number, readonly Hit[]> {
+  return new Map(f.cards.filter((x) => x.coveredBy.length > 0).map((x) => [x.uid, x.coveredBy]));
+}
+
+/** Marked numbers whose shown value is not the engine's. */
+export function untrueNumbers(f: PageRead): readonly NumberFact[] {
+  return f.numbers.filter((n) => n.field !== null && n.engine !== null && n.shown !== n.engine);
+}
+
+/** What a frame shows wrong by the walker's verdicts, each sentence with the verdict's name. */
+export function pageProblems(f: PageRead, fightBudget: number): string[] {
+  return [
+    ...wordsProblems(f, fightBudget).map((p) => `words: ${p}`),
+    ...offScreenProblems(f).map((p) => `off-screen: ${p}`),
+    ...moveOnProblems(f).map((p) => `move-on: ${p}`),
+    ...reachProblems(f).map((p) => `reach: ${p}`),
+    ...untrueNumbers(f).map((n) => `truth: ${n.field} shows ${n.shown}, the engine says ${n.engine}`),
+  ];
+}

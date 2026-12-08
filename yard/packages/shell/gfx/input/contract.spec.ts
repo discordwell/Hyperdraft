@@ -1,0 +1,53 @@
+// The facts walker (gfx/facts.ts) on a page drawn on the page contract (src/page.ts): the contract page
+// (gfx/test/page), served apart from the game the suite draws, each of its frames loaded through the hooks and walked.
+// What the walker reads must be what the page draws, by the contract's names alone: the page's kind and its pending
+// choice, the cards and their zones, each intent's glyph, number and times, each status under its owner's plate, and
+// every marked number beside the engine's value; and the walker's verdicts find nothing wrong with a page drawn right.
+
+import { expect, test } from "@playwright/test";
+import { FROZEN_PAGE } from "../browser.ts";
+import type { PageRead } from "../facts.ts";
+import { collectFacts, pageProblems, reachCards } from "../facts.ts";
+import { pageFrames } from "../frames.ts";
+import { CONTRACT } from "../run.ts";
+import { serve } from "../serve.ts";
+
+const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831) + 7;
+let server: Awaited<ReturnType<typeof serve>>;
+test.beforeAll(async () => void (server = await serve(PORT, CONTRACT)));
+test.afterAll(() => server.close());
+
+type Hooks = { __yard: { ready(): Promise<void>; loadSave(s: unknown): Promise<void>; settled(): Promise<void> } };
+
+test("the walker reads every frame of the contract page by the contract's names", async ({ page }) => {
+  await page.goto(`${server.url}${FROZEN_PAGE}`);
+  await page.evaluate(() => (window as unknown as Hooks).__yard.ready());
+  const frames = await pageFrames(page);
+  expect(frames.map((f) => f.id)).toEqual(["contract/title", "contract/fight", "contract/choice", "contract/between"]);
+  const read: Record<string, PageRead> = {};
+  for (const f of frames) {
+    await page.evaluate((save) => (window as unknown as Hooks).__yard.loadSave(save), f.save);
+    await page.evaluate(() => (window as unknown as Hooks).__yard.settled());
+    read[f.id] = await page.evaluate(collectFacts, { png: null });
+    expect(pageProblems(read[f.id]!, 30), f.id).toEqual([]);
+  }
+  expect(read["contract/title"]!.page.kind).toBe("title");
+  const fight = read["contract/fight"]!;
+  expect([fight.page.kind, fight.page.pending, fight.page.over]).toEqual(["fight", null, null]);
+  expect(fight.intents.map((i) => [i.of, i.chips.map((c) => [c.glyph, c.n, c.times, c.text])])).toEqual([["e1", [["attack", 6, 2, "2×6"]]]]);
+  for (const s of fight.statuses) {
+    const plate = fight.plates.find((p) => p.of === s.owner)!;
+    expect(s.box.x + s.box.w / 2, s.owner).toBeGreaterThan(plate.box.x);
+    expect(s.box.x + s.box.w / 2, s.owner).toBeLessThan(plate.box.x + plate.box.w);
+  }
+  expect(fight.statuses.map((s) => [s.owner, s.status, s.shown])).toEqual([["e1", "weak", 2], ["hero", "guard", 5]]);
+  expect(fight.numbers.filter((n) => n.field !== null).map((n) => [n.field, n.shown, n.engine])).toEqual([["e1.hp", 12, 12], ["hero.hp", 40, 40]]);
+  expect(fight.cards.map((c) => [c.uid, c.zone, c.name])).toEqual([[1, "hand", "Strike"], [2, "hand", "Guard"], [3, "hand", "Lunge"]]);
+  expect(fight.controls.find((c) => c.moveOn === "end")?.disabled).toBe(false);
+  const choice = read["contract/choice"]!;
+  expect([choice.page.kind, choice.page.pending]).toEqual(["fight", "discard"]);
+  expect(reachCards(choice).map((c) => c.uid)).toEqual([1, 2, 3]);
+  expect(choice.controls.find((c) => c.moveOn === "end")?.why).toContain("prompt: Discard a card");
+  const between = read["contract/between"]!;
+  expect([between.page.kind, between.game?.budget, between.cards.map((c) => c.zone)]).toEqual(["reward", 20, ["reward", "reward", "reward"]]);
+});

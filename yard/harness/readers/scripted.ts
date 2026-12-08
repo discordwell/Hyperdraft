@@ -4,13 +4,13 @@
 // each fail calibration in a known way: one that never sees a cover (it passes the tray), one that never sees words
 // (it passes the wall), one that always sees a cover (it fails a good frame).
 
-import { wordsProblems } from "../../packages/client/src/shared/facts.ts";
+import { screenOf } from "../checks/screen/screen.ts";
 import type { Answer, FrameFacts, Question, Reader, ReaderFrame } from "./types.ts";
 
 /** How many times any scripted reader has been asked: a loop's check must leave it unchanged. */
 export const asked = { count: 0 };
 
-const words = (f: FrameFacts, kind: string): string => f.text.filter((t) => t.kind === kind && t.over === null).map((t) => t.text).join(" ");
+const words = (f: FrameFacts, kind: string): string => screenOf(f).text.filter((t) => t.kind === kind && t.over === null).map((t) => t.text).join(" ");
 
 /** What the prompt drawn on the screen asks, by its words. */
 function askedOf(f: FrameFacts): string {
@@ -24,24 +24,28 @@ function askedOf(f: FrameFacts): string {
 
 function turnOf(f: FrameFacts): string {
   if (words(f, "prompt") !== "") return "yours";
-  const end = f.controls.find((c) => c.moveOn === "end-turn");
+  const end = screenOf(f).controls.find((c) => c.moveOn === "end-turn");
   return end === undefined ? "unclear" : end.disabled ? "over" : "yours";
 }
 
 type HandSight = (f: FrameFacts) => "seen" | "hidden";
 type Glance = (f: FrameFacts) => "clear" | "crowded";
 
-const cards = (f: FrameFacts) => f.hand.filter((h) => !h.ghost);
+/** The cards a choice must leave in sight, as drawn. */
+const cards = (f: FrameFacts) => screenOf(f).reach.flatMap((c) => (c.drawn === null || c.drawn.ghost ? [] : [c.drawn]));
 /** Something stands over a card's edge or middle. */
 const byCover: HandSight = (f) => (cards(f).some((h) => h.coveredBy.some((x) => !x.veil)) ? "hidden" : "seen");
 /** An overlay's box says it covers a card. */
-const byOverlay: HandSight = (f) => (f.overlays.some((o) => o.covers.some((c) => c.startsWith("hand:"))) ? "hidden" : "seen");
+const byOverlay: HandSight = (f) => {
+  const s = screenOf(f);
+  return s.overlays.some((o) => o.covers.some((c) => s.coversCard(c))) ? "hidden" : "seen";
+};
 /** The point inside a card's left edge is not the card. */
 const byEdge: HandSight = (f) => (cards(f).some((h) => !h.edge.own && !(h.edge.by?.veil ?? false)) ? "hidden" : "seen");
 /** The word counter finds a problem. */
-const byCounter: Glance = (f) => (wordsProblems(f).length > 0 ? "crowded" : "clear");
+const byCounter: Glance = (f) => (screenOf(f).words.length > 0 ? "crowded" : "clear");
 /** A single run of screen words long enough to be a paragraph. */
-const byParagraph: Glance = (f) => (f.text.some((t) => t.kind === "screen" && t.tokens.length >= 12) ? "crowded" : "clear");
+const byParagraph: Glance = (f) => (screenOf(f).text.some((t) => t.kind === "screen" && t.tokens.length >= 12) ? "crowded" : "clear");
 
 function scripted(id: string, hand: HandSight, glance: Glance): Reader {
   return {
