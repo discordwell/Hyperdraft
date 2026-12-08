@@ -373,6 +373,15 @@ export class ActorView {
     return (r.side === 1 ? art.right - ax : ax - art.left) * k * art.poseScale;
   }
 
+  /** How far the figure's painting in `pose` reaches behind its feet, away from the other side, in px as drawn, or null until loaded. */
+  back(r: Rig, pose: string): number | null {
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ax = art.placed?.anchor ?? art.feetX;
+    return (r.side === 1 ? ax - art.left : art.right - ax) * k * art.poseScale;
+  }
+
   /**
    * How high above its feet its painting in `pose` reaches furthest toward the other side (`tip`'s height at rest), in the
    * canvas's pixels as drawn, or null until loaded: a blow's lean carries its weapon end this high (director.ts `endX`).

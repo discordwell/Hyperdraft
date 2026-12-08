@@ -83,6 +83,45 @@ describe("two blows in a row", () => {
     expect(r.homing).toBe(Number.NEGATIVE_INFINITY);
   });
 
+  // The join's look (defect 1): a striker stepped out and walked home at one even pace with its feet planted and a 4 px
+  // bob, and its walk home read as a figure sliding backwards. It goes in strides: still at each landing, off the floor
+  // between, both ways.
+  it("steps a striker out of the row and walks it home in strides, still at each landing", () => {
+    for (const level of ["light", "lively"] as const) {
+      const m = mount({ prune: false });
+      m.store.setSettings({ motion: level === "lively" ? "lively" : "full" });
+      m.store.load(referenceSession("v2-crowd5"));
+      m.run(400);
+      const d = m.driver()!.director;
+      d.level = level;
+      endTurnEmpty(m);
+      // Every walk a striker took out of the row and home, as laid on its rig.
+      const walks = new Map<string, { readonly who: Who; readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number }>();
+      for (let f = 0; f < 900 && (m.store.getSnapshot().busy || f < 60); f++) {
+        m.run(16);
+        for (const r of d.rigs.values()) if (typeof r.who === "number" && r.kind === "fighter" && r.approach > 0 && r.walk !== null) walks.set(`${String(r.who)}@${r.walk.t0}`, { who: r.who, ...r.walk });
+      }
+      let landings = 0;
+      for (const w of walks.values()) {
+        const r = d.rigs.get(w.who);
+        if (r === undefined) continue;
+        const x = (t: number) => sample(r, t, { now: 0, reduced: false, drunk: 0, idles: false, level, scale: 1 }).x;
+        const steps = Math.round((w.t1 - w.t0) / w.period);
+        const mean = Math.abs(x(w.t1) - x(w.t0)) / (w.t1 - w.t0);
+        // Lifted a man's 9 px (at light) mid-stride, not the old 4.
+        expect(w.amp, `${level} ${String(w.who)}`).toBeGreaterThanOrEqual(5);
+        for (let k = 1; k < steps; k++) {
+          const land = w.t0 + k * w.period;
+          // Within 4 ms of a landing it covers under a fifth of what its mean pace would.
+          expect(Math.abs(x(land + 4) - x(land - 4)), `${level} ${String(w.who)} landing ${k}`).toBeLessThan(0.2 * mean * 8);
+          landings++;
+        }
+      }
+      expect(walks.size, level).toBeGreaterThanOrEqual(4);
+      expect(landings, level).toBeGreaterThan(6);
+    }
+  });
+
   it("clears a step out and a walk home on a skip: every figure stands in its slot", () => {
     const m = mount();
     m.store.setSettings({ motion: "full" });

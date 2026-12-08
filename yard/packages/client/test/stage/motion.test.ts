@@ -16,7 +16,7 @@ import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timelin
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own, walkMs } from "../../src/stage/director.ts";
+import { BLEND, CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, RETURN_MS, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
@@ -348,6 +348,31 @@ describe("an attack", () => {
     const v = look(d, "augie", t);
     expect(a.x - 191 * a.sx + Math.sin(a.skew) * 200 * a.sy - (v.x + 80 * v.sx)).toBeCloseTo(-24, 3);
     expect(look(d, 4, t - 41).x - a.x).toBeGreaterThan(40);
+  });
+
+  // The join's look (defect 5): the Bootlegger, the last of a row of eight at the picture's right edge, drew his bottle
+  // back half out of the picture. A wind-up has only the room behind its figure.
+  it("keeps a thrower's wind-up inside the picture at its edge, and draws it back as before with room", () => {
+    for (const level of ["light", "lively"] as const) {
+      for (const inside of [20, -30]) {
+        const c = { uid: 1, id: "bootlegger", role: "elite", height: 360 };
+        // Its back (0.3 of its height behind its feet without its painting) `inside` px inside the picture's right edge.
+        const x = 1440 - inside - 0.3 * 360;
+        const d = stage([{ ...c, x }], { how: "bottle", level });
+        const r = rig(d, 1);
+        d.actStart(1, 0);
+        const lead = ACT_LEAD[r.weight];
+        const back = (t: number) => {
+          const s = look(d, 1, t);
+          return s.x + 0.3 * 360 + Math.max(0, Math.tan(s.skew)) * 360 * 0.8;
+        };
+        for (let t = 0; t <= lead; t += 5) expect(back(t), `${level} ${inside} at ${t}`).toBeLessThanOrEqual(Math.max(1440, back(0)) + 0.5);
+      }
+    }
+    // With room it draws back its whole way, as before.
+    const d = stage([{ uid: 1, id: "bootlegger", role: "elite", height: 360, x: 1000 }], { how: "bottle" });
+    d.actStart(1, 0);
+    expect(Math.min(...[20, 40, 60, 80].map((t) => rig(d, 1).lunge.at(t)))).toBeLessThan(-20);
   });
 
   it("winds up through the act's lead by class: drawn back, still moving, then the travel in its last 40 ms", () => {
@@ -682,15 +707,22 @@ describe("a hit taken", () => {
     expect(look(d, 9, t + dur + BLEND.unknown).from).toBeNull();
   });
 
-  it("braces into a blow Block stops whole: no painting, no flash, a small knock, a guard mark, the attacker bounced off", () => {
+  it("braces into a blow Block stops whole: no hurt painting, no flash, a small knock, a guard mark, the attacker bounced off", () => {
     const d = stage([{ uid: 9, id: "goon" }]);
     d.actStart(9, 0);
     d.hit("augie", 7, 7, 9, 100, 300);
     const a = rig(d, "augie");
     expect(look(d, "augie", 100).pose).toBe("idle");
     expect(look(d, "augie", 100).flash).toBe(false);
-    expect(a.squash.at(100)).toBeCloseTo(0.05, 4);
-    expect(a.knock.at(100)).toBeCloseTo(CLASS.medium.blocked, 3);
+    // With no guard painting (this test's Augie has none) the brace is firm: twice the knock and squash, a lean into it.
+    expect(a.squash.at(100)).toBeCloseTo(0.1, 4);
+    expect(a.knock.at(100)).toBeCloseTo(2 * CLASS.medium.blocked, 3);
+    // The join's look (defect 8): an enemy has no guard painting, and the Peacoat stood in his idle under "-12 · BLOCKED
+    // 12", knocked 6 px. A heavy's brace is now 12 px and leans 4 degrees into the blow.
+    const sal = stage([{ uid: 3, id: "big_sal", role: "elite", height: 388 }], { target: 3 });
+    sal.hit(3, 12, 12, "augie", 100, 300);
+    expect(rig(sal, 3).knock.at(100)).toBeCloseTo(2 * CLASS.heavy.blocked, 3);
+    expect(rig(sal, 3).tilt.at(100)).toBeCloseTo(4 * DEG, 4);
     expect(d.fx.some((f) => f.kind === "guard")).toBe(true);
     expect(d.fx.some((f) => f.kind === "impact")).toBe(false);
     const open = stage([{ uid: 9, id: "goon" }]);
@@ -762,15 +794,38 @@ describe("a hit taken", () => {
     expect(s4.amp).toBeCloseTo(2, 5);
   });
 
-  it("walks each class in with its own bob and lands it with a settle", () => {
+  // The join's look (a trunk fault): off the Jungle's viaduct a Yard Bull dropped into the row in under 200 ms, growing
+  // from about 100 to 340 px through the air, its walk timed by the sideways way alone. It walks the whole way down.
+  it("walks a wave in from a raised spot for as long as its way is, down it in strides", () => {
+    const d = new Director(env());
+    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1050, y: 250 }, height: 110, due: true, clip: null, face: null };
+    d.place({ ...scene([]), waiting: [high] }, 0);
+    d.waveIn(0, 100);
+    d.arrive(1, null, 100);
+    d.place(scene([{ uid: 1, id: "yard_bull", x: 1000 }]), 100);
+    const r = rig(d, 1);
+    const ms = walkMs(Math.hypot(1000 - 1050, 590 - 250), 1440);
+    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(ms, 3);
+    expect(ms).toBeGreaterThan(400);
+    // No frame drops it more than 40 px (at 60 a second).
+    let most = 0;
+    for (let t = 100; t < 100 + ms; t += 1000 / 60) most = Math.max(most, Math.abs(look(d, 1, t + 1000 / 60).y - look(d, 1, t).y));
+    expect(most).toBeLessThan(40);
+    expect(look(d, 1, 100).y).toBeCloseTo(250, 0);
+  });
+
+  it("walks each class in with its own stride and lands it with a settle", () => {
     for (const c of CLASSES) {
       const d = new Director(env());
       d.place(scene([]), 0);
       d.arrive(c.uid, null, 100);
       d.place(scene([c]), 100);
       const r = rig(d, c.uid);
-      const b = CLASS[r.weight].bob;
-      expect(r.walk, c.id).toMatchObject({ period: b.period, amp: b.amp });
+      // A rat scurries at its bob's pace; the rest stride (director.ts `STRIDE`), each landing with a squash.
+      const each = c.w === "small" ? CLASS.small.bob.period : STRIDE.ms;
+      const steps = Math.max(1, Math.round(beat.walk / each));
+      expect(r.walk, c.id).toMatchObject({ period: beat.walk / steps, amp: STRIDE.bob[c.w] });
+      expect(r.walk!.squash, c.id).toBeGreaterThan(0);
       const land = r.walk!.t1;
       expect(r.squash.at(land), c.id).toBeCloseTo(0.04, 3);
       expect(r.squash.at(land + 220), c.id).toBeCloseTo(0, 3);

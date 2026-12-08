@@ -209,6 +209,11 @@ export class StageApp {
         const v = this.views.get(who);
         return r === undefined || v === undefined ? null : v.endUp(r, pose);
       },
+      back: (who, pose) => {
+        const r = this.driver.director.rigs.get(who);
+        const v = this.views.get(who);
+        return r === undefined || v === undefined ? null : v.back(r, pose);
+      },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
       head: (who, pose) => {
@@ -608,6 +613,11 @@ export class StageApp {
   /** How long enemy `uid` steps out of the row to strike Augie from where it stands now (director.ts `stepOut`). */
   stepOut(uid: number): number {
     return this.destroyed ? 0 : this.driver.director.stepOut(uid);
+  }
+
+  /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid` (director.ts `dash`). */
+  dash(uid: number): number {
+    return this.destroyed ? 0 : this.driver.director.dash(uid);
   }
 
   destroy(): void {

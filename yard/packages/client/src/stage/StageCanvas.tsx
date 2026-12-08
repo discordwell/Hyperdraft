@@ -121,8 +121,9 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
-      // How long each enemy steps out to strike, so the store times its act by it (stage/reach.ts).
-      stageReach(store).set((uid) => a.stepOut(uid));
+      // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them
+      // (stage/reach.ts).
+      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);

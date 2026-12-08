@@ -14,7 +14,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardSymbol, CardUid, EncounterView, GameEvent, StepKey } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import type { Delivered } from "../../shared/timeline/cue.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
@@ -155,6 +155,8 @@ export class EncounterFx {
   private trayMoved: CardSymbol[] = [];
   private faceOf: (uid: number) => CardFaceView | null = () => null;
   private playPoint: Rect | null = null;
+  /** Where a played Attack hangs: behind Augie's back, since he goes into the gap to strike (encounter/model.ts `playBehind`). */
+  private playBehind: Rect | null = null;
 
   constructor(store: Store, locate: Locate = domLocate) {
     this.store = store;
@@ -164,10 +166,11 @@ export class EncounterFx {
   }
 
   /** The screen tells the effects what it draws now. */
-  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, playPoint: Rect): void {
+  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, playPoint: Rect, playBehind: Rect | null = null): void {
     this.enc = enc;
     this.faceOf = faceOf;
     this.playPoint = playPoint;
+    this.playBehind = playBehind;
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -298,7 +301,9 @@ export class EncounterFx {
     switch (req.fx) {
       case "play": {
         const from = this.locate(`[data-hand-uid="${req.uid}"]`);
-        const to = this.playPoint;
+        const face = this.faceOf(req.uid);
+        const attack = face !== null && this.store.game.content.cards[face.card as CardId]?.type === "attack";
+        const to = (attack ? this.playBehind : null) ?? this.playPoint;
         if (from === null || to === null) return;
         const id = this.id("play");
         this.resolving.set(req.uid, id);

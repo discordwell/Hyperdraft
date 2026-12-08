@@ -58,7 +58,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.playPoint);
+    fx.setScene(m.enc, m.faceOf, m.playPoint, m.playBehind);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;

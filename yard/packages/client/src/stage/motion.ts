@@ -25,6 +25,22 @@ export const ease = {
   },
 } as const satisfies Record<string, Ease>;
 
+/**
+ * A walk in `n` strides: each stride starts from a planted foot, is fastest in the air and lands still, so a figure moved
+ * by it goes in steps, never at an even glide (the join's look, defect 1: a striker walked home 300 to 520 px at one
+ * pace, feet planted, and read as sliding backwards). Pair it with a walk's bob of the same period (rig.ts `walkBob`),
+ * which is off the floor mid-stride and down at each landing.
+ */
+export function strides(n: number): Ease {
+  const k = Math.max(1, Math.round(n));
+  return (u) => {
+    if (u >= 1) return 1;
+    const x = Math.max(0, u) * k;
+    const i = Math.floor(x);
+    return (i + ease.smooth(x - i)) / k;
+  };
+}
+
 type Seg = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly ease: Ease };
 
 export class Channel {

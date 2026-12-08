@@ -28,7 +28,7 @@ function turn(ref: ReferenceId, level: Level): { readonly total: number; readonl
   if (level === "trunk") {
     // The trunk's timing: no class, no step (the store's own path at off, with the stage drawing).
     const play = m.store.timeline.play.bind(m.store.timeline);
-    m.store.timeline.play = ({ weight: _w, step: _s, ...r }) => play(r);
+    m.store.timeline.play = ({ weight: _w, step: _s, dash: _d, ...r }) => play(r);
   }
   m.store.load(referenceSession(ref));
   m.run(400);
@@ -38,10 +38,13 @@ function turn(ref: ReferenceId, level: Level): { readonly total: number; readonl
   const asked = new Map<number, number>();
   const fn = stageReach(m.store).get();
   if (fn !== null)
-    stageReach(m.store).set((uid) => {
-      const ms = fn(uid);
-      asked.set(uid, ms);
-      return ms;
+    stageReach(m.store).set({
+      ...fn,
+      step: (uid) => {
+        const ms = fn.step(uid);
+        asked.set(uid, ms);
+        return ms;
+      },
     });
   const kinds = new Map([...d.rigs.values()].filter((r) => typeof r.who === "number").map((r) => [r.who as number, weightOf(r.id, r.role)]));
   const from = m.cues.length;
