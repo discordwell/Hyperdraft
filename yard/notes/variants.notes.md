@@ -51,3 +51,7 @@ session continues from the last line.
   before. An elite's lead draws one more gift a take with the rare corner ("Its take: A choice of 3 rares when the
   case closes."). The take's reward screen is titled "<elite>'s take" (the case's opening speaker; the card choice
   after the case's own, or the first when the lead had soured). Tests: test/encounter/teeth.test.ts, read-by-eye.
+- 20:00 Step 4 (the play copy): tools/play-server's GET / is the play page: every variant side by side, loose first,
+  each a link to `index.html?variant=<name>` with its sentence and "draft, not measured"; the game itself at
+  /index.html. --logs is optional, default ~/.yard/runlogs (outside any checkout). A run's header names its variant
+  (the client writes setup.tuning) and its log replays under it (server test).
