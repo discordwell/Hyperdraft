@@ -520,6 +520,17 @@ regulars (attack back to rest; the Mugger's needs a 19 degree lean to blend).
    30 px and the Mugger's height 80 px in one frame. The fix stage brings the rest painting back from where the left
    painting had its head (rig.ts `from`, actors.ts `returning`), which softens it; only an in-between painting removes it.
 
+10. **A step for each enemy kind that steps out of the row** (the Goon, the Mugger, the Pickpocket, the rats, Big Sal,
+    the Peacoat first, by how often they strike from the back), or **a walk home turned toward the row** in a facing
+    twin. The join's look (2026-12-08, `notes/motion-join-look.md` defect 1): a striker went out and home in its standing
+    painting. The stage now walks it in strides (still at each landing, lifted between), but its legs do not move.
+11. **Augie, running** (a stride, coat out). His dash to a far enemy is now paced and in strides, in his idle painting.
+12. **A guard or brace frame for the regulars** (the Goon, the Mugger, the Pickpocket, the Peacoat). A blow their Block
+    takes whole now braces them twice as hard as before, in their idle painting (the join's look, defect 8).
+13. **A sewer rat facing right.** In the wine cellar with Augie up the stairs, a rat left of him has its back to him and
+    bites the air 149 px short (the join's look, defect 7); nothing is mirrored (the maintainer's ruling, 2026-12-03), so
+    only a facing twin lets it turn and go to him.
+
 No bystander needs a second painting. Their flinch and idle are transforms and the mesh.
 
 ## 5. The test plan

@@ -175,9 +175,9 @@ export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 }
 
 /**
  * The owner, 2026-12-07 (BRIEF 5.16): "and the same for attacking". Augie's dash to the enemy his Attack is aimed at
- * runs at most `pace` px a ms (at 1440 wide), in strides of about
- * `stride` ms, and ends in a wind-up of 70 to 120 ms: the store times his play by it (`dash`). The join's look (defect 2)
- * saw him cross 902 px of the wine cellar in 150 ms, 238 px in one frame; a near dash (336 px in about 110 ms) read well.
+ * runs at most `pace` px a ms (at 1440 wide), in strides of about `stride` ms, and ends in a wind-up of 70 to 120 ms: the
+ * store times his play by it (`dash`). The join's look (defect 2) saw him cross 902 px of the wine cellar in 150 ms, 238
+ * px in one frame; a near dash (336 px in about 110 ms) read well.
  */
 export const DASH = { pace: 3, stride: 100 } as const;
 
@@ -942,7 +942,7 @@ export class Director {
         const plant = t + go;
         const n = Math.max(2, Math.round(go / DASH.stride));
         a.lunge.to(t, go, a.approach, strides(n));
-        a.walk = { t0: t, t1: plant, period: go / n, amp: this.lv(STRIDE.bob.medium) * s, squash: STRIDE.squash };
+        this.stride(a, t, go, n);
         a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
         a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
         // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
@@ -1881,8 +1881,9 @@ export class Director {
     const waited: (Stand & { readonly height: number; readonly key: Who })[] = [];
     for (const [who, r] of this.rigs)
       if (r.kind === "waiting" && r.wave === wave) {
-        // One that no arrival will take (rule 55's cap) fades out.
-        if (waited.length >= arriving) {
+        // One that no arrival will take (rule 55's cap) fades out; with no motion each is simply gone, its arrival standing
+        // in its slot at once.
+        if (this.reduced || waited.length >= arriving) {
           this.letGo(who, t);
           continue;
         }
