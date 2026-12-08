@@ -1383,7 +1383,10 @@ export class Director {
       // the hit's return to idle. Augie sags as he goes, on through the loss until the ink closes, never standing frozen
       // (the paintings stage's strips: 130 ms still on one knee before the loss, and 100 ms after it).
       r.pose.cut(t, r.pose.at(t) === "stagger" ? "stagger" : hurtPose(r));
-      if (who === "augie" && !this.reduced) r.squash.to(t + 200, 1400, 0.06, ease.soft);
+      if (who === "augie" && !this.reduced) {
+        r.squash.to(t + 200, 1400, 0.08, ease.soft);
+        r.tilt.to(t + 200, 1400, 4 * DEG, ease.soft);
+      }
       return;
     }
     if (cause === "bleeding") {
