@@ -1256,6 +1256,58 @@ The maintainer's reading:
   the night, go deeper), with none of Minecraft's name, creatures, characters,
   textures or music.
 
+### 5.19 The owner after playing the stronger tuning: one tuning, a hosted site, stat capture (2026-12-08)
+
+> All right we shouldn't have two selectors for "sort of more powerful" and "even
+> more powerful." I tried the "even more powerful." I generally liked it. I think
+> you're onto something. The only downside is that sometimes it feels a bit too
+> OP. Feels like scaling grit is very very strong although I don't know. When I
+> did it, and the double grit card, some cards are a little bit over-tuned by
+> themselves and some of the powers feel strong. Also I found that when I was
+> running, when I didn't have enough block, I kind of got my ass kicked so
+> upgrades shouldn't necessarily be so big.
+>
+> The starting card upgrades, this just plays in. Two-card upgrades are already
+> very powerful. Making the starting card upgrades double their effects is only
+> adding fuel to that fire. I'm curious to see how your harness can play that
+> mode. I feel like find the cards that are over-tuned by themselves and make
+> them a little bit less so. Also consistent double card rewards for elites. We
+> can have a strong reward or maybe a larger pool of cards but having two makes
+> elites really good. I don't know. I'm just saying you might want to try. I
+> think you should use the extra overtuned as a base and then dial it slightly
+> down because that's easier than dialing up.
+
+> Yeah also, I'm interested in seeing the Minecraft game playable version because
+> I feel like, for this one, I've largely figured out the game so I kind of want
+> to play something else. I like the regular and hard selections so just tune it
+> a bit and get stat capture ready. If other people play it on the site, I want
+> to have it hosted and I want to have Minecraft hosted so that you can select
+> either one and then we'll make some more games.
+
+The maintainer's reading:
+
+- **One tuning.** The choice between loose and extra loose goes from the
+  screen. The game's one tuning is extra loose, dialled slightly down. Regular
+  and Hard stay as the only choice.
+- **What to dial, from his words:** Grit that scales, and the card that doubles
+  it; cards that are too strong alone; some powers; the starting cards'
+  upgrades, which no longer double their effect; and the elites' second card
+  reward, tried as one stronger reward or a wider choice. Each is an example
+  (5.9): the harness finds the over-tuned cards by measuring, and the change
+  is reported with its reason.
+- **What not to dial:** "I generally liked it" and "you're onto something". The
+  step is slight. Enemies stay as they are: a run short of Block was punished,
+  and that is right.
+- **"How your harness can play that mode"** is a question to answer with
+  numbers: what the players of each strength do on that tuning, on Regular and
+  on Hard, and which builds they find.
+- **The first game is to be finished and hosted,** not grown: "just tune it a
+  bit and get stat capture ready". Every run played on the site is recorded
+  without a name, and a tool reads the records back as numbers.
+- **The site lists the games and a visitor picks one.** The second game is
+  listed as soon as it can be played. More games follow.
+- **The second game's playable version is what he wants to see next.**
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
