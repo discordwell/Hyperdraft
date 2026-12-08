@@ -9,6 +9,9 @@ from PIL import Image, ImageDraw
 BOSSES = {"ragman", "dunne", "hale", "hales_shadow"}
 RAISES = {"yard_bull", "flatfoot"}
 ROWS = [("start", "the starting commit"), ("light", "light (default)"), ("lively", "lively")]
+# YARD_STRIP_ROWS="before:the look's build,light:light,lively:lively" picks other rows (folder:title pairs).
+if os.environ.get("YARD_STRIP_ROWS"):
+    ROWS = [tuple(p.split(":", 1)) for p in os.environ["YARD_STRIP_ROWS"].split(",")]
 
 
 def load(root, row, scene):
@@ -53,6 +56,8 @@ MOVES = [
     ("rat-killed", "cellar", lambda rows: first(rows, lambda r: len(r["pops"]) > 0), [-1, 0, 1, 2, 4, 6, 9, 12]),
     ("rat-bite", "cellar", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "sewer_rat" and f["pose"] == "attack") is not None, pressed(rows, "end turn")), [-3, -2, -1, 0, 1, 3, 6, 10]),
     ("gun-burst", "gun", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "torpedo" and f["pose"] == "attack") is not None), [-3, -1, 0, 1, 4, 8, 11, 15]),
+    ("wave-in", "wave", lambda rows: first(rows, lambda r: sum(1 for f in r["figures"] if f["kind"] == "fighter" and f["who"] != "augie") > 3), [-1, 0, 3, 6, 9, 12, 18, 27]),
+    ("hale-tick", "hale", lambda rows: first(rows, lambda r: "drip" in r["fx"], pressed(rows, "end turn")), [-1, 0, 2, 4, 8, 12, 15, 17]),
     ("bottle", "bottle", lambda rows: first(rows, lambda r: fig(r, lambda f: f["id"] == "jungle_buzzard" and f["pose"] == "attack") is not None), [-4, -3, -2, -1, 0, 1, 4, 8]),
 ]
 

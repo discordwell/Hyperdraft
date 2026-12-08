@@ -151,6 +151,8 @@ export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lif
   boss: { pull: 50, lift: -18, lean: 8 * DEG, squash: -0.08 },
 };
 
+/** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
+const HAIR_PX = 3;
 /** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
 export const RAISE_MS = 220;
 /** A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut back. */
@@ -577,7 +579,11 @@ export class Director {
       // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room); the row's
       // scale follows the slots as they slide (app.ts `rowFit`). After a snap the row is already where it ends. A
       // figure still falling keeps its place until it has drained away.
+      const shift = Math.abs(r.slot.final() - x);
       if (this.reduced || this.snapped) r.slot.place(x);
+      // A hair's shift (the page laying the row out again for the row's new scale) ends the move under way there, or
+      // lands at once: never a new eased slide, which restarted many times a second crept the row for seconds (defect 10).
+      else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
       else r.slot.to(Math.max(t, r.walk?.t1 ?? t, this.exitsEnd() - 60), beat.slide, x, ease.inOut);
     }
     r.height = height;
@@ -705,8 +711,10 @@ export class Director {
    * figures mid-move shrank the row to nothing and back for 1.7 s, and kept the row creeping after input opened).
    */
   fitRow(k: number, t: number): number {
-    if (Math.abs(this.row.final() - k) > 1e-4) {
+    const shift = Math.abs(this.row.final() - k);
+    if (shift > 1e-4) {
       if (!this.rowKnown || this.rowJump || this.reduced || this.snapped || !this.moving(t)) this.row.place(k);
+      else if (shift < 0.01 && !this.row.still(t)) this.row.retarget(k);
       else this.row.to(t, beat.slide, k, ease.inOut);
     }
     this.rowKnown = true;

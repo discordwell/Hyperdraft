@@ -22,6 +22,7 @@ import { GHOST_MS, IDLES, REST_BODY, deformAt, sample } from "../../src/stage/ri
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 import { motionLevel } from "../../src/stage/level.ts";
+import { stageFit } from "../../src/stage/fit.ts";
 import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { endTurnEmpty, mount } from "./stage-harness.ts";
@@ -714,6 +715,23 @@ describe("defects", () => {
     // At its end within the slide's length, and the page told one scale for the whole walk.
     expect(ks[Math.ceil(beat.slide / 16) + 1]).toBeCloseTo(end, 6);
     expect([...told]).toEqual([end]);
+  });
+
+  // Regression (motion look, defect 10): after a wave walked in, the page's scale for the row flipped between 0.86 and
+  // 0.87 several times a frame (the page lays the row out for the scale it reads, which moves the slots the scale is
+  // fitted at), and every flip restarted each figure's eased slide, so the row crept on for 20 s after input opened.
+  it("lets a fit on a hundredth's edge settle the page once, and a row laid out again by a hair arrive on time", () => {
+    const fit = stageFit({});
+    let told = 0;
+    fit.subscribe(() => told++);
+    for (let i = 0; i < 40; i++) fit.set(i % 2 === 0 ? 0.8649 : 0.8664);
+    expect(told).toBe(1);
+    fit.set(0.84);
+    expect(told).toBe(2);
+    const d = stage([{ uid: 1, id: "goon", x: 900 }]);
+    d.place(scene([{ uid: 1, id: "goon", x: 760 }]), 1000);
+    for (let t = 1000; t < 1000 + beat.slide + 40; t += 16) d.place(scene([{ uid: 1, id: "goon", x: Math.floor(t / 16) % 2 === 0 ? 760 : 761 }]), t);
+    expect(Math.abs(look(d, 1, 1000 + beat.slide + 40).x - 760.5)).toBeLessThan(1);
   });
 
   // Regression (motion look, defect 9): the cellar's rats bit one after another and Augie cut between his hurt and idle

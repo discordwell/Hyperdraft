@@ -18,9 +18,11 @@ export function stageFit(store: object): Fit {
   f = {
     get: () => k,
     set: (next) => {
-      // To a hundredth: the row slides for a few frames when it changes, and the page need not follow each one.
+      // To a hundredth, and only for a change of more than one: the page lays the row out again for the scale it reads,
+      // which moves the slots the scale is fitted at, so a fit that sat on a hundredth's edge flipped between two (0.86
+      // and 0.87 several times a frame after a wave walked in) and the row crept for seconds (motion look, defect 10).
       const r = Math.round(Math.min(1, next) * 100) / 100;
-      if (r === k) return;
+      if (Math.abs(r - k) < 0.015) return;
       k = r;
       for (const fn of listeners) fn();
     },

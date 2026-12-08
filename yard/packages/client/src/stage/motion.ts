@@ -55,6 +55,17 @@ export class Channel {
     return this;
   }
 
+  /**
+   * Moves where the move under way ends to `v`, keeping its timing (with nothing under way, lands there): a target that
+   * shifts by a hair mid-move goes on to it. Restarting an eased slide on every such shift crept a row along for seconds
+   * (motion look, defect 10).
+   */
+  retarget(v: number): void {
+    const last = this.segs[this.segs.length - 1];
+    if (last === undefined) this.place(v);
+    else this.segs[this.segs.length - 1] = { ...last, to: v };
+  }
+
   /** Forgets segments that no time from `now` on can see: every one before the last that has started. */
   prune(now: number): void {
     let last = -1;

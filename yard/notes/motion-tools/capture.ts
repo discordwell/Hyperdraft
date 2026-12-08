@@ -46,6 +46,10 @@ const SCENES: readonly Scene[] = [
   // A boss's blow, and a regular whose attack painting is a raise (the club up).
   { name: "boss-blow", savePath: "notes/motion-tools/saves/boss-blow.json", acts: [{ t: "end" }] },
   { name: "raise", savePath: "notes/motion-tools/saves/raise.json", acts: [{ t: "end" }] },
+  // The fix stage (notes/motion-look.md): the hallway's wave of three walking in across a row of three, and Hale's act
+  // opening on a Bleeding tick before his blow (picked by fix/pick-fix.ts).
+  { name: "wave", savePath: "notes/motion-tools/saves/wave.json", acts: [{ t: "end" }] },
+  { name: "hale", savePath: "notes/motion-tools/saves/hale.json", acts: [{ t: "end" }] },
 ];
 
 type Probe = {
@@ -57,6 +61,8 @@ type Probe = {
   frameMs: number[];
   tickMs: number[];
   renders: number;
+  rowK: number;
+  punch: number;
 };
 
 const out = process.argv[2];
@@ -124,7 +130,7 @@ async function run(scene: Scene): Promise<void> {
     const pops = await ev<{ text: string; x: number; y: number }[]>(page, "[...document.querySelectorAll('[data-fx=pop],[data-fx=stamp]')].map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })");
     const file = `${String(n).padStart(4, "0")}.jpg`;
     await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality: 72 });
-    rows.push({ n, label, file, t: probe.t, renders: probe.renders, figures: probe.figures, fx: probe.fx, marks: probe.marks, pops });
+    rows.push({ n, label, file, t: probe.t, renders: probe.renders, figures: probe.figures, fx: probe.fx, marks: probe.marks, pops, rowK: probe.rowK, punch: probe.punch });
     n++;
   };
   // A beat of rest before the first move, so every figure's rest is in the record.
