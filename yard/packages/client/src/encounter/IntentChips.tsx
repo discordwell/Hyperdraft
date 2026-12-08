@@ -218,6 +218,11 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-later": props.later === true ? "true" : undefined,
       }}
     >
+      {c.label !== undefined && (
+        <span className="display" data-chip-label={c.label} style={{ fontSize: 20 * u, lineHeight: 1, marginLeft: 2 * u }}>
+          {c.label.toUpperCase()}
+        </span>
+      )}
       {c.riders.map((r) => (
         <span key={r.status} data-rider={r.status} style={{ marginLeft: 4 * u, display: "inline-flex" }}>
           <StatusChip sym={STATUS_SYMBOL[r.status]} n={r.stacks} kind="hurt" label={`${r.stacks} ${r.status} on you`} scale={u * 1.15} />

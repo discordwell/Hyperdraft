@@ -285,6 +285,16 @@ export const SYMBOLS = {
     title: "Hidden",
     line: "Your glasses hide what it will do.",
   },
+  clock: {
+    family: "board",
+    // Teeth (gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an intent every turn): a Scene's action that
+    // does nothing yet but is coming, the loft's countdown to interest with its number, the Crowd's Bets, the chute's
+    // Scratching. A dial with its hands, never the pause bars of an action that does nothing.
+    svg: `<circle cx="12" cy="12.6" r="9.4" ${S} stroke-width="2.6"/><path d="M12 7v5.8l3.8 2.4" ${S} stroke-width="2.4"/><path d="M9.4 1.6h5.2" ${S} stroke-width="2.4"/>`,
+    name: "Coming",
+    title: "Coming",
+    line: "Nothing lands this turn; something is on its way.",
+  },
   justIn: {
     family: "board",
     // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): a hat hung on a peg, someone in the room
@@ -585,7 +595,7 @@ export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "clock", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */

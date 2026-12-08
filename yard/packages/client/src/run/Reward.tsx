@@ -9,8 +9,9 @@
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
+import type { CardFaceView, CardSymbol, CaseId, Content } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { JournalEntry } from "../shared/session/journal.ts";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -90,7 +91,25 @@ function Skip(props: { readonly actionKey: string | null }) {
   );
 }
 
+/**
+ * An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11): closing an Act 1 elite's
+ * case opens its relic, its card, then the take, a choice of rares titled by the case ("Big Sal's take"). The take is
+ * the card choice after the case's own card, or its first when the lead had soured (it pays no card then). Null for any
+ * other screen.
+ */
+export function takeTitle(content: Content, closed: CaseId | null, journal: readonly JournalEntry[], soured: boolean): string | null {
+  const def = closed === null ? undefined : content.cases[closed];
+  if (def?.tier !== "elite") return null;
+  const since = journal.length - 1 - journal.findLastIndex((e) => e.caseName !== null);
+  const chosen = journal.slice(journal.length - since).filter((e) => e.t === "takeCard" || e.t === "skipCard").length;
+  if (chosen < (soured ? 0 : 1)) return null;
+  const who = def.opening?.who;
+  const name = who?.by === "enemy" ? (content.enemies[who.enemy]?.name ?? null) : null;
+  return name === null ? `${def.name}: the take` : `${name}'s take`;
+}
+
 export function Reward() {
+  const store = useStore();
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
   const obs = snap.shown;
@@ -101,11 +120,19 @@ export function Reward() {
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  const followed = store.currentSession()?.followed() ?? null;
+  const soured = followed !== null && followed.pays.every((p) => !p.card);
+  const take = choice.choice === "card" ? takeTitle(store.game.content, snap.encounter?.case.id ?? null, snap.journal, soured) : null;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
+          {take !== null && (
+            <div className="display" data-region="take" style={{ fontSize: "var(--fs-xl)", letterSpacing: "0.04em" }}>
+              {take.toUpperCase()}
+            </div>
+          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {

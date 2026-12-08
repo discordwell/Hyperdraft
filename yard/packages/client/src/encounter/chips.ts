@@ -43,6 +43,8 @@ export type Chip = {
   readonly tip: TipWords;
   /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
   readonly hit: { readonly perHit: number; readonly hits: number } | null;
+  /** A name drawn on the chip in place of a number: a Scene's action that lands nothing yet (comingChip). */
+  readonly label?: string;
 };
 
 const STATUS_NAME: { readonly [S in StatusId]: string } = { grit: "Grit", exposed: "Exposed", shaken: "Shaken", bleeding: "Bleeding" };
@@ -230,9 +232,20 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
     }
   }
-  // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
-  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
+  // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
+  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i) }, hit: null });
   return out;
+}
+
+/**
+ * An action with no part that lands this turn (teeth, gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an
+ * intent every turn): the clock, never greyed as doing nothing. The loft's countdown ("Interest due in 5") shows its
+ * number, the last word of its text; any other (the Crowd's Bets, the Coal Chute's Scratching) shows its name.
+ */
+export function comingChip(i: IntentView): Chip {
+  const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
+  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the interest starts, and it grows every turn after.` : i.text === i.name ? words("clock").line : i.text;
+  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null, ...(due === null ? { label: i.name } : {}) };
 }
 
 /**

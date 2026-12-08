@@ -26,6 +26,8 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
+import { RarityCorner } from "../shared/ui/card/rarity.tsx";
+import { useStore } from "../shared/app/context.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -154,6 +156,7 @@ function DayPips(props: { readonly left: number; readonly tip: { readonly title:
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
+  const offerSize = useStore().game.content.economy.offerSize;
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
   const daysTip =
@@ -178,6 +181,14 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "Paid when the case closes." }} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Elite: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "The case pays a relic as well." }} data={{ "pay-relic": "true" }} />}
+            {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
+                gains more power): an elite's take, one more card a choice of rares, with the rare corner the cards carry. */}
+            {Array.from({ length: p.rares }, (_, k) => (
+              <span key={`rare${k}`} style={{ position: "relative", display: "inline-flex" }}>
+                <Fact sym="gift" tip={{ title: "Its take", line: `A choice of ${offerSize} rares when the case closes.` }} data={{ "pay-rare": "true" }} />
+                <RarityCorner rarity="rare" w={24} radius={2} fit={12} />
+              </span>
+            ))}
           </span>
         ))}
       </span>

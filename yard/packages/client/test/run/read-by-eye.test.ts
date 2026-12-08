@@ -3,6 +3,8 @@
 // and never a guess, and the sentences the old screens printed are gone from
 // rest (each is a tooltip or a click away). Rendered to markup in Node.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { legalActions, newRun, relicId, seed, step } from "@yard/core";
@@ -15,6 +17,8 @@ import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { salSpendGame } from "../encounter/sal-game.ts";
 import type { Store } from "../../src/shared/app/store.ts";
+import { LeadCard } from "../../src/run/LeadCard.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
 
 function at(example: string, when: (o: Observation) => boolean) {
   for (let i = 0; i < 80; i++) {
@@ -56,6 +60,9 @@ describe("between cases", () => {
       for (const p of l.pays) expect(one, l.lead).toContain(`data-pay-gold="${p.gold}"`);
       expect(one.includes("data-pay-card"), `${l.lead} pays a card`).toBe(l.pays.some((p) => p.card));
       expect(one.includes("data-pay-relic"), `${l.lead} pays a relic`).toBe(l.pays.some((p) => p.relic));
+      // Teeth (gameplay-client-asks.md): an elite's take, one more card a choice of rares (LeadView.pays[].rares).
+      expect((one.match(/data-pay-rare=/g) ?? []).length, `${l.lead}'s takes`).toBe(l.pays.reduce((n, p) => n + p.rares, 0));
+
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
@@ -65,6 +72,18 @@ describe("between cases", () => {
     }
     // The old card's labels and the calendar's words are gone.
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
+  });
+
+  it("draws an elite's take on its lead: one more card a choice of rares, with the rare corner (teeth)", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    const l = obs.screen.leads[0]!;
+    const lead = { ...l, pays: [{ gold: 30, relic: true, card: true, rares: 1 }] };
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} })));
+    expect(tagsWith(markup, { "data-pay-rare": "true" })).toHaveLength(1);
+    expect(markup).toContain('data-rarity-mark="rare"');
+    expect(unescape(markup)).toContain("A choice of 3 rares when the case closes.");
   });
 
   it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {

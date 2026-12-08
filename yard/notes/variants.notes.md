@@ -45,3 +45,9 @@ session continues from the last line.
   encounterEnd block, so the boss's reward screen shows it as it now is (no change). The six new cards resolve to the
   drawn stand-in (status "drawn": no painting in final/B, no stand-in file), and their art lines are already in
   notes/art-topup-2.md (card/rub_salt_in, dead_to_rights, on_the_payroll, method, throw_the_book, airtight_case).
+- 19:50 Teeth on screen: a new `clock` symbol (intent slot) for any action that lands nothing this turn: the loft's
+  countdown shows its number (last word of "Interest due in N"), Bets and Scratching their name on the chip, never
+  struck or greyed (rule 155's "does nothing now" keeps the struck pause bars). The interest is the Grit chip and +1 as
+  before. An elite's lead draws one more gift a take with the rare corner ("Its take: A choice of 3 rares when the
+  case closes."). The take's reward screen is titled "<elite>'s take" (the case's opening speaker; the card choice
+  after the case's own, or the first when the lead had soured). Tests: test/encounter/teeth.test.ts, read-by-eye.
