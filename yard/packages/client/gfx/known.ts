@@ -118,20 +118,6 @@ export const KNOWN: readonly Known[] = [
     why: "Skin A's Fence draws two prices (250, 300) in the colour of what is behind them.",
   },
   {
-    check: "words",
-    match: /^3\d words at rest \(screen \d+ \+ cards \d+\)/,
-    where: /^(run\/greedy\/regular\/1057767\/501)@/,
-    owner: "screen",
-    why: "A hand of nine (the Reading Room in Act 3, a card to put back on top, at 1024 by 768): the cards' names and types alone pass the 30 words at rest.",
-  },
-  {
-    check: "words",
-    match: /^5\d words at rest \(screen \d+ \+ cards \d+\)|^a block of 16 words: At the end of your turn, Paired cards left in your hand stay in your hand\.$/,
-    where: /^encounter\/greedy\/7400013\/10@/,
-    owner: "screen",
-    why: "A hand of ten with The Fix Is In in play (a sampled Twelve Dollars): IN PLAY prints the Habit's whole sentence at rest, 16 words, and the screen reaches 53.",
-  },
-  {
     check: "contrast",
     match: /^"\+\d+" at 2\.(2|4)\d to 1/,
     where: /-A$/,
@@ -140,13 +126,6 @@ export const KNOWN: readonly Known[] = [
   },
   // Acts 2 and 3 on the screen (yard-acts, 2026-12-06; notes/acts-screen.notes.md): the first pass's frames, each looked
   // at; what is left is the content's staging or a class the screen already holds for Act 1.
-  {
-    check: "words",
-    match: /^3\d words at rest \(screen 1[13] \+ cards \d+\)/,
-    where: /^run\/greedy\/regular\/(1057277\/194|1057074\/716|1057074\/727)@/,
-    owner: "staging",
-    why: "Hands of nine or ten under a long step name (The Steward in the Footing's \"The men who won't say his name\", seven words; Under Crown Hill's \"Read the working backwards\"): the names and the cards' names and types alone pass 30 at rest. A shorter step name is content's.",
-  },
   {
     check: "faces",
     match: /^the chips of 2 covers \d+% of bouncer's face$|^a pour chip covers \d+% of bouncer's face$|^3 covers \d+% of w:1:1's face$/,
@@ -274,13 +253,6 @@ export const KNOWN: readonly Known[] = [
     why: "Coffee in the Jungle in Act 3 at 1280 by 720 with the tell up: the tell's chip stands at the Hollow Man's chip height, against his.",
   },
   {
-    check: "words",
-    match: /^[34]\d words at rest \(screen \d+ \+ cards \d+\)/,
-    where: /(?:^(encounter\/greedy\/the_roofs\/7610035\/31|run\/expert\/hard\/1056024\/527|run\/expert\/hard\/1056080\/165|run\/expert\/hard\/1056080\/295|run\/expert\/regular\/1056010\/254|run\/expert\/regular\/1056010\/332|run\/expert\/regular\/1056010\/447|run\/expert\/regular\/1056010\/537|run\/expert\/regular\/1056010\/583|run\/expert\/regular\/1056010\/662|run\/expert\/regular\/1056010\/684|run\/expert\/regular\/1056010\/805|run\/expert\/regular\/1056010\/871|run\/expert\/regular\/1056045\/378|run\/expert\/regular\/1056045\/796|run\/expert\/regular\/1056045\/807|run\/expert\/regular\/1056045\/897|run\/expert\/regular\/1056087\/505|run\/greedy\/regular\/1058789\/322|run\/newcomer\/regular\/1056003\/159)@)|^(?:run\/expert\/regular\/1056010\/318|run\/expert\/regular\/1056038\/416|run\/expert\/regular\/1056010\/232|run\/expert\/regular\/1056010\/251|run\/expert\/regular\/1056010\/570|run\/expert\/regular\/1056010\/603|run\/expert\/regular\/1056010\/672|run\/expert\/hard\/1056080\/192|run\/expert\/hard\/1056108\/794|run\/expert\/regular\/1056010\/717|run\/expert\/regular\/1056010\/211|run\/expert\/regular\/1056010\/238|run\/expert\/regular\/1056010\/390|run\/expert\/regular\/1056010\/437|run\/expert\/regular\/1056010\/518|run\/expert\/regular\/1056010\/619|run\/expert\/regular\/1056010\/702|run\/expert\/regular\/1056010\/773|run\/expert\/regular\/1056045\/359|run\/expert\/hard\/1056080\/291|run\/expert\/hard\/1056108\/389|run\/expert\/hard\/1056108\/816|run\/greedy\/regular\/1056227\/146|run\/greedy\/regular\/1058789\/331)@/,
-    owner: "screen",
-    why: "The retune's hands (joined 2026-12-07): its draw (Case File+, On the Payroll, Index Cards, Lateral Thinking) and Pocket hold hands of seven to ten, and the bold set's longer names (Airtight Case, The Long Con, Throw Him Out, Spit on Your Hands) with each card's type reach 21 to 29 words; the act, the step's name and IN PLAY's Habits take the fight past 30 at rest (31 to 41). The fight screen's words at rest (owner-late-notes 2026-12-07, item 3) is this class.",
-  },
-  {
     check: "faces",
     match: /^the tell covers \d+% of guest_from_below's face$/,
     where: /(?:^run\/expert\/regular\/1056087\/505@)|^(?:run\/expert\/regular\/1056010\/570)@/,
@@ -293,13 +265,6 @@ export const KNOWN: readonly Known[] = [
     where: /^run\/greedy\/hard\/1056892\/52@/,
     owner: "staging",
     why: "The wine cellar on Hard with a Goon at the stair foot: his intent chip stands over Bridget on the stairs behind him.",
-  },
-  {
-    check: "contrast",
-    match: /^"skill" at 2\.(00|95) to 1 against what is behind it$/,
-    where: /^run\/expert\/(regular\/1056010\/254|hard\/1056080\/165|regular\/1056010\/238)@1280x720$/,
-    owner: "screen",
-    why: "Hands of eight or nine at 1280 by 720: a skill's type ribbon, half under the next card, reads 2.00 to 2.95 to 1 against the edge of its picture.",
   },
   {
     check: "faces",

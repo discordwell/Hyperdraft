@@ -55,3 +55,21 @@ session continues from the last line.
   each a link to `index.html?variant=<name>` with its sentence and "draft, not measured"; the game itself at
   /index.html. --logs is optional, default ~/.yard/runlogs (outside any checkout). A run's header names its variant
   (the client writes setup.tuning) and its log replays under it (server test).
+- 20:40 The late notes' client faults (owner-late-notes.md, "For the client stage"), each at its cause:
+  1. Reward and Study card sizes popped at 1280: their `--face-k` was two CSS values either side of the 1279 px rule.
+     Now `faceScaleAt` (run/parts.tsx) ramps it over 1180 to 1280 from the frame's width (1024 and 1280 and up draw as
+     before); test/run/face-scale.test.ts holds it under the sweep's 32 px step. (useViewport in a screen broke the
+     markup tests: the frame is passed instead.)
+  2. FOLLOW closed with its reason only in `title`: the case file and a lead's pop draw "Follow the ringed lead
+     today." at rest when a lead must be followed, and each closed FOLLOW is aria-describedby it (the check's
+     `described:` cause).
+  3. Words at rest on the fight: hand cards drop the type's word (`typeWord={false}`; the bar's colour or the outline
+     says it), and the IN PLAY rail names as many Habits as the 30 words leave (`railShown`, folding the rest into
+     +N MORE). Before: 31 to 41 on about 25 pages; by the report's own words lists, every one but two of them falls to
+     22-29 on the type words alone, and the rail takes the last two (expert hard 1056108, 794 and 816). Teeth's
+     "Bets" on the Crowd's chip was a word past 30 (gfx caught it): the name stays the clock's tooltip title.
+  4. Chips 2-4 px off between page loads: the start waited on `document.fonts.ready` alone, which resolves before a
+     face is asked for, so a ChipRow measured itself on a fallback face. Now every face loads before the first layout
+     (fonts.ts loadFaces), and a ChipRow measures again when a face comes in late (useFontsIn in its key).
+  NEW RUN: the variants' buttons made 41 words on a 40 target: RULES became "?" (its words the tooltip). The fresh
+  Exposed mark was 10.4 px at 1024 (under 12): now at least 12.
