@@ -129,6 +129,28 @@
   "person/inspector": {
    "why": "Art-acts look (2026-12-05): his head and eyes came turned to screen-left, toward the wall behind him; under the safelight at 0.04 he faces the room and the men smashing his plates at screen-right.",
    "pose": "standing pressed back in fear, both stained hands raised open at shoulder height, palms out; his head and his frightened eyes are turned to screen-right, toward men at screen-right, the side of his face toward screen-right; three-quarter view facing screen-right"
+  },
+  "person/trapped_sandhog": {
+   "why": "Top-up 4 look (2026-12-07, try 1): his head lay at the right end of the heap and his face looked up to screen-right; at 0.72 he faces the detective at 0.52 and the room at screen-left.",
+   "pose": "pinned flat under the beam and the clay, his head and shoulders free at the LEFT end of the heap and the beam and clay trailing away behind him toward screen-right, raised on one elbow, his free hand knocking a short steel spanner against the iron air line that runs along the floor in front of him; his head and his frightened eyes are turned up toward screen-left, the side of his face toward screen-left, his mouth open, calling for help; three-quarter view facing screen-left"
+  },
+  "panel/a3.clerk": {
+   "why": "Top-up 4 look (2026-12-07, try 1): the young woman's hand came with the whole young woman, a brown-haired stranger in a green cloche who is not Dot; the counter is now seen so close that only hands and forearms show.",
+   "replace": [
+    {
+     "from": "the barred window of a county clerk's counter in 1931, seen close from the public side.",
+     "to": "the barred window of a county clerk's counter in 1931, seen so close from the public side that only hands and forearms are in the picture, with no heads, faces or bodies."
+    }
+   ]
+  },
+  "panel/a3.office": {
+   "why": "Top-up 4 look (2026-12-07, try 1): the detective's tie came dried-blood red, Act 1's; Act 3's tie is lamp gold (story §2).",
+   "replace": [
+    {
+     "from": "in shirtsleeves and his tie a lamp gold listens",
+     "to": "in shirtsleeves, his loosened tie a clear lamp gold, plainly gold and never red, listens"
+    }
+   ]
   }
  }
 }

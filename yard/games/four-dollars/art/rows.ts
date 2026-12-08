@@ -26,12 +26,13 @@
 // - The screens between cases (art-hub, 2026-12-06; hub.ts): `map/<id>`, `office/<id>`, `shop/<id>`, `dayoff/<id>`
 //   and `panel/intro/<id>`, each filed under its key with dots for slashes.
 
-import type { AssetKind, CatalogRow, Facing } from "../../packages/client/src/shared/assets/catalog.ts";
+import type { AssetKind, CatalogRow, Facing } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { ACT_FIGURES, ACT_PLATES, OVERLAYS, posesOf } from "./acts.ts";
 import { DEBTOR_FIGURES, DEBTOR_POSES } from "./debtors.ts";
 import { PEOPLE, VOICES } from "./people.ts";
 import type { HubKind } from "./hub.ts";
 import { HUB, hubFile } from "./hub.ts";
+import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
 
 /** What an art row draws: a client asset kind, a bystander's figure, or an off-duty tile's picture on the board of leads. */
 export type ArtKind = AssetKind | "person" | "duty" | "fx" | HubKind;
@@ -57,6 +58,13 @@ export const EXTRA_AUGIE_POSES: Readonly<Record<string, Facing>> = {
   "lens.left": "left",
   look: "right",
   "look.left": "left",
+  // Top-up 4 (2026-12-07; yard-anim motion-design.md §4.12): a guard for every blocked hit and Block card, and a stagger
+  // to one knee for a hit of 15 or more and the loss's last frame.
+  guard: "right",
+  stagger: "right",
+  // Top-up 5 (2026-12-07; yard-anim motion-look.md defect 7): halfway from the hurt pose back to rest, so the cut back
+  // does not move his head 30 px in one frame.
+  recover: "right",
 };
 
 /** The off-duty tiles the art paints a picture for (top-up 3): Study's, where Rest and the Fence show a bust. */
@@ -65,8 +73,16 @@ export const DUTY_TILES = ["study"] as const;
 /** Act 3's ending panels (act3-staged §3.10, §8 Panels), painted at `panel.ball`'s size with no text. */
 export const ACT_PANELS = ["ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
 
+/**
+ * Story v2's panels (docs/yard/noir/story-v2/art-list.md A2 to A4, 2026-12-07), painted ahead of its build from their
+ * scenes (scenes.ts PANEL_SCENES), each in the act its scene names.
+ */
+export const STORY_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.home", "a2.office", "a2.pithead", "a2.under", "a2.dawn", "a2.dawn_walt", "a3.office", "a3.carbon", "a3.clerk", "a3.road", "mirror_open", "end.windows", "end.court"] as const;
+
 /** Cards the written cases give that this worktree's content does not list yet (yard-core2, game2-drink 2026-12-04: the Jungle Buzzard's Sneaky Pete). A brief in subjects/cards.json paints each. */
-export const EXTRA_CARDS = ["sneaky_pete"] as const;
+// Top-up 4 (2026-12-07): the six cards yard-join's content added with no picture (the spikes and multiply designs,
+// 2026-12-06): Airtight Case, Dead to Rights, Method, On the Payroll, Rub Salt In, Throw the Book at Him.
+export const EXTRA_CARDS = ["sneaky_pete", "airtight_case", "dead_to_rights", "method", "on_the_payroll", "rub_salt_in", "throw_the_book"] as const;
 
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 
@@ -91,7 +107,23 @@ const ahead = (key: string, kind: ArtKind, contentId: string, file: string, faci
  */
 export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRow) => boolean): ArtRow[] {
   const have = new Set(rows.map((r) => r.key));
-  const out: ArtRow[] = rows.map((r) => (BACKGROUND.has(r.kind) && r.parent !== null && ownPicture(r) ? { ...r, parent: null } : r));
+  // A background the style paints its own picture of, and (top-up 4) an enemy content draws on another's painting that the
+  // art paints a figure of its own (skins.ts OWN_SKINS: the Runner, the Debtor), is shown from its own once it exists.
+  const own = (r: CatalogRow): boolean => (BACKGROUND.has(r.kind) || (r.kind === "char" && OWN_SKINS[r.contentId] !== undefined)) && r.parent !== null && ownPicture(r);
+  // M2 (2026-12-07): three rules for a client that lags the art (the trunk's client, before it takes top-up 4). A person the
+  // art paints a figure of (people.ts PEOPLE: the two sandhogs) is shown from that figure, not from the enemy's idle the
+  // client stands in its place (cast.ts DRAWN_AS_ENEMY); an enemy the art paints under a person's id (skins.ts ENEMY_NAMES:
+  // Benny Lusk is Benny, one face) shows that person's poses, so the catalog never asks for a second face; and a picture
+  // between cases keeps the kind the art paints it as (hub.ts), where the client files them all as "hub".
+  const mine = (r: CatalogRow): ArtRow => {
+    if (r.kind === "person" && r.parent !== null && PEOPLE[r.contentId] !== undefined) return { ...r, parent: null };
+    const as = ENEMY_NAMES[r.contentId];
+    if (r.kind === "char" && as !== undefined && r.parent === null) return { ...r, parent: `char/${as}/${r.pose ?? "idle"}` };
+    const hub = HUB[r.key];
+    if (r.kind === "hub" && hub !== undefined) return { ...r, kind: hub.kind };
+    return own(r) ? { ...r, parent: null } : r;
+  };
+  const out: ArtRow[] = rows.map(mine);
   const after = (pred: (r: ArtRow) => boolean, add: readonly ArtRow[]): void => {
     const fresh = add.filter((r) => !have.has(r.key));
     const at = out.map(pred).lastIndexOf(true);
@@ -126,8 +158,16 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   for (const [id, f] of Object.entries(ACT_FIGURES)) for (const pose of posesOf(f)) push(ahead(`char/${id}/${pose}`, "char", id, `char.${id}.${pose}`, "left", pose, f.act));
   for (const [id, act] of Object.entries(ACT_PLATES)) push(ahead(`bg/case/${id}`, "bgCase", id, `bg.case.${id}`, "right", null, act));
   for (const id of ACT_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, 3));
+  for (const id of STORY_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, null));
   for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
   // The screens between cases (art-hub, 2026-12-06; hub.ts): the map, the office, the shops, the library, the intro panels.
   for (const [key, h] of Object.entries(HUB)) push(ahead(key, h.kind, key, hubFile(key), "right", null, h.act));
+  // Top-up 4 (2026-12-07; skins.ts EXTRA_POSES): the contact frames and the falls the motion study asks for, each a pose of
+  // a character already painted, so it faces as that character's other poses do.
+  for (const [id, poses] of Object.entries(EXTRA_POSES)) {
+    const facing = out.find((r) => r.kind === "char" && r.contentId === id)?.facing;
+    if (facing === undefined) throw new Error(`skins.ts EXTRA_POSES: ${id} has no poses in the art's rows`);
+    for (const pose of Object.keys(poses)) push(ahead(`char/${id}/${pose}`, "char", id, `char.${id}.${pose}`, facing, pose, ACT_FIGURES[id]?.act ?? null));
+  }
   return out;
 }

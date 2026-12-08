@@ -1,4 +1,4 @@
-// The fight log's run time and Habits on whole T2 runs (the rest of the fight log is fight-log.test.ts). The slow
+// The fight log's run time and Habits on whole T2 runs (the rest of the fight log is fight-log-runs.soak.test.ts). The slow
 // tier (loops-game, 2026-12-05): four T2 runs, each with two Habits added to the deck.
 
 import { describe, expect, it } from "vitest";

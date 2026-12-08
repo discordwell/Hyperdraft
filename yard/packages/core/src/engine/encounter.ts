@@ -10,7 +10,7 @@ import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollFrom } from "../rng.ts";
-import { noStatuses } from "../statuses.ts";
+import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
@@ -84,7 +84,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     hp,
     maxHp: hp,
     block: 0,
-    statuses: noStatuses(),
+    statuses: noStatuses(statusTableOf(es.game)),
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
     justIn: false,
@@ -116,7 +116,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     phase: "player",
     outcome: null,
     // Rule 95's "your Drunk, Block and statuses are cleared": a new encounter starts with none.
-    player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
+    player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(statusTableOf(game)), firstDrinkUsed: false },
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
     arrived: [],

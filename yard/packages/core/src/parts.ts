@@ -14,7 +14,8 @@ import type { HowDone, StepDef, StepGrowth } from "./content.ts";
 import { grownStep } from "./content.ts";
 import type { Effect, Op, RewardGrant } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
-import type { StatusId, Statuses } from "./statuses.ts";
+import type { StatusId, StatusStacks } from "./statuses.ts";
+import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
@@ -31,7 +32,8 @@ export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; read
  * Rule 47 made visible: a status a hit counts that is not what the screen
  * shows now, as it will stand when the hit lands ("your Exposed 0" after the
  * end of your turn, "its Grit 2" after its own Swig). ui-v2 D5 draws its glyph
- * on the number's corner.
+ * on the number's corner. `status` is any id of the game's table; its type
+ * names the classic four, as the client reads it (X5 widens it).
  */
 export type ByThen = { readonly status: StatusId; readonly on: "you" | "it"; readonly stacks: number };
 
@@ -126,7 +128,7 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
 }
 
 /** The statuses of the actor whose effect this is, an enemy on the board, or null. */
-function actorStatuses(es: EncSim, ctx: EffectCtx): Statuses | null {
+function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
 }
 
@@ -145,7 +147,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       if (op.op === "attack" && ctx.source.src === "enemy" && actor === null) return { part: "hit", how: at.how, hits: 0, perHit: 0, byThen: [] };
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning));
+      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
       return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack) };
     }
     case "gainBlock":
@@ -220,19 +222,32 @@ function advanced(es: EncSim, ctx: EffectCtx, n: number): number {
 }
 
 /**
- * Rule 47: the attacker's Grit and Shaken and your Exposed as the hit lands,
- * where they differ from the screen now. The Scene's damage is no attack
- * (rule 64), so no status changes it.
+ * Rule 47: the statuses a hit counts as it lands, where they differ from the
+ * screen now: the attacker's that add to hits or make it deal less (its Grit
+ * and Shaken), then yours that make you take more (your Exposed), each in the
+ * table's order. The Scene's damage is no attack (rule 64), so no status
+ * changes it.
  */
-function byThen(at: PartsAt, actor: Statuses | null, attack: boolean): ByThen[] {
+function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThen[] {
   if (at.now === null || !attack) return [];
   const out: ByThen[] = [];
+  const table = statusTableOf(at.es.game);
   if (actor !== null && at.ctx.source.src === "enemy") {
-    const before = enemyByUid(at.now, at.ctx.source.enemy)?.statuses;
-    if (before !== undefined) for (const s of ["grit", "shaken"] as const) if (before[s] !== actor[s]) out.push({ status: s, on: "it", stacks: actor[s] });
+    const before: StatusStacks | undefined = enemyByUid(at.now, at.ctx.source.enemy)?.statuses;
+    if (before !== undefined) {
+      for (const d of table) {
+        if (d.behaviour !== "hitBonus" && d.behaviour !== "dealsLess") continue;
+        const then = actor[d.id] ?? 0;
+        if ((before[d.id] ?? 0) !== then) out.push({ status: d.id as StatusId, on: "it", stacks: then });
+      }
+    }
   }
-  const you = at.es.enc.player.statuses.exposed;
-  if (at.now.enc.player.statuses.exposed !== you) out.push({ status: "exposed", on: "you", stacks: you });
+  const now: StatusStacks = at.now.enc.player.statuses;
+  const later: StatusStacks = at.es.enc.player.statuses;
+  for (const id of statusKit(table).byBehaviour.takesMore) {
+    const you = later[id] ?? 0;
+    if ((now[id] ?? 0) !== you) out.push({ status: id as StatusId, on: "you", stacks: you });
+  }
   return out;
 }
 

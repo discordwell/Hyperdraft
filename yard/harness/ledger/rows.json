@@ -104,7 +104,7 @@
       "then": "check:advisory:balance.healthy-run-death"
     },
     "proposed": [
-      "1%†"
+      "1%\u2020"
     ]
   },
   {
@@ -301,8 +301,8 @@
       "then": "check:advisory:content.encounter-shapes"
     },
     "proposed": [
-      "5†",
-      "40%†"
+      "5\u2020",
+      "40%\u2020"
     ],
     "otherReading": "An example, built first as given, or an instruction for this game. Nothing built changes between this reading and the first."
   },
@@ -366,7 +366,7 @@
       "then": "check:advisory:balance.lopsided-route"
     },
     "proposed": [
-      "wins more often than the same deck on the default route†"
+      "wins more often than the same deck on the default route\u2020"
     ],
     "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
   },
@@ -478,7 +478,7 @@
       "then": "check:advisory:players.first-timer-surprises"
     },
     "proposed": [
-      "3†"
+      "3\u2020"
     ],
     "otherReading": "A guideline. Nothing built changes: the list of first-timer surprises holds it either way."
   },
@@ -542,7 +542,7 @@
       "then": "check:advisory:balance.always-picks"
     },
     "proposed": [
-      "3†"
+      "3\u2020"
     ]
   },
   {
@@ -559,7 +559,7 @@
       "then": "check:advisory:content.sameness"
     },
     "proposed": [
-      "4†"
+      "4\u2020"
     ]
   },
   {
@@ -586,9 +586,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "M2",
-      "then": "default:images come only through tools/art/codex_image.py, three at a time"
+      "kind": "default",
+      "path": "tools/art/codex_image.py",
+      "example": "every picture of a game's catalog (`pnpm art:catalog --game <id>`, read from its tables through its manifest) is made by `codex_image.py batch`, a headless Codex session on the owner's own login calling the image tool, three sessions at a time; no tool here calls an image API"
     },
     "proposed": []
   },
@@ -601,9 +601,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "M2",
-      "then": "default:the art catalog marks each asset generated or drawn in code"
+      "kind": "default",
+      "path": "tools/art/jobs.ts",
+      "example": "the catalog marks every picture real, generated, stand-in or drawn (jobs.ts Status), and `pnpm art:plan` counts made and waiting pictures by need, with what is drawn in code listed apart"
     },
     "proposed": []
   },
@@ -616,9 +616,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "M2",
-      "then": "default:one picture a pose; the pose list comes from the content"
+      "kind": "default",
+      "path": "tools/art/people.ts",
+      "example": "one picture a pose: each enemy gets idle, attack and hit, a boss idle, attack1, attack2, hit and defeat (people.ts posesFor, by the content's role), and the hero the poses its game's tables list"
     },
     "proposed": []
   },
@@ -734,9 +734,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "M2",
-      "then": "check:gate:audio.report"
+      "kind": "check",
+      "id": "audio.report"
     },
     "proposed": []
   },
@@ -769,7 +768,7 @@
       "then": "check:band:balance.skill-pays"
     },
     "proposed": [
-      "40 points†"
+      "40 points\u2020"
     ]
   },
   {
@@ -905,7 +904,7 @@
       "id": "art.hue-spread"
     },
     "proposed": [
-      "5 points†"
+      "5 points\u2020"
     ]
   },
   {
@@ -1055,7 +1054,7 @@
       "then": "check:advisory:balance.pace"
     },
     "proposed": [
-      "5%†"
+      "5%\u2020"
     ]
   },
   {
@@ -1102,7 +1101,7 @@
       "then": "check:advisory:balance.greed"
     },
     "proposed": [
-      "5 points†"
+      "5 points\u2020"
     ]
   },
   {
@@ -1644,8 +1643,8 @@
       "then": "check:advisory:players.front-page-surprises"
     },
     "proposed": [
-      "800 words†",
-      "2†"
+      "800 words\u2020",
+      "2\u2020"
     ]
   },
   {
@@ -1780,8 +1779,8 @@
       "then": "check:band:bold.goes-off"
     },
     "proposed": [
-      "3 times turn 2†",
-      "half an elite's health†"
+      "3 times turn 2\u2020",
+      "half an elite's health\u2020"
     ]
   },
   {
@@ -1889,7 +1888,7 @@
       "then": "check:band:balance.hard-centre"
     },
     "proposed": [
-      "10 points†"
+      "10 points\u2020"
     ]
   },
   {
@@ -1906,9 +1905,9 @@
       "then": "check:advisory:bold.systems-multiply"
     },
     "proposed": [
-      "2†"
+      "2\u2020"
     ],
-    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a † either way."
+    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a \u2020 either way."
   },
   {
     "id": "L123",
@@ -1924,8 +1923,8 @@
       "then": "check:band:balance.enemies-grow-by-act"
     },
     "proposed": [
-      "± 20%†",
-      "loses by Act 2†"
+      "\u00b1 20%\u2020",
+      "loses by Act 2\u2020"
     ]
   },
   {
@@ -1972,7 +1971,7 @@
       "then": "check:advisory:content.summons-census"
     },
     "proposed": [
-      "60%†"
+      "60%\u2020"
     ],
     "otherReading": "Kept, so the summoners seen in play stay changed. The fix that stands is kept either way, in B5.13-summons."
   },
@@ -2034,7 +2033,7 @@
       "then": "check:gate:players.go-line"
     },
     "proposed": [
-      "reports finding it as a discovery†"
+      "reports finding it as a discovery\u2020"
     ]
   },
   {
@@ -2051,7 +2050,7 @@
       "then": "check:band:balance.hard-beatable"
     },
     "proposed": [
-      "25 to 50%†"
+      "25 to 50%\u2020"
     ]
   },
   {
@@ -2068,7 +2067,7 @@
       "then": "check:gate:balance.regular-generated"
     },
     "proposed": [
-      "15%†"
+      "15%\u2020"
     ]
   },
   {
@@ -2101,7 +2100,7 @@
       "then": "check:band:balance.greed-after-luck"
     },
     "proposed": [
-      "half†"
+      "half\u2020"
     ]
   },
   {
@@ -2131,7 +2130,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/ledger/check.ts",
-      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a † number is a gate or a band"
+      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a \u2020 number is a gate or a band"
     },
     "proposed": []
   },
@@ -2458,9 +2457,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "M2",
-      "then": "default:images come only through the image tool on the ChatGPT plan"
+      "kind": "default",
+      "path": "tools/art/codex_image.py",
+      "example": "the art tool's one way to a picture is `codex_image.py`, which drives the image tool of the owner's ChatGPT plan through Codex on the owner's login; no script here holds an API key or calls the paid image API"
     },
     "proposed": []
   },

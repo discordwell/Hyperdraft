@@ -13,7 +13,7 @@
 
 import type { OpModule, TextCtx } from "../rules.ts";
 import type { DamageOp, Sel } from "../ops.ts";
-import { noStatuses } from "../statuses.ts";
+import { noStatuses, statusTableOf } from "../statuses.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
@@ -70,7 +70,8 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   const attacker = actorOf(combat.ctx);
   const you = attacker === null ? null : statusesOf(combat.es, attacker);
   const attack = isAttack(combat.ctx.source, "damage");
-  if (landed.every((h) => h.amount === computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning)))) return null;
+  const table = statusTableOf(combat.es.game);
+  if (landed.every((h) => h.amount === computeHit(base, you, h.on, attack, hitFactors(combat.es.game.content.tuning), table))) return null;
   // Hits go round by round over the targets the part started with (rule 68), so a round ends where the order starts again.
   const order = selectUnits(combat.es, op.target, combat.ctx).map((u) => (u.unit === "enemy" ? u.uid : null));
   const rounds: number[][] = [];
@@ -93,6 +94,7 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const attacker = actorOf(ctx);
   const targets = selectUnits(es, target, ctx);
   const only = targets[0];
-  const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses();
-  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage"), hitFactors(es.game.content.tuning));
+  const table = statusTableOf(es.game);
+  const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
+  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage"), hitFactors(es.game.content.tuning), table);
 }
