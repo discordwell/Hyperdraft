@@ -123,8 +123,7 @@ belong to its owner.
   and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
   tools/art/check`). It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
 - **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
-  or thousands of encounters and searches, and `fight-log.test.ts`, slow under its fast name until the retune has
-  merged); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
+  or thousands of encounters and searches); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
   fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
   or a run that never ends, and after it the sweeps (`sweeps`); the harness runner's dry run (`harness/test/dryrun`,
   about 4 minutes): the stage graph walked on stubs through every failure path, each lane stage through a real lane of
@@ -159,7 +158,10 @@ belong to its owner.
   is search.soak.test.ts), or run the same checks on a sample: `fork-meter.suite.ts` holds the fork meter's checks,
   which `fork-meter.test.ts` runs on 3 greedy runs and `fork-meter.soak.test.ts` on whole T2 runs (`lead-board` the
   same). One test over the whole content whose file's other tests are its sample carries the `sweep` tag (`it(name, {
-  tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it.
+  tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it. A test that
+  plays many runs or fights can run twice in its file, on the whole input tagged `sweep` and on a small one untagged as
+  `pnpm game`'s sample, each played in the first test that reads it (L2, 2026-12-08: the census's T2 runs, the behaviour
+  digest's share, sim:spread's three runs, lint 6's model over the whole content, and extra loose's elite takes).
 - **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
   once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
   `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`

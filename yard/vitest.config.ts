@@ -19,11 +19,10 @@ const GAMEPLAY = ["core", "mechanics", "content-noir", "content-anchor", "conten
 const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
 
-// Slow files that keep a fast name. fight-log.test.ts plays 9 whole T2 runs (40 s), so it is the slow tier's; the
-// fight log's fast sample is players.test.ts and run-policy.test.ts, which book whole greedy runs through it. The retune
-// (yard-core2) edits the file, so it keeps its name until that merges; then rename it `fight-log-runs.soak.test.ts` and
-// empty this list.
-const SLOW_BY_NAME = ["packages/sim/test/fight-log.test.ts"];
+// Slow files that keep a fast name: none. fight-log.test.ts, which plays 9 whole T2 runs (40 s), was one until the
+// retune merged; it is `fight-log-runs.soak.test.ts` now (L2, 2026-12-08). The fight log's fast sample is
+// players.test.ts and run-policy.test.ts, which book whole greedy runs through it.
+const SLOW_BY_NAME: string[] = [];
 
 // Without isolation a worker evaluates the engine, the content and the sim once for all its files, where an isolated
 // file evaluates them again. A file that mocks a module (vi.mock) cannot share them: the module it mocks is already
