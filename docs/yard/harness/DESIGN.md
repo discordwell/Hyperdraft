@@ -1580,8 +1580,35 @@ cannot place fails, with each such file named, and so does a part that
 decides and read nothing: a check that looked at too little has not passed.
 Coverage asks each enemy for every pose the game's pose plan paints
 (`games/<id>/style/poses.json`, written by the style stage; idle, attack and
-hit when a game has none). An art plant reads the game's own folder where its
-art run's `plants.json` names one.
+hit when a game has none), and nothing of the scaffold's stand-in keys. It
+holds every content key at G3, not at G1, whose gate holds a pilot. An art
+plant reads the game's own folder where its art run's `plants.json` names one.
+
+The owner judges composed screens, so the art check reads them whole: a
+picture named `screen.<name>`, or any picture in a folder named `screens`.
+Each screen holds at least as many hues as the least of the screens the owner
+accepted, and its figure band is at most as busy as their busiest. The measure
+scales a screen to 1920 by 1080 before it reads edges, and an upscale fattens
+them, so the accepted screens are recorded at each width a game ships and a
+screen is held to them at its own width. Each figure of a screen's mask
+(`masks/<file>`) keeps its outline on its ground: the difference just inside
+and just outside its alpha edge, its median at least and its share under the
+line at most, those of the figures the game's references record. The anchors
+and the line are in the references' accepted block (`record.ts --screens`,
+`--outline`). `art.screens` (T7, G1, G3, F1) and `art.outline` (G1, G3, F1)
+read `<art run>/final/<style>/screens/`, where each art stage composes its
+fights with the pictures it keeps; a stage that composed none fails.
+
+The finals tool names no game. A game's art table says what it shows and how
+each picture is finished: its own `games/<id>/art/finals.ts`, or for a game
+whose art tables are data, the table the catalog plans. The catalog paints
+the game's pose plan, and reads the style's packet from the game's folder
+first (`games/<id>/style/packet-<style>.md`), where an art stage, which
+cannot write the game's documents, may amend it. Before it writes a batch's
+jobs, the catalog sizes the run's disk plan again at the art plan's figure
+and refuses a batch the volume cannot hold with the floor. One image batch
+runs at a time on the machine (a lock in `codex_image.py`), and a batch stops
+after three jobs in a row fail.
 
 ### 7.4 Two loops, one integration, and the standing screen checks
 
