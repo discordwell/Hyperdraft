@@ -417,7 +417,7 @@ can launch a workflow, so this stays by hand, and it stays one command.
 | `late-notes.md` | Section 1.4. |
 | `verdicts/<stage>.json` | The check records of the stage's last gate. |
 | `briefs/`, `results/`, `notes/` | Generated briefs. Each agent's result object. One notes file per long agent, appended as it works and read first when it exists (P15). |
-| `asks.jsonl` | Requests across lanes. A stage's gate fails while an ask addressed to its lane is neither closed nor declined. |
+| `asks.jsonl` | Requests across lanes. An open ask blocks a stage's end only when it is addressed to one of the stage's lanes and names that stage as the one to close it (`yard ask --assign`); that stage's briefs and launch line list it. `yard ask --answer` or `--decline` closes it, a journal row each. An ask to the harness never blocks a game's stage: STATUS.md lists the open ones, with those no stage owns yet. |
 | `stops/<n>/` | The stop pages. |
 | `STATUS.md` | Each stage, its age, its last notes line, what it waits on, the harness's own load, the expected time of the next stop. |
 
@@ -433,11 +433,16 @@ starts with the standard prefix of the `revive-workflow-agents` skill, calls
 prompt is two lines: read `worker.md`, then do the brief at
 `yard/runs/<game>/briefs/<stage>/<role>.md`. Results pass between agents as
 file paths. A stage with no result stops its unit; it is revived from its
-transcript, never retried fresh.
+transcript, never retried fresh. In the judgment stages (T2, T6, T3) the
+judges, the synthesis or revise and the referee run on the strongest model
+(L139), and a shape's result names the model each seat ran on.
 
 **Jobs.** A measuring stage has no agent. `pnpm yard job <stage>` prints its
 bill (3.6), runs under a wall budget, writes seeds in chunks with one result
-file a chunk, and continues from what is there when started again.
+file a chunk, and continues from what is there when started again. A stage's
+job is `harness/jobs/<stage>.job.ts`, which reads what it measures from the
+game's manifest. A job that measures a fixed set (T6: the kept style's
+pictures) says so and claims no seeds and no interval.
 
 ### 2.2 The stage graph
 
@@ -1560,6 +1565,19 @@ or a person is not: a stand-in there fails coverage.
 | Consistency | Facing, scale drift, matte faults, within the finals tool's limits | gate |
 | Weather | Ambient effects are set by flag, and the share of places that have one is printed. No share is a target: "we just don't want rain all the time! Occasionally is good!" | advisory |
 | The pick | Among treatments that pass, a blind panel holding the references ranks them. Never "the best measures". | reader |
+
+A game's references are the game's: the file its manifest's art names, which
+the style stage writes beside its packet, read in the checkout the check runs
+in, so a stage's gate in its lane reads what the stage just wrote. The
+harness's `tools/art/check/references/<id>.json` keeps a game's research
+measures only as the fallback before a style is picked, and there vibrancy
+and busyness read undecided. A batch holding a picture whose name the check
+cannot place fails, with each such file named, and so does a part that
+decides and read nothing: a check that looked at too little has not passed.
+Coverage asks each enemy for every pose the game's pose plan paints
+(`games/<id>/style/poses.json`, written by the style stage; idle, attack and
+hit when a game has none). An art plant reads the game's own folder where its
+art run's `plants.json` names one.
 
 ### 7.4 Two loops, one integration, and the standing screen checks
 

@@ -5,11 +5,12 @@
 //
 //   node_modules/.bin/vitest run --config tools/art/check/vitest.config.ts references   (from yard/)
 
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { referencesFor } from "./check.ts";
-import { REPO, referencesPath } from "./game.ts";
+import { afterAll, describe, expect, it } from "vitest";
+import { acceptedFor, referencesFor } from "./check.ts";
+import { type GameArt, REPO, referencesAt, referencesPath, refsLine } from "./game.ts";
 import type { Band, Colour } from "./pixels.ts";
 import { BANDS, method } from "./pixels.ts";
 import { recordFrom } from "./record.ts";
@@ -24,9 +25,10 @@ const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0
 };
 
 describe("the second game's references, recorded from its research", () => {
-  const refs = referencesFor("delve");
+  // The harness's fallback, read when a game has no picked style: what its research measured.
+  const refs = referencesFor("delve", referencesAt("delve", undefined));
 
-  it("are found by the game's id before its manifest names an art run, measured by this measure.py", () => {
+  it("are found by the game's id while its manifest names no references, measured by this measure.py", () => {
     expect(refs).not.toBeNull();
     expect(refs!.game).toBe("delve");
     expect(refs!.method).toBe(method());
@@ -102,5 +104,37 @@ describe("a style stage's file recorded over the research's", () => {
     const { summary: _gone, ...noSummary } = research;
     expect(() => parseReferences(noSummary, "style.json")).toThrow(ReferencesError);
     expect(() => parseReferences({ ...research, picked: "B" }, "style.json")).toThrow(/picked must be an object or null/);
+  });
+});
+
+// Regression (T6-refs, T1-refs): the style stage wrote its references beside its packet, its manifest named them, and the
+// gate read only the harness's folder, so it failed "the game has no references recorded" until someone copied the
+// file onto the trunk by hand. A game's references are the game's: the file its manifest names, in this checkout.
+describe("a game's references are the file its manifest names", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-refs-"));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const art = (references: string | null): GameArt => ({ runs: "art-runs/yard-toy", style: "print", references, table: "content" });
+
+  it("reads a path from the repository's root in the checkout the check runs in, with its accepted pairs beside it", () => {
+    mkdirSync(join(root, "docs/yard/toy/style"), { recursive: true });
+    copyFileSync(referencesPath("four-dollars.json"), join(root, "docs/yard/toy/style/references.json"));
+    const at = referencesAt("toy", art("docs/yard/toy/style/references.json"), root);
+    expect(at).toEqual({ file: join(root, "docs/yard/toy/style/references.json"), shown: "docs/yard/toy/style/references.json", from: "game" });
+    expect(referencesFor("toy", at)?.picked).not.toBeNull();
+    expect(refsLine(at)).toBe("references: docs/yard/toy/style/references.json (the game's, named by its manifest's art)");
+    expect(acceptedFor("toy", at)).toEqual([]);
+  });
+
+  it("reads a bare name in the harness's folder (the first game's), and a game with no picked style the fallback", () => {
+    expect(referencesAt("four-dollars", art("four-dollars.json"), root)).toMatchObject({ file: referencesPath("four-dollars.json"), from: "harness" });
+    expect(referencesAt("toy", art(null), root)).toMatchObject({ file: referencesPath("toy.json"), from: "fallback" });
+    expect(referencesAt("toy", undefined, root)).toMatchObject({ file: referencesPath("toy.json"), from: "fallback" });
+    expect(refsLine(referencesAt("toy", undefined, root))).toMatch(/the harness's fallback: the game's manifest names no references/);
+  });
+
+  it("is none when the named file is not on disk, and says where it looked", () => {
+    const at = referencesAt("toy", art("docs/yard/toy/style/missing.json"), root);
+    expect(referencesFor("toy", at)).toBeNull();
+    expect(refsLine(at)).toMatch(/docs\/yard\/toy\/style\/missing\.json/);
   });
 });

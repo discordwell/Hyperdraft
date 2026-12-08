@@ -2,6 +2,7 @@
 // one verdict. The checks in this folder each register parts of `tools/art/check` (DESIGN 7.3). The art tools are
 // imported inside `run`, so loading the registry stays light.
 
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BatchManifest } from "../../../tools/art/check/batch.ts";
 import type { Part, Reading } from "../../../tools/art/check/rules.ts";
@@ -15,6 +16,7 @@ export type ArtSource = {
   readonly drop?: readonly string[];
   readonly manifest?: BatchManifest | null;
   readonly replace?: Readonly<Record<string, string>>;
+  readonly rename?: Readonly<Record<string, string>>;
 };
 
 /** A check's context, with the batch a plant put in place of the game's own. */
@@ -35,6 +37,22 @@ export async function gameSource(gameId: string): Promise<ArtSource | null> {
   return { what: `${gameId}'s kept finals (final/${art.style})`, dir: join(runs, "final", art.style) };
 }
 
+/**
+ * The folder a plant reads in a game's art run: the game's own, named in `<art run>/plants.json` ({ "<plant id>":
+ * "<folder in the art run>" }, written by the game's graphics lane), else the first game's (`first`). Without it a
+ * plant on a second game read a folder its art run lacks, and was never caught (ask T6-plant).
+ */
+export function plantFolder(runs: string, plant: string, first: string): { readonly dir: string; readonly what: string } {
+  const f = join(runs, "plants.json");
+  let named: unknown;
+  try {
+    named = existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, unknown>)[plant] : undefined;
+  } catch {
+    named = undefined;
+  }
+  return typeof named === "string" && named !== "" && !named.split("/").includes("..") ? { dir: join(runs, named), what: `the game's own (${named}, plants.json)` } : { dir: join(runs, first), what: first };
+}
+
 /** A plant's context: the game's batch with one change, or a batch from elsewhere in the game's art run. */
 export async function plantSource(ctx: Ctx, make: (runs: string, own: ArtSource) => ArtSource): Promise<{ readonly ctx: Ctx }> {
   const own = await gameSource(ctx.gameId);
@@ -51,13 +69,16 @@ const faultsOf = (part: Part, r: Reading, row: RowId | null): Fault[] =>
 
 /**
  * Runs the named parts of the art check on the batch the context holds (a plant's, or the game's own) and returns one
- * verdict: fail when a part fails, undecided when no part could be read or a part's line is not recorded yet, pass
- * otherwise.
+ * verdict: fail when a part fails, when a part read nothing, or when the batch holds a picture no part could read (a
+ * name the check cannot place, a file it could not open): a check that looked at too little has not passed (2.6).
+ * Undecided when a part's line is not recorded yet; pass otherwise. The references are the game's (game.ts
+ * `referencesAt`), read in this checkout.
  */
 export async function runParts(checkId: string, parts: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx): Promise<Verdict> {
   const { readBatch } = await import("../../../tools/art/check/batch.ts");
   const { acceptedFor, artCheck, referencesFor } = await import("../../../tools/art/check/check.ts");
-  const { wantedFor } = await import("../../../tools/art/check/game.ts");
+  const { DECIDES } = await import("../../../tools/art/check/rules.ts");
+  const { referencesAt, refsLine, wantedFor } = await import("../../../tools/art/check/game.ts");
   const { existsSync } = await import("node:fs");
   const { TARGETS } = await import("../../targets.ts");
   const source = (ctx as ArtCtx).art ?? (await gameSource(ctx.gameId));
@@ -65,14 +86,16 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     const why = source === null || source.dir === "" ? `${ctx.gameId} has no art run on disk (set YARD_ART_RUNS to its folder)` : `${source.what}: ${source.dir} is not on disk`;
     return { check: checkId, state: "undecided", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-batch", path: source?.dir ?? "", message: why, row: null, fix: "pull the art run (git lfs pull) or set YARD_ART_RUNS" }], evidence: why };
   }
-  const batch = readBatch(source.dir, { name: source.what, ...(source.drop === undefined ? {} : { drop: source.drop }), ...(source.manifest === undefined ? {} : { manifest: source.manifest }), ...(source.replace === undefined ? {} : { replace: source.replace }) });
+  const batch = readBatch(source.dir, { name: source.what, ...(source.drop === undefined ? {} : { drop: source.drop }), ...(source.manifest === undefined ? {} : { manifest: source.manifest }), ...(source.replace === undefined ? {} : { replace: source.replace }), ...(source.rename === undefined ? {} : { rename: source.rename }) });
   const needsGame = parts.includes("coverage") || parts.includes("consistency");
+  const at = referencesAt(ctx.gameId);
   const report = artCheck({
     batch,
-    refs: referencesFor(ctx.gameId),
+    refs: referencesFor(ctx.gameId, at),
+    refsFrom: refsLine(at),
     margin: TARGETS["art.hue-margin"].value / 100,
     wanted: needsGame ? await wantedFor(ctx.gameId, game) : null,
-    accepted: acceptedFor(ctx.gameId),
+    accepted: acceptedFor(ctx.gameId, at),
     parts,
     workers: Math.min(2, ctx.workers),
   });
@@ -80,9 +103,14 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   // A picture the check measured and could not read (an LFS pointer the art store never filled) fails it: what it
   // read was not the batch.
   const unreadable: Fault[] = report.unreadable.map((u) => ({ code: "art.unreadable", path: u.split(":")[0]!, message: `could not be read: ${u}`, row: null, fix: "git lfs pull, or redraw the picture" }));
+  // A picture whose name the check cannot place was read by no part (T6-partial: a style's batch passed on 2 of 8).
+  const unnamed: Fault[] = report.unnamed.map((f) => ({ code: "art.unnamed", path: f, message: `${f}: a name the check cannot place, so no part read it`, row: null, fix: "name it as the catalog does: char.<id>.<pose>, bg.<place>.<name>, card.<id>, ..." }));
+  // A part that decides and read nothing has not passed: the batch lacks what it reads (no plate for busyness, no cast
+  // for hue). A list (weather, likeness) that read nothing is undecided.
+  const empty: Fault[] = readings.filter(([p, r]) => DECIDES[p] && r.state === "not read").map(([p, r]) => ({ code: `art.${p}`, path: source.dir, message: `${r.line}: a part that read nothing has not passed`, row: rows[p] ?? null, fix: null }));
   // A part held to a line the game's references do not hold yet (no picked style, no accepted screens) is undecided,
   // never a pass: its line says why.
-  const state: VerdictState = unreadable.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.every(([, r]) => r.state === "not read") || readings.some(([, r]) => r.state === "undecided") ? "undecided" : "pass";
+  const state: VerdictState = unreadable.length + unnamed.length + empty.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
   const entries = readings.flatMap(([, r]) => (r.entries ?? []).map((path) => ({ path })));
   const first = readings[0]?.[1];
   return {
@@ -91,10 +119,12 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     examined: readings.reduce((n, [, r]) => n + r.examined, 0),
     ...(first?.value === undefined ? {} : { value: first.value }),
     stamp: ctx.stamp,
-    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...unreadable],
+    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...empty, ...unnamed, ...unreadable],
     ...(entries.length === 0 ? {} : { entries }),
     evidence: [
       source.what,
+      `pictures: ${report.pictures} in the batch${report.unnamed.length ? `, ${report.unnamed.length} with a name the check cannot place: ${report.unnamed.join(", ")}` : ""}`,
+      refsLine(at),
       ...readings.flatMap(([, r]) => [r.line, ...r.printed.map((l) => `  ${l}`)]),
       ...(report.unreadable.length === 0 ? [] : [`unreadable: ${report.unreadable.join("; ")}`]),
       ...(report.stale === null ? [] : [`STALE: ${report.stale}`]),

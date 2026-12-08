@@ -216,18 +216,19 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
     const borrowed = w.borrows !== null && files.has(w.borrows) ? w.borrows : null;
     if (w.need === "enemy" || w.need === "person") {
       faults.push({
-        path: `${w.need}/${w.id}`,
+        path: `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
         message: borrowed !== null ? `has no picture of its own: it is shown with ${borrowed}, another's painting` : `has no picture: the client draws a stand-in${w.standin === null ? "" : ` (${w.standin})`} in code`,
       });
     } else if (w.need === "card" || w.need === "relic") drawn.push(`${w.need}/${w.id}`);
     else if (borrowed === null) faults.push({ path: w.id, message: `has no picture${w.borrows === null ? "" : `, and the plate it is staged on (${w.borrows}) is missing too`}` });
   }
   const state: ReadingState = faults.length === 0 ? "pass" : "fail";
-  const count = (n: Wanted["need"]) => wanted.filter((w) => w.need === n).length;
+  const count = (n: Wanted["need"]) => new Set(wanted.filter((w) => w.need === n).map((w) => w.id)).size;
+  const poses = wanted.filter((w) => w.need === "enemy" && w.pose).length;
   return {
     state,
     examined: wanted.length,
-    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
+    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
     printed: drawn.length === 0 ? [] : [`drawn in code and listed: ${drawn.length} (${drawn.slice(0, 8).join(", ")}${drawn.length > 8 ? ", ..." : ""})`],
     faults,
     entries: drawn,
@@ -360,24 +361,25 @@ export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: t
 export type BatchVerdict = "pass" | "fail" | "undecided";
 
 /**
- * The batch fails when a part that decides fails, when a picture it measured could not be read, or when it was asked
- * for parts that decide and read none of them: a check that looked at nothing has not passed (DESIGN 2.6). Otherwise a
- * part that decides and could not be held to its line (the references lack it) leaves the batch undecided. A part that
- * was not read is printed as not read, never as a pass.
+ * The batch fails when a part that decides fails, when a picture it measured could not be read, when it holds a picture
+ * whose name the check cannot place (no part read it), or when a part that decides was asked for and read nothing: a
+ * check that looked at too little has not passed (DESIGN 2.6; T6 round 1's referee found a style's batch passed on 2 of
+ * its 28 pictures, its busyness on no plate at all). Otherwise a part that decides and could not be held to its line
+ * (the references lack it) leaves the batch undecided.
  */
-export function batchVerdict(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable = 0): BatchVerdict {
+export function batchVerdict(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable = 0, unnamed = 0): BatchVerdict {
   const deciding = (Object.entries(parts) as [Part, Reading][]).filter(([p]) => DECIDES[p]).map(([, r]) => r);
-  if (deciding.some((r) => r.state === "fail") || unreadable > 0) return "fail";
-  if (deciding.length > 0 && deciding.every((r) => r.state === "not read")) return "fail";
+  if (deciding.some((r) => r.state === "fail" || r.state === "not read") || unreadable > 0 || unnamed > 0) return "fail";
   return deciding.some((r) => r.state === "undecided") ? "undecided" : "pass";
 }
 
-/** Why a batch failed or is undecided besides a part's faults, one line each with its word first, or none. */
-export function batchWhy(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable: number): string[] {
+/** Why a batch failed or is undecided besides a part's faults, one line each with its word first, or none. `unnamed`: the files whose names the check cannot place. */
+export function batchWhy(parts: Readonly<Partial<Record<Part, Reading>>>, unreadable: number, unnamed: readonly string[] = []): string[] {
   const deciding = (Object.entries(parts) as [Part, Reading][]).filter(([p]) => DECIDES[p]);
   return [
     ...(unreadable > 0 ? [`FAULT ${unreadable} of its pictures could not be read (a picture the art store never filled is a 130-byte pointer): the batch fails`] : []),
-    ...(deciding.length > 0 && deciding.every(([, r]) => r.state === "not read") ? ["FAULT no part that decides was read: a batch that looked at nothing has not passed"] : []),
+    ...(unnamed.length > 0 ? [`FAULT ${unnamed.length} of its pictures have a name the check cannot place, so no part read them: ${unnamed.join(", ")}. Name each as the catalog does (char.<id>.<pose>, bg.<place>.<name>, card.<id>, ...): the batch fails`] : []),
+    ...deciding.filter(([, r]) => r.state === "not read").map(([p, r]) => `FAULT ${p} read nothing (${r.line}): a part that read nothing has not passed`),
     ...deciding.filter(([, r]) => r.state === "undecided").map(([p]) => `UNDECIDED ${p}: the game's references lack its line, so the batch is not passed on it`),
   ];
 }
