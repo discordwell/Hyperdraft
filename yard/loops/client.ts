@@ -108,8 +108,12 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
       ],
     };
   }
+  // The game's client folder's own TypeScript project, where it has one (the client template's tsconfig.json, copied
+  // with it): the build does not typecheck, so a game's views are checked here.
+  const folder = g.client.module.replace(/^yard\//, "").split("/").slice(0, -1).join("/");
+  const own = exists(join(YARD, folder, "tsconfig.json")) ? [{ label: `${g.id} client typecheck`, cmd: bin("tsc"), args: ["-p", folder] }] : [];
   return {
-    first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }],
+    first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }, ...own],
     lanes: [
       ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }]]),
       [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts],

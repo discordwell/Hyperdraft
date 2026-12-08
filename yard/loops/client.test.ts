@@ -51,6 +51,12 @@ describe("pnpm gfx", () => {
     ]);
   });
 
+  it("typechecks a shell game's client folder when it has its own TypeScript project (the template's, copied)", () => {
+    const folder = shellG.client.kind === "shell" ? shellG.client.module.replace(/^yard\//, "").split("/").slice(0, -1).join("/") : "";
+    const withOwn = commands(gfxPlan(shellG, [], (p) => p === `${YARD}${folder}/tsconfig.json`));
+    expect(withOwn.slice(0, 2)).toEqual(["node_modules/.bin/tsc -p packages/shell", `node_modules/.bin/tsc -p ${folder}`]);
+  });
+
   it("runs a game the shell draws through the shell: its typecheck and tests, the game's build, its frames pass and facts", () => {
     expect(commands(gfxPlan(shellG, [], () => false))).toEqual([
       "node_modules/.bin/tsc -p packages/shell",

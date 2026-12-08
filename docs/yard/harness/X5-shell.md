@@ -95,18 +95,21 @@ The recipe a game's graphics stage follows once X5 has landed:
 1. Copy the template: `cp -R yard/harness/scaffold/client yard/games/<id>/client`. The template imports only by paths
    from `yard/` at the same depth and its pack as `../content/index.ts`, so the copy draws the game's own pack with no
    edit.
-2. Name it in the manifest (the graphics lane owns `game.json`): `"client": "yard/games/<id>/client/index.ts"`.
+2. Name it in the manifest (the graphics lane owns `game.json`): `"client": "yard/games/<id>/client/index.tsx"`.
 3. Build and draw it as it stands: `pnpm client:build --game <id>`, then `pnpm gfx --game <id>`. The template's plain
    pages and its fight on a row draw the game's pack with stand-ins.
 4. Fill the views, one at a time, each drawn by `pnpm gfx --game <id>`: the fight's table (its own layout, from the
    shell's cards, plates, chips and drag), the run layer, the stage scene, the beats of the game's own events, the
    skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page.
-5. Gate on the six screen checks: `pnpm yard check --stage T7 --game <id>`.
+5. Gate on the six screen checks: `pnpm gfx:input --game <id>` writes the resize record, then
+   `pnpm yard check --stage T7 --game <id>`.
+
+The commands and what each proves, as built: `yard/notes/harness-X5.md`.
 
 ## 4. The proof: the stub
 
 `games/stub/game.json` names the scaffold's pack (`harness/scaffold/content/index.ts`) and the client template
-(`harness/scaffold/client/index.ts`). It stays what `yard new` and the recipe above make, and proves the shell the way
+(`harness/scaffold/client/index.tsx`). It stays what `yard new` and the recipe above make, and proves the shell the way
 the rehearsal proves the engine. No run's folder is written.
 
 The check of this unit:
