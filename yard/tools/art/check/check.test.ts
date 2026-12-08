@@ -25,6 +25,9 @@ import { BANDS, likeness, measure } from "./pixels.ts";
 import type { References } from "./rules.ts";
 import { batchVerdict, busyness, consistency, coverage, hueSpread, likenessList, vibrancy, weather } from "./rules.ts";
 import { draftName } from "../../../harness/plants/art/partial-read.plant.ts";
+import { noir } from "../../../packages/content-noir/src/index.ts";
+import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
+import { artRows } from "../../../games/four-dollars/art/rows.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -184,6 +187,15 @@ describe("the rules", () => {
     for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
     expect(draftName("char.augie.idle")).toBe("augie.idle");
     expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");
+  });
+
+  // Regression (HB): the first game's art tables paint five ritual pieces (`piece.<id>`, hub.ts) that the check could
+  // not place, so its own kept finals would have failed the art check as a batch read in part once they were made.
+  // The class: every file a game's art tables name is a name the check places.
+  it("places every file the first game's art tables name", () => {
+    const rows = artRows(buildCatalog(noir.content), () => true);
+    expect(rows.filter((r) => r.file.startsWith("piece.")).length).toBeGreaterThan(0);
+    expect(rows.filter((r) => parseName(r.file).kind === "other").map((r) => r.file)).toEqual([]);
   });
 });
 

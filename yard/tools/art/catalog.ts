@@ -10,8 +10,9 @@
 // What it reads, all through `yard/games/<id>/game.json` (no game is named here, and none is a fallback for another):
 //
 //   the content        the manifest's `pack` (its enemies, people, cards, relics and the cases' plates)
-//   the style packet   `<docs>/style/packet-<style>.md`, in the one format (packets.ts); the style is the manifest's
-//                      `art.style` unless one is given
+//   the style packet   `yard/games/<id>/style/packet-<style>.md`, else `<docs>/style/packet-<style>.md`, else
+//                      `<docs>/style/packet.md`, in the one format (packets.ts); the style is the manifest's `art.style`
+//                      unless one is given
 //   the art run        the manifest's `art.run`: raw/<style>, final/<style>, rejected/<style>, style/<style>/locked
 //   the tables         `yard/games/<id>/art/tables.ts`, exporting `art` (the data of `GameArt` below, which this file
 //                      turns into pictures) or `artTables` (a function of `TableCtx`, for a game whose pictures need
@@ -24,7 +25,7 @@
 //   python3 yard/tools/art/codex_image.py batch <art run>/catalog/<style>/jobs.json
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -37,7 +38,9 @@ import type { FinalsData } from "./finals.ts";
 import type { Recipe } from "./packets.ts";
 import { readPacket } from "./packets.ts";
 import type { Facing, FigureSpec } from "./people.ts";
-import { describeFigure, enemyPose, figurePose, figureSheet, personBust, personFigure, posesFor } from "./people.ts";
+import { describeFigure, enemyPose, figurePose, figureSheet, personBust, personFigure, poseWords, posesFor } from "./people.ts";
+import type { PosePlan } from "./check/game.ts";
+import { posePlanOf, posesOf } from "./check/game.ts";
 import type { Likeness, PanelCast, Repaint } from "./scenes.ts";
 import { panelPicture, placePicture } from "./scenes.ts";
 
@@ -61,8 +64,17 @@ export function artPaths(m: Manifest, style: string, jobsDir?: string): ArtPaths
   };
 }
 
-/** A style's packet: `<docs>/style/packet-<style>.md`, or null when the game has no documents folder. */
-export const packetPath = (m: Manifest, style: string): string | null => (m.docs === undefined ? null : join(m.root, m.docs, "style", `packet-${style}.md`));
+/**
+ * Where a style's packet may be, in order: `yard/games/<id>/style/packet-<style>.md` (the graphics lane's: an art stage
+ * after the theme cannot write the game's documents, so it amends the packet here), the style stage's
+ * `<docs>/style/packet-<style>.md`, and its one packet `<docs>/style/packet.md`.
+ */
+export function packetPaths(m: Manifest, style: string): readonly string[] {
+  return [join(m.root, "yard", "games", m.id, "style", `packet-${style}.md`), ...(m.docs === undefined ? [] : [join(m.root, m.docs, "style", `packet-${style}.md`), join(m.root, m.docs, "style", "packet.md")])];
+}
+
+/** A style's packet: the first of `packetPaths` on disk, or null when there is none. */
+export const packetPath = (m: Manifest, style: string): string | null => packetPaths(m, style).find((f) => existsSync(f)) ?? null;
 
 /** One briefs file: a JSON object of content id to brief, or nothing while the file does not exist yet. */
 function readBriefs(path: string): Readonly<Record<string, string>> {
@@ -188,6 +200,11 @@ export type TableCtx = {
   readonly paths: ArtPaths;
   readonly subjects: Subjects;
   readonly amendments: Amendments;
+  /**
+   * The game's pose plan (`yard/games/<id>/style/poses.json`, check/game.ts): the poses every enemy of content is
+   * painted in, as the art check's coverage asks for them. Null for a game with none: the rule's (people.ts posesFor).
+   */
+  readonly poses?: PosePlan | null;
 };
 
 const fileOf = (key: string): string => key.replaceAll("/", ".");
@@ -208,7 +225,8 @@ export function tablesFromData(ctx: TableCtx, art: GameArt): ArtTables {
   for (const id of figureIds) {
     const def = enemies[id];
     const data = cast[id];
-    const rule = def === undefined ? [] : posesFor(def.role);
+    const plan = ctx.poses ?? null;
+    const rule = def === undefined ? [] : plan === null ? posesFor(def.role) : posesOf(plan, id, def.role);
     const poses = [...rule, ...Object.keys(data?.poses ?? {}).filter((p) => !rule.includes(p))];
     if (drawnNeed.figure !== undefined) continue;
     if (data === undefined) {
@@ -229,9 +247,15 @@ export function tablesFromData(ctx: TableCtx, art: GameArt): ArtTables {
       ...(data.bust === undefined ? {} : { bust: data.bust }),
     };
     if (spec.from === "sheet") sheets.push(figureSheet(spec, facing, recipe));
+    const strikes = data.strikes === undefined ? {} : Object.fromEntries(Object.entries(data.strikes).map(([m, w]) => [`${id}/${m}`, w]));
     for (const pose of poses) {
-      const words = data.poses?.[pose] ?? (def === undefined ? undefined : enemyPose(def, pose, recipe.pose(pose), data.strikes === undefined ? {} : Object.fromEntries(Object.entries(data.strikes).map(([m, w]) => [`${id}/${m}`, w]))));
-      if (words === undefined) throw new Error(`art tables: ${id} has no words for pose ${pose}`);
+      // With a pose plan an enemy may be painted in a pose the rule has no words for (a contact frame): it waits for the
+      // tables' words, listed, rather than stopping the whole catalog.
+      const words = data.poses?.[pose] ?? (def === undefined ? null : plan === null ? enemyPose(def, pose, recipe.pose(pose), strikes) : poseWords(def, pose, recipe.pose(pose), strikes));
+      if (words === null) {
+        wait(`char/${id}/${pose}`, "char", "figure", `no words for ${id}'s pose ${pose} in the art tables (cast.${id}.poses)`);
+        continue;
+      }
       pictures.push(figurePose(spec, { key: `char/${id}/${pose}`, pose, file: `char.${id}.${pose}`, words }, recipe));
     }
   }
@@ -345,6 +369,7 @@ export function contextFor(l: Loaded, o: { readonly style: string; readonly reci
     paths: o.paths,
     subjects: existsSync(join(dir, "subjects")) ? readSubjects(join(dir, "subjects")) : NO_SUBJECTS,
     amendments: readAmendments(join(dir, "amendments.json"), o.style),
+    poses: existsSync(join(l.manifest.root, "yard", "games", l.manifest.id, "style", "poses.json")) ? posePlanOf(l.manifest.id, l.manifest.root) : null,
   };
 }
 
@@ -426,9 +451,16 @@ export function formatPlan(p: ArtPlan): string {
 
 /** Builds a game's catalog for one style: its packet, its tables, its paths. */
 export function catalogFor(l: Loaded, style: string, paths: ArtPaths): { readonly cat: ArtCatalog; readonly tables: ArtTables; readonly recipe: Recipe } {
-  const pp = packetPath(l.manifest, style);
-  if (pp === null || !existsSync(pp)) throw new ManifestError(`${l.manifest.id} has no style packet for ${style}: ${pp ?? `yard/games/${l.manifest.id}/game.json names no docs`} does not exist`);
-  const recipe = l.packet(style, pp);
+  const m = l.manifest;
+  const shown = (f: string): string => relative(m.root, f);
+  const pp = packetPath(m, style);
+  if (pp === null) throw new ManifestError(`${m.id} has no style packet for ${style}: none of ${packetPaths(m, style).map(shown).join(", ")} exists`);
+  let recipe: Recipe;
+  try {
+    recipe = l.packet(style, pp);
+  } catch (e) {
+    throw new ManifestError(`${m.id} has no style packet for ${style} in the one format (tools/art/packets.ts): ${shown(pp)}: ${e instanceof Error ? e.message : String(e)}. An art stage writes the style's packet in that format to ${shown(packetPaths(m, style)[0]!)}`);
+  }
   const ctx = contextFor(l, { style, recipe, paths });
   const tables = l.tables(ctx);
   return { cat: buildArtCatalog({ tables, paths, amendments: ctx.amendments }), tables, recipe };
@@ -447,7 +479,12 @@ async function main(argv: readonly string[]): Promise<number> {
   const l = await loadGame(m);
   if (args.includes("--plan")) {
     const pp = style === null ? null : packetPath(m, style);
-    const recipe = pp !== null && existsSync(pp) ? l.packet(style!, pp) : null;
+    let recipe: Recipe | null = null;
+    try {
+      recipe = pp === null ? null : l.packet(style!, pp);
+    } catch {
+      recipe = null; // a packet not in the one format: the plan is counted without prompts, as with none
+    }
     console.log(formatPlan(artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) })));
     return 0;
   }

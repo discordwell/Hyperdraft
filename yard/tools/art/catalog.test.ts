@@ -15,7 +15,7 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
-import { artPlan, contextFor, formatPlan, loadGame, tablesFromData } from "./catalog.ts";
+import { artPlan, catalogFor, contextFor, formatPlan, loadGame, packetPath, tablesFromData } from "./catalog.ts";
 import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import { actsIn, parsePacket } from "./packets.ts";
@@ -263,6 +263,50 @@ describe("a second game's tables, as data (made up here)", () => {
     expect(formatPlan(drawnPlaces)).toContain("drawn in code: place: terrain and places are drawn in code");
     // With no packet yet the plan still counts, without prompts.
     expect(artPlan(loaded(scratchRoot()), { style: "L", recipe: null }).pictures).toBe(23);
+  });
+});
+
+// Regression (HB): a game with a pose plan (style/poses.json) was painted by the rule (a boss's attack1, attack2 and
+// defeat) while the art check's coverage asked it for the plan's poses (attack, and a contact frame), so the batch
+// would have failed coverage on every boss and painted a defeat the plan makes in code.
+describe("a second game's pose plan", () => {
+  const root = scratchRoot();
+  mkdirSync(join(root, "yard/games/lantern-river/style"), { recursive: true });
+  writeFileSync(join(root, "yard/games/lantern-river/style/poses.json"), JSON.stringify({ painted: ["idle", "attack", "hit"], roles: { boss: ["contact"] }, enemies: { lantern_moth: ["guard"] }, code: ["recover", "defeat"] }));
+  const paths = tempPaths(root);
+  const ctx = contextFor(loaded(root), { style: "L", recipe, paths });
+  const cat = buildArtCatalog({ tables: tablesFromData(ctx, ART), paths, amendments: ctx.amendments });
+
+  it("paints each enemy in the poses its plan paints, as coverage asks, and lists a pose with no words", () => {
+    expect(cat.jobs.filter((j) => j.kind === "char").map((j) => j.key)).toEqual([
+      "char/keeper/idle",
+      "char/keeper/attack",
+      "char/keeper/hit",
+      "char/keeper/contact",
+      "char/lantern_moth/idle",
+      "char/lantern_moth/attack",
+      "char/lantern_moth/hit",
+      "char/ferryman/idle",
+      "char/ferryman/row",
+    ]);
+    expect(cat.jobs.find((j) => j.key === "char/keeper/attack")!.prompt).toContain('the move called "Toll"');
+    expect(cat.skipped.find((s) => s.key === "char/lantern_moth/guard")?.why).toBe("no words for lantern_moth's pose guard in the art tables (cast.lantern_moth.poses)");
+  });
+});
+
+describe("where a style's packet is", () => {
+  it("reads the graphics lane's copy in the game's folder first, then the style stage's, and says which format failed", () => {
+    const root = scratchRoot();
+    const m: Manifest = { ...manifestAt(root), docs: "docs/yard/lantern-river" };
+    const l: Loaded = { ...loaded(root), manifest: m, packet: (style, path) => parsePacket(readFileSync(path, "utf8"), style) };
+    expect(() => catalogFor(l, "L", tempPaths(root))).toThrow(/has no style packet for L: none of yard\/games\/lantern-river\/style\/packet-L\.md, docs\/yard\/lantern-river\/style\/packet-L\.md, docs\/yard\/lantern-river\/style\/packet\.md exists/);
+    mkdirSync(join(root, "docs/yard/lantern-river/style"), { recursive: true });
+    writeFileSync(join(root, "docs/yard/lantern-river/style/packet.md"), "# A packet laid out its own way\n\n**Style block**\n\n> Style: ink.\n");
+    expect(() => catalogFor(l, "L", tempPaths(root))).toThrow(/in the one format \(tools\/art\/packets\.ts\): docs\/yard\/lantern-river\/style\/packet\.md: .*An art stage writes the style's packet in that format to yard\/games\/lantern-river\/style\/packet-L\.md/);
+    mkdirSync(join(root, "yard/games/lantern-river/style"), { recursive: true });
+    writeFileSync(join(root, "yard/games/lantern-river/style/packet-L.md"), PACKET);
+    expect(packetPath(m, "L")).toBe(join(root, "yard/games/lantern-river/style/packet-L.md"));
+    expect(catalogFor(l, "L", tempPaths(root)).cat.jobs.length).toBeGreaterThan(0);
   });
 });
 

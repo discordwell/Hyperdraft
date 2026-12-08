@@ -50,10 +50,14 @@ export type Batch = {
 
 const IMAGE = /\.(png|webp|jpe?g)$/i;
 
-/** Each catalog kind's file head (packages/client/src/shared/assets/catalog.ts `AssetKind`). */
+/**
+ * Each file head a game's art tables name: the client catalog's kinds (packages/client/src/shared/assets/catalog.ts
+ * `AssetKind`) and what the art paints ahead of it, the screens between cases among them (a game's `art/hub.ts`
+ * kinds: `piece.<id>`, the ritual pieces, filed as hub pictures are).
+ */
 const KIND: Readonly<Record<string, Kind>> = {
   sheet: "sheet", char: "char", bust: "bust", person: "person", bg: "plate", card: "card", relic: "relic", panel: "panel",
-  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", fx: "overlay", scene: "overlay", screen: "screen",
+  map: "hub", office: "hub", shop: "hub", dayoff: "hub", hub: "hub", duty: "hub", piece: "hub", fx: "overlay", scene: "overlay", screen: "screen",
 };
 
 export const GROUP: Readonly<Record<Kind, Group>> = {
