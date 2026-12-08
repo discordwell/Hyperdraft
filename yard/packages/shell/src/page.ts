@@ -83,6 +83,12 @@ export const sel = {
   control: (name: string): string => attrIs(ATTR.control, name),
 } as const;
 
+/** How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. */
+export type Gesture =
+  | { readonly kind: "click"; readonly at: string }
+  | { readonly kind: "drag"; readonly from: string; readonly to: string }
+  | { readonly kind: "key"; readonly key: string };
+
 /**
  * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads
  * it; a null save is the page as it opens, before any run (the title), which its tags may move (`page:newRun`).
@@ -146,6 +152,8 @@ export type ShellHooks = {
   settled(): Promise<void>;
   facts(): GamePageFacts;
   legal(): readonly { readonly key: string; readonly name: string }[];
+  /** How a player makes a legal action now, by the game's gestures (game.ts `Gestures`), or null when it is not legal. */
+  gesture(key: string): Gesture | null;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */

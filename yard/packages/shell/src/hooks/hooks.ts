@@ -92,6 +92,11 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
+    gesture: (key) => {
+      const obs = store.obs();
+      const l = store.getSnapshot().legal.find((x) => (x.key as string) === key);
+      return obs === null || l === undefined ? null : game.gestures(l, obs);
+    },
     act,
     idle,
     settle: async () => {

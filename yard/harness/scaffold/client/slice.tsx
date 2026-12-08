@@ -1,6 +1,6 @@
 // The template's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action:
 // the card picked up and waiting for its target; the rows of the run layer's grid dug so far, which a reload keeps; and
-// a rest just taken, shown on its own page until the player goes on. The model is what a player may see, the numbers
+// a rest just taken, shown on its own page until the next step. The model is what a player may see, the numbers
 // as presented, and those. A step clears the pick; a pick whose card left the hand goes; Escape lets go of it.
 
 import type { Slice } from "../../../packages/shell/src/game.ts";
@@ -34,8 +34,6 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "rested":
         return { ...local, rest: { heal: msg.heal } };
-      case "goOn":
-        return { ...local, rest: null };
     }
   },
   // A cell of the run layer picked digs its row; a rest taken opens the rest page with what it healed.
@@ -43,7 +41,7 @@ export const slice: Slice<Shape> = {
     const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
     const dug = dugOf(step.before, legal, step.key);
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? local.rest : { heal: healed } };
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed } };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,

@@ -8,9 +8,9 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { ClientInfo, RunLogChunk, RunLogLine } from "@yard/protocol";
-import type { FrameRecord, GamePageFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
+import type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
 
-export type { FrameRecord, GamePageFacts, PageKind, Point, Rect, Size, StageProbe };
+export type { FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe };
 
 // ---------------------------------------------------------------------------
 // The engine: the browser's face of the game's rules. The session is the only holder of the state; everything else
@@ -754,12 +754,6 @@ export type GameWords = {
   /** A keyword of rules text and what it means: its tooltip. */
   readonly keywords: Readonly<Record<string, string>>;
 };
-
-/** How a player makes a legal action, as selectors from page.ts `sel`: the input tests and the lockstep driver read it. */
-export type Gesture =
-  | { readonly kind: "click"; readonly at: string }
-  | { readonly kind: "drag"; readonly from: string; readonly to: string }
-  | { readonly kind: "key"; readonly key: string };
 
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;
 

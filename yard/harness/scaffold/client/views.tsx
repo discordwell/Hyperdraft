@@ -125,8 +125,9 @@ function Run(props: Props) {
   );
 }
 
-/** A rest just taken: what it healed, and the way on. */
+/** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
 function Rest(props: Props) {
+  const o = pageObs(props.model);
   const heal = props.model.rest?.heal ?? 0;
   return (
     <>
@@ -136,9 +137,7 @@ function Rest(props: Props) {
           <Glyph name="rest" size={64} />
           <span>+{heal}</span>
         </span>
-        <button type="button" data-control="go-on" data-move-on="go-on" onClick={() => props.send({ kind: "local", msg: { t: "goOn" } })}>
-          ON
-        </button>
+        {o !== null && <DigGrid obs={o} legal={props.model.legal} dug={props.model.dug} />}
       </Body>
     </>
   );

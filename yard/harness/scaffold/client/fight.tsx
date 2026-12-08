@@ -116,7 +116,9 @@ export function Fight(props: Props) {
         const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
         const plate = enemyPlate(e, v, enc.intentsHidden);
         return (
-          <div key={e.uid} data-drop={enemyId(e.uid)}>
+          <div key={e.uid}>
+            {/* Where a card is dropped on this enemy: its figure on the stage down to its plate. */}
+            <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ position: "absolute", left: f.plate.x, top: f.intent.y, width: f.plate.w, height: f.plate.y + f.plate.h - f.intent.y, pointerEvents: "none" }} />
             <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
           </div>

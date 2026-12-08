@@ -21,6 +21,7 @@ import { gameCache } from "../../../harness/checks/screen/facts.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { clientOf, readManifest } from "../../core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";
+import type { ShellHooks } from "../src/page.ts";
 import { collectFacts, pageProblems } from "./facts.ts";
 import type { Frame } from "./frames.ts";
 import { YARD, hasTags, pageFrames, tagValue, writeFrames } from "./frames.ts";
@@ -103,6 +104,22 @@ async function openPage(browser: Browser, url: string): Promise<Worker> {
 
 type Hooks = { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void>; errors(): readonly string[] } };
 
+/**
+ * Every legal action has its control on the game's page drawn now, where its gesture says (page.ts `gesture`): a page
+ * that leaves one out leaves the player with no way to take it. Run in the page; the shell's own title and new-run
+ * pages, before a run, are not the game's.
+ */
+function controlsMissing(): string[] {
+  const y = (window as unknown as { __yard: Partial<ShellHooks> }).__yard;
+  const kind = document.body.getAttribute("data-page-kind");
+  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return [];
+  return y.legal().flatMap((l) => {
+    const g = y.gesture!(l.key);
+    const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+    return at !== null && document.querySelector(at) === null ? [`${l.key} is legal and its control ${at} is not on the ${kind} page`] : [];
+  });
+}
+
 /** Loads one frame at one size, photographs it, and reads what is wrong with it. */
 async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolean): Promise<Shot> {
   const t0 = performance.now();
@@ -124,7 +141,8 @@ async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolea
     const said = await page.evaluate(() => (window as unknown as Hooks).__yard.errors());
     const read = await page.evaluate(collectFacts, { png: null });
     const loads = w.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"));
-    const problems = [...said.map((e) => `page: ${e}`), ...loads.map((e) => `page: ${e}`), ...pageProblems(read, fightBudget())];
+    const missing = await page.evaluate(controlsMissing);
+    const problems = [...said.map((e) => `page: ${e}`), ...loads.map((e) => `page: ${e}`), ...pageProblems(read, fightBudget()), ...missing.map((m) => `control: ${m}`)];
     return { frame: f.id, size: label, file, ms: performance.now() - t0, problems, failed: null };
   } catch (e) {
     return { frame: f.id, size: label, file: null, ms: performance.now() - t0, problems: [], failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };

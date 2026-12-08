@@ -21,10 +21,10 @@ export type Dug = { readonly col: number; readonly what: CellKind };
 
 /**
  * What a view holds before an action: a card picked up, waiting for its target; the rows of the grid dug so far (kept
- * over a reload); and a rest just taken, shown on its own page until the player goes on.
+ * over a reload); and a rest just taken, shown on its own page until the next step.
  */
 export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "goOn" };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -111,7 +111,10 @@ export const engine: Engine<Shape> = {
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state) => observe(played(state), state),
-  legal: (obs) => obs.legal.map((l) => ({ key: l.key as string as ActionKey, action: l.action })),
+  // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
+  // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
+  // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
+  legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && (l.action.spend.length > 0 || l.action.optionalFirst) ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
     const l = legalAction(g, state, key);
