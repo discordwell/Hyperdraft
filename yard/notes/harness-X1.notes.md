@@ -57,6 +57,8 @@
   one line, exit 2: "no game 'delve'; the games are anchor, four-dollars, probe". `yard art check --game probe`: "probe
   names no art run". Session: `new --game probe` writes game "probe" to session.json and says it has no story; a run
   begun before X1 names "noir" and is read as four-dollars.
+- 18:12 at 32e99326 (the code as committed), load 11: trace gate identical (101 items, 69 s); digest the same behaviour as
+  the base.
 - Removed after: packages/sim/out/forks-{probe,anchor} (ignored output of the sweep). No process left.
 
 ## Open
