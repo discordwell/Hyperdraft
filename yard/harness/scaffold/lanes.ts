@@ -1,8 +1,9 @@
 // The lanes, when this machine has none (DESIGN 2.3; BUILD.md Y1: "the first launch line needs the lanes made first").
 // `pnpm yard stage lanes --make` makes four full checkouts. A full checkout of this repository carries every tracked
-// picture of every project, smudged out of Git LFS, so `yard new` makes the four lanes sparse instead, each holding
-// the yard, its documents and the new game's art run (run/disk.ts's cones), under the disk plan's refusal, and then
-// writes the same config `stage lanes --make` writes. Each lane gets its modules: `stage end` runs the lane's loop in it.
+// picture of every project, smudged out of Git LFS, so `yard new` makes the four lanes sparse instead, each holding the
+// yard and its documents, and the graphics lane the new game's art run too (run/disk.ts's cones; the disk plan counts
+// the art run in one lane), under the disk plan's refusal, and then writes the same config `stage lanes --make` writes.
+// Each lane gets its modules: `stage end` runs the lane's loop in it.
 //
 // A machine that has lanes keeps them, whatever they hold.
 
@@ -10,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LANE_PATHS, type Volume, bytesText, duBytes, makeSparseLane } from "../run/disk.ts";
+import type { Lane } from "../graph.ts";
 import { LANES, makeLanes, readConfig, sha, worktrees } from "../run/lanes.ts";
 import { laneLines } from "../run/stage.ts";
 import { artFolder } from "./scaffold.ts";
@@ -43,12 +45,12 @@ export function ensureLanes(repo: string, o: { readonly folder: string; readonly
   const rev = sha(repo, o.trunk);
   if (rev === null) return { ok: false, made: false, lines: [`lanes: no trunk branch '${o.trunk}' to make them at`] };
   const folder = resolve(o.folder);
-  const cones = [...LANE_PATHS, artFolder(o.id)];
-  const lines: string[] = [`lanes: none on this machine; making four sparse lanes in ${folder}, each holding ${cones.join(", ")}`];
+  const cones = (lane: Lane): readonly string[] => (lane === "graphics" ? [...LANE_PATHS, artFolder(o.id)] : LANE_PATHS);
+  const lines: string[] = [`lanes: none on this machine; making four sparse lanes in ${folder}, each holding ${LANE_PATHS.join(", ")}, and the graphics lane ${artFolder(o.id)} too`];
   for (const lane of LANES) {
     const path = join(folder, lane);
     if (existsSync(path) && worktrees(repo).some((w) => w.path === realpathSync(path))) continue;
-    const fit = makeSparseLane(repo, path, rev, { cones, ...(o.volume ? { volume: o.volume } : {}), ...(o.modules !== undefined ? { modules: o.modules } : {}) });
+    const fit = makeSparseLane(repo, path, rev, { cones: cones(lane), ...(o.volume ? { volume: o.volume } : {}), ...(o.modules !== undefined ? { modules: o.modules } : {}) });
     if (!fit.ok) return { ok: false, made: false, lines: [...lines, ...fit.lines.map((l) => `  ${lane}: ${l}`)] };
   }
   makeLanes(repo, folder, { trunk: o.trunk });

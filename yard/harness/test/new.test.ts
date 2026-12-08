@@ -175,10 +175,10 @@ describe.skipIf(!LFS)("yard new", () => {
     const tracked = git(t.repo, "ls-files").split("\n").filter(Boolean);
     expect(tracked).toEqual(expect.arrayContaining(["yard/games/lighthouse/game.json", "yard/runs/lighthouse/run.json", "yard/runs/lighthouse/results/T0/r1/p0.json"]));
     for (const f of tracked) expect(readFileSync(join(t.repo, f), "utf8"), f).not.toContain(t.root);
-    // The lanes: four worktrees, sparse, at the trunk with the game in them.
+    // The lanes: four worktrees, sparse, at the trunk with the game in them; the graphics lane holds its art run.
     const c = readConfig(t.repo);
     for (const l of LANES) {
-      expect(git(c.worktrees[l], "sparse-checkout", "list").split("\n").filter(Boolean)).toEqual(["art-runs/yard-lighthouse", "docs/yard", "yard"]);
+      expect(git(c.worktrees[l], "sparse-checkout", "list").split("\n").filter(Boolean)).toEqual(l === "graphics" ? ["art-runs/yard-lighthouse", "docs/yard", "yard"] : ["docs/yard", "yard"]);
       expect(existsSync(join(c.worktrees[l], "yard", "games", "lighthouse", "game.json"))).toBe(true);
     }
     expect(o.said.at(-1)).toBe("yard new: lighthouse started. Next: pnpm yard advance --game lighthouse");
