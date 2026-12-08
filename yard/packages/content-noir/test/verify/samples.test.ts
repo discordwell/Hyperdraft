@@ -174,7 +174,7 @@ describe("section 6.2 reward cards", () => {
     expect(s.run.hp).toBe(67);
     expect(cost("bluff", true)).toBe(0);
   });
-  it.each([[false, 4], [true, 6]])("Mark (upgraded %s) applies %i Bleeding", (up, n) => {
+  it.each([[false, 4], [true, 6]])("Size Him Up (upgraded %s) applies %i Bleeding", (up, n) => {
     const s = play(g, withCard("mark", up), 1, 1);
     expect(enc(s).enemies[0]!.statuses.bleeding).toBe(n);
   });

@@ -45,7 +45,7 @@ describe("Night Court (encounter v2 6.6)", () => {
     const s = court(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.turn).toBe(1);
-    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "Your witness is on the bench. Ragman's lawyer's on his way." });
+    expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "June Lacey's on the bench. Ragman's lawyer's on his way." });
     expect(people(s)).toEqual([["June Lacey", 0.34]]);
     expect(onBoard(s)).toEqual(["nightbird", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));

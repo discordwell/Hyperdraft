@@ -85,7 +85,7 @@ export type ActStory = {
   readonly act: ActNo;
   /** The office's caption on the act's first visit, at most 12 words. */
   readonly caption: string;
-  /** The act's call before the cold open's card, at most 25 words. Act 1 has the intro instead. */
+  /** The act's call, at most 25 words: Acts 2 and 3 in the office, Act 1 on the cold open's case card after the intro. */
   readonly call?: { readonly channel: ChannelId; readonly words: Words };
   /** Going out by the door when only walking the beat is legal. */
   readonly beat: Words;

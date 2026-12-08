@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, EnemyId, FlagId, RunState } from "@yard/core";
 import { caseSteps, createLog, encSim, endingPanels, initialRun, progressSteps, refreshSwappedIntents, seed } from "@yard/core";
 import { content, noir } from "../src/index.ts";
+import { anchor } from "../../content-anchor/src/index.ts";
 import { edit, enc, end, start } from "./verify/helpers.ts";
 
 const casesOf = (act: number) => Object.values(content.cases).filter((c) => c.act === act);
@@ -107,11 +108,23 @@ describe("Mayor Hale: the lamp's swaps cover each action's case form (act3-stage
 describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
   const run = (flags: string[]): RunState => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
 
-  it("the Ledger, then Ida's doorstep by dot_willing, then the last image by joe_put_down", () => {
-    expect(endingPanels(noir, run([])).map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_shut", "panel.last_image"]);
+  // Story v3 7.4 (the owner, 2026-12-08: the hook is Ida's carbon): the doorstep on every won run, Ida and Dot on one picture.
+  it("the Ledger, then Ida's doorstep on every won run, then the last image by joe_put_down", () => {
+    const doorstep = [{ name: "Ida Pruitt", says: "What's it say?" }, { name: "Dot Pruitt", says: "Nothing now, Ma." }];
+    const plain = endingPanels(noir, run([]));
+    expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_home", "panel.last_image"]);
+    expect(plain[1]!.lines).toEqual(doorstep);
     const home = endingPanels(noir, run(["dot_willing", "joe_put_down"]));
     expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.doorstep_home", "panel.last_image_alone"]);
-    expect(home[1]!.line).toEqual({ name: "Dot Pruitt", says: "It's four dollars, Ma. It's what there is." });
+    expect(home.map((p) => p.lines)).toEqual([[], doorstep, []]);
+  });
+
+  it("reads the anchor's ending as it was written, one line or none a picture (its content hash is pinned)", () => {
+    const anchorRun = (flags: string[]): RunState => ({ ...initialRun(anchor, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
+    const slot = anchor.content.acts[2]!.ending![1]![0]!;
+    const said = slot.says !== null && "who" in slot.says ? slot.says.says : null;
+    expect(endingPanels(anchor, anchorRun(["dot_willing"])).map((p) => p.lines)).toEqual([[], [{ name: "Dot Pruitt", says: said }], []]);
+    expect(endingPanels(anchor, anchorRun([])).map((p) => p.lines)).toEqual([[], [], []]);
   });
 });
 

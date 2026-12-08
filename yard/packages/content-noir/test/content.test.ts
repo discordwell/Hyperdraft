@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content } from "../src/index.ts";
+import { content, noirStory } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
 import type { FlagRuns } from "./flag-runs.ts";
@@ -479,7 +479,22 @@ describe("authoring lints (part 1 section 5)", () => {
   // reader (letter_found: the Hill Account and Ashworth's Mirrors; tuesday_taught and mark_copied: the Reading Room;
   // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
+  /**
+   * Writes the content no longer reads but the telling between cases does, keyed by `flag @ site`, each with the case
+   * whose close reads it. Story v3 (the owner, 2026-12-08: the hook is Ida's carbon) shows Ida's doorstep on every won
+   * run, so the ending no longer reads dot_willing; Under Crown Hill's close still says "Dot came down off the dais by
+   * herself." when Talk Dot down filled (story/act3.ts). Story v2's C10 retires the step, and these with it.
+   */
+  const READ_BY_THE_TELLING: Readonly<Record<string, string>> = {
+    "dot_willing @ case the_long_stair optional": "the_long_stair",
+    "dot_willing @ case the_spur optional": "the_spur",
+  };
+  const toldOnClose = (write: string): boolean => {
+    const read = READ_BY_THE_TELLING[write];
+    const flag = write.split(" @ ")[0]!;
+    return read !== undefined && (noirStory.cases.find((c) => c.case === read)?.add ?? []).some((a) => a.when.some((w) => w.flag === flag && w.set));
+  };
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || toldOnClose(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -537,8 +552,13 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site)).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !toldOnClose(site))).toEqual([]);
     expect(unwritten.map(([site]) => site)).toEqual([]);
+    // Each write the telling alone reads is still one the content does not, and the telling still reads it.
+    for (const write of Object.keys(READ_BY_THE_TELLING)) {
+      expect(unread.map(([site]) => site), write).toContain(write);
+      expect(toldOnClose(write), write).toBe(true);
+    }
   });
 
   it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {

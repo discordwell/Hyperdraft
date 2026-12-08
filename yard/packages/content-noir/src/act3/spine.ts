@@ -5,7 +5,7 @@
 
 import type { BossDef, CaseDef, CaseStepDef, EndingSlot, EnemySlot, NonEmpty, Person, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { DOT, HALE } from "../act2/people.ts";
+import { DOT, HALE, IDA } from "../act2/people.ts";
 import { LAPEL_LAMP, SURVEY_READ } from "../act2/flags.ts";
 import { JOE_NAMED, MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
 import { COLUMN_PULLED, DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, RENT_ROLL_READ, TENANTS_OUT } from "./flags.ts";
@@ -231,18 +231,18 @@ export const act3BossDef: BossDef = {
 
 /**
  * Act3-staged.md section 3.10 and run-whole.md R9 (2026-12-06): after Shut the door, no rewards; the Ledger's headline,
- * Ida's doorstep two ways by dot_willing, and the last image two ways by joe_put_down. The headline's words are code (the
- * panel paints blank bands). Room 9's win is the won Over screen's own.
+ * Ida's doorstep, and the last image two ways by joe_put_down. The headline's words are code (the panel paints blank
+ * bands). Room 9's win is the won Over screen's own.
+ *
+ * The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon. Story v3 7.4: the doorstep plays on every won run, Ida
+ * asking what her carbon says and Dot answering; the dot_willing choice and the shut door go.
  */
 export const act3Ending: readonly EndingSlot[] = [
-  [{ when: [], panel: "panel.ledger", says: null }],
+  [{ when: [], panel: "panel.ledger", says: [] }],
+  [{ when: [], panel: "panel.doorstep_home", says: [{ who: { by: "person", person: IDA }, says: "What's it say?" }, { who: { by: "person", person: DOT }, says: "Nothing now, Ma." }] }],
   [
-    { when: [{ cond: "flag", flag: DOT_WILLING, set: true }], panel: "panel.doorstep_home", says: { who: { by: "person", person: DOT }, says: "It's four dollars, Ma. It's what there is." } },
-    { when: [], panel: "panel.doorstep_shut", says: null },
-  ],
-  [
-    { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: null },
-    { when: [], panel: "panel.last_image", says: null },
+    { when: [{ cond: "flag", flag: JOE_PUT_DOWN, set: true }], panel: "panel.last_image_alone", says: [] },
+    { when: [], panel: "panel.last_image", says: [] },
   ],
 ];
 

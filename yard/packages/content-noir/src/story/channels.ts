@@ -10,6 +10,8 @@ const PHONE = "The telephone. A voice that gave no name:";
 const TAG = "A toe tag through the slot, in Doc's hand:";
 const COBBLER = "Feld the cobbler, up the stairs with a message:";
 const CHALK = "Tuesday's chalk on my door frame, and a road kid:";
+/** Ida's joint, which Act 1's call also opens on (story v3 7.1). */
+export const IDA_ON_THE_LANDING = "Ida Pruitt on the landing, smelling of lye:";
 
 export const channels: readonly Channel[] = [
   { id: "door", object: "letter_slot", joint: { 1: NOTE, 2: "A note under the door, damp from the stairs:", 3: NOTE } },
@@ -17,17 +19,26 @@ export const channels: readonly Channel[] = [
   { id: "paper", object: "letter_slot", joint: { 1: "The evening *Ledger*, thrown up the stairs:", 2: "The evening *Ledger*, wet from the stoop:", 3: "The *Ledger*, a story below the fold:" } },
   { id: "chalk", object: "door", glass: "office/glass/tuesday", speaker: "bust/tuesday", joint: { 1: CHALK, 3: CHALK } },
   { id: "tag", object: "letter_slot", speaker: "bust/doc", joint: { 1: TAG, 2: TAG, 3: TAG } },
-  { id: "ida", object: "door", glass: "office/glass/ida", speaker: "bust/ida", joint: { 1: "Ida Pruitt on the landing, smelling of lye:" } },
+  { id: "ida", object: "door", glass: "office/glass/ida", speaker: "bust/ida", joint: { 1: IDA_ON_THE_LANDING } },
   { id: "window", object: "window", joint: { 1: "Through the window, from Tar Street:", 3: "Through the window, from under the new lamp:" } },
   { id: "cobbler", object: "door", glass: "office/glass/cobbler", joint: { 1: COBBLER, 2: COBBLER, 3: COBBLER } },
   { id: "rosa", object: "telephone", speaker: "bust/rosa", joint: { 2: "The telephone. Rosa, over the band:", 3: "The telephone. Rosa, over the band:" } },
 ];
 
-export const black = "Start with the four dollars.";
+// The owner, 2026-12-08 (BRIEF 5.14, 5.17: the old hook "just doesn't fit", "pretty weak"): the hook is Ida's
+// carbon, the 1921 note that put Dot on account, and its witness is Augie. The black line, the intro and Act 1's call
+// are story v3's (docs/yard/noir/story-v3/STORY.md 7.1), word for word.
+export const black = "Start with what I signed.";
 
 export const intro: readonly IntroPanel[] = [
   { panel: "panel/intro/city", line: "Harrow, 1931. Hale's face on every wall. Men in every boxcar." },
-  { panel: "panel/intro/four_dollars", line: "Ida Pruitt paid me four dollars. It was what there was." },
-  { panel: "panel/intro/dot", line: "Her girl, Dot. Nineteen, red hair, eleven days gone." },
-  { panel: "panel/intro/stairs", line: "The police wrote her off. I used to be the police." },
+  { panel: "panel/intro/desk", line: "Ida Pruitt can't read. She brought me her carbon from '21." },
+  { panel: "panel/intro/dot", line: "It put Dot on the Ragman's account at nine. She ran." },
+  { panel: "panel/intro/stove", line: "An X isn't a signature without a witness. I was the witness." },
 ];
+
+/**
+ * The intro's version (story v3 7.1): a profile keeps the version it last saw in full and plays the panels while it
+ * is below this. The first intro was 1 (a stored `true`); a new intro raises it, so every profile sees it once.
+ */
+export const INTRO_VERSION = 2;

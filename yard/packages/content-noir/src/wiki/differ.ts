@@ -6,7 +6,7 @@
 import type { WikiData } from "@yard/core";
 
 export const differ: WikiData["differ"] = {
-  lede: "Four Dollars is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
+  lede: "Her Mark is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",

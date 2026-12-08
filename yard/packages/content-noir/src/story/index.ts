@@ -32,5 +32,6 @@ export const noirStory: Story = {
   targets,
 };
 
+export { INTRO_VERSION } from "./channels.ts";
 export { tell, openingFor, howOf, whatOf, canTell, caseStory, leadStory } from "./tell.ts";
 export type * from "./types.ts";

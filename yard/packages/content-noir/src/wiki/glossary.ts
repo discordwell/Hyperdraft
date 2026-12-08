@@ -1,4 +1,4 @@
-// Four Dollars' glossary: every keyword, status, symbol and term the cards, relics, intents, cases and rules use, each
+// Her Mark's glossary: every keyword, status, symbol and term the cards, relics, intents, cases and rules use, each
 // with a short definition and the rules that give it in full. A term that is a genre behaviour names it (`canonical`,
 // the harness's shared list in @yard/core wiki.ts); the rest are this game's own. The wiki links every use of a term
 // to its entry and shows the definition on hover; a term added here is linked everywhere with no other change.
