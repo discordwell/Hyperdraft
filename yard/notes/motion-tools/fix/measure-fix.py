@@ -222,3 +222,25 @@ def idle(b, scene="rest-crowd5"):
 
 row("Idle over 6 s: head up-down / sideways px (five-enemy room)", idle)
 row("Idle over 6 s (the crowd with Old Tuesday)", lambda b: idle(b, "rest-crowd"))
+
+
+def in_step(b, scene):
+    rows = load(b, scene)
+    figs = [f["who"] for f in rows[0]["figures"] if f["kind"] in ("fighter", "person") and f["box"] is not None]
+    series = {w: [fig(r, w)["box"]["y"] for r in rows if fig(r, w) and fig(r, w)["box"]] for w in figs}
+    n = min(len(v) for v in series.values())
+    best = (-2, None)
+    for i, a in enumerate(figs):
+        for c in figs[i + 1:]:
+            x, y = series[a][:n], series[c][:n]
+            mx, my = sum(x) / n, sum(y) / n
+            sxy = sum((p - mx) * (q - my) for p, q in zip(x, y))
+            sxx = sum((p - mx) ** 2 for p in x)
+            syy = sum((q - my) ** 2 for q in y)
+            if sxx > 0 and syy > 0 and sxy / math.sqrt(sxx * syy) > best[0]:
+                best = (sxy / math.sqrt(sxx * syy), f"{a}-{c}")
+    return f"{best[0]:.2f} ({best[1]})"
+
+
+row("Most alike two heads over the 6 s (the five-enemy room)", lambda b: in_step(b, "rest-crowd5"))
+row("Most alike two heads over the 6 s (the crowd)", lambda b: in_step(b, "rest-crowd"))

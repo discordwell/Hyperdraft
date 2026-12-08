@@ -243,3 +243,44 @@ and Augie flicking between rat bites; (11) the bystander's idle.
   the row crept 200 px over 20 s. Fixed twice: the page's scale changes only by more than a hundredth (stage/fit.ts),
   and a hair's shift of a slot ends the move under way there (Channel.retarget). Recaptured: the row stops 3.5 s after
   the press, before input opens; no enemy under 60% of Augie in any frame (look: 50 frames).
+- Found while capturing: (a) with the classes' longer reach the Ragman, a few steps from Augie in a painting that
+  already lunges, drove through him to his back. A blow from close by now reaches only until its painting meets its
+  victim (24 px of overlap), never under two fifths of its class's reach (actors.ts `front`, director.ts `blowReach`);
+  a far one takes its class's reach. (b) A guard's arc went on from the last point drawn, so after the striker's speed
+  lines an ink line ran across the stage from the striker to the guard (there on the look's build: blocked.jpg, top
+  row). Each has a regression test.
+- The dissolve back to rest (two paintings at half) read as a double image on the captured frames. Replaced by a
+  return: the rest painting starts leaned and stretched so its head is where the painting it left had its head
+  (capped at 12 degrees and a fifth of the height) and comes home over 180 ms, fast first. It does not replace the
+  in-between paintings: they stay an ask.
+- Captured again (capture.ts, held clock at 30 a second, 1440 by 900, the real art; the look's build c331fa84 built
+  from git archive as the "before" row). Strips: notes/motion-fix/<move>.jpg, before, light, lively. Numbers
+  (notes/motion-tools/fix/measure-fix.py):
+
+| | before | light | lively |
+|---|---|---|---|
+| The Goon's punch on Augie (7): knock, lean | 21 px, 3.4 deg | 34 px, 5.3 deg | 50 px, 7.9 deg |
+| The Goon's reach | 90 px | 117 px | 134 px |
+| Augie's Jab: standing before the punch | 1 still frames of 7 before the blow | 0 still frames of 7 before the blow | 0 still frames of 7 before the blow |
+| Jab on the Goon (6): knock, lean | 21 px, 3.1 deg | 34 px, 5.3 deg | 50 px, 8.1 deg |
+| The Peacoat's swing | reach 60 px; wind-up 9 frames, 4 still | reach 139 px; wind-up 6 frames, 0 still | reach 160 px; wind-up 6 frames, 0 still |
+| The boss's blow (recorded fight) | rise 6, pull 30 px, lean 3.4 deg over 6 frames, 1 still; reach 60 px; punch 3.0 px | rise 17, pull 50 px, lean 7.5 deg over 6 frames, 0 still; reach 57 px; punch 7.2 px | rise 26, pull 76 px, lean 11.2 deg over 6 frames, 0 still; reach 65 px; punch 13.0 px |
+| Hale: a Bleeding tick, then his blow | flinch at the tick: no; raised 12 frames before the blow | flinch at the tick: yes; raised 7 frames before the blow | flinch at the tick: yes; raised 7 frames before the blow |
+| The cellar's rats' turn | Augie out of hurt 3 times; each rat's lunge/hop 69/8, 69/12, 68/11 px | Augie out of hurt 1 times; each rat's lunge/hop 86/10, 93/13, 92/12 px | Augie out of hurt 1 times; each rat's lunge/hop 98/14, 107/20, 105/18 px |
+| The gunman's burst | forward 0 px, kick back 10 px | forward 0 px, kick back 16 px | forward 0 px, kick back 24 px |
+| A wave of three walking in (the hallway) | 48 frames under 60%; the row last moves 6.2 s after the press, input at 7.0 s | 0 frames under 60%; the row last moves 3.4 s after the press, input at 4.5 s | 0 frames under 60%; the row last moves 3.4 s after the press, input at 4.5 s |
+| Idle over 6 s: head up-down / sideways px (five-enemy room) | augie 6.7/4.8; goon 6.7/5.2; goon 6.7/4.0; big_sal 6.4/3.6; goon 6.7/4.9; mugger 6.7/5.7; tuesday 3.9/3.3 | augie 9.2/6.4; goon 9.1/5.6; goon 9.1/5.8; big_sal 8.8/3.2; goon 9.1/7.1; mugger 9.1/7.8; tuesday 7.6/6.7 | augie 12.0/9.7; goon 11.8/9.0; goon 11.8/9.3; big_sal 11.2/5.2; goon 11.8/11.3; mugger 11.8/19.2; tuesday 9.8/10.7 |
+| Idle over 6 s (the crowd with Old Tuesday) | augie 6.2/4.5; pickpocket 6.1/4.8; pickpocket 6.1/3.7; tuesday 3.4/2.9 | augie 8.5/5.9; pickpocket 8.4/5.1; pickpocket 8.4/5.4; tuesday 6.6/7.1 | augie 11.0/8.9; pickpocket 10.9/8.2; pickpocket 10.9/8.6; tuesday 8.6/10.0 |
+| Most alike two heads over the 6 s (the five-enemy room) | 0.97 (2-5) | 0.89 (1-p:tuesday) | 0.89 (1-p:tuesday) |
+| Most alike two heads over the 6 s (the crowd) | 0.95 (augie-p:tuesday) | 0.71 (1-p:tuesday) | 0.71 (1-p:tuesday) |
+
+- Most alike two heads: from first draw the test room's seven stay under 0.8 for the first 6 s at any clock; on the
+  captures (a 6 s window starting 2 s after load) the five-enemy room's worst pair is 0.89 (before 0.97), the crowd's
+  0.71 (0.95). Any seven sinusoidal breaths have some pair alike over most 6 s windows (a model over 40 s: 96% of
+  windows over 0.8, notes/motion-tools/fix/phase-search.py's model); irregular breaths would break that but read as
+  gasping. Left as the look rated it: minor.
+- Loops on the final code: pnpm game 26 of 27 (the owner-runs test that fails at the base too, fixed on the join
+  branch, 247c541a); pnpm gfx: typecheck, 490 unit tests, build, facts (0 mismatches) and drawn specs green, frames
+  49 of 699 pictures failing in 29 frames, the base's count and reasons (words at rest, chips over faces, contrast);
+  pnpm gfx:input: the fight screen's resize green, reward and study fail as at the base; input specs 173 passed, 3
+  failed as at the base (peek:543 flaky, scry:291, seams:16 with no wiki built), every motion spec green.
