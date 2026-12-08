@@ -566,14 +566,6 @@ export function onlyRunFolders(cwd: string, from: string, to: string): boolean {
   return r.code === 0 && r.out.split("\n").filter(Boolean).every((f) => f.startsWith(L.RUNS_DIR));
 }
 
-/** A file's bytes at a commit, or null when the commit does not hold it. */
-function blobAt(cwd: string, rev: string, path: string): Buffer | null {
-  const args = ["cat-file", "blob", `${rev}:${path}`];
-  L.refuseNever(args);
-  const r = spawnSync("git", args, { cwd, env: L.GIT_ENV(), maxBuffer: 1 << 30 });
-  return r.status === 0 ? r.stdout : null;
-}
-
 /**
  * After a loop at a stage's end, whatever it ran or however it ended: a loop commits nothing, and the lane was clean
  * and held no process of the stage's before it ran (step 1). So a process working in the lane that started since the
@@ -598,7 +590,7 @@ async function afterLoop(c: L.LaneConfig, lanes: readonly Lane[], wt: string, be
       removed.push(path);
       continue;
     }
-    const blob = blobAt(wt, "HEAD", path);
+    const blob = L.blobAt(wt, "HEAD", path);
     if (blob === null) continue; // staged as new by the loop: left for the next start's refusal to name
     mkdirSync(dirname(join(wt, path)), { recursive: true });
     writeFileSync(join(wt, path), blob);

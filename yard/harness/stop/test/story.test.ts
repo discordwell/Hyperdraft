@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Manifest } from "../../../packages/core/src/manifest.ts";
 import { sectionOf, storyHeadOf } from "../story.ts";
 import { writeStopPage } from "../write.ts";
+import { fixtureCopy, fixtureManifest } from "../../test/fixtures/games.ts";
 import { type FixtureRun, HARNESS, PNG, hoursLater, runAtStop } from "./fixture.ts";
 
 const made: FixtureRun[] = [];
@@ -29,30 +30,45 @@ const part = (html: string, id: string): string => {
   return a < 0 ? "" : html.slice(a, html.indexOf("</section>", a));
 };
 
-describe("the second game's theme page", () => {
+// On the fixture games (harness/test/fixtures/repo): a test pinned to the live second game broke when its style stage
+// ended (ask T6-pinned-tests), so the page is read on a game before its style is picked and on one after it.
+describe("a game's theme page", () => {
   it("opens on its title, its hook sentence and its villain, then its one page and its screens, then the rest", async () => {
-    const f = at(1, "delve");
-    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
-    expect(html).toContain("<h1>The Buried Sun</h1>");
+    const f = at(1, "lamp");
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
+    expect(html).toContain("<h1>The Lamp</h1>");
     expect(sections(html).slice(0, 4)).toEqual(["story", "one-page", "screens", "play"]);
     const story = part(html, "story");
-    expect(story).toContain('<p class="hook">Somebody buried the sun, and the night will not end until you dig it back up.</p>');
-    expect(story).toMatch(/The villain:<\/span> <b>Aldous Stowe<\/b>\. Wants a day that never ends/);
-    expect(story).toContain("<q>Come down into the day.</q>");
+    expect(story).toContain('<p class="hook">A lamp goes out, and you must light it.</p>');
+    expect(story).toMatch(/The villain:<\/span> <b>Vera Holt<\/b>\. Wants the dark kept/);
+    expect(story).toContain("<q>Let it go out.</q>");
     // The one page is the synthesis's own, read from the game's documents.
     const one = part(html, "one-page");
-    expect(one).toContain("<li><b>The hook.</b> Somebody buried the sun");
-    expect(one).toContain("docs/yard/delve/story/synthesis.md");
-    // The live game's style stage decides which holds (ask T6-pinned-tests): before a pick the page says where the
-    // screens will come from instead of leaving them out; after it, it shows the kept style's composed screens.
-    expect(part(html, "screens")).toMatch(/No composed screens|<img /);
+    expect(one).toContain("<li><b>The hook.</b> A lamp goes out");
+    expect(one).toContain("docs/yard/lamp/story/synthesis.md");
+    // No style is picked yet: the page says where the screens will come from instead of leaving them out.
+    expect(part(html, "screens")).toMatch(/No composed screens yet: yard\/games\/lamp\/game\.json names no picked style/);
+  });
+
+  it("shows the picked style's composed screens once its style stage has picked one", async () => {
+    const copy = fixtureCopy();
+    dirs.push(join(copy.root, ".."));
+    const screens = join(copy.root, "art-runs/yard-lamp-lit/style/print/screens");
+    mkdirSync(screens, { recursive: true });
+    writeFileSync(join(screens, "fight-act1-1440.png"), PNG);
+    const f = at(1, "lamp-lit");
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp-lit", copy.root) })).file, "utf8");
+    expect(sections(html).slice(0, 4)).toEqual(["story", "one-page", "screens", "play"]);
+    expect(part(html, "screens")).toContain("art-runs/yard-lamp-lit/style/print/screens");
+    expect(part(html, "screens")).toContain('<img src="data:image/png;base64,');
+    expect(part(html, "screens")).not.toContain("No composed screens");
   });
 
   it("keeps the title, the hook and the villain first at Act 1's stop, with the grade under the title", async () => {
-    const f = at(2, "delve");
-    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    const f = at(2, "lamp");
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
     expect(sections(html).slice(0, 2)).toEqual(["story", "play"]);
-    expect(html.indexOf("<h1>The Buried Sun</h1>")).toBeLessThan(html.indexOf("Grade so far:"));
+    expect(html.indexOf("<h1>The Lamp</h1>")).toBeLessThan(html.indexOf("Grade so far:"));
     expect(html.indexOf("Grade so far:")).toBeLessThan(html.indexOf('<section id="story">'));
   });
 });

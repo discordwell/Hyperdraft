@@ -1,0 +1,46 @@
+// DESIGN 6.6, parity with the reference game: at T2 and G2 every line of the parity tables is marked, `ours`,
+// `changed` with how, or `absent` with why; a line with neither fails. The tables are the reference game's and, where a
+// game's theme names a second reference game, the game's own from its documents (T1-parity, 2026-12-08: the second
+// game marked its founder's seventeen lines by hand because no check read its table). The marks are the game's
+// bible's `screens.json`, which the story stage writes (reference/parity.ts). Its own group: the story group holds the
+// fifteen rules of the story lint and nothing else.
+
+import type { Manifest } from "../../../packages/core/node/manifest.ts";
+import { type ScreenMarks, marksPath, parityTablesOf, readMarks, unmarkedLines } from "../../reference/parity.ts";
+import type { Check, Ctx } from "../types.ts";
+
+/** What the check reads beyond the context: the game's manifest and its marks. A plant or a test gives its own. */
+export type ParityCtx = Ctx & { readonly parity?: { readonly manifest?: Manifest; readonly marks?: ScreenMarks } };
+
+const FIX = "mark the line in the game's bible/screens.json: ours, changed with how, or absent with why";
+
+const check: Check = {
+  id: "parity.screen-list",
+  rows: ["L5", "L80"],
+  level: "data",
+  cls: "gate",
+  stages: ["T2", "G2"],
+  plants: ["parity.unmarked-line"],
+  async run(_game, ctx) {
+    const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+    const c = ctx as ParityCtx;
+    const m = c.parity?.manifest ?? readManifest(ctx.gameId);
+    const tables = parityTablesOf(m);
+    const lines = tables.reduce((n, t) => n + t.rows.length, 0);
+    const from = tables.map((t) => `${t.from} (${t.rows.length})`).join(" and ");
+    const marks = c.parity?.marks ?? readMarks(m);
+    if ("missing" in marks)
+      return { check: check.id, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "parity.no-marks", path: marksPath(m.id), message: marks.missing, row: "L5", fix: FIX }], evidence: `no marks read against ${from}` };
+    const open = unmarkedLines(tables, marks);
+    return {
+      check: check.id,
+      state: open.length === 0 ? "pass" : "fail",
+      examined: lines,
+      stamp: ctx.stamp,
+      ...(open.length > 0 ? { faults: open.map((u) => ({ code: "parity.unmarked", path: `${u.table}: ${u.screen}`, message: u.why, row: "L5", fix: FIX })) } : {}),
+      evidence: `${lines - open.length} of ${lines} lines marked, from ${from}`,
+    };
+  },
+};
+
+export default check;

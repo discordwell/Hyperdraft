@@ -2,10 +2,12 @@
 // absent with its reason. One table is the reference game's, which research unit R1 wrote (`reference/parity.json`).
 // A game whose theme names a second reference game (the second game's founder) keeps that game's table in its own
 // documents, `<docs>/research/parity.json`, in the same shape with a `serves` line on each row (T1-parity,
-// 2026-12-08). Both are read here, the reference's first; a check that marks a screen list reads every line of both.
+// 2026-12-08). Both are read here, the reference's first, and the game's marks of their lines beside them, from its
+// bible (`bible/screens.json`): the check `parity.screen-list` reads every line of both.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 
 export type ParityRow = {
@@ -31,6 +33,7 @@ export class ParityError extends Error {
 }
 
 const REFERENCE = join(import.meta.dirname, "parity.json");
+const REFERENCE_FROM = "yard/harness/reference/parity.json";
 
 /** One table's rows, checked at the boundary: a row with no screen or no affordances is no line to mark. */
 function tableOf(file: string, from: string, of: (raw: Record<string, unknown>) => string): ParityTable {
@@ -46,13 +49,67 @@ function tableOf(file: string, from: string, of: (raw: Record<string, unknown>) 
 }
 
 /** The tables a game's screen list is marked against: the reference game's, then the game's own where it has one. */
-export function parityTables(gameId: string): readonly ParityTable[] {
-  const m = readManifest(gameId);
-  const out = [tableOf(REFERENCE, "yard/harness/reference/parity.json", () => "the reference game")];
+export function parityTablesOf(m: Manifest): readonly ParityTable[] {
+  const out = [tableOf(REFERENCE, REFERENCE_FROM, () => "the reference game")];
   if (m.docs !== undefined) {
     const from = `${m.docs}/research/parity.json`;
     const file = join(m.root, from);
-    if (existsSync(file)) out.push(tableOf(file, from, (raw) => String((raw["meta"] as { game?: unknown } | undefined)?.game ?? `${gameId}'s second reference`)));
+    if (existsSync(file)) out.push(tableOf(file, from, (raw) => String((raw["meta"] as { game?: unknown } | undefined)?.game ?? `${m.id}'s second reference`)));
   }
+  return out;
+}
+
+/** `parityTablesOf` for a game by its id. */
+export const parityTables = (gameId: string): readonly ParityTable[] => parityTablesOf(readManifest(gameId));
+
+// ---- the marks of a game's screen list ---------------------------------------------------------------------------
+
+export type Mark = "ours" | "changed" | "absent";
+
+/** One line of a table, marked for a game: `ours`, `changed` (with how, in `why`) or `absent` (with why). */
+export type ScreenMark = { readonly table: string; readonly screen: string; readonly mark: Mark; readonly why?: string };
+
+/** `yard/games/<id>/bible/screens.json`: the story stage writes it (T2's synthesis), one entry a line of each table. */
+export type ScreenMarks = { readonly marks: readonly ScreenMark[] };
+
+/** Where a game's marks are, from the repository's root. */
+export const marksPath = (gameId: string): string => `yard/games/${gameId}/bible/screens.json`;
+
+const MARKS: readonly Mark[] = ["ours", "changed", "absent"];
+
+/** The game's marks, checked at the boundary, or why there are none to read. */
+export function readMarks(m: Manifest): ScreenMarks | { readonly missing: string } {
+  const from = marksPath(m.id);
+  const file = join(m.root, from);
+  if (!existsSync(file)) return { missing: `${from} does not exist: the story stage writes the screen list's marks there` };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    return { missing: `${from} is not JSON: ${e instanceof Error ? e.message : String(e)}` };
+  }
+  const list = (raw as { marks?: unknown } | null)?.marks;
+  if (!Array.isArray(list)) return { missing: `${from} has no \`marks\` list` };
+  const marks: ScreenMark[] = [];
+  for (const [i, x] of list.entries()) {
+    const r = x as Partial<ScreenMark>;
+    if (typeof r.table !== "string" || typeof r.screen !== "string" || !MARKS.includes(r.mark as Mark)) return { missing: `${from}: entry ${i + 1} needs a table, a screen and a mark (${MARKS.join(", ")})` };
+    marks.push({ table: r.table, screen: r.screen, mark: r.mark as Mark, ...(typeof r.why === "string" ? { why: r.why } : {}) });
+  }
+  return { marks };
+}
+
+/** A line of a table the marks leave open: no mark, or a mark that owes its reason and gives none. */
+export type Unmarked = { readonly table: string; readonly screen: string; readonly why: string };
+
+/** Every line of every table the marks leave open, in the tables' order. A line is matched by its table and its screen. */
+export function unmarkedLines(tables: readonly ParityTable[], marks: ScreenMarks): readonly Unmarked[] {
+  const out: Unmarked[] = [];
+  for (const t of tables)
+    for (const r of t.rows) {
+      const m = marks.marks.find((x) => x.table === t.from && x.screen === r.screen);
+      if (m === undefined) out.push({ table: t.from, screen: r.screen, why: "is not marked" });
+      else if (m.mark !== "ours" && (m.why ?? "").trim() === "") out.push({ table: t.from, screen: r.screen, why: `is marked ${m.mark} with no reason` });
+    }
   return out;
 }

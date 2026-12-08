@@ -8,7 +8,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Shape, stageOf } from "../../graph.ts";
+import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
+import { packetPath } from "../../../tools/art/catalog.ts";
+import { planPath } from "../../cmd/check.ts";
+import { matchesAny } from "../../run/guard.ts";
+import { lanePaths } from "../../run/lanes.ts";
+import { gameFiles } from "../../scaffold/scaffold.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
 
@@ -63,5 +69,40 @@ describe("the stage texts of research, story, style and mechanic", () => {
 
   it("are still missing for a stage the acceptance run writes later", () => {
     expect(seats("A1").some((b) => b.text.includes(MISSING))).toBe(true);
+  });
+});
+
+// T3-plan-path (2026-12-08): the check read a game's plan at `games/<id>/plan.ts`, the scaffold's brief said `bible/`,
+// the gameplay lane held only `bible/`, and no stage's text said who writes it. And the style stage wrote its packet as
+// `packet.md` where the art tool's catalog reads `packet-<style>.md`. Each file a text names is the file the harness
+// reads, and in the lane of the stage that writes it.
+describe("the files the stage texts name", () => {
+  const text = (f: string) => readFileSync(join(TEXTS, f), "utf8").replaceAll("<game>", "x");
+
+  it("put the plan where the checks read it, in the gameplay lane, and say T4 writes it", () => {
+    const plan = planPath("x", "yard");
+    expect(plan).toBe("yard/games/x/bible/plan.ts");
+    expect(matchesAny(plan, lanePaths("gameplay", "x"))).toBe(true);
+    expect(stageOf("T4").lanes).toEqual(["gameplay"]);
+    expect(text("T4.md")).toContain(`\`${plan}\``);
+    expect(text("T3.synthesis.md")).toContain(`\`${plan}\``);
+    expect(text("T5.md")).toContain(`\`${plan}\``);
+    const brief = gameFiles({ id: "x", title: "X", theme: "a theme", stops: [], date: "2026-12-08" })["yard/games/x/brief.md"]!;
+    expect(brief).toMatch(/\| `bible\/` \|[^\n]*`plan\.ts` \(T4, /);
+  });
+
+  it("put the style packet where the art tool's catalog reads it", () => {
+    const m = { id: "x", root: "/repo", docs: "docs/yard/x" } as unknown as Manifest;
+    const packet = packetPath(m, "<kept style>")!.slice("/repo/".length);
+    expect(packet).toBe("docs/yard/x/style/packet-<kept style>.md");
+    expect(text("T6.synthesis.md")).toContain(`\`${packet}\``);
+    expect(text("T6.revise.md")).toContain(`\`${packet}\``);
+    expect(text("T7.md")).toContain(`\`${packetPath(m, "<style>")!.slice("/repo/".length)}\``);
+  });
+
+  it("put the screen list's marks where the parity check reads them, in the story stage's lane", () => {
+    expect(matchesAny("yard/games/x/bible/screens.json", lanePaths("gameplay", "x"))).toBe(true);
+    expect(stageOf("T2").lanes).toEqual(["gameplay"]);
+    expect(text("T2.synthesis.md")).toContain("`yard/games/x/bible/screens.json`");
   });
 });

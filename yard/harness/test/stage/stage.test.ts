@@ -648,7 +648,7 @@ describe("the owner's standing rules for git", () => {
   });
 
   it("hold because no file of N2 runs git but through that refusal", () => {
-    const spawns: Record<string, number> = { lanes: 1, push: 2, stage: 0, guard: 0, pin: 0 };
+    const spawns: Record<string, number> = { lanes: 2, push: 2, stage: 0, guard: 0, pin: 0, "run-folder": 0 };
     for (const [f, n] of Object.entries(spawns)) {
       const src = readFileSync(join(YARD, "harness/run", `${f}.ts`), "utf8").split("\n");
       const at = src.flatMap((l, i) => (/\b(?:spawn|spawnSync|execFile|execFileSync|execSync|exec|runTimed)\(\s*"git"/.test(l) ? [i] : []));

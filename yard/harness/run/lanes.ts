@@ -65,6 +65,14 @@ export function git(cwd: string, args: readonly string[]): string {
   return r.out;
 }
 
+/** A file's bytes at a commit, or null when the commit does not hold it. Bytes, not text: a picture is written back whole. */
+export function blobAt(cwd: string, rev: string, path: string): Buffer | null {
+  const args = ["cat-file", "blob", `${rev}:${path}`];
+  refuseNever(args);
+  const r = spawnSync("git", args, { cwd, env: GIT_ENV(), maxBuffer: 1 << 30 });
+  return r.status === 0 ? r.stdout : null;
+}
+
 export const sha = (cwd: string, rev: string): string | null => {
   const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
   return r.code === 0 ? r.out.trim() : null;
