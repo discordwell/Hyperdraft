@@ -43,8 +43,9 @@ describe("the second game's theme page", () => {
     const one = part(html, "one-page");
     expect(one).toContain("<li><b>The hook.</b> Somebody buried the sun");
     expect(one).toContain("docs/yard/delve/story/synthesis.md");
-    // No style is picked yet: the page says where the screens will come from instead of leaving them out.
-    expect(part(html, "screens")).toMatch(/No composed screens yet: yard\/games\/delve\/game\.json names no picked style/);
+    // The live game's style stage decides which holds (ask T6-pinned-tests): before a pick the page says where the
+    // screens will come from instead of leaving them out; after it, it shows the kept style's composed screens.
+    expect(part(html, "screens")).toMatch(/No composed screens|<img /);
   });
 
   it("keeps the title, the hook and the villain first at Act 1's stop, with the grade under the title", async () => {

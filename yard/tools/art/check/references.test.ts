@@ -25,8 +25,10 @@ const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0
 };
 
 describe("the second game's references, recorded from its research", () => {
-  // The harness's fallback, read when a game has no picked style: what its research measured.
-  const refs = referencesFor("delve", referencesAt("delve", undefined));
+  // The harness's fallback, read when a game has no picked style: what its research measured. Read by its own path:
+  // the live game's manifest names its style's references once its style stage has picked (ask T6-pinned-tests), and
+  // an undefined argument would take that manifest by default.
+  const refs = referencesFor("delve", referencesAt("delve", { runs: "art-runs/yard-delve", style: null, references: null, table: null } as unknown as GameArt));
 
   it("are found by the game's id while its manifest names no references, measured by this measure.py", () => {
     expect(refs).not.toBeNull();
