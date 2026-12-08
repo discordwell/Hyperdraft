@@ -165,3 +165,38 @@ Stage: measure and design only; no game code changes. Deliverable: yard/notes/on
   turns): the same card 34 times; he opens with the engine, it with an attack or a guard. sim:runlog's full compare
   stopped after 80 minutes unfinished.
 - The design (one-tuning-design.md) is complete. Jobs still running at the end were stopped.
+
+## Build (the one tuning, as designed)
+
+Stage: build the design. Branch yard-tune; the trunk (8e0fca85) merged first, clean (fde1d0b5).
+
+Plan, each unit ending in a check:
+1. Before any change: record saves of both old tunings (a fight, the board, an elite's reward with the take still
+   queued) as test fixtures, with their content hashes (loose and extra loose at this tree; main's content-noir is
+   the same, so the site's saves carry these hashes too).
+2. Fold extra loose into content-noir as written. Check: the content's hash equals extra loose's old hash
+   (585e444188bcfbd9), since a tuning replaces values in place and the hash is the content's JSON.
+3. The dial's numbers (items 1 to 3), each with a test that fails on the old number.
+4. Item 4, the rule change: an elite's take and its own reward become one screen of five.
+5. The choice of tuning leaves the game: noir has no named tunings; the new-run screen and the fight bar's "+" follow.
+6. A save of either old tuning continues on the one tuning (the game lists the retired tunings' hashes).
+7. The take's tooltip and the Retainer; the wiki; rule 100's text.
+8. Re-record the trace, digests, frames; 100 dev seeds for the expert on Hard and Regular; the loops.
+
+Progress:
+- 4c2ec2a3: six saves of the old tunings recorded (packages/client/test/shared/old-saves/, loose 6e7f6337d7459390 and
+  extra loose 585e444188bcfbd9; each a fight, the board, an elite's reward with its take queued). Generator kept as
+  notes/one-tuning-lab/old-saves.gen.ts.
+- a1706d11: extra loose folded into content-noir as written (153 paths; fold-diff.ts: 0 paths differ and the content
+  hash is the tuning's own, 585e444188bcfbd9). noir names no tunings; variants/ deleted; core gains Game.retired and
+  continueRetired (a save of a retired tuning's hash continues on the content as it is).
+- f544ac3d: the dial (items 1 to 3, exactly the lab's v5: fold-diff lists only those 12 paths) and item 4 in core:
+  closeCase joins an elite's own card reward to its take (RewardRoll.joins; slots: the take's power and rare, then
+  offerSize at elite odds; soured, the take alone as before). Lead pays carry each take's slots with the run's relics,
+  so the board's tooltip says the run's count (the Retainer fault). Offer-size relics say the change ("1 fewer card").
+- Lint 1 (a one-symbol deck closes every case) failed for the three Act 1 elites: extra loose's elites (72 / 70 / 90)
+  were never linted (the tunings test ran lints 3, 12, 13, 22 only). Enemies stay (the owner), so lint 1 plays an elite
+  from 999 HP as it already plays a boss (teeth's reasoning: the lint asks whether the symbols close the case).
+- 08ab8f40, 5b4a4638: content-noir's number tests (about 230) moved to the one tuning; retext.ts rewrites the bible's
+  and the tests' text rows whose only change is numbers, the rest by hand, each behaviour value worked out from the
+  rules first (they all matched the engine). content-noir fast tests green.

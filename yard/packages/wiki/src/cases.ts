@@ -423,9 +423,16 @@ export function paysText(game: Game, c: CaseDef): string {
     return `${eco.gold.boss} gold; ${heal}, then ${pct(missing.regular)} of your missing HP (Hard ${pct(missing.hard)}); 1 of ${n} boss relics; 1 of ${n} rare cards (rules 100 and 101)`;
   }
   const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
-  // Rule 100's take (teeth, 2026-12-07): a rare card reward the case's own close adds, one line each.
-  const rares = c.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier === "rare").length;
-  const take = rares === 0 ? "" : `; its take, ${rares === 1 ? "" : `${rares} times `}1 of ${n} rare cards`;
+  // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
+  // it joins the case's own card reward as one choice (the one tuning, 2026-12-08, BRIEF 5.19): the take's first two
+  // cards, then the offer at elite odds (core run/economy.ts offerSlots).
+  const takes = c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
+  const first = (t: "rare" | "power") => (t === "power" ? "a power" : "a rare");
+  if (c.tier === "elite" && takes.length > 0) {
+    const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
+    return `${eco.gold[c.tier]} gold; ${heal}${relics}; its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), or skip${more} (rules 96 and 100)`;
+  }
+  const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
   return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
 }
 

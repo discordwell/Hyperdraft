@@ -199,10 +199,10 @@ const bleedingAndExhaust: Example = {
   script: [
     play("Mark", "Pickpocket"),
     play("KnuckleUp"),
-    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "status", unit: "player", status: "grit", is: 2 }] },
+    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 5 }, { check: "status", unit: "player", status: "grit", is: 3 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 3 }, { check: "hp", is: 62 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Mark", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 2 }] },
+    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "hp", is: 62 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Mark", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 3 }] },
   ],
 };
 
