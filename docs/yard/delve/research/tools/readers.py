@@ -194,8 +194,8 @@ def _cover(bs: list[Block]) -> None:
     """Mark each block tagged: its own tag, a caption's, or (a headline) the tags of the blocks it heads.
 
     A caption is a paragraph that carries a tag and introduces the list or table right below it: every bullet or
-    row of that list or table takes its tag. A paragraph that opens with a tag bracket and sits right below a table
-    or list ("[counted: one row per spirit]") is that table's or list's caption instead. A caption that opens "Caption for
+    row of that list or table takes its tag. A paragraph that opens with a tag bracket, its code spans blanked first,
+    and sits right below a table or list ("[counted: one row per spirit]") is that table's or list's caption instead. A caption that opens "Caption for
     every table in this section" gives its tag to every table row of its section, subsections included; "Caption for
     every list in this section" to every bullet, and every paragraph inside a list. A bold headline takes its
     bullets' tags: it is tagged when a block of the list or table right below it is, or the paragraph right below it.

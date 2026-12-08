@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -269,6 +270,7 @@ class Tools(unittest.TestCase):
             "genre.md",
             "## References",
             "## 3. Lists in sections\n\nCaption for every list in this section [judged].\n\n- A bullet the caption covers.\n\n"
+            "  A paragraph inside that list, which it covers too.\n\n"
             "| Game | Kind |\n|---|---|\n| Planted under a list caption | row |\n\n## References",
         )
         g = self.f.root / "genre.md"
@@ -278,18 +280,36 @@ class Tools(unittest.TestCase):
             f"{g}:{self.f.line_of('genre.md', '| Planted under')}: untagged: | Planted under a list caption | row |\n",
         )
 
-    def test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag(self) -> None:
+    def test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag_and_cites_nothing(self) -> None:
         self.f.edit(
             "genre.md",
             "- An ordered list",
-            "- Planted run on [read-only mode].\n- Planted in code: `[read: genre R9]`.\n- Bare tags still tag [read]; [judged].\n- An ordered list",
+            "- Planted run on [read-only R9].\n- Planted in code: `[read: genre R9]`.\n- Bare tags still tag [read]; [judged].\n- An ordered list",
         )
         g = self.f.root / "genre.md"
         self.assertEqual(
             self.f.tags("genre.md").stdout,
-            f"{g}:{self.f.line_of('genre.md', 'Planted run')}: untagged: - Planted run on [read-only mode].\n"
+            f"{g}:{self.f.line_of('genre.md', 'Planted run')}: untagged: - Planted run on [read-only R9].\n"
             f"{g}:{self.f.line_of('genre.md', 'Planted in')}: untagged: - Planted in code: `[read: genre R9]`.\n",
         )
+
+    def test_a_citation_after_a_code_span_across_lines_keeps_its_line(self) -> None:
+        self.f.edit("genre.md", "- An ordered list", "- A code span that wraps `one\n  two` before [read: R9].\n- An ordered list")
+        g = self.f.root / "genre.md"
+        self.assertEqual(self.f.tags("genre.md").stdout, f"{g}:{self.f.line_of('genre.md', 'two` before')}: unresolved: genre R9\n")
+
+    def test_a_trailing_caption_reads_its_tag_outside_code(self) -> None:
+        # Under a table, a paragraph whose only tag is in code captions nothing; one that opens with a code span and
+        # then a tag captions the table, as a tag is read with code blanked.
+        g = self.f.root / "genre.md"
+        self.f.edit("genre.md", "[counted: one row per game]", "`[counted: one row per game]`")
+        self.assertEqual(
+            self.f.tags("genre.md").stdout,
+            f"{g}:{self.f.line_of('genre.md', '| Minecraft |')}: untagged: | Minecraft | founder |\n"
+            f"{g}:{self.f.line_of('genre.md', '`[counted')}: untagged: `[counted: one row per game]`\n",
+        )
+        self.f.edit("genre.md", "`[counted: one row per game]`", "`tags.py` [counted: one row per game]")
+        self.assertEqual(self.f.tags("genre.md").stdout, "")
 
     def test_a_reader_named_just_before_an_id_sets_the_reader(self) -> None:
         # research.md names no reader by default: "look" sets it only because an id follows ("from L75, deck R16").
@@ -336,8 +356,25 @@ class Tools(unittest.TestCase):
         )
         self.f.edit("research.md", "4. The brief.", "6. The brief.")
         self.f.edit("research.md", "5. Ghost.", "7. Ghost.")
+        self.f.edit("research.md", "1. Minecraft. https://en.wikipedia.org/wiki/Minecraft.", "1. Minecraft. Wikipedia.")
         r = self.f.refs("check")
         self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_an_entry_is_compared_with_every_row_its_bracket_names(self) -> None:
+        self.f.edit("look.md", "| R1 | Light |", "| R2 | Sales | minecraft.example.org/sales | Sales |\n| R1 | Light |")
+        self.f.edit("research.md", "Used for: Sales. [genre R1]", "Used for: Sales. [look R2, genre R1]")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_an_entry_s_address_is_its_last_part_when_its_title_holds_a_full_stop(self) -> None:
+        self.f.edit("research.md", "2. Dig rules. dig", "2. Dig rules. Second edition. dig")
+        self.assertEqual(self.f.refs("check").stdout, "")
+        self.f.edit("research.md", "Used for: Rules. [genre R2]", "Used for: Rules. [genre R1]")
+        self.assertIn(
+            f"research.md:{self.f.line_of('research.md', '2. Dig rules')}: entry 2's address dig.example.org/rules is not its rows' "
+            "(genre R1: en.wikipedia.org/wiki/Minecraft)",
+            self.f.refs("check").stdout,
+        )
 
     def test_a_path_under_a_worktree_folder_fails_the_check(self) -> None:
         self.f.edit("genre.md", "| I1 | YARD brief |", "| I2 | The plan | `yard-trunk/docs/yard/plan.md` | Plans |\n| I1 | YARD brief |")
@@ -351,6 +388,86 @@ class Tools(unittest.TestCase):
         for name in ("genre.md", "research.md"):
             self.f.edit(name, "`yard-trunk/docs/yard/plan.md`", "`docs/yard/plan.md` (yard-trunk)")
         self.assertEqual(self.f.refs("check").stdout, "")
+
+    def test_a_range_covers_every_id_in_an_entry_s_bracket_and_in_a_citation(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | Wurm | wurm.example.org/a | Wurm |\n| R4 | Wurm again | wurm.example.org/a | Wurm |\n")
+        self.f.edit("research.md", "[added A1]\n", "[added A1]\n6. Wurm. wurm.example.org/a. Used for: Wurm. [genre R3 to R4]\n")
+        self.assertEqual(self.f.refs("check").stdout, "")
+        self.f.edit("research.md", "[read: genre I1]", "[read: genre I1; genre R3 to R5]")
+        self.assertEqual(self.f.tags("research.md").stdout.split(": ", 1)[1], "unresolved: genre R5\n")
+
+    def test_an_entry_wrapped_over_two_lines_keeps_its_bracket(self) -> None:
+        self.f.edit("research.md", "Used for: Light. [look R1]", "Used for: Light, in a sentence\n   wrapped onto a second line. [look R1]")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_an_unknown_or_missing_reader_in_an_entry_s_bracket_fails_the_check(self) -> None:
+        self.f.edit("research.md", "Used for: Rules. [genre R2]", "Used for: Rules. [genre R2, gnre R1]")
+        self.f.edit("research.md", "Used for: Light. [look R1]", "Used for: Light. [R1, look R1]")
+        n = self.f.line_of
+        self.assertEqual(
+            self.f.refs("check").stdout,
+            f"research.md:{n('research.md', '2. Dig rules')}: entry 2 names an unknown reader: gnre R1\n"
+            f"research.md:{n('research.md', '3. Light')}: entry 3 names an unknown reader: ? R1\n",
+        )
+
+    def test_a_file_with_its_own_table_cites_it_by_bare_id(self) -> None:
+        (self.f.root / "notes.md").write_text(
+            "# Notes\n\n- A note [read R1]; another [read R2].\n\n## References\n\n| # | Title | Where | Used for |\n|---|---|---|---|\n"
+            "| R1 | One | one.example.org | One |\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(self.f.tags("notes.md").stdout.split(": ", 1)[1], "unresolved: self R2\n")
+
+    def test_a_headline_under_a_heading_a_bare_id_and_a_comment(self) -> None:
+        # A headline right under a heading takes its bullets' tags; a bare id bracket cites; a one-line HTML comment
+        # is no block.
+        self.f.edit(
+            "genre.md",
+            "## 2. Tables in sections",
+            "## 1.5 Headlines\n\n**A headline under a heading.**\n- Its bullet [judged].\n\n<!-- a note to the next writer -->\n\n"
+            "- A bare id cites [judged] [R9].\n\n## 2. Tables in sections",
+        )
+        self.assertEqual(self.f.tags("genre.md").stdout.split(": ", 1)[1], "unresolved: genre R9\n")
+
+    def test_an_outside_address_is_not_held_to_the_repository_root(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | A wiki | wiki/Dig_rules | Rules |\n")
+        self.f.edit("research.md", "[added A1]\n", "[added A1]\n6. A wiki. wiki/Dig_rules. Used for: Rules. [genre R3]\n")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_a_path_under_a_folder_a_sparse_worktree_lacks_passes_the_check(self) -> None:
+        # The repository's root is what git lists at HEAD as well as what is checked out: here `art/` is committed and
+        # then removed from the tree, as a sparse checkout leaves it.
+        root = self.f.root
+        (root / ".git").rmdir()
+        git = ["git", "-C", str(root), "-c", "user.name=planted", "-c", "user.email=planted", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        (root / "art").mkdir()
+        (root / "art" / "plate.png").write_bytes(b"planted")
+        for args in (["init", "-q"], ["add", "art"], ["commit", "-q", "-m", "planted"]):
+            subprocess.run(git + args, capture_output=True, check=True)
+        shutil.rmtree(root / "art")
+        self.f.edit("genre.md", "| I1 | YARD brief |", "| I2 | A plate | `art/plate.png` | Plates |\n| I1 | YARD brief |")
+        self.f.edit("research.md", "[genre I1]\n", "[genre I1]\n5. A plate. `art/plate.png`. Used for: Plates. [genre I2]\n")
+        self.f.edit("research.md", "5. Ghost.", "6. Ghost.")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.f.edit("genre.md", "`art/plate.png`", "`paint/plate.png`")
+        self.f.edit("research.md", "`art/plate.png`", "`paint/plate.png`")
+        self.assertIn("genre I2: paint/plate.png does not start at the repository's root", self.f.refs("check").stdout)
+
+    def test_a_row_of_every_merged_reader_must_be_named(self) -> None:
+        readers = {"deckbuilders": "deck", "craft-build-dig": "craft", "siege-and-space": "siege", "story-sources": "story", "what-binds": "binds", "engine-costs": "engine"}
+        for name in readers:
+            with open(self.f.root / f"{name}.md", "a", encoding="utf-8") as fh:
+                fh.write(f"| R1 | Planted | planted.example.org/{name} | Nothing |\n")
+        out = self.f.refs("check").stdout.splitlines()
+        self.assertEqual(sorted(l.split(": ", 1)[1] for l in out), sorted(f"{r} R1 is named by no entry" for r in readers.values()))
+
+    def test_an_entry_with_no_bracket_fails_the_check(self) -> None:
+        self.f.edit("research.md", "[added A1]\n", "[added A1]\n6. Bare. bare.example.org. Used for: Nothing.\n")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (1, f"research.md:{self.f.line_of('research.md', '6. Bare')}: entry 6 has no bracket naming a reader row\n"))
 
 
 if __name__ == "__main__":

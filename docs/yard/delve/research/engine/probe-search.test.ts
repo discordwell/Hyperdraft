@@ -7,8 +7,8 @@ import type { Game } from "../../../../../yard/packages/core/src/index.ts";
 import type { Plan, SearchResult } from "../../../../../yard/packages/sim/src/index.ts";
 import { T2_DEFAULTS, searchTurn, seedsOf } from "../../../../../yard/packages/sim/src/index.ts";
 import { spread } from "../../../../../yard/tools/art/check/rules.ts";
-import type { ProbeDecision } from "./probe-search.ts";
-import { expansionsOf, loadPack, measure, parseSeeds, probe, searchDecisions, summarise } from "./probe-search.ts";
+import type { ProbeDecision, Wide } from "./probe-search.ts";
+import { expansionsOf, loadPack, measure, parseSeeds, probe, searchDecisions, summarise, widen } from "./probe-search.ts";
 
 const end = { spend: [], optionalFirst: false } as const;
 const node = (depth: number): Plan => ({ plays: Array.from({ length: depth }, () => ({ t: "endTurn", spend: [], optionalFirst: false }) as const), end, value: 0, chance: false, kind: "k" });
@@ -40,11 +40,22 @@ describe("expansionsOf", () => {
 });
 
 describe("summarise", () => {
+  const d = (i: number): ProbeDecision => ({ seed: 1, turn: i, plays: 10 + i, expansions: 20 + 2 * i, leaves: 40 + 3 * i, ms: 0.5 * i, tier: "normal", depth: 2, chance: i % 2, capHit: i === 3, steps: 100 * i, botMs: 7 + i * i });
+
   test("spreads each field of its own, and counts cap hits and searches that met hidden information", () => {
-    const d = (i: number): ProbeDecision => ({ seed: 1, turn: i, plays: 10 + i, expansions: 20 + 2 * i, leaves: 40 + 3 * i, ms: 0.5 * i, tier: "normal", depth: 2, chance: i % 2, capHit: i === 3, steps: 100 * i, botMs: 7 + i * i });
     const ds = [0, 1, 2, 3, 4].map(d);
     const of = (f: (x: ProbeDecision) => number) => spread(ds.map(f));
     assert.deepEqual(summarise(ds), { decisions: 5, expansions: of((x) => x.expansions), leaves: of((x) => x.leaves), ms: of((x) => x.ms), plays: of((x) => x.plays), steps: of((x) => x.steps), botMs: of((x) => x.botMs), capHits: 1, withChance: 2 });
+  });
+
+  test("the wide block counts and spreads each wide field of its own, and refuses a mix", () => {
+    // Every count differs from every other (2 worse, 1 below, 3 cap hits), and the worse gaps' spread differs from
+    // the spread of all gaps, so a field read from the wrong place shows.
+    const w = (gap: number, capHit: boolean, ms: number): Wide => ({ beam: 50, cap: 600, gap, worse: gap > 1e-9, capHit, ms });
+    const wides = [w(2.5, false, 10), w(0, true, 40), w(-1, true, 3), w(0.25, true, 7), w(0, false, 90)];
+    const ds = wides.map((wide, i) => ({ ...d(i), wide }));
+    assert.deepEqual(summarise(ds).wide, { beam: 50, cap: 600, worse: 2, share: 0.4, gapWhenWorse: spread([2.5, 0.25]), below: 1, capHits: 3, ms: spread([10, 40, 3, 7, 90]) });
+    assert.throws(() => summarise([d(9), ...ds]), /some decisions were searched wide and some were not/);
   });
 });
 
@@ -78,12 +89,20 @@ describe("on the first game's runs", () => {
     assert.equal(n, 12);
   });
 
-  test("a re-run that is not the bot's own search is refused", () => {
+  test("a re-run that is not the bot's own search is refused: another plan count, best value or cap flag", () => {
     const x = searchDecisions(game, seedsOf("dev", 1, 0), "hard", T2_DEFAULTS).next().value!;
     assert.doesNotThrow(() => measure(game, x.seed, x.sample, x.decision, x.botMs, T2_DEFAULTS));
-    const other = { ...x.decision, search: { ...x.decision.search!, plans: x.decision.search!.plans + 1 } };
-    assert.throws(() => measure(game, x.seed, x.sample, other, x.botMs, T2_DEFAULTS), /the bot's search found/);
+    const s = x.decision.search!;
+    for (const other of [{ ...s, plans: s.plans + 1 }, { ...s, best: s.best + 1 }, { ...s, capHit: !s.capHit }])
+      assert.throws(() => measure(game, x.seed, x.sample, { ...x.decision, search: other }, x.botMs, T2_DEFAULTS), /the bot's search found/);
     assert.throws(() => measure(game, x.seed, x.sample, { ...x.decision, search: null }, x.botMs, T2_DEFAULTS), /made no search/);
+  });
+
+  test("a decision's time is its re-run's own, and the bot's time is kept apart", () => {
+    const x = searchDecisions(game, seedsOf("dev", 1, 0), "hard", T2_DEFAULTS).next().value!;
+    const d = measure(game, x.seed, x.sample, x.decision, 987654.32, T2_DEFAULTS);
+    assert.equal(d.botMs, 987654.32);
+    assert.ok(d.ms >= 0 && d.ms < 987654.32, `ms ${d.ms}`);
   });
 
   test("each decision's chance plays and engine steps are its re-run's own", () => {
@@ -110,14 +129,40 @@ describe("on the first game's runs", () => {
     }
   });
 
-  test("a wide summary counts the searches whose default best is worse, and refuses a mix", () => {
-    const { decisions } = probe(game, seedsOf("dev", 1, 0), { decisions: 6, difficulty: "hard", params: T2_DEFAULTS, wide: 30 });
-    const s = summarise(decisions);
-    assert.equal(s.wide!.beam, 30);
-    assert.equal(s.wide!.cap, (T2_DEFAULTS.maxNodes * 30) / T2_DEFAULTS.beam);
-    assert.equal(s.wide!.worse, decisions.filter((d) => d.wide!.gap > 1e-9).length);
-    const { wide: _gone, ...plain } = decisions[0]!;
-    assert.throws(() => summarise([plain, ...decisions.slice(1)]), /some decisions were searched wide/);
+  test("widen: the gap is the wide best less the default's, and any gap above zero is worse", () => {
+    const x = searchDecisions(game, seedsOf("dev", 1, 0), "hard", T2_DEFAULTS).next().value!;
+    const cap = (T2_DEFAULTS.maxNodes * 50) / T2_DEFAULTS.beam;
+    const wideBest = searchTurn(game, x.sample, { ...T2_DEFAULTS, beam: 50, maxNodes: cap }, { steps: 0 }).plans[0]!.value;
+    const at = (best: number): [number, boolean] => {
+      const w = widen(game, x.sample, T2_DEFAULTS, 50, best);
+      return [w.gap, w.worse];
+    };
+    assert.deepEqual(at(wideBest - 0.5), [0.5, true]);
+    assert.deepEqual(at(wideBest + 0.5), [-0.5, false]);
+    assert.deepEqual(at(wideBest), [0, false]);
+  });
+
+  test("a wider beam that finds a better plan: the probe reports that beam's gap and calls the default worse", () => {
+    // The default search must end below its cap, so the gap comes from the beam alone: raising the cap at the
+    // default beam finds nothing better there.
+    const beam = 50;
+    const wideParams = { ...T2_DEFAULTS, beam, maxNodes: (T2_DEFAULTS.maxNodes * beam) / T2_DEFAULTS.beam };
+    let n = 0;
+    for (const x of searchDecisions(game, seedsOf("dev", 1, 0), "hard", T2_DEFAULTS)) {
+      if (++n > 200) break;
+      const narrow = searchTurn(game, x.sample, T2_DEFAULTS, { steps: 0 });
+      if (narrow.capHit) continue;
+      const wide = searchTurn(game, x.sample, wideParams, { steps: 0 });
+      const gap = wide.plans[0]!.value - narrow.plans[0]!.value;
+      if (gap <= 1e-9) continue;
+      const raised = searchTurn(game, x.sample, { ...T2_DEFAULTS, maxNodes: wideParams.maxNodes }, { steps: 0 });
+      assert.equal(raised.plans[0]!.value, narrow.plans[0]!.value, `seed ${x.seed}: the cap alone changed the best plan`);
+      const d = measure(game, x.seed, x.sample, x.decision, x.botMs, T2_DEFAULTS, beam);
+      assert.deepEqual({ ...d.wide!, ms: 0 }, { beam, cap: wideParams.maxNodes, gap: Math.round(gap * 1e4) / 1e4, worse: true, capHit: wide.capHit, ms: 0 });
+      assert.ok(d.wide!.gap > 0);
+      return;
+    }
+    assert.fail("no search among the first 200 of dev seed 0 where beam 50 finds a better plan than the default");
   });
 
   test("stops at the decisions asked, names the seeds it played, and summarises them all", () => {

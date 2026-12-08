@@ -175,26 +175,31 @@ class MeasureRefs(unittest.TestCase):
         self.assertEqual(first["refs"][0]["mean"], second["refs"][0]["mean"])
 
     def test_orange_split_adds_up_to_the_orange_band(self):
-        img = Image.new("RGB", (300, 100))
-        for x0, rgb in ((0, (110, 60, 20)), (100, (200, 170, 130)), (200, (240, 140, 20))):  # brown, tan, vivid
+        # The fourth stripe is an orange hue at C* 14.3: muted to measure.py, so in neither the band nor the split.
+        # orange_split keeps its own copy of measure.py's saturation rule; this stripe breaks the sum if either moves.
+        img = Image.new("RGB", (400, 100))
+        for x0, rgb in ((0, (110, 60, 20)), (100, (200, 170, 130)), (200, (240, 140, 20)), (300, (150, 130, 110))):  # brown, tan, vivid, dull
             img.paste(rgb, (x0, 0, x0 + 100, 100))
         img.save(self.www / "oranges.png")
         with Served(self.www) as s:
             out = self.run_measure({"refs": [ref("oranges", [page(s.base, "oranges.png")])]})
         p = out["refs"][0]["pictures"][0]
         o = p["orange"]
+        self.assertEqual(p["colour"]["bands"]["orange"], 0.75)
         self.assertAlmostEqual(o["brown"] + o["tan"] + o["vivid"], p["colour"]["bands"]["orange"], delta=3e-4)
         for k in ("brown", "tan", "vivid"):
-            self.assertGreater(o[k], 0.25, k)
+            self.assertGreater(o[k], 0.2, k)
 
     def test_both_edge_kinds_and_the_upscale_mark(self):
-        small = self.picture("small.png", (40, 40, 160), size=(640, 360))
+        # 640 x 360 is enlarged 3 times to cover 1920 x 1080; 1847 x 1039 by 4%, under the mark; 1811 x 1019 by 6%, over it.
+        sizes = {"small": (640, 360), "four": (1847, 1039), "six": (1811, 1019)}
+        names = {k: self.picture(f"{k}.png", (40, 40, 160), size=v) for k, v in sizes.items()}
         with Served(self.www) as s:
-            out = self.run_measure({"refs": [ref("small", [page(s.base, small)])]})
-        p = out["refs"][0]["pictures"][0]
-        self.assertEqual(set(p["edges"]), {"picture", "plate", "band"})
-        self.assertTrue(p["upscaled"])
-        self.assertEqual(p["size"], [640, 360])
+            out = self.run_measure({"refs": [ref(k, [page(s.base, names[k])]) for k in sizes]})
+        ps = {r["id"]: r["pictures"][0] for r in out["refs"]}
+        self.assertEqual(set(ps["small"]["edges"]), {"picture", "plate", "band"})
+        self.assertEqual({k: p["size"] for k, p in ps.items()}, {k: list(v) for k, v in sizes.items()})
+        self.assertEqual({k: p["upscaled"] for k, p in ps.items()}, {"small": True, "four": False, "six": True})
 
     def stripes(self, name):
         """1920 x 1080: 8 px stripes of red and near-black above row 400 and from row 912, flat orange between, so the
@@ -321,6 +326,73 @@ class MeasureRefs(unittest.TestCase):
         self.assertEqual(out["refs"][0]["n"], 1)
         self.assertEqual([f["source"] for f in out["failed"]], [bad])
         self.assertIn("measure.py could not read it", out["failed"][0]["why"])
+
+
+def made_picture(bands, black, orange=(0.0, 0.0, 0.0), edges=(0.1, 0.2, 0.05)):
+    """A measured picture as `measure` records it, with no pixels behind it: the printers read only these fields."""
+    full = {**dict.fromkeys(mr.BANDS, 0.0), **bands}
+    colour = {"bands": full, "saturated": round(sum(full.values()), 4), "black": black, "chroma": 20.0, "L_mean": 50.0}
+    return {"source": {"kind": "page"}, "colour": colour, "orange": dict(zip(("brown", "tan", "vivid"), orange)),
+            "edges": dict(zip(("picture", "plate", "band"), edges)), "upscaled": False}
+
+
+def made_ref(rid, family, pictures, zero=None, medium=None):
+    r = {"id": rid, "name": rid, "family": family, "directions": [], "cite": "R1", "population": "fixture", "n": len(pictures),
+         "pictures": pictures, "mean": mr.ref_mean(pictures), "roundZero": zero}
+    return {**r, "medium": medium} if medium else r
+
+
+class Printers(unittest.TestCase):
+    """table, table --orange, compare and counts on made-up references: what look.md and research.md print from."""
+
+    def setUp(self):
+        # Alpha: blue-led; red plus orange 15 points against red's 10; two pictures whose orange splits differ.
+        alpha = [made_picture({"red": 0.10, "orange": 0.05, "blue": 0.30, "green": 0.20, "yellow": 0.01}, 0.60, (0.01, 0.02, 0.0)),
+                 made_picture({"red": 0.10, "orange": 0.05, "blue": 0.30, "green": 0.20, "yellow": 0.01}, 0.60, (0.03, 0.04, 0.02))]
+        z = lambda dom, ro, bl: {"dominant": dom, "redOrange": ro, "black": bl, "L_mean": 50}  # noqa: E731
+        self.data = {"refs": [
+            # Round 0 had Alpha's red plus orange 4 points lower: flagged.
+            made_ref("Alpha", "block and voxel", alpha, z("blue", 0.11, 0.60)),
+            # Beta: just under the dark cut. Round 0 had it 2 points off on both: not flagged.
+            made_ref("Beta", "card and tactics", [made_picture({"orange": 0.30}, 0.4449)], z("orange", 0.28, 0.4249)),
+            # Delta: on the dark cut. Round 0 had its near-black 4 points lower: flagged.
+            made_ref("Delta", "dig and night", [made_picture({"red": 0.30}, 0.445)], z("red", 0.30, 0.405)),
+            # A print set is no game: counted apart, whatever its near-black.
+            made_ref("Prints", "paper, print, wood", [made_picture({"azure": 0.2}, 0.9)], medium="prints"),
+        ], "failed": []}
+        self.data["summary"] = mr.summarise(self.data["refs"])
+
+    def test_a_reference_mean_weighs_its_pictures_alike_on_every_orange_part(self):
+        self.assertEqual(self.data["refs"][0]["mean"]["orange"], {"brown": 0.02, "tan": 0.03, "vivid": 0.01})
+
+    def test_table_prints_red_plus_orange_and_the_three_largest_bands(self):
+        rows = mr.table(self.data).splitlines()
+        alpha = next(r for r in rows if r.startswith("| Block and voxel | Alpha"))
+        bands = self.data["refs"][0]["mean"]["bands"]
+        self.assertEqual(alpha, f"| Block and voxel | Alpha [R1] | 2 site | blue | blue 45; green 30; red 15 | {mr.spread_label(mr.hue_spread(bands))} | "
+                                "15% | 60% | 50 | 20.0 | 10.0 / 20.0 / 5.0 |")
+        self.assertEqual([r.split(" | ")[1] for r in rows[2:6]], ["Alpha [R1]", "Delta [R1]", "Prints [R1]", "Beta [R1]"])
+
+    def test_the_orange_table_prints_each_part(self):
+        self.assertEqual(mr.orange_table(self.data, {"Alpha"}).splitlines()[2], "| Alpha | 2 | 3 | 1 | 5 |")
+
+    def test_compare_flags_a_move_of_more_than_3_points(self):
+        out = mr.compare(self.data).splitlines()
+        flags = {r.split(" | ")[0][2:]: r.split(" | ")[-1].rstrip(" |") for r in out[2:5]}
+        self.assertEqual(flags, {"Alpha": "red+orange", "Beta": "-", "Delta": "near-black"})
+        self.assertEqual(out[-1], "2 of 3 flagged.")
+
+    def test_counts_cut_near_black_at_44_5_percent(self):
+        out = mr.counts(self.data).splitlines()
+        self.assertEqual(out[0], "references 4: games 3, photograph and print sets 1; pictures 5; failed 0")
+        self.assertEqual(out[1], "warm-led games (dominant red or orange): 2 of 3: Beta, Delta")
+        self.assertEqual(out[2], "dark games (near-black 44.5% or more): 2 of 3, 1 of them warm-led: Alpha, Delta")
+
+    def test_look_md_holds_the_table_as_printed(self):
+        data = json.loads((mr.HERE / "references.json").read_text())
+        look = (mr.HERE.parent / "look.md").read_text()
+        missing = [line for line in mr.table(data).splitlines() if line not in look]
+        self.assertEqual(missing, [], "look.md's measures table is not table's output: print it again with measure_refs.py table")
 
 
 if __name__ == "__main__":
