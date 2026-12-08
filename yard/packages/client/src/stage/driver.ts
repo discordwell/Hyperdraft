@@ -7,6 +7,7 @@
 // reads performance.now(), so a frozen clock freezes the stage for a
 // screenshot (SPEC §14.2 `clock`).
 
+import type { UnitRef } from "@yard/core";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { runBlockCue, runEventCue, runMarkCue } from "../shared/timeline/cue.ts";
@@ -80,22 +81,33 @@ export class StageDriver {
       this.director.snap();
       return;
     }
+    // A play's start has no beat of its own, but its first blow times Augie's approach (read before the null-cue return).
+    const c = d.cue;
+    if (c.t === "block" && (c.block === "enemyAct" || c.block === "play") && c.edge === "start") this.director.blowAt = this.firstBlow(d, c.block);
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
     if (cue === null) return;
     const { t, dur } = this.time.of(d);
-    if (d.cue.t === "block" && d.cue.block === "enemyAct" && d.cue.edge === "start") this.director.blowAt = this.firstBlow(d);
+    if (c.t === "event" && c.event.e === "hit") this.director.nextOn = this.nextOn(d, c.event.target);
     cue(this.director, t, dur);
   }
 
   /**
-   * When an enemy act's first blow lands, in stage time, or null for an act with none: its wind-up ends on it (notes/
-   * motion-design.md 4.6), though a status or a word before it, or the enemy turn's cap, moves it from the act's lead.
+   * When an enemy act's or a play's first blow lands, in stage time, or null for one with none: its wind-up (Augie's
+   * approach) ends on it (notes/motion-design.md 4.6), though a status or a word before it, or the enemy turn's cap,
+   * moves it from the act's lead.
    */
-  private firstBlow(d: Delivered): number | null {
+  private firstBlow(d: Delivered, block: "enemyAct" | "play"): number | null {
     for (const c of this.timeline.pending()) {
-      if (c.cue.t === "block" && c.cue.block === "enemyAct" && c.cue.edge === "end") return null;
+      if (c.cue.t === "block" && c.cue.block === block && c.cue.edge === "end") return null;
       if (c.cue.t === "event" && c.cue.event.e === "hit") return this.time.of({ ...c, snap: false, replay: d.replay }).t;
     }
+    return null;
+  }
+
+  /** When the next hit on `target` after this one lands in this replay, in stage time, or null (a rat's bite after a rat's bite). */
+  private nextOn(d: Delivered, target: UnitRef): number | null {
+    const same = (u: UnitRef) => u.unit === target.unit && (u.unit === "player" || (target.unit === "enemy" && u.uid === target.uid));
+    for (const c of this.timeline.pending()) if (c.cue.t === "event" && c.cue.event.e === "hit" && c.at > d.at && same(c.cue.event.target)) return this.time.of({ ...c, snap: false, replay: d.replay }).t;
     return null;
   }
 

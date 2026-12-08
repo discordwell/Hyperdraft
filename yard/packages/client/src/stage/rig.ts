@@ -53,18 +53,20 @@ const DEG = Math.PI / 180;
 /**
  * Each class's idle at light (notes/motion-design.md 4.5): the breath's period, the chest's rise and the head's nod as
  * shares of the height (peak to peak, centred on the painting), the nod's lag as a share of the breath, a heavy
- * figure's waist, and the sway about the feet. Lively is 1.4 times the depth and 1.8 times the sway, with fidgets.
+ * figure's waist, and the sway about the feet. Lively is 1.3 times the depth and 1.6 times the sway, with fidgets.
+ * The motion look (2026-12-07) found a man's head travelling 7 px at light, seen when you look at him and missed at a
+ * glance: light is now about what lively was (a man's head 10 px, the sway 4 px either way), lively one step past it.
  */
 export const IDLES: Readonly<Record<Weight, { readonly period: number; readonly rise: number; readonly nod: number; readonly lag: number; readonly waist: number; readonly sway: number }>> = {
-  small: { period: 1050, rise: 0.04, nod: 0, lag: 0.25, waist: 0, sway: 0 },
-  medium: { period: 3800, rise: 0.02, nod: 0.005, lag: 0.25, waist: 0, sway: 0.5 * DEG },
-  heavy: { period: 5000, rise: 0.016, nod: 0.004, lag: 0.25, waist: 0.012, sway: 0.3 * DEG },
-  boss: { period: 5800, rise: 0.018, nod: 0.006, lag: 0.5, waist: 0, sway: 0.4 * DEG },
+  small: { period: 1050, rise: 0.045, nod: 0, lag: 0.25, waist: 0, sway: 0 },
+  medium: { period: 3800, rise: 0.027, nod: 0.008, lag: 0.25, waist: 0, sway: 0.7 * DEG },
+  heavy: { period: 5000, rise: 0.022, nod: 0.006, lag: 0.25, waist: 0.014, sway: 0.45 * DEG },
+  boss: { period: 5800, rise: 0.024, nod: 0.008, lag: 0.5, waist: 0, sway: 0.55 * DEG },
 };
 
-/** A bystander breathes as a man at this share (4.5). */
-const PERSON_SHARE = 0.7;
-export const LIVELY = { depth: 1.4, sway: 1.8 } as const;
+/** A bystander breathes as a man (4.5 had 0.7 of him: the look found Old Tuesday's head moving 4 px, start 3). */
+const PERSON_SHARE = 1;
+export const LIVELY = { depth: 1.3, sway: 1.6 } as const;
 
 /** A figure's own idle numbers from three hashes of who it is: its rate, its phase and its sway's (4.5). */
 export type IdleSeed = { readonly period: number; readonly phase: number; readonly swayPeriod: number; readonly swayPhase: number; readonly fidget: number; readonly side: 1 | -1 };
@@ -82,13 +84,14 @@ export function hash01(who: string | number, salt: number): number {
 }
 
 /**
- * A figure's own breath: its rate within ±10% of its class's and its phase. The `n`th figure the stage has placed steps
- * along two sequences, so no two in a room breathe in step: the rate by 0.5226 (searched: it keeps ten figures' breaths
- * least alike over 30 s), the phase by the golden ratio. Its sway and fidgets go by a hash of who it is.
+ * A figure's own breath: its rate within ±10% of its class's and its phase, from when it was first drawn (`born`). The
+ * `n`th figure the stage has placed steps along two sequences, so no two in a room breathe in step: the rate by 0.4925
+ * and the phase by 0.56, searched (notes/motion-tools/fix/phase-search.py) to keep the first eight figures' breaths
+ * under 0.73 correlated over a fight's first 6 s and over 30 s. Its sway and fidgets go by a hash of who it is.
  */
 export function idleSeed(who: string | number, n: number, w: Weight): IdleSeed {
-  const a = ((n + 1) * 0.5226234) % 1;
-  const b = ((n + 1) * 0.6180339887498949) % 1;
+  const a = ((n + 1) * 0.4925) % 1;
+  const b = ((n + 1) * 0.56) % 1;
   const period = IDLES[w].period * (0.9 + 0.2 * a);
   const swayPeriod = period * (2.3 + 0.6 * hash01(who, 3));
   return { period, phase: b * period, swayPeriod, swayPhase: hash01(who, 4) * swayPeriod, fidget: hash01(who, 5), side: hash01(who, 6) < 0.5 ? -1 : 1 };
@@ -172,6 +175,9 @@ export function idleAt(r: Rig, now: number, lively: boolean): { readonly body: B
   const k = r.kind === "person" ? PERSON_SHARE : 1;
   const depth = (lively ? LIVELY.depth : 1) * k;
   const s = r.seed;
+  // From when the stage first drew it: the room's phases are spread then, whatever the clock read (the look found Augie
+  // and a Goon breathing in step for a fight's first 6 s).
+  now -= Number.isNaN(r.born) ? 0 : r.born;
   const turn = (((now + s.phase) / s.period) % 1) * Math.PI * 2;
   // Centred on the painting, so the painted pose is the middle of the breath and a head never rises far into a chip.
   const breathe = -0.5 * Math.cos(turn);
@@ -183,7 +189,12 @@ export function idleAt(r: Rig, now: number, lively: boolean): { readonly body: B
   let squash = 0;
   let lift = 0;
   let grow = 1;
-  if (lively && r.kind === "fighter") {
+  // A bystander shifts its weight at light too: it has no fight to stand ready for.
+  if (r.kind === "person" && !lively) {
+    const u = (now + s.phase * 3) % (6000 + 4000 * s.fidget);
+    if (u < 1400) sway += s.side * 1.0 * DEG * Math.sin((u / 1400) * Math.PI);
+  }
+  if (lively && (r.kind === "fighter" || r.kind === "person")) {
     // The fidgets, each now and then on its own clock: a rat's hop, a man's weight shift, a heavy's settle, a boss's loom.
     const every = r.weight === "small" ? 3000 + 4000 * s.fidget : r.weight === "heavy" ? 7000 + 4000 * s.fidget : 6000 + 4000 * s.fidget;
     const u = (now + s.phase * 3) % every;

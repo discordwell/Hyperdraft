@@ -16,7 +16,7 @@ import { blockTiming, blockTimings, eventTiming } from "../../src/shared/timelin
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, inRow, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig, Who } from "../../src/stage/director.ts";
-import { CLASS, Director, beat } from "../../src/stage/director.ts";
+import { CLASS, COIL, Director, HOLD_GAP, RAISE_MS, REACH, beat, own } from "../../src/stage/director.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, REST_BODY, deformAt, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
@@ -24,6 +24,7 @@ import { NO_LOOK } from "../../src/stage/look.ts";
 import { motionLevel } from "../../src/stage/level.ts";
 import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { endTurnEmpty, mount } from "./stage-harness.ts";
 
 const DEG = Math.PI / 180;
 
@@ -156,9 +157,9 @@ describe("the idles", () => {
     const d = stage([{ uid: 2, id: "goon" }]);
     let most = 0;
     for (let now = 0; now < 30000; now += 50) most = Math.max(most, Math.abs(look(d, 2, 0, { now, idles: true }).skew));
-    // ±0.5° at light: ±3 px at a 340 px man's head.
-    expect(most).toBeGreaterThan(0.4 * DEG);
-    expect(most).toBeLessThan(0.6 * DEG);
+    // ±0.7° at light: ±4 px at a 340 px man's head.
+    expect(most).toBeGreaterThan(0.6 * DEG);
+    expect(most).toBeLessThan(0.8 * DEG);
     expect(look(d, 2, 0, { now: 1234, idles: true }).x).toBe(rig(d, 2).slot.final());
   });
 
@@ -166,7 +167,10 @@ describe("the idles", () => {
     const d = stage([{ uid: 2, id: "goon" }]);
     const light = span(breathSeries(d, 2, 0, 9000, "light").chest);
     const lively = span(breathSeries(d, 2, 0, 9000, "lively").chest);
-    expect(lively).toBeGreaterThanOrEqual(1.35 * light);
+    expect(lively).toBeGreaterThanOrEqual(1.25 * light);
+    // The motion look (2026-12-07) measured a man's head at 6 to 7 px at light, missed at a glance, and 9 to 10 at lively:
+    // light now moves it at least as far as lively did.
+    expect(span(breathSeries(d, 2, 0, 9000, "light").head)).toBeGreaterThanOrEqual(9.5);
     for (const now of [0, 777, 5000, 123456]) {
       for (const s of [look(d, 2, 0, { now, level: "off", idles: true }), look(d, 2, 0, { now, idles: false }), look(d, 2, 0, { now, idles: false, level: "lively" })]) {
         expect(s.body).toBeNull();
@@ -188,6 +192,27 @@ describe("the idles", () => {
     for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) expect(correlation(series[i]!, series[j]!), `${String(who[i])} ${String(who[j])}`).toBeLessThan(0.8);
     const periods = who.map((w) => rig(d, w).seed.period);
     expect(new Set(periods.map((p) => Math.round(p))).size).toBe(who.length);
+  });
+
+  // Regression (motion look, defect 8): the breath ran on the client's clock alone, so two figures could start a fight in
+  // step (Augie and a Goon correlated 0.95 over the hallway's first 6 s). It runs from when each was first drawn.
+  it("starts every room out of step whenever the fight starts", () => {
+    for (const at of [0, 4321, 77777, 1234567]) {
+      const d = stage([1, 2, 3, 4, 5].map((uid) => ({ uid, id: uid === 2 ? "pickpocket" : "goon" })), { people: true });
+      const who: Who[] = ["augie", 1, 2, 3, 4, 5, "p:dot"];
+      for (const w of who) rig(d, w).born = at;
+      const series = who.map((w) => breathSeries(d, w, at, at + 6000).head);
+      for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) expect(correlation(series[i]!, series[j]!), `${at}: ${String(who[i])} ${String(who[j])}`).toBeLessThan(0.8);
+    }
+  });
+
+  it("breathes a bystander as a man, and shifts its weight now and then at light", () => {
+    const d = stage([{ uid: 2, id: "goon" }], { people: true });
+    const dot = rig(d, "p:dot");
+    expect(span(breathSeries(d, "p:dot", 0, 9000).chest)).toBeCloseTo(IDLES.medium.rise * dot.height, 0);
+    let most = 0;
+    for (let now = 0; now < 30000; now += 50) most = Math.max(most, Math.abs(look(d, "p:dot", 0, { now, idles: true }).skew));
+    expect(most).toBeGreaterThan(IDLES.medium.sway + 0.3 * DEG);
   });
 
   it("keeps every head within 3% of its height of where it is painted at lively, so a chip above it stays clear", () => {
@@ -263,53 +288,77 @@ function blow(cast: Cast, o: { readonly how?: HowDone | null; readonly amount?: 
 }
 
 describe("an attack", () => {
+  /** Where a blow by `r` reaches at light, px at 1440 wide: its class's share of a man's, and its own. */
+  const reachOf = (r: Rig) => REACH * CLASS[r.weight].reach * own(r, 9);
+
   it("lands its contact on the hit's cue: the attack painting and the full reach on the frame the number shows", () => {
-    for (const [c, reach] of [
-      [CLASSES[1]!, 90],
-      [CLASSES[0]!, 63],
-      [CLASSES[2]!, 60],
-      [CLASSES[3]!, 60],
-    ] as const) {
-      const { d, t, slot } = blow(c);
+    for (const c of [CLASSES[1]!, CLASSES[0]!, CLASSES[2]!, CLASSES[3]!]) {
+      const { d, r, t, slot } = blow(c);
       const at = look(d, c.uid, t);
       expect(at.pose, c.id).toMatch(/^attack/);
-      expect(slot - at.x, c.id).toBeCloseTo(reach, 0);
-      expect(slot - look(d, c.uid, t - 1).x, c.id).toBeLessThan(reach - 5);
+      expect(slot - at.x, c.id).toBeCloseTo(reachOf(r), 0);
+      expect(slot - look(d, c.uid, t - 1).x, c.id).toBeLessThan(reachOf(r) - 5);
     }
   });
 
-  it("winds up through the act's lead by class: drawn back, then the travel in its last 40 ms", () => {
-    for (const [c, back] of [
-      [CLASSES[1]!, 24],
-      [CLASSES[2]!, 30],
-      [CLASSES[3]!, 30],
-    ] as const) {
-      const { d, t, slot } = blow(c);
+  // The motion look (2026-12-07): at light a regular lunged 90 px as at the start and the heavies 65 against 90; every
+  // class now reaches further than the start's (a man and a heavy 90, a rat 54 to 59).
+  it("reaches further than before the classes for every class, and each figure by its own share", () => {
+    for (const c of CLASSES) {
+      const { d, r, t, slot } = blow(c);
+      expect(slot - look(d, c.uid, t).x, c.id).toBeGreaterThan(c.w === "small" ? 60 : 95);
+      expect(own(r, 9), c.id).toBeGreaterThanOrEqual(0.9);
+    }
+    // Two Goons never lunge alike (defect 9: 95 and 96 px).
+    const two = stage([{ uid: 1, id: "goon" }, { uid: 2, id: "goon", x: 1100 }]);
+    expect(Math.abs(reachOf(rig(two, 1)) - reachOf(rig(two, 2)))).toBeGreaterThan(2);
+  });
+
+  it("winds up through the act's lead by class: drawn back, still moving, then the travel in its last 40 ms", () => {
+    for (const c of [CLASSES[1]!, CLASSES[2]!, CLASSES[3]!]) {
+      const { d, r, t, slot } = blow(c);
+      const back = COIL[r.weight].pull * own(r, 12);
       expect(look(d, c.uid, t - 41).x - slot, c.id).toBeCloseTo(back, 0);
       expect(look(d, c.uid, t - 41).pose, c.id).toBe("idle");
+      // Never held still before the blow (defect 5: the Peacoat stood 230 ms drawn back): it creeps the last of the way.
+      for (let u = 17; u < t - 40; u += 17) expect(Math.abs(look(d, c.uid, u).x - look(d, c.uid, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.2);
     }
     expect(blockTiming("enemyAct", "heavy").lead).toBe(180);
     expect(blockTiming("enemyAct", "boss").lead).toBe(220);
   });
 
-  it("holds its wind-up until a blow that lands later than the act's lead, and travels in on it", () => {
+  it("rises up, draws back and trembles before a heavy or a boss blow: more than a man, and never a pause", () => {
+    for (const c of [CLASSES[2]!, CLASSES[3]!]) {
+      const { d, r, t, slot } = blow(c);
+      const top = look(d, c.uid, t - 41);
+      expect(top.x - slot, c.id).toBeGreaterThan(40);
+      expect(r.feetY - top.y, c.id).toBeGreaterThan(12);
+      expect(Math.abs(top.skew), c.id).toBeGreaterThan(6 * DEG);
+      // Coiled at the top: it trembles until the travel.
+      expect(r.shake?.amp ?? 0, c.id).toBeGreaterThan(1);
+      expect(r.shake!.t0 + r.shake!.ms, c.id).toBeLessThanOrEqual(t);
+    }
+  });
+
+  it("stands in its idle until its wind-up when the blow lands later than the act's lead, and travels in on it", () => {
     const d = stage([CLASSES[2]!]);
-    const slot = rig(d, 3).slot.final();
+    const r = rig(d, 3);
+    const slot = r.slot.final();
     // The Peacoat's case: a word before the swing puts the blow 274 ms into the act, not 180.
     d.blowAt = 274;
     d.actStart(3, 0);
     d.hit("augie", 4, 0, 3, 274, 300);
-    expect(look(d, 3, 200).x - slot).toBeCloseTo(30, 0);
+    expect(look(d, 3, 60).x).toBe(slot);
     expect(look(d, 3, 200).pose).toBe("idle");
-    expect(look(d, 3, 274 - 41).x - slot).toBeCloseTo(30, 0);
+    expect(look(d, 3, 274 - 41).x - slot).toBeCloseTo(COIL.heavy.pull * own(r, 12), 0);
     expect(slot - look(d, 3, 273).x).toBeGreaterThan(20);
-    expect(slot - look(d, 3, 274).x).toBeCloseTo(60, 0);
+    expect(slot - look(d, 3, 274).x).toBeCloseTo(reachOf(r), 0);
   });
 
   it("shoots from its slot: no lunge, a kick back and a flash at the gun's mouth", () => {
     const { d, t, slot } = blow({ uid: 1, id: "torpedo" }, { how: "gun" });
     for (let u = 0; u < 400; u += 10) expect(look(d, 1, u).x).toBeGreaterThanOrEqual(slot - 0.01);
-    expect(look(d, 1, t).x - slot).toBeCloseTo(10, 0);
+    expect(look(d, 1, t).x - slot).toBeCloseTo(16, 0);
     expect(d.fx.some((f) => f.kind === "muzzle" && f.t0 === t)).toBe(true);
   });
 
@@ -322,11 +371,31 @@ describe("an attack", () => {
   it("shows a raise painting through the wind-up and chops down at contact; Dunne's raise is attack1 and his blow attack2", () => {
     const bull = blow({ uid: 1, id: "yard_bull" }, { how: "club" });
     expect(look(bull.d, 1, 10).pose).toBe("attack");
-    // An enemy faces left: its chop leans 7 degrees toward Augie, to the left on screen.
-    expect(look(bull.d, 1, bull.t).skew).toBeCloseTo(-7 * DEG, 3);
+    // An enemy faces left: its chop leans 10 degrees toward Augie, to the left on screen.
+    expect(look(bull.d, 1, bull.t).skew).toBeCloseTo(-10 * DEG, 3);
     const dunne = blow({ uid: 1, id: "dunne", role: "boss" }, { how: "club" });
     expect(look(dunne.d, 1, 10).pose).toBe("attack1");
     expect(look(dunne.d, 1, dunne.t).pose).toBe("attack2");
+  });
+
+  // Regression (motion look, defect 4): Hale's act opened on a Bleeding tick, so his blow came 600 ms in; he showed his
+  // raised gavel the whole 600 ms and the -5 drew no flinch. The tick now flinches him in his hurt painting, he stands in
+  // his idle until his wind-up, and the raise shows for its last 220 ms at most.
+  it("flinches a raise painter at a tick before its blow, then winds up and raises only for the blow", () => {
+    const d = stage([{ uid: 1, id: "hale", role: "boss" }], { how: "club" });
+    const r = rig(d, 1);
+    const slot = r.slot.final();
+    d.blowAt = 600;
+    d.actStart(1, 0);
+    d.hp(1, "bleeding", 200, 100);
+    expect(look(d, 1, 150).pose).toBe("hit");
+    expect(Math.abs(look(d, 1, 150).skew)).toBeGreaterThan(2 * DEG);
+    expect(look(d, 1, 300).pose).toBe("idle");
+    expect(look(d, 1, 600 - RAISE_MS - 1).pose).toBe("idle");
+    expect(look(d, 1, 600 - RAISE_MS).pose).toMatch(/^attack/);
+    expect(look(d, 1, 559).x - slot).toBeGreaterThan(30);
+    d.hit("augie", 19, 2, 1, 600, 360);
+    expect(slot - look(d, 1, 600).x).toBeCloseTo(reachOf(r), 0);
   });
 
   it("strikes several times without going home, landing high and low by turns, the knock building 1, 1.5, 2", () => {
@@ -355,27 +424,37 @@ describe("an attack", () => {
     expect(a.knock.at(lead + 2 * dur + windowPause(6, "heavy") + CLASS.medium.recover + 20)).toBeLessThan(1);
   });
 
-  it("gives a heavy blow a stage punch toward its victim, and a man's none", () => {
+  it("jolts the stage toward a heavy blow and shakes it back, more at lively; a man's small blow none", () => {
     const heavy = blow(CLASSES[2]!);
-    expect(heavy.d.punchAt(heavy.t)).toBeCloseTo(-3, 5);
-    expect(heavy.d.punchAt(heavy.t + 140)).toBe(0);
+    expect(heavy.d.punchAt(heavy.t)).toBeCloseTo(-CLASS.heavy.punch, 5);
+    expect(heavy.d.punchDownAt(heavy.t)).toBeCloseTo(CLASS.heavy.punch / 2, 5);
+    // It swings back past where it started before it settles, and is gone by 260 ms.
+    let most = 0;
+    for (let u = 0; u < 260; u += 10) most = Math.max(most, heavy.d.punchAt(heavy.t + u));
+    expect(most).toBeGreaterThan(1);
+    expect(heavy.d.punchAt(heavy.t + 260)).toBe(0);
     const lively = blow(CLASSES[2]!, { level: "lively" });
-    expect(lively.d.punchAt(lively.t)).toBeCloseTo(-6, 5);
-    const man = blow(CLASSES[1]!);
+    expect(lively.d.punchAt(lively.t)).toBeCloseTo(-CLASS.heavy.punch * 1.8, 5);
+    expect(blow(CLASSES[1]!, { amount: 12 }).d.punchAt(blow(CLASSES[1]!, { amount: 12 }).t)).toBeCloseTo(-4, 5);
+    const man = blow(CLASSES[1]!, { amount: 7 });
     expect(man.d.punchAt(man.t)).toBe(0);
   });
 
-  it("sends Augie at one enemy in two steps and a plant, winds him up there, and walks him back after the blow at once", () => {
+  // Regression (motion look, defect 3): on a Jab Augie dashed about 190 px in 100 ms, then stood 170 ms in his idle
+  // painting before the punch came. He now walks in until the blow's wind-up and is still moving when it lands.
+  it("sends Augie at one enemy in two steps, winds him up from the plant, and walks him back after the blow at once", () => {
     const d = stage([{ uid: 1, id: "goon" }], { target: 1 });
+    const t = 330;
+    d.blowAt = t;
     d.playCard(7, 0);
     const a = rig(d, "augie");
     expect(a.approach).toBeGreaterThan(100);
     // Two steps: the feet leave the floor twice in the approach.
-    const lifts = [20, 35, 50, 70, 90, 105, 120].map((u) => look(d, "augie", u).y - a.feetY);
+    const lifts = [20, 50, 80, 110, 140, 170, 200].map((u) => look(d, "augie", u).y - a.feetY);
     expect(Math.min(...lifts)).toBeLessThan(-2);
-    // Drawn back for the blow where he used to stand idle.
-    expect(look(d, "augie", 300).x).toBeLessThan(a.slot.final() + a.approach - 10);
-    const t = 330;
+    // Never standing: from the press to the blow he moves every frame, and he is drawn back as it lands.
+    for (let u = 17; u < t; u += 17) expect(Math.abs(look(d, "augie", u).x - look(d, "augie", u - 17).x) + Math.abs(look(d, "augie", u).skew - look(d, "augie", u - 17).skew) * 340, String(u)).toBeGreaterThan(0.3);
+    expect(look(d, "augie", t - 1).x).toBeLessThan(a.slot.final() + a.approach - 18);
     const dur = 220 + windowPause(6, "medium");
     d.hit(1, 6, 0, "augie", t, dur);
     expect(look(d, "augie", t).pose).toBe("boot");
@@ -406,18 +485,35 @@ describe("a hit taken", () => {
     }
   });
 
-  it("scales the knock by the damage and by the canvas: 22 px for a man at 1440, 22 x 1024 / 1440 at 1024 wide", () => {
+  it("scales the knock by the damage and by the canvas: a man's whole knock at 1440, scaled at 1024 wide", () => {
+    const k = CLASS.medium.knock;
     const wide = stage([{ uid: 9, id: "goon" }]);
     wide.hit("augie", 12, 0, 9, 500, 300);
-    expect(rig(wide, "augie").knock.at(500)).toBeCloseTo(22, 3);
+    expect(rig(wide, "augie").knock.at(500)).toBeCloseTo(k, 3);
     const narrow = stage([{ uid: 9, id: "goon" }], { width: 1024 });
     narrow.hit("augie", 12, 0, 9, 500, 300);
-    expect(rig(narrow, "augie").knock.at(500)).toBeCloseTo((22 * 1024) / 1440, 1);
+    expect(rig(narrow, "augie").knock.at(500)).toBeCloseTo((k * 1024) / 1440, 1);
     const shake = rig(narrow, "augie").shake!;
-    expect(shake.amp).toBeCloseTo((4 * 1024) / 1440, 3);
+    expect(shake.amp).toBeCloseTo((CLASS.medium.shake * 1024) / 1440, 3);
     const light = stage([{ uid: 9, id: "goon" }]);
     light.hit("augie", 2, 0, 9, 500, 300);
-    expect(rig(light, "augie").knock.at(500)).toBeLessThan(22 * 0.7);
+    expect(rig(light, "augie").knock.at(500)).toBeLessThan(k * 0.8);
+  });
+
+  // The motion look (2026-12-07): the commonest blow, a regular's 7 on Augie, knocked him 18 px at light against 24 at
+  // the start, and lively added 1.3 times. Light now knocks further than the start and lively half as far again.
+  it("knocks Augie further under a regular's blow than before the classes, and lively a real step further", () => {
+    const light = stage([{ uid: 9, id: "mugger" }]);
+    light.hit("augie", 7, 0, 9, 500, 300);
+    const lively = stage([{ uid: 9, id: "mugger" }], { level: "lively" });
+    lively.hit("augie", 7, 0, 9, 500, 300);
+    const k = rig(light, "augie").knock.at(500);
+    expect(k).toBeGreaterThan(28);
+    expect(rig(lively, "augie").knock.at(500)).toBeCloseTo(k * 1.5, 3);
+    expect(Math.abs(look(light, "augie", 500).skew)).toBeGreaterThan(4.5 * DEG);
+    const star = light.fx.find((f) => f.kind === "impact") as { size: number; t1: number; t0: number };
+    expect(star.size).toBeGreaterThan(24);
+    expect(star.t1 - star.t0).toBeGreaterThanOrEqual(200);
   });
 
   it("settles the cut back to idle with a squash instead of a pop", () => {
@@ -425,8 +521,8 @@ describe("a hit taken", () => {
     const hs = windowPause(7, "medium");
     d.hit("augie", 7, 0, 9, 500, 220 + hs);
     const back = 500 + hs + CLASS.medium.hold;
-    expect(rig(d, "augie").squash.at(back)).toBeCloseTo(0.02, 4);
-    expect(rig(d, "augie").squash.at(back + 130)).toBeCloseTo(0, 4);
+    expect(rig(d, "augie").squash.at(back)).toBeCloseTo(0.03, 4);
+    expect(rig(d, "augie").squash.at(back + 140)).toBeCloseTo(0, 4);
   });
 
   it("braces into a blow Block stops whole: no painting, no flash, a small knock, a guard mark, the attacker bounced off", () => {
@@ -436,8 +532,8 @@ describe("a hit taken", () => {
     const a = rig(d, "augie");
     expect(look(d, "augie", 100).pose).toBe("idle");
     expect(look(d, "augie", 100).flash).toBe(false);
-    expect(a.squash.at(100)).toBeCloseTo(0.04, 4);
-    expect(a.knock.at(100)).toBeCloseTo(8, 3);
+    expect(a.squash.at(100)).toBeCloseTo(0.05, 4);
+    expect(a.knock.at(100)).toBeCloseTo(CLASS.medium.blocked, 3);
     expect(d.fx.some((f) => f.kind === "guard")).toBe(true);
     expect(d.fx.some((f) => f.kind === "impact")).toBe(false);
     const open = stage([{ uid: 9, id: "goon" }]);
@@ -448,25 +544,27 @@ describe("a hit taken", () => {
     expect(slot - look(d, 9, 160).x).toBeLessThan(slot - look(open, 9, 160).x);
   });
 
-  it("winces at a Bleeding tick on its number: a lean forward and a squash, no knock, no painting at light", () => {
+  it("flinches at a Bleeding tick on its number: its hurt painting a moment, a lean forward, a squash and a step back", () => {
     const d = stage([{ uid: 1, id: "goon" }]);
     d.hp(1, "bleeding", 5, 500);
     const r = rig(d, 1);
     expect(r.tilt.at(500)).toBe(0);
     expect(r.tilt.at(501)).toBeGreaterThan(0);
-    expect(r.tilt.at(590)).toBeCloseTo(2.5 * DEG, 3);
-    expect(r.knock.at(590)).toBe(0);
-    expect(look(d, 1, 550).pose).toBe("idle");
+    expect(r.tilt.at(590)).toBeCloseTo(4 * DEG, 3);
+    expect(r.knock.at(590)).toBeCloseTo(8, 3);
+    expect(look(d, 1, 500).pose).toBe("hit");
+    expect(look(d, 1, 640).pose).toBe("idle");
+    expect(look(d, 1, 550).flash).toBe(false);
     const lively = stage([{ uid: 1, id: "goon" }], { level: "lively" });
     lively.hp(1, "bleeding", 5, 500);
-    expect(look(lively, 1, 550).pose).toBe("hit");
+    expect(look(lively, 1, 650).pose).toBe("hit");
   });
 
   it("makes a killing blow bigger, then crumples, inks, drains and raises dust; a boss holds its defeat painting first", () => {
     const d = stage([{ uid: 1, id: "goon" }, { uid: 9, id: "goon", x: 1400 }]);
     d.hit(1, 12, 0, 9, 500, 300);
     d.hp(1, "damage", 0, 500);
-    expect(rig(d, 1).knock.at(500)).toBeCloseTo(22 * 1.5, 3);
+    expect(rig(d, 1).knock.at(500)).toBeCloseTo(CLASS.medium.knock * 1.5, 3);
     expect(d.fx.find((f) => f.kind === "impact")).toMatchObject({ kill: true });
     d.defeat(1, "killed", 1000);
     const r = rig(d, 1);
@@ -600,6 +698,48 @@ describe("defects", () => {
     // At its end within the slide's length, and the page told one scale for the whole walk.
     expect(ks[Math.ceil(beat.slide / 16) + 1]).toBeCloseTo(end, 6);
     expect([...told]).toEqual([end]);
+  });
+
+  // Regression (motion look, defect 9): the cellar's rats bit one after another and Augie cut between his hurt and idle
+  // paintings every 400 ms. A blow on him that follows soon after another holds his hurt painting through to it.
+  it("holds Augie's hurt painting from one rat's bite to the next in the cellar's enemy turn", () => {
+    const m = mount();
+    m.store.load(referenceSession("v2-cellar"));
+    m.run(400);
+    endTurnEmpty(m);
+    m.settle();
+    const bites = m.cues.filter((c) => c.d.cue.t === "event" && c.d.cue.event.e === "hit" && c.d.cue.event.target.unit === "player" && c.d.cue.event.amount > c.d.cue.event.absorbed).map((c) => c.t);
+    expect(bites.length).toBeGreaterThanOrEqual(2);
+    let held = 0;
+    for (let i = 1; i < bites.length; i++) {
+      if (bites[i]! - bites[i - 1]! > 220 + 100 + CLASS.medium.hold + HOLD_GAP) continue;
+      held++;
+      for (let u = bites[i - 1]!; u < bites[i]!; u += 8) expect(m.look("augie", u)!.pose, String(u)).toBe("hurt");
+    }
+    expect(held).toBeGreaterThanOrEqual(1);
+  });
+
+  // Regression (motion look, defect 3) through the real store: the play's first blow, read off the timeline, ends Augie's
+  // approach and wind-up, so he never stands at the enemy before a Jab lands.
+  it("moves Augie every frame from a Jab's press to its blow in a real play", () => {
+    const m = mount();
+    m.store.load(referenceSession("v2-sal"));
+    m.run(400);
+    const o = m.store.getSnapshot().obs!;
+    if (o.screen.view !== "encounter") throw new Error("not in a fight");
+    const jab = o.screen.hand.find((h) => h.card === "jab")!;
+    const play = o.legal.find((l) => l.action.t === "play" && l.action.card === jab.uid && (l.action as { target: number | null }).target !== null)!;
+    expect(m.store.press(play.key)).toBeNull();
+    m.settle();
+    const t0 = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "play" && c.d.cue.edge === "start")!.t;
+    const t1 = m.cues.find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "hit")!.t;
+    expect(t1 - t0).toBeGreaterThan(150);
+    for (let u = t0 + 17; u < t1; u += 17) {
+      const a = m.look("augie", u)!;
+      const b = m.look("augie", u - 17)!;
+      expect(Math.abs(a.x - b.x) + Math.abs(a.skew - b.skew) * 340, String(u - t0)).toBeGreaterThan(0.3);
+    }
+    expect(m.look("augie", t1)!.pose).toBe("boot");
   });
 
   it("clears every move, mark, punch and pause on a skip, and the idle carries on without a jump", () => {

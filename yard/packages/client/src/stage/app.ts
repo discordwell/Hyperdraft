@@ -468,6 +468,8 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
+      // Its breath starts when it is first drawn, so a room starts out of step whatever the clock reads (rig.ts idleAt).
+      if (Number.isNaN(r.born)) r.born = now;
       const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440, idles, level });
       // What the idles move: the feet's x, the head's height (a breath, the body's rise) and its lean (a sway, the drunk sway).
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
@@ -478,8 +480,8 @@ export class StageApp {
       spots.set(r.who, v.spot(s, r));
     }
     // The stage punch: the picture and its figures together, never the page (4.9).
-    this.world.x = d.punchAt(t);
-    this.fx.root.x = this.world.x;
+    this.world.position.set(d.punchAt(t), d.punchDownAt(t));
+    this.fx.root.position.copyFrom(this.world.position);
     const dip = d.dipAt(t);
     this.dip.visible = dip > 0;
     if (this.dip.visible) {

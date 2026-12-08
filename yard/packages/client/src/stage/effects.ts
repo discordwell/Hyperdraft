@@ -182,13 +182,29 @@ export class FxLayer {
           break;
         }
         case "impact": {
-          // Full for two frames, then shrinking to nothing; a kill's throws ink flecks out along the blow.
+          // Full for two frames at 30 a second, then shrinking to nothing, with ink lines flying out from it; a kill's
+          // throws ink flecks out along the blow. A heavy ink rim and an ink heart keep it plain on the victim's paper
+          // flash (the motion look: the thin-rimmed paper star vanished into the flash for its first two frames).
           const e = t - f.t0;
-          const grow = e < 34 ? 1 : Math.max(0, 1 - (e - 34) / 86);
+          const full = 67;
+          const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
           const x = sp.front;
           const y = sp.feetY - sp.height * f.high;
           const r = f.size * k * grow;
-          if (r > 0.5) L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          if (r > 0.5) {
+            L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
+            L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
+          }
+          const fly = Math.min(1, e / 140);
+          if (fly < 1) {
+            const r0 = f.size * k * (1.1 + 0.9 * ease.out(fly));
+            const len = f.size * k * 0.7 * (1 - fly);
+            for (let i = 0; i < 8; i++) {
+              const a = (i * Math.PI) / 4 + 0.39;
+              L.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0).lineTo(x + Math.cos(a) * (r0 + len), y + Math.sin(a) * (r0 + len));
+            }
+            L.stroke({ color: INK, width: Math.max(2, 3 * k), cap: "round" });
+          }
           if (f.kill) {
             const u = Math.min(1, e / (f.t1 - f.t0));
             for (let i = 0; i < 6; i++) {
