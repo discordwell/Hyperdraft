@@ -75,4 +75,21 @@ describe("session CLI", () => {
     );
     expect(ok("check", "--dir", dir)).toContain("is valid: 1 observations");
   });
+
+  // Trunk check B, defect 3: the join kept the trunk's verb list without the retune's `turns`, so the usage offered
+  // it and the driver refused it as an unknown command.
+  it("turns prints the run's turn record", () => {
+    const r = run("turns", "--dir", dir);
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("Run 3, regular: 2 actions, replayed with every hash checked.");
+    expect(r.stdout).toMatch(/^D1 .* HP \d+/m);
+  });
+
+  it("answers every verb its usage lists", () => {
+    const usage = run().stderr;
+    const verbs = [...new Set([...usage.matchAll(/^ {2}session (\w+)/gm)].map((m) => m[1]))];
+    expect(verbs).toContain("turns");
+    for (const verb of verbs) expect(run(verb!, "--dir", join(dir, "absent"), "--seed", "x").stderr, verb).not.toContain("unknown command");
+  });
 });

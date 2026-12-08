@@ -92,13 +92,18 @@ const USAGE = `usage:
 
 class UsageError extends Error {}
 
-const VERBS = ["new", "act", "show", "story", "replay", "summary", "check"];
+// The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
+// verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns"] as const;
+type Verb = (typeof VERBS)[number];
+const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
 
-type Args = { readonly verb: string; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
+type Args = { readonly verb: Verb; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
 
 function parseArgs(argv: readonly string[]): Args {
   const [verb, ...tail] = argv;
   if (verb === undefined) throw new UsageError("no command given");
+  if (!isVerb(verb)) throw new UsageError(`unknown command "${verb}"`);
   const flags = new Set<string>();
   const values = new Map<string, string>();
   const rest: string[] = [];
@@ -280,7 +285,6 @@ function cmdCheck(a: Args, p: Played): boolean {
 async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv);
-    if (!VERBS.includes(a.verb)) throw new UsageError(`unknown command "${a.verb}"`);
     if (a.verb === "story") {
       cmdStory(a);
       return 0;
@@ -288,7 +292,8 @@ async function main(argv: readonly string[]): Promise<number> {
     if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
     // A new run plays the game --game names; every later command, the game its meta names.
     const p = await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game);
-    switch (a.verb) {
+    const verb = a.verb;
+    switch (verb) {
       case "new":
         cmdNew(a, p);
         return 0;
@@ -309,8 +314,10 @@ async function main(argv: readonly string[]): Promise<number> {
       case "turns":
         cmdTurns(a, p);
         return 0;
-      default:
-        throw new UsageError(`unknown command "${a.verb}"`);
+      default: {
+        const unanswered: never = verb;
+        throw new Error(`no case for the verb "${String(unanswered)}"`);
+      }
     }
   } catch (e) {
     if (e instanceof ManifestError) {
