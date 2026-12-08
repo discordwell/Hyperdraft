@@ -10,8 +10,9 @@ The owner starts a game with one of two sentences:
 - `Build a YARD game: <the theme in a sentence>.` Three stops: the theme, Act 1, the finished game.
 - `Build a YARD game with no stops: <the theme in a sentence>.` No stops; the same three pages are written.
 
-You turn that into one command, then run the harness's loop. Work from `yard/` in the trunk's checkout, on `main`.
-Everything the run knows is on disk in `yard/runs/<id>/`; nothing is kept only in your memory.
+You turn that into one command, then run the harness's loop. Work from `yard/` in the trunk's checkout; when the
+trunk's branch is not `main`, give `yard new` its name with `--trunk <branch>`. Everything the run knows is on disk
+in `yard/runs/<id>/`; nothing is kept only in your memory.
 
 ## Start the game
 
