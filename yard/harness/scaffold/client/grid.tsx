@@ -25,7 +25,7 @@ const GAP = 8;
 
 type Leads = typeof game.content.leads;
 
-type Open = RunLayer<Shape>["open"][number];
+type Open = RunLayer<Cell>["open"][number];
 
 /** The cells of the row being dug, left to right and centred: one a legal action of the run layer. */
 export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): readonly Open[] {
@@ -68,7 +68,7 @@ const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH_OF[d.what], n: n
  * The run layer's state (game.ts `Views.layer`): a row passed for each day gone, each the cell this player dug (kept by
  * the slice), else a tunnel down the middle; the row being dug from the legal actions.
  */
-export function layerOf(m: Model): RunLayer<Shape> {
+export function layerOf(m: Model): RunLayer<Cell> {
   const o = m.shown ?? m.obs;
   const rows = Math.max(0, (o?.run.day ?? 1) - 1);
   const passed = Array.from({ length: rows }, (_, i) => dugCell(m.dug[m.dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" }));
@@ -109,7 +109,7 @@ function OpenCell(props: { readonly open: Open }) {
 }
 
 /** The grid: the last rows dug, the row being dug and the ground below, centred in the page's body. */
-export function DigGrid(props: { readonly layer: RunLayer<Shape> }) {
+export function DigGrid(props: { readonly layer: RunLayer<Cell> }) {
   const cells = props.layer.open;
   const width = Math.max(COLS, cells.length);
   const above = props.layer.passed.slice(-ABOVE);
