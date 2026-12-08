@@ -817,8 +817,9 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   campfire, Loop Hero's retreat [read: craft R32, R3, R25, R27, R5, R8, R19,
   R33].
 - **Pitfalls.** Solved early when the live window is narrow or a coin flip;
-  Incan Gold's window is wide (finding 10). Luck gating is a common review complaint (3 of 13) [counted:
-  deck §3.3], and L134 forbids it [read: binds §1.3]. L62 limits the bill.
+  Incan Gold's window is wide (finding 10). Luck gating is a common review
+  complaint (3 of 13) [counted: deck §3.3], and L134 forbids it [read: binds
+  §1.3]. L62 limits the bill.
 - **Engine.** Depth as a dial set before a fight is M [inferred: engine §3];
   it generalises souring and a split lead's route [read: engine R30, R10]. A
   random push in a fight adds chance plays valued on 3 samples [read: engine
@@ -838,8 +839,8 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   ghost, which comes for whoever stays too long on a level [read: added A3].
 - **Pitfalls.** L75 (finding 6). Dome Keeper's own default shows no countdown
   bar until one is bought [read: craft R64, R65]. Dig-then-defend grows
-  predictable and repetitive [read: deck R50, R51; craft R29]. One critic found mining and
-  defence competing for attention [read: craft R28].
+  predictable and repetitive [read: deck R50, R51; craft R29]. One critic
+  found mining and defence competing for attention [read: craft R28].
 - **Engine.** As Scene content, S. A phase that changes rules, M. Waves on a
   schedule, S; a schedule made by rule, S to M [inferred: engine §3]. The leaf
   needs "turns until the phase turns" [read: engine R41].
@@ -1086,10 +1087,10 @@ From `what-binds.md` unless marked.
   harness (L120, L130), the act beats and the flood [read: binds §2b].
 - **Each theme stage's hand-over** [read: binds §3]. T2: `story.ts`, gated on
   6.2's five story rules, all 15 parity screens marked (and the founder's 17,
-  finding 19), no contradicted owner row. T6: three or four style packets as composed screens, gated on 7.3's art
-  checks with treatments that differ in dominant hue; needs
-  `references/delve.json`. T3: `plan.ts` (the mechanic, promises, forks,
-  growth systems, risk resource, statuses, archetype tags, `secondWay`), gated
+  finding 19), no contradicted owner row. T6: three or four style packets as
+  composed screens, gated on 7.3's art checks with treatments that differ in
+  dominant hue; needs `references/delve.json`. T3: `plan.ts` (the mechanic,
+  promises, forks, growth systems, risk resource, statuses, archetype tags, `secondWay`), gated
   on the contract fitting, growth systems, and a risk module that writes none
   of the defining state and bills later; tripwire 18 compares glossaries. T4:
   the module and a 25-card probe pack in text. T5: each fork settled or kept
@@ -1195,9 +1196,10 @@ pictures [judged: look]. Each direction's own references give it a
 hue-gate line (finding 18); the woodblock prints are the busiest set measured,
 31% and 33% edges in the figure band, so B keeps its lines on figures and the
 edges of things, not on the ground [counted: look; inferred: look]. D's
-references now include six photographs of paper models [read: look R76]. The story reader's subject colours (malachite green,
-firedamp blue, cobalt blue, canary yellow, gossan red, brass) lean cool except
-the last three [read: story §12; inferred].
+references now include six photographs of paper models [read: look R76].
+The story reader's subject colours (malachite green, firedamp blue, cobalt
+blue, canary yellow, gossan red, brass) lean cool except the last three
+[read: story §12; inferred].
 
 **What chooses.** T6's hue check, with treatments that differ in dominant hue;
 a blind panel; a looker asked "which existing game does this look like?" with
