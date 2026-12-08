@@ -831,6 +831,17 @@ describe("defects", () => {
     moving(held, "augie", 100 + windowPause(6, "medium"), 100 + 530 - 60);
   });
 
+  // Regression (the paintings stage's captures): at a step whose pose is not his idle (Sweet Talk's lips), Augie cut
+  // to his idle painting to walk to a Gumshoe's blow, a 47 px jump of his head in one frame. He comes into it from there.
+  it("brings Augie into his idle painting from his step's pose when he walks to a blow", () => {
+    const d = new Director(env("fist", 1));
+    d.place({ ...scene([{ uid: 1, id: "goon" }]), augie: { feet: { x: 400, y: 590 }, height: 340, pose: "lips" } }, 0);
+    d.blowAt = 330;
+    d.playCard(7, 0);
+    expect(look(d, "augie", 0)).toMatchObject({ pose: "idle", from: { pose: "lips", left: 1 } });
+    expect(look(d, "augie", RETURN_MS).from).toBeNull();
+  });
+
   it("clears every move, mark, punch and pause on a skip, and the idle carries on without a jump", () => {
     const d = stage([CLASSES[2]!, { uid: 1, id: "goon" }]);
     d.actStart(3, 0);
