@@ -465,8 +465,10 @@ figure passing through it.
 | A boss's act lead | 100 ms | 220 ms | same |
 | The hit pause of a heavy blow (15+, or a heavy or boss attacker) | at most 100 ms | at most 140 ms (the hit's window, 220 + pause, grows by up to 40 ms) | `hitStop` in `skin.ts`, read by `durations.ts` |
 | A boss's death (`defeated`, killed) | 400 ms | 800 ms | `durations.ts` |
+| An enemy act that strikes Augie from where its blow cannot reach him (added 2026-12-08: a blow reaches the man it hits) | its lead | its lead and its step out of the row: a rat 50 ms and 1 ms for every 4 px, a man 60 and 1 for every 3.6, a heavy 80 and 1 for every 3, a boss 90 and 1 for every 2.8 (px at 1440 wide; a man's median 368 px in 162 ms) | `weight.ts` `STEP_OUT`; the stage measures each step (`director.ts` `stepOut`, `stage/reach.ts`), the store hands it to `timeline.ts` with the classes, never at off |
 
-The enemy turn's cap (3000 ms) still compresses a long turn. Every other move fits today's windows.
+The enemy turn's cap (3000 ms) still compresses a long turn; it holds the steps out of its acts on top. Every other
+move fits today's windows.
 
 ### 4.11 Where the work lands
 
