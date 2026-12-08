@@ -31,8 +31,10 @@ function manifest(id: string, title: string): string {
     title,
     pack: { module: `${g}/content/index.ts`, export: "game" },
     docs: docsFolder(id),
-    // The pack's tests and its TypeScript project are the gameplay lane's, beside the folders lanes.ts gives it.
-    lanes: { gameplay: [`${g}/test/**`, `${g}/tsconfig.json`] },
+    // The pack's tests and its TypeScript project are the gameplay lane's, beside the folders lanes.ts gives it. The
+    // manifest is written by the stage that makes a part (T6 its art, W1 its wiki, the gameplay lane its story and
+    // trace), so each of those lanes may write it; the theme phase runs one stage at a time.
+    lanes: { gameplay: [`${g}/test/**`, `${g}/tsconfig.json`, `${g}/game.json`], graphics: [`${g}/game.json`], words: [`${g}/game.json`] },
   };
   return `${JSON.stringify(m, null, 2)}\n`;
 }

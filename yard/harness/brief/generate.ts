@@ -185,12 +185,13 @@ function gate(input: BriefInput): string[] {
 }
 
 /** The game's manifest, when the harness's repository holds one: its pack and its documents. */
-function manifestOf(input: BriefInput): { readonly pack: string | null; readonly docs: string | null } | null {
+function manifestOf(input: BriefInput): { readonly pack: string | null; readonly docs: string | null; readonly lacks: readonly string[] } | null {
   const file = join(input.harness ?? HARNESS, "..", "games", input.game, "game.json");
   if (!existsSync(file)) return null;
   try {
-    const m = JSON.parse(readFileSync(file, "utf8")) as { pack?: { module?: unknown }; docs?: unknown };
-    return { pack: typeof m.pack?.module === "string" ? m.pack.module : null, docs: typeof m.docs === "string" ? m.docs : null };
+    const m = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> & { pack?: { module?: unknown }; docs?: unknown };
+    const lacks = ["art", "wiki", "story", "client", "trace"].filter((k) => m[k] === undefined);
+    return { pack: typeof m.pack?.module === "string" ? m.pack.module : null, docs: typeof m.docs === "string" ? m.docs : null, lacks };
   } catch {
     return null;
   }
@@ -218,6 +219,8 @@ function theGame(input: BriefInput): string[] {
   if (m !== null) {
     const g = `yard/games/${input.game}`;
     out.push("", `Its folder is \`${g}/\`: the manifest \`game.json\` says where each part is, and \`brief.md\` what goes where.${m.docs ? ` Its documents are in \`${m.docs}/\`.` : ""}`);
+    if (m.lacks.length)
+      out.push(`Its manifest does not name its ${m.lacks.join(", ")} yet. The stage that makes a part names it in \`game.json\` (the style stage its art run, kept style and references; the wiki stage its wiki), and a check that reads a part the game lacks fails until then.`);
     const pack = m.pack === null ? null : join(input.harness ?? HARNESS, "..", "..", m.pack);
     if (pack !== null && existsSync(pack) && /^export const scaffold\b/m.test(readFileSync(pack, "utf8")))
       out.push(`Its pack (\`${m.pack}\`) is still the scaffold's stand-in: five plain cards and one enemy, marked as scaffold, there so the game compiles and plays from its first commit. It is not the game's content and holds none of its design: T4 and A3 replace it.`);
