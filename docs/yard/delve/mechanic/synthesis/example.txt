@@ -1,51 +1,49 @@
 Turn 1. Wren 70/70. Course 4 blocks: [1] [2] [3] [4]. Seam: 4 ore. Noise 0 (level 0).
   The Great Tor 130/130: hit 18
-  hand: Brace (slate), Swing Through, Pick (slate), Brace (slate), Drystone Wall (slate), Brace (slate)
-  lays: block 1 Brace (slate), block 2 Swing Through, block 3 Drystone Wall (slate), block 4 Pick (slate)
-  block 1: Brace (slate): Guard 6 (now 6)
-  block 2: Swing Through: the next card fires twice
-  block 3: Drystone Wall (slate): stands with health 10
-  block 3: Drystone Wall (slate): mends 5 (health 15)
-  block 4: Pick (slate) digs the seam: 1 ore
-  The Great Tor breaks the wall in block 3
-  The Great Tor: hit 18; Wren loses 0
-Turn 2. Wren 70/70. Course 4 blocks: [1] [2] [3] [4]. Seam: 3 ore. Noise 1 (level 0).
-  The Great Tor 130/130: guard 10 + rise 2
-  hand: Chisel (slate), Mattock (slate), Temper, Read the Grain, Pick (slate), Pick (slate)
-  lays: block 1 Temper, block 2 Mattock (slate), block 4 Chisel (slate)
+  hand: Lampstone, Temper, Mattock (slate), Pick (slate), Chisel (slate), Brace (slate)
+  lays: block 1 Temper, block 2 Pick (slate), block 3 Chisel (slate), block 4 Brace (slate)
   block 1: Temper: Temper 1: every edge fires 1 tier(s) higher for the rest of the fight
-  block 2: Mattock (slate) at bluesilver: hits The Great Tor for 18 (18)
-  block 4: Chisel (slate) at bluesilver: hits The Great Tor (the farthest) for 8; the next card gains a tier
+  block 2: Pick (slate) at bluesilver: hits The Great Tor for 8 (8)
+  block 3: Chisel (slate) at bluesilver: hits The Great Tor (the farthest) for 8; the next card gains a tier
+  block 4: Brace (slate) at bluesilver: Guard 9 (now 9)
+  The Great Tor: hit 18; Wren loses 9
+Turn 2. Wren 61/70. Course 4 blocks: [1: Temper 1] [2] [3] [4]. Seam: 4 ore. Noise 1 (level 0).
+  The Great Tor 114/130: guard 10 + rise 2
+  hand: Pick (slate), Read the Grain, Drystone Wall (slate), Swing Through, Brace (slate), Brace (slate)
+  lays: block 2 Drystone Wall (slate), block 3 Swing Through, block 4 Pick (slate)
+  block 1: Temper: Temper 2: every edge fires 2 tier(s) higher for the rest of the fight
+  block 2: Drystone Wall (slate): stands with health 10
+  block 3: Swing Through: the next card fires twice
+  block 4: Pick (slate) digs the seam: 4 ore
+  block 4: Pick (slate) at salt-iron: hits The Great Tor for 12 (12)
   The Great Tor: guard 10
   The Great Tor: rises 2 (hits +2)
-Turn 3. Wren 70/70. Course 4 blocks: [1: Temper 1] [2] [3] [4]. Seam: 3 ore. Noise 2 (level 0).
-  The Great Tor 104/130 guard 10 +2: batter 13
-  hand: Brace (slate), Brace (slate), Drystone Wall (slate), Brace (slate), Swing Through, Chisel (slate)
-  lays: block 2 Swing Through, block 3 Chisel (slate), block 4 Drystone Wall (slate)
-  block 1: Temper: Temper 2: every edge fires 2 tier(s) higher for the rest of the fight
-  block 2: Swing Through: the next card fires twice
-  block 3: Chisel (slate) at salt-iron: hits The Great Tor (the farthest) for 2; the next card gains a tier
-  block 3: Chisel (slate) at salt-iron: hits The Great Tor (the farthest) for 12; the next card gains a tier
-  block 4: Drystone Wall (slate) at salt-iron: stands with health 24
-  The Great Tor breaks the wall in block 4
-  The Great Tor: batter 13; Wren loses 1
-Turn 4. Wren 69/70. Course 4 blocks: [1: Temper 2] [2] [3] [4]. Seam: 3 ore. Noise 3 (level 1).
-  The Great Tor 90/130 +2: hit 11x2
-  told: Starving Wolf around turn 6
-  hand: Mattock (slate), Pick (slate), Read the Grain, Pick (slate), Chisel (slate), Brace (slate)
-  lays: block 2 Read the Grain, block 3 Brace (slate), block 4 Pick (slate)
+Turn 3. Wren 61/70. Course 4 blocks: [1: Temper 2] [2: Drystone Wall (slate) 10] [3] [4]. Seam: 0 ore. Noise 6 (level 2).
+  The Great Tor 102/130 guard 10 +2: batter 13
+  told: Starving Wolf at noise level 2 around turn 4
+  hand: Pick (slate), Lampstone, Mattock (slate), Chisel (slate), Swing Through, Pick (slate)
+  lays: block 3 Chisel (slate), block 4 Pick (slate)
   block 1: Temper: Temper 3: every edge fires 3 tier(s) higher for the rest of the fight
-  block 2: Read the Grain: every card to the right gains a tier
-  block 3: Brace (slate) at bluesilver: Guard 9 (now 9)
-  block 4: Pick (slate) digs the seam: 3 ore
-  The Great Tor: hit 11x2; Wren loses 13
-Turn 5. Wren 56/70. Course 4 blocks: [1: Temper 3] [2] [3] [4]. Seam: 0 ore. Noise 7 (level 2).
-  The Great Tor 90/130 +2: hit 20
-  told: Starving Wolf around turn 6, Starving Wolf at noise level 2 around turn 6
-  hand: Brace (slate), Brace (slate), Swing Through, Drystone Wall (slate), Brace (slate), Mattock (slate)
-  lays: block 2 Swing Through, block 3 Mattock (slate)
+  block 2: Drystone Wall (slate): mends 5 (health 15)
+  block 3: Chisel (slate) at roots-metal: hits The Great Tor (the farthest) for 14; the next card gains a tier
+  block 4: Pick (slate) at tier 5: hits The Great Tor for 34 (34)
+  The Great Tor knocks the wall in block 2 flat
+  The Great Tor: batter 13; Wren loses 5
+Turn 4. Wren 56/70. Course 4 blocks: [1: Temper 3] [2: Drystone Wall (slate) 0] [3] [4]. Seam: 0 ore. Noise 7 (level 2).
+  The Great Tor 54/130 +2: hit 11x2
+  Starving Wolf 21/21 +2 (just in): ? (unread)
+  hand: Read the Grain, Brace (slate), Brace (slate), Chisel (slate), Pick (slate), Swing Through
+  lays: block 3 Swing Through, block 4 Pick (slate)
   block 1: Temper: Temper 4: every edge fires 4 tier(s) higher for the rest of the fight
-  block 2: Swing Through: the next card fires twice
-  block 3: Mattock (slate) at tier 5: hits The Great Tor for 62 (62)
-  block 3: Mattock (slate) at tier 5: hits The Great Tor for 28 (62)
-Result: won in 5 turns, Wren lost 14, ore 4, noise 8, arrivals 0, told and never came 2; damage by turn 0, 26, 14, 0, 90
+  block 2: Drystone Wall (slate): mends 5 (health 5)
+  block 3: Swing Through: the next card fires twice
+  block 4: Pick (slate) at tier 5: hits The Great Tor for 34 (34)
+  block 4: Pick (slate) at tier 5: hits The Great Tor for 20 (34)
+Turn 5. Wren 56/70. Course 4 blocks: [1: Temper 4] [2: Drystone Wall (slate) 5] [3] [4]. Seam: 0 ore. Noise 8 (level 2).
+  Starving Wolf 21/21 +2: hit 10
+  hand: Mattock (slate), Pick (slate), Lampstone, Read the Grain, Brace (slate), Chisel (slate)
+  lays: block 4 Pick (slate)
+  block 1: Temper: Temper 5: every edge fires 5 tier(s) higher for the rest of the fight
+  block 2: Drystone Wall (slate): mends 5 (health 10)
+  block 4: Pick (slate) at tier 6: hits Starving Wolf for 21 (44)
+Result: won in 5 turns, Wren lost 14, ore 4, noise 9, arrivals 1, told and never came 1; damage by turn 16, 12, 48, 54, 21
