@@ -1,0 +1,58 @@
+// The marks over the figures and the fills that light them. The first game's look (VERIFY-client-b, 2026-12-03): a hit
+// flashed a figure into a flat silhouette; a hit lights it and keeps it itself. Block is drawn on the plates only, so
+// the stage draws nothing at rest.
+
+import { describe, expect, it } from "vitest";
+import type { Spot, StageTokens } from "../../src/stage/effects.ts";
+import { FLASH_K, FxLayer, towardMatrix } from "../../src/stage/effects.ts";
+
+const TOKENS: StageTokens = { keyline: "#1c2340", flash: "#f4f1e6", pool: "#f4f1e6", dark: "#1c1a22", rim: "#d8e4ee", shade: "#101014" };
+
+/** A colour through a 5 by 4 colour matrix, as 0 to 1 channels. */
+function through(m: readonly number[], rgb: readonly [number, number, number]): number[] {
+  return [0, 1, 2].map((row) => m[row * 5]! * rgb[0] + m[row * 5 + 1]! * rgb[1] + m[row * 5 + 2]! * rgb[2] + m[row * 5 + 4]!);
+}
+
+describe("the marks on the stage", () => {
+  it("lights a hit figure toward the flash colour and keeps it itself, not a flat cut-out", () => {
+    const m = towardMatrix(TOKENS.flash, FLASH_K);
+    const coat = through(m, [0.8, 0.6, 0.3]);
+    const shoe = through(m, [0.2, 0.1, 0.1]);
+    expect(Math.abs(coat[0]! - shoe[0]!)).toBeGreaterThan(0.2);
+    expect(coat[0]).toBeGreaterThan(0.8);
+    expect(shoe[0]).toBeGreaterThan(0.2);
+  });
+
+  it("draws nothing over the figures at rest: Block is the plate's", () => {
+    const fx = new FxLayer(TOKENS);
+    const spot: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 340, width: 140, height: 340, side: 1, tip: null };
+    fx.draw(1000, [], new Map([["hero", spot], ["e1", { ...spot, x: 460, front: 420, side: -1 }]]), { width: 1440 }, true);
+    expect(fx.marks()).toEqual([]);
+  });
+
+  // Regression (the first game's motion fix stage): a guard's arc went on from the last point drawn, so after the
+  // striker's speed lines a line ran across the stage from the striker to the guard.
+  it("draws a guard's arc from its own start, never joined to a mark drawn before it", () => {
+    const fx = new FxLayer(TOKENS);
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1, tip: null };
+    const foe: Spot = { ...hero, x: 900, front: 830, side: -1 };
+    fx.draw(10, [{ kind: "smear", who: "e1", t0: 0, t1: 70 }, { kind: "guard", who: "hero", t0: 0, t1: 160, high: 0.62, toward: -1 }], new Map([["hero", hero], ["e1", foe]]), { width: 1440 }, false);
+    const strokes = (fx as unknown as { lines: { context: { instructions: { action: string; data: { path: { bounds: { minX: number; maxX: number } } } }[] } } }).lines.context.instructions.filter((i) => i.action === "stroke");
+    for (const g of strokes.slice(-2)) {
+      expect(g.data.path.bounds.minX).toBeGreaterThan(hero.front - 60);
+      expect(g.data.path.bounds.maxX).toBeLessThan(hero.front + 60);
+    }
+  });
+
+  it("draws a mark only inside its window", () => {
+    const fx = new FxLayer(TOKENS);
+    const hero: Spot = { x: 300, feetY: 600, chestY: 400, headY: 300, front: 360, width: 140, height: 340, side: 1, tip: null };
+    const impact = { kind: "impact" as const, who: "hero", t0: 100, t1: 300, high: 0.6, size: 26, kill: false, toward: -1 as const };
+    fx.draw(50, [impact], new Map([["hero", hero]]), { width: 1440 }, false);
+    expect(fx.marks()).toEqual([]);
+    fx.draw(120, [impact], new Map([["hero", hero]]), { width: 1440 }, false);
+    expect(fx.marks().length).toBe(1);
+    fx.draw(300, [impact], new Map([["hero", hero]]), { width: 1440 }, false);
+    expect(fx.marks()).toEqual([]);
+  });
+});
