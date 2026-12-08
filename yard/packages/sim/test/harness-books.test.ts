@@ -6,12 +6,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Game, GameEvent, LogEntry, Observation } from "@yard/core";
-import { observe } from "@yard/core";
+import { legalAction, observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, Decision, Policy, PublicModel, RunRow, StepSeen } from "../src/index.ts";
 import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, playRun, rand, runDecision, summarise } from "../src/index.ts";
 
 const ELITES: readonly string[] = noir.content.acts[0].elites;
+
+/** The game as it was while Act 1 was the last act, for the books that read a won run's last fight. */
+const ACT1: Game = { ...noir, content: { ...noir.content, acts: [noir.content.acts[0]] } };
 
 /**
  * Greedy, except on the board: before day 11 it follows no elite lead while
@@ -52,11 +55,19 @@ function playOne(runSeed: number, bot: Bot, relics: readonly string[] = [], game
 }
 
 /**
- * The game with an elite case paying no relic to choose. Since the maintainer's ruling 23 (2026-12-04) a soured elite
- * still opens its relic choice, so a day-11 elite never closes in the step that starts the boss; with no relic to choose
- * it does, and the books of that chained step are what R23 reads.
+ * The game with an elite case paying no relic to choose and no take (teeth, 2026-12-07: an elite's close offers a
+ * second card choice, of rares). Since the maintainer's ruling 23 (2026-12-04) a soured elite still opens its relic
+ * choice, so a day-11 elite never closes in the step that starts the boss; with nothing to choose it does, and the books
+ * of that chained step are what R23 reads.
  */
-const NO_ELITE_RELIC: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, eliteRelicOffer: 0 } } };
+const NO_ELITE_RELIC: Game = {
+  ...noir,
+  content: {
+    ...noir.content,
+    economy: { ...noir.content.economy, eliteRelicOffer: 0 },
+    cases: Object.fromEntries(Object.entries(noir.content.cases).map(([id, c]) => [id, c.tier === "elite" ? { ...c, onClose: c.onClose.filter((op) => op.op !== "reward") } : c])) as typeof noir.content.cases,
+  },
+};
 
 const greedy = () => new SearchBot(noir, BOT_DEFAULTS, true);
 
@@ -96,17 +107,15 @@ describe("the harness books each fight", () => {
     const { steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
     const keys = steps.map((s) => s.decision.key);
     let i = 0;
-    const replay: Policy = (_r, legal) => {
-      const key = keys[i++];
-      return legal.find((l) => l.key === key)!;
-    };
+    const replay: Policy = (_r, _legal, state, game) => legalAction(game, state, keys[i++]!)!;
     const run = playRun(NO_ELITE_RELIC, 1_000_009, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
     expect(run.result).not.toBe("capped");
     const started = 1 + steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "encounterStarted").length;
     expect(run.encounters).toBe(started);
     const boss = steps.find((s) => s.before.screen.screen === "encounter" && s.after.screen.screen === "encounter" && s.after.screen.enc.key !== s.before.screen.enc.key)!.after;
     if (boss.screen.screen !== "encounter") throw new Error("unreachable");
-    expect(run.cases.at(-1)).toBe(boss.screen.enc.caseId);
+    // In the list, not only its last: on three acts the run goes on past the chained boss (the join, 2026-12-07).
+    expect(run.cases).toContain(boss.screen.enc.caseId);
   });
 });
 
@@ -122,6 +131,8 @@ describe("the lead table", () => {
       const { stats, steps } = playOne(runSeed, new SteerBot());
       soured += steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "leadArrived" && e.soured === true).length;
       for (const [id, l] of Object.entries(stats.leads)) {
+        // A street lead may come up again on a later day (rules 122, 149); every other lead is offered once.
+        if (noir.content.leads[id as keyof typeof noir.content.leads]?.kind === "street") continue;
         expect(l.offered, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
         expect(l.followed + l.cold, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(l.offered);
       }
@@ -135,8 +146,8 @@ describe("A/B final HP", () => {
   // closed the boss case, so it is after rule 96's heal and rule 101's boss
   // heal. A won run's "final HP" then lands near max HP whatever the fight cost.
   it("R26/R40: a won run's final HP is the HP when its last fight ended, before the case's heals", () => {
-    // Dev seed 1000003, greedy: won; the boss fight ends on 48 HP and the heals take it to 65.
-    const { row, steps } = playOne(1_000_003, greedy());
+    // Dev seed 1000010, greedy: won (1000003 until tune-economy's heal of 2, 2026-12-06, which it now loses).
+    const { row, steps } = playOne(1_000_010, greedy(), [], ACT1);
     expect(row.result).toBe("won");
     const last = steps.filter((s) => flat(s.events).some((e) => e.e === "encounterEnded")).at(-1)!;
     const atFightEnd = hpAfterFight(flat(last.events), last.before.run.hp);
@@ -151,12 +162,13 @@ describe("the relic table", () => {
   // run, so it shows 100% "won when held" without ever being held in a fight.
   it("R27: a boss relic taken after the run's last fight is not counted as held in a run", () => {
     // The run holds Umbrella from its start, so it ends with a relic held in every fight whether or not it takes an
-    // elite (the refit of game2-players, 2026-12-04, skips them).
-    const { row, stats, steps } = playOne(1_000_003, greedy(), ["umbrella"]);
+    // elite (the refit of game2-players, 2026-12-04, skips them). Since rule 102's rewording (run-whole.md R9,
+    // 2026-12-06) the last act's boss pays nothing, so no boss relic comes after the last fight at all.
+    const { row, stats, steps } = playOne(1_000_010, greedy(), ["umbrella"], ACT1);
     expect(row.result).toBe("won");
     const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
     const taken = bossRelics.filter((id) => (stats.relics[id]?.taken ?? 0) > 0);
-    expect(taken.length).toBe(1);
+    expect(taken.length).toBe(0);
     // Neither held in a fight nor passed up before one: the offer came after the last fight.
     for (const id of bossRelics) expect([stats.relics[id]?.held ?? 0, stats.relics[id]?.passed ?? 0], id).toEqual([0, 0]);
     // Every other relic the run ended with was held as the boss started, and is credited once.
@@ -170,10 +182,14 @@ describe("the relic table", () => {
   // the order the offer was rolled in. Relics that score alike still must not
   // go by the order listed.
   it("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
-    const { steps } = playOne(1_000_003, greedy());
-    const at = steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic")!.before;
-    const obs = observe(noir, at);
-    if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
+    // The first of these seeds whose run reaches a boss relic choice (which seed does moves with the run policy's table).
+    let obs: Observation | null = null;
+    for (let sd = 1_000_003; sd < 1_000_013 && obs === null; sd++) {
+      const at = playOne(sd, greedy()).steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic" && observe(noir, s.before).screen.view === "reward")?.before;
+      const o = at === undefined ? null : observe(noir, at);
+      if (o !== null && o.screen.view === "reward" && o.screen.choice.choice === "bossRelic") obs = o;
+    }
+    if (obs === null || obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
     const picked = (o: Observation) => {
       const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS, 0).key)!;
       return legal.action.t === "takeRelic" ? legal.action.relic : null;

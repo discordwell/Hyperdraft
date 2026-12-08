@@ -25,7 +25,7 @@ const card = (label: string, id: typeof JAB) => ({ label, card: id, upgraded: fa
 const endTurn = (...spend: string[]) => ({ act: { do: "endTurn", spend, optionalFirst: false } }) as const;
 const play = (c: string, target: string | null = null) => ({ act: { do: "play", card: c, target } }) as const;
 
-/** Grit adds to each hit, Shaken takes a quarter off after it, and the shown intent says so before the enemy acts. */
+/** Grit adds to each hit, Shaken takes a third off after it, and the shown intent says so before the enemy acts. */
 const gritAndShaken: Example = {
   id: "grit-and-shaken",
   title: "Grit, Shaken and the number an intent shows",
@@ -67,20 +67,21 @@ const gritAndShaken: Example = {
         { check: "incoming", is: 5 },
       ],
     },
-    // Shaken takes a quarter off after the Grit: 5 x 0.75 = 3.75, rounded down (rule 75).
+    // Shaken takes a third off after the Grit: 5 x 2/3 = 3.33, rounded down (rule 75).
     play("SweetTalk", "Mugger"),
     { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" }, { check: "incoming", is: 3 }] },
     endTurn(),
     { afterEnemyTurn: [{ check: "hp", is: 64 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
-    // His Grit is 4 now: 7 x 0.75 = 5.25, rounded down.
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" }] },
+    // His Grit is 4 now: 7 x 2/3 = 4.67, rounded down.
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 4 damage and gains 2 Grit" }] },
   ],
 };
 
 /**
  * Exposed on you multiplies an attack by 1.5 and rounds down, counting from the intent before it in the same enemy turn;
  * it drops at the end of your turn, so the Goon applies 2. A step's on-fill effect calls the next wave: Big Sal stands
- * when the talk is done (encounter v2 6.4), and shows his intent at once.
+ * when the talk is done (encounter v2 6.4), and acts in that enemy turn after his boy's grab. Since tune-fights
+ * (2026-12-06) one boy keeps his door and Sal would get up on turn 2 anyway.
  */
 const exposedRounding: Example = {
   id: "exposed-rounds-down",
@@ -99,42 +100,46 @@ const exposedRounding: Example = {
       { actor: "Goon", turn: 1, action: actionId("grab") },
       { actor: "Goon", turn: 2, action: actionId("punch") },
       { actor: "Goon", turn: 3, action: actionId("punch") },
-      { actor: "Goon2", turn: 1, action: actionId("punch") },
-      { actor: "Goon2", turn: 2, action: actionId("punch") },
-      { actor: "Goon2", turn: 3, action: actionId("punch") },
     ],
-    enemies: { Goon: 1, Goon2: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   },
   script: [
     {
       expect: [
-        { check: "enemies", are: ["Goon", "Goon2"] },
+        { check: "enemies", are: ["Goon"] },
         { check: "intent", actor: "Goon", is: "Grab: 3 damage and 2 Exposed on you" },
-        // The grab's Exposed lands before the second Goon's punch: 7 x 1.5 = 10.5, rounded down (rules 47, 65).
-        { check: "intent", actor: "Goon2", is: "Punch 10" },
         { check: "intent", actor: "scene", is: "none" },
-        { check: "incoming", is: 13 },
+        { check: "incoming", is: 3 },
       ],
     },
-    // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, shows his Shakedown and acts in
-    // this enemy turn, after his Goons (rules 54, 138, 176). Shakedown 8 x 1.5 = 12.
+    // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, showing his Shakedown, but he
+    // came in during your turn, so he is just in and sits this enemy turn out (rules 54, 138, 176; the owner, 2026-12-06,
+    // BRIEF 5.8: "they should not attack right away"). Only his boy's grab lands: 3, and 2 Exposed on you.
     endTurn("DuckA", "DuckB"),
-    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
-        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 2 Goons (does nothing now)" },
+        // Your Exposed drops to 1 at the end of your turn, before they act, and still counts: 8 x 1.5 = 12, and 7 x 1.5 =
+        // 10.5, rounded down (rules 47, 65, 74, 76).
+        { check: "intent", actor: "Sal", is: "Shakedown 12" },
         { check: "intent", actor: "Goon", is: "Punch 10" },
-        { check: "intent", actor: "Goon2", is: "Punch 10" },
-        { check: "incoming", is: 20 },
+        { check: "incoming", is: 22 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 25 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
-    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 7 again (rule 47).
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 7" }, { check: "intent", actor: "Goon2", is: "Punch 7" }] },
+    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Sal"] }] },
+    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intent shows 7 again (rule 47).
+    // His boy already stands, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
+    {
+      expect: [
+        { check: "turn", is: 3 },
+        { check: "intent", actor: "Goon", is: "Punch 7" },
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 1 Goon (does nothing now)" },
+        { check: "incoming", is: 7 },
+      ],
+    },
   ],
 };
 
@@ -229,7 +234,7 @@ const drinking: Example = {
   ],
 };
 
-/** Scry reveals the unseen cards one at a time; you draw from the front of your window first. */
+/** Scry shows the next unseen cards all at once and is answered once; you draw from the front of your window first. */
 const scryWindow: Example = {
   id: "scry-and-the-window",
   title: "Scry and the window",
@@ -251,9 +256,9 @@ const scryWindow: Example = {
   script: [
     { expect: [{ check: "hand", is: ["Snoop", "JabA", "DuckA", "DuckB", "Shot"] }, { check: "paired", are: ["DuckA", "DuckB"] }] },
     play("Snoop"),
-    { act: { do: "scry", at: 0 } },
-    { act: { do: "scry", at: "discard" } },
-    { act: { do: "scry", at: 0 } },
+    { expect: [{ check: "scry", window: [], revealed: ["CaseFile", "Gumshoe", "SweetTalk"], shuffledAt: null }] },
+    // One answer: Sweet Talk in front, then Case File; Gumshoe, left out, goes to the discard pile.
+    { act: { do: "scry", keep: ["SweetTalk", "CaseFile"] } },
     { expect: [{ check: "hand", is: ["JabA", "DuckA", "DuckB", "Shot", "SweetTalk"] }, { check: "paired", are: ["DuckA", "DuckB", "Shot", "SweetTalk"] }] },
     endTurn(),
     { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["CaseFile", "RoughUp", "JabB", "Shot", "Gumshoe"] }] },

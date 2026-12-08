@@ -10,12 +10,16 @@
 // owner 2026-12-02, BRIEF §1.6: playing a card shows the character acting;
 // enemies have a couple of attack frames.
 
-import type { Mark, Place, StatusId } from "@yard/core";
+import type { HowDone, Mark, Place, StatusId } from "@yard/core";
 import type { Stand } from "../shared/layout/stand.ts";
 import { standAt } from "../shared/layout/stand.ts";
-import { hitStop, skin } from "../shared/theme/skin.ts";
+import { skin } from "../shared/theme/skin.ts";
+import type { Weight } from "../shared/theme/weight.ts";
+import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
-import { Channel, Steps, ease } from "./motion.ts";
+import { Channel, Steps, ease, strides } from "./motion.ts";
+import type { IdleSeed } from "./rig.ts";
+import { hash01, idleSeed, shakeAt } from "./rig.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -26,16 +30,13 @@ export type FigureKind = "fighter" | "person" | "waiting";
 
 /**
  * The beats of the rig, in ms at Normal (SPEC §8.4 `enemyAct`: wind-up 100,
- * lunge, hit 80 plus hit-stop, return 150). The strike is fast so the hit lands
- * 30 ms after its cue starts, which S12's frame at 40 ms catches.
+ * lunge, hit 80 plus hit-stop, return 150). The blow lands on its cue's first
+ * frame, the frame its number shows (notes/motion-design.md 4.6): no strike time.
  */
 export const beat = {
   windUp: 100,
-  strike: 30,
-  recoil: 90,
+  strike: 0,
   ret: 150,
-  /** The victim's hurt or hit pose holds past the hit-stop this long. */
-  hurtHold: 120,
   /** A walk onto the stage or off it (§8.5 `arrived` 350, `defeated` fled 350). */
   walk: 350,
   /** A killed figure: holds its hit pose, turns ink, drains into its shadow (§8.5 400). */
@@ -69,8 +70,8 @@ export const beat = {
   walkBob: 3,
   walkBobPeriod: 280,
   brighten: 250,
-  /** ui-v2 section 9, the Attack: lunge to a figure's width from the target 160, back 200. */
-  approach: 160,
+  /** ui-v2 section 9, the Attack: to a figure's width from the target in two quick steps, 140 (4.8), back 200. */
+  approach: 140,
   back: 200,
   /** ui-v2 section 9, the cut when a beat moves the picture: dip 120, hold 60 while the people are restaged, up 120. */
   dipDown: 120,
@@ -99,12 +100,162 @@ export function walkMs(dx: number, width: number): number {
  */
 const POOL_REST = 0.55;
 
-/** How far a figure pulls back and how far it lunges, as a share of the stage's width at 1440. */
+/** How far Augie pulls back for a sweep and how far a man lunges, in px at 1440 wide. */
 const PULL = 22;
-const REACH = 90;
+/**
+ * A man's blow reaches this far (today's was 90). The motion look (2026-12-07) found light's blows no bigger than before,
+ * and the owner wants things that pop (BRIEF 5.10): every class reaches further, the heavy ones furthest.
+ */
+export const REACH = 110;
+const DEG = Math.PI / 180;
 
-export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number };
-export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number };
+/**
+ * How each class moves and takes a blow (notes/motion-design.md 4.2, 4.6, 4.7), in px at 1440 wide, radians and ms:
+ * its blow's reach as a share of 90 px, the knock and lean it takes, its shake in the hit pause, how long its hit
+ * painting holds after the pause and how long it takes to recover, the knock a blocked hit gives it, its walk's bob,
+ * the height its contact point stands at, and the stage punch its blows give.
+ */
+export const CLASS: Readonly<
+  Record<
+    Weight,
+    {
+      readonly reach: number;
+      readonly knock: number;
+      readonly lean: number;
+      readonly shake: number;
+      readonly every: number;
+      readonly hold: number;
+      readonly recover: number;
+      readonly blocked: number;
+      readonly bob: { readonly period: number; readonly amp: number; readonly lean: number; readonly squash: number };
+      readonly high: number;
+      readonly punch: number;
+    }
+  >
+> = {
+  small: { reach: 0.75, knock: 44, lean: 0, shake: 3, every: 30, hold: 140, recover: 240, blocked: 12, bob: { period: 70, amp: 3, lean: 0, squash: 0 }, high: 0.5, punch: 0 },
+  medium: { reach: 1, knock: 34, lean: 6 * DEG, shake: 5, every: 30, hold: 180, recover: 340, blocked: 10, bob: { period: 260, amp: 5, lean: 2 * DEG, squash: 0 }, high: 0.62, punch: 0 },
+  heavy: { reach: 1.2, knock: 18, lean: 4 * DEG, shake: 4, every: 40, hold: 200, recover: 400, blocked: 6, bob: { period: 360, amp: 4, lean: 1 * DEG, squash: 0.015 }, high: 0.7, punch: 8 },
+  boss: { reach: 1.3, knock: 14, lean: 3 * DEG, shake: 4, every: 40, hold: 220, recover: 420, blocked: 5, bob: { period: 420, amp: 3, lean: 1 * DEG, squash: 0.01 }, high: 0.75, punch: 10 },
+};
+
+/**
+ * How each class winds up a blow (4.6), in px at 1440 wide and radians: how far it draws back, how far it rises (up is
+ * negative), how far it leans back, and its squash (a crouch is positive, a heavy figure's rise a stretch). The motion
+ * look found a heavy's and a boss's wind-up read as a pause: they draw back further and never stop moving before the blow.
+ */
+export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lift: number; readonly lean: number; readonly squash: number }>> = {
+  small: { pull: 8, lift: 0, lean: 0, squash: 0.1 },
+  medium: { pull: 30, lift: 0, lean: 5 * DEG, squash: 0.06 },
+  heavy: { pull: 46, lift: -14, lean: 7 * DEG, squash: -0.07 },
+  boss: { pull: 50, lift: -18, lean: 8 * DEG, squash: -0.08 },
+};
+
+/**
+ * A blow lands its painting this far into its victim (px at 1440 wide): the Ragman, a few steps from Augie in a painting
+ * that already lunges, drove through him at the class's reach, and a blow from the back of the row struck the air.
+ */
+const OVERLAP_PX = 24;
+/** A wind-up never travels in less than this share of its class's reach, so a blow from close by still moves. */
+const CLOSE_SHARE = 0.4;
+/**
+ * A blow carries its figure up to this many times its class's reach from where it stands, in the wind-up's travel; one
+ * that has further to go steps out of the row first (theme/weight.ts `STEP_OUT`) and lunges its class's reach from there.
+ */
+const SLACK = 1.25;
+
+/**
+ * A figure walking out of the row, home to it, along it to close a gap, or in from where its wave waited goes in strides
+ * (motion.ts `strides`), off the floor mid-stride and landing with a squash. The owner, 2026-12-07 (BRIEF 5.16): "the
+ * same for attacking". The join's look (defect 1) saw a striker glide home 300 to 520 px at an even pace with a 4 px bob,
+ * which read as a figure sliding backwards. `ms` is a stride's length walking, `bob` its lift by class (px at 1440 wide;
+ * lively half as high again), `squash` its landing.
+ */
+export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
+
+/**
+ * The owner, 2026-12-07 (BRIEF 5.16): "and the same for attacking". Augie's dash to the enemy his Attack is aimed at
+ * runs at most `pace` px a ms (at 1440 wide), in strides of about `stride` ms, and ends in a wind-up of 70 to 120 ms: the
+ * store times his play by it (`dash`). The join's look (defect 2) saw him cross 902 px of the wine cellar in 150 ms, 238
+ * px in one frame; a near dash (336 px in about 110 ms) read well.
+ */
+export const DASH = { pace: 3, stride: 100 } as const;
+
+/** Augie's wind-up after his dash: two fifths of the time to his blow, 70 to 120 ms. */
+function dashWind(total: number): number {
+  return Math.max(70, Math.min(120, total * 0.4));
+}
+
+/**
+ * How long a waiting figure of a wave that has come in may stand before an arrival takes its place (ms at Normal): its
+ * wave's arrivals come in one by one, 350 ms each (shared/timeline/durations.ts `arrived`), at most eight.
+ */
+const WAVE_HOLD = 3200;
+
+/** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
+const HAIR_PX = 3;
+/** A raise painting shows at most this long before its blow (the motion look: Hale held his raised gavel 600 ms). */
+export const RAISE_MS = 220;
+/**
+ * A victim holds its hurt painting through to the next blow on it when that lands this soon after its painting would cut
+ * back (motion look, defect 9: Augie cut between his hurt and idle paintings between the cellar's rats' bites). 320 until
+ * enemies stepped out of the row to strike: each step out spaces the bites of a row further apart (the cellar's 730 to 860
+ * ms), so a flurry is held through as before.
+ */
+export const HOLD_GAP = 700;
+/** A wince before the figure's own raise returns to rest only when it would stand there this long (ms) first. */
+const REST_MIN = 100;
+/** A wince that goes on into a raise shows its hurt painting at least this long (ms). */
+const WINCE_MIN = 60;
+
+/**
+ * Who paints the attack as a raise, the weapon still up (4.6): it shows from the wind-up, and the contact is a chop.
+ * Not Hale's Shadow since it has its own figure (art top-up 4): its attacks reach out, so it blows as the Ragman does.
+ */
+const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale"]);
+/** Who carries a long rigid prop (a pole, a pick, a staff): no coat hem lags on them (4.3). */
+const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman", "dunne", "sandhog", "yard_bull", "benny", "benny_lusk", "flatfoot", "professor"]);
+
+/** How a blow is thrown (4.6), from the intent's `how` and the attacker's class; Augie's Attack at every enemy sweeps. */
+export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
+
+/** A blow struck hand to hand: its figure goes to its victim. A shot, a thrown bottle and a call stay where they stand. */
+function melee(t: Throw | null): boolean {
+  return t === "blow" || t === "raise" || t === "bite";
+}
+
+/** The stage punch shakes and settles over this long (4.9; long enough to see at 30 frames a second). */
+const PUNCH_MS = 260;
+/** A boss holds its defeat painting this long before it crumples, inks and drains (named, 4.10: its fall 400 to 800 ms). */
+const BOSS_FALL = 400;
+/**
+ * A figure falls into a painting of its fall (a `defeat`; Augie's stagger as a loss ends) over this long: the new painting
+ * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
+ */
+export const FALL_MS = 120;
+/**
+ * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
+ * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
+ */
+const FALLEN_HOLD = 170;
+const FALLEN_DRAIN = 220;
+/** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
+const SETTLE_MS = 700;
+/** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
+export const STAGGER_AT = 15;
+/**
+ * A change of painting after a blow (into a recover painting, back to rest) is blended this many ms for each px its head
+ * travels, so with the blend's ease (slow at both ends, 1.5 times its mean speed at most) the painting moves the head at
+ * most about 4 px in a 60 Hz frame, and the knock's recovery under it a little more: the owner, 2026-12-07 (BRIEF 5.16),
+ * and the stage's task, "the head never jumps more than a few pixels in a frame". Never under 120 ms or over 480 (a gap
+ * over 80 px moves faster). Without the heads' places, 180 ms.
+ */
+export const BLEND = { perPx: 6, min: 120, max: 480, unknown: 180 } as const;
+/** A recover painting (art top-up 5) shows as painted this long between coming in from the hit and going back to rest. */
+export const RECOVER_HOLD = 60;
+
+export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number; readonly every?: number };
+export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number };
 
 export type Rig = {
   readonly who: Who;
@@ -122,8 +273,12 @@ export type Rig = {
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
   readonly side: 1 | -1;
-  /** Breathing phase, so a row of rats does not breathe in step. */
-  readonly phase: number;
+  /** Its weight class (shared/theme/weight.ts): how it breathes, winds up, reaches and takes a blow. */
+  weight: Weight;
+  /** Its own breath's rate and phase, from who it is, so a row never breathes in step. */
+  seed: IdleSeed;
+  /** It carries a long rigid prop: its coat's hem never lags. */
+  rigid: boolean;
   height: number;
   feetY: number;
   /** Feet x. */
@@ -136,8 +291,13 @@ export type Rig = {
   readonly lift: Channel;
   /** Positive squashes (shorter, wider), negative stretches. */
   readonly squash: Channel;
-  /** Radians, positive leans toward the other side. */
+  /** Radians, positive leans toward the other side; drawn as a skew about the feet, so props stay straight. */
   readonly tilt: Channel;
+  /** Radians, positive turns toward the other side: a small figure's tumble in the air. */
+  readonly spin: Channel;
+  /** The chest's rise and the head's nod beyond the breath, as shares of the height (a read, a talk). */
+  readonly rise: Channel;
+  readonly nod: Channel;
   readonly pose: Steps<string>;
   /** Solid ink: arriving out of the dark, killed, or leaving into it. */
   readonly ink: Steps<boolean>;
@@ -163,8 +323,38 @@ export type Rig = {
   leaveAt: number | null;
   /** Hits thrown in this act, so a boss alternates its two attack frames. */
   hits: number;
-  /** How far Augie went toward the enemy his Attack is aimed at (ui-v2 section 9), 0 when he struck from his spot. */
+  /** Blows thrown in this fight, so a figure with two attack paintings that is no boss (Ashworth) takes them by turns. */
+  blows: number;
+  /**
+   * How far it went toward its victim before its blow, 0 when it struck from where it stood: Augie toward the enemy his
+   * Attack is aimed at (ui-v2 section 9), an enemy out of the row toward Augie.
+   */
   approach: number;
+  /** How this act's blows are thrown, set as its act starts; null outside an attack. */
+  throws: Throw | null;
+  /** The blows its act's intent still has to throw: before the last, its victim holds its knock and painting (4.6). */
+  strikes: number;
+  /** Augie's Attack at every enemy: he swept once and stays forward for the rest of its hits. */
+  swept: boolean;
+  /** The blows landed on it in a row (4.6): the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
+  chain: { readonly by: Who | null; readonly n: number; readonly until: number };
+  /** The last hit it took, so a killing `hp` that follows can make it a kill's. */
+  took: { readonly t: number; readonly amount: number; readonly absorbed: number; readonly by: Who | null; readonly hs: number } | null;
+  /**
+   * Its act's wind-up still to come: from when, to the blow, and the earliest its raise painting may show (its act's start,
+   * or the end of a reaction). A reaction before the blow (a Bleeding tick at the act's start, a status, a trigger) plays
+   * first and the wind-up is laid again after it, so neither erases the other.
+   */
+  coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
+  /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
+  born: number;
+  /**
+   * When it gets home from a blow struck out of the row (stage time), -Infinity when it is not on its way: until then it
+   * is drawn in front of those standing on its line and behind the one acting (actors.ts `depthOf`).
+   */
+  homing: number;
+  /** A fall into the painting cut to at `t0` (a `defeat`, a loss's stagger), coming down from the painting before: or null. */
+  fall: { readonly t0: number; readonly ms: number } | null;
 };
 
 /** Transient marks the stage draws over the figures, as data. */
@@ -172,27 +362,62 @@ export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId; readonly t0: number; readonly t1: number }
   | { readonly kind: "drip"; readonly who: Who; readonly t0: number; readonly t1: number }
-  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number };
+  | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number }
+  /**
+   * Where a blow lands (4.9): a paper starburst in ink at the victim's front, `high` of its height up, `size` its radius
+   * at 1440 wide; a kill's throws ink flecks. `toward` is the way the blow travels on screen.
+   */
+  | { readonly kind: "impact"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly size: number; readonly kill: boolean; readonly toward: 1 | -1; readonly by?: Who }
+  /**
+   * A blow Block stopped: a paper arc at the contact point. A mark `by` a striker in its contact painting stands where that
+   * painting's weapon ends (art top-up 4), not at the victim's front.
+   */
+  | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
+  /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
+  | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
+  /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
+  | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
+  | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
+  /** Dust at the feet: a landing, a footfall, a fall, the floor under a heavy blow. */
+  | { readonly kind: "dust"; readonly who: Who; readonly t0: number; readonly t1: number; readonly size: number };
 
 /** What the director needs to know about the game, read through the store. */
 export type DirectorEnv = {
   /** The pose a played card shows (SPEC §8.2). */
   playPose(card: number): AugiePose;
-  /** Whether the enemy's shown intent is an attack, read as its act starts; null when unknown. */
-  attacks(uid: number): boolean | null;
+  /**
+   * The enemy's shown intent as its act starts, when it is an attack: how the hit is done (its `how`) and how many hits;
+   * null when it is no attack or unknown.
+   */
+  attackOf(uid: number): { readonly how: HowDone | null; readonly hits: number } | null;
+  /** How the enemy's kind hits when it has one way (every attack of its pattern's), else null: for an act with no shown intent. */
+  howOf?(uid: number): HowDone | null;
   /** The enemy the play of `card` now replaying is aimed at, or null (a card that reaches every enemy, or none). */
   playTarget(card: number): number | null;
   /** Whether Augie's pose has its own art, so a stand-in's code tilt is not needed. */
   hasArt(pose: AugiePose): boolean;
+  /**
+   * How far a figure's painting in `pose` reaches from its feet toward the other side, in px as drawn (actors.ts
+   * `front`), or null until loaded; without it a blow's contact is reckoned from the figures' heights.
+   */
+  front?(who: Who, pose: string): number | null;
+  /** How high above its feet that furthest point stands, in px as drawn (actors.ts `endUp`): a lean carries it over. */
+  endUp?(who: Who, pose: string): number | null;
+  /** How far a figure's painting in `pose` reaches behind its feet, in px as drawn (actors.ts `back`), or null until loaded. */
+  back?(who: Who, pose: string): number | null;
+  /**
+   * Whether a figure has its own painting of `pose` ready to draw: one art top-up 4 added (a `contact` frame, Augie's
+   * `guard` and `stagger`, a `defeat` fall, a second attack, `attack2`). Without one, or without this, it moves as before.
+   */
+  painted?(who: Who, pose: string): boolean;
+  /**
+   * Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`), or null
+   * until loaded: a change of painting after a blow is blended for as long as its head has to travel (`blendMs`).
+   */
+  head?(who: Who, pose: string): { readonly x: number; readonly up: number } | null;
+  /** Whether the play of `card` is a Block card (no Attack; Block is its first effect): Augie puts his guard up. */
+  guards?(card: number): boolean;
 };
-
-/** A breathing phase per figure, 0 to 1600 ms for a bystander (ui-v2 section 9), so a row never breathes in step. */
-function phaseOf(who: Who): number {
-  if (typeof who === "number") return who * 977;
-  let h = 0;
-  for (const ch of who) h = (h * 31 + ch.charCodeAt(0)) % 1601;
-  return h;
-}
 
 function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
   return {
@@ -205,7 +430,9 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     clip: null,
     face: null,
     side,
-    phase: phaseOf(who),
+    weight: "medium",
+    seed: idleSeed(who, 0, "medium"),
+    rigid: false,
     height: 100,
     feetY: 0,
     slot: new Channel(0),
@@ -214,6 +441,9 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     lift: new Channel(0),
     squash: new Channel(0),
     tilt: new Channel(0),
+    spin: new Channel(0),
+    rise: new Channel(0),
+    nod: new Channel(0),
     pose: new Steps<string>("idle"),
     ink: new Steps(false),
     drain: new Channel(0),
@@ -228,8 +458,37 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     walk: null,
     leaveAt: null,
     hits: 0,
+    blows: 0,
     approach: 0,
+    throws: null,
+    strikes: 0,
+    swept: false,
+    chain: { by: null, n: 0, until: Number.NEGATIVE_INFINITY },
+    took: null,
+    coil: null,
+    born: Number.NaN,
+    fall: null,
+    homing: Number.NEGATIVE_INFINITY,
   };
+}
+
+/** Names the `n`th rig placed: its id and role, and from them its class, its own breath and whether it carries a rigid prop. */
+function nameRig(r: Rig, id: string, role: string, n: number): void {
+  r.id = id;
+  r.role = role;
+  r.weight = weightOf(id, role);
+  r.seed = idleSeed(r.who, n, r.weight);
+  r.rigid = RIGID.has(id);
+}
+
+/** A shake that starts at its full size and settles: two swings, dying away, over u from 0 to 1. */
+function shook(u: number): number {
+  return (1 - u) ** 2 * Math.cos(u * Math.PI * 4);
+}
+
+/** Every channel a move runs on, for pruning, stillness and a snap. */
+function moves(r: Rig): readonly Channel[] {
+  return [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.spin, r.rise, r.nod];
 }
 
 /** The pose a figure shows when a hit gets through: Augie's hurt, an enemy's hit. */
@@ -237,11 +496,20 @@ function hurtPose(r: Rig): string {
   return r.who === "augie" ? "hurt" : "hit";
 }
 
+/**
+ * A figure's own share of a move, 0.9 to 1.1 by who it is (one per `salt`): two Goons never lunge the same 95 px and
+ * four rats never bite with one hop (motion look, defect 9).
+ */
+export function own(r: Pick<Rig, "who">, salt: number): number {
+  return 0.9 + 0.2 * hash01(r.who, salt);
+}
+
 export class Director {
   readonly rigs = new Map<Who, Rig>();
   fx: Fx[] = [];
   private readonly env: DirectorEnv;
   private width = 1440;
+  private height = 0;
   /** Arrivals whose cue landed before the scene placed the enemy (the cue runs before React renders). */
   private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null }>();
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
@@ -260,10 +528,41 @@ export class Director {
    * Where the arrivals of the wave now coming in start from, in order (`waveIn`); empty for the right edge. `height` is
    * the waiting figure's own as it stood there; a way in's spot gives only its perspective's `scale`.
    */
-  private entries: (Stand & { readonly height: number | null })[] = [];
+  private entries: (Stand & { readonly height: number | null; readonly key?: Who })[] = [];
   /** The cut under way when a beat moves the picture (ui-v2 section 9), or null. */
   cut: { readonly t0: number; readonly swapAt: number; readonly t1: number } | null = null;
   reduced = false;
+  /** Light unless the player chose lively (rig.ts `MotionLevel`; off is `reduced`). The owner, 2026-12-07, BRIEF 5.16. */
+  level: "light" | "lively" = "light";
+  /** The stage punches under way (notes/motion-design.md 4.9): the picture shakes `dx` px toward a blow and `dy` down, and settles. */
+  private punches: { readonly t0: number; readonly dx: number; readonly dy: number }[] = [];
+  /** The hit pauses under way: at lively the room's idles hold through them (4.7). */
+  private pauses: { readonly t0: number; readonly t1: number }[] = [];
+  /** How many figures it has placed: each takes the next breath (rig.ts `idleSeed`). */
+  private named = 0;
+  /**
+   * When the act or the play about to start lands its first blow (stage/driver.ts reads it off the timeline), or null
+   * for its class's lead.
+   */
+  blowAt: number | null = null;
+  /** The enemy the play about to start strikes first (stage/driver.ts reads it off the timeline), or null. */
+  blowOn: number | null = null;
+  /**
+   * Augie's next blow in the play now replaying after the hit about to land, when it lands in stage time and on whom
+   * (stage/driver.ts), or null: a brawl goes on to that man.
+   */
+  nextBlow: { readonly t: number; readonly on: number } | null = null;
+  /** How many enemies walk in after the wave about to come in, in this replay (stage/driver.ts), or null for unknown. */
+  arriving: number | null = null;
+  /** How many of the act about to start's hits strike Augie (stage/driver.ts reads them off the timeline), or null. */
+  actHits: number | null = null;
+  /** When the next blow on this hit's victim lands, in stage time, or null for none in this replay (stage/driver.ts). */
+  nextOn: number | null = null;
+  /** The enemies' row scale as drawn (layout/encounter.ts `rowFit` where the row ends), easing with the row's moves. */
+  private readonly row = new Channel(1);
+  /** Whether the row's scale has been measured, and whether a new size makes the next measure land at once. */
+  private rowKnown = false;
+  private rowJump = false;
 
   constructor(env: DirectorEnv) {
     this.env = env;
@@ -282,7 +581,9 @@ export class Director {
    * while a cut is under way (`beatOpened` with a new picture) Augie and the people change place in its hold, unseen.
    */
   place(scene: StageScene, t: number): void {
+    if (this.placedOnce && (scene.width !== this.width || scene.height !== this.height)) this.relayout(scene);
     this.width = scene.width;
+    this.height = scene.height;
     this.picture = scene.picture;
     this.placeNow = { plate: scene.plateKey, mirror: scene.mirror };
     const live = new Set<Who>(["augie"]);
@@ -292,9 +593,11 @@ export class Director {
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
     }
     for (const p of scene.people) {
+      // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
+      if (p.drawn === null) continue;
       const key = p.key as Who;
       live.add(key);
-      this.putExtra(key, "person", p.who, "person", null, p.feet.x, p.feet.y, p.height, false, t);
+      this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
       Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face });
     }
     for (const w of scene.waiting) {
@@ -313,6 +616,40 @@ export class Director {
     this.placedOnce = true;
   }
 
+  /**
+   * A new size is not a restaging (the owner, 2026-12-06, BRIEF 5.13: resizing "just kind of awkwardly pops in"): the
+   * picture and every plate on the page move with the window in the frame it changes, and a figure that walked or slid
+   * to where the new layout stands it arrived up to 900 ms after them, gliding over the picture. Every figure the
+   * scene names now stands at its new place at once, a move under way carried along to the same end; one leaving goes
+   * with the picture. Placing the scene after this finds nobody moved.
+   */
+  private relayout(scene: StageScene): void {
+    this.rowJump = true;
+    const was = this.picture;
+    const now = scene.picture;
+    const kx = now.w / Math.max(1, was.w);
+    const ky = now.h / Math.max(1, was.h);
+    const at = new Map<Who, { readonly x: number; readonly y: number; readonly height: number }>([["augie", { ...scene.augie.feet, height: scene.augie.height }]]);
+    for (const e of scene.enemies) at.set(e.uid, { ...e.feet, height: e.height });
+    for (const p of scene.people) if (p.drawn !== null) at.set(p.key as Who, { ...p.feet, height: p.height });
+    for (const w of scene.waiting) if (!this.cameIn.has(w.wave)) at.set(w.key as Who, { ...w.feet, height: w.height });
+    for (const r of this.rigs.values()) {
+      const to = r.leaveAt === null ? at.get(r.who) : undefined;
+      const end = r.slot.final();
+      const x = to?.x ?? now.x + (end - was.x) * kx;
+      r.slot.map((v) => x + (v - end) * kx);
+      r.lunge.map((v) => v * kx);
+      r.knock.map((v) => v * kx);
+      r.approach *= kx;
+      r.dy.map((v) => v * ky);
+      r.lift.map((v) => v * ky);
+      if (r.walk !== null) r.walk = { ...r.walk, amp: r.walk.amp * ky };
+      r.feetY = to?.y ?? now.y + (r.feetY - was.y) * ky;
+      r.height = to?.height ?? r.height * ky;
+    }
+    this.entries = this.entries.map((e) => ({ ...e, x: now.x + (e.x - was.x) * kx, y: now.y + (e.y - was.y) * ky, height: e.height === null ? null : e.height * ky }));
+  }
+
   /** When a cut now under way swaps the picture, or null: what changes place unseen waits for it. */
   private swapAt(t: number): number | null {
     return this.cut !== null && t < this.cut.swapAt ? this.cut.swapAt : null;
@@ -324,8 +661,7 @@ export class Director {
     if (r === undefined) {
       r = newRig("augie", 1);
       this.rigs.set("augie", r);
-      r.id = "augie";
-      r.role = "augie";
+      nameRig(r, "augie", "augie", this.named++);
       r.slot.place(feet.x);
       r.pool.place(this.lamp === "augie" ? 1 : POOL_REST);
       r.rest = pose;
@@ -366,8 +702,7 @@ export class Director {
       this.rigs.set(who, r);
       // The figure it is drawn as never changes; the store names it even when the newest observation no longer does
       // (one that dies in the replay that brought it; store.ts `learnArrivals`).
-      r.id = id;
-      r.role = role;
+      nameRig(r, id, role, this.named++);
       r.height = height;
       r.feetY = y;
       r.slot.place(x);
@@ -381,8 +716,20 @@ export class Director {
       // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room); the row's
       // scale follows the slots as they slide (app.ts `rowFit`). After a snap the row is already where it ends. A
       // figure still falling keeps its place until it has drained away.
+      const shift = Math.abs(r.slot.final() - x);
       if (this.reduced || this.snapped) r.slot.place(x);
-      else r.slot.to(Math.max(t, r.walk?.t1 ?? t, this.exitsEnd() - 60), beat.slide, x, ease.inOut);
+      // A hair's shift (the page laying the row out again for the row's new scale) ends the move under way there, or
+      // lands at once: never a new eased slide, which restarted many times a second crept the row for seconds (defect 10).
+      else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
+      else {
+        // It walks there in strides once a fallen figure has drained away, never sliding across its ink (the join's look,
+        // defect 6: the wine cellar's rats slid 150 px in 400 ms in their idle paintings over the dead man's figure).
+        const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd());
+        const ms = Math.max(beat.slide, walkMs(shift, this.width));
+        const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
+        r.slot.to(at, ms, x, strides(steps));
+        this.stride(r, at, ms, steps);
+      }
     }
     r.height = height;
     r.feetY = y;
@@ -405,8 +752,7 @@ export class Director {
     if (r === undefined) {
       r = newRig(who, 1, kind);
       this.rigs.set(who, r);
-      r.id = id;
-      r.role = role;
+      nameRig(r, id, role, this.named++);
       r.wave = wave;
       r.slot.place(x);
       r.value.place(value);
@@ -480,17 +826,51 @@ export class Director {
     }
     const swarm = r.role === "swarm";
     const from = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? (mark === null ? null : { ...standAt(this.picture, mark), height: null }));
+    // Its waiting figure stood until now (`waveIn`): this one takes its place on this frame.
+    if (from !== null && "key" in from && from.key !== undefined) this.rigs.delete(from.key);
     const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1, height: null };
-    const ms = from === null ? beat.walk : walkMs(x - start.x, this.width);
+    // As long as its way is, down from a raised spot too (the join's look: off the Jungle's viaduct a Yard Bull dropped
+    // into the row in under 200 ms, its walk timed by the sideways way alone).
+    const ms = from === null ? beat.walk : walkMs(Math.hypot(x - start.x, start.y - r.feetY), this.width);
+    // In strides, down and forward with each (`STRIDE`).
+    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
+    const gait = strides(steps);
     r.slot.place(start.x);
-    r.slot.to(t, ms, x, from === null ? ease.out : ease.inOut);
-    r.dy.set(t, start.y - r.feetY).to(t, ms, 0, ease.inOut);
+    r.slot.to(t, ms, x, gait);
+    r.dy.set(t, start.y - r.feetY).to(t, ms, 0, gait);
     // From where it waited, at the size it stood there; from a way in, as small as that spot's perspective makes it.
-    r.grow.set(t, start.height === null ? start.scale : start.height / Math.max(1, r.height)).to(t, ms, 1, ease.inOut);
-    r.walk = { t0: t, t1: t + ms, period: swarm ? 70 : 130, amp: swarm ? 3 : 6 };
+    r.grow.set(t, start.height === null ? start.scale : start.height / Math.max(1, r.height)).to(t, ms, 1, gait);
+    // The walk's lean by class (notes/motion-design.md 4.7): a rat scurries, a man leans into the walk, a heavy figure
+    // lands each step with a squash, a boss with dust.
+    const b = CLASS[r.weight].bob;
+    this.stride(r, t, ms, steps);
+    const way = Math.sign(x - start.x) * r.side;
+    if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
+    if (r.weight === "boss" || (r.weight === "heavy" && this.level === "lively")) for (let k = 1; k < steps && k <= 4; k++) this.dust(r, t + (k * ms) / steps, 0.6);
+    // It lands with a settle, and dust at its feet.
+    r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);
+    this.dust(r, t + ms, swarm ? 0.5 : 0.8);
     // Out of the dark and into the light.
     r.value.set(t, skin.stage.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lampOn, this.lamp === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * The row's fit where it ends, `k`, as app.ts measures it this frame; returns the scale to draw it at. While the row
+   * moves (a wave walking in, a gap closing after a death) the drawn scale eases to a new end with the slides; a first
+   * measure, a load, a new size, a skip and the off level land at once (motion look, defects 1 and 10: a fit read from
+   * figures mid-move shrank the row to nothing and back for 1.7 s, and kept the row creeping after input opened).
+   */
+  fitRow(k: number, t: number): number {
+    const shift = Math.abs(this.row.final() - k);
+    if (shift > 1e-4) {
+      if (!this.rowKnown || this.rowJump || this.reduced || this.snapped || !this.moving(t)) this.row.place(k);
+      else if (shift < 0.01 && !this.row.still(t)) this.row.retarget(k);
+      else this.row.to(t, beat.slide, k, ease.inOut);
+    }
+    this.rowKnown = true;
+    this.rowJump = false;
+    return this.row.at(t);
   }
 
   // ---------------------------------------------------------------------------
@@ -511,6 +891,7 @@ export class Director {
     return this.lamp;
   }
 
+
   // ---------------------------------------------------------------------------
   // Augie's turn
 
@@ -519,38 +900,91 @@ export class Director {
     const a = this.rigs.get("augie");
     if (a === undefined) return;
     this.light("augie", t);
-    this.entries = [];
+    this.dropEntries(t);
+    a.swept = false;
     const pose = this.env.playPose(card);
+    const s = this.scale();
+    // A Block card puts his guard up, forearms by his hat brim, where the guard is painted (art top-up 4; the owner,
+    // 2026-12-07, BRIEF 5.16): drawn back a little into it; the Block's own cue braces him as it lands.
+    if (pose !== "boot" && this.env.guards?.(card) === true && this.has(a, "guard")) {
+      a.pose.cut(t, "guard");
+      if (this.reduced) return;
+      // Settling into it while the play lasts, never standing frozen in it.
+      a.squash.to(t, 90, 0.035, ease.out);
+      a.tilt.to(t, 90, -2.5 * DEG, ease.out).to(t + 90, SETTLE_MS, -1 * DEG, ease.linear);
+      a.lunge.to(t, 90, -12 * s, ease.out).to(t + 90, SETTLE_MS, -2 * s, ease.linear);
+      return;
+    }
     if (pose === "boot") {
-      // ui-v2 section 9: an Attack at one enemy goes to it, a figure's width short, and comes back after the blow;
-      // one that reaches every enemy winds up where he stands.
+      // ui-v2 section 9: an Attack at one enemy goes to it, a figure's width short, and comes back after the blow. One
+      // that reaches every enemy goes to the first it strikes and on to each in turn, a brawl (the join's look, defect 4:
+      // Bar Brawl punched the air from his place while men 300 to 700 px away reeled); at one he has his back to, or one
+      // close enough, he winds up where he stands and sweeps forward on its first hit.
       const target = this.env.playTarget(card);
-      const v = target === null ? undefined : this.rigs.get(target);
-      if (v === undefined || this.reduced) this.windUp(a, t);
-      else {
-        a.approach = Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - (v.role === "swarm" ? 0.5 : 0.3) * v.height);
+      const first = target ?? this.blowOn;
+      const v = first === null ? undefined : this.rigs.get(first);
+      a.throws = target === null ? "sweep" : "blow";
+      this.blowOn = null;
+      // His blow lands when the timeline lays it (the play's first hit); without one, after the approach and a wind-up.
+      const blow = this.blowAt !== null && this.blowAt > t + 120 ? this.blowAt : t + beat.approach + 110;
+      this.blowAt = null;
+      a.approach = v === undefined ? 0 : this.approachTo(a, v);
+      if (v === undefined || this.reduced || (a.throws === "sweep" && a.approach <= 0)) {
+        a.approach = 0;
+        this.augieWindUp(a, t);
+      } else {
         a.pose.cut(t, "idle");
-        a.lunge.to(t, beat.approach, a.approach, ease.inOut);
-        a.walk = { t0: t, t1: t + beat.approach, period: beat.walkBobPeriod / 2, amp: beat.walkBob * this.scale() };
+        // Quick strides in, leaning into them (not a glide), a plant, and at once the wind-up into the blow: he never
+        // stands at the enemy waiting for it (motion look, defect 3: a 100 ms dash, then 170 ms standing in idle). The
+        // store gives a far dash its time (`dash`).
+        const wind = dashWind(blow - t);
+        const go = Math.max(100, blow - t - wind);
+        const plant = t + go;
+        const n = Math.max(2, Math.round(go / DASH.stride));
+        a.lunge.to(t, go, a.approach, strides(n));
+        this.stride(a, t, go, n);
+        a.tilt.to(t, Math.min(80, go / 2), this.lv(5 * DEG), ease.out);
+        a.squash.set(plant, 0.04).to(plant, 50, 0.06, ease.out);
+        // The wind-up from the plant: drawn back and leaning back, still moving when the blow comes.
+        const pull = this.lv(26) * s;
+        a.lunge.to(plant, (blow - plant) * 0.6, a.approach - pull * 0.8, ease.out).to(plant + (blow - plant) * 0.6, (blow - plant) * 0.4, a.approach - pull, ease.linear);
+        a.tilt.to(plant, blow - plant, -this.lv(5 * DEG), ease.out);
       }
       return;
     }
     a.pose.cut(t, pose);
     if (this.reduced) return;
-    // A small beat of doing it: a lean in to talk, a crouch to look, a lift to read, a tilt to drink.
-    if (pose === "lips") a.lunge.to(t, 140, 18 * this.scale(), ease.out);
-    else if (pose === "lens" || pose === "key") a.squash.to(t, 120, 0.035, ease.out);
-    else a.lift.to(t, 90, -8, ease.out).to(t + 90, 160, 0, ease.in);
-    // SPEC §8.2: the drink stand-in is idle with a 6 degree tilt.
+    const lively = this.level === "lively";
+    // A small beat of doing it: a lean in to talk, a crouch to look, a lift to read, a tilt to drink, a shove. Each then
+    // carries on, slowly, while the play lasts (a play runs half a second at least), so he never stands frozen in the
+    // card's painting (the paintings stage's captures: 300 ms and more still after a talk, a look or a read).
+    if (pose === "lips") {
+      a.lunge.to(t, 140, 18 * s, ease.out).to(t + 140, SETTLE_MS, 24 * s, ease.linear);
+      if (lively) a.nod.to(t, 75, -0.015, ease.out).to(t + 75, 75, 0, ease.inOut).to(t + 150, 75, -0.015, ease.out).to(t + 225, 75, 0, ease.inOut);
+    } else if (pose === "lens" || pose === "key" || pose === "look") {
+      a.squash.to(t, 120, 0.035, ease.out).to(t + 120, SETTLE_MS, 0.045, ease.linear);
+      a.nod.to(t, 120, -0.01, ease.out).to(t + 120, SETTLE_MS, -0.016, ease.linear);
+    } else if (pose === "force") {
+      a.lunge.to(t, 90, 30 * s, ease.out).to(t + 90, 200, 0, ease.out);
+      a.squash.to(t, 60, 0.08, ease.out).to(t + 60, 200, 0, ease.out);
+    } else {
+      a.lift.to(t, 90, -8 * s, ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
+      if (pose === "book") a.rise.to(t, 90, 0.02, ease.out).to(t + 90, SETTLE_MS, 0, ease.soft);
+    }
+    // SPEC §8.2: the drink stand-in is idle with a 6 degree tilt; lively lets him sway as it goes down.
     if (pose === "drink" && !this.env.hasArt("drink")) a.tilt.to(t, 120, -0.105, ease.out);
+    else if (pose === "drink" && lively) a.tilt.to(t + 120, 200, 0.03, ease.inOut).to(t + 320, 400, 0, ease.inOut);
   }
 
-  /** The play's block ends: Augie settles back into his step's pose, back at his spot. */
+  /** The play's block ends: Augie settles back into his step's pose, back at his spot (his blow may have sent him already). */
   playEnd(t: number): void {
     const a = this.rigs.get("augie");
     if (a === undefined || a.leaveAt !== null) return;
     if (a.pose.final() !== "hurt") a.pose.cut(Math.max(t, a.pose.lastAt()), a.rest);
     this.home(a, t);
+    a.approach = 0;
+    a.throws = null;
+    a.swept = false;
   }
 
   /**
@@ -565,7 +999,7 @@ export class Director {
     const step = Math.min(260, 1100 / Math.max(1, cards.length));
     cards.forEach((_, i) => {
       const at = t + i * step;
-      if (!this.reduced) a.lift.to(at, 70, -6, ease.out).to(at + 70, 120, 0, ease.in);
+      if (!this.reduced) a.lift.to(at, 70, -6 * this.scale(), ease.out).to(at + 70, 120, 0, ease.in);
     });
   }
 
@@ -587,16 +1021,48 @@ export class Director {
     this.light(null, t);
   }
 
-  /** An enemy's act starts: the lamp finds it, and an attack winds up (§8.4 `enemyAct`). */
+  /** An enemy's act starts: the lamp finds it, and an attack winds up through the act's lead (§8.4 `enemyAct`; 4.6). */
   actStart(uid: number, t: number): void {
-    this.entries = [];
+    this.dropEntries(t);
     const r = this.rigs.get(uid);
     if (r === undefined) return;
     this.light(uid, t);
     r.hits = 0;
-    const attacks = this.env.attacks(uid);
-    if (attacks === true) this.windUp(r, t);
-    else if (!this.reduced) {
+    // An act whose intent the screen does not show (the Smoked Glasses hide them all, V34f) strikes all the same: its
+    // blows are on the timeline, and its kind's way of hitting gives how (the motion merge, 2026-12-08: Hale's Gavel
+    // under the Glasses landed with no wind-up, no raise and no contact painting).
+    const hits = this.actHits ?? 0;
+    this.actHits = null;
+    const known = this.actHits;
+    const attack = this.env.attackOf(uid) ?? (hits > 0 ? { how: this.env.howOf?.(uid) ?? null, hits } : null);
+    r.throws = attack === null ? null : this.throwOf(r, attack.how);
+    r.strikes = attack?.hits ?? 0;
+    const blow = this.blowAt !== null && this.blowAt > t ? this.blowAt : t + ACT_LEAD[r.weight];
+    this.blowAt = null;
+    // The wind-up takes its class's lead and ends on the blow; a blow that comes later (a word or a tick before it)
+    // leaves the figure in its idle until then, never held drawn back (motion look, defect 5).
+    r.coil = null;
+    r.approach = 0;
+    if (r.throws !== null) {
+      const lead = ACT_LEAD[r.weight];
+      let from = Math.max(t, blow - lead);
+      // A blow that cannot reach Augie from the row steps out to him first (the owner's staging, BRIEF 5.4): its steps,
+      // then its wind-up from there. The store timed the act by `stepOut`, so both fit before the blow; with less time
+      // (the enemy turn's cap pressing it), they share what there is. Only when the act strikes him.
+      const v = this.rigs.get("augie");
+      if (melee(r.throws) && v !== undefined && !this.reduced && (known === null ? r.strikes : known) > 0) {
+        r.approach = this.approachOf(r, v, this.aimPose(r, r.throws));
+        const want = stepOutMs(r.weight, r.approach / this.scale());
+        if (r.approach > 0) {
+          const k = Math.min(1, (blow - t) / (want + lead));
+          from = blow - lead * k;
+          this.goOut(r, from - want * k, want * k);
+        }
+      }
+      // A raise painting shows from the wind-up, or while it steps out of the row (never held still before either).
+      r.coil = { from, blow, raise: r.approach > 0 ? t : from };
+      this.windUp(r);
+    } else if (!this.reduced) {
       // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
@@ -607,21 +1073,227 @@ export class Director {
     const r = this.rigs.get(uid);
     if (r === undefined || r.leaveAt !== null) return;
     r.pose.cut(Math.max(t, r.pose.lastAt() + beat.reducedHold), r.rest);
+    // Out of the row with no blow struck (an act that did not get to it): home at a walk, as after one.
+    if (r.approach > 0 && r.lunge.final() !== 0 && !this.reduced) this.walkHome(r, t);
     this.home(r, t);
+    r.approach = 0;
+    r.throws = null;
+    r.coil = null;
     if (this.lamp === uid) this.light(null, t);
   }
 
   sceneAct(t: number): void {
     // The Scene's own arrivals (the drain's pick) are no wave's: they come from where the room acts (`arrived.from`).
-    this.entries = [];
+    this.dropEntries(t);
     this.light(null, t);
   }
 
   // ---------------------------------------------------------------------------
   // Shared beats
 
-  /** Anticipation: pull back and crouch, then hold until the hit's cue throws the strike. */
-  private windUp(r: Rig, t: number): void {
+  /** Lively's 1.5 times on knocks, leans and wind-ups (4.4; the motion look found 1.3 times hardly a step). */
+  private lv(x: number): number {
+    return this.level === "lively" ? x * 1.5 : x;
+  }
+
+  /**
+   * A reaction on a figure whose act's blow is still to come ends at `after`: its wind-up is laid again from then (or
+   * from where it was due, if later), so a Bleeding tick at Hale's act's start flinches him and he still winds up.
+   */
+  private rewind(r: Rig, after: number): void {
+    const c = r.coil;
+    if (c === null || c.blow <= after) return;
+    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)) };
+    this.windUp(r);
+  }
+
+  /** Whether a figure has its own painting of `pose` ready (DirectorEnv `painted`): never, without the env's word. */
+  private has(r: Rig, pose: string): boolean {
+    return this.env.painted?.(r.who, pose) === true;
+  }
+
+  /** How far Augie goes toward `v` before his blow on it, a figure's width short (ui-v2 section 9), in px as drawn; 0 for one behind him. */
+  private approachTo(a: Rig, v: Rig): number {
+    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - (v.role === "swarm" ? 0.5 : 0.3) * v.height);
+  }
+
+  /**
+   * How long Augie needs from his card leaving the hand to his first blow on enemy `uid`, in ms at Normal: his dash to it
+   * at `DASH.pace` and the wind-up at its end (`dashWind`); 0 when he strikes from where he stands. The store lays his
+   * play's first blow no sooner (timeline.ts `Replay.dash`).
+   */
+  dash(uid: number): number {
+    const a = this.rigs.get("augie");
+    const v = this.rigs.get(uid);
+    if (this.reduced || a === undefined || v === undefined || v.kind !== "fighter" || v.leaveAt !== null) return 0;
+    const go = this.approachTo(a, v) / this.scale() / DASH.pace;
+    if (go <= 0) return 0;
+    // The time to the blow that leaves `go` for the dash once `dashWind` is taken from it.
+    return Math.ceil(go + 70 <= 175 ? go + 70 : go / 0.6 <= 300 ? go / 0.6 : go + 120);
+  }
+
+  /** How long Augie takes to walk back from his approach to a blow: his walk's pace (ui-v2 section 9), never under its 200. */
+  private walkBack(a: Rig): number {
+    return Math.max(beat.back, walkMs(a.approach, this.width));
+  }
+
+  /** How long a change from painting `from` to `to` is blended: by how far its head travels (`BLEND`). */
+  private blendMs(r: Rig, from: string, to: string): number {
+    const a = this.env.head?.(r.who, from) ?? null;
+    const b = this.env.head?.(r.who, to) ?? null;
+    if (a === null || b === null) return BLEND.unknown;
+    return Math.min(BLEND.max, Math.max(BLEND.min, Math.hypot(a.x - b.x, a.up - b.up) * BLEND.perPx));
+  }
+
+  /**
+   * From the painting a blow left a figure in (`pose`) back to rest at `t`, each change blended by how far its head
+   * travels: through its recover painting where it has one (art top-up 5: the Goon, the Mugger, the Pickpocket, and those
+   * drawn as them), held as painted a moment between. The owner, 2026-12-07 (BRIEF 5.16): "reaction animations for when
+   * they're being hit". Returns when it comes into its rest painting. Reduced motion cuts straight back.
+   */
+  private backToRest(r: Rig, pose: string, t: number): number {
+    if (this.reduced) {
+      r.pose.cut(t, r.rest);
+      return t;
+    }
+    let at = t;
+    let from = pose;
+    if (pose === "hit" && this.has(r, "recover")) {
+      const ms = this.blendMs(r, pose, "recover");
+      r.pose.cut(at, "recover", ms);
+      at += ms + RECOVER_HOLD;
+      from = "recover";
+    }
+    // Into a step's painting that faces the other way (Augie up from one knee to work the valve wheel, which faces left):
+    // he rises facing as he fell, in that painting's twin, and turns once up. Both at once moved his head 34 px on the
+    // cut (the second pass's look).
+    const twin = r.rest.endsWith(".left") ? r.rest.slice(0, -".left".length) : null;
+    if (twin !== null && !from.endsWith(".left") && from !== twin && this.has(r, twin)) {
+      const ms = this.blendMs(r, from, twin);
+      r.pose.cut(at, twin, ms);
+      at += ms + RECOVER_HOLD;
+      from = twin;
+    }
+    r.pose.cut(at, r.rest, this.blendMs(r, from, r.rest));
+    return at;
+  }
+
+  /**
+   * How a blow is thrown (4.6): a shot, a thrown bottle, a small figure's bite, a raise painting's chop, else a blow. A
+   * figure with a contact painting paints its attack as the raise (art top-up 4), whoever it is.
+   */
+  private throwOf(r: Rig, how: HowDone | null): Throw {
+    if (how === "gun") return "shot";
+    if (how === "bottle") return "throw";
+    if (r.weight === "small" || how === "bite") return "bite";
+    if (RAISES.has(r.id) || r.id === "dunne" || this.has(r, "contact")) return "raise";
+    return "blow";
+  }
+
+  /**
+   * Whether `v` stands on the side `a` faces. Nothing is mirrored (the maintainer's ruling, 2026-12-03), so an enemy of a
+   * row that stands left of Augie (Tar Street's jammed door puts him at 0.8, inside the row) has its back to him: it
+   * strikes where it faces, as before, and never walks backwards into him.
+   */
+  private faces(a: Rig, v: Rig): boolean {
+    return (v.slot.final() - a.slot.final()) * a.side > 0;
+  }
+
+  /** An enemy's blow's own lunge (4.6): its class's reach and its own share, in px as drawn. */
+  private fullReach(a: Rig): number {
+    return REACH * CLASS[a.weight].reach * own(a, 9) * this.scale() * (this.level === "lively" ? 1.15 : 1);
+  }
+
+  /**
+   * How far a blow must carry its figure from where it stands for its painting in `pose` to land `OVERLAP_PX` into its
+   * victim standing at rest (px as drawn): the room between them less both paintings' reach (actors.ts `front`).
+   */
+  private contact(a: Rig, v: Rig, pose: string): number {
+    const reachA = this.env.front?.(a.who, pose) ?? 0.3 * a.height;
+    const reachV = this.env.front?.(v.who, v.rest) ?? 0.25 * v.height;
+    return Math.abs(a.slot.final() - v.slot.final()) - reachA - reachV + OVERLAP_PX * this.scale();
+  }
+
+  /**
+   * How far an enemy steps out of the row before its blow (px as drawn): none when its lunge carries it there (up to
+   * `SLACK` times its class's reach), else the rest of the way after its class's lunge. The owner, 2026-12-07 (BRIEF 5.4,
+   * 5.16): blows from the back of the row landed 300 to 700 px short of Augie, their mark on him.
+   */
+  private approachOf(a: Rig, v: Rig, pose: string): number {
+    if (!this.faces(a, v)) return 0;
+    const full = this.fullReach(a);
+    const c = this.contact(a, v, pose);
+    return c > SLACK * full ? c - full : 0;
+  }
+
+  /**
+   * How far an enemy's blow reaches from its slot as it winds up (4.6): from a step out, that and its class's lunge; from
+   * where it stands, until its painting meets its victim (BRIEF 5.4: staging must make sense), never under two fifths of
+   * its class's reach (a blow from close by still travels) nor over `SLACK` times it.
+   */
+  private blowReach(a: Rig, v: Rig | undefined, pose: string): number {
+    const full = this.fullReach(a);
+    if (a.approach > 0) return a.approach + full;
+    if (v === undefined) return full;
+    return Math.min(SLACK * full, Math.max(CLOSE_SHARE * full, this.contact(a, v, pose)));
+  }
+
+  /** The painting an enemy's blow is reckoned in: a raise painting's chop where it has no contact painting, else the blow's. */
+  private aimPose(r: Rig, throws: Throw | null): string {
+    return throws === "raise" && !this.has(r, "contact") ? this.raisePose(r) : this.strikePose(r, 1, throws);
+  }
+
+  /**
+   * How long enemy `uid` steps out of the row to strike Augie from where it stands now, in ms at Normal (theme/weight.ts
+   * `STEP_OUT`), 0 for a blow that reaches from there, a shot, a throw or a call. The store times its act by it.
+   */
+  stepOut(uid: number): number {
+    const r = this.rigs.get(uid);
+    const v = this.rigs.get("augie");
+    if (this.reduced || r === undefined || v === undefined || r.kind !== "fighter" || r.leaveAt !== null) return 0;
+    const throws = this.throwOf(r, this.env.attackOf(uid)?.how ?? this.env.howOf?.(uid) ?? null);
+    if (!melee(throws)) return 0;
+    return stepOutMs(r.weight, this.approachOf(r, v, this.aimPose(r, throws)) / this.scale());
+  }
+
+  /**
+   * Out of the row toward its victim from `t0` over `ms` (its `approach`): quick steps with its class's bob, leaning into
+   * them, then a plant where its wind-up starts. It is drawn in front of its row while it acts (actors.ts `depthOf`).
+   */
+  private goOut(r: Rig, t0: number, ms: number): void {
+    const steps = Math.max(1, Math.round(ms / 110));
+    r.lunge.to(t0, ms, r.approach, strides(steps));
+    this.stride(r, t0, ms, steps);
+    r.tilt.to(t0, Math.min(90, ms / 2), this.lv(4 * DEG), ease.out);
+  }
+
+  /** How long a figure's stride takes walking: a rat scurries at its bob's pace. */
+  private strideMs(r: Rig): number {
+    return r.weight === "small" ? CLASS.small.bob.period : STRIDE.ms;
+  }
+
+  /** A walk's bob in `steps` strides from `t0` over `ms` (`STRIDE`): off the floor mid-stride, landing with a squash. */
+  private stride(r: Rig, t0: number, ms: number, steps: number): void {
+    const squash = Math.max(STRIDE.squash, CLASS[r.weight].bob.squash);
+    r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: this.lv(STRIDE.bob[r.weight]) * this.scale(), squash };
+  }
+
+  /**
+   * Home from a blow struck out of the row, at a walk's pace in strides (as Augie walks back from his), drawn in front
+   * of the row it passes and behind the next striker stepping out (`homing`). Its body straightens over `ms`, with its
+   * painting's blend back to rest, so its head moves with its feet.
+   */
+  private walkHome(r: Rig, t: number, ms?: number): void {
+    const walk = this.walkBack(r);
+    const steps = Math.max(2, Math.round(walk / STRIDE.ms));
+    r.lunge.to(t, walk, 0, strides(steps));
+    this.stride(r, t, walk, steps);
+    r.homing = t + walk;
+    this.home(r, t, ms);
+  }
+
+  /** Augie's wind-up where he stands (an Attack at every enemy): pull back and crouch until the first hit. */
+  private augieWindUp(r: Rig, t: number): void {
     if (this.reduced) return;
     const s = this.scale();
     r.lunge.to(t, beat.windUp, -PULL * s, ease.out);
@@ -629,124 +1301,571 @@ export class Director {
     r.tilt.to(t, beat.windUp, -0.07, ease.out);
   }
 
-  /** The frame a figure strikes in: Augie keeps the played card's pose (boot for an Attack), a boss alternates its two. */
-  private strikePose(a: Rig): string {
+  /**
+   * An enemy's anticipation (4.6), from its coil's start to its blow, so the blow lands on the hit's cue: drawn back,
+   * crouched (a heavy figure risen), leaning back, never still (it creeps the last of the way), then in the last 40 ms
+   * the travel to 85% of the reach. A raise painting shows for its last 220 ms at most; a gunman stays at its slot; a
+   * bottle is thrown so it lands on the cue. Each figure's own share keeps two of a kind from moving alike.
+   */
+  private windUp(r: Rig): void {
+    const c = r.coil;
+    if (this.reduced || c === null) return;
+    const s = this.scale();
+    const t = c.from;
+    const lead = Math.max(40, c.blow - t);
+    const reach = this.blowReach(r, this.rigs.get("augie"), this.aimPose(r, r.throws));
+    // From a step out of the row its wind-up is drawn back from there, and travels on to its blow.
+    const base = r.approach;
+    const toward = base + 0.85 * (reach - base);
+    const travel = c.blow - Math.min(40, lead / 2);
+    const go = travel - t;
+    switch (r.throws) {
+      case "shot":
+        r.tilt.to(t, Math.min(100, lead), -2 * DEG, ease.out);
+        r.squash.to(t, Math.min(100, lead), 0.03, ease.out);
+        r.lunge.to(t, Math.min(100, lead), -6 * s, ease.out);
+        return;
+      case "throw": {
+        const step = t + Math.max(20, lead - 80);
+        const k = this.roomBack(r, this.lv(24) * s, this.lv(6 * DEG), 0);
+        r.lunge.to(t, step - t, -this.lv(24) * s * k, ease.out).to(step, c.blow - step, 28 * s, ease.in);
+        r.tilt.to(t, step - t, -this.lv(6 * DEG) * Math.max(0, k), ease.out).to(step, c.blow - step, 4 * DEG, ease.in);
+        this.fx = this.fx.filter((f) => !(f.kind === "bottle" && f.who === r.who && f.t0 >= t));
+        this.fx.push({ kind: "bottle", who: r.who, to: "augie", t0: step, t1: c.blow });
+        // The bottle drawn back through the wind-up, and the arm out empty from the moment it leaves the hand, where that
+        // painting is (art top-up 4's contact for the Bootlegger), so no second bottle stays in his hand while one flies.
+        if (this.has(r, "contact")) r.pose.cut(t, this.raisePose(r)).cut(step, "contact");
+        return;
+      }
+      case "bite": {
+        const hop = this.lv(14) * own(r, 10) * s;
+        r.squash.to(t, go * 0.6, this.lv(COIL.small.squash) * own(r, 11), ease.out).to(t + go * 0.6, go * 0.4, 0.12, ease.linear).to(travel, c.blow - travel, -0.05, ease.out);
+        r.lunge.to(t, go, base - COIL.small.pull * own(r, 12) * s, ease.out).to(travel, c.blow - travel, toward, ease.in);
+        r.lift.to(travel, (c.blow - travel) / 2, -hop, ease.out).to(travel + (c.blow - travel) / 2, (c.blow - travel) / 2, 0, ease.in);
+        return;
+      }
+      default: {
+        const k = COIL[r.weight];
+        // Its weapon goes up for the blow's last 220 ms at most, stepping out of the row or winding up.
+        if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose(r));
+        const big = r.weight === "heavy" || r.weight === "boss";
+        // Drawn back fast to most of the way, then creeping the rest until the travel: still moving when it strikes.
+        const fast = go * 0.6;
+        const room = this.roomBack(r, this.lv(k.pull) * own(r, 12) * s, this.lv(k.lean) * own(r, 13), base);
+        const pull = this.lv(k.pull) * own(r, 12) * s * room;
+        const lean = this.lv(k.lean) * own(r, 13) * Math.max(0, room);
+        r.lunge.to(t, fast, base - pull * 0.8, ease.out).to(t + fast, go - fast, base - pull, ease.linear).to(travel, c.blow - travel, toward, ease.in);
+        r.squash.to(t, fast, k.squash * 0.8, ease.out).to(t + fast, go - fast, k.squash, ease.linear).to(travel, c.blow - travel, 0, ease.in);
+        r.tilt.to(t, fast, -lean * 0.8, ease.out).to(t + fast, go - fast, -lean, ease.linear).to(travel, c.blow - travel, 2 * DEG, ease.in);
+        if (big) {
+          const rise = this.lv(k.lift) * s;
+          r.lift.to(t, fast, rise * 0.8, ease.out).to(t + fast, go - fast, rise, ease.linear).to(travel, c.blow - travel, 0, ease.in);
+          // Coiled at the top: a tremble as it holds the weight up.
+          r.shake = { t0: t + fast, ms: go - fast, amp: 1.5 * s, every: 40 };
+        }
+      }
+    }
+  }
+
+  /**
+   * How much of its wind-up's draw back (`pull` px) and lean back (`lean` radians) a figure, drawn `base` px toward its
+   * victim, has room for before its back leaves the picture, as a share of both, 1 for all of it: below 0 it steps toward
+   * its victim instead, as far as its painting needs to come back inside. The join's look (defect 5): the Bootlegger at
+   * the right end of a row of eight wound up half out of the picture.
+   */
+  private roomBack(r: Rig, pull: number, lean: number, base: number): number {
+    const back = Math.max(...[r.rest, this.raisePose(r)].map((p) => this.env.back?.(r.who, p) ?? 0.3 * r.height));
+    // Its back at rest, against the picture's edge behind it: what it may still move that way.
+    const edge = r.side === -1 ? Math.min(this.width, this.picture.x + this.picture.w) : Math.max(0, this.picture.x);
+    const room = (edge - (r.slot.final() - r.side * back)) * -r.side + base;
+    const need = pull + Math.tan(lean) * r.height * 0.8;
+    return need <= 0 || room >= need ? 1 : Math.max(-1, room / need);
+  }
+
+  /**
+   * The frame a figure strikes in: Augie keeps the played card's pose (boot for an Attack); a raise painter with its
+   * contact painting strikes in it (art top-up 4: the blow landed, the weapon down); Dunne brings his down; a boss, and a
+   * figure with a second attack painting (Ashworth), take their two by turns. `ahead`: the blow that many after the last.
+   */
+  private strikePose(a: Rig, ahead = 0, throws: Throw | null = a.throws): string {
+    const hits = a.hits + ahead;
     if (a.who === "augie") {
       const now = a.pose.final();
       return now === "idle" || now === "hurt" || now === a.rest ? "boot" : now;
     }
-    if (a.role === "boss") return a.hits % 2 === 1 ? "attack1" : "attack2";
+    // The owner, 2026-12-07 (BRIEF 5.16): the raise through the wind-up, the contact painting on the blow's number.
+    if ((throws === "raise" || throws === "throw") && this.has(a, "contact")) return "contact";
+    if (a.id === "dunne") return "attack2";
+    if (a.role === "boss") return hits % 2 === 1 ? "attack1" : "attack2";
+    if (this.has(a, "attack2")) return (a.blows + ahead) % 2 === 1 ? "attack" : "attack2";
     return "attack";
   }
 
-  /** Back to the slot, standing straight: from an Attack's approach over ui-v2's 200, else a step back. */
-  private home(r: Rig, t: number): void {
-    if (this.reduced) return;
-    r.lunge.to(t, r.approach > 0 ? beat.back : beat.ret, 0, r.approach > 0 ? ease.inOut : ease.out);
-    r.approach = 0;
-    r.squash.to(t, beat.ret, 0, ease.out);
-    r.tilt.to(t, beat.ret, 0, ease.out);
-    r.lift.to(t, beat.ret, 0, ease.out);
-  }
-
-  private flashAt(r: Rig, t: number): void {
-    if (this.reduced) return;
-    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
-    if (this.flashes.length >= skin.motion.flashesPerSecond) return;
-    this.flashes.push(t);
-    r.flash = { t0: t, t1: t + 48 };
+  /** A raise painting's wind-up frame: Dunne's raised one, a boss's next, else the attack painting. */
+  private raisePose(a: Rig): string {
+    if (a.id === "dunne") return "attack1";
+    if (a.role === "boss") return (a.hits + 1) % 2 === 1 ? "attack1" : "attack2";
+    return "attack";
   }
 
   /**
-   * A hit (§8.5): the attacker strikes, both freeze for the hit-stop, then the
-   * target flashes paper, shakes and is knocked back 20 px, easing back over
-   * 300 ms. Block that takes part of it rings, and cracks when it gives.
-   * `dur` is the hit's window, after which the attacker returns.
+   * Back to the slot, standing straight: from an Attack's approach over ui-v2's 200, else a step back. What already heads
+   * home keeps going. `ms`: over as long as its painting's blend back to rest, slow at both ends, so feet and painting
+   * come home as one move (the fast step home moved a striker's head 20 to 30 px in a frame).
+   */
+  private home(r: Rig, t: number, ms?: number): void {
+    if (this.reduced) return;
+    if (r.lunge.final() !== 0) r.lunge.to(t, ms ?? (r.approach > 0 ? beat.back : beat.ret), 0, ms !== undefined ? ease.smooth : r.approach > 0 ? ease.inOut : ease.out);
+    for (const c of [r.squash, r.tilt, r.lift, r.spin, r.rise, r.nod]) if (c.final() !== 0) c.to(t, ms ?? beat.ret, 0, ms !== undefined ? ease.smooth : ease.out);
+  }
+
+  private flashAt(r: Rig, t: number): void {
+    if (this.reduced || r.flash?.t0 === t) return;
+    while (this.flashes.length > 0 && this.flashes[0]! <= t - 1000) this.flashes.shift();
+    if (this.flashes.length >= skin.motion.flashesPerSecond) return;
+    this.flashes.push(t);
+    r.flash = { t0: t, t1: t + (this.level === "lively" ? 64 : 48) };
+  }
+
+  /**
+   * The striker whose blow at `t` is marked where its weapon ends, or undefined for a mark at the victim: a blow struck
+   * in a contact painting (art top-up 4), not a thrown bottle, which lands on the victim.
+   */
+  private struckAt(a: Rig | undefined, t: number): Who | undefined {
+    return a !== undefined && a.throws === "raise" && a.pose.at(t) === "contact" ? a.who : undefined;
+  }
+
+  /**
+   * A fall into the painting just cut to (art top-up 4): it starts where the painting before had its head and comes down
+   * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
+   */
+  private fallInto(r: Rig, t: number): void {
+    if (this.reduced) return;
+    r.fall = { t0: t, ms: FALL_MS };
+    const land = t + FALL_MS;
+    r.squash.set(land, 0.07).to(land, 220, 0, ease.out);
+    this.dust(r, land, 1.4);
+    const px = CLASS[r.weight].punch;
+    this.punch(land, r.side === 1 ? -1 : 1, px * 0.4, px);
+  }
+
+  /** Dust at a figure's feet (4.9), `size` times half its width. */
+  private dust(r: Rig, t: number, size: number): void {
+    if (this.reduced) return;
+    this.fx.push({ kind: "dust", who: r.who, t0: t, t1: t + 300, size });
+  }
+
+  /**
+   * The stage punch (4.9): the picture and the figures jolt `px` toward the blow (a slam `down` px down too), shake back
+   * once and settle over 260 ms. The motion look saw 3 px for one frame and nobody could: light jolts 4 to 10 px, lively
+   * nearly twice that.
+   */
+  private punch(t: number, toward: 1 | -1, px: number, down = 0): void {
+    if (this.reduced || px <= 0) return;
+    const k = this.scale() * (this.level === "lively" ? 1.8 : 1);
+    this.punches.push({ t0: t, dx: toward * px * k, dy: down * k });
+  }
+
+  /** How far the stage punch has the picture moved at `t`, in px: a damped shake, at its full size on the blow's frame. */
+  punchAt(t: number): number {
+    let dx = 0;
+    for (const p of this.punches) if (t >= p.t0 && t < p.t0 + PUNCH_MS) dx += p.dx * shook((t - p.t0) / PUNCH_MS);
+    return dx;
+  }
+
+  /** How far down the stage punch has the picture moved at `t` (a slam), in px. */
+  punchDownAt(t: number): number {
+    let dy = 0;
+    for (const p of this.punches) if (t >= p.t0 && t < p.t0 + PUNCH_MS) dy += p.dy * shook((t - p.t0) / PUNCH_MS);
+    return dy;
+  }
+
+  /** Whether a hit pause holds at `t` (lively holds the room's idles through it). */
+  pausedAt(t: number): boolean {
+    return this.pauses.some((p) => t >= p.t0 && t < p.t1);
+  }
+
+  /**
+   * A hit (§8.5; notes/motion-design.md 4.6, 4.7): the attacker's blow lands on the cue's first frame, the frame its
+   * number shows; both hold for the hit pause; the victim takes the knock and lean of its class, scaled by the damage,
+   * and recovers. Block that stops it whole is a brace with a guard mark, and the attacker bounces off. `dur` is the
+   * hit's window, after which the attacker returns.
    */
   hit(target: Who, amount: number, absorbed: number, attacker: Who | null, t: number, dur: number): void {
     const v = this.rigs.get(target);
-    const hs = hitStop(amount);
-    const impact = t + (this.reduced ? 0 : beat.strike);
     const a = attacker === null || attacker === target ? undefined : this.rigs.get(attacker);
+    const aw = a?.weight ?? null;
+    const through = Math.max(0, amount - absorbed);
+    const whole = through === 0;
+    const hs = hitPause(amount, aw) * (whole ? 0.7 : 1);
+    // The way the blow travels on screen: from the attacker toward the other side, else away from the victim's foes.
+    const toward: 1 | -1 = a !== undefined ? a.side : v !== undefined ? (v.side === 1 ? -1 : 1) : 1;
+    // Another blow of this act still to come: the victim holds, and recovers once after the last (4.6).
+    const more = a !== undefined && a.strikes > 1;
+    // Another blow on the victim soon after, by anyone (the cellar's rats one after another): its painting holds to it.
+    const next = this.nextOn !== null && this.nextOn > t ? this.nextOn : null;
+    this.nextOn = null;
+    let pose: string | null = null;
     if (a !== undefined) {
+      a.strikes = Math.max(0, a.strikes - 1);
       a.hits++;
-      a.pose.cut(t, this.strikePose(a));
-      if (!this.reduced) {
-        // From an approach, the blow is a short step in; from the slot, the whole lunge.
-        const reach = a.approach > 0 ? a.approach + 0.3 * REACH * this.scale() : REACH * this.scale() * (a.role === "swarm" ? 0.6 : 1);
-        a.lunge.to(t, beat.strike, reach, ease.in).to(impact + hs, beat.recoil, a.approach > 0 ? a.approach : reach * 0.7, ease.out);
-        a.squash.to(t, beat.strike, -0.05, ease.in).to(impact + hs, beat.recoil, 0, ease.out);
-        a.tilt.to(t, beat.strike, 0.08, ease.in).to(impact + hs, beat.recoil, 0.03, ease.out);
-        this.fx.push({ kind: "smear", who: a.who, t0: t, t1: impact + 70 });
-        // From an approach he stays by the target for the card's next blow; the play's end brings him back.
-        if (a.approach === 0) this.home(a, t + dur);
+      a.blows++;
+      a.coil = null;
+      pose = this.strikePose(a);
+      a.pose.cut(t, pose);
+    }
+    const by = this.struckAt(a, t);
+    // The victim first: the blow is aimed at it as it is drawn on the number's frame. The striker's marks still go under
+    // the victim's (`marks`).
+    const marks = this.fx.length;
+    if (v !== undefined) {
+      this.flinch(v, t);
+      const n = attacker !== null && v.chain.by === attacker && t <= v.chain.until ? v.chain.n + 1 : 1;
+      v.chain = { by: attacker, n, until: t + dur + 60 };
+      v.took = { t, amount, absorbed, by: attacker, hs };
+      const heavy = heavyBlow(amount, aw) && !whole;
+      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, next, by });
+      // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
+      if (!whole) {
+        const big = aw === "heavy" || aw === "boss";
+        const px = big ? CLASS[aw].punch : amount >= 15 ? 6 : amount >= 10 ? 4 : 0;
+        this.punch(t, toward, px, big ? px * 0.5 : 0);
       }
-      a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
     }
-    if (v === undefined) return;
-    this.flinch(v, impact);
-    const through = amount - absorbed > 0;
-    if (through) {
-      v.pose.cut(impact, hurtPose(v)).cut(impact + Math.max(beat.reducedHold, hs + beat.hurtHold), v.rest);
-      this.flashAt(v, impact);
+    // Augie's next blow of a brawl (an Attack at every enemy he went into the row for): he goes on to that man.
+    const onward = a !== undefined && a.who === "augie" && a.throws === "sweep" && a.approach > 0 ? this.nextBlow : null;
+    this.nextBlow = null;
+    if (a !== undefined && pose !== null) {
+      if (!this.reduced) this.strike(a, v, t, hs, dur, whole, this.blendMs(a, pose, a.rest), more, marks, onward);
+      // Another blow to come: a contact painter raises its weapon again as it draws back for it, blended until its next
+      // blow cuts in.
+      if (more && !this.reduced && a.pose.at(t) === "contact") a.pose.cut(t + hs + 40, this.raisePose(a), Math.min(this.blendMs(a, "contact", this.raisePose(a)), Math.max(60, dur - hs - 60)));
+      // Home in its rest painting, blended from the blow's by how far its head goes (the owner, 2026-12-07, BRIEF 5.16:
+      // "the same for attacking"), where the fast return moved it 20 to 40 px in a frame. Augie walks back from his
+      // approach in his walking painting and takes his step's pose as he arrives, as on any walk.
+      if (this.reduced) a.pose.cut(t + Math.max(dur, beat.reducedHold), a.rest);
+      else if (onward !== null) a.pose.cut(t + hs + 20, "idle", Math.min(this.blendMs(a, pose, "idle"), Math.max(60, onward.t - t - hs - 60)));
+      else if (a.approach > 0) a.pose.cut(t + dur, "idle", this.blendMs(a, a.pose.final(), "idle")).cut(t + dur + this.walkBack(a), a.rest, this.blendMs(a, "idle", a.rest));
+      else a.pose.cut(t + dur, a.rest, this.blendMs(a, a.pose.final(), a.rest));
     }
-    if (this.reduced) return;
-    const m = skin.motion;
-    const kb = through ? m.knockback : 6;
-    v.knock.set(impact, kb).to(impact + hs, m.knockbackEase, 0, ease.out);
-    v.squash.set(impact, through ? 0.06 : 0.02).to(impact + hs, 220, 0, ease.out);
-    v.shake = { t0: impact, ms: hs + 160, amp: through ? m.shake : m.shake / 2 };
+    if (v !== undefined) this.rewind(v, t + hs + CLASS[v.weight].hold);
   }
 
-  /** An `hp` event: a fall to 0 holds the hurt pose; Bleeding drips; a heal straightens. */
+  /**
+   * How far an enemy's blow at `t` lunges so its painting's weapon end lands `OVERLAP_PX` into its victim as the victim
+   * is drawn then: its knock, its shake and its painting on the frame the number shows, the striker's own lean and
+   * stretch carrying its weapon end (actors.ts `tip`). Null until both paintings are loaded. The owner's staging (BRIEF
+   * 5.4): a blow reaches the man it hits.
+   */
+  private meet(a: Rig, v: Rig, t: number): number | null {
+    if (!this.faces(a, v)) return null;
+    const pose = a.pose.at(t);
+    const ahead = this.env.front?.(a.who, pose) ?? null;
+    const behind = this.env.front?.(v.who, v.pose.at(t)) ?? null;
+    if (ahead === null || behind === null) return null;
+    // As rig.ts `sample` draws them (the idles left out): the feet, the stretch, the lean.
+    const feet = (r: Rig, lunge: number) => r.slot.at(t) + r.side * (lunge - r.knock.at(t)) + shakeAt(t, r.shake);
+    const sx = (r: Rig) => (1 + r.squash.at(t) * 0.6) * r.grow.at(t);
+    const sy = (r: Rig) => (1 - r.squash.at(t)) * r.grow.at(t);
+    const front = feet(v, v.lunge.at(t)) + v.side * behind * sx(v);
+    const target = front + a.side * OVERLAP_PX * this.scale();
+    const up = this.env.endUp?.(a.who, pose) ?? CLASS[a.weight].high * a.height;
+    const still = feet(a, 0) + a.side * ahead * sx(a) + Math.sin(a.side * a.tilt.at(t)) * up * sy(a);
+    return (target - still) * a.side;
+  }
+
+  /**
+   * The attacker's blow (4.6): contact on `t`, the hold, the follow-through; home in the act's tail, over `homeMs`, or at a
+   * walk from a step out of the row once `more` blows are done. Its marks go in at `marks`, under its victim's. `next`:
+   * Augie's next blow of a brawl, which he goes on to.
+   */
+  private strike(a: Rig, v: Rig | undefined, t: number, hs: number, dur: number, whole: boolean, homeMs: number, more: boolean, marks: number, next: { readonly t: number; readonly on: number } | null): void {
+    const s = this.scale();
+    let at = marks;
+    const mark = (f: Fx) => this.fx.splice(at++, 0, f);
+    // A walk back from the blow before (another hit of this play) never starts: this blow lands first.
+    if (a.walk !== null && a.walk.t0 >= t) a.walk = null;
+    const c = CLASS[a.weight];
+    const big = a.weight === "heavy" || a.weight === "boss";
+    // Contacts of several blows alternate high and low, and the lean with them.
+    const alt = a.hits > 1 ? (a.hits % 2 === 0 ? -1.5 : 1.5) * DEG : 0;
+    const kind = a.throws ?? "blow";
+    if (kind === "shot") {
+      // No lunge: the gun kicks back, its mouth flashes; at lively an ink tracer to the victim.
+      a.lunge.set(t, -this.lv(a.hits > 1 ? 10 : 16) * s).to(t + hs, 200, 0, ease.out);
+      a.tilt.set(t, -this.lv(5 * DEG)).to(t + hs, 200, 0, ease.out);
+      mark({ kind: "muzzle", who: a.who, t0: t, t1: t + 34 });
+      if (this.level === "lively" && v !== undefined) mark({ kind: "tracer", who: a.who, to: v.who, t0: t, t1: t + 17 });
+      this.home(a, t + dur, homeMs);
+      return;
+    }
+    if (kind === "throw") {
+      // The bottle landed: the thrower steps back.
+      a.lunge.to(t + hs, 200, 0, ease.out);
+      a.tilt.to(t + hs, 200, 0, ease.out);
+      return;
+    }
+    // Block repels the blow: the recoil runs 40% further and starts 60 ms sooner.
+    const recoilAt = t + (whole ? Math.max(10, hs - 60) : hs);
+    let reach: number;
+    let back: number;
+    if (a.who === "augie" && kind === "sweep" && a.approach <= 0) {
+      if (a.swept) return;
+      a.swept = true;
+      reach = 40 * s;
+      back = reach;
+      a.lunge.set(t, reach);
+      a.tilt.set(t, this.lv(5 * DEG));
+      mark({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
+      return;
+    }
+    const augie = a.who === "augie";
+    // The body on the blow first: an enemy's weapon end is aimed with its lean and stretch.
+    if (kind === "raise" && a.pose.at(t) !== "contact") {
+      // The chop: the raised weapon comes down, the whole figure dropping over it. A contact painting shows the blow
+      // landed itself, so it strikes as a blow does.
+      a.tilt.set(t, this.lv(10 * DEG) + alt).to(recoilAt, 180, this.lv(2 * DEG), ease.out);
+      a.lift.set(t, 10 * s).to(recoilAt, 180, 0, ease.out);
+      a.squash.set(t, 0.08).to(recoilAt, 180, 0, ease.out);
+      if (big) this.dust(a, t, 0.8);
+    } else if (big) {
+      // The slam: down onto the blow, dust at the front foot.
+      a.tilt.set(t, this.lv(7 * DEG) + alt).to(recoilAt, 180, this.lv(2 * DEG), ease.out);
+      a.lift.set(t, 6 * s).to(recoilAt, 180, 0, ease.out);
+      a.squash.set(t, 0.1).to(recoilAt, 220, 0, ease.out);
+      this.dust(a, t, 1);
+    } else {
+      a.tilt.set(t, this.lv(6 * DEG) + alt).to(recoilAt, 120, this.lv(1.5 * DEG), ease.out);
+      a.lift.set(t, 0);
+      // Stretched along the blow.
+      a.squash.set(t, -0.06).to(recoilAt, 120, 0, ease.out);
+      if (kind === "bite") this.dust(a, t, 0.5);
+    }
+    if (augie && a.approach > 0) {
+      // From an approach, the blow is a step in; he holds the punch through the recovery and walks back at once.
+      reach = a.approach + this.lv(0.4 * REACH) * s;
+      back = a.approach;
+    } else {
+      // An enemy's lands in its victim as drawn on the number's frame, from a step out or from where it stood (BRIEF 5.4).
+      reach = (!augie && v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
+      back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
+    }
+    a.lunge.set(t, reach);
+    // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of its
+    // blow (the paintings stage: a Goon whose blow Block stopped stood 200 ms at the end of its recoil).
+    if (whole) a.lunge.to(recoilAt, Math.max(120, t + dur - recoilAt), back, ease.out);
+    else a.lunge.to(t + hs, 40, reach + 6 * s, ease.out).to(t + hs + 40, Math.max(120, dur - hs - 40), back, ease.out);
+    mark({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
+    if (!augie && a.approach > 0) {
+      // Out of the row: it holds there for its act's next blow, and walks home after its last.
+      if (!more) this.walkHome(a, t + dur, homeMs);
+    } else if (augie && next !== null) {
+      // A brawl: from the man he hit straight on to the next, in strides, drawn back as he gets there.
+      const nv = this.rigs.get(next.on);
+      const to = nv === undefined ? a.approach : this.approachTo(a, nv);
+      const t0 = t + hs + 20;
+      const total = Math.max(80, next.t - t0);
+      const wind = Math.min(90, total * 0.35);
+      const go = total - wind;
+      const n = Math.max(1, Math.round(go / DASH.stride));
+      a.lunge.to(t0, go, to, strides(n)).to(t0 + go, wind, to - this.lv(16) * s, ease.out);
+      this.stride(a, t0, go, n);
+      a.tilt.to(t0, Math.min(60, go / 2), this.lv(5 * DEG), ease.out).to(t0 + go, wind, -this.lv(4 * DEG), ease.out);
+      a.squash.to(t0, 80, 0, ease.out);
+      a.approach = to;
+    } else if (a.approach > 0) {
+      // Back at once, leaning back as he goes (no standing at the target, 4.8), walking at his walk's pace in strides:
+      // ui-v2's 200 ms took him up to 150 px in a frame, gone from the target in one picture and home in the next.
+      const ms = this.walkBack(a);
+      const steps = Math.max(2, Math.round(ms / beat.walkBobPeriod));
+      a.lunge.to(t + dur, ms, 0, strides(steps));
+      this.stride(a, t + dur, ms, steps);
+      a.tilt.to(t + dur, 60, -2 * DEG, ease.out).to(t + dur + 60, ms - 60, 0, ease.inOut);
+      a.squash.to(t + dur, beat.ret, 0, ease.out);
+    } else if (kind !== "sweep") this.home(a, t + dur, homeMs);
+  }
+
+  /**
+   * A victim's reaction to a hit (4.7): by its class, scaled by the damage, built by blows in a row, larger for a kill.
+   * `until` holds the knock and the painting for another blow of this act; `next` holds the painting alone for the next
+   * blow on it by anyone, when that lands soon after the painting would cut back (a rat's bite after a rat's bite).
+   */
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly next?: number | null; readonly by?: Who | undefined }): void {
+    const t = h.t;
+    const c = CLASS[v.weight];
+    // With another blow coming, the painting holds until it lands (it cuts again there), and so do the knock and lean.
+    const cut = h.until != null ? h.until : t + Math.max(beat.reducedHold, h.hs + c.hold);
+    const back = h.until == null && h.next != null && h.next - cut < HOLD_GAP ? Math.max(cut, h.next + 1) : cut;
+    // The owner, 2026-12-07 (BRIEF 5.16), with art top-up 4's paintings where they are: a hit of 15 or more that gets
+    // through puts Augie on one knee (his stagger), and one Block stops whole meets his guard.
+    // When it comes into its rest painting: later than `back` through a recover painting.
+    let home = back;
+    if (h.through > 0) {
+      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      v.pose.cut(t, hurt);
+      // A kill holds the painting into the fall (`hp`): no way back to rest.
+      if (!h.kill) home = this.backToRest(v, hurt, back);
+      this.flashAt(v, t);
+    } else if (this.has(v, "guard")) {
+      v.pose.cut(t, "guard");
+      home = this.backToRest(v, "guard", back);
+    }
+    if (this.reduced) return;
+    const by = h.by === undefined ? {} : { by: h.by };
+    const s = this.scale();
+    // Several blows in a row land high and low by turns.
+    const high = h.n > 1 ? (h.n % 2 === 0 ? 0.55 : 0.7) : c.high;
+    this.pauses.push({ t0: t, t1: t + h.hs });
+    if (h.through === 0) {
+      // Blocked whole: a brace into the blow, no flash; a guard mark where it landed. One with no guard painting (every
+      // enemy) braces twice as hard and leans into it, so it still visibly takes the blow (the join's look, defect 8: the
+      // Peacoat stood in his idle under "-12 · BLOCKED 12", 6 px and 2 degrees).
+      const firm = this.has(v, "guard") ? 1 : 2;
+      const settle = firm === 1 ? 200 : 300;
+      v.knock.set(t, this.lv(c.blocked * firm) * s).to(t + h.hs, settle, 0, ease.out);
+      v.squash.set(t, 0.05 * firm).to(t + h.hs, settle, 0, ease.out);
+      v.tilt.set(t, firm === 1 ? 2 * DEG : this.lv(4 * DEG)).to(t + h.hs, settle, 0, ease.out);
+      v.shake = { t0: t, ms: h.hs, amp: (c.shake / 2) * s, every: c.every };
+      this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high, toward: h.toward, ...by });
+      return;
+    }
+    // Every hit knocks at least three quarters of its class's size, a hit of 12 or more the whole (the motion look:
+    // the commonest blow knocked Augie 18 px, against 24 before the classes).
+    const dmg = 0.75 + 0.25 * Math.min(1, h.amount / 12);
+    const build = Math.min(2.5, 1 + 0.5 * (h.n - 1));
+    const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
+    const k = dmg * (h.kill ? 1.5 : 1) * build * part;
+    const end = h.until ?? t + h.hs;
+    const knock = this.lv(c.knock * k) * s;
+    const lean = -this.lv(c.lean * Math.min(k, 2));
+    if (h.until != null) {
+      // Another blow of this act to come: it keeps giving ground, a fifth further, until that one lands, never frozen
+      // in its painting between them (the paintings stage: Augie stood 200 ms still between a burst's shots).
+      v.knock.set(t, knock).to(t + h.hs, h.until - t - h.hs, knock * 1.2, ease.out).to(end, c.recover, 0, ease.out);
+      v.tilt.set(t, lean).to(t + h.hs, h.until - t - h.hs, lean * 1.2, ease.out).to(end, c.recover, 0, ease.out);
+    } else {
+      // A painting held to the next blow on it recovers more slowly, still straightening when that lands (the cellar's
+      // rats, the boss's men one after another: Augie stood 200 ms still in his hurt painting between them). One that
+      // comes back through its recover painting gets its feet back as it comes into its rest painting, one move.
+      const recover = Math.max(c.recover, home - end);
+      const e = recover > c.recover ? ease.soft : ease.out;
+      v.knock.set(t, knock).to(end, recover, 0, e);
+      v.tilt.set(t, lean).to(end, recover, 0, e);
+    }
+    v.squash.set(t, 0.06).to(end, c.hold, 0, ease.out);
+    v.shake = { t0: t, ms: h.hs, amp: c.shake * (this.level === "lively" ? 1.3 : 1) * s, every: c.every };
+    if (v.weight === "small") {
+      // A rat is thrown: a hop and a turn in the air, and dust where it lands.
+      v.lift.set(t, 0).to(t, 80, -this.lv(16) * s, ease.out).to(t + 80, 80, 0, ease.in);
+      v.spin.set(t, -this.lv(0.14)).to(end, c.recover, 0, ease.out);
+      this.dust(v, t + 160, 0.6);
+    }
+    // The painting's change back to rest is blended (`backToRest`), slow as it lands: no settle on top of it, whose 3%
+    // squash cut in at once dropped the head 10 px in a frame.
+    if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward });
+    // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second: the look found the 18 px star a speck
+    // under the paper flash.
+    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.4 : 1);
+    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200), high, size, kill: h.kill, toward: h.toward, ...by });
+    if (h.heavy) this.dust(v, t, 1);
+  }
+
+  /** An `hp` event: a fall to 0 makes its hit a kill's and holds the hurt pose; Bleeding winces; a heal straightens. */
   hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined) return;
     if (after <= 0 && cause !== "heal") {
-      // Hold the hurt pose into the fall (killed) or the loss: this drops the hit's return to idle.
-      r.pose.cut(t + (this.reduced || cause !== "damage" ? 0 : beat.strike), hurtPose(r));
+      const took = r.took;
+      if (cause === "damage" && took !== null && took.t === t && !this.reduced) {
+        // A killing blow knocks half as far again, with a bigger mark and ink flecks; lively punches every kill.
+        this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === t));
+        const a = took.by === null ? undefined : this.rigs.get(took.by);
+        const toward: 1 | -1 = a !== undefined ? a.side : r.side === 1 ? -1 : 1;
+        const by = this.struckAt(a, t);
+        this.react(r, { t, amount: took.amount, through: Math.max(0, took.amount - took.absorbed), hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by });
+        // Every kill jolts the stage (unless the blow's own punch already did).
+        if (!this.punches.some((p) => p.t0 === t)) this.punch(t, toward, 5);
+      }
+      // Hold the hurt pose (Augie's stagger, if the blow put him on a knee) into the fall (killed) or the loss: this drops
+      // the hit's return to idle. Augie sags as he goes, on through the loss until the ink closes, never standing frozen
+      // (the paintings stage's strips: 130 ms still on one knee before the loss, and 100 ms after it).
+      r.pose.cut(t, r.pose.at(t) === "stagger" ? "stagger" : hurtPose(r));
+      if (who === "augie" && !this.reduced) {
+        r.squash.to(t + 200, 1400, 0.08, ease.soft);
+        r.tilt.to(t + 200, 1400, 4 * DEG, ease.soft);
+      }
       return;
     }
     if (cause === "bleeding") {
       this.fx.push({ kind: "drip", who, t0: t, t1: t + beat.drip });
-      if (!this.reduced) r.squash.set(t + 100, 0.03).to(t + 120, 130, 0, ease.out);
-      if (after > 0) r.pose.cut(t + 100, hurtPose(r)).cut(t + 100 + Math.max(beat.reducedHold, 140), r.rest);
+      const lively = this.level === "lively";
+      // A wince on its number: its hurt painting a moment, doubling over, a small step back, no shake. The motion look
+      // saw a -5 land on Hale in his wind-up with no flinch at all.
+      if (!this.reduced) {
+        const k = lively ? 1.4 : 1;
+        r.tilt.to(t, 90, 4 * DEG * k, ease.out).to(t + 90, 240, 0, ease.inOut);
+        r.squash.to(t, 90, 0.045 * k, ease.out).to(t + 90, 240, 0, ease.inOut);
+        r.knock.to(t, 90, 8 * k * this.scale(), ease.out).to(t + 90, 240, 0, ease.inOut);
+      }
+      if (after > 0) {
+        const back = t + Math.max(beat.reducedHold, lively ? 180 : 140);
+        // Its raise due before it would stand a moment at rest goes on from the wince (the motion merge, 2026-12-08: the
+        // Bookkeeper's tick 150 ms before his blow drew his hurt painting, a frame of idle, then his contact, no raise).
+        const c = r.coil;
+        const raiseAt = c === null || r.throws !== "raise" || this.reduced || c.blow - RAISE_MS >= back + REST_MIN ? null : Math.min(back, Math.max(t + WINCE_MIN, c.blow - RAISE_MS));
+        if (raiseAt !== null && raiseAt < c!.blow) r.pose.cut(t, hurtPose(r)).cut(raiseAt, this.raisePose(r));
+        // Else back to rest blended, as after a blow (a wince is brief: no recover painting).
+        else r.pose.cut(t, hurtPose(r)).cut(back, r.rest, this.reduced ? undefined : this.blendMs(r, hurtPose(r), r.rest));
+        if (lively) this.flashAt(r, t);
+      }
+      this.rewind(r, t + 160);
     } else if (cause === "heal" && !this.reduced) {
       r.squash.to(t, beat.heal * 0.4, -0.04, ease.out).to(t + beat.heal * 0.4, beat.heal * 0.6, 0, ease.inOut);
     }
   }
 
-  /** Block: a gain braces the figure. Block itself is drawn on the plate (ui-v2 D6), never on the stage. */
+  /** Block: a gain braces the figure, a little down into its knees. Block itself is drawn on the plate (ui-v2 D6), never on the stage. */
   block(who: Who, delta: number, t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined || delta <= 0 || this.reduced || r.leaveAt !== null) return;
-    r.squash.to(t, 90, 0.03, ease.out).to(t + 90, 140, 0, ease.out);
+    const deep = (r.who === "augie" ? 0.05 : 0.04) * (this.level === "lively" ? 1.4 : 1);
+    r.squash.to(t, 90, deep, ease.out).to(t + 90, 200, 0, ease.out);
+    r.lift.to(t, 90, 4 * this.scale(), ease.out).to(t + 90, 200, 0, ease.out);
+    this.rewind(r, t + 290);
   }
 
-  /** A status lands (§8.5 `status`): its stamp slams onto the figure, which reacts as the status says. */
+  /** A status lands (§8.5 `status`): its stamp slams onto the figure, which reacts as the status says (4.7). */
   status(who: Who, status: StatusId, delta: number, t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined || delta <= 0) return;
     this.fx.push({ kind: "stamp", who, glyph: status, t0: t, t1: t + beat.stampLand + beat.stampHold + beat.stampDrop });
     if (this.reduced) return;
     const at = t + beat.stampLand;
+    const s = this.scale();
+    const k = this.level === "lively" ? 1.4 : 1;
     switch (status) {
       case "exposed":
-        r.knock.set(at, 8).to(at, 220, 0, ease.out);
-        r.tilt.set(at, -0.06).to(at, 260, 0, ease.out);
+        // A stagger.
+        r.knock.to(at, 60, 10 * s * k, ease.out).to(at + 60, 220, 0, ease.inOut);
+        r.tilt.to(at, 60, -3 * DEG * k, ease.out).to(at + 60, 220, 0, ease.inOut);
         break;
       case "shaken":
-        r.shake = { t0: at, ms: 280, amp: 2.5 };
-        r.squash.set(at, 0.04).to(at, 280, 0, ease.out);
+        // A tremble.
+        r.shake = { t0: at, ms: 420, amp: 2 * s * k, every: 25 };
+        r.squash.set(at, 0.02 * k).to(at, 420, 0, ease.out);
         break;
       case "grit":
-        r.squash.to(at, 90, -0.06, ease.out).to(at + 90, 220, 0, ease.inOut);
+        // It grows: a stretch up and a lift, growing on a little more, then a settle (never held still: the paintings
+        // stage's captures saw 133 ms of Augie frozen tall).
+        r.squash.to(at, 120, -0.04 * k, ease.out).to(at + 120, 120, -0.05 * k, ease.linear).to(at + 240, 240, 0, ease.inOut);
+        r.lift.to(at, 120, -4 * s * k, ease.out).to(at + 120, 120, -5.5 * s * k, ease.linear).to(at + 240, 240, 0, ease.inOut);
         break;
       case "bleeding":
-        r.knock.set(at, 5).to(at, 200, 0, ease.out);
+        r.knock.set(at, 6 * s * k).to(at, 200, 0, ease.out);
         this.fx.push({ kind: "drip", who, t0: at, t1: at + beat.drip });
         break;
     }
+    this.rewind(r, at + 280);
   }
 
   /**
@@ -756,13 +1875,44 @@ export class Director {
    */
   waveIn(wave: number, t: number): void {
     this.cameIn.add(wave);
-    const waited: (Stand & { readonly height: number })[] = [];
+    const arriving = this.arriving ?? Number.POSITIVE_INFINITY;
+    this.arriving = null;
+    this.dropEntries(t);
+    const waited: (Stand & { readonly height: number; readonly key: Who })[] = [];
     for (const [who, r] of this.rigs)
       if (r.kind === "waiting" && r.wave === wave) {
-        waited.push({ x: r.slot.at(t), y: r.feetY + r.dy.at(t), scale: 1, height: r.height * r.grow.at(t) });
-        this.rigs.delete(who);
+        // One that no arrival will take (rule 55's cap) fades out; with no motion each is simply gone, its arrival standing
+        // in its slot at once.
+        if (this.reduced || waited.length >= arriving) {
+          this.letGo(who, t);
+          continue;
+        }
+        waited.push({ x: r.slot.at(t), y: r.feetY + r.dy.at(t), scale: 1, height: r.height * r.grow.at(t), key: who });
+        // It stands where it waited until its arrival walks in from there (`walkIn`), the arrivals coming in one by one:
+        // deleted here, each after the first vanished from its spot for 200 to 365 ms first (the join's look). One its
+        // arrival never takes fades out by `WAVE_HOLD`.
+        r.leaveAt = t + WAVE_HOLD;
+        r.alpha.set(t + WAVE_HOLD - beat.enter, 1).to(t + WAVE_HOLD - beat.enter, beat.enter, 0, ease.in);
       }
     this.entries = waited;
+  }
+
+  /** Forgets the spots a wave still had to walk in from: a waiting figure still standing on one fades out from `t`. */
+  private dropEntries(t: number): void {
+    for (const e of this.entries) if (e.key !== undefined) this.letGo(e.key, t);
+    this.entries = [];
+  }
+
+  /** A waiting figure no arrival takes fades out where it stands from `t` (gone at once with no motion). */
+  private letGo(who: Who, t: number): void {
+    const r = this.rigs.get(who);
+    if (r === undefined || r.kind !== "waiting") return;
+    if (this.reduced || this.snapped) {
+      this.rigs.delete(who);
+      return;
+    }
+    r.alpha.to(t, beat.enter, 0, ease.in);
+    r.leaveAt = t + beat.enter;
   }
 
   /**
@@ -809,36 +1959,70 @@ export class Director {
   }
 
   /**
-   * Killed: holds its hit pose, turns solid ink and drains into its shadow. Fled: backs off to the right into the dark
-   * (§8.5), still facing the fight: nothing is mirrored (the maintainer's ruling, 2026-12-03).
+   * Killed: a figure with a painting of its fall (a boss; Big Sal and the Peacoat since art top-up 4) falls into it and
+   * holds it, the rest hold their hit pose and crumple; then each turns solid ink and drains into its shadow, with dust as
+   * it falls (4.7). Fled: stumbles and backs off to the right into the dark (§8.5), still facing the fight: nothing is
+   * mirrored (the maintainer's ruling, 2026-12-03).
    */
   defeat(uid: number, how: "killed" | "fled", t: number): void {
     const r = this.rigs.get(uid);
     if (r === undefined) return;
     r.pool.to(t, beat.lampOff, 0, ease.in);
     if (this.lamp === uid) this.lamp = null;
+    const boss = r.role === "boss";
+    // Killed out of the row (its own blow's step out, its walk home): it falls where it stands, never sliding home as it
+    // drains.
+    if (how === "killed" && !this.reduced) {
+      r.lunge.set(t, r.lunge.at(t));
+      if (r.walk !== null && t >= r.walk.t0) r.walk = null;
+      r.homing = Number.NEGATIVE_INFINITY;
+    }
+    // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
+    // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
+    const falls = boss || this.has(r, "defeat");
     if (this.reduced) {
-      if (how === "killed") r.pose.cut(t, r.role === "boss" ? "defeat" : "hit");
+      if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed") {
-      r.pose.cut(t, r.role === "boss" ? "defeat" : "hit");
-      r.ink.cut(t + beat.inkAt, true);
-      r.drain.to(t + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
-      r.squash.to(t, beat.drainAt, 0.05, ease.out);
-      r.leaveAt = t + beat.gone;
+    if (how === "killed" && falls && !boss) {
+      r.pose.cut(t, "defeat");
+      r.knock.set(t, r.knock.at(t));
+      this.fallInto(r, t);
+      // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
+      const ink = t + FALL_MS + FALLEN_HOLD;
+      r.ink.cut(ink, true);
+      r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      r.leaveAt = ink + 30 + FALLEN_DRAIN;
+    } else if (how === "killed") {
+      // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
+      const at = boss ? BOSS_FALL : 0;
+      r.pose.cut(t, boss ? "defeat" : "hit");
+      r.knock.set(t, r.knock.at(t));
+      if (boss) this.fallInto(r, t);
+      r.squash.to(t + at + 60, 220, 0.12, ease.out);
+      r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
+      r.ink.cut(t + at + beat.inkAt, true);
+      r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      this.dust(r, t + at + 160, 1.2);
+      r.leaveAt = t + at + beat.gone;
     } else {
+      const s = this.scale();
+      const b = CLASS[r.weight].bob;
       r.pose.cut(t, "idle");
       r.lunge.to(t, 80, 0, ease.out);
+      r.tilt.to(t, 80, -3 * DEG, ease.out).to(t + 80, 200, 0, ease.out);
       r.slot.to(t + 40, beat.walk - 40, this.width + r.height * 0.6, ease.in);
-      r.walk = { t0: t, t1: t + beat.walk, period: r.role === "swarm" ? 70 : 120, amp: r.role === "swarm" ? 3 : 6 };
+      r.walk = { t0: t, t1: t + beat.walk, period: Math.min(b.period, 120), amp: b.amp * s };
       r.ink.cut(t + 160, true);
       r.leaveAt = t + beat.walk;
     }
   }
 
-  /** The encounter ends: a victory leaves Augie in the light; a loss holds his hurt pose and closes the stage in ink (§8.5). */
+  /**
+   * The encounter ends: a victory leaves Augie in the light; a loss holds his hurt pose, or puts him down on one knee
+   * where his stagger is painted (the owner, 2026-12-07, BRIEF 5.16; art top-up 4), and closes the stage in ink (§8.5).
+   */
   encounterEnded(result: "victory" | "loss", t: number): void {
     const a = this.rigs.get("augie");
     if (result === "victory") {
@@ -846,7 +2030,11 @@ export class Director {
       return;
     }
     if (a === undefined) return;
-    a.pose.cut(t, "hurt");
+    if (this.has(a, "stagger")) {
+      const down = a.pose.at(t) === "stagger";
+      a.pose.cut(t, "stagger");
+      if (!down) this.fallInto(a, t);
+    } else a.pose.cut(t, "hurt");
     a.knock.to(t, 200, 10 * this.scale(), ease.out);
     this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : beat.irisMs) });
   }
@@ -856,38 +2044,46 @@ export class Director {
     const r = this.rigs.get(uid);
     if (r === undefined || this.reduced) return;
     r.squash.to(t, 80, -0.03, ease.out).to(t + 80, 160, 0, ease.out);
+    this.rewind(r, t + 240);
   }
 
   // ---------------------------------------------------------------------------
   // Time
 
-  /** Drops what has ended by `t`: finished marks, figures whose exit is over. */
+  /** Drops what has ended by `t`: finished marks, figures whose exit is over, punches and pauses gone by. */
   prune(t: number): void {
     if (this.fx.length > 0) this.fx = this.fx.filter((f) => f.kind === "iris" || f.t1 > t);
     if (this.cut !== null && t >= this.cut.t1) this.cut = null;
+    if (this.punches.length > 0) this.punches = this.punches.filter((p) => t < p.t0 + PUNCH_MS);
+    if (this.pauses.length > 0) this.pauses = this.pauses.filter((p) => t < p.t1);
+    this.row.prune(t);
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
-      for (const c of [r.slot, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) c.prune(t);
+      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) c.prune(t);
       r.pose.prune(t);
       r.ink.prune(t);
       if (r.shake !== null && t >= r.shake.t0 + r.shake.ms) r.shake = null;
       if (r.flash !== null && t >= r.flash.t1) r.flash = null;
       if (r.walk !== null && t >= r.walk.t1) r.walk = null;
+      if (r.fall !== null && t >= r.fall.t0 + r.fall.ms) r.fall = null;
     }
   }
 
   /**
    * Whether anything the director runs still moves at or after `t`: a queued or running move, cut, flash, shake, walk,
-   * exit, mark or picture cut. The stage draws a frame while it does and none once it is still (stage/app.ts); the
-   * idles (breathing, sway) and the rain are not the director's.
+   * exit, mark, punch or picture cut. The stage draws a frame while it does and none once it is still (stage/app.ts);
+   * the idles (breathing, sway) and the rain are not the director's.
    */
   moving(t: number): boolean {
     if (this.cut !== null && t < this.cut.t1) return true;
     if (this.fx.some((f) => t < f.t1)) return true;
+    if (this.punches.some((p) => t < p.t0 + PUNCH_MS)) return true;
+    if (!this.row.still(t)) return true;
     for (const r of this.rigs.values()) {
-      if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1)) return true;
-      if (r.pose.lastAt() > t || r.ink.lastAt() > t) return true;
-      for (const c of [r.slot, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) if (!c.still(t)) return true;
+      if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
+      // A blend into its last painting still under way moves it too.
+      if (r.pose.settledAt() > t || r.ink.lastAt() > t) return true;
+      for (const c of [r.slot, ...moves(r), r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) if (!c.still(t)) return true;
     }
     return false;
   }
@@ -895,13 +2091,16 @@ export class Director {
   /**
    * A snap (a skip to the end, or Instant): show the end state with no motion.
    * Every figure stands in its slot in its pose at rest, a leaving one is gone,
-   * no cut is under way, and the lamp is back on Augie.
+   * no cut, mark, punch or pause is under way, and the lamp is back on Augie.
    */
   snap(): void {
     this.snapped = true;
     this.arrivals.clear();
     this.entries = [];
     this.cut = null;
+    this.punches = [];
+    this.pauses = [];
+    this.row.place(this.row.final());
     this.fx = this.fx.filter((f) => f.kind === "iris");
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null) {
@@ -909,16 +2108,24 @@ export class Director {
         continue;
       }
       r.slot.place(r.slot.final());
-      for (const c of [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.dy, r.grow]) c.reset();
+      for (const c of [...moves(r), r.drain, r.dy, r.grow]) c.reset();
       r.value.place(r.kind === "person" ? skin.stage.bystander : r.kind === "waiting" ? skin.stage.waiting : 1);
       r.rim.place(r.rim.final());
       r.alpha.place(1);
       r.approach = 0;
+      r.throws = null;
+      r.strikes = 0;
+      r.swept = false;
+      r.chain = { by: null, n: 0, until: Number.NEGATIVE_INFINITY };
+      r.took = null;
+      r.coil = null;
+      r.fall = null;
       r.pose.place(r.rest);
       r.ink.reset();
       r.shake = null;
       r.flash = null;
       r.walk = null;
+      r.homing = Number.NEGATIVE_INFINITY;
       r.hits = 0;
     }
     this.lamp = "augie";

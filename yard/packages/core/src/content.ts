@@ -90,7 +90,9 @@ export type RelicDef = {
  * bullet and fist symbol, maybe a knife ... decide whether to make them unified
  * or significant later." No rule reads it; the data keeps the kinds apart.
  */
-export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water";
+export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water" | "earth" | "reach";
+// `earth` (Act 2's Section Four, a fall of earth) and `reach` (Act 3's Tenants, the Hollow Man, Hale's Shadow, the
+// Landlord): act2-staged.md section 13 and act3-staged.md section 9 ask 4, ruled in run-whole.md section 10 item 8.
 
 /** One action of a pattern. Its text and its shown intent are rendered from `effect`. */
 export type ActionDef = {
@@ -181,6 +183,24 @@ export type StepDef = {
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
 };
 
+/**
+ * Rules 44 and 142, a Rewrite told by what it does to the step it aims at, so one enemy type can aim at a different step
+ * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
+ * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
+ * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
+ * or' that step plus 1".
+ */
+export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
+
+/** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
+export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: goal.count + g.grow } : goal));
+  const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
+  const hasDefeat = goals.some((goal) => goal.goal === "defeat");
+  const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
+  return { ...def, goals: next };
+}
+
 // ---------------------------------------------------------------------------
 // Staging (rules 175, 184; encounter v2 2.6). The owner, 2026-12-04: "the
 // characters will need to change their positions relative to what they're
@@ -198,14 +218,28 @@ export type Mark = number | { readonly x: number; readonly lift: number };
 export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
 
 /** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
-export type Way = { readonly id: WayId; readonly at: Mark };
+export type Way = {
+  readonly id: WayId;
+  readonly at: Mark;
+  /**
+   * An overlay the screen lays over the way (act3-staged.md section 9 ask 2: `fx.mirror_door`, the glass gone dark with
+   * one lit window, on the mirror the Tenants walk out of). No rule reads it.
+   */
+  readonly overlay?: string;
+};
 
 /**
  * The picture an encounter is played on. `mirror` is the reverse shot: the
  * plate drawn flipped left to right, read as the camera turning round. The
  * owner, 2026-12-04: "often this might mean changing the background."
  */
-export type Place = { readonly plate: PlateKey; readonly mirror: boolean; readonly ways: readonly Way[] };
+export type Place = {
+  readonly plate: PlateKey;
+  readonly mirror: boolean;
+  readonly ways: readonly Way[];
+  /** The plate with its lights out, a grade the screen lays over it (act3-staged.md section 9 ask 2: the Ball after the chandeliers die). */
+  readonly dark?: boolean;
+};
 
 /**
  * Augie's poses as the art manifest lists them, and the ninth, `force`, his
@@ -230,7 +264,12 @@ export type PersonDef = { readonly id: PersonId; readonly name: string };
  * they should have slight animation ... while still being clear that they're
  * not interactable with."
  */
-export type Person = { readonly who: PersonId; readonly at: Mark };
+export type Person = {
+  readonly who: PersonId;
+  readonly at: Mark;
+  /** The painted figure to draw when it is not the person's own (`person.<id>`): Dot in the League's coat on the dais (act3-staged.md section 8, `person.dot_league`). */
+  readonly figure?: string;
+};
 
 /**
  * Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). An enemy of a type a case
@@ -288,6 +327,8 @@ export type BeatDef = {
   readonly people?: readonly Person[];
   /** Said as the beat opens; play does not stop. */
   readonly line?: Line;
+  /** A wordless picture shown as the beat opens, like the opening tableau, play not stopping (act3-staged.md section 9 ask 1: `panel.ball`). */
+  readonly panel?: string;
 };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
@@ -381,6 +422,11 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** Rule 96: joins the board after the rewards. */
   readonly followUps: readonly LeadId[];
+  /**
+   * Said in the log as the case closes, never on the combat screen (rule 39: a case ends the moment its last step
+   * fills): Act 2's twist at Sluice Gate Nine, the Reading Room's "Dot kept page eleven." (run-whole.md R1, R8).
+   */
+  readonly told?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -442,7 +488,21 @@ export type ActDef = {
    * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
    */
   readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
+  /**
+   * Run-whole.md R8 (2026-12-06): the act card shown between the last act's rewards and this act's day 1: the act's
+   * painting, its number and name, and one quoted line, the twist of the act just ended. The owner, 2026-12-04: "way too
+   * many words", so one line. The first act has none (the title screen opens the run).
+   */
+  readonly card?: { readonly line: string };
+  /**
+   * The last act's ending (act3-staged.md section 3.10, run-whole.md R9): the pictures shown once its boss case closes,
+   * in order, each the first of its choices whose flags all hold (rule 105), with the words it says, if any.
+   */
+  readonly ending?: readonly EndingSlot[];
 };
+
+/** One picture of the ending: its choices in order, the first whose conditions all hold shown (an empty `when` always holds). */
+export type EndingSlot = NonEmpty<{ readonly when: readonly Condition[]; readonly panel: string; readonly says: Line | null }>;
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };
 
@@ -470,6 +530,12 @@ export type Economy = {
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
   readonly offerSize: number; // 3
+  /**
+   * The decks' power cards (each deck's Demon Form): what a `power` card grant offers first (ops.ts RewardGrant; the
+   * maintainer's ruling, 2026-12-07, teeth-check: extra loose's elite take always offers one). Absent: none, and a
+   * `power` grant offers rares.
+   */
+  readonly powers?: readonly CardId[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
   readonly daysPerAct: number; // 12 (rule 106)
@@ -538,6 +604,17 @@ export type Tuning = {
   readonly pairs?: boolean;
   /** Fork 6's alternative: every wave's turn this many turns later (negative: earlier), never before turn 2 (rules 134, 177). Absent is 0. */
   readonly waveOffset?: number;
+  // Probes of rules 74-76 (tune-damage-census, 2026-12-06; the owner, BRIEF 5.8: "Expose, that ends after the turn
+  // ends, is fairly weak. Weaken, the status effect, should probably do a little bit more."). Absent plays the rules as
+  // written; noir states none of them, and the sim's overrides may set them (sim overrides.ts PROBE_TUNING).
+  /** Rule 74's factor in basis points: absent is 15000 (50% more). */
+  readonly exposedBps?: Bps;
+  /** Rule 75's factor in basis points: absent is 6667 (a third less). */
+  readonly shakenBps?: Bps;
+  /** Stacks added to every Exposed applied to an enemy, so it outlasts the turn it is applied in. Absent is 0. */
+  readonly exposedExtra?: number;
+  /** Stacks added to every Shaken applied to an enemy. Absent is 0. */
+  readonly shakenExtra?: number;
 };
 
 // ---------------------------------------------------------------------------

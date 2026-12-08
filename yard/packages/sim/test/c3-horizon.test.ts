@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PublicModel } from "../src/index.ts";
 import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, publicModel, seedsOf } from "../src/index.ts";
@@ -51,7 +51,7 @@ describe("C3's rollouts", () => {
           compared++;
           if (turns.size > 1) uneven.push(`seed ${runSeed} decision ${d}: rollouts end on turns ${[...turns].join(", ")}`);
         }
-        const legal = observe(noir, state).legal.find((l) => l.key === decision.key)!;
+        const legal = legalAction(noir, state, decision.key)!;
         const res = step(noir, state, legal.action, { events: false });
         if (!res.ok) throw new Error("rejected");
         state = res.state;

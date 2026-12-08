@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import type { EventLog } from "@yard/core";
@@ -212,7 +212,7 @@ function census(state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
-    ...(pending?.choice.choice === "scryPlace" ? [pending.choice.card] : []),
+    ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];
   const a = [...deck].sort((x, y) => x - y).join(",");
   const b = [...placed].sort((x, y) => x - y).join(",");
@@ -333,7 +333,12 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
-    const held = forecastHeld(shown.incoming.total, result.events, next);
+    // The screen's Incoming is the turn ended with no spend; a spend that changes what fills (the optional first, a Floor)
+    // can change who stands (Act 3's Guests from Below leave when any step fills), so a spend is held to its own plan.
+    const a = chosen.action;
+    const plan = a.t === "endTurn" && a.spend.length > 0 ? endTurnPlan(game, state, a.spend, a.optionalFirst) : null;
+    const expected = plan === null ? shown.incoming.total : plan.unknown.length > 0 ? null : plan.total;
+    const held = expected === null ? null : forecastHeld(expected, result.events, next);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     forecastChecked = held === true;
   }
@@ -394,13 +399,14 @@ export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
   const relics = Object.values(content.relics);
   const size = 8 + r.below(8);
   const deck = Array.from({ length: size }, () => ({ card: playable[r.below(playable.length)]!.id, upgraded: r.chance(0.3) }));
-  if (r.chance(0.3)) deck.push({ card: junk[r.below(junk.length)]!.id, upgraded: false });
+  // A game with no junk or no relics (the probe pack, a new game at its start) draws none; the rolls are as before.
+  if (r.chance(0.3) && junk.length > 0) deck.push({ card: junk[r.below(junk.length)]!.id, upgraded: false });
   // A deck a run can hold: the Fence never removes the last Attack card (rule 126), so every deck holds one. Added
   // without a roll, so every other part of a seed's setup is as it was.
   if (!deck.some((d) => content.cards[d.card]?.type === "attack")) deck.push({ card: content.starterDeck.find((c) => content.cards[c]?.type === "attack")!, upgraded: false });
   const pickedRelics = new Set<RelicId>();
   const n = r.below(4);
-  for (let i = 0; i < n; i++) pickedRelics.add(relics[r.below(relics.length)]!.id);
+  for (let i = 0; i < n && relics.length > 0; i++) pickedRelics.add(relics[r.below(relics.length)]!.id);
   return {
     caseId: cases[r.below(cases.length)]!.id,
     difficulty: r.chance(0.3) ? "hard" : "regular",
@@ -408,7 +414,8 @@ export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
     deck,
     relics: [...pickedRelics],
     flags: Object.values(content.flags).filter(() => r.chance(0.3)).map((f) => f.id),
-    hp: 30 + r.below(41),
+    // From 30 to the game's max HP (70 in the first game, which drew 30 + below(41) before games had their own).
+    hp: Math.min(30, content.economy.maxHp) + r.below(content.economy.maxHp - Math.min(30, content.economy.maxHp) + 1),
   };
 }
 

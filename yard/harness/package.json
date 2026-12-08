@@ -1,0 +1,6 @@
+{
+  "name": "@yard/harness",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./*" }
+}

@@ -4,11 +4,12 @@
 // a status lands as its stamp.
 
 import { describe, expect, it } from "vitest";
-import { Director, beat } from "../../src/stage/director.ts";
+import { Director, beat, walkMs } from "../../src/stage/director.ts";
 import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
+import { NO_LOOK } from "../../src/stage/look.ts";
 
-const env = { playPose: () => "book" as const, attacks: () => true, playTarget: () => null, hasArt: () => false };
+const env = { playPose: () => "book" as const, attackOf: () => ({ how: "fist" as const, hits: 1 }), playTarget: () => null, hasArt: () => false };
 
 function scene(uids: readonly number[]): StageScene {
   const w = 800 / Math.max(1, uids.length);
@@ -28,6 +29,7 @@ function scene(uids: readonly number[]): StageScene {
     enemies: uids.map((uid, i) => ({ uid, id: "goon", role: "minion", feet: { x: 600 + w * (i + 0.5), y: 344 }, height: 190, slotWidth: w })),
     people: [],
     waiting: [],
+    look: NO_LOOK,
     reducedMotion: false,
   };
 }
@@ -47,11 +49,24 @@ describe("the director", () => {
     const mid = look(d, 1, 1000 + (beat.drainAt + beat.gone) / 2).drain;
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
-    const before = look(d, 2, 1000 + beat.gone - 100).x;
-    expect(before).toBeCloseTo(600 + 600, 0);
+    // The row holds until the fallen man has drained away, then walks the gap shut in strides: it never slides over his
+    // ink (the join's look, defect 6: the cellar's rats slid 150 px in 400 ms across the dead man's figure).
+    for (const t of [1050, 1000 + beat.gone - 100, 1000 + beat.gone - 1]) expect(look(d, 2, t).x, `${t}`).toBeCloseTo(600 + 600, 0);
     d.prune(1000 + beat.gone);
     expect(d.rigs.has(1)).toBe(false);
-    expect(look(d, 2, 1000 + beat.gone + beat.slide).x).toBeCloseTo(1000, 0);
+    const ms = walkMs(200, 1440);
+    expect(look(d, 2, 1000 + beat.gone + ms).x).toBeCloseTo(1000, 0);
+    // In strides: at each landing its feet are planted (it moves under 2 px in a frame either side of it, where an even
+    // pace moves it about 9) and off the floor between them.
+    const walk = d.rigs.get(2)!.walk!;
+    expect(walk.t0).toBe(1000 + beat.gone);
+    const steps = Math.round((walk.t1 - walk.t0) / walk.period);
+    expect(steps).toBeGreaterThanOrEqual(2);
+    for (let k = 1; k < steps; k++) {
+      const land = walk.t0 + k * walk.period;
+      expect(Math.abs(look(d, 2, land + 8).x - look(d, 2, land - 8).x), `landing ${k}`).toBeLessThan(2);
+      expect(look(d, 2, land - walk.period / 2).y, `stride ${k}`).toBeLessThan(344 - 3);
+    }
   });
 
   // The maintainer's ruling, 2026-12-03: nothing is mirrored (B's light comes from the upper left in screen space), so

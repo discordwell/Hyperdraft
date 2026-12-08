@@ -10,7 +10,9 @@ import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunStat
 import type { CardUid, EnemyUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
-import type { Statuses } from "./statuses.ts";
+import type { StatusStacks, StatusTable } from "./statuses.ts";
+import type { TuningName, Tunings } from "./tunings.ts";
+import type { Words } from "./text/words.ts";
 
 /** Builds the event log during one `step`. Not state. */
 export interface EventLog {
@@ -74,7 +76,7 @@ export type TextCtx = {
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */
-export type LandedHit = { readonly target: EnemyUid; readonly amount: number; readonly on: Statuses };
+export type LandedHit = { readonly target: EnemyUid; readonly amount: number; readonly on: StatusStacks };
 
 export type OpModule<K extends OpKind> = {
   /** Does the operation. Mutates `es`. Sets `es.enc.pending` to pause (only `scry` does). */
@@ -144,6 +146,17 @@ export type Rules = {
 export type Game = {
   readonly content: Content;
   readonly rules: Rules;
+  /** The named tunings the game offers (tunings.ts; BRIEF 5.11). Absent: the content is the only tuning. */
+  readonly tunings?: Tunings;
+  /** The named tuning `content` is under (tunings.ts withNamedTuning). Absent: the default. */
+  readonly tuningName?: TuningName;
+  /**
+   * The game's statuses: each one's behaviour from core's list, how it ticks and stacks, and its name (statuses.ts).
+   * Absent: the classic four. Beside `content`, as `rules` is, so stating it moves no content hash.
+   */
+  readonly statuses?: StatusTable;
+  /** The game's words for what the chassis's sentences name (text/words.ts). Absent ones are the chassis's. */
+  readonly words?: Partial<Words>;
 };
 
 /** The game with some of section 9's tuning numbers changed, for the playtest bots' forks. Content stays immutable. */

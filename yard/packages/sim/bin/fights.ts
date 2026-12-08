@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NOIR, chunk, describeSpec, fightLogRuns, fightTable, formatFightPairs, formatFightTable, loadGame, pairFights, parseFlags, runJobs, seedsOf, splitFlags, applyOverrides } from "../src/index.ts";
+import { chunk, describeSpec, fightLogRuns, fightTable, formatFightPairs, formatFightTable, loadGame, oneGame, pairFights, parseFlags, runJobs, seedsOf, splitFlags, applyOverrides } from "../src/index.ts";
 import type { FightRunRow, RunFlags, Task } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -30,10 +30,11 @@ for (let i = 0; i < argv.length; i++) {
 if ((aText === null) !== (bText === null)) throw new Error("give both --a and --b, or neither");
 const base = parseFlags(shared);
 const arms: RunFlags[] = aText === null ? [base] : [parseFlags([...shared, ...splitFlags(aText)]), parseFlags([...shared, ...splitFlags(bText!)])];
+oneGame(arms);
 const seeds = seedsOf(base.pool, base.runs, base.from);
 const chunks = chunk(seeds, base.taskSize);
 // Tasks interleave the arms per chunk, so both arms finish the same seeds together.
-const tasks: Task[] = chunks.flatMap((s) => arms.map((f) => ({ game: NOIR, spec: f.spec, seeds: s, difficulty: f.difficulty, overrides: f.overrides })));
+const tasks: Task[] = chunks.flatMap((s) => arms.map((f) => ({ game: f.game, spec: f.spec, seeds: s, difficulty: f.difficulty, overrides: f.overrides })));
 const where = `${base.pool}[${base.from}..${base.from + base.runs})`;
 
 const t0 = performance.now();
@@ -41,7 +42,7 @@ let done = 0;
 const results =
   base.workers === 0
     ? await (async () => {
-        const game = await loadGame(NOIR);
+        const game = await loadGame(base.game);
         return tasks.map((t) => ({ rows: fightLogRuns(applyOverrides(game, t.overrides), t) }));
       })()
     : await runJobs("fightLog", tasks, base.workers, () => {

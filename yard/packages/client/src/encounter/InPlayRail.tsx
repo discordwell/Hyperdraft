@@ -1,48 +1,111 @@
 // The IN PLAY rail (SPEC §4.2 `habits`): each Habit as a compact card under a
-// double rule, as its face prints the type, with its full text; 4 show, then
+// double rule, as its face prints the type, its name at rest and its text its
+// tooltip (screen look 5, defect 8, 2026-12-05: The Fix Is In printed its whole
+// 16-word sentence at rest and a hand of ten reached 53 words); 4 show, then
 // "+N MORE" opens the deck drawer. A Habit flashes here when it triggers.
+//
+// How many it names is held to the fight screen's 30 words at rest (railShown): the retune's hands and its Habits'
+// longer names took fights to 31 to 41 (the late notes, 2026-12-07, item 3; the owner, BRIEF 5.4: "I want the combat to
+// be visual"), so with a long hand fewer are named and the rest fold into "+N MORE".
 
-import type { CardUid } from "@yard/core";
-import { useStore } from "../shared/app/context.tsx";
-import { RulesText } from "../shared/ui/card/Card.tsx";
+import type { CardFaceView } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "../shared/ui/card/rarity.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+import { MAX_AT_REST } from "../shared/hooks/words.ts";
+
+/** A text's words as the word counter counts them (shared/hooks/words.ts): tokens with a letter in them. */
+const wordsIn = (t: string): number => t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+
+/** The fight screen's words at rest besides the hand, the rail's names and the steps' names: ACT, HARD, END TURN, IN PLAY, and two for a Scene's label. */
+const SCREEN_WORDS = (hard: boolean): number => 1 + (hard ? 1 : 0) + 2 + 2 + 2;
+
+/**
+ * How many Habits the rail names at rest (at least one, at most four): as many as keep the fight screen's words at rest
+ * within MAX_AT_REST, counting every hand card's name (a covered one too, so the count errs toward folding), the open
+ * beat's step names, the screen's own words, and MORE when any fold.
+ */
+export function railShown(habits: readonly string[], hand: readonly string[], steps: readonly string[], hard: boolean): number {
+  const room = MAX_AT_REST - SCREEN_WORDS(hard) - hand.reduce((n, x) => n + wordsIn(x), 0) - steps.reduce((n, x) => n + wordsIn(x), 0);
+  let shown = Math.min(4, habits.length);
+  const cost = (n: number): number => habits.slice(0, n).reduce((w, x) => w + wordsIn(x), 0) + (n < habits.length ? 1 : 0);
+  while (shown > 1 && cost(shown) > room) shown--;
+  return shown;
+}
 
 export function InPlayRail(props: { readonly m: EncounterModel }) {
   const store = useStore();
-  const { pv, layout, faceOf } = props.m;
+  const snap = useSnap();
+  const { pv, layout, faceOf, enc } = props.m;
   if (pv.habits.length === 0) return <div data-region="in-play" style={at({ ...layout.inPlay, h: 1 }, { pointerEvents: "none" })} />;
+  const name = (uid: number): string => {
+    const f = faceOf(uid);
+    return f === null ? "" : `${f.name}${f.upgraded ? "+" : ""}`;
+  };
+  const open = enc.beats.find((b) => b.state === "open");
+  const shown = railShown(pv.habits.map(name), props.m.hand.map((h) => name(h.uid)), open?.steps.map((x) => x.name) ?? [], snap.obs?.run.difficulty === "hard");
   return (
     <div data-region="in-play" style={at(layout.inPlay, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h, overflow: "hidden" })}>
       <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", padding: "0 4px", boxShadow: "none" }}>
         IN PLAY
       </div>
-      {pv.habits.slice(0, 4).map((uid) => {
-        const f = faceOf(uid);
-        return (
-          <div
-            key={uid}
-            data-card-uid={uid}
-            className="paper"
-            onContextMenu={(e) => {
-              e.preventDefault();
-              store.inspect({ kind: "card", uid: uid as CardUid });
-            }}
-            style={{ padding: "3px 6px", borderTop: "var(--stroke) double var(--ink)", borderBottom: "var(--stroke-hair) solid var(--ink)", fontSize: "var(--fs-2xs)", lineHeight: 1.2, boxShadow: "var(--shadow-hard)" }}
-          >
-            <div className="display" style={{ fontSize: "var(--fs-sm)" }}>
-              {f?.name}
-              {f?.upgraded === true ? "+" : ""}
-            </div>
-            {f !== null && <RulesText text={f.text} />}
-          </div>
-        );
-      })}
-      {pv.habits.length > 4 && (
-        <button type="button" onClick={() => store.openDrawer("deck")} style={{ minHeight: 28 }}>
-          +{pv.habits.length - 4} MORE
+      {pv.habits.slice(0, shown).map((uid) => (
+        <Habit key={uid} uid={uid} face={faceOf(uid)} />
+      ))}
+      {pv.habits.length > shown && (
+        <button type="button" onClick={() => store.openDrawer("deck")} aria-label={`${pv.habits.length - shown} more in play: ${pv.habits.slice(shown).map(name).join(", ")}`} title={pv.habits.slice(shown).map(name).join(", ")} style={{ minHeight: 28 }}>
+          +{pv.habits.length - shown} MORE
         </button>
       )}
+    </div>
+  );
+}
+
+/** A rare's corner on a plaque, a line high (an uncommon's in proportion). */
+const PLAQUE_CORNER = 20;
+
+/**
+ * One Habit in play: its name, its words a tooltip; a right click peeks at the card (shared/ui/Peek.tsx). It carries its
+ * rarity as a face does, its sides in the rarity's frame ink and the printed corner on its top right (the tidy look,
+ * 2026-12-06: 13 of the 20 rares are Habits, and in play they showed as plain name plaques; the owner, BRIEF 5.14:
+ * "Also card rarity should have a visual indication").
+ */
+function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
+  const f = props.face;
+  const name = `${f?.name ?? ""}${f?.upgraded === true ? "+" : ""}`;
+  const tip = useTip({ title: name, line: f?.text ?? "" });
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
+  // too (peek look, defect 4: a Habit's long-press opened only its tooltip).
+  const peek = usePeek(f);
+  const rarity = f === null ? "special" : f.rarity;
+  const frame = rarityFrame(rarity);
+  return (
+    <div
+      {...withPeek(tip, peek)}
+      data-card-uid={props.uid}
+      data-card={f?.card}
+      data-habit-plaque="true"
+      data-rarity={rarity}
+      className="paper display"
+      aria-label={`${name}. ${f?.text ?? ""}`}
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        padding: "3px 6px",
+        paddingRight: 6 + rarityCornerRoom(rarity, 0, PLAQUE_CORNER),
+        borderTop: "var(--stroke) double var(--ink)",
+        borderBottom: "var(--stroke-hair) solid var(--ink)",
+        ...(frame === null ? {} : { borderLeft: `var(--stroke) solid ${frame}`, borderRight: `var(--stroke) solid ${frame}` }),
+        fontSize: "var(--fs-sm)",
+        lineHeight: 1.2,
+        boxShadow: "var(--shadow-hard)",
+      }}
+    >
+      <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} />
+      {name}
     </div>
   );
 }

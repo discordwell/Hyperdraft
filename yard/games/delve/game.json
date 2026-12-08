@@ -1,0 +1,23 @@
+{
+  "id": "delve",
+  "title": "The Buried Sun",
+  "hook": "Somebody buried the sun, and the night will not end until you dig it back up.",
+  "pack": {
+    "module": "yard/games/delve/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/delve",
+  "lanes": {
+    "gameplay": [
+      "yard/games/delve/test/**",
+      "yard/games/delve/tsconfig.json",
+      "yard/games/delve/game.json"
+    ],
+    "graphics": [
+      "yard/games/delve/game.json"
+    ],
+    "words": [
+      "yard/games/delve/game.json"
+    ]
+  }
+}

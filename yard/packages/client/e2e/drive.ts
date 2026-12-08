@@ -60,7 +60,59 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    case "follow":
+    case "offDuty":
+    case "walkBeat": {
+      // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
+      // Esc, a passage's), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
+      // A day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) asks before the key shows.
+      const at = action.t === "offDuty" ? `[data-ask-off="${action.what}"]` : null;
+      for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)) && !(at !== null && (await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`))); i++) {
+        if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) {
+          await page.keyboard.press(action.t === "follow" ? "f" : action.t === "offDuty" ? "m" : "Escape");
+        } else await page.keyboard.press("Escape");
+      }
+      // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
+        if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
+        await page.locator(at).first().click();
+      }
+      await pressKey(page, key);
+      return;
+    }
     default:
       await pressKey(page, key);
   }
+}
+
+const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g, "\\$&")}"]`;
+
+/** Goes to a day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) and opens its look. */
+export async function openDayOff(page: Page, what: "rest" | "study" | "fence"): Promise<void> {
+  const at = `[data-ask-off="${what}"]`;
+  for (let i = 0; i < 3 && !(await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`)); i++) {
+    if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
+    if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) await page.locator("[data-thing=wall_map]").click();
+    else await page.keyboard.press("Escape");
+  }
+  if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
+  await page.locator(at).first().click();
+  await expect(page.locator(`[data-region=dayoff-look][data-look=${what}]`)).toBeVisible();
+}
+
+/**
+ * A day off at Study or the Fence, which its first upgrade, purchase or removal takes (the owner, 2026-12-06): its
+ * place opens its look, and the control for `then` (a key legal in the look) sends the day off and `then` together.
+ */
+export async function performLook(page: Page, what: "study" | "fence", then: string, action: Action): Promise<void> {
+  await waitIdle(page);
+  if (action.t === "leaveFence" || action.t === "finishStudy") throw new Error(`the client takes no day off that does nothing there: ${what} then ${then}`);
+  await openDayOff(page, what);
+  if (action.t === "removeCard") {
+    await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
+    await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+  }
+  const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
+  await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
+  await enabled.click();
 }

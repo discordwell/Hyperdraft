@@ -68,7 +68,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       held: { symbols: [...pr.held.symbols], wilds: pr.held.wilds },
     },
     swaps: [...enc.swaps],
-    turnState: { ...enc.turnState, bothPlayed: [...enc.turnState.bothPlayed], bothPaired: [...enc.turnState.bothPaired] },
+    turnState: { ...enc.turnState, bothPlayed: [...enc.turnState.bothPlayed], bothPaired: [...enc.turnState.bothPaired], bothDead: [...enc.turnState.bothDead] },
     bonusRewards: [...enc.bonusRewards],
     delayed: [...enc.delayed],
     pending: enc.pending === null ? null : { ...enc.pending, stack: enc.pending.stack.map((f) => ({ ...f })) },

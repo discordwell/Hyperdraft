@@ -20,10 +20,13 @@ export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean 
 /**
  * The move an actor's chips draw. With a spend staged, only one that lands: none for an actor gone first or a case
  * that closes first (the task of 2026-12-04: "a closing spend clears every chip that will not land"). With nothing
- * staged, rule 155's view: an action that would do nothing shows its glyph dashed with 0 and why.
+ * staged, rule 155's view: an action that would do nothing shows its glyph dashed with 0 and why. One just in (rule 54)
+ * lands nothing in the coming enemy turn: while he stands to act in the turn after, staged or not, his move is that
+ * turn's, drawn behind the just-in mark (ChipRow), so an arrival a spend brings in walks in with it.
  */
 export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   if (a.intent === null) return null;
+  if (a.justIn && a.intent.nothing === null) return a.intent;
   return sp.staged && !a.acts ? null : a.intent;
 }
 
@@ -43,8 +46,6 @@ const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") :
 /** What cannot be known, in words, for the heart tag's tooltip and the forecast. */
 export function unknownLine(u: PlanUnknown): string {
   switch (u.why) {
-    case "hiddenPick":
-      return `${u.name} comes in and acts too, with a move picked as he comes in, so it is not counted.`;
     case "hiddenIntents":
       return "Your glasses hide the enemies' moves, so their hits are not counted.";
     case "unseenCard":

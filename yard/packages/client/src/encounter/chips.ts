@@ -79,12 +79,15 @@ export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>,
 /** A signed count: "+1", "−2". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 
+/** The hows only the room does (rules 64, 66): fire, cold water, and Section Four's falling earth (Act 2). */
+const ROOM_HOWS: ReadonlySet<string | null> = new Set(["flame", "water", "earth"]);
+
 /**
  * How a hit's number is made, in words (ui-v2 section 4's small line): the statuses rule 65 counts, as they stand
  * when it lands. The room's damage is no attack, and no status changes it (rules 64, 66).
  */
 function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): string | null {
-  if (p.how === "flame" || p.how === "water" || ctx.actor === null || p.hits === 0) return null;
+  if (ROOM_HOWS.has(p.how) || ctx.actor === null || p.hits === 0) return null;
   const then = (status: StatusId, on: "you" | "it"): { stacks: number; later: boolean } => {
     const b = p.byThen.find((x) => x.status === status && x.on === on);
     const now = on === "you" ? ctx.you[status] : ctx.actor![status];
@@ -109,7 +112,7 @@ function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
 }
 
 function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
-  const room = p.how === "flame" || p.how === "water";
+  const room = ROOM_HOWS.has(p.how);
   const what = room ? "from the room" : "to you";
   const base =
     p.hits > 1
@@ -227,9 +230,22 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
     }
   }
-  // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
-  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
+  // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
+  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i) }, hit: null });
   return out;
+}
+
+/**
+ * An action with no part that lands this turn (teeth, gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an
+ * intent every turn): the clock, never greyed as doing nothing. The loft's countdown ("Interest due in 5") shows its
+ * number, the last word of its text; any other (the Crowd's Bets, the Coal Chute's Scratching) is the bare clock with
+ * its name as the tooltip's title. Drawn on the chip, the name was a word past the fight screen's 30 at rest (the
+ * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
+ */
+export function comingChip(i: IntentView): Chip {
+  const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
+  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the interest starts, and it grows every turn after.` : i.text === i.name ? words("clock").line : i.text;
+  return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
 }
 
 /**
@@ -263,8 +279,9 @@ export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
  * fighting, or cracked when its fall fills the last steps).
  */
 export function aimChip(c: IfClearedView): Chip {
-  const title = `Clears the room · ${c.text}`;
-  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
+  const sets = clearedFlags(c);
+  const title = `Clears the room · ${sets.length === 0 ? c.text : c.text.slice(0, c.text.indexOf(SETS))}`;
+  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
   // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
   if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "It fills the case's last steps: the case closes, and nobody comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
@@ -272,8 +289,32 @@ export function aimChip(c: IfClearedView): Chip {
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
 }
 
+const SETS = ", which sets ";
+
+/**
+ * What passing the case by fighting puts in the casebook, in the content's words: IfClearedView.text ends ", which sets
+ * *ragman_warned* (The Ragman was warned)" when the case's close sets a flag only when passed by fighting (act1-tuned,
+ * ruling 18: fight Sorkin's room through and the Ragman hears of it, and the boss becomes the Roofs). Empty otherwise.
+ */
+export function clearedFlags(c: IfClearedView | null): readonly string[] {
+  if (c === null || c.then !== "passed") return [];
+  const at = c.text.indexOf(SETS);
+  return at < 0 ? [] : [...c.text.slice(at).matchAll(/\*[^*]+\* \(([^)]*)\)/g)].map((m) => m[1]!);
+}
+
+/** "In the casebook: The Ragman was warned." */
+export const setsLine = (meanings: readonly string[]): string => `In the casebook: ${meanings.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`;
+
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
+
+/** Rule 54's mark: the words of the hat on its peg at the head of a just-in row (IntentChips.tsx ChipRow). */
+export const JUST_IN_TIP: TipWords = words("justIn");
+
+/** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
+export function nextTurnChips(chips: readonly Chip[]): Chip[] {
+  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}` } }));
+}
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */
 export function statusChips(s: Statuses): { readonly status: StatusId; readonly n: number; readonly tip: TipWords }[] {

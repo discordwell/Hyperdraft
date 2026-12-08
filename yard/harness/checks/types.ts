@@ -1,0 +1,114 @@
+// The check record (DESIGN 3.1). One registry, `harness/checks/`: a check is the default export of
+// `checks/<group>/<name>.check.ts` and its id is `<group>.<name>`. A plant is the default export of
+// `plants/<group>/<name>.plant.ts` with the id `<group>.<name>`. Nothing else lists them (registry.ts finds them).
+//
+// A check module is imported whenever the registry loads, including by `yard ledger check` in `pnpm game`, so a
+// heavy import (the sim, the lab) goes inside `run`, not at the top of the file.
+
+import type { Game } from "../../packages/core/src/index.ts";
+import type { On, TargetId } from "../targets.ts";
+import type { RowId } from "../ledger/schema.ts";
+
+export type { Population, Target, TargetId } from "../targets.ts";
+export type { RowId } from "../ledger/schema.ts";
+export type { Game };
+
+export type CheckId = string;
+export type PlantId = string;
+/** A stage of the graph (DESIGN 2.2): "T3", "A1". `harness/graph.ts` (N1) holds the list. */
+export type StageId = string;
+/** A rung of the players' ladder, named as targets.ts names who a target is read on. */
+export type Rung = On["player"];
+
+export type CheckClass = "gate" | "band" | "advisory";
+export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
+
+/** Who a play-level check reads: the player, the difficulty, and the acts from and to. */
+export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
+
+/** What a game's plan promises, as counts a check's `least` reads (DESIGN 2.6). */
+export type Plan = {
+  /** `games/<id>/plan.ts`, or counts derived from the content until the game has one. */
+  readonly source: string;
+  readonly counts: Readonly<Record<string, number>>;
+};
+
+export type Check = {
+  readonly id: CheckId; // "bold.spike-proved"
+  readonly rows: readonly RowId[]; // the ledger rows it holds
+  readonly level: CheckLevel;
+  /** advisory: a census, a list and nothing else (3.2). */
+  readonly cls: CheckClass;
+  readonly stages: readonly StageId[];
+  readonly on?: CheckOn;
+  /** Its band, in targets.ts; never a literal here. */
+  readonly target?: TargetId;
+  readonly bill?: { readonly arms: number; readonly seeds: number; readonly interval: number };
+  /** At least one. */
+  readonly plants: readonly PlantId[];
+  /** The fewest things it must examine. Under it the verdict is `fail`, whatever it found. */
+  readonly least?: (plan: Plan) => number;
+  run(game: Game, ctx: Ctx): Promise<Verdict>;
+};
+
+export type VerdictState = "pass" | "fail" | "blind" | "undecided" | "untrusted";
+
+/** What ran, and on what. A table without its stamps is not a result (3.1). */
+export type Stamp = {
+  readonly player: string;
+  readonly difficulty: string;
+  readonly acts: string;
+  readonly seeds: string;
+  readonly mechanicsHash: string;
+  readonly contentHash: string;
+  readonly commit: string;
+  readonly load: number;
+};
+
+export type Fault = {
+  readonly code: string;
+  readonly path: string;
+  readonly message: string;
+  readonly row: RowId | null;
+  readonly fix: string | null;
+};
+
+export type Verdict = {
+  readonly check: CheckId;
+  readonly state: VerdictState;
+  readonly value?: number;
+  readonly interval?: readonly [number, number];
+  /** How many things it looked at (2.6). */
+  readonly examined: number;
+  readonly stamp: Stamp;
+  readonly faults?: readonly Fault[];
+  /** An advisory check's list; no reasons. */
+  readonly entries?: readonly { readonly path: string }[];
+  readonly evidence: string;
+};
+
+/** What a check is given beside the game. */
+export type Ctx = {
+  /** The game's id: "four-dollars", "anchor", "probe". */
+  readonly gameId: string;
+  readonly plan: Plan;
+  /** The yard/ folder. */
+  readonly root: string;
+  /** The stamp the runner fills for this check: spread it into the verdict and change what the check knows better. */
+  readonly stamp: Stamp;
+  /** Worker threads a check may start for sims or the lab. */
+  readonly workers: number;
+  /** The plant this run is on, or null for the game itself. */
+  readonly plant: PlantId | null;
+};
+
+/** A defect made on purpose that a check must catch (3.3). */
+export type Plant = {
+  readonly id: PlantId;
+  /** The ledger rows whose correction it plants. */
+  readonly rows: readonly RowId[];
+  /** The defect, in a line. */
+  readonly what: string;
+  /** The planted input. A check that passes on it has not caught it. */
+  make(game: Game, ctx: Ctx): Promise<{ readonly game: Game; readonly ctx: Ctx }>;
+};

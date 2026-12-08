@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import { parseRunLog, replayRunLog, stateHash } from "@yard/protocol";
 import { load } from "../src/index.ts";
 import { freshDir, quietPlay } from "./helpers.ts";
 
@@ -40,6 +41,12 @@ describe("session CLI", () => {
     expect(summary).toMatchObject({ result: "in progress", lines: 2, rejected: 1 });
     expect(summary.encounters[0]?.turns).toBe(2);
     expect(ok("show", "--dir", dir, "--all")).toContain("Deck (");
+    // The session as a run log (BRIEF 5.13): the two actions, a model's, replaying to the session's state.
+    const log = parseRunLog(readFileSync(join(dir, "runlog.jsonl"), "utf8"));
+    expect(log.header.who.kind).toBe("model");
+    expect(log.actions.map((x) => x.key)).toEqual(readFileSync(join(dir, "log.jsonl"), "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { key: string }).key));
+    const r = replayRunLog(noir, log);
+    expect(r.ok && stateHash(r.state)).toBe(stateHash(load(noir, dir).state));
   });
 
   it("replay fails loudly with a non-zero exit on a tampered log", () => {
@@ -67,5 +74,22 @@ describe("session CLI", () => {
       }),
     );
     expect(ok("check", "--dir", dir)).toContain("is valid: 1 observations");
+  });
+
+  // Trunk check B, defect 3: the join kept the trunk's verb list without the retune's `turns`, so the usage offered
+  // it and the driver refused it as an unknown command.
+  it("turns prints the run's turn record", () => {
+    const r = run("turns", "--dir", dir);
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("Run 3, regular: 2 actions, replayed with every hash checked.");
+    expect(r.stdout).toMatch(/^D1 .* HP \d+/m);
+  });
+
+  it("answers every verb its usage lists", () => {
+    const usage = run().stderr;
+    const verbs = [...new Set([...usage.matchAll(/^ {2}session (\w+)/gm)].map((m) => m[1]))];
+    expect(verbs).toContain("turns");
+    for (const verb of verbs) expect(run(verb!, "--dir", join(dir, "absent"), "--seed", "x").stderr, verb).not.toContain("unknown command");
   });
 });

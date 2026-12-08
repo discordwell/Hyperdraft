@@ -183,7 +183,7 @@ describe("playing cards", () => {
 
   it("no card can be played while a choice is pending", () => {
     const es = sim({ deck: [C.duck], hand: [1] });
-    es.enc.pending = { choice: { choice: "scryPlace", card: uid(1), remaining: 0 }, stack: [] };
+    es.enc.pending = { choice: { choice: "scryPlace", revealed: [uid(1)], shuffledAt: null }, stack: [] };
     expect(canPlayCard(es, uid(1))).toBe(false);
   });
 

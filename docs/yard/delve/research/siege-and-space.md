@@ -8,7 +8,7 @@ three questions of the stage brief. Section 5 says what the findings mean for
 the later stages, section 6 lists the forks. This page informs. It does not
 pick delve's mechanic.
 
-Tags. **read**: a source says it; the reference number follows (R1 to R73
+Tags. **read**: a source says it; the reference number follows (R1 to R97
 are outside sources, I1 to I3 are this repository's). **counted**: counted
 here, with the method stated. **inferred**: follows from the named claims.
 **judged**: my opinion.
@@ -39,8 +39,8 @@ here, with the method stated. **inferred**: follows from the named claims.
 
 | Game | Kind | Board | Stays between turns | Stays between fights | Threat read by | A turn |
 |---|---|---|---|---|---|---|
-| Monster Train | train with floors | 3 floors + the Pyre room | units on floors | Pyre damage | battle preview, enemies climbing, combat preview | 5 cards, 3 ember, then auto-combat |
-| Into the Breach | grid, no cards | 8x8 | buildings, terrain, units | grid power | every attack's direction and target, turn order, spawn marks | 3 units, move and act |
+| Monster Train | train with floors | 3 floors of 5 capacity each, at most 7 units a floor, + the Pyre room | units on floors | Pyre damage | battle preview, enemies climbing, combat preview | 5 cards, 3 ember, then auto-combat |
+| Into the Breach | grid, no cards | 8x8 | buildings, terrain, units | grid power | every attack's direction and target, turn order, spawn marks | 3 units, move and act; 5 turns a mission |
 | Fights in Tight Spaces | grid with cards | small grid | positions | deck, money | each enemy's next attack | cards for momentum |
 | Duelyst II | grid with cards | 9x5 | units | (PvP) | the board | several actions, 90 s |
 | Plants vs. Zombies | lane defence, seed cards | 5x9, 5 lanes | plants, mowers | (level) | zombie types before; lanes not shown | real time |
@@ -50,19 +50,19 @@ here, with the method stated. **inferred**: follows from the named claims.
 | Cataclismo | walls of blocks, night horde | free build | walls | (map) | the night | real time |
 | Dome Keeper | wave-defence miner | dome over a mine | the dug mine, upgrades (inferred) | (run) | a bought timer bar and warning | real time |
 | 7 Days to Die | voxel horde nights | open world | the base (inferred) | the base (inferred) | red day, thunder, scream | real time |
-| Inscryption | lane fighter | 4 lanes, back row | cards in lanes | deck | the opponent's back lane | draw 1, place, ring bell |
+| Inscryption | lane fighter | 4 lanes, back row | cards in lanes | deck | the opponent's back lane, played from a written turn plan | draw 1, place, ring bell |
 | TES: Legends | lane fighter | 2 lanes of 4 | creatures | (PvP) | lane rule icons | turns |
-| Marvel Snap | lane fighter | 3 locations | cards at locations | (PvP) | location powers, last reveal | 6 rounds, 35-40 s |
-| Wildfrost | rows with counters | small field | companions | companions as cards (inferred) | a counter on every unit | hand of 6 |
+| Marvel Snap | lane fighter | 3 locations, 4 slots a side each | cards at locations | (PvP) | location powers, last reveal | 6 rounds, 35-40 s |
+| Wildfrost | rows with counters | 2 rows of 3 a side | companions | companions as cards (inferred) | a counter on every unit, a bell counting to the next wave | hand of 6, one card a turn |
 | Loop Hero | placed tiles | a loop and its sides | every tile | (expedition) | tiles you placed | auto-battle, place cards |
 | Isle of Arrows | card-driven TD | growing island | every tile | (run) | the path you built | one tile, then a wave |
 | Cobalt Core | rows with movement | 3 one-row tracks | ship positions | ship, deck (inferred) | enemy parts lined up | cards, evade |
 | Spirit Island | board-game defence | island lands | invaders on lands | (game) | the next two turns by land | cards |
 | Block-world reference | the theme's genre | voxel world | the built world (inferred) | (no fights as such) | darkness, raid horn | real time |
 
-Each row is filled from the sections below, where every claim carries its tag;
-a cell marked (inferred) has no line of its own below. A value in brackets
-means the game has no such layer.
+[inferred: each row is filled from sections 1.1 to 1.20, where every claim
+carries its tag; a cell marked (inferred) has no line of its own below. A value
+in brackets means the game has no such layer.]
 
 ### 1.1 Monster Train (the train with floors)
 
@@ -70,8 +70,29 @@ means the game has no such layer.
   Enemies enter on floor 1 at the start of each turn. After the player ends
   the turn, enemies on each floor attack, then the player's units do, and
   surviving enemies climb a floor [read, R1].
+- **Room on a floor.** Each floor starts a run with 5 capacity, and each unit
+  takes the capacity its card shows [read, R74]. A floor holds at most 7 units
+  whatever its capacity [read, R4]. The reason for capacity: room is a cost
+  paid per unit, so a big unit competes with several small ones for the same
+  floor, and the floor's units fight together [inferred, from R4, R74].
+- **How the room grows.** Only artifacts and upgrades change it: +1 on every
+  floor (two artifacts, one of them a reward after a major boss), +2 on the
+  middle floor (one clan's artifact), +3 on a random floor (an event), and one
+  event artifact takes 1 from every floor [read, R75]. Unit upgrades change a
+  unit's size by +1, +2, -1 or -3 [read, R76]. Covenant 20 takes 1 from the
+  middle floor [read, R5]. So capacity is a reward of the run, as the bench's
+  slots are meant to be (LN10) [inferred, from R75].
 - **Between turns.** Units stay on their floor until they die, and a floor
   can be stacked past capacity by moving units in [read, R4].
+- **A designer's critique.** The floors work as three axes, across, up and
+  time: a unit hits a foe only where all three meet, so a common loss is
+  enough damage in the wrong place and turn, and one floor up plays nothing
+  like one place along [read, R95]. The sums do not: boss health passes
+  1,000, stacked multipliers cannot be added in the head, and the preview
+  gives the current move's result, not its parts or a foe's path up the
+  train [read, R95]. Strong units alone fall short; a win needs a
+  multiplying exploit, the "runaway victory", which forces a plan [read,
+  R95]. A run takes about half an hour [read, R95].
 - **Between fights.** Only Pyre damage carries over. The Pyre starts at 80,
   gains 30 per major boss up to 140, and heals only through some cards,
   artifacts and events [read, R2]. The whole deck is shuffled at the start of
@@ -80,7 +101,10 @@ means the game has no such layer.
 - **Run shape.** Eight battles; major bosses on the third, sixth and eighth
   [read, R1]. A battle grows longer through the run: 4 waves in a Ring 1 and a
   Ring 2 battle, 6 in a Ring 4 battle, 10 in the final DLC battle [counted:
-  rows of the wave table on R7, R8, R9, R10].
+  rows of the wave table on R7, R8, R9, R10]. A wave enters at the start of
+  each turn [read, R1]; in The First Defense the third wave is the empty
+  turn and the fourth brings the boss [read, R7]. So a battle lasts at least
+  as many turns as it has waves [inferred, from R1, R7].
 - **Reading the threat.** A preview before every battle shows the foes,
   boss included. Enemies stand on the floor they will fight on. The turn
   before a minor boss arrives, "A Brief Respite", brings no enemies [read,
@@ -103,15 +127,32 @@ means the game has no such layer.
   [read, R1].
 - **Computer play.** The game "is deterministic" in its maker's words [read,
   R11], and it already simulates combat ahead to draw its previews [inferred,
-  R3]. No published bot found (section 7).
+  R3]. No published bot that plays it was found: GitHub's repository search
+  for "monster train ai" returned five repositories named as advisors, none
+  with a description [counted: the search's results, 2026-12-08].
 - **The sequel.** Room cards improve one room for the battle, one per room
   [read, R12].
 
 ### 1.2 Into the Breach (the grid with telegraphs)
 
 - **Board.** 8x8 squares, three mechs, a fixed number of turns per map [read,
-  R18]. That fixed count is a clock rule of the kind the owner removed from
-  Four Dollars [inferred, R18, I1 5.4].
+  R18]. A mission lasts 5 turns; the train mission and any mission with tidal
+  waves or a cataclysm lasts 4 [read, R16]. That fixed count is a clock rule
+  of the kind the owner removed from Four Dollars [inferred, R18, I1 5.4].
+- **Run shape.** An island has eight regions: the player fights four
+  missions, then the corporate headquarters [read, R16, R77]. After two
+  islands the final island opens, and its last mission has two phases [read,
+  R78]. So a run is 11 to 21 missions [counted: 2 to 4 islands of 5 missions,
+  plus the final].
+- **Why it is so lean.** The makers first planned it "more like XCOM", with
+  missions "popping up with times and alerts", city-building, research trees
+  and unit damage that carried between missions; the turning point was cutting
+  about 60% and keeping "just a bunch of missions in a row" (Davis and Ma, PC
+  Gamer, 2019-03-23) [read, R79]. Their 2019 talk set constraints early, kept
+  numbers small so that the step from 1 to 2 matters, kept randomness to a
+  minimum and had enemies forecast their attacks (notes on the talk,
+  2019-04-11) [read, R80]. The talk is free to watch (59 minutes); its
+  chapter titles were read, not its words [read, R81].
 - **Between turns.** Buildings, terrain and units stay. A damaged civilian
   building cuts grid power [read, R15].
 - **Between fights.** Grid power carries over between islands; it starts at
@@ -140,7 +181,14 @@ means the game has no such layer.
   (buildings and mechs score positive, other Vek negative), then picks among
   the top; easier difficulties pick the second best more often. It plans one
   turn, ignores the player's weapons and never checks that a board is
-  solvable [read, R14]. No published solver found (section 7).
+  solvable [read, R14]. A published solver (2026) rebuilt the rules from the
+  game and searches every order of moves and attacks, with a transposition
+  table and chance taken at its worst [read, R82]. On boards sampled from 469
+  recorded turns it proved its plan optimal within 2 minutes on 76.7% of
+  them, median 13 s on 8 threads [read, R82]. Playing whole runs on the
+  hardest difficulty with the expansion, it won 22 of 54 runs, measured
+  2026-10-20; 83% of 86 losing turns were already the best play over two
+  turns [read, R82]. A second, smaller solver also exists [read, R83].
 
 ### 1.3 Fights in Tight Spaces (grid fighter with cards)
 
@@ -151,10 +199,24 @@ means the game has no such layer.
   another's gunfire [read, R21]. Deck, momentum and health are the three
   resources; positioning is "a constant consideration" [read, R20].
 - **Between fights.** A card pick, money, upgrades and removals [read, R21].
+- **Why cards.** The deck came late in development: the hero reads the space
+  and the foes, and "the random factor comes from the cards you're given",
+  the hero's improvisation (James Parker, creative director) [read, R97].
+  Pushes and grapples, the cards that control the space, decide more over a
+  run than a big kick (Parker) [read, R97].
+- **A designer's critique.** Arenas as small as 5x2, cluttered with props;
+  intents fixed at the start of the turn; foes face one way and hit only the
+  square in front, so "it's rare for any two spots in the arena to have the
+  same outcome" [read, R96]. Health stays under 100 and statuses are few, so
+  the sums stay in the head; combo damage is linear and upgrades modest, so
+  the best move is rarely in doubt and no build multiplies [read, R96]. A run
+  is five short campaigns, a couple of hours [read, R96].
 - **Degenerate line and answer.** The designers name the risk: "too much
   control in the fight space" makes it too easy, so each new move is checked
   for "knock-on effects" [read, R19].
-- **Computer play.** Not found (section 7).
+- **Computer play.** No published bot found: GitHub's repository search for
+  "fights in tight spaces bot" returned nothing [counted: the search's
+  results, 2026-12-08].
 
 ### 1.4 Duelyst II (grid fighter with cards)
 
@@ -208,7 +270,9 @@ means the game has no such layer.
   spot: players sit "idle for the whole night while your little kingdom was
   under attack" [read, R36]. Kingdom answers the sit-still wall with decay and
   with Blood Moons that come twice as often later [read, R32, R35].
-- **Computer play.** Not found (section 7).
+- **Computer play.** No published bot found: GitHub's repository search for
+  "kingdom two crowns bot" returned nothing [counted: the search's results,
+  2026-12-08].
 
 ### 1.7 Thronefall (build by day, defend by night)
 
@@ -230,7 +294,9 @@ means the game has no such layer.
   for legibility [read, R36].
 - **Degenerate line and answer.** Not found. Map quests ask for wins under
   harder mutators [read, R37].
-- **Computer play.** Not found (section 7).
+- **Computer play.** No published bot found: GitHub's repository search for
+  "thronefall ai" returned nothing [counted: the search's results,
+  2026-12-08].
 
 ### 1.8 The Last Spell (turn-based nights)
 
@@ -251,14 +317,23 @@ means the game has no such layer.
   until a skill is cast [read, R39].
 - **Degenerate line and answer.** Not found. Panic makes letting enemies in
   cost the reward [inferred, R39].
-- **Computer play.** Not found (section 7).
+- **Computer play.** No published bot found: GitHub's repository search for
+  "the last spell ai" returned nothing [counted: the search's results,
+  2026-12-08].
 
 ### 1.9 Cataclismo (walls of blocks)
 
 - Days explore and grow the fortress; at night the monsters "pour forth in
   full force". Walls go up one piece at a time; load-bearing pieces matter,
   and "falling pieces will kill friend and foe alike" [read, R65].
-- Degenerate line, answer and computer play: not found.
+- Walls must be tall to be sturdy, and each level of height needs stairs and
+  platforms under them [read, R93]. Once the first night's horde comes, the
+  reviewer could only "sit back" and watch it find the one wall left weak
+  (PC Gamer, 2025-03-18) [read, R93]. That is Kingdom's idle night again
+  [inferred, from R36, R93].
+- No degenerate line or answer was found in the sources read [read: R65,
+  R93]. No published bot found: GitHub's repository search for "cataclismo
+  bot" returned nothing [counted: the search's results, 2026-12-08].
 
 ### 1.10 Dome Keeper (the wave-defence miner)
 
@@ -278,7 +353,9 @@ means the game has no such layer.
   the run is won whatever that wave does [read, R44].
 - **Degenerate line and answer.** Hoarding before defending is answered by
   the weight rule: what you dig raises the waves [inferred, R42].
-- **Computer play.** Not found (section 7).
+- **Computer play.** No published bot found: GitHub's repository search for
+  "dome keeper bot" returned nothing [counted: the search's results,
+  2026-12-08].
 
 ### 1.11 7 Days to Die (voxel horde nights)
 
@@ -293,7 +370,14 @@ means the game has no such layer.
   wire is "the only impediment that zombies do not attempt to break down"; a
   plank over a spike pit lets the horde pile up below [read, R47]. A staff
   member lowered block damage against low-tier materials; a moderator argued
-  "Zombies should not be the thinking threat" [read, R48].
+  "Zombies should not be the thinking threat" [read, R48]. The developer
+  answers such bases one exploit at a time in its patch notes: player-made
+  doors stopped counting as supports "to prevent AI exploitable building"
+  (Alpha 19.3, 2020-12-21), and an "Arrow slit AI exploit ("Zombie
+  Forcefield")" was fixed (Alpha 20.1, 2022-02-01) [read, R92]. No statement
+  of a general change to the pathing against horde bases was found in the
+  latest 400 announcements, 2014-07-23 to 2026-12-02 [counted: R92, searched
+  for "pathing", "exploit" and "block damage"].
 - **Computer play.** Here the computer player is the enemy, and players beat
   it by shaping its path [inferred, R45, R47].
 
@@ -303,13 +387,25 @@ means the game has no such layer.
   front-lane cards attack, leftmost first; a battle ends when the scales tip
   5 points either way [read, R49]. A turn draws one card [read, R49].
 - **Reading the threat.** The opponent's back lane shows what steps forward
-  next [inferred, R49].
+  next [inferred, R49]. A battle opens with 1 to 3 opponent cards already
+  down, usually in the back lanes [read, R49].
+- **How the opponent is scripted.** It does not choose its cards. Each
+  encounter carries a turn plan: a list of turns, each naming the cards played
+  that turn, with empty turns allowed; the game picks the lanes [read, R84].
+  A card in the plan can be replaced by a stronger one at or above a set
+  difficulty, or at random from a list, and each encounter has a window of
+  difficulties it is used in [read, R84]. The reason a script suits this
+  game: every encounter can be read, tuned and taught by hand, and the
+  difficulty dial swaps cards instead of changing how the opponent thinks
+  [inferred, from R84].
 - **Space is a cost.** A card with Many Lives cannot be sacrificed away, so
   it blocks later placements [read, R50]. An ant deck wants most of the four
   lanes [read, R52].
 - **Difficulty.** Kaycee's Mod adds challenge points, and quitting early
   swaps a starting pelt for a weaker card to stop reset-scumming [read, R51].
-- **Computer play.** Not found (section 7).
+- **Computer play.** The game's own opponent is a script, not a search
+  [inferred, from R84]. No published bot that plays the player's side was
+  searched for or found.
 
 ### 1.13 The Elder Scrolls: Legends (lane fighter)
 
@@ -324,11 +420,32 @@ means the game has no such layer.
   six rounds of 35 to 40 s, 3 to 4 minutes a match; "every game has a fixed
   maximum length" [read, R53]. Ben Brode on the aim: "maximizing the depth of
   the complexity we chose to add" [read, R54].
-- Degenerate line and computer play: outside this subject (PvP); bot reports
-  are disputed (section 7).
+- **Board.** Each side of a location has 4 card slots, so a side has 12 in
+  all, and the three locations are revealed on turns 1, 2 and 3 [read, R85].
+  The board does not grow; some location rules shrink it for a turn or for
+  good ("Cards can't be played here") [read, R85]. The reason a fixed small
+  board serves the game: a match has "a fixed maximum length" of 3 to 4
+  minutes, so every slot is a decision with a known end [inferred, from R53,
+  R85].
+- **Computer play.** Outside this subject (PvP) as a degenerate line. Two
+  published projects play it: a computer-vision bot that reads the cards on
+  screen and plays through an Android emulator to farm missions [read, R86],
+  and a simulator in Rust with some reinforcement learning [read, R87]. No
+  developer statement on bots in matchmaking was found (section 7).
 
 ### 1.15 Wildfrost (rows with counters)
 
+- **Board.** Each side has two rows of three places; counters tick enemies
+  first, then each side top to bottom, front to back [read, R88]. A row holds 3
+  cards, so a row-wide effect competes for room with the cards that use it
+  [read, R89]. The player plays one card a turn from a hand of 6 [read, R88].
+  No source read names anything that adds places; only the team limit grows
+  (below) [inferred, from R57, R88].
+- **Arrivals.** Enemies come in waves, and a bell beside the field counts the
+  turns to the next one [read, R88]. A card that fills a free place on the
+  enemy side halts their reinforcements [read, R90]. So the board's size also
+  caps the arrivals, and filling the enemy's places delays them [inferred,
+  from R88, R90].
 - **Reading the threat.** Every unit carries a Counter: turns until it acts.
   All counters drop by 1 each turn, enemies first; at 0 the unit acts and the
   counter resets [read, R55].
@@ -336,7 +453,8 @@ means the game has no such layer.
   played, can be moved, and can be recalled to clear debuffs and heal 5
   [read, R56]. The team holds 3 companions (4 with a bell); a hand is 6 cards
   (7 with a bell); the redraw bell's counter is 4 [read, R57]. The run ends
-  when the leader dies [read, R58].
+  when the leader dies [read, R58]. A run is 9 fights, with bosses at 3, 6, 8
+  and 9 [read, R91].
 - **Degenerate line and answer.** Snow stops a counter, "hugely valuable for
   stalling" [read, R55]. The answer: not found.
 
@@ -394,12 +512,40 @@ Read as a reference only (the theme's names stay out; see the last list).
 - A village raid comes in waves, each larger; a horn sounds from the wave's
   direction; a bar shows the raid's remaining health [read, R73].
 
+### 1.21 How many players reviewed them
+
+English-language user reviews as each game's Steam store page showed them on
+2026-12-08, in its "All Reviews" line; where the page did not mark the count
+as English (Spirit Island, Duelyst II), it is the page's count "for this
+game", all languages [read, R94]. The games of this file that are also read in
+`deckbuilders.md` are counted there. The Block-world reference is not on the
+store.
+
+| Game | Reviews | Positive |
+|---|---|---|
+| 7 Days to Die | 125,478 | 85% |
+| Plants vs. Zombies (GOTY edition) | 43,868 | 98% |
+| Marvel Snap | 20,393 | 67% |
+| Into the Breach | 12,784 | 93% |
+| Thronefall | 11,280 | 95% |
+| Kingdom Two Crowns | 10,768 | 89% |
+| The Last Spell | 6,817 | 92% |
+| The Elder Scrolls: Legends | 5,224 | 71% |
+| Cataclismo | 2,354 | 88% |
+| Duelyst II | 1,827 | 73% |
+| Spirit Island | 1,602 | 91% |
+
+- The three below 80% are the PvP games (Snap, Legends, Duelyst II); every
+  single-player game read sits at 85% or above [counted: the table].
+
 ## 2. What keeps a prepare-and-hold rhythm tense for 12 to 15 fights an act
 
 1. **An act-sized run of nights is a known length.** Thronefall's Nordfels
    has 13 nights, The Last Spell's maps 7 to 12, Monster Train's run 8
-   battles [read, R37, R41, R1]. One fortified place held for 12 to 15 nights
-   is in the range these games ship [inferred, from those counts].
+   battles [read, R37, R41, R1]. Into the Breach's run is 11 to 21 missions
+   of 4 or 5 turns [counted, from R16, R77, R78], and Wildfrost's is 9
+   fights [read, R91]. One fortified place held for 12 to 15 nights is in the
+   range these games ship [inferred, from those counts].
 2. **Escalate by fronts and kinds, not only numbers.** The Last Spell adds
    directions (1 to 3) [read, R41]; Thronefall adds ogres at night 9 and
    catapults at 13 [read, R37]; Monster Train's battles grow from 4 to 10
@@ -437,9 +583,10 @@ Read as a reference only (the theme's names stay out; see the last list).
    damage only [read, R2]; Into the Breach keeps grid power and repairs mechs
    [read, R15, R18]; Thronefall respawns every building free each morning
    [read, R36]; PvZ's mower forgives one breach per lane [read, R25]. Kingdom
-   carries walls and lets them decay [read, R35]. A run that can be lost
-   several fights before it ends breaks "luck must not gate" [inferred, I1
-   5.11].
+   carries walls and lets them decay [read, R35]. Into the Breach's makers
+   began with unit damage that carried between missions and cut it with the
+   rest of the strategy layer [read, R79]. A run that can be lost several
+   fights before it ends breaks "luck must not gate" [inferred, I1 5.11].
 8. **The spike in a place-based game is a stacked spot.** Monster Train's
    overstacked floor multiplies floor-wide buffs and triggers [read, R4]; that
    is the owner's "scaling from several systems that multiply" [read, I1
@@ -456,8 +603,20 @@ Read as a reference only (the theme's names stay out; see the last list).
 
 1. **Few places.** Shipped boards: three floors (Monster Train), four lanes
    (Inscryption), two lanes of four (Legends), three locations (Snap) [read,
-   R1, R52, R70, R53]. A grid team found 8x8 too large [read, R19]; Into the
-   Breach carries 8x8 by cutting whatever is hard to explain [read, R13].
+   R1, R52, R70, R53]. Counted in places for one side: Monster Train's floors
+   start at 5 capacity each, 15 in all, with at most 7 units a floor [read,
+   R74, R4]; Snap has 4 slots a location, 12 in all [read, R85]; Wildfrost
+   has two rows of three, 6 [read, R88]; Legends 8 and Inscryption 4 [read,
+   R70, R52]. A grid team found 8x8 too large [read, R19]; Into the Breach
+   carries 8x8 by cutting whatever is hard to explain [read, R13].
+   - **How the places grow.** Of these, only Monster Train's room grows in a
+     run, through artifacts, one a reward after a major boss, and unit
+     upgrades [read, R75, R76]. Wildfrost's team grows by one companion
+     through a reward bell, not its board [read, R57, R88]. Snap's, Legends'
+     and Inscryption's boards are fixed [inferred, from R85, R70, R52]. So
+     LN10's bench, a row that starts at 3 and grows, has its nearest shipped
+     model in Monster Train's capacity, which grows as a reward [inferred,
+     from R75].
 2. **One rule per place, as an icon.** Legends' lanes are one rule each with
    an icon, more than twenty of them [read, R70]; Snap's locations carry
    powers [read, R53]. A place rule replaces a paragraph of card text [judged].
@@ -471,8 +630,9 @@ Read as a reference only (the theme's names stay out; see the last list).
    play [read, R38]; the reference genre's raid horn sounds from the wave's
    side [read, R73]. PvZ hides the lane [read, R24].
 5. **Show the result before the commit.** Monster Train draws combat
-   previews [read, R3]; Into the Breach shows what every unit will do [read,
-   R13]. A preview says with marks what a rules sentence would say [judged].
+   previews [read, R3], though only for the current move, not its parts
+   [read, R95]; Into the Breach shows what every unit will do [read, R13].
+   A preview says with marks what a rules sentence would say [judged].
 6. **Silhouettes and few colours.** Thronefall's lever for legibility [read,
    R36]. Every monster has its own picture [read, I1 5.14], so the bypass
    kinds of section 2 need shapes that read at a glance [inferred].
@@ -525,6 +685,14 @@ inside a slot and card text]:
   speeds of about 0.3 µs per action [read, I3] the large board is about 15 ms
   [inferred, one step per end state]. Duelyst II's search took 13 to 16 s
   per action in JavaScript with JSON state copies [read, R22].
+- **A grid's exact turn is costly even in C++.** Into the Breach's published
+  solver, with a transposition table, proved its turn optimal on 76.7% of
+  sampled boards within 2 minutes on 8 threads, median 13 s, on 8x8 with
+  three mechs; the population is boards from the bot's own 469 recorded
+  turns, measured 2026-10-09 [read, R82]. That is about 800 times the 16 ms
+  a three-slot turn takes at Python speed [counted: 13 s / 16 ms]. A board
+  of a few slots keeps the search where the engine's beam already works; a
+  grid does not [inferred, from R82 and the table above].
 - **A day layout cannot be enumerated on a free grid.** Ten walls on 64 free
   cells have 151,473,214,816 layouts; twelve on 100 about 1.05 x 10^15
   [counted: C(64,10), C(100,12)]. Fixed-type slots turn the choice into which
@@ -562,6 +730,18 @@ inside a slot and card text]:
   will land [judged]. The candidate is checked against every earlier game's
   glossary at T3 [read, I2 failure mode 18]. Section 6 lists the forks it must
   settle.
+- **T3, board size (K13) and the bench (LN10).** The shipped boards hold 4 to
+  15 places a side, and the one that grows in a run, Monster Train's, grows
+  as a reward after bosses and events [read, R74, R75, R85, R88]. A bench of
+  3 slots that grows over a run sits at the small end of that range, where a
+  turn's search costs about what Spire's does (section 4.2) [inferred, from
+  section 3 and 4.2]. Wildfrost's full field halts arrivals [read, R90]: a
+  bench's slots could also be what arrivals need, if T3 wants that coupling
+  [judged].
+- **T4 and A4, encounters.** Inscryption writes each encounter as a turn plan
+  with difficulty swaps [read, R84]. An arrival schedule for delve can be the
+  same kind of data: turns, what arrives, and what a harder rung swaps in
+  [inferred, from R84].
 - **A1, engine.** Positions in the state; arrivals as data with a place and
   a turn; a deterministic resolve that also draws the preview [inferred,
   section 4.2].
@@ -603,10 +783,13 @@ inside a slot and card text]:
    act, greedy and expert bots, 12 to 15 fights: the share of lost runs already
    lost 3 or more fights before the end, and the cost spread per fight [judged
    method; read, R64].
-3. **Board shape.** Lanes (3 or 4), a small slot field (up to about 12), or a
-   grid (45 or more). Settles it: the enumerator of section 4.2 run on the
-   real draft cards, and a fixture screen at 1024x768 with the most figures
-   per slot counted against the 30-word budget [read, I2 7.4].
+3. **Board shape.** Lanes (3 or 4), a small slot field (up to about 12), a
+   row that starts small and grows over the run (LN10's bench; Monster
+   Train's capacity is the nearest shipped model [read, R75]), or a grid (45
+   or more). Settles it: the enumerator of section 4.2 run on the real draft
+   cards, and a fixture screen at 1024x768 with the most figures per slot
+   counted against the 30-word budget [read, I2 7.4]. A grid's exact turn
+   costs seconds even in C++ [read, R82].
 4. **Who acts at night.** The player keeps playing cards during the hold
    (Into the Breach, The Last Spell), or the night resolves from the layout
    (Monster Train's combat, Loop Hero, Isle of Arrows). Settles it: decisions
@@ -636,23 +819,24 @@ inside a slot and card text]:
 
 ## 7. Not reached
 
-- Two Medium design essays ("Going Rogue" on Monster Train and on Fights in
-  Tight Spaces) refused automated reading (HTTP 403). The Epic Games Store
-  feature on Fights in Tight Spaces did too.
-- The GDC 2019 Into the Breach design postmortem is members-only. A PC
-  Gamer piece on its cut city-building came back without a body.
-- PC Gamer's Cataclismo review came back without a body.
-- The Thronefall podcast with Jonas Tyroller (audio) was not heard.
-- No designer statement found on infinite combos in Monster Train, no
-  published Monster Train bot, no published Into the Breach solver, no bot for
-  any kingdom or miner game here.
-- No developer statement found on changes to 7 Days to Die's pathing against
-  horde bases; only player and moderator posts.
-- Marvel Snap's bots: press reports conflict and no developer statement was
-  found.
-- Not read at a source, so not used: Wildfrost's board dimensions, slots per
-  Snap location, Monster Train's floor capacity, Into the Breach's turns per
-  mission, Inscryption's opponent scripting.
+Each line says what is still missing and what was tried, in order: the page,
+the site's API or the Wayback Machine, then the browser [read: each site's
+reply on 2026-12-07 and 2026-12-08].
+
+- The words of Into the Breach's 2019 design talk. It is free to watch (R81),
+  but only its chapter titles and a listener's notes (R80) were read: its
+  caption track came back empty through YouTube's own endpoint, and in the
+  browser the transcript panel did not load.
+- The Thronefall podcast with Jonas Tyroller: audio, with no transcript
+  found; not heard.
+- A designer statement on Monster Train's infinite combos: a web search and
+  the sequel's maker interview (R12) gave none.
+- A bot that plays Monster Train, The Last Spell or any kingdom or miner game:
+  GitHub's repository search found none (section 1).
+- A developer statement on bots in Marvel Snap's matchmaking: press reports
+  conflict and none was found.
+- Wildfrost's turns between waves: its wiki's API has no wave-bell page, and
+  its wiki.gg wiki answered 401 to the API and to the browser.
 
 ## References
 
@@ -734,6 +918,30 @@ Outside sources. "Wiki" pages were read through each wiki's api.php
 | R71 | Minecraft Wiki: Daylight cycle | minecraft.wiki/w/Daylight_cycle | the genre's day length |
 | R72 | Minecraft Wiki: Mob spawning | minecraft.wiki/w/Mob_spawning | light decides spawns |
 | R73 | Minecraft Wiki: Raid | minecraft.wiki/w/Raid | waves, horn direction, raid bar |
+| R74 | The Reactor Core: Monster Train, 2020-06-04 | the-reactor-core.netlify.app/posts/6-Monster-Train | 5 capacity a floor at the start, unit width |
+| R75 | Monster Train Wiki: Artifacts | monster-train.fandom.com/wiki/Artifacts | capacity artifacts and where they come from |
+| R76 | Monster Train Wiki: Upgrades | monster-train.fandom.com/wiki/Upgrades | upgrades that change a unit's size |
+| R77 | Into the Breach Wiki: Islands | intothebreach.fandom.com/wiki/Islands | eight regions, four missions then the headquarters, the final island after two |
+| R78 | Into the Breach Wiki: Volcanic Hive | intothebreach.fandom.com/wiki/Volcanic_Hive | the final mission in two phases |
+| R79 | Into the Breach originally had city-building and tech trees (Samuel Horti), PC Gamer, 2019-03-23 | pcgamer.com/into-the-breach-originally-had-city-building-and-tech-trees-creators-reveal (Wayback snapshot 2026-06-14) | what was cut, and why |
+| R80 | GDC 2019 Talks: Into the Breach and Dead Cells (notes on the talks), 2019-04-11 | stevelilleyschool.blogspot.com/2019/04/gdc-2019-talks-into-breach-and-dead.html | the postmortem's points |
+| R81 | 'Into the Breach' Design Postmortem (Matthew Davis, GDC 2019), recording | youtube.com/watch?v=s_I07Iq_2XM (also gdcvault.com/play/1025772, marked free) | that it is free; chapter titles |
+| R82 | Into the Breach solver, README, 2026-10-20 | github.com/ancientastronauttheorist/into-the-breach-solver | proven-optimal turns, their cost, Unfair runs |
+| R83 | Into the Breach Solver (itbs) | github.com/WielkiZielonyMelon/itbs | a second solver |
+| R84 | Inscryption Modding API wiki: Custom Maps and Encounters | github.com/InscryptionModding/InscryptionAPI/blob/main/docs/wiki/map.md | turn plans, replacements, difficulty windows |
+| R85 | Marvel Snap Wiki: Locations | marvelsnap.fandom.com/wiki/Locations | 4 slots a side, reveal turns, location rules |
+| R86 | marvel-snap-bot | github.com/AdriaGual/marvel-snap-bot | a computer-vision bot |
+| R87 | marvel-snap (simulator) | github.com/utilForever/marvel-snap | a simulator with reinforcement learning |
+| R88 | Wildfrost Wiki: Getting Started | wildfrostwiki.com/Getting_Started | two rows of three, act order, one card a turn, the wave bell |
+| R89 | Wildfrost Wiki: Mobile Campfire | wildfrostwiki.com/Mobile_Campfire | a row holds 3 |
+| R90 | Wildfrost Wiki: Leech | wildfrostwiki.com/Leech | a filled enemy place halts reinforcements |
+| R91 | Wildfrost Wiki: Map | wildfrostwiki.com/Map | 9 fights, the bosses |
+| R92 | 7 Days to Die announcements and patch notes, read through Steam's news API | store.steampowered.com/news/app/251570 | exploit fixes, 2020 and 2022 |
+| R93 | Cataclismo review (Tom Sykes), PC Gamer, 2025-03-18 | pcgamer.com/games/strategy/cataclismo-review (Wayback snapshot 2026-07-14) | height and stairs, the idle first night |
+| R94 | Steam store pages, review summaries | store.steampowered.com/app/ (one page a game, by app id) | review counts and shares |
+| R95 | "Going Rogue: Monster Train" (Gwen C. Katz, Nightwell Games), Medium, 2023-11-27 | medium.com/p/de73fde50fea (refused, and its JSON too; read through the Wayback Machine's copy of 2024-12-12) | the floors as three axes; sums past mental arithmetic; the runaway victory; run length |
+| R96 | "Going Rogue: Fights in Tight Spaces" (Gwen C. Katz, Nightwell Games), Medium, 2024-05-31 | medium.com/p/220fae60d477 (refused; read through the Wayback Machine's copy of 2025-01-19) | small cluttered arenas; facing and fixed intents; linear combos; run length |
+| R97 | "How Fights in Tight Spaces blends turn-based tactics with the action of John Wick" (Shaan Joshi), Epic Games Store, 2024-02-28 | store.epicgames.com/news/how-fights-in-tight-spaces-blends-turn-based-tactics-with-the-action-of-john-wick (refused; read through the store's content API) | cards as the hero's improvisation; space control over damage |
 
 This repository's documents.
 
@@ -757,6 +965,10 @@ to use.
 | Covenant ranks | Monster Train | difficulty levels |
 | Relentless (boss keyword), Haste (floor skip) | Monster Train | (describe the rule; name it in delve's own words) |
 | A Brief Respite | Monster Train | a quiet turn |
+| Light of Seraph, Railforger's Hammer, Mine Jacks (the capacity artifacts) | Monster Train | (own reward names) |
+| The Volcanic Hive, The Last Stand | Into the Breach | the last place, the last fight |
+| Wave Bell, Leech (as an enemy-side blocker) | Wildfrost | arrival marker, (own names) |
+| Fatigue at nightfall | Backpack Battles | (no late-fight damage clock) |
 | Collector | Monster Train | a runner, a thief |
 | Vek, Psion, Time Pod | Into the Breach | (own enemy names) |
 | Grid Power, Grid Defense | Into the Breach | the hold's health |

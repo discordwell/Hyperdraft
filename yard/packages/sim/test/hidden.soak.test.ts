@@ -8,10 +8,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cloneState, enemyDef, newRun, observe, relicId, seed, shuffled, step } from "@yard/core";
+import { cloneState, enemyDef, legalAction, newRun, observe, relicId, seed, shuffled, step } from "@yard/core";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
 import type { RngKey } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { Bot } from "../src/index.ts";
 import {
   BOT_DEFAULTS,
@@ -22,11 +22,15 @@ import {
   RandomBot,
   SearchBot,
   encounterState,
+  gameFromEnv,
   publicModel,
   rand,
   randomEncounterSetup,
   runKind,
 } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 function twin(state: GameState, k: number): GameState {
   const s = cloneState(state);
@@ -65,7 +69,7 @@ describe("bots read only public information", () => {
       const g = new SearchBot(noir, BOT_DEFAULTS, true);
       for (let m = r.below(6); m > 0 && state.screen.screen === "encounter"; m--) {
         const d = g.decide(observe(noir, state), publicModel(noir, state));
-        const res = step(noir, state, observe(noir, state).legal.find((l) => l.key === d.key)!.action, { events: false });
+        const res = step(noir, state, legalAction(noir, state, d.key)!.action, { events: false });
         if (!res.ok) throw new Error("rejected");
         state = res.state;
       }
@@ -128,7 +132,7 @@ describe("bots read only public information", () => {
         checked++;
       }
       const d = walker.decide(obs, publicModel(noir, state));
-      const res = step(noir, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+      const res = step(noir, state, legalAction(noir, state, d.key)!.action, { events: false });
       if (!res.ok) throw new Error("rejected");
       state = res.state;
     }
@@ -147,7 +151,7 @@ describe("bots read only public information", () => {
       const other = twin(state, i);
       const ds = shadow.decide(observe(noir, other), publicModel(noir, other));
       expect(ds.key, `decision ${i} on ${state.screen.screen}`).toBe(d.key);
-      const res = step(noir, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+      const res = step(noir, state, legalAction(noir, state, d.key)!.action, { events: false });
       if (!res.ok) throw new Error("rejected");
       state = res.state;
       decisions++;

@@ -1,0 +1,103 @@
+// An enemy's or a Scene's action as the fight screen shows it (rule 155): a
+// glyph and a number for each part, the numbers as printed, before any
+// status changes them (rule 47). Read from the action's operations; which
+// glyph draws each part is the game's (GameArt.partGlyph).
+
+import type { ActionDef, Amount, Content, Effect, HowDone, StatusId } from "@yard/core";
+
+/** What a chip shows: a hit on you, Block, a status and on whom, an arrival, and the rest of an intent's kinds. */
+export type ChipPart =
+  | { readonly part: "hit"; readonly how: HowDone | null }
+  | { readonly part: "block" }
+  | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "hesitate" };
+
+/** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
+export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
+
+export type Chip = {
+  readonly part: ChipPart;
+  readonly family: ChipFamily;
+  /** The number, "×2" hits included ("7×2"), "X" for a number the fight works out, or "" for none. */
+  readonly n: string;
+  /** Who arrives or what card, for the chip's label. */
+  readonly note: string;
+};
+
+function num(a: Amount | number): string {
+  return typeof a === "number" ? String(a) : "X";
+}
+
+function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] {
+  const out: Chip[] = [];
+  for (const op of effect) {
+    switch (op.op) {
+      case "if":
+        out.push(...chipsOf(content, op.then, how));
+        break;
+      case "attack":
+      case "damage": {
+        if (op.op === "damage" && op.target.sel !== "player") break;
+        const times = typeof op.times === "number" ? op.times : null;
+        out.push({ part: { part: "hit", how }, family: "harm", n: `${num(op.amount)}${times === null ? "×X" : times > 1 ? `×${times}` : ""}`, note: "" });
+        break;
+      }
+      case "gainBlock":
+        out.push({ part: { part: "block" }, family: "self", n: String(op.amount), note: "" });
+        break;
+      case "applyStatus": {
+        const on = op.target.sel === "player" ? "you" : op.target.sel === "self" ? "self" : "enemies";
+        out.push({ part: { part: "status", status: op.status, on }, family: on === "you" ? "hurt" : "help", n: num(op.stacks), note: "" });
+        break;
+      }
+      case "gainGrit":
+        out.push({ part: { part: "status", status: "grit", on: "self" }, family: "help", n: num(op.n), note: "" });
+        break;
+      case "summon":
+        out.push({ part: { part: "arrives" }, family: "board", n: String(op.count), note: content.enemies[op.enemy]?.name ?? "" });
+        break;
+      case "call":
+        out.push({ part: { part: "call" }, family: "board", n: "", note: "next wave" });
+        break;
+      case "flee":
+        out.push({ part: { part: "flees" }, family: "board", n: "", note: "" });
+        break;
+      case "addJunk":
+        out.push({ part: { part: "junk" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
+        break;
+      case "addCard":
+        out.push({ part: { part: "card" }, family: "board", n: "", note: content.cards[op.card]?.name ?? "" });
+        break;
+      case "addDrunk":
+        out.push({ part: { part: "drinks" }, family: "harm", n: String(op.n), note: "" });
+        break;
+      case "advance":
+        out.push({ part: { part: "advance" }, family: "case", n: String(op.n), note: "" });
+        break;
+      case "rewriteStep":
+        out.push({ part: { part: "rewrite" }, family: "case", n: "", note: "" });
+        break;
+      case "swapAction":
+        out.push({ part: { part: "swap" }, family: "case", n: "", note: "" });
+        break;
+      case "setFlag":
+        out.push({ part: { part: "flag" }, family: "case", n: "", note: "" });
+        break;
+      case "reward":
+        out.push({ part: { part: op.grant.grant === "gold" ? "gold" : "flag" }, family: "case", n: "", note: "" });
+        break;
+      case "heal":
+        out.push({ part: { part: "heal" }, family: "self", n: num(op.amount), note: "" });
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/** The chips of one action; an action that does nothing shows Hesitate's (rule 57). */
+export function actionChips(content: Content, action: ActionDef): Chip[] {
+  const chips = chipsOf(content, action.effect, action.how ?? null);
+  return chips.length === 0 ? [{ part: { part: "hesitate" }, family: "board", n: "", note: "" }] : chips;
+}

@@ -70,7 +70,7 @@ export const onFillAndSwap: RunExample = {
   kind: "run",
   id: "on-fill-and-swap",
   title: "On-fill effects and a cleared room",
-  teaches: [43, 103, 104, 138, 180],
+  teaches: [43, 54, 103, 104, 138, 180],
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")],
     shuffles: [
@@ -87,19 +87,23 @@ export const onFillAndSwap: RunExample = {
   }),
   script: [
     expect({ check: "enemies", are: ["Buzzard", "Kid"] }),
-    // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once on Lantern Up (rules 138, 180).
+    // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once (rules
+    // 138, 180). He came in during your turn, so he is just in: he sits this enemy turn out and shows his Lantern Up for the
+    // next (rule 54; the owner, 2026-12-06, BRIEF 5.8: "they should not attack right away").
     endTurn("SweetTalk", "Shot"),
     after({ check: "case", steps: ["done", [0, 2], [0, 5]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
-    // The bull clubs for 11.
-    after({ check: "hp", is: 59 }),
+    // He lifts his lantern: nothing lands yet.
+    after({ check: "hp", is: 70 }),
     expect({ check: "case", steps: ["done", "done", [0, 5]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
-    // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs again as turn 4 ends, and his stoolie and the last
-    // bull come in. Closed on turn 5 before they act, and healed 5 (rule 96).
+    // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs for 11 as turn 3 ends and lifts his lantern again as
+    // turn 4 ends, when his stoolie and the last bull come in. Closed on turn 5 before they act, and healed 5 (rule 96).
     endTurn("Shot", "SweetTalk"),
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 53 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 64 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    act({ do: "skipCard" }),
+    // Learning the marks gave a second card to choose (2026-12-06, BRIEF 5.14: every optional step pays something small).
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
@@ -250,13 +254,14 @@ export const hardCase: RunExample = {
     difficulty: "hard",
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"], ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
-    enemies: { Goon: 1, Goon2: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   }),
   script: [
     expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
     // Two keys fill Talk terms, and Big Sal stands from behind his desk (rule 176).
     endTurn("Duck", "Gumshoe"),
-    expect({ check: "enemyHp", enemy: "Sal", is: 40 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
+    // 50 HP and Hard's 10% more (rule 137): 55 (50 since tune-cards, 2026-12-06).
+    expect({ check: "enemyHp", enemy: "Sal", is: 55 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
   ],
 };
 
@@ -291,6 +296,7 @@ export const passedByFighting: RunExample = {
 /**
  * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
  * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 9 and 9 more each.
+ * Since tune-fights (2026-12-06) one boy keeps Sal's door.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
@@ -303,17 +309,18 @@ export const eliteWaveAgain: RunExample = {
       ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
       ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
     ],
-    enemies: { GoonA: 1, GoonB: 2, Sal: 3, Collector: 4, Mugger: 5, AgainGoon: 6, AgainMugger: 7 },
+    enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
   }),
   script: [
     play("Bourbon"),
-    play("DC1", "GoonA"),
-    // Both Goons down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
-    play("DC2", "GoonB"),
+    // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
+    play("DC1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
+    play("DC2", "Sal"),
     play("DC3", "Sal"),
-    // Sal down: "Talk terms, or put Sal down" fills as he falls, and its call brings the next wave, his collectors, the
-    // last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens (rule 35).
+    // Sal down (50 HP, three Paired hits of 18): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
+    // (rule 35).
     play("DC4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
     endTurn(),
@@ -342,17 +349,17 @@ export const beats: RunExample = {
       card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"), card("SweetTalk", "sweet_talk"), card("DuckB", "duck"),
     ],
     shuffles: [["TipOff", "DuckA", "JabA", "JabB", "Snoop", "CaseFile", "Gumshoe", "RoughUp", "SweetTalk", "DuckB"]],
-    enemies: { GoonA: 1, GoonB: 2, Sal: 3 },
+    enemies: { Goon: 1, Sal: 2 },
   }),
   script: [
     // Only the talk's beat is open: the ledger takes no symbol yet (rule 31).
     expect({ check: "case", steps: [[0, 2], [0, 4], "open"] }),
     // Lips and key fill the talk, Sal stands, and the lens left over moves on to the ledger as its beat opens (rule 33).
     endTurn("TipOff", "Snoop"),
-    after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["GoonA", "GoonB", "Sal"] }),
+    after({ check: "case", steps: ["done", [1, 4], "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
     // Both steps of the next beat are open: the ledger fills while Sal stands, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
     endTurn("CaseFile", "Gumshoe"),
-    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["GoonA", "GoonB", "Sal"] }),
+    after({ check: "case", steps: ["done", "done", "open"] }, { check: "enemies", are: ["Goon", "Sal"] }),
   ],
 };
 

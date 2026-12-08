@@ -114,15 +114,55 @@ describe("what the smoke playtest found hard to read", () => {
     expect(narrate(hit(player, 5, 0), obs, obs)).toEqual(["Ragpicker: you take 5."]);
   });
 
+  it("rules 86-87 (2026-12-06): a scry's reveals are one line, and so are its discards, a window card's included", () => {
+    const moved = (card: number, from: "unseen" | "revealed" | "window", to: "revealed" | "discard" | "window", index: number) => ({ e: "cardMoved" as const, card: cardUid(card), from, to, index });
+    const events: EventBlock[] = [
+      { block: "play", label: "Snoop", children: [moved(2, "unseen", "revealed", 0), moved(1, "unseen", "revealed", 1)] },
+      { block: "play", label: "scry", children: [moved(1, "window", "discard", 0), moved(2, "revealed", "discard", 1)] },
+    ];
+    expect(narrate(events, obs, obs)).toEqual(["Scry reveals Snoop, Jab.", "Scry discards Jab, Snoop."]);
+  });
+
   it("line 7: lost symbols say why", () => {
     const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ block: "spend", label: "spend", children: [{ e: "spent", cards: [cardUid(2)], symbols: ["lens"] }, { e: "symbolsLost", n: 1, symbols: ["lens"], wilds: 0 }] }] }];
     expect(narrate(events, obs, obs)).toEqual(["Spent Snoop: lens.", "1 spent symbol lost: no step could take it."]);
   });
 
-  it("line 11: a pending scry says where each window position puts the card", () => {
+  it("line 11 (rules 86-87, 2026-12-06): a pending scry lists the window and the new cards in draw order, and says how to answer once", () => {
     if (obs.screen.view !== "encounter") throw new Error("fixture");
     const [jab, snoop] = obs.run.deck;
-    const scrying = { ...obs, screen: { ...obs.screen, window: [jab!], pending: { choice: "scryPlace" as const, card: snoop!, remaining: 1 } } };
-    expect(renderObservation(scrying).split("\n")).toContain("  window 0 puts it on top of the draw pile, drawn next; window 1 puts it after Jab #1; discard puts it in the discard pile.");
+    const scrying = { ...obs, screen: { ...obs.screen, window: [jab!], pending: { choice: "scryPlace" as const, window: [jab!], revealed: [snoop!], shuffledAt: null, by: null } } };
+    const lines = renderObservation(scrying).split("\n");
+    const at = lines.indexOf("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
+    expect(lines.slice(at + 1, at + 3)).toEqual(["  1. window: Jab #1", "  2. new: Snoop #2 (1) [lens]: Scry 3."]);
+    expect(lines[at + 3]).toMatch(/^ {2}Answer once with "scry: keep"/);
+  });
+
+  it("line 11: a scry that shuffled the discard pile in marks no card for it (the owner, 2026-12-06, BRIEF 5.14)", () => {
+    if (obs.screen.view !== "encounter") throw new Error("fixture");
+    const [jab, snoop] = obs.run.deck;
+    const scrying = { ...obs, screen: { ...obs.screen, window: [], pending: { choice: "scryPlace" as const, window: [], revealed: [snoop!, jab!], shuffledAt: 1, by: null } } };
+    const lines = renderObservation(scrying).split("\n");
+    const at = lines.indexOf("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
+    expect(lines[at + 1]).toBe("  1. new: Snoop #2 (1) [lens]: Scry 3.");
+    expect(lines[at + 2]).toMatch(/^ {2}2\. new: Jab #1 /);
+    expect(lines.filter((l) => l.includes("shuffled"))).toEqual([]);
+  });
+});
+
+// act1-tuned (2026-12-07; break-bleed met rules 120 and 132 only on the forced morning, and was sent into Big Sal at 29
+// HP): the text game's board says from the first day that a lead that never goes cold must be followed on its last day,
+// as the client's lead card does ("It never goes cold, but on day 10 it must be followed.").
+describe("leads that must be followed", () => {
+  it("names the day and the rule on Hard's first elite and on the midpoint, before the forced morning", () => {
+    const state = newRun(noir, { seed: seed(3), difficulty: "hard" });
+    const act = noir.content.acts[0]!;
+    state.screen = { screen: "board" };
+    state.run.day = 4;
+    state.run.leads = [{ lead: act.elites[0], lastDay: 10, soured: false }, { lead: act.midpoint, lastDay: 11, soured: false }];
+    const text = renderObservation(observe(noir, state));
+    expect(text).toContain("Open until day 10. Reward: 30 gold, a relic, a card and a rare card. It never goes cold, but on day 10 it must be followed (rule 132).");
+    expect(text).toContain("Open until day 11. Reward: 15 gold and a card. It never goes cold, but on day 11 it must be followed (rule 120).");
+    expect(text).not.toContain("Today you can only follow");
   });
 });

@@ -29,6 +29,8 @@ import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
+import { usePeek } from "../Peek.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
 
@@ -46,6 +48,13 @@ export type CardProps = {
   readonly onSpend?: (() => void) | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
+  /**
+   * The type's word on the face (default on). Off in the hand, where the name bar's colour (skin B) or the outline (skin
+   * A) says the type and the word is the tooltip's: a hand of seven to ten of the retune's cards passed the fight
+   * screen's 30 words at rest on its types alone (the late notes, 2026-12-07, item 3; the owner, BRIEF 5.4: "I want the
+   * combat to be visual. I don't want to read a bunch of language if I don't have to.").
+   */
+  readonly typeWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
   /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
@@ -55,6 +64,11 @@ export type CardProps = {
    * face itself, the old words and cost struck beside the new.
    */
   readonly was?: CardFaceView | undefined;
+  /**
+   * False leaves the right-click and the long-press to the card's holder (the hand's card, whose press also drags) or
+   * to nothing (the peek's own face); the card still answers U (shared/ui/Peek.tsx).
+   */
+  readonly peek?: boolean | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -220,8 +234,21 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** The name's sizes, largest first; past the last it wraps onto a second line, which the cost disc's height holds. */
-const NAME_SIZES = { wide: [18, 16, 15, 14, 13, 12, 11], narrow: [16, 15, 14, 13, 12, 11] } as const;
+/** A size the name is tried at, and whether it may wrap onto a second line. */
+type NameStep = { readonly px: number; readonly wrap: boolean };
+
+/**
+ * The name's sizes in the order tried: on one line down to 14 px (13 narrow), then a name of two words or more on two
+ * lines at 15 and 14 px (14 and 13) before it goes smaller, then smaller on one line and last on two. Regression (the
+ * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
+ * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
+ */
+function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
+  const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
+  const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
+}
 /** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
@@ -229,7 +256,7 @@ const PAIRED_TAB = 14;
 /** Past 11 px, the art strip gives the text its height, down to this share of its own. */
 const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 
-type Fit = { readonly name: number; readonly wrap: boolean; readonly text: number; readonly art: number };
+type Fit = { readonly name: number; readonly text: number; readonly art: number };
 
 /**
  * Whether the text's ink (its glyph boxes and its keywords' dotted underlines) runs under the card's PAIRED tab. The
@@ -251,6 +278,9 @@ export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const [tip, setTip] = useState<Keyword | null>(null);
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  // A face drawn as its upgrade (Study's) peeks as the card it is now.
+  const peek = usePeek(props.was ?? f, { pointer: props.peek !== false });
   const { w, h } = props;
   const narrow = w < 136;
   // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
@@ -258,7 +288,8 @@ export function Card(props: CardProps) {
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
-  const start: Fit = { name: 0, wrap: false, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const start: Fit = { name: 0, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const names = nameSteps(narrow, f.name.trim().includes(" "));
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
@@ -270,14 +301,10 @@ export function Card(props: CardProps) {
     const name = nameRef.current;
     const text = textRef.current;
     if (name === null || text === null) return;
-    const names = narrow ? NAME_SIZES.narrow : NAME_SIZES.wide;
     const texts = narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide;
     let next: Fit = now;
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
-    if (nameCut) {
-      if (now.name < names.length - 1) next = { ...next, name: now.name + 1 };
-      else if (!now.wrap) next = { ...next, wrap: true };
-    }
+    if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
       if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
@@ -285,7 +312,8 @@ export function Card(props: CardProps) {
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
-  const rarity = store.game.content.cards[f.card]?.rarity ?? "special";
+  // The face says its rarity (CardFaceView.rarity): a variant may move it (extra loose: Bad Temper is uncommon).
+  const rarity = f.rarity;
   const junk = f.type === "junk";
   // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
   const bar = skin.parts.cardFrame === "bar";
@@ -294,7 +322,8 @@ export function Card(props: CardProps) {
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
   const band = junk ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
-  const nameSize = (narrow ? NAME_SIZES.narrow : NAME_SIZES.wide)[now.name]!;
+  const nameStep = names[now.name]!;
+  const nameSize = nameStep.px;
   const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
@@ -303,30 +332,35 @@ export function Card(props: CardProps) {
   const dead = marks !== undefined && marks.dead.length > 0;
   const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
+  const typeWord = props.typeWord !== false;
   const typeTag = (
     <>
-      <span>{f.type}</span>
+      {typeWord && <span>{f.type}</span>}
       {props.temporary === true && <span data-temporary="true">{bar ? " · TEMPORARY" : "TEMPORARY"}</span>}
     </>
   );
   return (
     <div
+      {...peek}
       className="enc-card"
       data-card={f.card}
       data-card-type={f.type}
+      data-rarity={rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-paired={props.paired === true ? "true" : undefined}
       style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
-        <path d={bar ? barFramePath(f.type, w, h, stroke, radius) : framePath(f.type, w, h, stroke)} style={{ fill: "var(--card)", stroke: "var(--card-frame)", strokeWidth: stroke }} />
+        <path d={bar ? barFramePath(f.type, w, h, stroke, radius) : framePath(f.type, w, h, stroke)} style={{ fill: "var(--card)", stroke: rarityFrame(rarity) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={bar ? barFramePath(f.type, w - 10, h - 10, 1.5, Math.max(1, radius - 4)) : framePath(f.type, w - 10, h - 10, 1.5)} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
+      {/* The owner, 2026-12-06 (BRIEF 5.14): "Also card rarity should have a visual indication." */}
+      <RarityCorner rarity={rarity} w={w} radius={bar ? radius + stroke / 2 : 0} cut={!bar && f.type === "attack" ? Math.round(w * 0.11) : undefined} />
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + (junk ? pad : 8), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
         <div
           className={bar ? "enc-bar" : undefined}
           data-bar={bar ? f.type : undefined}
-          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", ...(bar ? { ...BAR[f.type], paddingRight: 4, borderRadius: Math.max(2, radius - 4) } : {}) }}
+          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: (bar ? 4 : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}) }}
         >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
@@ -334,6 +368,13 @@ export function Card(props: CardProps) {
             </svg>
           ) : (
             <>
+            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
+              // The cost it had, a disc as large as the new one's and slashed, before it: a struck digit beside the disc
+              // was about 8 px and went unseen (peek look, defect 9: Case File+ and Bluff+, 1 to 0).
+              <s className="up-old up-cost display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
+                {props.was.cost}
+              </s>
+            )}
             <span
               className="enc-cost display"
               data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
@@ -343,15 +384,10 @@ export function Card(props: CardProps) {
             >
               {f.cost}
             </span>
-            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
-              <s className="up-old display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ fontSize: narrow ? 14 : 16, flex: "none" }}>
-                {props.was.cost}
-              </s>
-            )}
             </>
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: now.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: "anywhere" }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
               {f.name}
             </span>
             {f.upgraded && (
@@ -360,11 +396,6 @@ export function Card(props: CardProps) {
               </span>
             )}
           </span>
-          {rarity === "rare" || rarity === "uncommon" ? (
-            <svg width={10} height={10} viewBox="0 0 10 10" aria-label={rarity} style={{ flex: "none" }}>
-              <path d="M5 0.8L9.2 5L5 9.2L0.8 5Z" style={{ fill: rarity === "rare" ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 1.5 }} />
-            </svg>
-          ) : null}
         </div>
         {!bar && (
           <div
@@ -394,7 +425,7 @@ export function Card(props: CardProps) {
             <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw marked it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
-          {bar && (
+          {bar && (typeWord || props.temporary === true) && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
             <span className="display enc-type-tag" style={BAR[f.type]}>
               {typeTag}

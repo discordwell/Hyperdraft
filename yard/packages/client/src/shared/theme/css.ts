@@ -56,6 +56,12 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--on-bar-habit": c.card.bar.habit.text,
     "--bar-junk": c.card.bar.junk.fill,
     "--on-bar-junk": c.card.bar.junk.text,
+    "--rarity-uncommon": c.card.rarity.uncommon.fill,
+    "--on-rarity-uncommon": c.card.rarity.uncommon.text,
+    "--rarity-uncommon-frame": c.card.rarity.uncommon.frame,
+    "--rarity-rare": c.card.rarity.rare.fill,
+    "--on-rarity-rare": c.card.rarity.rare.text,
+    "--rarity-rare-frame": c.card.rarity.rare.frame,
     "--step-done": c.step.done.fill,
     "--on-step-done": c.step.done.text,
     "--step-now": c.step.now.fill,
@@ -148,6 +154,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--z-flight": String(skin.layer.flight),
     "--z-inspect": String(skin.layer.inspect),
     "--z-dialog": String(skin.layer.dialog),
+    "--z-tip": String(skin.layer.tip),
     "--z-announce": String(skin.layer.announce),
   };
 }
@@ -185,9 +192,11 @@ button:disabled { cursor: default; background: var(--btn); color: var(--on-btn);
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
-.paper { background: var(--paper); color: var(--on-paper); }
-.ink { background: var(--ink); color: var(--paper); }
-.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
+/* Each surface sets --cut, the fill a symbol's cut lines are drawn in, so a symbol on it reads with its gaps. Regression
+   (peek look, defect 8): on the peek's paper the upgrade symbol's arrow, cut in an unset --cut, drew as a blank card. */
+.paper { background: var(--paper); color: var(--on-paper); --cut: var(--paper); }
+.ink { background: var(--ink); color: var(--paper); --cut: var(--ink); }
+.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
 .spot { color: var(--spot-on-ink); }

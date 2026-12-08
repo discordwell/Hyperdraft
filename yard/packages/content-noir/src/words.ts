@@ -1,0 +1,62 @@
+// The first game's words and statuses (BUILD.md X3): what core's sentences and the text game name things by in Four
+// Dollars. Beside `content`, as the rules are, so no content hash moves. Each status is one of core's behaviours
+// (core statuses.ts) under the bible's name, with the note the text game prints while it is on the board.
+
+import type { StatusTable, Words } from "@yard/core";
+
+/**
+ * Rules 73 to 78: Grit, Exposed, Shaken and Bleeding, in rule 78's order. The notes are in the words of rules 73 to 77:
+ * players read "Exposed 3" as three times the damage and could not see why a number moved (tier 2 pilot 1, missing
+ * information 7 and 17).
+ */
+export const noirStatuses: StatusTable = [
+  {
+    id: "grit",
+    behaviour: "hitBonus",
+    ticks: "never",
+    name: "Grit",
+    note: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
+  },
+  {
+    id: "exposed",
+    behaviour: "takesMore",
+    ticks: "sideEnd",
+    sparesFresh: true,
+    name: "Exposed",
+    note: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).",
+  },
+  {
+    id: "shaken",
+    behaviour: "dealsLess",
+    ticks: "sideEnd",
+    name: "Shaken",
+    note: "Shaken makes its owner deal a third less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
+  },
+  {
+    id: "bleeding",
+    behaviour: "overTime",
+    ticks: "afterHurt",
+    name: "Bleeding",
+    note: "Bleeding makes its owner lose HP equal to its stacks as its turn starts, and then loses 1 stack (rule 77).",
+  },
+];
+
+/** Augie, cases, the days off duty (Rest, Study, the Fence), walking the beat, Habits. */
+export const noirWords: Words = {
+  hero: "Augie",
+  fight: "case",
+  winFight: "close a case",
+  fightBegins: "A case begins",
+  fightWon: "Case closed",
+  fightPassed: "Case passed by fighting",
+  bossBeaten: "the act's boss case closes",
+  dayOff: "off-duty action",
+  daysOff: "off-duty actions",
+  dayOffName: { rest: "Rest", study: "Study", fence: "The Fence" },
+  dayOffAction: { rest: "rest", study: "study", fence: "fence" },
+  finishUpgrades: "finish studying",
+  leaveShop: "leave the fence",
+  passDay: "walk the beat",
+  power: "Habit",
+  powers: "Habits",
+};

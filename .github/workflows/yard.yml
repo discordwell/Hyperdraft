@@ -4,18 +4,12 @@ name: YARD
 # typechecks the gameplay packages and compiles the client against them, runs
 # their fast tests and checks the wiki against the rules in docs/yard. It
 # needs no art, so LFS files stay pointers.
+#
+# Manual start only: the owner does not use hosted runners ("We're not going to use those."); the loops run on the
+# machine (yard/loops/README.md).
 
 on:
-  push:
-    paths:
-      - "yard/**"
-      - "docs/yard/**"
-      - ".github/workflows/yard.yml"
-  pull_request:
-    paths:
-      - "yard/**"
-      - "docs/yard/**"
-      - ".github/workflows/yard.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

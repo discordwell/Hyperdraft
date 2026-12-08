@@ -444,8 +444,8 @@ The plate shows "SEWER RAT" in full. The abbreviations above only save columns.
 
 ### 5.4 Other sizes and tablets
 
-- Between 1024 by 768 and 1440 by 900, `Layout` interpolates every rectangle linearly on width and height. Above 1440 by 900 it scales the 1440 layout uniformly to fit and centres it on ink.
-- Below 1024 wide or 700 high, a card says "Turn the device to landscape, or widen the window." Phones are out of scope.
+- Between 1024 by 768 and 1440 by 900, `Layout` interpolates every rectangle linearly on width and height. A side past that range keeps its nearest size in it, and the box scales uniformly to fit the window whole and centres on ink: larger above 1440 by 900, smaller below 1024 wide or 768 high (a short window, or a browser zoomed to 125%). No control is ever cut by the window (2026-12-06, BRIEF 5.12).
+- Below 60% of that box (about 614 by 461), a card says "Turn the device to landscape, or widen the window." Phones are out of scope.
 - On a tablet in landscape the layout is the same. Every tap target is at least 44 by 44. A tap selects and a press of 400 ms inspects, because there is no hover. LOG and CASEBOOK fold into one MENU button.
 
 ### 5.5 Crowding
@@ -595,7 +595,7 @@ Drunk is paid on the next turn, never the turn you drink (rules 165 to 172; the 
 
 A pending choice owns the screen until it is answered. Its tray or banner gets a heavy spot frame. The rest of the screen keeps its picture and ignores input, with no scrim. END TURN is disabled with "Finish the choice first." Esc closes an inspect panel and never skips a choice.
 
-- **Scry** (`pending.choice` is `"scryPlace"`). The tray covers the left column and the hand. Its one sentence is the prompt "PUT IT IN YOUR WINDOW, OR DISCARD IT"; everything else is a glyph with its words in a tooltip (screen look 2, defect 3). The revealed card (`pending.card`) stands at reading size on the left with the draw pile's glyph and `remaining` under it (nothing for the last). To its right runs the window, front first (the first gap wears the eye), as compact faces with a 44 px gap (a down arrow) before, between and after them, and the discard pile's glyph at the end. Press a gap, or drag the card into it, to send `scryPlace` with `at` equal to the gap's index. The bin sends `at: "discard"`. Keys: Left and Right move a caret between gaps, Enter places, Backspace discards; their keycaps (← → ⏎ ⌫) show beside the prompt while the keyboard was the last input. Gaps carry names for screen readers: "First in window", "Before Case File", "After Case File". A stacked scry (rule 87) opens the tray again with the cards already placed.
+- **Scry** (`pending.choice` is `"scryPlace"`; 2026-12-06, BRIEF 5.12). One panel over the stage, clear of the hand and the spend slots, shows every card at once in one row (two or three when many), numbered in draw order, 1 drawn next: the window's cards first (`pending.window`, paper numbers with the eye), then the new ones (`pending.revealed`, spot numbers; those turned up after rule 90's shuffle carry the discard glyph). The card that scries (`pending.by`) stands first, apart behind a dashed rule, unnumbered. The head holds SCRY, the eye with the window's count, +N new (none when the scry turned up nothing), the shuffle mark, "Drag to order: 1 is drawn next.", reset and DONE; a discard tray stands at the right. Drag a card to a gap or the tray, or tap a card then a gap or the tray; any card, an earlier one too, can go to the tray and come back until DONE, which sends one `scryPlace` with the kept cards, front first. Keys: a number picks a card (two digits past the 10th), Left and Right move it, Up and Down pick the next, Backspace sends it to the tray or back (with none picked, brings back the last), Enter is DONE. Staged spends stay staged through it.
 - **Topdeck** (`"topdeck"`). The banner, over the spend slots (a choice cannot spend), reads "PUT A CARD ON TOP OF YOUR DRAW PILE" with the count. Each hand card shows the draw pile's glyph in place of its spend band, its words a tooltip. Each choice sends `chooseCard`, and the card flies to the front of the window.
 - **Exhaust from hand** (`"exhaustFromHand"`). The banner reads "EXHAUST UP TO 2 CARDS", with DONE, which sends `doneChoosing` when that action is legal. Each hand card shows the Exhaust glyph. Each choice sends `chooseCard`, and the card burns.
 
@@ -610,7 +610,7 @@ The optional card carries a TAKE SYMBOLS FIRST toggle whenever a legal `endTurn`
 END TURN sends the legal `endTurn` whose spend equals the staged set in ascending uid order and whose `optionalFirst` equals the toggle.
 
 - It needs a press and release on itself. A card dropped on it does nothing, and it ignores input for 250 ms after any drop.
-- When the spend preview's prefix brings HP to 0, or holds an `encounterEnded` with `loss`, the button arms in two presses. The first turns it into "THIS KILLS YOU. PRESS AGAIN" for 3 seconds.
+- When the spend preview's prefix brings HP to 0, or holds an `encounterEnded` with `loss`, the button arms in two presses. The first turns it into "THIS KILLS YOU. PRESS AGAIN", which holds until the staging or the game changes or Esc takes it back; the second sends.
 - In the player's first encounter of their first run only: ending a turn with nothing staged, while some single card would place a symbol on the current step (one `previewSpend` per spendable card), asks inline: "End without spending? Your hand is discarded." with END ANYWAY and BACK.
 
 ### 6.9 Undo
@@ -684,7 +684,7 @@ Each `Action.t` the core has, and the one control that sends it. The fields come
 |---|---|---|---|
 | `play` | `card`, `target` | PLAY, PLAY ON …, or AIM then an enemy; or a drop on the stage or an enemy | P or Enter; a number while aiming |
 | `endTurn` | `spend`, `optionalFirst` | END TURN (or CLOSE THE CASE), with the staging and the toggle | E |
-| `scryPlace` | `at` | a gap in the scry tray, or the DISCARD bin | Left, Right, Enter; Backspace |
+| `scryPlace` | `window` | DONE on the scry panel, after arranging its cards and its tray | a number, Left, Right, Up, Down, Backspace; Enter |
 | `chooseCard` | `card` | The choice's glyph on a hand card during a topdeck or Exhaust choice | the card's number, then Enter |
 | `doneChoosing` | none | DONE on the Exhaust banner | Enter on DONE |
 | `follow` | `lead`, `route` | FOLLOW on a lead card, or one route button of a split lead | a number, then Enter (Left or Right for a route) |
@@ -949,7 +949,7 @@ Sound names are the cue ids of §8.7. "silent" means the event makes no sound of
 | `cardMoved` | `hand` to `discard` in a `spend` block | the staged card leaves the clip for the discard pile once its glyphs leave it | 200 | `card.gather` |
 | `cardMoved` | `hand` to `discard` elsewhere | at the end of a turn, the unspent cards slide off together | 200 | `card.gather`, once |
 | `cardMoved` | `hand` to `window` or `unseen` | a topdeck: the card flies to the front of the window list or the draw pile | 200 | `card.tap` |
-| `cardMoved` | `unseen` to `revealed` | a scry reveal: the card flips up into the scry tray | 220 | `card.flick` |
+| `cardMoved` | `unseen` to `revealed` | a scry reveal: the card flips up into the scry panel | 220 | `card.flick` |
 | `cardMoved` | `revealed` to `window` or `discard` | the card slides into its gap or the bin | 160 | `card.tap` |
 | `cardMoved` | `deck` to a pile | a created card: Junk is slapped in from the acting enemy or the Scene plaque; any other card wipes in where it lands | 300 | `card.slap` for Junk, `card.draw` otherwise |
 | `cardMoved` | to `gone` | a temporary card wipes out | 150 | silent |
@@ -1461,7 +1461,7 @@ interface YardHooks {
 - [ ] Four tiles one after another, CALM HER lit and the only name on the band.
 
 **S5 `encounter-scry`**, 1440 by 900. The cellar's first turn (`{ cellar: { shuffles: 1, emptyTurns: 0 } }`, whose stated first shuffle deals Snoop) after playing Snoop.
-- [ ] The scry tray covers the left column and the hand, with the revealed card at reading size.
+- [ ] The scry panel shows every card the scry shows and the card that scries, each at reading size, clear of the hand.
 - [ ] Its count equals the observation's `pending.remaining`.
 - [ ] Gaps before, between and after the window's cards, with the discard pile's glyph at the end.
 - [ ] END TURN is disabled and its title says "Finish the choice first."

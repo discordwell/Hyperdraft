@@ -4,11 +4,18 @@
 // The seed pools and overrides are pools.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten, noirAct1 as noirAct1AsWritten } from "@yard/content-noir";
 import type { BotKind, RunRow, Stats, Task, TaskResult } from "../src/index.ts";
-import { NOIR, NO_OVERRIDES, chunk, runPool, runTaskWith, seedsOf, summarise } from "../src/index.ts";
+import { NO_OVERRIDES, chunk, gameFromEnv, runPool, runTaskWith, seedsOf, summarise, tuningFromEnv } from "../src/index.ts";
 
-const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: NOIR, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
+const noirAct1 = gameFromEnv(noirAct1AsWritten);
+const named = tuningFromEnv(noirAsWritten);
+
+// Act 1 as the run (content-noir's noirAct1): the ladder was set on Act 1's wins and HP, which a three-act run's deaths hide.
+const ACT1: Task["game"] = { module: "@yard/content-noir", export: "noirAct1", ...(named === undefined ? {} : { tuning: named }) };
+const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: ACT1, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
 
 /** Stats and rows with every timing field zeroed. */
 function untimed(r: TaskResult): unknown {
@@ -48,7 +55,7 @@ describe("the worker pool", () => {
   it("gives the same results as one thread", async () => {
     const tasks = [task("greedy", seedsOf("dev", 3, 100)), task("greedy", seedsOf("dev", 3, 103)), task("t2", seedsOf("dev", 2, 106))];
     const pooled = await runPool(tasks, 2);
-    const single = tasks.map((t) => runTaskWith(noir, t));
+    const single = tasks.map((t) => runTaskWith(noirAct1, t));
     expect(pooled.map((r) => untimed(r!))).toEqual(single.map(untimed));
   }, 600_000);
 

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "game": "noir",
+  "seed": 2000010,
+  "difficulty": "hard",
+  "tuning": "extra-loose",
+  "coldOpen": "fulton_street_at_dawn",
+  "contentHash": "44b83e29412c277c",
+  "start": "7c052fa9bec66610"
+}

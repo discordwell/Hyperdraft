@@ -52,19 +52,21 @@ describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
     expect(legalActions(G, state).map((l) => l.action).filter((a) => a.t === "follow" && a.lead === A1_7B)).toEqual([]);
   });
 
-  it("on day 11, with the midpoint still open, it says it vanishes: it goes cold on the boss's day, when no case left reads the flag", () => {
+  // Act 3's Stop Press reads fire_unanswered (run-whole.md 2.1, 2026-12-06), so it never vanishes in Act 1; once the
+  // midpoint can no longer read it, the board says the flag's own meaning (rule 105).
+  it("on day 11, with the midpoint still open, it names the flag: it goes cold on the boss's day, when only Act 3 reads it", () => {
     const s = board(11, [{ lead: A1_7, lastDay: 11 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
-    expect(coldShown(s, A1_7)).toBe("vanishes");
+    expect(coldShown(s, A1_7)).toBe("Nobody answered the fire on Tar Street.");
     expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("The act's midpoint case gains a Goon.");
   });
 
-  it("arriving after the midpoint has closed, it says it vanishes, and it does: no flag, and Tar Street stays open to The Fire Bell", () => {
+  it("arriving after the midpoint has closed, it names the flag, and it is set: Act 3's Stop Press reads it", () => {
     const s = board(6, [{ lead: A1_7, lastDay: 6 }], { closed: [THE_JUNGLE_UNDER_THE_VIADUCT] });
-    expect(coldShown(s, A1_7)).toBe("vanishes");
+    expect(coldShown(s, A1_7)).toBe("Nobody answered the fire on Tar Street.");
     const { state, events } = rest(s);
-    expect(gone(events)).toEqual([`${A1_7}:vanish`]);
-    expect(state.run.flags).not.toContain(FIRE_UNANSWERED);
-    expect(caseIsPlayable(G, state.run, TAR_STREET)).toBe(true);
+    expect(gone(events)).toEqual([`${A1_7}:consequence`]);
+    expect(state.run.flags).toContain(FIRE_UNANSWERED);
+    expect(caseIsPlayable(G, state.run, TAR_STREET)).toBe(false);
   });
 });
 

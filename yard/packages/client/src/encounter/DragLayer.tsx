@@ -48,7 +48,7 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   const p = landed ? { x: home.x, y: home.y } : { x: back.x, y: back.y };
   return (
     <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${p.x}px, ${p.y}px)`, transition: props.reduced ? undefined : `transform ${BACK_MS}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={face} act={m.act} w={home.w} h={home.h} />
+      <Card face={face} act={m.act} w={home.w} h={home.h} typeWord={false} />
     </div>
   );
 }
@@ -97,12 +97,12 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
       )}
       {face !== null && props.parked !== null && (
         <div data-dragged={d.uid} data-parked="true" style={{ position: "absolute", left: props.parked.x, top: props.parked.y, boxShadow: "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
-          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} />
+          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} typeWord={false} />
         </div>
       )}
       {face !== null && props.parked === null && (
         <div data-dragged={d.uid} style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
-          <Card face={face} act={m.act} w={l.card.w} h={l.card.h} />
+          <Card face={face} act={m.act} w={l.card.w} h={l.card.h} typeWord={false} />
         </div>
       )}
     </div>

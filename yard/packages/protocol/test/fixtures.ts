@@ -15,6 +15,7 @@ import type {
   StepDef,
 } from "@yard/core";
 import { actionId, cardId, caseId, enemyId, noStatuses, seed, stepKey } from "@yard/core";
+import { noirStatuses, noirWords } from "@yard/content-noir";
 
 export const uid = (n: number) => n as CardUid;
 export const euid = (n: number) => n as EnemyUid;
@@ -64,6 +65,8 @@ export function encounterState(): GameState {
       statuses: noStatuses(),
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
+      justIn: false,
+      exposedFresh: false,
     })),
     arrived: ["s0", "s1"] as never[],
     defeated: [],
@@ -82,7 +85,7 @@ export function encounterState(): GameState {
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 1,
+    shuffles: 1, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
@@ -93,7 +96,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 9,
+    schema: 12,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -128,7 +131,7 @@ export function copy<T>(x: T): T {
 }
 
 function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
-  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", cost, symbols, upgraded: false, text };
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", rarity: "common", cost, symbols, upgraded: false, text, upgrade: null };
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
@@ -148,15 +151,20 @@ export const LEGAL: readonly LegalAction[] = [
   { key: key("endTurn:2,3:"), action: { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false } },
 ];
 
+/** The first game's words and statuses, which `observe` puts on its observations; one written by hand carries them too. */
+export const NOIR_VOCABULARY = { words: noirWords, statuses: noirStatuses } as const;
+
 /** The observation of encounterState(), written out by hand. */
 export function encounterObservation(): Observation {
   const hit = (perHit: number) => ({ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }) as const;
   const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, nothing: null, parts: [hit(2)] };
   return {
+    ...NOIR_VOCABULARY,
     run: {
       act: 1,
       day: 1,
       difficulty: "regular",
+      tuning: null,
       hp: 68,
       maxHp: 70,
       gold: 99,
@@ -193,6 +201,8 @@ export function encounterObservation(): Observation {
         block: 0,
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
         intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)] } : bite,
+        justIn: false,
+        exposedFresh: false,
       })),
       scene: {
         name: "The Cellar",

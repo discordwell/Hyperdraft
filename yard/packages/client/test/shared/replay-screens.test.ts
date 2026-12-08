@@ -14,7 +14,7 @@ import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
 
 describe("a step that leaves a screen", () => {
-  it("keeps the board drawn until the intro card, which covers the old case, then deals the new one", async () => {
+  it("keeps the office drawn until the case card, which covers the old case, then deals the new one", async () => {
     await assets();
     const { store, clock } = testStore();
     store.load(exampleSession(noir, "day-two", "start"));
@@ -23,11 +23,11 @@ describe("a step that leaves a screen", () => {
     const follow = legalOf(store.getSnapshot().obs!, "follow")[0]!;
     expect(store.press(follow.key)).toBeNull();
     const seen = new Set<string>();
-    for (let t = 0; t < 6000 && store.getSnapshot().busy; t += 50) {
+    for (let t = 0; t < 9000 && store.getSnapshot().busy; t += 50) {
       const snap = store.getSnapshot();
       const markup = render(store);
       seen.add(snap.screen);
-      if (snap.screen === "board") expect(tagsWith(markup, { "data-region": "leads" }), `board at ${t} ms`).toHaveLength(1);
+      if (snap.screen === "board") expect(tagsWith(markup, { "data-region": "office" }), `the office at ${t} ms`).toHaveLength(1);
       if (snap.screen === "intro") {
         expect(tagsWith(markup, { "data-hand-uid": "1" }), `no old hand under the intro at ${t} ms`).toHaveLength(0);
         expect(snap.stillEncounter).toBeNull();

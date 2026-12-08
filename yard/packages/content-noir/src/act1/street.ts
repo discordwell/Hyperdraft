@@ -98,7 +98,8 @@ const ratsUpTheChute = action("rats", "Rats", [summon(E.sewerRat, 1, 4)]);
  * the stairs; three rats are on the coal, and a rat comes up the chute every turn while fewer than 4 are out. Block the
  * chute and they stop coming (rule 139 swaps the Scene's rats for nothing), then light the furnace. Encounter v2 had the
  * furnace first; with the chute first the case's question is the owner's swarm: block the chute or out-kill it. The
- * last wave on turn 4 or 5 is three rats out of the coal heap, up to 6, and the way through by fighting is every rat
+ * last wave on turn 4 or 5 is three rats out of the coal heap, up to 4 (the chute's cap; tune-summons, 2026-12-06: was
+ * 6, the owner's BRIEF 5.13 on numbers out of hand), and the way through by fighting is every rat
  * standing at once. The plate is mirrored so the furnace and the chute are on Augie's side. Incoming 6, 8, 8.
  */
 export const coalCellar: CaseDef = {
@@ -111,7 +112,7 @@ export const coalCellar: CaseDef = {
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)],
   waves: [
     wave([later(RAGMAN_PAYING, RAGPICKER)], 2),
-    wave([slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, 6, { via: COAL }),
+    wave([slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, 4, { via: COAL }),
   ],
   scene: {
     name: "The Coal Chute",

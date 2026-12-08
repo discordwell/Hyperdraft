@@ -10,8 +10,8 @@ import { everyFrames, frameTags, framesOf, scanRuns, seedsOf } from "../src/inde
 
 const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 30)[0]!, difficulty: "regular", at: 0 };
 /** Tags a state's own observation gives, without those only the step into it shows. */
-const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false });
-const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in").map((t) => (t === "screen:rest" ? "screen:board" : t));
+const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null });
+const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:office" : t));
 
 describe("frames", () => {
   it("tags a run's cold open as its case's first turn: beat 1, its tier, the hand, the enemies, Drunk 0, day 1", () => {
@@ -28,6 +28,19 @@ describe("frames", () => {
     expect(frames.map((f) => Number(f.id.split("/").at(-1)) % 10 === 0 || f === frames.at(-1))).not.toContain(false);
     expect(frames.at(-1)!.tags.some((t) => t === "screen:won" || t === "screen:lost")).toBe(true);
     for (const f of frames) expect(without(still(JSON.parse(JSON.stringify(f.save)) as GameState)), f.id).toEqual(without(f.tags));
+  }, 60_000);
+
+  // The trunk (2026-12-07): with three acts' cases sampled, no round reached the Roofs' last beat, an Act 1 beat the
+  // graphics loop must draw, so game:frames failed. A sampled encounter can name its case.
+  it("plays a sampled encounter of the case it names, and takes its states again by their id", () => {
+    const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_001, difficulty: "regular", at: 0, case: "the_roofs" };
+    const scanned = scanRuns(noir, [w]);
+    expect(scanned.length).toBeGreaterThan(5);
+    for (const t of scanned) expect(t.tags).toContain("case:the_roofs");
+    const wanted = scanned.filter((_, i) => i % 5 === 2).map((t) => t.where);
+    const taken = framesOf(noir, wanted);
+    expect(taken.map((f) => f.id)).toEqual(wanted.map((x) => `encounter/greedy/the_roofs/7600001/${x.at}`));
+    expect(taken.map((f) => f.tags)).toEqual(scanned.filter((_, i) => i % 5 === 2).map((t) => t.tags));
   }, 60_000);
 
   it("takes the very states a scan tagged", () => {

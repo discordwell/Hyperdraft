@@ -4,8 +4,10 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, View } from "@yard/core";
+import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import { defaultTuning, knownVariant } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
+import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
@@ -19,10 +21,17 @@ import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
+import type { CityDistrict, Told } from "@yard/content-noir";
+import type { RunLogBox } from "../session/runlog.ts";
+import type { ClientInfo } from "@yard/protocol";
+import { onLook } from "./looks.ts";
+import { weightOf } from "../theme/weight.ts";
+import { motionLevel, systemReduced } from "../../stage/level.ts";
+import { stageReach } from "../../stage/reach.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
 
@@ -38,16 +47,41 @@ export type EndGuard = "kills" | "ask";
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
 
-/** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
-export const ARM_MS = 3000;
-
+/** A card's reference is its peek (shared/ui/Peek.tsx), which every card face opens. */
 export type InspectTarget =
-  | { readonly kind: "card"; readonly uid: CardUid }
   | { readonly kind: "enemy"; readonly uid: number }
+  /** A figure of a wave still to come (encounter/model.ts `Extra`), by its key. */
+  | { readonly kind: "waiting"; readonly key: string }
+  | { readonly kind: "scene" }
   | { readonly kind: "step"; readonly key: string };
 
 /** The intro card over the stage plate (SPEC §7.2). */
 export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
+
+/** The card between acts (run-whole R8), shown on `actStarted` until day 1's intro card takes over. */
+export type ActCard = { readonly act: number; readonly name: string; readonly line: string | null };
+
+/**
+ * Where the player stands between cases (office-and-city.md §1.1): the close scene of what was just done, the walk home
+ * across the map, the office, the map, a district, or the case file. Client state: the rules see only the actions taken
+ * from these places.
+ */
+export type Hub =
+  | { readonly at: "close" }
+  | { readonly at: "walk" }
+  | { readonly at: "office" }
+  | { readonly at: "map" }
+  | { readonly at: "district"; readonly district: CityDistrict }
+  | { readonly at: "file" };
+
+/** The run's opening (§1.2): the cold open frozen, Augie's line on black, then the four panels (`panel` 0 to 3). */
+export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number }) & {
+  /** Settings' PROLOGUE: the panels again over the run, which goes on where it was after them. */
+  readonly replay?: true;
+};
+
+/** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
+export type BeatPanel = { readonly panel: string };
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
@@ -78,7 +112,12 @@ export type Snapshot = {
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
   readonly inert: boolean;
   readonly intro: Intro | null;
+  readonly actCard: ActCard | null;
+  readonly beatPanel: BeatPanel | null;
+  /** How many of a won run's ending pictures (OverView.ending) have been shown; the account shows once all have. */
+  readonly endingShown: number;
   readonly resting: boolean;
+  readonly closing: boolean;
   readonly staging: Staging;
   /** END TURN's guard after its first press, for this staging and this observation only. */
   readonly endArmed: EndGuard | null;
@@ -113,12 +152,72 @@ export type Snapshot = {
   readonly seed: number | null;
   /** Counts the sessions this store has begun: a new run, a continue, a fixture. The stage starts afresh with each. */
   readonly session: number;
+  /** Between cases: where the player stands (§1.1). */
+  readonly hub: Hub;
+  /** How many of the office's passages the player has read today (§2: a click folds each back into the notebook). */
+  readonly page: number;
+  /** The newest day's telling (§11.4). */
+  readonly told: Told | null;
+  /** The picture the newest close scene stands on. */
+  readonly toldPlace: string | null;
+  /** The run's opening, while it plays (§1.2), or null. */
+  readonly prologue: Prologue | null;
+  /**
+   * The variant a new run starts under (BUILD.md V1; the named tunings, BRIEF 5.11): the new-run screen's choice,
+   * preselected from the page's address or build, else the saved run's, else the game's default. Null for a game with
+   * no variants.
+   */
+  readonly variant: TuningName | null;
+  /**
+   * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
+   * once, and on touch with no hover tag first), or null.
+   */
+  readonly ask: DayOffAsk | null;
 };
+
+/** A day off a place offers. */
+export type DayOffAsk = "rest" | "study" | "fence";
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
 
+/** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
+/** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
+const PILES: ReadonlySet<DrawerKind> = new Set(["draw", "discard", "exhausted", "window"]);
+
+/** A card's name wherever the encounter shows it now. */
+function nameIn(enc: EncounterView, uid: number): string {
+  return [...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted].find((c) => c.uid === uid)?.name ?? "A card";
+}
+
+/** Why a staged card cannot stay staged because the step took it from the hand (and the window), or null. */
+function leftHandWhy(enc: EncounterView, uid: number): string | null {
+  if (enc.hand.some((h) => h.uid === uid)) return null;
+  const w = enc.window.findIndex((c) => c.uid === uid);
+  if (w === 0) return null;
+  const where = w > 0 ? "it is no longer on top of your draw pile" : enc.discard.some((c) => c.uid === uid) ? "it was discarded" : enc.exhausted.some((c) => c.uid === uid) ? "it was Exhausted" : "it left your hand";
+  return `${nameIn(enc, uid)} is no longer staged: ${where}.`;
+}
+
+/** Why a staged card goes back after a step, with no choice open: the step took it, or no end of turn spends it now. */
+function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<number>): string | null {
+  if (spendable.has(uid)) return null;
+  if (enc.window[0]?.uid === uid && !enc.hand.some((h) => h.uid === uid)) {
+    // A hand card put on top, or (Ahead of the Story) the window's front card no longer spendable from there.
+    return `${nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.`;
+  }
+  return leftHandWhy(enc, uid) ?? `${nameIn(enc, uid)} is no longer staged: it cannot be spent now.`;
+}
+
+/** The run's opening panels (office-and-city.md §12.2). */
+export const PROLOGUE_PANELS = 4;
+
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
+
+/** Whether a step's events start a fight (core's `encounterStarted`). */
+function startsFight(entries: readonly LogEntry[]): boolean {
+  return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
+}
 
 function screenOf(s: ScreenView): ScreenKind {
   return s.view;
@@ -139,6 +238,15 @@ export type StoreDeps = {
   /** Development and tests throw on a fold mismatch (§3.2 rule 4). */
   readonly strict: boolean;
   readonly randomSeed: () => number;
+  /** Where runs are recorded (BRIEF 5.13; session/runlog.ts), or null for a page that records nothing (tests, fixtures). */
+  readonly runlog?: RunLogBox | null;
+  /**
+   * The variant the page plays when its address (`?variant=`) or its build (`VITE_YARD_TUNING`) names one (BUILD.md
+   * V1): it preselects the new-run screen's choice, and a save of another variant is refused. Absent or null: any.
+   */
+  readonly variant?: TuningName | null;
+  /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
+  readonly onVariant?: (name: TuningName) => void;
 };
 
 export class Store {
@@ -159,12 +267,16 @@ export class Store {
   /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
   private replayAction: Action | null = null;
   private intro: Intro | null = null;
+  private actCard: ActCard | null = null;
+  private beatPanel: BeatPanel | null = null;
+  private endingShown = 0;
   private resting = false;
+  /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
+  private closing = false;
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
-  private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
-  private armTimer: ReturnType<typeof setTimeout> | null = null;
+  private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging } | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
   private enemies = new Map<number, KnownEnemy>();
   /** `enemies` as the snapshot hands it out, copied when it changes. */
@@ -184,17 +296,39 @@ export class Store {
   private settings: Settings;
   private saveLoad: SaveLoad;
   private sessions = 0;
+  private hub: Hub = { at: "office" };
+  private page = 0;
+  private prologue: Prologue | null = null;
+  private ask: DayOffAsk | null = null;
+  /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
+  private pageVariant: TuningName | null;
+  /** The new-run screen's choice (Snapshot.variant). */
+  private variantChoice: TuningName | null;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
     this.deps = deps;
     this.settings = readSettings(deps.storage);
-    this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game);
+    this.pageVariant = knownVariant(deps.game, deps.variant);
+    this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
+    this.variantChoice = this.firstChoice();
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
+    this.deps.runlog?.setEnabled(this.settings.record);
+    onLook((what) => this.look(what));
     this.snap = this.build();
+  }
+
+  /** The player looked at something between actions (BRIEF 5.13; looks.ts): the run's record keeps it. */
+  look(what: string): void {
+    this.session?.look(what);
+  }
+
+  /** The page is being hidden: the record's settled lines go now (session.pageHidden). */
+  pageHidden(): void {
+    this.session?.pageHidden();
   }
 
   /** The game the screens read content from: the session's (a fixture may stage a case), else the page's. */
@@ -246,7 +380,11 @@ export class Store {
       replayKind: this.timeline.kind(),
       inert: this.isInert(),
       intro: this.intro,
+      actCard: this.actCard,
+      beatPanel: this.beatPanel,
+      endingShown: this.endingShown,
       resting: this.resting,
+      closing: this.closing,
       staging: this.staging,
       endArmed: this.endArmedNow(),
       selected: this.selected,
@@ -271,6 +409,13 @@ export class Store {
       receipt: this.session?.receipt ?? null,
       seed: this.session?.seedIfOver() ?? null,
       session: this.sessions,
+      hub: this.hub,
+      page: this.page,
+      told: this.session?.told() ?? null,
+      toldPlace: this.session?.toldPlace() ?? null,
+      prologue: this.prologue,
+      ask: this.ask,
+      variant: this.variantChoice,
     };
   }
 
@@ -358,6 +503,8 @@ export class Store {
 
   private begin(session: Session, beats: boolean): void {
     this.session = session;
+    // A session opened on a finished run (a save, a frame) shows its account; the ending's pictures play on `ending`.
+    this.endingShown = Number.MAX_SAFE_INTEGER;
     this.sessions++;
     this.appScreen = "game";
     this.room9 = false;
@@ -373,33 +520,190 @@ export class Store {
     this.replayAction = null;
     this.presentedScreen = screenOf(session.obs().screen);
     this.timeline.reset(session.view());
+    this.hub = { at: "office" };
+    this.page = 0;
+    this.prologue = null;
     if (beats && session.obs().screen.view === "encounter") {
-      // §3.3: newRun returns the cold open with no events; the intro card plays from the observation.
-      const enc = session.obs().screen as EncounterView;
-      this.intro = { caseName: enc.case.name, day: session.obs().run.day, firstOfRun: true };
-      this.presentedScreen = "intro";
-      this.lastKind = "other";
-      this.timeline.play({ events: [], expected: session.view(), kind: "other", beats: ["intro"] });
+      // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
+      // the case card; a fixture or the guided cellar goes straight to the card.
+      if (session.mode === "run") this.prologue = { phase: "freeze" };
+      else this.playCaseCard();
     }
     this.emit();
   }
 
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture" } = {}): void {
+  /** §3.3: newRun returns the cold open with no events; its case card plays from the observation. */
+  private playCaseCard(): void {
+    const s = this.session;
+    if (s === null || s.obs().screen.view !== "encounter") return;
+    const enc = s.obs().screen as EncounterView;
+    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: true };
+    this.presentedScreen = "intro";
+    this.lastKind = "other";
+    this.timeline.play({ events: [], expected: s.view(), kind: "other", beats: ["intro"] });
+  }
+
+  /**
+   * The run's opening moves on (§1.2, §1.4): the freeze to the black line, then each panel, the panels only on a
+   * profile that has not seen them; `toCard` (Esc) goes straight to the case card. The panels count as seen once left.
+   */
+  advancePrologue(toCard = false): void {
+    const p = this.prologue;
+    const s = this.session;
+    if (p === null || s === null) return;
+    const panels = s.profile.introSeen && p.replay !== true ? 0 : PROLOGUE_PANELS;
+    const more = p.replay === true ? { replay: true as const } : {};
+    let next: Prologue | null;
+    if (toCard) next = null;
+    else if (p.phase === "freeze") next = panels > 0 ? { phase: "black" } : null;
+    else if (p.phase === "black") next = { phase: "panel", panel: 0, ...more };
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : null;
+    if (next === null && (p.phase !== "freeze" || (toCard && panels > 0))) s.markIntroSeen();
+    this.prologue = next;
+    if (next === null && p.replay !== true) this.playCaseCard();
+    this.emit();
+  }
+
+  /** Shows the current case's card as a followed lead's would (the graphics loop photographs it). */
+  showCaseCard(): void {
+    const s = this.session;
+    if (s === null || s.obs().screen.view !== "encounter") return;
+    const enc = s.obs().screen as EncounterView;
+    this.intro = { caseName: enc.case.name, day: s.obs().run.day, firstOfRun: s.obs().run.day === 1 };
+    this.emit();
+  }
+
+  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. */
+  replayPrologue(): void {
+    if (this.session === null) return;
+    this.drawer = null;
+    this.prologue = { phase: "black", replay: true };
+    this.emit();
+  }
+
+  /** Settings' SHOW TIPS AGAIN (§8): every pencil note shows once more. */
+  clearTaught(): void {
+    this.session?.clearTaught();
+    this.emit();
+  }
+
+  /** Shows the opening at a phase (the graphics loop photographs each). */
+  showPrologue(p: Prologue | null): void {
+    this.prologue = p;
+    this.emit();
+  }
+
+  /** Moves between the places of the city (§1.1); the rules see nothing of it. */
+  goHub(h: Hub): void {
+    if (h.at !== this.hub.at) this.look(h.at === "district" ? `place:district:${h.district}` : `place:${h.at}`);
+    this.backOutOfDayOff();
+    this.hub = h;
+    this.ask = null;
+    if (h.at === "close") this.page = 0;
+    this.emit();
+  }
+
+  /**
+   * Opens a day off's look (its place pressed): Study, the Fence or Rest as they would be, the day not yet taken; null
+   * goes back (the owner, 2026-12-06: "I should be able to back out if I want to check the study to see what I can
+   * upgrade before forcing a spend").
+   */
+  askDayOff(off: DayOffAsk | null): void {
+    if (off !== this.ask) this.backOutOfDayOff();
+    this.ask = off;
+    this.removal = null;
+    this.emit();
+  }
+
+  /**
+   * A day off's look left without taking it is the look the record keeps (`dayoff:<what>`, @yard/protocol's Look): a day
+   * off taken is its own action (ux look, 2026-12-06, defect 10: every look was kept, the taken ones too).
+   */
+  private backOutOfDayOff(): void {
+    if (this.ask !== null) this.look(`dayoff:${this.ask}`);
+  }
+
+  /**
+   * The first thing done in a day off's look takes the day: its offDuty action, then `then`, a key legal in the look
+   * (session.lookDayOff), which the day off's screen then shows as done. Returns the refusal reason, or null.
+   */
+  takeDayOff(then: string): string | null {
+    const off = this.ask;
+    const key = off === null ? undefined : this.session?.obs().legal.find((l) => l.action.t === "offDuty" && l.action.what === off)?.key;
+    if (key === undefined) return NO_LONGER_POSSIBLE;
+    const r = this.press(key);
+    if (r !== null) return r;
+    // One press does both: the day off's own replay ends at once, and its settle leaves the second press live.
+    if (this.timeline.busy()) this.timeline.finish();
+    this.inertUntil = 0;
+    return this.press(then);
+  }
+
+  /** The office's next passage (§2): a click or Space folds the page back into the notebook; `all` folds every one. */
+  readPassage(all = false): void {
+    const n = this.session?.told()?.office.length ?? 0;
+    this.page = all ? n : Math.min(n, this.page + 1);
+    this.emit();
+  }
+
+  /** A first-time teaching line has shown (§8). */
+  markTaught(id: string): void {
+    this.session?.markTaught(id);
+    this.emit();
+  }
+
+  /** The new-run screen's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
+  private firstChoice(): TuningName | null {
+    if (this.pageVariant !== null) return this.pageVariant;
+    const saved = this.saveLoad.kind === "ok" ? (this.saveLoad.envelope.variant ?? null) : null;
+    return knownVariant(this.deps.game, saved) ?? defaultTuning(this.deps.game);
+  }
+
+  /** The new-run screen chooses the variant the next run starts under (BUILD.md V1). An unknown name changes nothing. */
+  chooseVariant(name: TuningName): void {
+    const known = knownVariant(this.deps.game, name);
+    if (known === null || known === this.variantChoice) return;
+    this.variantChoice = known;
+    this.emit();
+  }
+
+  /**
+   * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
+   * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
+   */
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName } = {}): void {
     const mode = opts.mode ?? "run";
+    const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
+    // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
+    if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const session = SessionClass.newRun(
       this.deps.game,
-      { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
-      { mode, store: mode === "run" ? this.deps.storage : null, profile },
+      { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }), ...(tuning === null ? {} : { tuning }) },
+      { mode, store: mode === "run" ? this.deps.storage : null, profile, runlog: mode === "run" ? (this.deps.runlog ?? null) : null, client: this.clientInfo() },
     );
-    if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
+    if (mode === "run") {
+      this.saveLoad = { kind: "none", profile: session.profile };
+      if (tuning !== null) this.variantChoice = tuning;
+      if (tuning !== null && this.pageVariant !== null && tuning !== this.pageVariant) {
+        this.pageVariant = tuning;
+        this.deps.onVariant?.(tuning);
+      }
+    }
     this.begin(session, true);
+  }
+
+  /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
+  private clientInfo(): ClientInfo {
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    const w = typeof window === "undefined" ? null : window;
+    return { speed: this.settings.speed, input: coarse ? "touch" : "mouse", width: w?.innerWidth ?? 0, height: w?.innerHeight ?? 0, dpr: w?.devicePixelRatio ?? 1 };
   }
 
   continueRun(): boolean {
     if (this.saveLoad.kind !== "ok") return false;
-    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage), false);
+    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null), false);
     return true;
   }
 
@@ -411,7 +715,8 @@ export class Store {
   toTitle(): void {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
-    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game);
+    this.prologue = null;
+    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
     this.session = null;
     this.shownObs = null;
     this.clearUi();
@@ -420,6 +725,7 @@ export class Store {
 
   openNewRun(): void {
     this.appScreen = "newRun";
+    this.variantChoice = this.firstChoice();
     this.emit();
   }
 
@@ -460,7 +766,14 @@ export class Store {
   }
 
   private afterCommit(r: Committed): void {
-    this.learnEnemies(r.before, r.after);
+    // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
+    // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
+    // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
+    if (startsFight(r.replay.events)) {
+      this.enemies.clear();
+      this.known = new Map();
+      this.learnEnemies(r.after);
+    } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.after);
     this.before = r.before;
     this.shownObs = r.before;
@@ -473,6 +786,7 @@ export class Store {
     this.intents = intentsOf(r.before);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;
+    this.ask = null;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
     this.selected = null;
@@ -481,7 +795,15 @@ export class Store {
     this.removal = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
-    this.timeline.play(r.replay);
+    // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
+    // when the stage moves: with motion off nothing winds up or falls slower, so every enemy is timed as before (motion
+    // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
+    // An enemy that cannot reach Augie from where it stands steps out first, and Augie dashes to a far one, as long as
+    // the stage says (stage/reach.ts).
+    const known = this.known;
+    const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
+    const reach = stageReach(this).get();
+    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 
@@ -491,7 +813,9 @@ export class Store {
     if (c.t === "beat") {
       if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
+      if (c.beat === "close") this.closing = c.edge === "start";
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
+      this.actCard = null;
       this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
       // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
@@ -499,6 +823,16 @@ export class Store {
       this.still = null;
     } else if (c.t === "event") {
       const e = c.event;
+      if (e.e === "actStarted") {
+        this.actCard = { act: e.act, name: e.name, line: e.line };
+        this.still = null;
+      } else if (e.e === "beatOpened" && e.panel !== undefined) {
+        this.beatPanel = { panel: e.panel };
+      } else if (e.e === "turnStarted" || e.e === "encounterEnded") {
+        this.beatPanel = null;
+      } else if (e.e === "ending") {
+        this.endingShown = 0;
+      }
       if (e.e === "encounterStarted") {
         this.intro = null;
         this.presentedScreen = "encounter";
@@ -507,6 +841,12 @@ export class Store {
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
         this.shownObs = obs;
+        // §1.1: the day's close scene first when what was done tells one, then the walk home to the office.
+        // A day off whose own screen said its line closes with the card only when it handed a lead on.
+        const scene = this.session?.told()?.scene ?? null;
+        const said = this.session !== null && sceneSaid(this.session.journal);
+        this.hub = scene !== null && !(said && scene.under === undefined) ? { at: "close" } : { at: "office" };
+        this.page = 0;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -522,6 +862,8 @@ export class Store {
   private onSettle(): void {
     const s = this.session;
     if (s === null) return;
+    // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
+    s.ready();
     const obs = s.obs();
     this.before = obs;
     this.shownObs = obs;
@@ -529,7 +871,10 @@ export class Store {
     this.scenery = stageOf(obs) ?? this.scenery;
     this.replayAction = null;
     this.intro = null;
+    this.actCard = null;
+    this.beatPanel = null;
     this.resting = false;
+    this.closing = false;
     this.presentedScreen = screenOf(obs.screen);
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
@@ -542,6 +887,30 @@ export class Store {
         this.emit();
       }, INERT_MS + 10);
     }
+    this.emit();
+  }
+
+  /** The next of a won run's ending pictures (R9: each 2.5 s or until a press). */
+  nextEnding(): void {
+    this.endingShown++;
+    this.emit();
+  }
+
+  /** Shows ending picture `n` (the graphics loop photographs each); a number past the last shows the account. */
+  showEnding(n: number): void {
+    this.endingShown = n;
+    this.emit();
+  }
+
+  /** Shows the card between acts over whatever is on screen (the graphics loop photographs it; R8). */
+  showActCard(card: ActCard | null): void {
+    this.actCard = card;
+    this.emit();
+  }
+
+  /** Shows a beat's wordless panel (the graphics loop photographs the Ball's). */
+  showBeatPanel(panel: BeatPanel | null): void {
+    this.beatPanel = panel;
     this.emit();
   }
 
@@ -596,18 +965,16 @@ export class Store {
 
   private endArmedNow(): EndGuard | null {
     const a = this.endArm;
-    if (a === null || a.staging !== this.staging || a.revision !== (this.session?.revision ?? -1)) return null;
-    return this.deps.clock.now() < a.until ? a.kind : null;
+    return a === null || a.staging !== this.staging || a.revision !== (this.session?.revision ?? -1) ? null : a.kind;
   }
 
-  /** The first press of a guarded END TURN (SPEC §6.8); any change to the staging or the game disarms it. */
+  /**
+   * The first press of a guarded END TURN (SPEC §6.8). It holds until the staging or the game changes, or Esc or BACK
+   * takes it back. Regression (2026-12-06, hub look): a kill's arm lapsed after 3 seconds, so a second press made
+   * after reading THIS KILLS YOU. PRESS AGAIN armed it again, and the turn would not end.
+   */
   armEndTurn(kind: EndGuard): void {
-    this.endArm = { kind, revision: this.session?.revision ?? -1, staging: this.staging, until: kind === "kills" ? this.deps.clock.now() + ARM_MS : Number.POSITIVE_INFINITY };
-    if (this.armTimer !== null) clearTimeout(this.armTimer);
-    this.armTimer = kind === "kills" ? setTimeout(() => {
-      this.armTimer = null;
-      this.emit();
-    }, ARM_MS + 10) : null;
+    this.endArm = { kind, revision: this.session?.revision ?? -1, staging: this.staging };
     this.emit();
   }
 
@@ -630,7 +997,14 @@ export class Store {
     this.emit();
   }
 
-  /** §6.3.5: after every step, drop staged cards that left the hand, then return the newest while no legal end of turn spends the set. */
+  /**
+   * §6.3.5: after every step, keep what is staged while it can still be spent. While a card's choice waits (a scry, a
+   * card to put on top, a card to Exhaust) no end of turn is legal, so the set is held as it stands until the choice is
+   * answered (the owner, 2026-12-06, BRIEF 5.12: "When I do card scry it shouldn't move cards that I've placed in the
+   * (I guess) symbol box back into the main deck"; every staged card went back the moment a card opened a choice, each
+   * "returned: spend limit"). Then a staged card the step took away, or one no legal end of turn spends now, goes back
+   * with a line saying why, and while the set is still too many the newest goes back.
+   */
   private reconcileStaging(): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") {
@@ -643,17 +1017,25 @@ export class Store {
       this.stagedTurn = enc.turn;
       return;
     }
-    const here = new Set<number>([...enc.hand.map((h) => h.uid), ...enc.window.map((w) => w.uid)]);
-    let spend = this.staging.spend.filter((u) => here.has(u));
-    let optionalFirst = this.staging.optionalFirst;
+    if (this.staging.spend.length === 0) return;
     const s = this.session!;
-    if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
-    while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
-      const back = spend[spend.length - 1]!;
-      spend = spend.slice(0, -1);
-      const name = enc.hand.find((h) => h.uid === back)?.name ?? "A card";
-      this.status = `${name} returned: spend limit ${enc.spendLimit}.`;
+    const spendable = this.spendable();
+    const why: string[] = [];
+    let spend = this.staging.spend.filter((u) => {
+      const gone = enc.pending === null ? unstagedWhy(enc, u, spendable) : leftHandWhy(enc, u);
+      if (gone !== null) why.push(gone);
+      return gone === null;
+    });
+    let optionalFirst = this.staging.optionalFirst;
+    if (enc.pending === null) {
+      if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
+      while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
+        const back = spend[spend.length - 1]!;
+        spend = spend.slice(0, -1);
+        why.push(`${nameIn(enc, back)} returned: spend limit ${enc.spendLimit}.`);
+      }
     }
+    if (why.length > 0) this.status = why.join(" ");
     this.staging = { spend, optionalFirst };
   }
 
@@ -704,6 +1086,7 @@ export class Store {
   }
 
   openDrawer(k: DrawerKind | null): void {
+    if (k !== null && this.drawer !== k) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
     this.drawer = this.drawer === k ? null : k;
     this.emit();
   }
@@ -715,6 +1098,7 @@ export class Store {
   }
 
   inspect(t: InspectTarget | null): void {
+    if (t !== null) this.look(t.kind === "enemy" ? `enemy:e${t.uid}` : t.kind === "waiting" ? `enemy:${t.key}` : t.kind === "scene" ? "enemy:scene" : `step:${t.key}`);
     this.inspectTarget = t;
     this.emit();
   }
@@ -726,6 +1110,7 @@ export class Store {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
+    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);
     this.timeline.speed = this.settings.speed;
     writeSettings(this.deps.storage, this.settings);
     this.emit();

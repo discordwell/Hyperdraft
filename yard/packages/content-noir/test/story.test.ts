@@ -1,0 +1,387 @@
+// The story between cases (docs/yard/noir/bible/hub/office-and-city.md section 11): every case and lead has its text,
+// every field keeps its word limit (section 12.1), the joining rules hold (section 11.2), no text names a person the run
+// has not met, and no variant reads a flag the run cannot have set by then.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import type { ActNo, FlagId } from "@yard/core";
+import { content } from "../src/index.ts";
+import { noirStory, openingFor, tell } from "../src/story/index.ts";
+import type { CaseStory, FlagCondition, LeadStory, When } from "../src/story/index.ts";
+import { everyJoin, prose } from "../src/story/joins.ts";
+import { A1_10, A1_11, A1_1B, A1_4, A1_6, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
+import { A2_1, A2_1B, A2_2, A2_4, A2_5, A2_6 } from "../src/act2/leads.ts";
+import { A3_1, A3_3, A3_4, A3_6 } from "../src/act3/leads.ts";
+import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
+import { ANCHOR, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, NINTH_STREET, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../src/act1/cases.ts";
+import { NIGHT_COURT } from "../src/act1/boss.ts";
+import { SORKINS_VAULT, THE_LEDGER_CAGE, THE_ROOFS } from "../src/act1/spine.ts";
+import { JUNGLE_COFFEE, TWO_DRUNKS } from "../src/act1/street.ts";
+import { DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, STEWARD } from "../src/act2/cases.ts";
+import { UNION_HALL_THURSDAY_NIGHT } from "../src/act2/spine.ts";
+import { WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
+import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
+import { THE_READING_ROOM, THE_SPUR } from "../src/act3/spine.ts";
+import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
+import { CAVE_IN_UNANSWERED } from "../src/act2/flags.ts";
+import { JOE_PUT_DOWN, RENT_ROLL_READ } from "../src/act3/flags.ts";
+
+const story = noirStory;
+const cases = Object.values(content.cases);
+const leads = Object.values(content.leads);
+const words = (t: string): number => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+const all = (ws: readonly string[]): number => words(ws.join(" "));
+const caseAct = (id: string): ActNo => content.cases[id as keyof typeof content.cases]!.act;
+const leadAct = (id: string): ActNo => content.leads[id as keyof typeof content.leads]!.act;
+const acts = { cases: Object.fromEntries(cases.map((c) => [c.id, c.act])), leads: Object.fromEntries(leads.map((l) => [l.id, l.act])) };
+
+/** Every piece of story text, with the act and the case or lead it belongs to. */
+type Item = { readonly act: ActNo; readonly key: string; readonly field: string; readonly text: string };
+function items(): Item[] {
+  const out: Item[] = [];
+  const put = (act: ActNo, key: string, field: string, ws: readonly string[] | string | undefined): void => {
+    if (ws === undefined) return;
+    for (const text of typeof ws === "string" ? [ws] : ws) out.push({ act, key, field, text });
+  };
+  for (const c of story.cases) {
+    const act = caseAct(c.case);
+    put(act, c.case, "opening", c.opening);
+    for (const ws of Object.values(c.openingBy ?? {})) put(act, c.case, "opening", ws);
+    put(act, c.case, "cracked", c.cracked);
+    put(act, c.case, "passed", c.passed);
+    for (const s of c.swap ?? []) { put(act, c.case, "cracked", s.then.cracked); put(act, c.case, "passed", s.then.passed); }
+    for (const a of c.add ?? []) put(act, c.case, "add", a.then);
+    put(act, c.case, "hands", c.hands);
+  }
+  for (const l of story.leads) {
+    const act = leadAct(l.lead);
+    put(act, l.lead, "what", l.what);
+    put(act, l.lead, "arrives", l.arrives);
+    put(act, l.lead, "soured", l.soured);
+    for (const a of l.add ?? []) put(act, l.lead, "add", a.then);
+  }
+  for (const d of story.daysOff) {
+    put(d.act, `${d.kind}${d.act}`, "line", d.line);
+    for (const w of d.lineWhen ?? []) put(d.act, `${d.kind}${d.act}`, "line", w.then);
+    put(d.act, `${d.kind}${d.act}`, "hands", d.hands);
+  }
+  for (const a of story.acts) {
+    put(a.act, `act${a.act}`, "caption", a.caption);
+    put(a.act, `act${a.act}`, "call", a.call?.words);
+    put(a.act, `act${a.act}`, "beat", a.beat);
+    for (const t of Object.values(a.hazed)) put(a.act, `act${a.act}`, "teaser", t);
+  }
+  for (const ch of story.channels) for (const [act, j] of Object.entries(ch.joint)) put(Number(act) as ActNo, `channel ${ch.id}`, "joint", j);
+  for (const p of story.intro) put(1, p.panel, "panel", p.line);
+  return out;
+}
+
+describe("the story's coverage", () => {
+  it("gives every case one story, and names only cases the content has", () => {
+    const told = story.cases.map((c) => c.case as string);
+    expect(cases.map((c) => c.id as string).filter((id) => !told.includes(id))).toEqual([]);
+    expect(told.filter((id) => !(id in content.cases))).toEqual([]);
+    expect(new Set(told).size).toBe(told.length);
+  });
+
+  it("gives every lead one story of the kind its arrival needs", () => {
+    const told = new Map(story.leads.map((l) => [l.lead as string, l]));
+    expect(story.leads.length).toBe(told.size);
+    for (const lead of leads) {
+      const l = told.get(lead.id);
+      if (lead.kind !== "followUp") expect(l, lead.id).toBeDefined();
+      if (lead.kind === "pool" || lead.kind === "street") {
+        expect(l!.what?.length, `${lead.id}: a what`).toBeGreaterThan(0);
+        expect(l!.circles?.length, `${lead.id}: circles`).toBeGreaterThan(0);
+      } else if (lead.kind === "followUp") {
+        expect(l, `${lead.id}: a follow-up is told by its case's how`).toBeUndefined();
+      } else {
+        expect(l!.arrives?.length, `${lead.id}: arrives`).toBeGreaterThan(0);
+        expect(l!.what, `${lead.id}: no what`).toBeUndefined();
+      }
+      if (lead.kind === "elite") expect(l!.soured?.length, `${lead.id}: soured`).toBeGreaterThan(0);
+    }
+    for (const id of told.keys()) expect(id in content.leads, id).toBe(true);
+  });
+
+  it("gives every day off of every act its line, and every act its caption and beat", () => {
+    for (const act of [1, 2, 3] as const) {
+      for (const kind of ["rest", "study", "fence"] as const) expect(story.daysOff.filter((d) => d.act === act && d.kind === kind), `${act} ${kind}`).toHaveLength(1);
+      expect(story.acts.filter((a) => a.act === act)).toHaveLength(1);
+    }
+    expect(story.intro).toHaveLength(4);
+  });
+
+  it("opens each case two ways only where two leads reach it", () => {
+    for (const c of story.cases) {
+      for (const lead of Object.keys(c.openingBy ?? {})) {
+        const def = content.leads[lead as keyof typeof content.leads];
+        expect(def, `${c.case}: ${lead}`).toBeDefined();
+        const reaches = def!.target.kind === "case" ? [def!.target.case] : def!.target.routes.map((r) => r.case);
+        expect(reaches, `${c.case}: ${lead} reaches it`).toContain(c.case);
+      }
+    }
+    expect(openingFor(story, WINE_CELLAR, A1_1B)[0]).toMatch(/^Mrs\. Daly/);
+    expect(openingFor(story, WINE_CELLAR, null)[0]).toMatch(/^Cook let me in/);
+  });
+});
+
+describe("the story's word limits (section 12.1)", () => {
+  const LIMIT: Record<string, number> = { opening: 30, cracked: 45, passed: 45, add: 15, hands: 10, what: 25, arrives: 45, soured: 20, joint: 10, line: 15, panel: 12, caption: 12, teaser: 12, call: 25, beat: 15 };
+  it("keeps every field within its limit", () => {
+    const over = items().filter((i) => words(i.text) > LIMIT[i.field]!).map((i) => `${i.key} ${i.field} ${words(i.text)}/${LIMIT[i.field]}: ${i.text}`);
+    expect(over).toEqual([]);
+  });
+
+  it("counts a field's sentences together", () => {
+    const over: string[] = [];
+    const check = (key: string, field: string, ws: readonly string[] | undefined): void => {
+      if (ws !== undefined && all(ws) > LIMIT[field]!) over.push(`${key} ${field} ${all(ws)}`);
+    };
+    for (const c of story.cases) { check(c.case, "opening", c.opening); check(c.case, "cracked", c.cracked); check(c.case, "passed", c.passed); }
+    for (const l of story.leads) { check(l.lead, "what", l.what); check(l.lead, "arrives", l.arrives); check(l.lead, "soured", l.soured); }
+    expect(over).toEqual([]);
+  });
+
+  it("keeps a close scene within 85 words: the how, an add, the hands and a what", () => {
+    const over = everyJoin(story, acts).filter((j) => j.passage.where === "scene" && words(prose(j.passage)) > 85).map((j) => j.label);
+    expect(over).toEqual([]);
+  });
+});
+
+describe("the joining rules (section 11.2)", () => {
+  it("writes a passed how only where a case can be passed by fighting (rules 181, 182)", () => {
+    for (const c of story.cases) {
+      const def = content.cases[c.case]!;
+      const fights = def.enemies.length > 0 || def.waves.length > 0;
+      if (c.passed !== undefined || (c.swap ?? []).some((s) => s.then.passed !== undefined)) {
+        expect(def.tier === "normal" && fights, `${c.case}: passed text on a case that is never passed`).toBe(true);
+      }
+    }
+  });
+
+  it("lets a how that tells a follow-up hand on nothing more (rule 3)", () => {
+    for (const c of story.cases) {
+      if (content.cases[c.case]!.followUps.length > 0) expect(c.hands, c.case).toBeUndefined();
+    }
+  });
+
+  it("gives every channel a lead uses a joint in that lead's act, ending in a colon", () => {
+    for (const l of story.leads) {
+      const ch = story.channels.find((c) => c.id === l.channel);
+      expect(ch, `${l.lead}: ${l.channel}`).toBeDefined();
+      if (l.what !== undefined) expect(ch!.joint[leadAct(l.lead)], `${l.lead}: ${l.channel} in act ${leadAct(l.lead)}`).toMatch(/:$/);
+    }
+    for (const a of story.acts) if (a.call !== undefined) expect(story.channels.some((c) => c.id === a.call!.channel)).toBe(true);
+  });
+
+  it("gives every what a speaker in its act who could hand it on", () => {
+    const lonely = story.leads.filter((l) => l.what !== undefined).filter((l) => {
+      const act = leadAct(l.lead);
+      const speakers = [
+        ...story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined),
+        ...story.daysOff.filter((d) => d.act === act && d.hands !== undefined),
+      ];
+      return !speakers.some((s) => (l.circles ?? []).some((c) => s.knows.includes(c)) && !(l.about ?? []).includes(s.speaker));
+    });
+    expect(lonely.map((l) => l.lead)).toEqual([]);
+  });
+
+  it("never says you, and never tells process: no days, turns, steps or symbols", () => {
+    const bad = items()
+      .filter((i) => i.field !== "panel")
+      .filter((i) => {
+        const outsideQuotes = i.text.replace(/'[^']*'/g, "");
+        return /\byou(r)?\b/i.test(outsideQuotes) || /\b(day \d+|turn \d+|symbols?|HP)\b/i.test(outsideQuotes);
+      })
+      .map((i) => `${i.key} ${i.field}: ${i.text}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("ends every sentence-run in a stop and starts every what with a capital", () => {
+    for (const i of items()) {
+      if (i.field === "joint") continue;
+      expect(i.text, i.key).toMatch(/[.!?'"]\*?$/);
+      expect(i.text, i.key).toMatch(/^['*A-Z]/);
+    }
+  });
+});
+
+describe("tell", () => {
+  it("tells a follow-up in the how, and sends the day's draw to the office by its channel", () => {
+    const told = tell(story, { kind: "case", case: WATER_TOWER, way: "cracked" }, [{ lead: A1_4, why: "followUp", soured: false }, { lead: A1_6, why: "drawn", soured: false }], [], 1);
+    expect(told.scene?.leads).toEqual([A1_4]);
+    expect(told.scene?.under).toBeUndefined();
+    expect(told.office).toHaveLength(1);
+    expect(told.office[0]!.lines).toEqual(["A note under the door, in pencil:", "Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday."]);
+  });
+
+  it("lets the case's speaker tell a what she would know (the maid, the dame)", () => {
+    const told = tell(story, { kind: "case", case: TAR_STREET, way: "cracked" }, [{ lead: A1_8B, why: "drawn", soured: false }], [], 1);
+    expect(prose(told.scene!)).toBe(
+      "Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman. Wrapped in my coat, she told me one more thing. Ida had pawned her wedding band at Sorkin's to make my four dollars. Sorkin keeps a copy of every ticket he writes.",
+    );
+    expect(told.scene!.leads).toEqual([A1_8B]);
+    expect(told.office).toEqual([]);
+  });
+
+  it("never lets a speaker tell a what about themselves", () => {
+    const told = tell(story, { kind: "dayOff", off: "fence" }, [{ lead: A1_8, why: "drawn", soured: false }], [], 1);
+    expect(told.scene!.under).toBeUndefined();
+    expect(told.office[0]!.speaker).toBe("door");
+  });
+
+  it("hands on at most one what, and only one whose circles the speaker knows", () => {
+    const told = tell(story, { kind: "case", case: NINTH_STREET, way: "cracked" }, [{ lead: A1_7, why: "drawn", soured: false }, { lead: A1_8, why: "drawn", soured: false }, { lead: A1_9, why: "elite", soured: false }], [], 1);
+    expect(told.scene!.leads).toEqual([A1_8]);
+    expect(told.office.map((p) => p.leads[0])).toEqual([A1_7, A1_9]);
+  });
+
+  it("tells the midpoint and the elites by their own passage, soured or not, with their flags' adds", () => {
+    const mid = tell(story, { kind: "case", case: NIGHT_COURT, way: "cracked" }, [{ lead: A1_MIDPOINT, why: "midpoint", soured: false }], [], 1).office[0]!;
+    expect(mid.speaker).toBe("chalk");
+    expect(mid.lines[0]).toMatch(/^Old Tuesday climbed my stairs/);
+    const sour = tell(story, { kind: "beat" }, [{ lead: A3_4, why: "elite", soured: true }], [LETTER_FOUND], 3).office[0]!;
+    expect(sour.lines).toEqual(["Ashworth drew his curtains tighter, and his guests came early."]);
+    const found = tell(story, { kind: "beat" }, [{ lead: A3_4, why: "elite", soured: false }], [LETTER_FOUND], 3).office[0]!;
+    expect(found.lines.at(-1)).toBe("His letter about the silver was still in my coat.");
+  });
+
+  it("reads a how's variants by the flags the case's close set", () => {
+    const named = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [], 3).scene!;
+    const down = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [JOE_PUT_DOWN], 3).scene!;
+    expect(named.lines[0]).toMatch(/^I said his name/);
+    expect(down.lines[0]).toMatch(/^I put him down/);
+    const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THURSDAY_NIGHT, way: "cracked" }, [], flags, 2).scene!);
+    expect(hall([])).toMatch(/went home/);
+    expect(hall([CAVE_IN_UNANSWERED])).not.toMatch(/went home/);
+    const study = (flags: FlagId[]) => tell(story, { kind: "dayOff", off: "study" }, [], flags, 3).scene!.lines[0];
+    expect(study([RENT_ROLL_READ])).toMatch(/^A new night porter/);
+  });
+
+  it("opens an act by its call, and tells nothing more on a day nothing arrives", () => {
+    expect(tell(story, { kind: "actStart" }, [], [], 2).office[0]!.lines[0]).toMatch(/Rosa Quill/);
+    expect(tell(story, { kind: "actStart" }, [], [], 1).office).toEqual([]);
+    const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1);
+    expect(boss.scene!.lines[0]).toMatch(/^Fenn died laughing/);
+    expect(boss.office).toEqual([]);
+  });
+
+  it("is pure: the same inputs give the same words", () => {
+    const run = () => tell(story, { kind: "case", case: STOP_PRESS, way: "passed" }, [{ lead: A3_1, why: "drawn", soured: false }, { lead: A3_6, why: "elite", soured: true }], [FIRE_UNANSWERED], 3);
+    expect(run()).toEqual(run());
+  });
+});
+
+/** Names a run may not have met, and where each may stand (rule 7 of section 11.2). Everything else is a known word. */
+const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
+  const only = (...keys: string[]) => (i: Item) => keys.includes(i.key);
+  const inAct = (...a: ActNo[]) => (i: Item) => a.includes(i.act);
+  const or = (...fs: ((i: Item) => boolean)[]) => (i: Item) => fs.some((f) => f(i));
+  const mercer = or(only(CLEAN_HANDS, A1_10, MAN_IN_THE_RAIN, THE_READING_ROOM));
+  const lottie = only(TAR_STREET, A1_7, A1_7B, STOP_PRESS, A3_3);
+  const haller = only(WINE_CELLAR, ANCHOR);
+  const ashworth = or(inAct(1), only(HILL_ACCOUNT, A2_4, A3_4, ASHWORTHS_MIRRORS));
+  const sorkin = or(inAct(1), only(A3_4));
+  const pacek = only(A2_2, STEWARD, GLASS_PLATES, THE_SPUR);
+  return {
+    Joe: mercer, Mercer: mercer, Whistling: mercer,
+    Lottie: lottie, Brandt: lottie,
+    Bridget: haller, Fritz: haller, Haller: haller,
+    Daly: only(A1_1B, WINE_CELLAR),
+    June: only(NIGHT_COURT), Lacey: only(NIGHT_COURT),
+    Stanley: only(A1_11, CABLE_STREET_SCHOOL), Kowalczyk: only(A1_11), Professor: only(A1_11),
+    Sal: only(A1_9, BIG_SAL_OFFICE), SAL: only(A1_9), Peacoat: only(A1_10, TWELVE_DOLLARS),
+    Carl: only(JUNGLE_COFFEE), Rosie: only(TWO_DRUNKS),
+    Fenn: only(THE_ROOFS, SORKINS_VAULT, THE_LEDGER_CAGE),
+    Ashworth: ashworth, Ashworths: ashworth, Alderman: or(inAct(1), only(A3_4)),
+    Abe: sorkin, Sorkin: sorkin,
+    Walt: pacek, Pacek: pacek,
+    Emil: only(GLASS_PLATES), Ostrow: only(GLASS_PLATES),
+    Gus: only(A2_6, POUR_NIGHT), Vukovich: only(A2_6),
+    Feeney: only(WAKE_AT_THE_ANCHOR),
+    Leland: only(A2_5), Lamentations: only(A2_5, DEACONS_FURNACE), Jeremiah: only(DEACONS_FURNACE),
+    Molly: only(A2_1, A2_1B, MOLLY_B),
+    Honoria: only(ATHENAEUM_CHOIR), Vail: only(ATHENAEUM_CHOIR),
+    Recorder: only(A3_6, EVERY_DEATH),
+    // Coyle and Dunne: Act 2's men, whom Act 1 meets only in the Ragman's last words (the Dunne people).
+    Coyle: inAct(2, 3), Dunne: or(inAct(2, 3), only(THE_ROOFS, SORKINS_VAULT, THE_LEDGER_CAGE)),
+    Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
+  };
+})();
+
+/** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
+const KNOWN = new Set(`
+  Augie Benny Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
+  Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
+  Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
+  Monday Thursday Thursdays Friday Tuesday August October Octobers God Company Cook Deacon Mrs Number Payday Rain Rich Sandhogs Scabs
+  SEE Type Family Dusk Forty Twenty Ten Three Two One Once Only
+  A Another At Both By Crates Down Every Everybody He Her His I In It Its Just Lifted Melts Mostly Neither Never New No Nobody Not Now
+  On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
+  Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
+`.split(/\s+/).filter((w) => w !== ""));
+
+describe("names (rule 7 of section 11.2)", () => {
+  it("names a person only where the run has met them, and no unvetted name at all", () => {
+    const bad: string[] = [];
+    for (const i of items()) {
+      for (const m of i.text.matchAll(/\b[A-Z][A-Za-z]*/g)) {
+        const name = m[0];
+        const rule = NAMES[name];
+        if (rule !== undefined ? !rule(i) : !KNOWN.has(name)) bad.push(`${name} in ${i.key} ${i.field}`);
+      }
+    }
+    expect([...new Set(bad)]).toEqual([]);
+  });
+});
+
+describe("flags (rules 5 and 6 of section 11.2)", () => {
+  /** The earliest act in which the run can set each flag: by a case's effects, a lead going cold, an enemy, or the calendar. */
+  const setIn = (() => {
+    const at = new Map<string, ActNo>();
+    const mark = (flag: string, act: ActNo) => at.set(flag, Math.min(at.get(flag) ?? 3, act) as ActNo);
+    const walk = (node: unknown, act: ActNo): void => {
+      if (Array.isArray(node)) for (const n of node) walk(n, act);
+      else if (node !== null && typeof node === "object") {
+        const o = node as Record<string, unknown>;
+        const flag = o["flag"];
+        if (typeof flag === "string" && (o["op"] === "setFlag" || o["cold"] === "consequence")) mark(flag, act);
+        for (const v of Object.values(o)) walk(v, act);
+      }
+    };
+    for (const c of cases) walk(c, c.act);
+    for (const l of leads) walk(l, l.act);
+    for (const e of Object.values(content.enemies)) walk(e, Math.min(...e.acts) as ActNo);
+    for (const r of Object.values(content.relics)) walk(r, 1);
+    for (const a of content.acts) for (const c of a.calendar ?? []) mark(c.flag, a.act);
+    return at;
+  })();
+
+  const reads = (act: ActNo, key: string, list: readonly When<unknown>[] | undefined): { act: ActNo; key: string; c: FlagCondition }[] =>
+    (list ?? []).flatMap((w) => w.when.map((c) => ({ act, key, c })));
+
+  it("reads only flags the content has, set in the same act or an earlier one", () => {
+    const all = [
+      ...story.cases.flatMap((c: CaseStory) => [...reads(caseAct(c.case), c.case, c.swap), ...reads(caseAct(c.case), c.case, c.add)]),
+      ...story.leads.flatMap((l: LeadStory) => reads(leadAct(l.lead), l.lead, l.add)),
+      ...story.daysOff.flatMap((d) => reads(d.act, `${d.kind}${d.act}`, d.lineWhen)),
+    ];
+    expect(all.length).toBeGreaterThan(15);
+    const bad = all.filter(({ act, c }) => !(c.flag in content.flags) || (setIn.get(c.flag) ?? 9) > act).map(({ key, c }) => `${key}: ${c.flag}`);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("the speakers", () => {
+  /** The client's art catalog; `bust/vendor` is section 10.1's new picture, not yet painted. */
+  const catalog = readFileSync(fileURLToPath(new URL("../../client/src/shared/assets/catalog.gen.ts", import.meta.url)), "utf8");
+  const busts = new Set([...catalog.matchAll(/"(bust\/[a-z_]+)"/g)].map((m) => m[1]!));
+  const NEW_ART = new Set(["bust/vendor"]);
+
+  it("speak through a bust the art has, or are Augie", () => {
+    const speakers = [...story.cases.map((c) => c.speaker), ...story.daysOff.map((d) => d.speaker), ...story.leads.flatMap((l) => l.about ?? [])];
+    expect(speakers.filter((s) => s !== "augie" && !busts.has(s) && !NEW_ART.has(s))).toEqual([]);
+  });
+});

@@ -14,7 +14,7 @@
 // are worth a rollout.
 
 import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core";
-import { actionKey, bossCase, cloneState, createLog, observe, startEncounter, step } from "@yard/core";
+import { actionKey, bossCase, cloneState, createLog, legalAction, observe, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
@@ -86,8 +86,8 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
     if (s.screen.screen === "over" || done(s)) return s;
     const obs = observe(game, s);
     const d = bot.decide(obs, publicModel(game, s));
-    const legal = obs.legal.find((l) => l.key === d.key);
-    if (legal === undefined) throw new Error(`rollout chose ${d.key}, which is not legal`);
+    const legal = legalAction(game, s, d.key);
+    if (legal === null) throw new Error(`rollout chose ${d.key}, which is not legal`);
     const r = step(game, s, legal.action, { events: false });
     if (!r.ok) throw new Error(`rollout action ${d.key} was rejected`);
     s = r.state;

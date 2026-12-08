@@ -156,7 +156,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 9,
+    schema: 12,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -171,7 +171,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], arrived: [], defeated: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null }, waves: [],
         progress: { beats: [], optional: null, meter: null, held: { symbols: [], wilds: 0 } }, stage: { augie: stepKey("none"), line: null }, swaps: [], turnState: freshTurnState(),
-        encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
+        encounterSpendDelta: 0, shuffles: 0, scried: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };
@@ -331,11 +331,15 @@ describe("drawing (rules 14, 18-20, 88)", () => {
     expect(b.events).toEqual([]);
   });
 
-  it("rule 19: shuffling refuses a draw pile that is not empty", () => {
+  it("rules 19 and 90: shuffling refuses while unseen cards are left, and goes below a window", () => {
     const b = build(CELLAR_DECK);
     put(b, "unseen", ["JabA"]);
     put(b, "discard", ["DuckA"]);
-    expect(() => shuffleDiscardIntoDraw(b.es)).toThrow(/not empty/);
+    expect(() => shuffleDiscardIntoDraw(b.es)).toThrow(/unseen cards are left/);
+    put(b, "unseen", []);
+    put(b, "window", ["JabA"]);
+    shuffleDiscardIntoDraw(b.es);
+    expect([names(b, b.es.enc.piles.window), names(b, b.es.enc.piles.unseen), b.es.enc.piles.discard]).toEqual([["JabA"], ["DuckA"], []]);
   });
 
   it("hooks (order): each drawn card's pair check runs before its cardDrawn hook, and its triggers finish before the next card is drawn", () => {
@@ -447,7 +451,7 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
     b.es.enc.piles.exhausted = [b.u("RoughUp")];
     b.es.enc.piles.habits = [b.u("Plan")];
     b.es.enc.piles.resolving = b.u("Snoop");
-    b.es.enc.pending = { choice: { choice: "scryPlace", card: b.u("Shot"), remaining: 0 }, stack: [] };
+    b.es.enc.pending = { choice: { choice: "scryPlace", revealed: [b.u("Shot")], shuffledAt: null }, stack: [] };
     const zones = ["JabA", "JabB", "DuckA", "DuckB", "RoughUp", "Plan", "Snoop", "Shot", "Ace"].map((l) => zoneOf(b.es.enc, b.u(l)));
     expect(zones).toEqual(["window", "unseen", "hand", "discard", "exhausted", "habits", "resolving", "revealed", "deck"]);
     expect(() => toDiscard(b.es, b.u("Shot"))).toThrow(/scry/);

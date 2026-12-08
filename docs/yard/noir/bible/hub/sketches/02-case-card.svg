@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Menlo, monospace">
+<rect width="1440" height="900" fill="#1b1d24"/>
+<rect x="0" y="0" width="1440" height="900" fill="#1b1d24" stroke="none" stroke-width="2" rx="0"/>
+<rect x="40" y="120" width="860" height="484" fill="#3a3530" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="470" y="360" font-size="15" fill="#8a8578" text-anchor="middle" font-weight="normal">the case&#x27;s place: bg/case/&lt;id&gt; (its opening place)</text>
+<text x="940" y="160" font-size="16" fill="#8a8578" text-anchor="start" font-weight="bold">DAY 6  .  THE NARROWS</text>
+<text x="940" y="220" font-size="40" fill="#efe6d2" text-anchor="start" font-weight="bold">THE GRAY HOMBURG</text>
+<text x="940" y="280" font-size="19" fill="#efe6d2" text-anchor="start" font-weight="normal" font-style="italic">The Packard slept behind a Pier Nine</text>
+<text x="940" y="306" font-size="19" fill="#efe6d2" text-anchor="start" font-weight="normal" font-style="italic">warehouse. New padlock, old door.</text>
+<text x="940" y="332" font-size="19" fill="#efe6d2" text-anchor="start" font-weight="normal" font-style="italic">I brought a hatpin.</text>
+<text x="940" y="400" font-size="12" fill="#8a8578" text-anchor="start" font-weight="normal">THE STEPS (symbols only)</text>
+<rect x="940" y="414" width="120" height="56" fill="none" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="1000" y="448" font-size="14" fill="#efe6d2" text-anchor="middle" font-weight="normal">key x2</text>
+<rect x="1080" y="414" width="140" height="56" fill="none" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="1150" y="448" font-size="14" fill="#efe6d2" text-anchor="middle" font-weight="normal">lens/book x3</text>
+<rect x="1250" y="414" width="120" height="56" fill="none" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="1310" y="448" font-size="14" fill="#efe6d2" text-anchor="middle" font-weight="normal">book x2</text>
+<text x="1062" y="448" font-size="18" fill="#efe6d2" text-anchor="start" font-weight="normal">&gt;</text>
+<text x="1229" y="448" font-size="18" fill="#efe6d2" text-anchor="start" font-weight="normal">&gt;</text>
+<text x="940" y="510" font-size="15" fill="#efe6d2" text-anchor="start" font-weight="normal">PAYS  coin 15  card</text>
+<text x="940" y="560" font-size="12" fill="#8a8578" text-anchor="start" font-weight="normal">[elite: the red pencil ring around the name]</text>
+<rect x="40" y="640" width="1360" height="4" fill="#efe6d2" stroke="#efe6d2" stroke-width="2" rx="0"/>
+<text x="40" y="690" font-size="14" fill="#8a8578" text-anchor="start" font-weight="normal">Holds 3.5 s or until a click; hover holds it. Then the picture grows to the stage (0.5 s), the actors fade in, turn 1.</text>
+<text x="40" y="716" font-size="14" fill="#8a8578" text-anchor="start" font-weight="normal">Cold open: the same card is the intro&#x27;s last frame, kicker HARROW, 1931 . DAY 1.</text>
+<text x="40" y="760" font-size="14" fill="#8a8578" text-anchor="start" font-weight="normal">Words: kicker 3-4 + name &lt;= 6 + lines &lt;= 30. Steps, pay and the elite mark are pictures.</text>
+</svg>

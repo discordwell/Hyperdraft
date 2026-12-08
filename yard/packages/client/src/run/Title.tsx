@@ -10,6 +10,7 @@
 // owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals.
 
 import type { ReactNode } from "react";
+import type { TuningName } from "@yard/core";
 import { wineCellarExample } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
@@ -21,6 +22,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { guidedSession } from "./teach/guided.ts";
+import { variantShown } from "./variant.ts";
 
 /** The cover's width: the ink panel at the left that holds the title and the menu. */
 const COVER = "clamp(400px, 36%, 520px)";
@@ -114,6 +116,29 @@ function MenuButton(props: { readonly control?: string; readonly onClick: () => 
   );
 }
 
+/**
+ * A saved run of another variant than the page plays (BUILD.md V1: a save loads under no other variant): a plain
+ * sentence naming it, and a way to open it, which loads the page under its variant.
+ */
+function OtherVariant(props: { readonly saved: TuningName }) {
+  const store = useStore();
+  const title = variantShown(store.pageGame, props.saved)?.title ?? props.saved;
+  // The page's own address with the save's variant: everything else it names (a skin, the test hooks) is kept.
+  const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+  params.set("variant", props.saved);
+  const href = `?${params.toString()}`;
+  return (
+    <>
+      <div className="serif small" data-region="other-variant">
+        Your saved run is {title}.
+      </div>
+      <a href={href} data-control="open-variant" className="link" style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 16px", fontSize: "var(--fs-xl)", border: "var(--stroke-hair) solid var(--paper)", textDecoration: "none", minHeight: "var(--tap-min)" }}>
+        CONTINUE IT
+      </a>
+    </>
+  );
+}
+
 export function Title() {
   const store = useStore();
   const snap = useSnap();
@@ -147,6 +172,7 @@ export function Title() {
           </MenuButton>
         )}
         {save.kind === "stale" && <div className="serif small">This save is from another build.</div>}
+        {save.kind === "otherVariant" && <OtherVariant saved={save.saved} />}
         {/* screen R4, 2026-12-05: "On the title NEW RUN is the first choice and the guided wine cellar the second." */}
         <MenuButton control="new-run" primary={run === null || over !== null} onClick={() => store.openNewRun()}>
           NEW RUN

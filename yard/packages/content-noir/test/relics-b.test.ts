@@ -72,17 +72,17 @@ const wildsOf = (events: ReturnType<typeof act>["events"], e: "floor" | "hunch")
 
 describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
-    pawn_ticket: "When you close a case, gain 10 gold.",
+    pawn_ticket: "At the start of your turn, if it is turn 1, gain 1 energy.",
     rabbits_foot: "Whenever the Floor gives you a wild, gain 5 Block.",
     umbrella: "At the start of each encounter, gain 8 Block.",
     ashtray: "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter.",
+    ward_bosss_card: "At the start of each encounter, apply 2 Shaken to all enemies.",
     dime_novel: "Whenever the optional step fills, heal 6.",
     rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
     union_card: "At the start of your turn, if 3 or more enemies are on the board, draw 1 card.",
-    thermos: "Unused energy carries over to your next turn, up to 3.",
+    thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
     loaded_dice: "The Floor needs only 1 spent card.",
     pawnbrokers_loupe: "Card rewards offer 4 cards, not 3.",
@@ -118,11 +118,13 @@ describe("text: every relic prints the bible's text", () => {
 });
 
 describe("8.3 case and neutral relics", () => {
-  it("Pawn Ticket: closing a case gives 10 gold, after the heal and before the case's gold", () => {
-    const { state, events } = spendAll(setHand(begin("r_one", ["r_lips"], ["pawn_ticket"], 50), [1]), [1]);
-    const order = flatEvents(events).filter((e) => e.e === "gold" || (e.e === "hp" && (e["delta"] as number) > 0)).map((e) => `${e.e}${e["delta"] as number}`);
-    expect(order).toEqual(["hp5", "gold10", "gold15"]);
-    expect(state.run.gold).toBe(99 + 10 + 15);
+  // tune-fights (2026-12-06): reworked; 10 gold a case was worth nothing in a fight and -1.3 HP over Act 1.
+  it("Pawn Ticket: turn 1 starts with 4 energy, turn 2 with 3", () => {
+    let s = begin("r_post", ["r_boot"], ["pawn_ticket"]);
+    expect(enc(s).player.energy).toBe(4);
+    s = end(G, s);
+    expect(enc(s).player.energy).toBe(3);
+    expect(enc(begin("r_post", ["r_boot"])).player.energy).toBe(3);
   });
 
   it("Rabbit's Foot: a turn the Floor gives a wild gains 5 Block; a turn with no Floor gains none", () => {
@@ -159,19 +161,13 @@ describe("8.3 case and neutral relics", () => {
     expect(enc(end(G, setHand(begin("r_ab", ["r_boot"], ["telephone_slug"]), [1]), [1])).player.energy).toBe(3);
   });
 
-  it("Ward Boss's Card: at the start of turn 3, 2 boxes come off the rival's meter, and on no other turn", () => {
-    let s = end(G, begin("r_rival", ["r_boot"], ["ward_bosss_card"]));
-    expect(enc(s).progress.meter?.filled).toBe(1);
+  // tune-fights (2026-12-06): reworked; two boxes off a rival's meter on turn 3 was worth nothing measurable.
+  it("Ward Boss's Card: every enemy starts the encounter with 2 Shaken, one stack gone after each enemy turn", () => {
+    let s = begin("r_biter", ["r_boot"], ["ward_bosss_card"]);
+    expect(enc(s).enemies.map((e) => e.statuses.shaken)).toEqual([2]);
     s = end(G, s);
-    expect([enc(s).turn, enc(s).progress.meter?.filled]).toEqual([3, 0]);
-    s = end(G, s);
-    expect(enc(s).progress.meter?.filled).toBe(1);
-    expect(enc(end(G, end(G, begin("r_rival", ["r_boot"])))).progress.meter?.filled).toBe(2);
-  });
-
-  it("Ward Boss's Card: in a case with no rival it does nothing", () => {
-    const s = end(G, end(G, begin("r_post", ["r_boot"], ["ward_bosss_card"])));
-    expect([enc(s).turn, enc(s).progress.meter]).toEqual([3, null]);
+    expect(enc(s).enemies.map((e) => e.statuses.shaken)).toEqual([1]);
+    expect(enc(begin("r_biter", ["r_boot"])).enemies.map((e) => e.statuses.shaken)).toEqual([0]);
   });
 
   it("Dime Novel: filling the optional step heals 6; filling a case step heals nothing", () => {
@@ -206,8 +202,8 @@ describe("8.3 case and neutral relics", () => {
     expect(handUids(end(G, s)).length).toBe(5);
   });
 
-  it("Thermos: unused energy carries over up to 3 and rule 13 adds the turn's 3", () => {
-    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(3 + 3);
+  it("Thermos: unused energy carries over up to 10 and rule 13 adds the turn's 3", () => {
+    expect(enc(end(G, play(G, begin("r_post", ["r_energy2"], ["thermos"]), 1))).player.energy).toBe(5 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_cost2"], ["thermos"]), 1))).player.energy).toBe(1 + 3);
     expect(enc(end(G, play(G, begin("r_post", ["r_energy2"]), 1))).player.energy).toBe(3);
     expect(encView(begin("r_post", [], ["thermos"])).energyCarry).toBe(3);

@@ -1,0 +1,112 @@
+// Where a coach's margin note stands (Margin.tsx): beside its thing, inside the window, over none of the screen's own
+// words, faces and numbers. The tidy look (2026-12-06) found notes on the screen's things: at 1024 "The map is the way
+// out." on the office's caption, at 1440 on the passage page's foot with its arrow under the page, "Each pin is a lead."
+// on another pin's face, "Spend a card for its symbols instead." on the enemies' HP bars and half under the scry panel,
+// "More are coming." on a speech line. A note always stood above its thing, or below it near the top.
+
+/**
+ * What a note never stands over: the screen's own words, faces and numbers. A note on the thing it teaches is weighed
+ * by placeNote itself.
+ */
+export const KEEP_CLEAR = [
+  '[data-region="run-bar"]',
+  '[data-region="caption"]',
+  '[data-region="day-line"]',
+  ".hot-label",
+  "[data-pin]",
+  "[data-pin-tag]",
+  "[data-band]",
+  "[data-enemy-uid]",
+  '[data-region="player-plate"]',
+  "[data-intent-of]",
+  "[data-arrival-of]",
+  "[data-tell]",
+  "[data-scene-chips]",
+  "[data-line]",
+  '[data-region="hand"]',
+  '[data-region="end-turn"]',
+].join(", ");
+
+/** What is drawn over the screen: a note waits while one stands over most of its thing, and keeps off the rest. */
+export const COVERS = '[role="dialog"], [data-region="passage"], [data-region="inspect"], [data-region="peek"], [data-region="choice-banner"]';
+
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Point = { readonly x: number; readonly y: number };
+
+/** Room between a note and its thing for the arrow, and how much further each next ring of places stands. */
+export const NOTE_GAP = 30;
+const STEP = 40;
+
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** The box around both. */
+export function union(a: Box, b: Box): Box {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+
+/** The share of `thing` that `covers` stand over (overlaps between covers counted once per cover: a bound, not exact). */
+export function coveredShare(thing: Box, covers: readonly Box[]): number {
+  const area = thing.w * thing.h;
+  return area <= 0 ? 0 : Math.min(1, covers.reduce((s, c) => s + overlap(thing, c), 0) / area);
+}
+
+/**
+ * The note's box and its arrow, from the note's edge nearest the thing to the thing's edge. The places tried, nearest
+ * first and then in order of preference: above the thing, below it, to its right, to its left, each centred on it and
+ * then flush with either end, every one held inside `bounds`. The first that stands over nothing in `keep` and not on
+ * the thing wins; when none does, the one over the least of them.
+ */
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number }, keep: readonly Box[], bounds: Box): { readonly note: Box; readonly from: Point; readonly to: Point } {
+  const { w, h } = size;
+  const midX = thing.x + thing.w / 2;
+  const midY = thing.y + thing.h / 2;
+  const xs = [midX - w / 2, thing.x, thing.x + thing.w - w];
+  const ys = [midY - h / 2, thing.y, thing.y + thing.h - h];
+  // Nearest first: each ring of places a step further out than the last, the arrow longer.
+  const tries: Point[] = [0, 1, 2, 3, 4].flatMap((k) => {
+    const gap = NOTE_GAP + k * STEP;
+    return [
+      ...xs.map((x) => ({ x, y: thing.y - gap - h })),
+      ...xs.map((x) => ({ x, y: thing.y + thing.h + gap })),
+      ...ys.map((y) => ({ x: thing.x + thing.w + gap, y })),
+      ...ys.map((y) => ({ x: thing.x - gap - w, y })),
+    ];
+  });
+  let best: { readonly box: Box; readonly cost: number } | null = null;
+  for (const p of tries) {
+    const box = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
+    const cost = overlap(box, thing) * 4 + keep.reduce((s, k) => s + overlap(box, k), 0);
+    if (best === null || cost < best.cost) best = { box, cost };
+    if (cost === 0) break;
+  }
+  const note = best!.box;
+  return { note, ...arrowBetween(note, thing) };
+}
+
+/** From the note's edge facing the thing to the thing's facing edge, along whichever axis parts them. */
+function arrowBetween(note: Box, thing: Box): { readonly from: Point; readonly to: Point } {
+  const span = (a0: number, a1: number, b0: number, b1: number) => {
+    // Overlapping spans: both ends at the middle of their overlap (inset from the note's corners).
+    const lo = Math.max(a0, b0);
+    const hi = Math.min(a1, b1);
+    return (lo + hi) / 2;
+  };
+  if (note.y + note.h <= thing.y || note.y >= thing.y + thing.h) {
+    const above = note.y + note.h <= thing.y;
+    const x = note.x + note.w <= thing.x || note.x >= thing.x + thing.w ? null : span(note.x + 16, note.x + note.w - 16, thing.x + 8, thing.x + thing.w - 8);
+    const fx = x ?? clamp(thing.x + thing.w / 2, note.x + 16, note.x + note.w - 16);
+    const tx = x ?? clamp(fx, thing.x + 8, thing.x + thing.w - 8);
+    return { from: { x: fx, y: above ? note.y + note.h : note.y }, to: { x: tx, y: above ? thing.y - 4 : thing.y + thing.h + 4 } };
+  }
+  const left = note.x + note.w <= thing.x;
+  const y = span(note.y + 4, note.y + note.h - 4, thing.y + 8, thing.y + thing.h - 8);
+  return { from: { x: left ? note.x + note.w : note.x, y }, to: { x: left ? thing.x - 4 : thing.x + thing.w + 4, y } };
+}

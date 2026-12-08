@@ -17,8 +17,9 @@
 //   (`fastPace().wilds`), as a Fill (rule 38), so they move on from a filled
 //   step as spent symbols do (rule 33) and every on-fill effect happens.
 // Incoming is read as the turn starts (lint 8's reading) and again after those
-// fills, when an arrival already shows the intent it acts on this enemy turn
-// (rule 54); the turn counts the larger. The wilds and the damage are an upper
+// fills; the turn counts the larger. An arrival in your turn is just in (rule
+// 54, 2026-12-06): it adds nothing to this turn's Incoming and is read from the
+// next turn's start. The wilds and the damage are an upper
 // bound on the starting deck (both from one hand, in any order), so an arrival
 // comes as early as any player could bring it.
 
@@ -29,11 +30,13 @@ import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEn
  * Part 1 section 3.3's incoming bands, Act 1, re-derived by tune-attrition (2026-12-05) from the expert's measured cost
  * (rulings 17 and 22): an ordinary case's first three turns at 5 to 12 (was 4 to 8, which kept every hit under one
  * Block card), and an elite's top at 20 (was 14), moved by the regulars it calls (the Goon's Punch 7); its elites'
- * own sizes are the next step's.
+ * own sizes are the next step's. tune-fights (2026-12-06) resized the elites to the expert and moved the elite's top to
+ * 22: Big Sal now gets up from his desk on turn 2 beside his one boy, and his Shakedown 8 lands with the Goon's Punch 7
+ * on the turn after a Grab's Exposed (rule 65).
  */
 export const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
   normal: { low: 5, high: 12 },
-  elite: { low: 9, high: 20 },
+  elite: { low: 9, high: 22 },
   boss: { low: 10, high: 16 },
 };
 
@@ -42,12 +45,28 @@ export const BAND: Record<CaseTier, { readonly low: number; readonly high: numbe
  * the latest calendar flag the version holds (tune-attrition, 2026-12-05). These are lint 8's idle reading (the starting
  * deck, nothing killed, every Mugger growing), so they sit far above what a deck of day 5 or day 9 meets.
  */
-export const CALENDAR_TOP: Readonly<Record<string, number>> = { word_out: 30, ragman_paying: 45 };
+export const CALENDAR_TOP: Readonly<Record<string, number>> = {
+  word_out: 30, ragman_paying: 45,
+  // Run-whole.md section 3.1 (2026-12-06): Act 2's 40 and 55, Act 3's 48 and 64.
+  coyle_asking: 40, dunne_paying: 55,
+  league_knows: 48, tenants_out: 64,
+};
 
-/** Lint 8's band for a case version: the tier's, or the calendar's top for a version that holds its flags (no floor then). */
+/**
+ * Lint 8's bands by act (run-whole.md section 3.1 and R6, 2026-12-06, first-pass bands, monotone across the acts): Act 2
+ * normal 9 to 18, elite 14 to 28, boss 16 to 26 (act2-staged.md section 2); Act 3 normal 10 to 24, elite 16 to 32 (R6:
+ * the floor 16, not 14), boss 20 to 32 (act3-staged.md section 1).
+ */
+export const BANDS: Readonly<Record<number, Record<CaseTier, { readonly low: number; readonly high: number }>>> = {
+  1: BAND,
+  2: { normal: { low: 9, high: 18 }, elite: { low: 14, high: 28 }, boss: { low: 16, high: 26 } },
+  3: { normal: { low: 10, high: 24 }, elite: { low: 16, high: 32 }, boss: { low: 20, high: 32 } },
+};
+
+/** Lint 8's band for a case version: its act's and tier's, or the calendar's top for a version that holds its flags (no floor then). */
 export function bandOf(c: CaseDef, flags: readonly FlagId[]): { readonly low: number | null; readonly high: number } {
   const tops = flags.map((f) => CALENDAR_TOP[f]).filter((x): x is number => x !== undefined);
-  return tops.length === 0 ? BAND[c.tier] : { low: null, high: Math.max(...tops) };
+  return tops.length === 0 ? BANDS[c.act]![c.tier] : { low: null, high: Math.max(...tops) };
 }
 
 /** Lint 8's seeds. */
@@ -63,7 +82,7 @@ function started(game: Game, c: CaseDef, runSeed: number, flags: readonly FlagId
   });
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
-  startEncounter(sim, { caseId: c.id, soured: false, street: c.street ? { act: 1, day: 2 } : null });
+  startEncounter(sim, { caseId: c.id, soured: false, street: c.street ? { act: c.act, day: 2 } : null });
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
   return state;
 }
@@ -221,12 +240,17 @@ export function startFlags(content: Content, c: CaseDef): FlagId[] {
  */
 export function caseVersions(content: Content): (readonly [CaseDef, readonly FlagId[]])[] {
   const calendar = content.acts.flatMap((a) => (a.calendar ?? []).map((x) => x.flag));
+  // A boss case chosen by flags (rule 107) is met only with them set (tune-fights, 2026-12-06: the Roofs' warned Ragman
+  // fights from his first turn), so they are in every version of it.
+  const choosing = (c: CaseDef): FlagId[] =>
+    content.acts.flatMap((a) => a.boss.variants.filter((v) => v.case === c.id).flatMap((v) => v.when.flatMap((w) => (w.cond === "flag" && w.set ? [w.flag] : []))));
   return Object.values(content.cases).flatMap((c) => {
-    const flags = startFlags(content, c);
-    const own = flags.filter((f) => !calendar.includes(f)).map((f) => [c, [f]] as const);
+    const base = choosing(c);
+    const flags = startFlags(content, c).filter((f) => !base.includes(f));
+    const own = flags.filter((f) => !calendar.includes(f)).map((f) => [c, [...base, f]] as const);
     const read = calendar.filter((f) => flags.includes(f));
-    const days = read.map((_, i) => [c, read.slice(0, i + 1)] as const);
-    return [[c, [] as FlagId[]] as const, ...own, ...days];
+    const days = read.map((_, i) => [c, [...base, ...read.slice(0, i + 1)]] as const);
+    return [[c, base] as const, ...own, ...days];
   });
 }
 

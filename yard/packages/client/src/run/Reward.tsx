@@ -16,9 +16,11 @@ import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { DeckStrip, Fact, RunScreen } from "./parts.tsx";
+import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
+import type { Frame } from "../shared/layout/screens.ts";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -49,8 +51,10 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
   const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip}>
-        <ScaledCard face={props.face} act={props.act} />
+      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
+        <Find rarity={props.face.rarity}>
+          <ScaledCard face={props.face} act={props.act} />
+        </Find>
       </ActionButton>
     </div>
   );
@@ -60,8 +64,10 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
 function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
   const tip = useTip({ title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
   return (
-    <div className="relic-offer" data-relic-id={props.relic} style={{ width: props.width }}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip}>
+    // Each relic as wide as its share of the row allows, up to its width: three at 300 overran the row at 1280 (the
+    // owner, 2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped.").
+    <div className="relic-offer" data-relic-id={props.relic} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip} moveOn="relic">
         <span className="relic-face on-paper" data-relic-face="true">
           <span className="emblem">
             <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
@@ -79,13 +85,13 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ title: "Skip", line: "Take none of these cards." });
   return (
-    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip}>
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
       SKIP
     </ActionButton>
   );
 }
 
-export function Reward() {
+export function Reward(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
   const obs = snap.shown;
@@ -96,12 +102,22 @@ export function Reward() {
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt).
+  const faceK = faceScaleAt(props.frame.size.w, OFFER_K.narrow, OFFER_K.wide);
+  // An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11), named by its case
+  // (RewardView: "Big Sal's take"): its relic, its card, then the take, a choice of rares (on extra loose a power first).
+  const take = choice.choice === "card" ? choice.take : null;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+          {take !== null && (
+            <div className="display" data-region="take" style={{ fontSize: "var(--fs-xl)", letterSpacing: "0.04em" }}>
+              {take.toUpperCase()}
+            </div>
+          )}
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).

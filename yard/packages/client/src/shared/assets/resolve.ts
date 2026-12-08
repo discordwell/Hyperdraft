@@ -5,15 +5,16 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson, Polygon } from "./catalog.ts";
-import { parseManifest } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
+import { artIdOf, parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { dutySvg, panelSvg } from "./draw/plate.ts";
+import { hubSvg } from "./draw/hub.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
-import type { FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -68,6 +69,19 @@ export function artManifest(): ArtManifest | null {
   return manifest;
 }
 
+/** Whether a key's own painting (or its parent's) is on disk, not a stand-in or a drawing. */
+export function isReal(key: string): boolean {
+  const row = rows.get(key);
+  if (row === undefined) return false;
+  return status.real[row.file] !== undefined || (row.parent !== null && status.real[rows.get(row.parent)?.file ?? ""] !== undefined);
+}
+
+/** The pictures between cases as the art measured them; empty before they were painted. */
+export function hubManifest(): HubManifest {
+  return manifest?.hub ?? NO_HUB;
+}
+const NO_HUB: HubManifest = { map: null, office: null, shops: {} };
+
 /** A bystander's figure in the manifest (rule 184), placed and sized by its own entry. */
 export function personEntry(who: string): ManifestPerson | undefined {
   return manifest?.people[who];
@@ -83,6 +97,22 @@ export function leftFacing(pose: string): string | null {
   if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
   const file = status.real[`char.augie.${pose}.left`];
   return file === undefined ? null : `${artBase()}${file}`;
+}
+
+/**
+ * The poses the finals' manifest lists for a figure's painting beyond its catalog rows and its left-facing ones, each
+ * with its file on disk: a contact frame, Augie's guard and stagger, a fall (`defeat`), a second attack (art top-up 4).
+ * The stage shows each only where this lists it (the owner, 2026-12-07, BRIEF 5.16); a figure without one moves as before.
+ */
+export function morePoses(id: string): readonly string[] {
+  const art = artIdOf(id);
+  return (manifest?.characters[art]?.poses ?? []).filter((p) => !p.endsWith(".left") && !rows.has(`char/${id}/${p}`) && status.real[`char.${art}.${p}`] !== undefined);
+}
+
+/** The URL of one of a figure's `morePoses`, or null when the manifest does not list it or its file is not on disk. */
+export function morePoseUrl(id: string, pose: string): string | null {
+  if (!morePoses(id).includes(pose)) return null;
+  return `${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`;
 }
 
 /** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
@@ -125,8 +155,12 @@ export function wayOpening(key: string, way: string): Polygon | null {
  * and whose idle is on disk; null when there is none, and it is drawn as its own kind (the Debtor wears the Mugger's).
  */
 export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
-  if (cast === null) return null;
-  return manifest?.casts[enemy]?.[cast]?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  if (cast === null || manifest === null) return null;
+  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  // One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a
+  // Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A
+  // name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's.
+  return free(manifest.casts[enemy]?.[cast]) ?? free(Object.values(manifest.casts).find((names) => names[cast]?.length === 1)?.[cast]);
 }
 
 /** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
@@ -158,9 +192,13 @@ function drawing(row: CatalogRow, act: number): string | null {
     case "char":
       svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
       break;
-    case "person":
-      svg = personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
+    case "person": {
+      const enemy = DRAWN_AS_ENEMY[row.contentId];
+      const drawable = (FIGURES as readonly string[]).includes(row.contentId) || (ALT_FIGURES as readonly string[]).includes(row.contentId);
+      // The stations' figures (catalog HUB_FIGURES) have no drawing: the bust stands in for them (hub/city.ts figureOf).
+      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : drawable ? personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act) : null;
       break;
+    }
     case "bust":
       svg = personBustSvg(row.contentId, act);
       break;
@@ -174,6 +212,7 @@ function drawing(row: CatalogRow, act: number): string | null {
       svg = actPlateSvg(row.act ?? act);
       break;
     case "scene":
+    case "fx":
       svg = null;
       break;
     case "card": {
@@ -192,6 +231,9 @@ function drawing(row: CatalogRow, act: number): string | null {
       break;
     case "duty":
       svg = dutySvg(row.contentId);
+      break;
+    case "hub":
+      svg = hubSvg(row.key);
       break;
   }
   const url = svg === null ? null : svgUrl(svg);

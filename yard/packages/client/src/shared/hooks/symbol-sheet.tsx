@@ -123,6 +123,8 @@ function Sheet(props: { readonly u: number }) {
         <SymChip family="harm" sym="fist" n={7} label="Punch 7, counting the Exposed 2 the Grab leaves" scale={u} mark={{ sym: "exposed", n: 2 }} />
         <SymChip family="harm" sym="fist" n={5} label="Punch 5, your Exposed gone by then" scale={u} mark={{ sym: "exposed", n: 0 }} />
         <SymChip family="harm" sym="water" n={3} label="Cold water 3" scale={u} />
+        <SymChip family="harm" sym="earth" n={9} label="Falling earth 9" scale={u} />
+        <SymChip family="harm" sym="reach" n={7} label="Reach 7" scale={u} />
         <SymChip family="self" sym="shield" n={12} label="Block 12 and Grit 2" scale={u}>
           <Sym name="grit" size={24 * u} />
           <span className="display" style={{ fontSize: 26 * u, lineHeight: 1 }}>

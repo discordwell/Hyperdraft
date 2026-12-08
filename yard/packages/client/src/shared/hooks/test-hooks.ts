@@ -3,8 +3,9 @@
 // uses this object. Every hook returns public data only: no hook hands out the
 // GameState or the presented View, because both hold the true draw order.
 
+import type { CityDistrict } from "@yard/content-noir";
 import type { CardUid, GameState, Observation } from "@yard/core";
-import type { Store } from "../app/store.ts";
+import type { ActCard, Store } from "../app/store.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
@@ -15,6 +16,8 @@ import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
 import { mountSymbolSheet } from "./symbol-sheet.tsx";
+import type { RaritySheetSize } from "./rarity-sheet.tsx";
+import { mountRaritySheet } from "./rarity-sheet.tsx";
 import { browserStore, envelopeOf, writeSave } from "../session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { CheckOpts, CheckReport } from "./checks.ts";
@@ -29,6 +32,12 @@ export interface YardHooks {
   load(spec: FixtureSpec, opts?: { readonly save?: boolean }): Promise<void>;
   /** Opens a save (a frame's, loops/README.md) as a fixture with every cue landed: what the graphics loop draws. */
   loadSave(save: GameState, opts?: { readonly save?: boolean }): Promise<void>;
+  /**
+   * Opens the place a frame's tags name on the save loaded (office-and-city.md §1.1; loops/frames.ts `placeFrames`):
+   * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:card`,
+   * `screen:prologue` with `prologue:<phase>`. Any other frame stays where its save opened.
+   */
+  place(tags: readonly string[]): Promise<void>;
   /** Resolves once the fonts, the page's images and the stage's art have landed and the frame after them is drawn. */
   settled(): Promise<void>;
   /** The graphics loop's checks on what the page shows now (checks.ts), errors counted from the last loadSave. */
@@ -56,8 +65,16 @@ export interface YardHooks {
   cues(): Readonly<Record<string, number>>;
   /** Draws every card, plain and upgraded, at each size over the page, for measuring faces (gallery.tsx). */
   gallery(sizes: readonly GallerySize[], leadSizes?: readonly GallerySize[]): Promise<void>;
+  /** Draws a card of each rarity and type, plain, dimmed and upgraded, at one size the game uses (rarity-sheet.tsx). */
+  raritySheet(size: RaritySheetSize, grey?: boolean): Promise<void>;
   /** Draws the combat screen's symbols as one sheet over the page at the screen's scale `u` (symbol-sheet.tsx); returns each symbol's drawing. */
   symbols(u?: number): ReturnType<typeof mountSymbolSheet>;
+  /** Shows the card between acts as `actStarted` would (null hides it): the graphics loop photographs it (R8). */
+  actCard(card: ActCard | null): void;
+  /** Shows a won run's ending picture `n` (past the last, the account): the graphics loop photographs each (R9). */
+  ending(n: number): void;
+  /** Shows a beat's wordless panel as `beatOpened` would (null hides it). */
+  beatPanel(panel: string | null): void;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -132,7 +149,13 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     version: 1,
     ready: () => ready.then(untilIdle),
     load: async (spec, opts = {}) => {
-      if ("newRun" in spec) store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+      if ("newRun" in spec) {
+        // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).
+        if (spec.newRun.difficulty !== "regular" && spec.newRun.difficulty !== "hard") throw new Error(`no difficulty "${String(spec.newRun.difficulty)}": regular or hard`);
+        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+        // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's.
+        if (store.getSnapshot().prologue !== null) store.advancePrologue(true);
+      }
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));
@@ -149,6 +172,18 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
         if (!store.continueRun()) throw new Error("the save did not load");
       } else store.load(saveSession(store.pageGame, save));
       store.timeline.finish();
+      await untilIdle();
+    },
+    place: async (tags) => {
+      const v = (name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
+      const screen = v("screen");
+      if (screen === "map" || screen === "close" || screen === "file" || screen === "walk") store.goHub({ at: screen });
+      else if (screen === "district") store.goHub({ at: "district", district: (v("district") ?? "flats") as CityDistrict });
+      else if (screen === "card") store.showCaseCard();
+      else if (screen === "prologue") {
+        const p = v("prologue") ?? "freeze";
+        store.showPrologue(p.startsWith("panel") ? { phase: "panel", panel: Number(p.slice(5)) } : p === "black" ? { phase: "black" } : { phase: "freeze" });
+      }
       await untilIdle();
     },
     settled: async () => {
@@ -211,6 +246,10 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
     symbols: (u) => mountSymbolSheet(u),
+    raritySheet: (size, grey) => mountRaritySheet(store, size, grey),
+    actCard: (card) => store.showActCard(card),
+    ending: (n) => store.showEnding(n),
+    beatPanel: (panel) => store.showBeatPanel(panel === null ? null : { panel }),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

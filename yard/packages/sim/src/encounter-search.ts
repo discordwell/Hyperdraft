@@ -11,7 +11,7 @@ import type { Action, ActionKey, Game, Observation } from "@yard/core";
 import { actionKey, endTurn } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
-import { BOT_DEFAULTS, followPlan, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
+import { BOT_DEFAULTS, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
 import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
@@ -88,11 +88,7 @@ export class EncounterSearchBot implements Bot {
       this.rest = [];
       return runDecision(this.game, obs, this.o, model.key);
     }
-    const legal = (a: Action): ActionKey => {
-      const key = actionKey(a);
-      if (!obs.legal.some((l) => l.key === key)) throw new Error(`c3 chose ${key}, which is not legal`);
-      return key;
-    };
+    const legal = (a: Action): ActionKey => legalFor(obs, a).key;
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
     if (es.enc.pending !== null) return { key: legal(pendingChoice(es)), steps: 0, search: null };

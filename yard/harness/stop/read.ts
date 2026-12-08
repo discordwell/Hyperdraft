@@ -1,0 +1,417 @@
+// What a stop page shows (DESIGN 1.3), read from a run folder. page.ts draws it; write.ts writes it.
+//
+// From the run folder, `runs/<game>/`:
+//   run.json, state.json           the stops, the grade so far, the open bands, the stages that ran for the first time
+//   intake.jsonl                   "Read as": every row made from the owner's words since the last stop, and every
+//                                  reading the owner changed with one word
+//   decisions.tsv                  "Decided in your seat"
+//   changes.tsv                    "Changes": header row, then one change a line. Columns read by name: at, stage,
+//                                  path, before, after, cause, probe, confirm, power (up, down, none), effect (eases,
+//                                  hardens), why. Cuts (power down) first.
+//   caps.tsv                       caps removed and caps kept (5.5): cap, state (removed, kept), why
+//   results/ + journal.jsonl       questions: a result's `questions` field, [{ask, default, why}], from results
+//                                  returned since the last stop
+//   verdicts/*.json                each core band's value and state; the measured value beside every † target
+// From the stop's own folder, `runs/<game>/stops/<n>/`, written by the stages before the page:
+//   play.json                      [{label, href?, command?, note?}]: what to play. Without it the page names the
+//                                  builds the stop should serve and the command that serves them.
+//   look/                          pictures (png, jpg, webp, gif, svg), with look.json [{file, caption, measures?}]
+//   spoilers/                      folded shut: <name>.json as {title, columns, rows}, or <name>.md as text
+//   questions.json                 questions the session adds by hand: [{ask, default, why}]
+// From the harness: the ledger (rows, marks), the targets († and invented ones), the registry (a check's target).
+// From the game (story.ts): its manifest's title and hook, its bible's villain; at the theme, its one page and screens.
+
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { extname, join } from "node:path";
+import { openHarness } from "../checks/registry.ts";
+import type { Registry } from "../checks/registry.ts";
+import { STAGES } from "../graph.ts";
+import { holderWords, marksPage, scopeWords } from "../ledger/render.ts";
+import { type LedgerRow, parseRows } from "../ledger/schema.ts";
+import { readDecisions, type Decision } from "../run/decisions.ts";
+import { readJournal } from "../run/journal.ts";
+import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
+import { readVerdictFiles } from "../run/verdict.ts";
+import type { Target } from "../targets.ts";
+import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
+import { noteStates } from "../brief/late-notes.ts";
+import { readManifest } from "../../packages/core/node/manifest.ts";
+import type { Manifest } from "../../packages/core/src/manifest.ts";
+import { type StoryHead, storyHeadOf } from "./story.ts";
+
+export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2: "Act 1", 3: "The finished game" };
+
+export type PlayItem = { readonly label: string; readonly href: string | null; readonly command: string | null; readonly note: string };
+export type Change = { readonly at: string; readonly stage: string; readonly path: string; readonly before: string; readonly after: string; readonly cause: string; readonly probe: string; readonly confirm: string; readonly power: string; readonly effect: string; readonly why: string };
+export type ReadAs = { readonly id: string; readonly quote: string; readonly rule: string; readonly reading: string; readonly held: string; readonly changed: string | null; readonly other: string | null };
+export type Question = { readonly id: string; readonly ask: string; readonly default: string; readonly why: string; readonly from: string };
+export type Picture = { readonly file: string; readonly caption: string; readonly measures: string; readonly uri: string | null };
+export type Spoiler = { readonly title: string; readonly table: { readonly columns: readonly string[]; readonly rows: readonly (readonly string[])[] } | null; readonly text: string | null };
+export type Dagger = { readonly id: string; readonly what: string; readonly line: string; readonly source: string; readonly measured: string };
+export type Band = { readonly check: string; readonly state: string; readonly value: string; readonly source: string };
+
+export type StopData = {
+  readonly game: string;
+  /** What the page shows first: the title, the hook and the villain; at the theme, the one page and the screens. */
+  readonly story: StoryHead;
+  readonly n: StopNo;
+  readonly title: string;
+  readonly theme: string;
+  readonly now: string;
+  /** Since when this page reports: the last stop's leaving, or the run's start. */
+  readonly since: string;
+  /** "waiting for you", "passed without you", "not reached yet", "left". */
+  readonly standing: string;
+  readonly grade: Grade | null;
+  readonly bands: readonly Band[];
+  readonly open: readonly string[];
+  readonly play: readonly PlayItem[];
+  readonly playRecorded: boolean;
+  readonly changes: readonly Change[];
+  readonly caps: { readonly removed: readonly string[]; readonly kept: readonly string[] };
+  readonly easing: { readonly eases: number; readonly hardens: number; readonly total: number };
+  readonly readAs: readonly ReadAs[];
+  readonly decided: readonly Decision[];
+  readonly daggers: readonly Dagger[];
+  readonly look: readonly Picture[];
+  readonly notMeasured: readonly string[];
+  readonly questions: readonly Question[];
+  readonly spoilers: readonly Spoiler[];
+  /** The marks page (1.3), its rows drawn as "Read as" draws them. */
+  readonly marks: { readonly head: readonly string[]; readonly sections: readonly { readonly title: string; readonly rows: readonly ReadAs[] }[] } | null;
+  readonly lateNotes: { readonly total: number; readonly red: readonly string[] };
+  /** What could not be read, in words: the page says so instead of guessing. */
+  readonly unread: readonly string[];
+};
+
+export type StopInput = {
+  /** The run folder. */
+  readonly dir: string;
+  readonly n: StopNo;
+  readonly now: string;
+  /** The state to draw, when the caller holds a newer one than state.json (advance, mid-transition). */
+  readonly state?: RunState;
+  /** The harness folder; null reads no ledger, targets or registry. */
+  readonly harness?: string | null;
+  /** The marks page first (1.3: it heads the first page of the acceptance run). */
+  readonly marks?: boolean;
+  /** The total bytes of pictures embedded in the page. */
+  readonly pictureBudget?: number;
+};
+
+const QUESTIONS_AT_THE_THEME = 5;
+const PICTURE_BUDGET = 12 * 1024 * 1024;
+
+/** The proxies of 3.8: what cannot be measured, printed on every page and never as a pass. */
+export const NOT_MEASURABLE = [
+  "Fun, and whether finding the strategy is fun.",
+  "Tension, and whether a scene feels right.",
+  "Which style the owner loves.",
+  "Whether the difficulty feels right before a verdict exists.",
+  "Motion and sound: not judged.",
+  "Not built for phones.",
+];
+
+// ---- small readers ------------------------------------------------------------------------------------------------
+
+function readTsv(file: string): Record<string, string>[] {
+  if (!existsSync(file)) return [];
+  const [head, ...lines] = readFileSync(file, "utf8").split("\n");
+  const cols = (head ?? "").split("\t").map((c) => c.trim().toLowerCase());
+  return lines.filter((l) => l.trim() !== "").map((l) => Object.fromEntries(l.split("\t").map((v, i) => [cols[i] ?? `col${i}`, v.trim()])));
+}
+
+function readJson(file: string, unread: string[]): unknown {
+  if (!existsSync(file)) return undefined;
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    unread.push(`${file.split("/").slice(-3).join("/")} does not parse`);
+    return undefined;
+  }
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v : v === undefined || v === null ? "" : String(v));
+const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+const MIME: Readonly<Record<string, string>> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
+
+// ---- the parts ------------------------------------------------------------------------------------------------------
+
+function playOf(dir: string, n: StopNo, run: RunConfig, unread: string[]): { items: PlayItem[]; recorded: boolean } {
+  const raw = readJson(join(dir, "stops", `${n}`, "play.json"), unread);
+  if (Array.isArray(raw)) {
+    const items = raw.map(obj).map((x) => ({ label: str(x["label"]) || "Play", href: str(x["href"]) || null, command: str(x["command"]) || null, note: str(x["note"]) }));
+    return { items, recorded: true };
+  }
+  const game = run.game;
+  const serve = (variant: string) => `pnpm yard play --game ${game} --variant ${variant}`;
+  const wanted: PlayItem[] =
+    n === 1
+      ? [
+          { label: "The slice", href: null, command: serve("base"), note: "One encounter in the picked style." },
+          { label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." },
+        ]
+      : [
+          { label: "base", href: null, command: serve("base"), note: n === 2 ? "The whole run on Hard. Acts 2 and 3 are rough." : "The whole run on Hard." },
+          { label: "bold-1", href: null, command: serve("bold-1"), note: "One step bolder." },
+        ];
+  for (const d of readDirections(dir)) for (const v of d.variants) wanted.push({ label: v, href: null, command: serve(v), note: `"${d.words}": ${d.axis}.` });
+  return { items: wanted, recorded: false };
+}
+
+/** Open directions (`yard direction`), for the play part: each served as two builds. */
+export function readDirections(dir: string): { readonly words: string; readonly axis: string; readonly variants: readonly string[] }[] {
+  const file = join(dir, "directions.jsonl");
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter((l) => l.trim())
+    .flatMap((l) => {
+      try {
+        const x = JSON.parse(l) as { words?: string; axis?: string; variants?: string[] };
+        return [{ words: str(x.words), axis: str(x.axis), variants: Array.isArray(x.variants) ? x.variants.map(String) : [] }];
+      } catch {
+        return [];
+      }
+    });
+}
+
+function changesOf(dir: string, since: string): { changes: Change[]; easing: StopData["easing"] } {
+  const all = readTsv(join(dir, "changes.tsv")).map(
+    (r): Change => ({ at: r["at"] ?? "", stage: r["stage"] ?? "", path: r["path"] ?? "", before: r["before"] ?? "", after: r["after"] ?? "", cause: r["cause"] ?? r["cause-table"] ?? "", probe: r["probe"] ?? "", confirm: r["confirm"] ?? "", power: (r["power"] ?? "").toLowerCase(), effect: (r["effect"] ?? r["eases"] ?? "").toLowerCase(), why: r["why"] ?? "" }),
+  );
+  const easing = { eases: all.filter((c) => c.effect === "eases").length, hardens: all.filter((c) => c.effect === "hardens").length, total: all.length };
+  const recent = all.filter((c) => c.at === "" || c.at >= since);
+  const rank = (c: Change) => (c.power === "down" ? 0 : c.power === "up" ? 2 : 1);
+  return { changes: [...recent].sort((a, b) => rank(a) - rank(b)), easing };
+}
+
+function capsOf(dir: string): StopData["caps"] {
+  const rows = readTsv(join(dir, "caps.tsv"));
+  const line = (r: Record<string, string>) => `${r["cap"] ?? ""}${r["why"] ? `: ${r["why"]}` : ""}`;
+  return { removed: rows.filter((r) => r["state"] === "removed").map(line), kept: rows.filter((r) => r["state"] === "kept").map(line) };
+}
+
+const MARK_WORDS: Readonly<Record<string, string>> = { "owner-number": "owner number", philosophy: "design philosophy" };
+const readingOf = (r: LedgerRow): string => `${MARK_WORDS[r.mark] ?? r.mark}, ${r.binding}, ${scopeWords(r.scope)}`;
+const asRow = (r: LedgerRow, registry: Registry | null, changed: string | null = null): ReadAs => ({
+  id: r.id,
+  quote: r.quote,
+  rule: r.rule,
+  reading: readingOf(r),
+  held: registry === null ? r.holder.kind : holderWords(r, registry),
+  changed,
+  other: r.otherReading ?? null,
+});
+
+/** The marks page in ledger/render.ts's order and sections, each row as "Read as" draws it. */
+function marksOf(rows: readonly LedgerRow[], registry: Registry): NonNullable<StopData["marks"]> {
+  const m = marksPage(rows, registry);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return {
+    head: m.head,
+    sections: m.sections.map((sec) => ({ title: sec.title, rows: sec.lines.flatMap((l) => {
+      const r = byId.get(l.slice(0, l.indexOf(" · ")));
+      return r === undefined ? [] : [asRow(r, registry)];
+    }) })),
+  };
+}
+
+function readAsOf(entries: readonly IntakeEntry[], rows: readonly LedgerRow[], registry: Registry | null, since: string, n: StopNo): ReadAs[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const out: ReadAs[] = [];
+  for (const e of entries) {
+    if (n !== 1 && e.at < since) continue;
+    for (const id of e.rows) {
+      const r = byId.get(id);
+      if (r === undefined) continue;
+      const was = e.kind === "word" ? (e.before ?? "?").replace(/game:[a-z0-9-]+|every-game/g, (x) => scopeWords(x as LedgerRow["scope"])).replace("owner-number", "owner number").replace("philosophy", "design philosophy") : null;
+      out.push(asRow(r, registry, was === null ? null : `was ${was}`));
+    }
+  }
+  return out;
+}
+
+function questionsOf(dir: string, n: StopNo, since: string, unread: string[]): { questions: Question[]; overflow: Question[] } {
+  if (n === 3) return { questions: [], overflow: [] };
+  const found: Question[] = [];
+  const add = (x: Record<string, unknown>, from: string) => {
+    const ask = str(x["ask"]).trim();
+    if (ask) found.push({ id: "", ask, default: str(x["default"]).trim() || "as built", why: str(x["why"]).trim(), from });
+  };
+  for (const r of readJournal(dir)) {
+    if (r.event !== "result" || r.at < since || typeof r["result"] !== "string") continue;
+    const res = obj(readJson(join(dir, r["result"]), unread));
+    if (Array.isArray(res["questions"])) for (const q of res["questions"]) add(obj(q), `${String(r.stage)} round ${String(r.round)}`);
+  }
+  const extra = readJson(join(dir, "stops", `${n}`, "questions.json"), unread);
+  if (Array.isArray(extra)) for (const q of extra) add(obj(q), "the session");
+  const numbered = found.map((q, i) => ({ ...q, id: `Q${i + 1}` }));
+  const cap = n === 1 ? QUESTIONS_AT_THE_THEME : numbered.length;
+  return { questions: numbered.slice(0, cap), overflow: numbered.slice(cap) };
+}
+
+function lookOf(dir: string, n: StopNo, budget: number, unread: string[]): Picture[] {
+  const folder = join(dir, "stops", `${n}`, "look");
+  if (!existsSync(folder)) return [];
+  const notes = readJson(join(dir, "stops", `${n}`, "look.json"), unread);
+  const meta = new Map((Array.isArray(notes) ? notes : []).map(obj).map((x) => [str(x["file"]), x]));
+  const files = readdirSync(folder).filter((f) => MIME[extname(f).toLowerCase()] !== undefined).sort((a, b) => {
+    const ia = [...meta.keys()].indexOf(a);
+    const ib = [...meta.keys()].indexOf(b);
+    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || a.localeCompare(b);
+  });
+  let used = 0;
+  return files.map((f) => {
+    const m = meta.get(f) ?? {};
+    const size = statSync(join(folder, f)).size;
+    const fits = used + size <= budget;
+    if (fits) used += size;
+    return {
+      file: f,
+      caption: str(m["caption"]) || f.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+      measures: str(m["measures"]),
+      uri: fits ? `data:${MIME[extname(f).toLowerCase()]};base64,${readFileSync(join(folder, f)).toString("base64")}` : null,
+    };
+  });
+}
+
+function spoilersOf(dir: string, n: StopNo, unread: string[]): Spoiler[] {
+  const folder = join(dir, "stops", `${n}`, "spoilers");
+  if (!existsSync(folder)) return [];
+  const out: Spoiler[] = [];
+  for (const f of readdirSync(folder).sort()) {
+    const words = f.replace(/\.[^.]+$/, "").replace(/^\d+[-_]/, "").replace(/[-_]+/g, " ");
+    const name = words.charAt(0).toUpperCase() + words.slice(1);
+    if (f.endsWith(".json")) {
+      const x = obj(readJson(join(folder, f), unread));
+      const columns = Array.isArray(x["columns"]) ? x["columns"].map(str) : [];
+      const rows = Array.isArray(x["rows"]) ? x["rows"].map((r) => (Array.isArray(r) ? r.map(str) : columns.map((c) => str(obj(r)[c])))) : [];
+      out.push({ title: str(x["title"]) || name, table: { columns, rows }, text: null });
+    } else if (f.endsWith(".md") || f.endsWith(".txt")) out.push({ title: name, table: null, text: readFileSync(join(folder, f), "utf8") });
+  }
+  return out;
+}
+
+function daggersOf(targets: Readonly<Record<string, Target>> | null, registry: Registry | null, values: ReadonlyMap<string, string>): Dagger[] {
+  if (targets === null) return [];
+  const checkOf = new Map<string, string>();
+  if (registry !== null) for (const c of registry.checks.values()) if (c.target) checkOf.set(c.target, c.id);
+  return Object.entries(targets)
+    .filter(([, t]) => t.source === "ledger†" || t.source === "invented")
+    .map(([id, t]) => {
+      const check = checkOf.get(id);
+      return { id, what: t.what, line: t.line, source: t.source, measured: check === undefined ? "no check reads it" : values.get(check) ?? "not measured in this run" };
+    });
+}
+
+// ---- the whole page -------------------------------------------------------------------------------------------------
+
+export async function readStop(i: StopInput): Promise<StopData> {
+  const unread: string[] = [];
+  const run = readRun(i.dir);
+  const s = i.state ?? readState(i.dir);
+  const n = i.n;
+  const prev = n === 1 ? null : s.stops[`${(n - 1) as StopNo}`].left;
+  const since = prev ?? run.created;
+  const stop = s.stops[`${n}`];
+  // The page is written while its stage runs, a moment before the stop is reached.
+  const page = STAGES.find((g) => g.stop === n);
+  const due = stop.reached !== null || (page !== undefined && ["ready", "running", "gating", "done"].includes(s.stages[page.id]!.status));
+  const withOwner = run.stops.includes(n);
+  const standing = stop.left !== null ? (withOwner ? "left" : "passed without you") : !withOwner ? "passes without you" : due ? "waiting for you" : "not reached yet";
+
+  let rows: readonly LedgerRow[] = [];
+  let registry: Registry | null = null;
+  let targets: Readonly<Record<string, Target>> | null = null;
+  if (i.harness) {
+    try {
+      const h = await openHarness(i.harness);
+      ({ rows, registry, targets } = h);
+    } catch (e) {
+      const file = join(i.harness, "ledger", "rows.json");
+      if (existsSync(file)) rows = parseRows(JSON.parse(readFileSync(file, "utf8"))).rows;
+      unread.push(`the harness's registry did not open (${e instanceof Error ? e.message.split("\n")[0] : String(e)}); holders are shown by kind`);
+    }
+  }
+
+  // Verdicts: the newest value and state of each check.
+  const runs = join(i.dir, "..");
+  const values = new Map<string, string>();
+  const bands: Band[] = [];
+  const { files } = readVerdictFiles(runs, run.game);
+  const latest = new Map<string, { v: (typeof files)[number]["verdicts"][number]; cls: string }>();
+  for (const f of files) for (const v of f.verdicts) latest.set(v.check, { v, cls: f.classes[v.check] ?? "" });
+  for (const [id, { v, cls }] of latest) {
+    const value = v.value === undefined ? v.state : `${Math.round(v.value * 100) / 100}${v.interval ? ` (${Math.round(v.interval[0] * 100) / 100} to ${Math.round(v.interval[1] * 100) / 100})` : ""}`;
+    values.set(id, value);
+    if (cls === "band") {
+      const target = registry?.checks.get(id)?.target;
+      const t = target === undefined ? undefined : targets?.[target];
+      bands.push({ check: id, state: v.state, value, source: t === undefined ? "unknown" : t.source });
+    }
+  }
+
+  // The story's head first (story.ts): its pictures come out of the page's budget before the look's.
+  let manifest: Manifest | null = null;
+  try {
+    manifest = readManifest(run.game);
+  } catch {
+    // said in place on the page: "no manifest"
+  }
+  const budget = i.pictureBudget ?? PICTURE_BUDGET;
+  const story = await storyHeadOf(manifest, run.game, n, budget);
+
+  const grade = n === 1 ? null : gradeOf(s);
+  const open = STAGES.flatMap((g) => s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`));
+  const { items: play, recorded: playRecorded } = playOf(i.dir, n, run, unread);
+  const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
+  const entries = readIntakeLog(i.dir);
+  const readAs = readAsOf(entries, rows, registry, since, n);
+  const { questions, overflow } = questionsOf(i.dir, n, since, unread);
+  const decided = [
+    ...readDecisions(i.dir).filter((d) => d.at >= since),
+    ...overflow.map((q): Decision => ({ at: i.now, stage: q.from, kind: "owner-seat", what: `${q.ask} Taken: ${q.default}.`, alternative: "ask the owner", evidence: "", overrule: `say the answer: "${q.ask}"`, key: `q|${q.ask}` })),
+  ];
+  const prose = rows.filter((r) => r.holder.kind === "brief" && r.holder.observation === null && (r.scope === "every-game" || r.scope === `game:${run.game}`));
+  const humanRuns = [...latest.entries()].find(([id]) => /(^|\.)c0$|owner-runs|human-runs/.test(id))?.[1].v;
+  const firsts = firstRuns(s);
+  const notMeasured = [
+    ...NOT_MEASURABLE,
+    `${prose.length} ledger ${prose.length === 1 ? "row is" : "rows are"} held by prose alone${prose.length ? `: ${prose.map((r) => r.id).join(", ")}` : ""}.`,
+    humanRuns === undefined ? "Human runs: none recorded. No number on this page has met a person's play." : `Human runs: ${humanRuns.evidence}`,
+    `${firsts.length} ${firsts.length === 1 ? "stage" : "stages"} ran for the first time under the harness${firsts.length ? `: ${firsts.join(", ")}` : ""}.`,
+    ...rows.filter((r) => r.holder.kind === "none" && (r.scope === "every-game" || r.scope === `game:${run.game}`)).map((r) => `${r.id}: ${r.holder.kind === "none" ? r.holder.proxy : ""}`),
+  ];
+  const states = existsSync(join(i.dir, "late-notes.md")) ? noteStates(i.dir, readJournal(i.dir)) : [];
+  if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
+  return {
+    game: run.game,
+    story: story.head,
+    n,
+    title: STOP_TITLES[n],
+    theme: run.theme,
+    now: i.now,
+    since,
+    standing,
+    grade,
+    bands,
+    open,
+    play,
+    playRecorded,
+    changes,
+    caps: n === 1 ? { removed: [], kept: [] } : capsOf(i.dir),
+    easing,
+    readAs,
+    decided,
+    daggers: daggersOf(targets, registry, values),
+    look: lookOf(i.dir, n, budget - story.used, unread),
+    notMeasured,
+    questions,
+    spoilers: spoilersOf(i.dir, n, unread),
+    marks: i.marks && registry !== null ? marksOf(rows, registry) : null,
+    lateNotes: { total: states.length, red: states.filter((x) => x.state === "red").map((x) => x.row.id) },
+    unread,
+  };
+}

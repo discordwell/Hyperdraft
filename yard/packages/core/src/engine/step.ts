@@ -4,7 +4,7 @@
 // step: reject unless actionKey(action) is a legal key; clone once; route by
 // screen and action type; if the encounter's outcome got set, finishEncounter;
 // return the new state and the event blocks.
-//   encounter: play -> playCard, endTurn -> endTurn, scryPlace -> placeScried
+//   encounter: play -> playCard, endTurn -> endTurn, scryPlace -> placeScried (any arrangement of the shown cards)
 //   board / reward / fence / study -> run layer (run/days.ts boardAction, run/rewards.ts rewardAction,
 //   run/fence.ts fenceAction, run/off-duty.ts studyAction)
 //
@@ -17,12 +17,13 @@ import type { Action, ActionKey, LegalAction, RejectReason } from "../actions.ts
 import type { BlockKind, EventBlock } from "../events.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { GameState } from "../state.ts";
+import { cardUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
 import { canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn, spendSets } from "./turn.ts";
-import { placeScried, scryOptions } from "./scry.ts";
+import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
@@ -55,7 +56,7 @@ function encounterAction(es: EncSim, action: Action): void {
       return;
     }
     case "scryPlace":
-      inBlock(es, "play", "scry", () => placeScried(es, action.at));
+      inBlock(es, "play", "scry", () => placeScried(es, action.window));
       return;
     case "chooseCard":
       inBlock(es, "play", "choose", () => chooseCard(es, action.card));
@@ -76,7 +77,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
   const legal = legalActions(game, state);
   const key = actionKey(action);
-  if (!legal.some((l) => l.key === key)) return { ok: false, rejected: { reason: "illegal", key }, legal };
+  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action)) return { ok: false, rejected: { reason: "illegal", key }, legal };
 
   const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
   const screen = sim.state.screen.screen;
@@ -136,7 +137,7 @@ function encounterActions(es: EncSim): LegalAction[] {
   const { enc } = es;
   if (enc.outcome !== null) return [];
   if (enc.pending !== null) {
-    if (enc.pending.choice.choice === "scryPlace") return scryOptions(enc).map((at) => legal({ t: "scryPlace", at }));
+    if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
     return handChoiceOptions(enc).map(legal);
   }
   const out: LegalAction[] = playActionsOf(es).map(legal);
@@ -155,9 +156,10 @@ function legal(action: Action): LegalAction {
 /**
  * Every legal action, in a deterministic order: plays (hand order, then target
  * order), then endTurn spends (by size, then ascending uids; optionalFirst
- * false before true), or the answers to a pending choice (scry placements;
- * hand cards in order, then doneChoosing), or the screen's actions.
- * Empty only on the `over` screen.
+ * false before true), or the answers to a pending choice (a scry's menu,
+ * scry.ts scryMenu, of the many arrangements `step` takes; hand cards in
+ * order, then doneChoosing), or the screen's actions. Empty only on the `over`
+ * screen.
  */
 export function legalActions(game: Game, state: GameState): LegalAction[] {
   switch (state.screen.screen) {
@@ -177,7 +179,30 @@ export function legalActions(game: Game, state: GameState): LegalAction[] {
   }
 }
 
-/** The canonical key of an action (actions.ts ActionKey). Spend sets are sorted. */
+/** Whether `action` answers a pending scry with cards it shows (rules 86-87): legal though legalActions lists only a few such answers. */
+function scryAnswerLegal(state: GameState, action: Action): boolean {
+  return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
+}
+
+/**
+ * The legal action with this key, or null: one legalActions lists, or a scry
+ * answer `step` takes that it does not list (`scryPlace:` and the window's
+ * uids, front first, joined by commas). A replay or a bot's decision is looked
+ * up here, not in legalActions.
+ */
+export function legalAction(game: Game, state: GameState, key: string): LegalAction | null {
+  const listed = legalActions(game, state).find((l) => l.key === key);
+  if (listed !== undefined) return listed;
+  const prefix = "scryPlace:";
+  if (!key.startsWith(prefix)) return null;
+  const parts = key.length === prefix.length ? [] : key.slice(prefix.length).split(",");
+  const isUid = (p: string) => p.length > 0 && p.length <= 9 && p[0] !== "0" && [...p].every((c) => c >= "0" && c <= "9");
+  if (!parts.every(isUid)) return null;
+  const action: Action = { t: "scryPlace", window: parts.map((u) => cardUid(Number(u))) };
+  return scryAnswerLegal(state, action) ? legal(action) : null;
+}
+
+/** The canonical key of an action (actions.ts ActionKey). Spend sets are sorted; a scry's window keeps its order. */
 export function actionKey(action: Action): ActionKey {
   return keyText(action) as ActionKey;
 }
@@ -189,7 +214,7 @@ function keyText(a: Action): string {
     case "endTurn":
       return `endTurn:${[...a.spend].sort((x, y) => x - y).join(",")}${a.optionalFirst ? ":opt" : ""}`;
     case "scryPlace":
-      return `scryPlace:${a.at}`;
+      return `scryPlace:${a.window.join(",")}`;
     case "chooseCard":
       return `chooseCard:${a.card}`;
     case "follow":

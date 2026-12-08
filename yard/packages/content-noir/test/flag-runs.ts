@@ -40,6 +40,9 @@ const flagConditions = (conds: readonly (Condition | null)[]): FlagId[] => conds
 const effectReads = (effect: Effect): FlagId[] => flagConditions(opsIn(effect).flatMap((op) => (op.op === "if" ? [op.cond] : [])));
 const effectWritesAny = (effect: Effect): boolean => opsIn(effect).some((op) => op.op === "setFlag");
 
+/** The flags the last act's ending reads (ActDef.ending). */
+const endingFlags = (act: Content["acts"][number]): FlagId[] => [...new Set((act.ending ?? []).flatMap((slot) => slot.flatMap((c) => flagConditions(c.when))))];
+
 /** The flags an act's calendar sets (rule 185). */
 const calendarFlags = (content: Content): ReadonlySet<FlagId> => new Set(content.acts.flatMap((a) => (a.calendar ?? []).map((c) => c.flag)));
 
@@ -89,7 +92,7 @@ function effectWays(effect: Effect, flags: ReadonlySet<FlagId>): { reads: FlagId
   for (const op of effect) {
     if (op.op === "setFlag") ways = ways.map((w) => ({ reads: w.reads, writes: [...w.writes, op.flag] }));
     else if (op.op === "delay") ways = ways.flatMap((w) => effectWays(op.effect, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
-    else if (op.op === "rewriteStep") ways = ways.flatMap((w) => effectWays(op.to.onFill, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
+    else if (op.op === "rewriteStep") ways = ways.flatMap((w) => effectWays("goals" in op.to ? op.to.onFill : [], flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
     else if (op.op === "if") {
       const read = op.cond.cond === "flag" ? [op.cond.flag] : [];
       const branches = op.cond.cond === "flag" ? [flags.has(op.cond.flag) === op.cond.set ? op.then : op.else] : [op.then, op.else];
@@ -208,7 +211,14 @@ export function flagRuns(content: Content): FlagRuns {
         }
       }
       const after = (flags: ReadonlySet<FlagId>): State | null => (nextAct === undefined ? null : { act: nextAct.act, phase: "open", flags, closed: new Set(), used: new Set() });
-      return plays(s, chosen, (flags) => after(flags), `act ${act.act} boss ${chosen}`).map((p) => ({ ...p, reads: [...reads, ...p.reads] }));
+      // The last act's ending (ActDef.ending, run-whole.md R9) reads its flags as the boss case closes.
+      const ending = nextAct === undefined ? endingFlags(act) : [];
+      return playCase(chosen, flagsOf.get(chosen)!, s.flags).map((p) => ({
+        next: after(p.flags),
+        reads: [...reads, ...p.reads, ...ending.filter((flag) => p.flags.has(flag)).map((flag): Staged => ({ flag, site: `act ${act.act} ending`, stage: 2 }))],
+        writes: p.writes,
+        boss: `act ${act.act} boss ${chosen}`,
+      }));
     }
     const out: Step[] = [];
     const midpoint = routeCases(content.leads[act.midpoint]!)[0]!;
@@ -243,6 +253,7 @@ export function flagRuns(content: Content): FlagRuns {
   }
   for (const l of consequences) if (l.cold.cold === "consequence") writes.set(at({ flag: l.cold.flag, site: `lead ${l.id} cold` }), false);
   for (const act of content.acts) for (const v of act.boss.variants) for (const flag of flagConditions(v.when)) reads.set(at({ flag, site: `act ${act.act} boss variant ${v.case}` }), false);
+  for (const flag of endingFlags(content.acts[content.acts.length - 1]!)) reads.set(at({ flag, site: `act ${content.acts[content.acts.length - 1]!.act} ending` }), false);
 
   // Depth first with memo: the flags some run reads after each state. A street case played again changes nothing, so a state met while its own search runs adds nothing.
   const memo = new Map<string, ReadonlySet<FlagId>>();

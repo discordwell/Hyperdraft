@@ -1,0 +1,74 @@
+// Acts 2 and 3's moments no save holds (notes/acts-client-asks.md items 1, 2 and 10): the card between acts over each
+// later act's cold open (R8), the Ball's wordless panel as its second beat opens, and the won run's ending pictures one
+// by one before Room 9's win (R9), the Ledger's type set over its blank bands. Each is photographed into
+// gfx/out/shots/drawn/ at 1440 by 900 with every check the frames pass makes that applies.
+
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { noir } from "@yard/content-noir";
+import { observe } from "@yard/core";
+import type { CheckReport } from "../../src/shared/hooks/checks.ts";
+import { FROZEN_PAGE } from "../browser.ts";
+import { watchErrors } from "../../e2e/helpers.ts";
+import { frame, loadFrame } from "../input/frames.ts";
+
+const OUT = new URL("../out/shots/drawn/", import.meta.url).pathname;
+
+type Hooks = { __yard: { ready(): Promise<void>; settled(): Promise<void>; check(o?: unknown): Promise<CheckReport>; actCard(c: unknown): void; ending(n: number): void; beatPanel(p: string | null): void } };
+
+async function open(page: Page, tags: readonly string[]): Promise<void> {
+  await page.goto(FROZEN_PAGE);
+  await page.evaluate("window.__yard.ready()");
+  await loadFrame(page, tags);
+  await page.evaluate("window.__yard.settled()");
+}
+
+async function shoot(page: Page, name: string): Promise<CheckReport> {
+  await page.evaluate("window.__yard.settled()");
+  const report = await page.evaluate(() => (window as unknown as Hooks).__yard.check({ words: false }));
+  mkdirSync(OUT, { recursive: true });
+  await page.screenshot({ path: `${OUT}${name}.png` });
+  return report;
+}
+
+for (const act of [2, 3] as const)
+  test(`the card between acts over Act ${act}'s cold open`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, [`act-card:${act}`]);
+    const def = noir.content.acts[act - 1]!;
+    await page.evaluate((c) => (window as unknown as Hooks).__yard.actCard(c), { act, name: def.name, line: def.card?.line ?? null });
+    await shoot(page, `act-card-${act}`);
+    await expect(page.locator("[data-region=act-card]")).toBeVisible();
+    await expect(page.locator("[data-region=act-card] h1")).toHaveText(def.name.toUpperCase());
+    expect(errors).toEqual([]);
+  });
+
+test("the Ball's panel as its second beat opens", async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, ["case:the_civic_improvement_ball", "beat:2"]);
+  await page.evaluate(() => (window as unknown as Hooks).__yard.beatPanel("panel.ball"));
+  await shoot(page, "ball-panel");
+  await expect(page.locator("[data-region=beat-panel] img")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the won run's ending, picture by picture, then Room 9's win", async ({ page }) => {
+  const errors = watchErrors(page);
+  const won = frame(["screen:won"]);
+  const o = observe(noir, won.save);
+  const ending = o.screen.view === "over" ? o.screen.ending : [];
+  expect(ending.length).toBe(3);
+  await open(page, ["screen:won"]);
+  for (const [n, p] of ending.entries()) {
+    await page.evaluate((i) => (window as unknown as Hooks).__yard.ending(i), n);
+    await shoot(page, `ending-${n + 1}-${p.panel.replace("panel.", "")}`);
+    await expect(page.locator(`[data-ending-panel="${p.panel}"]`)).toBeVisible();
+    if (p.panel === "panel.ledger") await expect(page.locator("[data-ledger=headline]")).toContainText("MAYOR HALE DEAD AT 71");
+  }
+  await page.evaluate(() => (window as unknown as Hooks).__yard.ending(99));
+  const report = await shoot(page, "ending-won");
+  await expect(page.locator("[data-region=strand]")).toContainText("Mr. Sloane. This is the one we'll keep.");
+  expect(report.results).toEqual([]);
+  expect(errors).toEqual([]);
+});

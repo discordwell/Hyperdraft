@@ -22,7 +22,7 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
   it("every room that hurts you or brings someone in has a spot, inside the picture", () => {
     const rooms = Object.values(noir.content.cases).filter(acts);
     // The Jungle's Scene does nothing since batch B2 staged it (the second Buzzard is gone; the road kid stands from turn 1).
-    expect(rooms.map((c) => c.id).sort()).toEqual(["a_truck_off_pier_nine_act1", "rats_in_the_coal_cellar_act1", "smoke_over_tar_street", "the_gray_homburg", "wine_cellar"]);
+    expect(rooms.filter((c) => c.act === 1).map((c) => c.id).sort()).toEqual(["a_truck_off_pier_nine_act1", "rats_in_the_coal_cellar_act1", "smoke_over_tar_street", "the_gray_homburg", "wine_cellar"]);
     for (const c of rooms) {
       expect(c.scene.at, c.id).toBeDefined();
       const at = c.scene.at!;

@@ -19,7 +19,12 @@ export const addJunk: OpModule<"addJunk"> = {
   execute(op, _ctx, es) {
     const def = cardDef(es.game.content, op.card);
     if (def.type !== "junk") throw new Error(`addJunk: ${op.card} is not a Junk card`);
-    const lifetime = LIFETIME[def.leaves];
+    // Rule 145 (run-whole.md R7, 2026-12-06): the first act-long Junk an encounter adds stays the act; any later one of it
+    // in that encounter is temporary (rule 144), so the act-long load is at most one a case. A card gained in this
+    // encounter has an origin under its key (gainPlace).
+    const here = `${es.enc.key}/`;
+    const again = def.leaves === "act" && Object.values(es.run.deck).some((c) => c.card === op.card && c.lifetime === "act" && String(c.origin).startsWith(here));
+    const lifetime = again ? "encounter" : LIFETIME[def.leaves];
     const uid = createCard(es.run, op.card, false, lifetime, gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: false, lifetime });
     if (op.to === "discard") toDiscard(es, uid);

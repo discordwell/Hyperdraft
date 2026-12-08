@@ -3,21 +3,26 @@
 // recorded frame (loops/frames.jsonl, which `pnpm game:frames` writes, and the client's own reference states and
 // examples) with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what
 // a hook draws with no save behind it (packages/client/gfx/drawn/). Every part runs to its end, so a failing unit test
-// never hides a failing frame's id.
+// never hides a failing frame's id. The client's unit tests that play the game with the sim's players
+// (packages/client/test/**/*.soak.test.ts: a session over many actions) are `pnpm full`'s.
 //
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
 //   pnpm gfx --id ref/v2-boss         one frame alone (repeat --tag or --id; --frames <file>, --workers <n>)
+//   --game ID                         the game (default four-dollars); only a game the client draws (steps.ts needClient)
 //
 // The art comes from YARD_ART_OUT when it is set (packages/client/scripts/sync-art.ts). Output: packages/client/gfx/out/.
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { withoutGame } from "../packages/core/node/manifest.ts";
+import { loopGame, needClient } from "./steps.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
 const GAME_FRAMES = `${yard}loops/frames.jsonl`;
-const argv = process.argv.slice(2);
+needClient(loopGame(process.argv.slice(2)), "pnpm gfx");
+const argv = withoutGame(process.argv.slice(2));
 const only = argv.some((a) => a === "--tag" || a === "--id");
 
 /** Runs a step to its end; a quiet one prints its output only when it fails. Whether it passed. */
@@ -50,11 +55,16 @@ if (!only) results.push(await run("client typecheck", bin("tsc"), ["-p", "packag
 const drawing = async (): Promise<boolean> => {
   if (!(await run("client build", "pnpm", ["client:build"], true))) return false;
   const frames = await run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
+  // Frame facts (docs/yard/harness/BUILD.md S1): one JSON file a frame at each size of the grid, held to the live checks.
+  // After the frames pass, not beside it: both serve on YARD_GFX_PORT, and the frames pass refreshes the client frames
+  // facts reads. About 4 minutes with nothing cached on 2 pages; seconds when the build and the frames are unchanged.
+  const factsArgs = argv.flatMap((a, i) => (["--tag", "--id", "--frames", "--workers"].includes(a) && argv[i + 1] !== undefined ? [a, argv[i + 1]!] : []));
+  const facts = await run("facts", "node", ["loops/facts.ts", ...factsArgs]);
   // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
   const drawn = only || (await run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]));
-  return frames && drawn;
+  return frames && facts && drawn;
 };
-results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client"], true)]), drawing()])));
+results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], true)]), drawing()])));
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (results.every(Boolean)) console.log(`pnpm gfx: green in ${secs} s`);
 else {

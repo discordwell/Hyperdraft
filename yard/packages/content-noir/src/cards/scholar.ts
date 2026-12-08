@@ -1,12 +1,24 @@
 // Bible part 4 section 5: the 13 Scholar (book) reward cards, in the section's
 // table order. Cross-Reference, Deduce and Eureka are part 1's samples.
 
-import type { CardDef, Count, Effect } from "@yard/core";
+import type { CardDef, Count, Effect, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { block, damage, draw, face, fill, gainEnergy } from "../dsl.ts";
+import { allEnemies, block, damage, draw, face, fill, gainEnergy } from "../dsl.ts";
 
 const otherCards: Count = { count: "differentSymbols", in: "otherCards" };
-const windowSymbols: Count = { count: "differentSymbols", in: "window" };
+const exhausted: Count = { count: "exhausted" };
+
+// 2026-12-06, BRIEF 5.10 (a power that spikes in every deck): the Scholar's Demon Form turns the case's progress into
+// damage to the room every turn: not an attack (rule 64), so no Grit and no Exposed, and Block takes it. In Leap of
+// Logic's rare slot (0 of 51 offers). The spikes design measured 3 + 3 a step as the strongest card of its probes and
+// every deck's pick; 2 + 2 keeps it the scholar's, who fills steps soonest.
+const airtightCase: Passives = {
+  triggers: [{ on: "turnStart", when: null, effect: [damage({ base: 2, per: 2, of: { count: "filledSteps" } }, { target: allEnemies })] }],
+  statics: [],
+};
+// 2026-12-06, BRIEF 5.10 (scaling from several systems): a Hunch, the scholar's home, grows Grit for the fight. In
+// Second Opinion's uncommon slot (merged into Off the Books, act1-rulings 16-17).
+const method: Passives = { triggers: [{ on: "hunch", when: null, effect: [{ op: "gainGrit", n: 2 }] }], statics: [] };
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
@@ -52,15 +64,17 @@ export const scholarCards: readonly CardDef[] = [
     upgraded: { ...face(0, [draw(1)]), spent: nextTurn(draw(2)) },
   },
   {
-    id: cardId("second_opinion"), name: "Second Opinion", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["wild"],
-    // Every optional step asks for 1, so Fill 2 and 3 placed 1; the upgrade draws instead (review R19, 2026-12-03).
-    base: face(1, [{ op: "fill", n: 1, on: "optional" }, draw(1)]),
-    upgraded: face(1, [{ op: "fill", n: 1, on: "optional" }, draw(2)]),
+    id: cardId("method"), name: "Method", rarity: "uncommon", archetype: "scholar", type: "habit", symbols: ["wild"],
+    base: { ...face(1, []), passives: method },
+    upgraded: { ...face(0, []), passives: method },
   },
   {
-    id: cardId("elementary"), name: "Elementary", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["lens"],
-    base: face(1, [damage({ base: 0, per: 3, of: windowSymbols })]),
-    upgraded: face(1, [damage({ base: 0, per: 4, of: windowSymbols })]),
+    // 2026-12-06, BRIEF 5.8 ("what would be my option for doing a big chunk of damage very quickly?"): Spire's Fiend
+    // Fire in the scholar's voice, in Elementary's slot (merged into Theory, act1-rulings 16-17). Exhausted cards come
+    // back after the fight (rule 97), so the cost is this fight's spends. Exhaust: one burning a fight.
+    id: cardId("throw_the_book"), name: "Throw the Book at Him", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["book"],
+    base: face(1, [{ op: "exhaustFromHand", n: 3 }, damage(5, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
+    upgraded: face(1, [{ op: "exhaustFromHand", n: 3 }, damage(7, { times: { base: 1, per: 1, of: exhausted } })], ["exhaust"]),
   },
   {
     id: cardId("eureka"), name: "Eureka", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "book"],
@@ -68,9 +82,9 @@ export const scholarCards: readonly CardDef[] = [
     upgraded: { ...face(0, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
   },
   {
-    id: cardId("leap_of_logic"), name: "Leap of Logic", rarity: "rare", archetype: "scholar", type: "skill", symbols: ["book"],
-    base: face(2, [fill({ base: 0, per: 1, of: otherCards })], ["exhaust"]),
-    upgraded: face(1, [fill({ base: 0, per: 1, of: otherCards })], ["exhaust"]),
+    id: cardId("airtight_case"), name: "Airtight Case", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book"],
+    base: { ...face(2, []), passives: airtightCase },
+    upgraded: { ...face(1, []), passives: airtightCase },
   },
   {
     id: cardId("mind_palace"), name: "Mind Palace", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "wild"],

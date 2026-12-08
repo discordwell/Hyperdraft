@@ -3,7 +3,7 @@
 // measurement is read from the actions taken and the events `step` returns.
 
 import type { Action, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
-import { newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, progressSteps, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -130,8 +130,8 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
         t.greedyGaps.push(Math.round((s.best - s.greedy) * 1000) / 1000);
       }
     }
-    const legal = obs.legal.find((l) => l.key === decision.key);
-    if (legal === undefined) throw new Error(`${bot.name} chose ${decision.key}, which is not legal`);
+    const legal = legalAction(game, state, decision.key);
+    if (legal === null) throw new Error(`${bot.name} chose ${decision.key}, which is not legal`);
     const action: Action = legal.action;
     const before = state;
 

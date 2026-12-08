@@ -17,8 +17,9 @@
 // plan says so. What cannot be known is named in `unknown`, never guessed:
 // then `total` and `afterBlock` are the part that is known, a floor.
 
-import type { ActionId, CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
-import type { Mark } from "./content.ts";
+import type { ActionId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
+import type { Mark, PatternDef } from "./content.ts";
+import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, GameState } from "./state.ts";
@@ -28,6 +29,8 @@ import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction } from "./engine/intents.ts";
+import { cloneState } from "./engine/clone.ts";
+import { addEnemy } from "./engine/encounter.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import { hasStatic } from "./engine/triggers.ts";
 import { actionText, clauses } from "./text/render.ts";
@@ -76,12 +79,10 @@ export type PlanUnknown =
   /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
   | { readonly why: "hiddenIntents" }
   /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
-  | { readonly why: "unseenCard" }
-  /** An enemy the end of your turn brings in acts with a move it picks as it comes in (rule 48), not rolled yet; its hits are left out. */
-  | { readonly why: "hiddenPick"; readonly enemy: EnemyId; readonly name: string };
+  | { readonly why: "unseenCard" };
 
 /**
- * An enemy the end of your turn brings in: the wave it comes with (null for a summon), where its figure waits now
+ * An enemy the end of your turn brings in, just in (rule 54): the wave it comes with (null for a summon), where its figure waits now
  * (an index of `stage.waiting`), else the way it comes in by (null: the right edge).
  */
 export type PlanArrival = { readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly wave: number | null; readonly waiting: number | null; readonly from: Mark | null };
@@ -95,8 +96,13 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
-  /** It comes to act and its move lands: false when it falls or flees first, or the case closes first. */
+  /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
+  /**
+   * Rule 54 (2026-12-06, BRIEF 5.8): it came in during your turn, or the end of your turn brings it in, so it takes no
+   * part in the coming enemy turn; `intent` is its move in the enemy turn after, numbers as that turn would land them.
+   */
+  readonly justIn: boolean;
   /** Its move cannot be known (`unknown` names why). */
   readonly unknown: boolean;
   /** Its hits on you, before Block and past it, as they land in order. */
@@ -110,7 +116,7 @@ export type EndTurnPlan = {
   readonly landing: SpendLanding;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
   readonly closes: boolean;
-  /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in, the Scene. */
+  /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in (just in, rule 54: they do not act), the Scene. */
   readonly actors: readonly PlanActor[];
   /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
   readonly total: number;
@@ -165,25 +171,25 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
     // A hidden intent (V34f) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
     const e = uid === null ? null : enemyByUid(f.at, uid);
-    if (e === null || f.arrival === null) throw new Error("an arrival is not on the board as it comes to act");
+    if (e === null || f.arrival === null) throw new Error("an arrival is not on the board as the enemy turn ends");
     const ws = waveSlot(f.arrival.origin);
     const at = ws === null ? -1 : waiting.findIndex((w) => w.wave === ws.wave && w.slot === ws.slot);
     const slot = ws === null ? undefined : kase.waves[ws.wave]?.enemies[ws.slot];
     // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in, on the real seed.
     const cast = slot?.cast?.cast === "fixed" ? slot.cast.name : null;
     const arrival: PlanArrival = { enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast, wave: ws?.wave ?? null, waiting: at === -1 ? null : at, from: f.arrival.from };
-    return { uid, arrival, intent: intentView(es, f), acts: !f.unknown && acts(f), unknown: f.unknown, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid, arrival, intent: intentView(es, f), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
-  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
+  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
   const unknown: PlanUnknown[] = [];
-  if (hidden && (board.length > 0 || arrivals.length > 0)) unknown.push({ why: "hiddenIntents" });
+  // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
+  if (hidden && board.some((a) => !a.justIn)) unknown.push({ why: "hiddenIntents" });
   if (fc.drew) unknown.push({ why: "unseenCard" });
-  if (!hidden) for (const a of arrivals) if (a.unknown && a.arrival !== null) unknown.push({ why: "hiddenPick", enemy: a.arrival.enemy, name: a.arrival.name });
   return { actors: [...board, ...arrivals, scene], unknown };
 }
 
@@ -312,18 +318,41 @@ export type PatternMove = {
  */
 export type PatternView = { readonly opener: readonly PatternMove[]; readonly then: { readonly kind: "cycle" | "pick"; readonly moves: readonly PatternMove[] } };
 
-/** The pattern of the enemy `uid` on the board now (the inspect panel's), or null for none there. */
+/** The pattern of the enemy `uid` on the board now (the inspect panel's and its tooltip's), or null for none there. */
 export function enemyPattern(game: Game, state: GameState, uid: EnemyUid): PatternView | null {
   if (state.screen.screen !== "encounter") return null;
   const es = encSim({ game, state, log: quiet });
   const e = enemyByUid(es, uid);
-  if (e === null) return null;
-  const pattern = enemyDef(game.content, e.enemy).pattern;
-  const actor = { actor: "enemy", uid } as const;
+  return e === null ? null : patternView(es, { actor: "enemy", uid }, enemyDef(game.content, e.enemy).pattern);
+}
+
+/**
+ * The pattern of an enemy of a wave still to come, standing in the picture (rule 184's waiting figure): read on a copy
+ * of the fight with it come in now, so its moves are the ones it would show (the item 10 of the owner's late notes,
+ * 2026-12-06: "only some enemies have the Wiki and the mouseover showing their attack patterns"). Null outside a fight.
+ */
+export function waitingPattern(game: Game, state: GameState, enemy: EnemyId, cast: string | null): PatternView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const copy = cloneState(state);
+  const uid = addEnemy(encSim({ game, state: copy, log: quiet }), enemy, { origin: "pattern" as EnemyOrigin, cast, ownStep: null, from: null });
+  return enemyPattern(game, copy, uid);
+}
+
+/** The Scene's pattern (rule 49), or null outside a fight or for a Scene that does nothing. */
+export function scenePattern(game: Game, state: GameState): PatternView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game, state, log: quiet });
+  const pattern = caseDef(game.content, es.enc.caseId).scene.pattern;
+  return pattern === null ? null : patternView(es, { actor: "scene" }, pattern);
+}
+
+function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): PatternView {
+  const game = es.game;
+  const source = actor.actor === "scene" ? ({ src: "scene" } as const) : ({ src: "enemy", enemy: actor.uid } as const);
   const move = (picked: ActionId): PatternMove => {
     const def = actionDef(pattern, effectiveAction(es, actor, picked));
-    const ctx = { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false } as const;
-    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, "enemy"), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+    const ctx = { source, target: null, subject: null, paired: false } as const;
+    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, actor.actor), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
   };
   const then = pattern.then;
   return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };

@@ -8,7 +8,7 @@
 
 import { readFileSync } from "node:fs";
 import type { Difficulty, Game, GameState } from "@yard/core";
-import { caseDef, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { flat } from "./bot.ts";
 import { hpAfterFight } from "./harness.ts";
@@ -34,8 +34,8 @@ const FIGHT_CAP = 5000;
 function decideStep(game: Game, state: GameState, bot: Bot, events: boolean): ReturnType<typeof step> {
   const obs = observe(game, state);
   const d = bot.decide(obs, publicModel(game, state));
-  const legal = obs.legal.find((l) => l.key === d.key);
-  if (legal === undefined) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
+  const legal = legalAction(game, state, d.key);
+  if (legal === null) throw new Error(`${bot.name} chose ${d.key}, which is not legal`);
   return step(game, state, legal.action, { events });
 }
 
@@ -137,8 +137,8 @@ export function spreadRuns(game: Game, job: SpreadJob): SpreadRow[] {
     for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
       const obs = observe(game, state);
       const d = bot.decide(obs, publicModel(game, state));
-      const legal = obs.legal.find((l) => l.key === d.key);
-      if (legal === undefined) throw new Error("spread: an illegal choice");
+      const legal = legalAction(game, state, d.key);
+      if (legal === null) throw new Error("spread: an illegal choice");
       const r = step(game, state, legal.action, { events: false });
       if (!r.ok) throw new Error("spread: a legal action was rejected");
       if (legal.action.t === "follow" && r.state.screen.screen === "encounter") {

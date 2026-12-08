@@ -6,13 +6,12 @@
 // Drunk debuff's sentence are each a chip's tooltip now (hover, long-press, focus),
 // in the observation's own words. The tag and the hatch are the plan's number
 // (plan.ts, core's endTurnPlan): what ending the turn now with the staged
-// spend takes, an arrival the spend brings in counted; where part of it cannot
-// be known, the tag shows the known part and each cause (the arriver's face,
-// the hidden glyph, the draw pile), and its tooltip says why.
+// spend takes (an arrival it brings in is just in and takes nothing, rule 54);
+// where part of it cannot be known, the tag shows the known part and each cause
+// (the hidden glyph, the draw pile), and its tooltip says why.
 
 import type { EncounterView } from "@yard/core";
 import { words } from "../shared/theme/symbols.ts";
-import { EnemyFace } from "../shared/ui/Face.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -45,19 +44,13 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
   return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
 }
 
-function Tag(props: { readonly heart: Heart; readonly u: number; readonly act: number; readonly reduced: boolean }) {
+function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {
   const { heart, u } = props;
   const tip = useTip(heart.tip, { reduced: props.reduced });
   const causes =
     heart.unknown.length === 0
       ? undefined
-      : heart.unknown.map((x, i) =>
-          x.why === "hiddenPick" ? (
-            <EnemyFace key={i} enemy={x.enemy} act={props.act} size={22 * u} ring="var(--paper)" />
-          ) : (
-            <Sym key={i} name={x.why === "hiddenIntents" ? "hidden" : "deck"} size={17 * u} style={{ color: "var(--glyph)" }} />
-          ),
-        );
+      : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "hiddenIntents" ? "hidden" : "deck"} size={17 * u} style={{ color: "var(--glyph)" }} />);
   return <HeartTag loss={heart.loss} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
 }
 
@@ -111,7 +104,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
-        {heart !== null && <Tag heart={heart} u={u} act={m.act} reduced={props.reduced} />}
+        {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
       </span>
       <StatusRow statuses={pv.statuses} u={u} reduced={props.reduced} extra={extra} />
     </div>

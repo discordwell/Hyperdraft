@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { SCHEMA, actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
-import { noir } from "../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
 import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
@@ -40,7 +40,7 @@ const content: Content = {
   ...noir.content,
   cards: indexById([...Object.values(noir.content.cards), ...testCards]),
 };
-const game: Game = { content, rules: noir.rules };
+const game: Game = { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 
 const SAMPLE_CASES: readonly CaseId[] = [WINE_CELLAR, ANCHOR, ASHWORTH_STUDY, NINTH_STREET, TAR_STREET, BIG_SAL_OFFICE];
 /** Story part 2 section 8's twelve Act 1 variant cases. */
@@ -172,7 +172,8 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
     [C.GRAY_HOMBURG, [4, 6, 8]],
     [C.CLEAN_HANDS, [6, 6, 6]],
     [C.SORKIN, [6, 5, 6]],
-    [C.TWELVE_DOLLARS, [10, 14, 10]],
+    // tune-fights (2026-12-06): Two Swings 5 twice (was 7).
+    [C.TWELVE_DOLLARS, [10, 10, 10]],
     [C.CABLE_STREET_SCHOOL, [15, 8, 15]],
     [S.SHELL_GAME, [8, 5, 12]],
     [S.COAL_CELLAR, [6, 8, 8]],
@@ -190,15 +191,16 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   // The samples are not this file's to tune; these record where they stand.
-  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal and the Anchor pass; the cellar, the owner's encounter, reaches the top", () => {
+  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal, the Anchor and the cellar pass", () => {
     const at = (c: CaseId) => bandCheck(c);
     for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY, BIG_SAL_OFFICE, ANCHOR]) {
       const r = at(c);
       expect(r.max, caseDef(content, c).name).toBeLessThanOrEqual(r.band.high);
       expect(r.mean, caseDef(content, c).name).toBeGreaterThanOrEqual(r.band.low);
     }
-    // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn (up to 6), so turn 3 can show 12.
-    expect(at(WINE_CELLAR).max).toBe(12);
+    // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn, up to 4 since tune-summons (2026-12-06; was
+    // 6, the owner's BRIEF 5.13 on numbers out of hand), so turns 2 and 3 show 8, not 12.
+    expect(at(WINE_CELLAR).max).toBe(8);
   });
 });
 
@@ -242,7 +244,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
-    expect(v.optional?.reward).toBe("sets *mark_copied*");
+    expect(v.optional?.reward).toBe("heals 3 and sets *mark_copied*");
     expect(hintSymbol(C.waterTower)).toBe("lens");
   });
   it("filling the optional step (book first) sets mark_copied at once; without it the flag stays unset", () => {
@@ -302,6 +304,14 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(meter).toEqual([1, 2, 3]);
     expect(s.run.flags).toContain(RAGMAN_WARNED);
     expect(view(s).meter?.result).toBe("Set *ragman_warned*");
+  });
+  // act1-tuned (2026-12-07; break-bleed measured it): ruling 18's warning when the case is passed by fighting was on no
+  // screen. Once the last wave is in, the room's line says what passing sets, beside the rival's own line.
+  it("once the last wave is in, clearing the room says it passes the case and sets ragman_warned", () => {
+    let s = begin(C.SORKIN, 1, STARTER);
+    for (let t = 0; t < 5 && view(s).fightThrough === null; t++) s = pass(s);
+    expect(view(s).fightThrough).not.toBeNull();
+    expect(view(s).ifCleared).toMatchObject({ then: "passed", text: "the case is passed, which sets *ragman_warned* (The Ragman was warned)" });
   });
   it("a reader who closes it on turn 3 beats the runner: sorkin_tickets, and no ragman_warned", () => {
     let s = start(game, { case: C.SORKIN, deck: Array<string>(15).fill(plain("book")) });
@@ -369,7 +379,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { enc(c).turnState.spendDelta = 1; });
     expect(enemiesOf(s)).not.toContain("peacoat");
     s = end(game, s, enc(s).piles.hand.slice(0, 3).map((h) => h.uid));
-    expect(caseShape(s)).toEqual(["done", "0/3", "open"]);
+    expect(caseShape(s)).toEqual(["done", "0/4", "open"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
   it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
@@ -378,13 +388,13 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "peacoat")!.uid);
     expect(enemiesOf(s)).not.toContain("peacoat");
-    expect(caseShape(s)).toEqual(["0/3", "0/3", "open"]);
+    expect(caseShape(s)).toEqual(["0/3", "0/4", "open"]);
     s = end(game, s, [7, 8, 9]);
-    expect(caseShape(s)).toEqual(["done", "0/3", "done"]);
+    expect(caseShape(s)).toEqual(["done", "0/4", "done"]);
   });
   it("its steps read as the story writes them", () => {
     // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["3 of boot or lips", "Defeat the Peacoat"]]);
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["4 of boot or lips", "Defeat the Peacoat"]]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
@@ -395,14 +405,20 @@ describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
     expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
     expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
-  it("Class Is in Session replaces a Pickpocket killed before it acts, up to 2", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
+  it("Class Is in Session replaces the last Pickpocket killed before it acts, up to 1", () => {
     let s = begin(C.CABLE_STREET_SCHOOL, 1, Array<string>(10).fill(hit("boot")));
     for (let t = 1; t <= 3; t++) s = pass(s);
-    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts.
-    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
-    expect(enemiesOf(s)).toEqual(["pickpocket", "professor"]);
+    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts, so one still stands and he calls none.
+    let one = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
+    expect(enemiesOf(one)).toEqual(["pickpocket", "professor"]);
+    one = pass(one);
+    expect(enemiesOf(one).filter((e) => e === "pickpocket")).toHaveLength(1);
+    // All three gone before it acts: one comes, and only one.
+    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== "pickpocket"); });
+    expect(enemiesOf(s)).toEqual(["professor"]);
     s = pass(s);
-    expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(2);
+    expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(1);
   });
 });
 
@@ -414,16 +430,17 @@ describe("street cases", () => {
     expect(caseShape(s)).toEqual(["done", "0/4"]);
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
-  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
-  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 5 on this seed)", () => {
-    expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 6]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal; up to 4 since tune-summons
+  // (2026-12-06; was 6, the owner's BRIEF 5.13 on numbers out of hand), so with four out it brings none.
+  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings none past 4 (turn 5 on this seed)", () => {
+    expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 4]);
   });
   it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });
     expect(legalActions(game, s0).some((l) => l.action.t === "play" && l.action.card === 3)).toBe(false);
     expect(end(game, s0, [1, 2], true).run.gold).toBe(99 + 10);
     expect(end(game, s0, [1, 2], false).run.gold).toBe(99);
-    expect(view(s0).optional?.reward).toBe("gain 10 gold");
+    expect(view(s0).optional?.reward).toBe("gives 10 gold");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
   it("Two Drunks Swinging: get between them with 3 of lips or key, then break it up with 4 of boot or lips", () => {
@@ -573,6 +590,6 @@ describe("engine text", () => {
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it.
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets* and if the case was passed by fighting, set *ragman_warned*");
-    expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heal 4");
+    expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heals 4");
   });
 });

@@ -11,6 +11,8 @@ import { contentHash, rollBelow } from "../rng.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { startDay } from "./days.ts";
+import type { TuningName } from "../tunings.ts";
+import { runTuning, withNamedTuning } from "../tunings.ts";
 
 /**
  * Rule 150: what the game keeps about a player between runs, as plain data
@@ -36,6 +38,11 @@ export function profileAfterRun(profile: Profile, state: GameState): Profile {
 export type RunSetup = {
   readonly seed: Seed;
   readonly difficulty: Difficulty;
+  /**
+   * The named tuning to play the run under (tunings.ts, BRIEF 5.11); absent: the game's own. newRun plays it and writes
+   * it in the run's state; the caller plays later steps on gameForRun(game, state.run).
+   */
+  readonly tuning?: TuningName;
   /** Rule 150: a seeded replay names Act 1's cold-open variant, over any profile. */
   readonly coldOpen?: CaseId;
   /** Rule 150: the player's profile chooses the variant; without one, as in a simulation, a roll on the seed does (rule 161). */
@@ -95,6 +102,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     seed: setup.seed,
     forced: { ...setup.forced },
     difficulty: setup.difficulty,
+    ...runTuning(game),
     coldOpen,
     act: act1.act,
     day: 1,
@@ -119,8 +127,9 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   return run;
 }
 
-/** A new run on day 1, inside the cold open's encounter (rule 107). */
-export function newRun(game: Game, setup: RunSetup): GameState {
+/** A new run on day 1, inside the cold open's encounter (rule 107), under the setup's tuning or else the game's. */
+export function newRun(base: Game, setup: RunSetup): GameState {
+  const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(false) };
   startDay(sim);

@@ -66,7 +66,9 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
     expect(screen(s).stage.line).toBeNull();
   });
 
-  it("the drain's backup is the last wave: 3 rats told at the drain the turn before, never past the 6 the owner set", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
+  // and its backup keep up to 4 rats, was 6.
+  it("the drain's backup is the last wave: rats told at the drain the turn before, never past the drain's 4", () => {
     // Jabs keep the rats down to one each turn, never the last, so the drain has room to back up.
     let s = start(noir, { case: "wine_cellar", deck: Array<string>(20).fill("jab"), picks: [1, 2, 3, 4].map((turn) => ({ actor: "scene" as const, turn, action: "one_rat" })), coins: [{ wave: 0, later: true }] });
     for (let t = 1; t < 4; t++) {
@@ -75,10 +77,11 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
       s = end(noir, s, []);
     }
     // Turn 4: the coin fell on turn 5, so the drain tells it now, at the drain by the press.
-    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in", at: 0.9 });
+    // Two stand, so the cap can still cut the three: the tell says so (rule 179).
+    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in, up to 4 Sewer Rats on the board", at: 0.9 });
     s = end(noir, s, []);
-    expect(onBoard(s)).toHaveLength(6);
-    // With six standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
+    expect(onBoard(s)).toHaveLength(4);
+    // With four standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
     expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
   });
 
@@ -177,12 +180,13 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
 describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", deck, hp: 999 });
 
-  it("opens on Sal behind his desk, a waiting figure who says the opening line, and his two Goons at the right", () => {
+  // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest, told on turn 1.
+  it("opens on Sal behind his desk, a waiting figure who says the opening line and gets up on turn 2, and his boy at the right", () => {
     const s = office(["jab", ...ducks(9)]);
     const v = screen(s);
     expect(v.stage.line).toMatchObject({ who: { by: "enemy", enemy: "big_sal" }, name: "Big Sal", says: "Sloane. You come to pay, or to borrow?" });
-    expect(v.stage.waiting.map((w) => [w.name, w.at, w.due])).toEqual([["Big Sal", { x: 0.5, lift: 0.1 }, false]]);
-    expect(onBoard(s)).toEqual(["goon", "goon"]);
+    expect(v.stage.waiting.map((w) => [w.name, w.at, w.due])).toEqual([["Big Sal", { x: 0.5, lift: 0.1 }, true]]);
+    expect(onBoard(s)).toEqual(["goon"]);
     // He is drawn but is no target until he comes in (rule 184).
     expect(targets(s)).toEqual(uids(s));
     expect(open(s)).toEqual(["Talk terms"]);
@@ -199,7 +203,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: { who: { by: "enemy", enemy: "big_sal" }, says: "That's enough talk." } });
     // The line was said as the beat opened, during your turn, and is gone by the next one (rule 175).
     const s = r.state;
-    expect(onBoard(s)).toEqual(["goon", "goon", "big_sal"]);
+    expect(onBoard(s)).toEqual(["goon", "big_sal"]);
     expect(screen(s).stage.place.mirror).toBe(true);
     expect(open(s)).toEqual(["The ledger", "Defeat Big Sal"]);
     expect(augie(s)).toMatchObject({ at: 0.33, pose: "book" });
@@ -212,17 +216,16 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
   // that person is there, or has a second way." Before it, the talk filled later with nobody to talk to.
   it("Sal put down before the talk: the talk is over too, so it fills as he falls, its call brings his collectors, and his beat opens with no line from him and his Defeat filled (rules 37, 35, 175)", () => {
-    // Cards 1 to 3 Jabs. Each Jab finishes an enemy brought to 1 HP by hand.
-    let s = office(["jab", "jab", "jab", ...ducks(7)]);
+    // Cards 1 and 2 Jabs. Each Jab finishes an enemy brought to 1 HP by hand.
+    let s = office(["jab", "jab", ...ducks(8)]);
     const down = (st: GameState): GameState =>
       edit(st, (c) => {
         for (const e of enc(c).enemies) e.hp = 1;
       });
     s = play(noir, down(s), 1, enc(s).enemies[0]!.uid);
-    s = play(noir, down(s), 2, enc(s).enemies[0]!.uid);
-    // The Goons down, the room is cleared and Sal comes in (rule 180).
+    // His boy down on turn 1, the room is cleared and Sal comes in (rule 180).
     expect(onBoard(s)).toEqual(["big_sal"]);
-    const r = act(noir, down(s), { t: "play", card: 3 as never, target: enc(s).enemies[0]!.uid });
+    const r = act(noir, down(s), { t: "play", card: 2 as never, target: enc(s).enemies[0]!.uid });
     const ev = flatEvents(r.events);
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_terms", "defeat_big_sal"]);
     expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 1, why: "called" });
@@ -236,9 +239,9 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     for (let t = 1; t < 4; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon and 1 Mugger come in" });
     s = end(noir, s, []);
-    expect(onBoard(s)).toEqual(["goon", "goon", "goon", "mugger"]);
-    // Sal is still behind his desk: nobody talked terms and the room was never cleared.
-    expect(screen(s).stage.waiting.map((w) => w.name)).toEqual(["Big Sal"]);
+    // Sal got up on turn 2 with nobody talking terms (tune-fights, 2026-12-06); his collectors join him and his boy.
+    expect(onBoard(s)).toEqual(["goon", "big_sal", "goon", "mugger"]);
+    expect(screen(s).stage.waiting).toEqual([]);
   });
 });
 

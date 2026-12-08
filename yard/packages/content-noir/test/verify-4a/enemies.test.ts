@@ -34,21 +34,23 @@ const seqsOf = (fs: Fight[], enemy: string) => fs.flatMap((f) => [...f.shownSeq.
 const execOf = (fs: Fight[], enemy: string): Executed[] => fs.flatMap((f) => f.executed.filter((x) => x.enemy === enemy));
 
 /** Rule 65 for an enemy's hit on you. */
-const land = (n: number, x: Executed) => Math.floor((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 0.75 : 1));
+// Rule 65: Exposed x1.5, Shaken x2/3 (rule 75 since 2026-12-06), rounded down once.
+const land = (n: number, x: Executed) => Math.floor(((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 2 : 3)) / 3);
 
 type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
 const WANT: Record<string, Want> = {
   // tune-attrition (2026-12-05): the regulars at hallway numbers; the Mugger gains 2 Grit with each Swing (ruling 17).
   Shakedown: { hits: [8] }, Punch: { hits: [7] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3], grit: 2 }, Jostle: { hits: [5] }, Hook: { hits: [6] }, Bottle: { hits: [6] },
-  "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [7, 7] },
+  "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [5, 5] },
   Razor: { hits: [6], status: { bleeding: 2 } }, Grab: { hits: [3], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [11], status: { shaken: 2 } },
   Distract: { hits: [], status: { exposed: 2 } },
   Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
-  "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
-  "Hold Forth": { hits: [], block: 12, grit: 1 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
+  "Count the Money": { hits: [], block: 10, grit: 2 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 1 },
+  "Hold Forth": { hits: [], block: 12, grit: 2 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
-  "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 2 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
-  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 3 } },
+  "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13): the Professor keeps 1 Pickpocket (was 2), the Ragman 2 Debtors (was 3).
+  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 1 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
   "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 }, grit: 1 },
   Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feeds the Fire": { hits: [], meter: 1 },
   // Encounter v2 batch B2 (2026-12-04): the Butler's lamps (the Rewrite is the case track's, checked in content.test.ts) and the Nightbird's second whistle.
@@ -112,11 +114,11 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
     ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:24", "hard:24"]],
     ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
-    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
-    // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP".
-    ["peacoat", "Alternates Two Swings 7x2 and Laugh It Off: gains 12 Block and 2 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:42", "hard:47"]],
+    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:50", "hard:55"]],
+    // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", resized by tune-fights (2026-12-06).
+    ["peacoat", "Alternates Two Swings 5x2 and Laugh It Off: gains 12 Block and 1 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:48", "hard:53"]],
     // Batch B3 (2026-12-04): Hold Forth gains 1 Grit (lint 17), and the cycle starts at Rap the Knuckles.
-    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:44", "hard:49"]],
+    ["professor", "Repeats in order: Rap the Knuckles, Hold Forth, Class Is in Session.", [], ["Rap the Knuckles", "Hold Forth", "Class Is in Session"], ["regular:62", "hard:69"]],
   ];
   for (const [enemy, sentence, opener, cycle, hps] of simple) {
     it(`${enemy}: "${sentence}" — pattern, numbers, HP`, () => {
@@ -143,8 +145,9 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     expect(checkActions(execOf(fs, "goon"))).toEqual([]);
   });
 
-  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding.
-  it('ragman: opens with Open the Ledger (a Debtor, up to 3), then repeats Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit); once "Read the debts" fills, Count It Twice (7 twice, 1 Grit) replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
+  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding. teeth (2026-12-06, BRIEF 5.10):
+  // and after his first round he fights whether or not the debts are read.
+  it('ragman: opens with Open the Ledger (a Debtor, up to 2), Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), then repeats Hooked Pole, Hooked Pole, Count It Twice (7 twice, 1 Grit); once "Read the debts" fills, Count It Twice replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
     const fs = fights("ragman");
     let swapped = 0;
     const bad: string[] = [];
@@ -156,7 +159,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
       rec.seq.forEach((a, i) => {
         // In Sorkin's Vault he comes down the loft ladder later (batch B3), so his first intent is shown on the turn he came.
         const turn = rec.arrivedTurn + i;
-        let want = i === 0 ? "Open the Ledger" : ["Hooked Pole", "Foreclose", "Call in a Debt"][(i - 1) % 3]!;
+        let want = i < 4 ? ["Open the Ledger", "Hooked Pole", "Foreclose", "Call in a Debt"][i]! : ["Hooked Pole", "Hooked Pole", "Count It Twice"][(i - 4) % 3]!;
         // Shown at the start of `turn`; the swap holds from the moment the step filled (rule 139).
         if (want === "Call in a Debt" && readAt !== undefined && readAt < turn) { want = "Count It Twice"; swapped++; }
         if (want === "Foreclose" && readAt !== undefined && readAt < turn) want = "Hooked Pole";
@@ -170,7 +173,19 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     const swappedAs = (a: string) => (a === "Call in a Debt" ? "Count It Twice" : a === "Foreclose" ? "Hooked Pole" : a);
     const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read the debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
     expect(checkActions(ex)).toEqual([]);
-    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:154", "regular:140"]);
+    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:198", "regular:180"]);
+  });
+
+  // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
+  it("ragman warned: Hooked Pole replaces Open the Ledger and Foreclose, and Count It Twice replaces Call in a Debt, for the whole fight; with the cufflink too, Hesitate still opens", () => {
+    const seqsWith = (flags: string[]) =>
+      fights("ragman", () => flags).flatMap((f) => [...f.shownSeq.values()].filter((r) => r.enemy === "ragman").map((r) => r.seq));
+    const warned = seqsWith(["ragman_warned"]);
+    expect(warned.length).toBeGreaterThan(100);
+    const want = (i: number) => (i === 0 ? "Hooked Pole" : ["Hooked Pole", "Hooked Pole", "Count It Twice"][(i - 1) % 3]!);
+    expect(warned.flatMap((seq) => seq.flatMap((a, i) => (a === want(i) ? [] : [`${i}: ${a} want ${want(i)}`]))).slice(0, 5)).toEqual([]);
+    const both = seqsWith(["ragman_warned", "cufflink"]);
+    expect([...new Set(both.map((seq) => seq[0]))]).toEqual(["Hesitate"]);
   });
 
   it("ragman with cufflink: Hesitate replaces Open the Ledger for the whole fight (no Debtor on turn 1)", () => {

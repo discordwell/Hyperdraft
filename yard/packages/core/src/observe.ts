@@ -4,19 +4,23 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
-import type { Statuses } from "./statuses.ts";
+import type { StatusTable, Statuses } from "./statuses.ts";
+import { statusTableOf } from "./statuses.ts";
+import type { Words } from "./text/words.ts";
+import { wordsOf } from "./text/words.ts";
 import type { LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
+import type { CardOffer, EffectCtx, EffectSource, GameState, Pending, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
+import { stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -37,16 +41,25 @@ import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
+import { endingPanels } from "./run/rewards.ts";
+import type { EndingPanel } from "./events.ts";
+import { restHealOf } from "./run/off-duty.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
+import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
   readonly card: CardId;
   readonly name: string;
   readonly type: CardType;
+  /**
+   * Rules 101, 124: the card's rarity (Junk and the cards a case adds are "special"). The owner, 2026-12-06 (BRIEF 5.14):
+   * "card rarity should have a visual indication"; every face carries it, in hand, deck, offers and the Fence.
+   */
+  readonly rarity: Rarity;
   /** Null for Junk. */
   readonly cost: number | null;
   /** After symbolIsWild statics, as the case will read them. */
@@ -54,7 +67,17 @@ export type CardFaceView = {
   readonly upgraded: boolean;
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
+  /**
+   * Rule 11: what upgrading the card changes, its cost and text as printed (no case's numbers) before and after, so a
+   * card anywhere can show its upgraded face (the owner, 2026-12-06: "when I right-click on a card, I should be able to
+   * see the upgraded version or what it would look like upgraded"); null when it is upgraded already or is Junk, which
+   * has no upgrade.
+   */
+  readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/** A card's cost and text as printed, with no case's numbers. */
+export type PrintedFace = { readonly cost: number | null; readonly text: string };
 
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
@@ -131,7 +154,22 @@ export type EnemyView = {
   readonly maxHp: number;
   readonly block: number;
   readonly statuses: Statuses;
+  /**
+   * Its move (rule 47). For one `justIn`, its move in the enemy turn after the coming one, with the numbers that turn
+   * would land.
+   */
   readonly intent: IntentView | null;
+  /**
+   * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
+   * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
+   * leaves it out. The screen says so beside it: it will not act this turn.
+   */
+  readonly justIn: boolean;
+  /**
+   * Rule 76 (2026-12-06, BRIEF 5.8): you put Exposed on it since the last drop, so its Exposed loses no stack at the
+   * end of the coming enemy turn. The screen says so on its Exposed: it lasts through your next turn.
+   */
+  readonly exposedFresh: boolean;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -193,7 +231,7 @@ export type StageView = {
   /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened since. */
   readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
   /** Rule 184: the bystanders, with the name their hover shows. */
-  readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark }[];
+  readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark; readonly figure?: string }[];
   readonly waiting: readonly WaitingView[];
   /** Rule 175's opening line or the open beat's line, until your next action. */
   readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
@@ -321,9 +359,18 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
-  /** A paused effect's choice: a scried card to place (rule 86), or cards of the hand still to put on top (V12) or Exhaust (V13). */
+  /**
+   * A paused effect's choice: a scry to answer (rules 86-90), or cards of the hand still to put on top (V12) or Exhaust
+   * (V13). A scry shows `window` (the window as it stands, as `window` above) and the cards it `revealed`, in the order
+   * revealed; their default places are the window's cards first, in order, then the revealed ones, which is where they
+   * lie now. `shuffledAt` is the index in `revealed` of the first card revealed after the scry shuffled the discard
+   * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
+   * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
+   * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
+   * defect 3, 2026-12-06).
+   */
   readonly pending:
-    | { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number }
+    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null }
     | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
@@ -389,6 +436,11 @@ export type BoardView = {
   readonly offDutyNot: string | null;
   /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
   readonly offDutyUsable: number;
+  /**
+   * Rule 110: the HP Rest would heal today (30% of max HP rounded down, no more than is missing; 0 at full HP), whether
+   * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
+   */
+  readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
@@ -396,7 +448,11 @@ export type BoardView = {
 export type RewardView = {
   readonly view: "reward";
   readonly choice:
-    | { readonly choice: "card"; readonly options: readonly CardFaceView[] }
+    /**
+     * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
+     * card choice.
+     */
+    | { readonly choice: "card"; readonly options: readonly CardFaceView[]; readonly take: string | null }
     /** Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three. */
     | { readonly choice: "eliteRelic" | "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
@@ -411,7 +467,8 @@ export type FenceView = {
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
 export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[] };
-export type OverView = { readonly view: "over"; readonly result: "won" | "lost" };
+/** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
+export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
 export type ScreenView = EncounterView | BoardView | RewardView | FenceView | StudyView | OverView;
 
@@ -419,6 +476,11 @@ export type RunView = {
   readonly act: ActNo;
   readonly day: number;
   readonly difficulty: Difficulty;
+  /**
+   * The named tuning the run plays under (tunings.ts, BRIEF 5.11), for the top bar: its name, its title ("Extra
+   * loose") and whether it is the game's default. Null for a game with no named tunings.
+   */
+  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean } | null;
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
@@ -433,6 +495,12 @@ export type Observation = {
   readonly run: RunView;
   readonly screen: ScreenView;
   readonly legal: readonly LegalAction[];
+  /**
+   * The game's words and statuses, which the text game (protocol) names things by. `observe` always gives both; an
+   * observation built by hand may leave them out, and then reads the chassis's words and the classic four.
+   */
+  readonly words?: Words;
+  readonly statuses?: StatusTable;
 };
 
 /** Rule 160 on the screen: null until the count reaches economy.playsPerTurn.shownFrom. */
@@ -461,8 +529,24 @@ function faceCost(def: CardDef, upgraded: boolean): number | null {
   return (upgraded ? def.upgraded : def.base).cost;
 }
 
+/** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
+const printed = new WeakMap<Game, WeakMap<CardDef, { readonly from: PrintedFace; readonly to: PrintedFace }>>();
+
+function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
+  let byDef = printed.get(game);
+  if (byDef === undefined) printed.set(game, (byDef = new WeakMap()));
+  let u = byDef.get(def);
+  if (u === undefined) {
+    const tc: TextCtx = { game, combat: null };
+    u = { from: { cost: faceCost(def, false), text: cardText(tc, def, false) }, to: { cost: faceCost(def, true), text: cardText(tc, def, true) } };
+    byDef.set(def, u);
+  }
+  return u;
+}
+
 function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
-  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text };
+  const upgrade = upgraded || def.type === "junk" ? null : upgradeOf(tc.game, def);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, text, upgrade };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
@@ -483,6 +567,12 @@ function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>)
   return faceViewOf({ game, combat: null }, def, offer.upgraded, symbols);
 }
 
+/** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
+function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardView | null {
+  const source = pending.stack.at(-1)?.ctx.source;
+  return source?.src === "card" || source?.src === "habit" ? cview(source.card) : null;
+}
+
 /**
  * A card in an encounter, with symbols after the statics in force (Habits
  * included). Its numbers: in the hand, what playing it now would do
@@ -493,9 +583,29 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  if (where === "hand") return { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, handCardText(es, uid)) };
+  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardText(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.upgraded));
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, text(es)) };
+  if (view.upgrade === null) return view;
+  // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
+  // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
+  const up = upgradedCopy(es, uid);
+  const handCost = (s: EncSim) => playCost(s, uid, faceOf(s.game, s.run, uid)!);
+  return {
+    ...view,
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(def, true), text: text(up) } },
+  };
+}
+
+function combatTextCtx(es: EncSim, uid: CardUid, def: CardDef, where: "habits" | "elsewhere"): TextCtx {
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false };
-  return cardViewOf({ game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } }, uid, def, inst.upgraded, symbols);
+  return { game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } };
+}
+
+/** The encounter as it stands with `uid` upgraded: only the deck entry is new, so reading it is as cheap as reading `es`. */
+function upgradedCopy(es: EncSim, uid: CardUid): EncSim {
+  const run = es.state.run;
+  const state: GameState = { ...es.state, run: { ...run, deck: { ...run.deck, [uid]: { ...run.deck[uid]!, upgraded: true } } } };
+  return encSim({ game: es.game, state, log: quietLog });
 }
 
 // ---------------------------------------------------------------------------
@@ -521,7 +631,7 @@ function stageView(es: EncSim): StageView {
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
-    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at })),
+    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
     waiting,
     line: lineView(game, enc.stage.line === null ? null : enc.stage.line === "opening" ? kase.opening : beatLine(kase, enc.stage.line)),
   };
@@ -530,7 +640,8 @@ function stageView(es: EncSim): StageView {
 function lineView(game: Game, line: Line | null): StageView["line"] {
   if (line === null) return null;
   const who = line.who;
-  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
+  // The speaker key `augie` is the saves' and the content's; the name a screen shows is the game's word for its hero.
+  const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says };
 }
 
@@ -564,6 +675,16 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   settle(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
+  if (cleared !== null && cleared.then === "passed") {
+    // Rule 181 and the case's close (act1-tuned, 2026-12-07): what a close only by fighting sets is said where the
+    // player chooses to fight, as the rival's result is, so Sorkin's warning to the Ragman (ruling 18) is on the screen.
+    const flags = passFlags(kase.onClose);
+    const meaning = (f: FlagId): string => {
+      const m = es.game.content.flags[f]?.meaning ?? f;
+      return m.endsWith(".") ? m.slice(0, -1) : m;
+    };
+    return flags.length === 0 ? cleared : { ...cleared, text: `${cleared.text}, which sets ${flags.map((f) => `*${f}* (${meaning(f)})`).join(" and ")}` };
+  }
   if (cleared === null || cleared.comes.length === 0) return cleared;
   // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
   const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
@@ -592,6 +713,11 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   if (comes.length === 0) return null;
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
   return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
+}
+
+/** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
+function passFlags(effect: Effect): FlagId[] {
+  return effect.flatMap((op): FlagId[] => (op.op === "if" && op.cond.cond === "passed" ? op.then.flatMap((t) => (t.op === "setFlag" ? [t.flag] : [])) : []));
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -699,7 +825,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
@@ -711,7 +837,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const swapsOn = (key: StepKey): Op[] => {
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
-      for (const sw of pattern?.swaps ?? []) if (sw.when.swap === "stepFilled" && sw.when.step === key) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+      if (pattern === null) return;
+      for (const sw of pattern.swaps) if (sw.when.swap === "stepFilled" && sw.when.step === key && stepSwapChanges(es, actor, pattern, sw) && stillToCome(es, actor, pattern, sw.from)) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
     const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
@@ -829,7 +956,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       pending === null
         ? null
         : pending.choice.choice === "scryPlace"
-          ? { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining }
+          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
     // V11: they happen next turn, so a count in them prints as its rule.
@@ -855,6 +982,17 @@ function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; 
 }
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
+/**
+ * An elite's take named by its case (teeth, gameplay-client-asks.md): the one who opens the case ("Big Sal's take"),
+ * else the case's own name ("Pour Night: the take").
+ */
+export function takeName(game: Game, caseId: CaseId): string {
+  const def = game.content.cases[caseId];
+  const who = def?.opening?.who;
+  const name = who?.by === "enemy" ? (who.cast ?? game.content.enemies[who.enemy]?.name ?? null) : null;
+  return name === null ? `${def?.name ?? caseId}: the take` : `${name}'s take`;
+}
+
 function offDutyNotText(game: Game, run: RunState): string | null {
   switch (offDutyBar(game, run)) {
     case "noLeadYet":
@@ -878,6 +1016,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
+        restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);
@@ -906,7 +1045,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
-        return { view: "reward", choice: { choice: "card", options } };
+        const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
+        return { view: "reward", choice: { choice: "card", options, take } };
       }
       return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
     }
@@ -929,8 +1069,13 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return { view: "study", left: screen.left, upgrades };
     }
     case "over":
-      return { view: "over", result: screen.result };
+      return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
   }
+}
+
+function tuningView(game: Game): RunView["tuning"] {
+  const t = namedTuningOf(game);
+  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game) };
 }
 
 export function observe(game: Game, state: GameState): Observation {
@@ -942,6 +1087,7 @@ export function observe(game: Game, state: GameState): Observation {
       act: run.act,
       day: run.day,
       difficulty: run.difficulty,
+      tuning: tuningView(game),
       hp: run.hp,
       maxHp: run.maxHp,
       gold: run.gold,
@@ -952,5 +1098,7 @@ export function observe(game: Game, state: GameState): Observation {
     },
     screen: screenView(game, state, legal, wilds),
     legal,
+    words: wordsOf(game),
+    statuses: statusTableOf(game),
   };
 }

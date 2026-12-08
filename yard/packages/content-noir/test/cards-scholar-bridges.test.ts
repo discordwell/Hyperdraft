@@ -8,7 +8,7 @@ import type { CardDef, Effect, GameState, HabitFace, Op, PlayableCardDef } from 
 import { cardText, cardUid, observe, OPS_ALLOWED_IN, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -55,12 +55,13 @@ const withWindow = (s: GameState, uids: number[]) =>
     p.unseen = p.unseen.filter((u) => !uids.includes(u));
     p.window = uids.map(cardUid);
   });
-/** Answers every pending scry by putting the card at the back of the window, or discarding the ones listed by reveal order. */
+/** Answers every pending scry keeping each card where it lies, but discarding the revealed cards listed by reveal order (counted across scries). */
 function scryAll(s: GameState, discard: number[] = []): GameState {
   let i = 0;
-  while (enc(s).pending?.choice.choice === "scryPlace") {
-    s = scryAt(G, s, discard.includes(i) ? "discard" : enc(s).piles.window.length);
-    i++;
+  for (let p = enc(s).pending?.choice; p?.choice === "scryPlace"; p = enc(s).pending?.choice) {
+    const out = new Set(p.revealed.filter((_, k) => discard.includes(i + k)));
+    i += p.revealed.length;
+    s = scryKeep(G, s, scryShows(s).filter((u) => !out.has(cardUid(u))));
   }
   return s;
 }
@@ -89,16 +90,20 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
     ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
-    ["Second Opinion", "uncommon", 1, "skill", ["wild"], "Fill 1 on the optional step. Draw 1 card.", "Fill 1 on the optional step. Draw 2 cards."],
-    ["Elementary", "uncommon", 1, "attack", ["lens"], "Deal 3 damage for each different symbol in your window.", "Deal 4 damage for each different symbol in your window."],
+    ["Method", "uncommon", 1, "habit", ["wild"], "Whenever you get a Hunch, gain 2 Grit.", "Costs 0. Whenever you get a Hunch, gain 2 Grit."],
     [
-      "Leap of Logic", "rare", 2, "skill", ["book"],
-      "Fill 1 for each different symbol among the other cards in your hand. Exhaust.", "Costs 1. Fill 1 for each different symbol among the other cards in your hand. Exhaust.",
+      "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
+      "Exhaust up to 3 cards from your hand. Deal 5 damage once, plus once for each card Exhausted this encounter. Exhaust.",
+      "Exhaust up to 3 cards from your hand. Deal 7 damage once, plus once for each card Exhausted this encounter. Exhaust.",
+    ],
+    [
+      "Airtight Case", "rare", 2, "habit", ["book"],
+      "At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step.", "Costs 1. At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step.",
     ],
     ["Mind Palace", "rare", 2, "habit", ["book", "wild"], "Hunch needs 3 different symbols, not 4.", "Costs 1. Hunch needs 3 different symbols, not 4."],
     [
       "Telegraphed", "uncommon", 2, "attack", ["boot", "lens"],
-      "Deal 4 damage twice. If your window holds 4 or more cards, deal 4 damage twice.", "Deal 5 damage twice. If your window holds 4 or more cards, deal 5 damage twice.",
+      "Deal 4 damage twice. If your window holds 3 or more cards, deal 4 damage twice.", "Deal 5 damage twice. If your window holds 3 or more cards, deal 5 damage twice.",
     ],
     [
       "Dig Up Dirt", "uncommon", 1, "skill", ["lens", "lips"],
@@ -107,7 +112,7 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ["Stack the Deck", "uncommon", 1, "skill", ["lens", "key"], "Scry 3. Put a card from your hand on top of your draw pile.", "Scry 4. Put a card from your hand on top of your draw pile."],
     [
       "Cross-Check", "uncommon", 1, "skill", ["lens", "book"],
-      "Scry 3. If your window shows 4 or more different symbols, draw 2 cards.", "Scry 4. If your window shows 4 or more different symbols, draw 2 cards.",
+      "Scry 3. If your window shows 3 or more different symbols, draw 2 cards.", "Scry 4. If your window shows 3 or more different symbols, draw 2 cards.",
     ],
     ["Squeeze", "uncommon", 1, "skill", ["lips", "key"], "Apply 2 Exposed. Paired: apply 2 Shaken.", "Apply 3 Exposed. Paired: apply 3 Shaken."],
     ["Filing System", "uncommon", 1, "habit", ["key", "book"], "Whenever you spend a card, gain 2 Block.", "Costs 0. Whenever you spend a card, gain 2 Block."],
@@ -243,38 +248,39 @@ describe("Scholar (book)", () => {
     expect([enc(spent).turn, hand(spent).length]).toEqual([2, 7]);
   });
 
-  it.each([[false, 5], [true, 6]])("Second Opinion (upgraded %s) puts 1 on the optional step and draws to %i cards; the case step is untouched", (up, cards) => {
-    const s = play(G, begin(["second_opinion"], { case: "sb_opt2", up }), 1);
-    expect(enc(s).progress.optional).toMatchObject({ placed: 1, filled: false });
-    expect(caseShape(s)).toEqual(["0/40"]);
-    expect([hand(s).length, energy(s)]).toEqual([cards, 2]);
+  // 2026-12-06, BRIEF 5.10: the Hunch grows Grit for the fight.
+  it.each([[false, 2], [true, 3]])("Method (upgraded %s): in play, a Hunch gains 2 Grit; out of play it does not", (up, after) => {
+    const deck = ["method", "s_bootlens", "s_lipskey", "s_book", "s_book"];
+    const s = play(G, begin(deck, { up }), 1);
+    expect([enc(s).piles.habits, energy(s)]).toEqual([[1], after]);
+    const r = endTurn(s, [2, 3]);
+    expect(hunchWilds(r.events)).toBe(1);
+    expect(enc(r.state).player.statuses.grit).toBe(2);
+    expect(enc(endTurn(begin(deck, { up }), [2, 3]).state).player.statuses.grit).toBe(0);
+    // No Hunch, no Grit.
+    expect(enc(endTurn(s, [4]).state).player.statuses.grit).toBe(0);
   });
 
-  it("Second Opinion: nothing on the case with no optional step", () => {
-    const none = play(G, begin(["second_opinion"]), 1);
-    expect([caseShape(none), enc(none).progress.optional, hand(none).length]).toEqual([["0/40"], null, 5]);
+  // 2026-12-06, BRIEF 5.8: Fiend Fire in the scholar's voice.
+  it.each([[false, 5], [true, 7]])("Throw the Book at Him (upgraded %s): Exhaust up to 3 chosen cards, then %i once plus once per card Exhausted this encounter; it Exhausts itself", (up, n) => {
+    let s = play(G, begin(["throw_the_book", "s_boot", "s_lens", "s_lips", "s_key"], { up }), 1, 1);
+    expect(enc(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 3 });
+    for (const uid of [2, 3, 4]) s = act(G, s, { t: "chooseCard", card: cardUid(uid) }).state;
+    expect([hp(s, 1), enc(s).piles.exhausted, hand(s)]).toEqual([200 - 4 * n, [2, 3, 4, 1], [5]]);
+    // Nothing chosen: one hit.
+    let none = play(G, begin(["throw_the_book"], { up }), 1, 1);
+    none = act(G, none, { t: "doneChoosing" }).state;
+    expect(hp(none, 1)).toBe(200 - n);
   });
 
-  it.each([[false, 3], [true, 4]])("Elementary (upgraded %s) deals %i for each different symbol in the window, wilds none, to the chosen enemy", (up, per) => {
-    // Window: boot, lens, lips, wild, lens: three different symbols.
-    const s = withWindow(begin(["elementary", "s_book", "s_book", "s_book", "s_book", "s_boot", "s_lens", "s_lips", "s_wild", "s_lens"], { up }), [6, 7, 8, 9, 10]);
-    const r = play(G, s, 1, 2);
-    expect([hp(r, 1), hp(r, 2), energy(r)]).toEqual([200, 200 - 3 * per, 2]);
-    // An empty window deals nothing.
-    expect(hp(play(G, begin(["elementary"], { up }), 1, 1), 1)).toBe(200);
-  });
-
-  it("Leap of Logic Fills 1 for each different symbol among the other cards, then Exhausts", () => {
-    const s = play(G, begin(["leap_of_logic", "s_boot", "s_lens", "s_lips", "s_key"]), 1);
-    expect([caseShape(s), enc(s).piles.exhausted, energy(s)]).toEqual([["4/40"], [1], 1]);
-    // Duplicates and wilds add nothing.
-    const thin = play(G, begin(["leap_of_logic", "s_boot", "s_boot", "s_wild", "s_book"]), 1);
-    expect(caseShape(thin)).toEqual(["2/40"]);
-  });
-
-  it("Leap of Logic upgraded costs 1 and Fills the same", () => {
-    const s = play(G, begin(["leap_of_logic", "s_bootlens", "s_lipskeybook", "s_book", "s_book"], { up: true }), 1);
-    expect([caseShape(s), energy(s)]).toEqual([["5/40"], 2]);
+  // 2026-12-06, BRIEF 5.10: the Scholar's Demon Form; not an attack (rule 64), so no Grit and no Exposed.
+  it.each([[false, 2], [true, 1]])("Airtight Case (upgraded %s, costs %i): every later turn deals 2, plus 2 a filled step, to every enemy", (up, c) => {
+    let s = play(G, begin(["airtight_case", "s_lips", "s_key", "s_book", "s_book"], { case: "sb_steps", up }), 1);
+    expect([enc(s).piles.habits, energy(s)]).toEqual([[1], 3 - c]);
+    s = edit(s, (x) => { enc(x).player.statuses.grit = 5; enc(x).enemies[0]!.statuses.exposed = 2; });
+    // Spend lips and key: steps a and b fill; the next turn deals 2 + 2 x 2.
+    s = endTurn(s, [2, 3]).state;
+    expect([enc(s).turn, hp(s, 1)]).toEqual([2, 200 - 6]);
   });
 
   it.each([[false, 1], [true, 2]])("Mind Palace (upgraded %s): in play, 3 different spent symbols make a Hunch; out of play they do not", (up, after) => {
@@ -293,18 +299,18 @@ describe("Scholar (book)", () => {
 // ---------------------------------------------------------------------------
 
 describe("bridges", () => {
-  it.each([[false, 4], [true, 5]])("Telegraphed (upgraded %s): %i twice; with 4 or more cards in the window, twice more", (up, n) => {
+  it.each([[false, 4], [true, 5]])("Telegraphed (upgraded %s): %i twice; with 3 or more cards in the window, twice more", (up, n) => {
     const s = begin(["telegraphed"], { up });
-    const short = act(G, withWindow(s, [6, 7, 8]), { t: "play", card: cardUid(1), target: 1 as never });
+    const short = act(G, withWindow(s, [6, 7]), { t: "play", card: cardUid(1), target: 1 as never });
     expect(hits(short.events)).toEqual([n, n]);
     expect([hp(short.state, 1), energy(short.state)]).toEqual([200 - 2 * n, 1]);
-    const long = act(G, withWindow(s, [6, 7, 8, 9]), { t: "play", card: cardUid(1), target: 1 as never });
+    const long = act(G, withWindow(s, [6, 7, 8]), { t: "play", card: cardUid(1), target: 1 as never });
     expect(hits(long.events)).toEqual([n, n, n, n]);
     expect(hp(long.state, 2)).toBe(200);
   });
 
-  it("Telegraphed: Grit adds to every hit (part 4's 24 damage with a window of 4 and 2 Grit)", () => {
-    const s = edit(withWindow(begin(["telegraphed"]), [6, 7, 8, 9]), (c) => void (enc(c).player.statuses.grit = 2));
+  it("Telegraphed: Grit adds to every hit (part 4's 24 damage with a window of 3 and 2 Grit)", () => {
+    const s = edit(withWindow(begin(["telegraphed"]), [6, 7, 8]), (c) => void (enc(c).player.statuses.grit = 2));
     expect(hp(play(G, s, 1, 1), 1)).toBe(200 - 24);
   });
 
@@ -332,18 +338,17 @@ describe("bridges", () => {
     expect(hand(s)[0]).toBe(3);
   });
 
-  it.each([[false, 3], [true, 4]])("Cross-Check (upgraded %s) scries %i, then draws 2 only if the window shows 4 or more different symbols", (up, n) => {
+  it.each([[false, 3], [true, 4]])("Cross-Check (upgraded %s) scries %i, then draws 2 only if the window shows 3 or more different symbols", (up, n) => {
     // The window already holds a key; the scry reveals boot, lens, lips (and a book upgraded).
     const deck = ["cross_check", "s_book", "s_book", "s_book", "s_book", "s_key", "s_boot", "s_lens", "s_lips"];
     const yes = scryAll(play(G, withWindow(begin(deck, { up }), [6]), 1));
     expect([enc(yes).piles.window.length, hand(yes).length]).toEqual([1 + n - 2, 6]);
-    // Without the key: boot, lens, lips (and book upgraded) in the window.
+    // Without the key: boot, lens, lips (and book upgraded) in the window, 3 or more kinds.
     const no = scryAll(play(G, begin(deck.filter((c) => c !== "s_key"), { up }), 1));
-    const shows = up ? 4 : 3;
-    expect(hand(no).length).toBe(shows >= 4 ? 6 : 4);
-    // Discarding during the scry takes a symbol out of the window.
+    expect(hand(no).length).toBe(6);
+    // Discarding during the scry takes symbols out of the window: key and lips (and book) are too few base.
     const lost = scryAll(play(G, withWindow(begin(deck, { up }), [6]), 1), [0, 1]);
-    expect(hand(lost).length).toBe(4);
+    expect(hand(lost).length).toBe(up ? 6 : 4);
   });
 
   it.each([[false, 2], [true, 3]])("Squeeze (upgraded %s) applies %i Exposed; Paired, the same in Shaken too", (up, n) => {

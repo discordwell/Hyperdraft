@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
-import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scry, scryAllBack, spendLimit, st, windowOf } from "./fixture.ts";
+import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
@@ -29,16 +29,12 @@ describe("rare relics", () => {
   });
 
   // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
-  it("Bellboy's Tip: the rightmost card left is next turn's first card", () => {
-    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["bellboys_tip"] });
+  // tune-fights (2026-12-06): "At the start of your turn, if it is turn 1, draw 2 cards."
+  it("Bellboy's Tip: turn 1's hand is 7 cards, turn 2's is 5", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens"], { relics: ["bellboys_tip"] });
+    expect(hand(s)).toHaveLength(7);
     s = end(s);
-    expect(hand(s)[0]).toBe(5);
-  });
-  it("Bellboy's Tip skips Junk on the right", () => {
-    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "bruise"], { relics: ["bellboys_tip"] });
-    s = end(s);
-    expect(hand(s)[0]).toBe(4);
-    expect(enc(s).piles.discard).toContain(cardUid(5));
+    expect(hand(s)).toHaveLength(5);
   });
 
   // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
@@ -77,9 +73,9 @@ describe("rare relics", () => {
     s = end(s, [1]);
     expect(placed(s)).toEqual(["done", 0, 0]);
   });
-  it("Little Black Book: a book counts as no symbol for Theory (rule 151)", () => {
+  it("Little Black Book: a book counts as no symbol for Theory (rule 151): one hit and one for the boot", () => {
     const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
-    expect(hp(s, 1)).toBe(197);
+    expect(hp(s, 1)).toBe(194);
   });
 
   // "Whenever an Attack card misses, deal 5 damage to all enemies." (drinking's third design, 2026-12-04)
@@ -89,18 +85,18 @@ describe("rare relics", () => {
   });
   it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
     const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 7], 4]);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 6], 4]);
   });
 
-  // "Unused energy carries over to your next turn, up to 3."
+  // "Unused energy carries over to your next turn, up to 10." (2026-12-06: it was 3)
   it("Thermos: 3 unused energy makes next turn 6", () => {
     const s = end(begin("v4_post", [], { relics: ["thermos"] }));
     expect(energy(s)).toBe(6);
   });
-  it("Thermos: 5 unused energy carries only 3; 1 unused carries 1", () => {
+  it("Thermos: 5 unused energy carries 5; 1 unused carries 1", () => {
     let s = begin("v4_post", ["bourbon"], { relics: ["thermos"] });
     s = end(play(s, 1));
-    expect(energy(s)).toBe(6);
+    expect(energy(s)).toBe(8);
     let t = begin("v4_post", ["jab", "jab"], { relics: ["thermos"] });
     t = end(play(play(t, 1, 1), 2, 1));
     expect(energy(t)).toBe(4);
@@ -235,18 +231,18 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
-  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's 75% of missing HP", () => {
-    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then 75% of the 35 missing, rounded down.
-    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(61);
+  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then all of the 35 missing (rule 101 since 2026-12-06).
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(70);
     const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(30);
   });
-  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while Pawn Ticket's gold still comes", () => {
-    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit", "pawn_ticket"], hp: 50 }), [1]);
+  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while the case's gold still comes", () => {
+    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit"], hp: 50 }), [1]);
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
-    expect(s.run.gold).toBe(99 + 10 + 15);
+    expect(s.run.gold).toBe(99 + 15);
   });
 });
 
@@ -293,7 +289,7 @@ describe("relics with part 4 vocabulary", () => {
   });
   it("Flashlight: a window of 2 gives nothing", () => {
     let s = play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1);
-    s = scryAllBack(scry(scry(s, "discard"), "discard"));
+    s = scryDrop(s, 2);
     expect(windowOf(s).length).toBe(2);
     s = end(s);
     expect(energy(s)).toBe(3);
@@ -403,15 +399,11 @@ describe("relics with part 4 vocabulary", () => {
     expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
-  // "When you close a case, gain 10 gold."
-  it("Pawn Ticket: closing a case gives 10 more gold", () => {
-    const a = end(begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] }), [1]);
-    const b = end(begin("v4_short", ["f_book"]), [1]);
-    expect(a.run.gold - b.run.gold).toBe(10);
-  });
-  it("Pawn Ticket: a lost encounter gives nothing", () => {
-    const a = end(begin("v4_biter", [], { relics: ["pawn_ticket"], hp: 3 }));
-    expect(a.run.gold).toBe(99);
+  // "At the start of your turn, if it is turn 1, gain 1 energy." (tune-fights, 2026-12-06)
+  it("Pawn Ticket: 1 more energy on turn 1 and none on turn 2", () => {
+    const a = begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] });
+    expect(enc(a).player.energy).toBe(4);
+    expect(enc(end(a)).player.energy).toBe(3);
   });
 
   // "Whenever the Floor gives you a wild, gain 5 Block."
@@ -447,17 +439,12 @@ describe("relics with part 4 vocabulary", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter."
-  it("Ward Boss's Card: turn 3 starts with the meter 2 lower", () => {
-    let s = begin("v4_rival", [], { relics: ["ward_bosss_card"] });
-    s = end(end(s));
-    expect(meter(s)).toBe(0);
-    s = end(s);
-    expect(meter(s)).toBe(1);
-  });
-  it("Ward Boss's Card: nothing on turn 2", () => {
-    const s = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
-    expect(meter(s)).toBe(1);
+  // "At the start of each encounter, apply 2 Shaken to all enemies." (tune-fights, 2026-12-06)
+  it("Ward Boss's Card: the rival's meter fills as without it, and the Butler starts Shaken", () => {
+    const with_ = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
+    const without = end(begin("v4_rival", []));
+    expect(meter(with_)).toBe(meter(without));
+    expect(enc(begin("v4_rival", [], { relics: ["ward_bosss_card"] })).enemies.every((e) => e.statuses.shaken === 2)).toBe(true);
   });
 
   // "Whenever the optional step fills, heal 6."
@@ -578,9 +565,10 @@ describe("relics from the random third", () => {
     s = play(s, 1, 1);
     expect(hp(s, 1)).toBe(191);
   });
-  it("Calling Card: the Exposed is gone after the enemy turn", () => {
+  it("Calling Card: the Exposed is kept at the first enemy turn's drop and gone after the second (rule 76)", () => {
     const s = end(begin("v4_two", [], { relics: ["calling_card"] }));
-    expect(st(s, 1, "exposed")).toBe(0);
+    expect(st(s, 1, "exposed")).toBe(1);
+    expect(st(end(s), 1, "exposed")).toBe(0);
   });
   // "The first Drink card you play in each encounter adds no Drunk."
   it("Hip Flask: the first drink adds no Drunk, the second does", () => {

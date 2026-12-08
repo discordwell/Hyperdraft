@@ -10,7 +10,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NOIR, chunk, describeSpec, formatAb, parseFlags, runPool, seedsOf, splitFlags, summarise } from "../src/index.ts";
+import { chunk, describeSpec, formatAb, oneGame, parseFlags, runPool, seedsOf, splitFlags, summarise } from "../src/index.ts";
 import type { AbSummary, RunRow, Task, TaskResult } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -25,12 +25,13 @@ for (let i = 0; i < argv.length; i++) {
 const base = parseFlags(shared);
 const a = parseFlags([...shared, ...splitFlags(aText)]);
 const b = parseFlags([...shared, ...splitFlags(bText)]);
+oneGame([a, b]);
 const seeds = seedsOf(base.pool, base.runs, base.from);
 const chunks = chunk(seeds, base.taskSize);
 // Tasks interleave A and B per chunk, so a prefix of the queue is a prefix of pairs.
 const tasks: Task[] = chunks.flatMap((s) => [
-  { game: NOIR, spec: a.spec, seeds: s, difficulty: a.difficulty, overrides: a.overrides },
-  { game: NOIR, spec: b.spec, seeds: s, difficulty: b.difficulty, overrides: b.overrides },
+  { game: a.game, spec: a.spec, seeds: s, difficulty: a.difficulty, overrides: a.overrides },
+  { game: b.game, spec: b.spec, seeds: s, difficulty: b.difficulty, overrides: b.overrides },
 ]);
 
 const results: (TaskResult | undefined)[] = new Array(tasks.length);

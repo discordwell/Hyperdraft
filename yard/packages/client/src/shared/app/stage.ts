@@ -14,7 +14,7 @@
 
 import type { Content, EncounterView, GameEvent, Line, Observation, Person, PersonId, Place, StageView, TellView, WaitingView } from "@yard/core";
 
-export type StagePerson = { readonly who: PersonId; readonly name: string; readonly at: Person["at"] };
+export type StagePerson = { readonly who: PersonId; readonly name: string; readonly at: Person["at"]; readonly figure?: string };
 
 export type PresentedStage = {
   readonly place: Place;
@@ -55,7 +55,7 @@ export function stageOnEvent(s: PresentedStage | null, e: GameEvent, newest: Obs
       return stageOf(newest);
     case "beatOpened": {
       if (s === null) return stageOf(newest);
-      const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at }));
+      const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
       return { ...s, place: e.place ?? s.place, people, line: e.line === null ? null : { who: e.line.who, name: speakerName(content, e.line), says: e.line.says } };
     }
     case "waveIn":

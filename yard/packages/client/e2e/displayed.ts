@@ -24,8 +24,8 @@ export type Shown = {
     readonly block: number;
     /** The heart tag's number with nothing staged (rule 154's afterBlock), or null when it is not drawn. */
     readonly heart: number | null;
-    /** Each enemy's chips that it draws, as "symbol:number:hits". */
-    readonly intents: readonly { readonly uid: number; readonly chips: readonly string[] }[];
+    /** Each enemy's chips that it draws, as "symbol:number:hits", and whether its row is marked just in (rule 54). */
+    readonly intents: readonly { readonly uid: number; readonly justIn: boolean; readonly chips: readonly string[] }[];
     readonly spendLimit: number;
     readonly steps: readonly { readonly key: string; readonly filled: boolean }[];
     readonly remaining: number | null;
@@ -63,7 +63,7 @@ export async function shown(page: Page): Promise<Shown> {
         drunk: document.querySelector("[data-drunk]") === null ? 0 : num(document.querySelector("[data-drunk]"), "data-drunk"),
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
         heart: plate?.querySelector("[data-heart-tag]") == null ? null : num(plate.querySelector("[data-heart-tag]"), "data-heart-tag"),
-        intents: all("[data-intent-of]").map((row) => ({ uid: num(row, "data-intent-of"), chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
+        intents: all("[data-intent-of]").map((row) => ({ uid: num(row, "data-intent-of"), justIn: row.dataset["justIn"] === "true" && row.querySelector("[data-just-in-mark]") !== null, chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
         // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
         spendLimit: all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
@@ -109,11 +109,11 @@ export function expected(o: Observation, room9: boolean): Shown {
           heart: s.incoming.total === 0 && s.incoming.unknown.length === 0 ? null : s.incoming.afterBlock,
           intents: s.enemies.flatMap((e) => {
             const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
-            return chips.length === 0 ? [] : [{ uid: e.uid, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
+            return chips.length === 0 ? [] : [{ uid: e.uid, justIn: e.justIn, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
           }),
           spendLimit: s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
-          remaining: s.pending?.choice === "scryPlace" ? s.pending.remaining : null,
+          remaining: s.pending?.choice === "scryPlace" ? s.pending.revealed.length - 1 : null,
         },
       };
     case "board":

@@ -1,8 +1,8 @@
 // Case progress: building it and reading it (rules 30-37, 41, 44-45, 60, 141-142, 183).
 // Unit: case track (U3).
 
-import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid, progressSteps, stepSize } from "@yard/core";
+import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
+import { enemyByUid, progressSteps, rewrittenTo, stepSize } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /** The case's beats (rule 183), each step with rule 141's start progress per set flag (capped at the step's size); the optional step; the rival meter. */
@@ -53,12 +53,14 @@ export function defeatDoneKeys(es: EncSim): StepKey[] {
  * progress up to the new step's size; a filled step is left alone. `own`
  * resolves through the acting enemy's ownStep. Emits `rewritten`.
  */
-export function rewriteStep(es: EncSim, ref: StepRef, to: StepDef, actor: EnemyUid | null): void {
+export function rewriteStep(es: EncSim, ref: StepRef, rewrite: StepDef | StepGrowth, actor: EnemyUid | null): void {
   const key = resolveStepRef(es, ref, actor);
   if (key === null) return;
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   // Rule 45: a Rewrite aimed at a filled step does nothing.
   if (s === undefined || s.filled) return;
+  const to = rewrittenTo(es, key, rewrite, actor);
+  if (to === null) return;
   s.def = to;
   s.placed = Math.min(s.placed, stepSize(to) ?? 0);
   es.log.emit({ e: "rewritten", step: s.key, to, placed: s.placed });

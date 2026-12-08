@@ -1,0 +1,811 @@
+{
+ "what": "look.md's measures table as it stood before round 1 (2026-12-07): 600 x 338 store thumbnails and 640-pixel Commons thumbnails, measure.py kind picture. Copied from that table, not measured again; measure_refs.py reads it for each reference's roundZero.",
+ "source": "docs/yard/delve/research/look.md, The measures, at commit 90876505",
+ "refs": {
+  "terraria": {
+   "cite": "R13",
+   "name": "Terraria",
+   "dominant": "blue",
+   "top3": [
+    [
+     "blue",
+     46
+    ],
+    [
+     "azure",
+     24
+    ],
+    [
+     "red",
+     12
+    ]
+   ],
+   "spread": 4.7,
+   "redOrange": 0.04,
+   "black": 0.66,
+   "L_mean": 20
+  },
+  "dragon-quest-builders-2": {
+   "cite": "R14",
+   "name": "Dragon Quest Builders 2",
+   "dominant": "azure",
+   "top3": [
+    [
+     "azure",
+     43
+    ],
+    [
+     "orange",
+     12
+    ],
+    [
+     "lime",
+     12
+    ]
+   ],
+   "spread": 6.4,
+   "redOrange": 0.09,
+   "black": 0.24,
+   "L_mean": 40
+  },
+  "teardown": {
+   "cite": "R15",
+   "name": "Teardown",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     79
+    ],
+    [
+     "yellow",
+     13
+    ],
+    [
+     "lime",
+     4
+    ]
+   ],
+   "spread": 2.1,
+   "redOrange": 0.27,
+   "black": 0.18,
+   "L_mean": 43
+  },
+  "cube-world": {
+   "cite": "R16",
+   "name": "Cube World",
+   "dominant": "green",
+   "top3": [
+    [
+     "green",
+     23
+    ],
+    [
+     "orange",
+     21
+    ],
+    [
+     "yellow",
+     16
+    ]
+   ],
+   "spread": 7.5,
+   "redOrange": 0.16,
+   "black": 0.24,
+   "L_mean": 44
+  },
+  "trove": {
+   "cite": "R17",
+   "name": "Trove",
+   "dominant": "azure",
+   "top3": [
+    [
+     "azure",
+     26
+    ],
+    [
+     "cyan",
+     13
+    ],
+    [
+     "blue",
+     13
+    ]
+   ],
+   "spread": 9.6,
+   "redOrange": 0.06,
+   "black": 0.18,
+   "L_mean": 41
+  },
+  "cloudpunk": {
+   "cite": "R32",
+   "name": "Cloudpunk",
+   "dominant": "azure",
+   "top3": [
+    [
+     "azure",
+     37
+    ],
+    [
+     "orange",
+     20
+    ],
+    [
+     "red",
+     17
+    ]
+   ],
+   "spread": 6.3,
+   "redOrange": 0.03,
+   "black": 0.53,
+   "L_mean": 22
+  },
+  "lego-builders-journey": {
+   "cite": "R26",
+   "name": "LEGO Builder's Journey",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     28
+    ],
+    [
+     "lime",
+     24
+    ],
+    [
+     "blue",
+     23
+    ]
+   ],
+   "spread": 5.1,
+   "redOrange": 0.16,
+   "black": 0.04,
+   "L_mean": 48
+  },
+  "core-keeper": {
+   "cite": "R18",
+   "name": "Core Keeper",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     61
+    ],
+    [
+     "red",
+     16
+    ],
+    [
+     "azure",
+     5
+    ]
+   ],
+   "spread": 4.0,
+   "redOrange": 0.17,
+   "black": 0.73,
+   "L_mean": 14
+  },
+  "dome-keeper": {
+   "cite": "R19",
+   "name": "Dome Keeper",
+   "dominant": "lime",
+   "top3": [
+    [
+     "lime",
+     47
+    ],
+    [
+     "green",
+     21
+    ],
+    [
+     "orange",
+     15
+    ]
+   ],
+   "spread": 5.0,
+   "redOrange": 0.01,
+   "black": 0.72,
+   "L_mean": 18
+  },
+  "dont-starve-together": {
+   "cite": "R20",
+   "name": "Don't Starve Together",
+   "dominant": "red",
+   "top3": [
+    [
+     "red",
+     25
+    ],
+    [
+     "azure",
+     22
+    ],
+    [
+     "orange",
+     16
+    ]
+   ],
+   "spread": 6.0,
+   "redOrange": 0.1,
+   "black": 0.45,
+   "L_mean": 27
+  },
+  "astroneer": {
+   "cite": "R25",
+   "name": "Astroneer",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     23
+    ],
+    [
+     "blue",
+     17
+    ],
+    [
+     "magenta",
+     16
+    ]
+   ],
+   "spread": 7.6,
+   "redOrange": 0.17,
+   "black": 0.24,
+   "L_mean": 43
+  },
+  "minecraft-dungeons": {
+   "cite": "R33",
+   "name": "Minecraft Dungeons",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     42
+    ],
+    [
+     "red",
+     22
+    ],
+    [
+     "azure",
+     12
+    ]
+   ],
+   "spread": 5.5,
+   "redOrange": 0.25,
+   "black": 0.33,
+   "L_mean": 34
+  },
+  "minecraft-legends": {
+   "cite": "R34",
+   "name": "Minecraft Legends",
+   "dominant": "cyan",
+   "top3": [
+    [
+     "cyan",
+     28
+    ],
+    [
+     "orange",
+     19
+    ],
+    [
+     "lime",
+     14
+    ]
+   ],
+   "spread": 7.7,
+   "redOrange": 0.09,
+   "black": 0.13,
+   "L_mean": 49
+  },
+  "townscaper": {
+   "cite": "R22",
+   "name": "Townscaper",
+   "dominant": "red",
+   "top3": [
+    [
+     "red",
+     27
+    ],
+    [
+     "orange",
+     23
+    ],
+    [
+     "cyan",
+     22
+    ]
+   ],
+   "spread": 6.5,
+   "redOrange": 0.15,
+   "black": 0.05,
+   "L_mean": 51
+  },
+  "dorfromantik": {
+   "cite": "R23",
+   "name": "Dorfromantik",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     52
+    ],
+    [
+     "rose",
+     19
+    ],
+    [
+     "yellow",
+     17
+    ]
+   ],
+   "spread": 4.0,
+   "redOrange": 0.31,
+   "black": 0.06,
+   "L_mean": 59
+  },
+  "islanders": {
+   "cite": "R24",
+   "name": "Islanders",
+   "dominant": "cyan",
+   "top3": [
+    [
+     "cyan",
+     38
+    ],
+    [
+     "azure",
+     31
+    ],
+    [
+     "orange",
+     11
+    ]
+   ],
+   "spread": 5.2,
+   "redOrange": 0.11,
+   "black": 0.04,
+   "L_mean": 53
+  },
+  "tiny-glade": {
+   "cite": "R31",
+   "name": "Tiny Glade",
+   "dominant": "blue",
+   "top3": [
+    [
+     "blue",
+     19
+    ],
+    [
+     "orange",
+     18
+    ],
+    [
+     "rose",
+     13
+    ]
+   ],
+   "spread": 9.6,
+   "redOrange": 0.11,
+   "black": 0.2,
+   "L_mean": 38
+  },
+  "monument-valley": {
+   "cite": "R21",
+   "name": "Monument Valley",
+   "dominant": "blue",
+   "top3": [
+    [
+     "blue",
+     23
+    ],
+    [
+     "red",
+     18
+    ],
+    [
+     "lime",
+     17
+    ]
+   ],
+   "spread": 7.1,
+   "redOrange": 0.1,
+   "black": 0.26,
+   "L_mean": 46
+  },
+  "a-short-hike": {
+   "cite": "R39",
+   "name": "A Short Hike",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     37
+    ],
+    [
+     "yellow",
+     28
+    ],
+    [
+     "blue",
+     10
+    ]
+   ],
+   "spread": 5.6,
+   "redOrange": 0.36,
+   "black": 0.0,
+   "L_mean": 62
+  },
+  "tilt-shift": {
+   "cite": "R43",
+   "name": "Tilt-shift photographs",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     37
+    ],
+    [
+     "yellow",
+     19
+    ],
+    [
+     "azure",
+     17
+    ]
+   ],
+   "spread": 5.6,
+   "redOrange": 0.21,
+   "black": 0.09,
+   "L_mean": 51
+  },
+  "brick-toy-layouts": {
+   "cite": "R46",
+   "name": "Brick-toy layouts",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     55
+    ],
+    [
+     "yellow",
+     30
+    ],
+    [
+     "red",
+     5
+    ]
+   ],
+   "spread": 3.5,
+   "redOrange": 0.16,
+   "black": 0.23,
+   "L_mean": 48
+  },
+  "papetura": {
+   "cite": "R37",
+   "name": "Papetura",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     99
+    ],
+    [
+     "red",
+     1
+    ],
+    [
+     "yellow",
+     0
+    ]
+   ],
+   "spread": 1.0,
+   "redOrange": 0.38,
+   "black": 0.58,
+   "L_mean": 21
+  },
+  "lil-gator-game": {
+   "cite": "R36",
+   "name": "Lil Gator Game",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     31
+    ],
+    [
+     "blue",
+     15
+    ],
+    [
+     "lime",
+     11
+    ]
+   ],
+   "spread": 8.6,
+   "redOrange": 0.22,
+   "black": 0.01,
+   "L_mean": 64
+  },
+  "okami-hd": {
+   "cite": "R38",
+   "name": "Okami HD",
+   "dominant": "yellow",
+   "top3": [
+    [
+     "yellow",
+     33
+    ],
+    [
+     "orange",
+     28
+    ],
+    [
+     "azure",
+     21
+    ]
+   ],
+   "spread": 5.3,
+   "redOrange": 0.14,
+   "black": 0.3,
+   "L_mean": 41
+  },
+  "hokusai": {
+   "cite": "R44",
+   "name": "Hokusai prints",
+   "dominant": "azure",
+   "top3": [
+    [
+     "azure",
+     34
+    ],
+    [
+     "orange",
+     32
+    ],
+    [
+     "red",
+     25
+    ]
+   ],
+   "spread": 4.0,
+   "redOrange": 0.17,
+   "black": 0.08,
+   "L_mean": 60
+  },
+  "hiroshige": {
+   "cite": "R45",
+   "name": "Hiroshige prints",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     73
+    ],
+    [
+     "azure",
+     12
+    ],
+    [
+     "red",
+     10
+    ]
+   ],
+   "spread": 2.6,
+   "redOrange": 0.16,
+   "black": 0.0,
+   "L_mean": 63
+  },
+  "wooden-toy-blocks": {
+   "cite": "R47",
+   "name": "Wooden toy blocks",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     75
+    ],
+    [
+     "red",
+     12
+    ],
+    [
+     "yellow",
+     9
+    ]
+   ],
+   "spread": 2.4,
+   "redOrange": 0.3,
+   "black": 0.14,
+   "L_mean": 50
+  },
+  "slay-the-spire": {
+   "cite": "R40",
+   "name": "Slay the Spire",
+   "dominant": "red",
+   "top3": [
+    [
+     "red",
+     34
+    ],
+    [
+     "orange",
+     22
+    ],
+    [
+     "yellow",
+     12
+    ]
+   ],
+   "spread": 6.8,
+   "redOrange": 0.06,
+   "black": 0.54,
+   "L_mean": 23
+  },
+  "inscryption": {
+   "cite": "R28",
+   "name": "Inscryption",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     49
+    ],
+    [
+     "yellow",
+     34
+    ],
+    [
+     "lime",
+     8
+    ]
+   ],
+   "spread": 3.5,
+   "redOrange": 0.09,
+   "black": 0.81,
+   "L_mean": 10
+  },
+  "monster-train": {
+   "cite": "R42",
+   "name": "Monster Train",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     55
+    ],
+    [
+     "lime",
+     11
+    ],
+    [
+     "red",
+     9
+    ]
+   ],
+   "spread": 4.8,
+   "redOrange": 0.16,
+   "black": 0.45,
+   "L_mean": 30
+  },
+  "loop-hero": {
+   "cite": "R41",
+   "name": "Loop Hero",
+   "dominant": "red",
+   "top3": [
+    [
+     "red",
+     79
+    ],
+    [
+     "orange",
+     18
+    ],
+    [
+     "yellow",
+     2
+    ]
+   ],
+   "spread": 1.9,
+   "redOrange": 0.16,
+   "black": 0.5,
+   "L_mean": 21
+  },
+  "shogun-showdown": {
+   "cite": "R35",
+   "name": "Shogun Showdown",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     40
+    ],
+    [
+     "red",
+     33
+    ],
+    [
+     "magenta",
+     17
+    ]
+   ],
+   "spread": 3.9,
+   "redOrange": 0.14,
+   "black": 0.71,
+   "L_mean": 15
+  },
+  "into-the-breach": {
+   "cite": "R27",
+   "name": "Into the Breach",
+   "dominant": "orange",
+   "top3": [
+    [
+     "orange",
+     50
+    ],
+    [
+     "red",
+     15
+    ],
+    [
+     "azure",
+     11
+    ]
+   ],
+   "spread": 5.2,
+   "redOrange": 0.03,
+   "black": 0.69,
+   "L_mean": 18
+  },
+  "wildfrost": {
+   "cite": "R29",
+   "name": "Wildfrost",
+   "dominant": "red",
+   "top3": [
+    [
+     "red",
+     28
+    ],
+    [
+     "orange",
+     21
+    ],
+    [
+     "cyan",
+     17
+    ]
+   ],
+   "spread": 6.4,
+   "redOrange": 0.26,
+   "black": 0.2,
+   "L_mean": 44
+  },
+  "stacklands": {
+   "cite": "R30",
+   "name": "Stacklands",
+   "dominant": "green",
+   "top3": [
+    [
+     "green",
+     87
+    ],
+    [
+     "yellow",
+     5
+    ],
+    [
+     "orange",
+     4
+    ]
+   ],
+   "spread": 1.8,
+   "redOrange": 0.03,
+   "black": 0.04,
+   "L_mean": 78
+  }
+ }
+}

@@ -70,6 +70,12 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
       if (read > 2 && v.drinking.next === null) bad.push(`${where}: Drunk ${read} was read with nothing shown`);
       if (v.drinking.next === null) continue;
       shownN++;
+      // V34f: under hidden intents (Smoked Glasses) a pourer may raise it, and the screen says so: what is shown is a floor.
+      // Act 2's Bootlegger is the first enemy in the content that pours (rule 143), so random encounters now meet it.
+      if (v.drinking.next.mayRise) {
+        if (read < v.drinking.next.drunk) bad.push(`${where}: shown at least ${v.drinking.next.drunk}, read ${read}`);
+        continue;
+      }
       if (v.drinking.next.drunk !== read) bad.push(`${where}: shown ${v.drinking.next.drunk}, read ${read}`);
       if (enc(first.state).turnState.drunkRead !== read) bad.push(`${where}: the state says it read ${enc(first.state).turnState.drunkRead}, the drop ${read}`);
       const second = endNow(first.state);

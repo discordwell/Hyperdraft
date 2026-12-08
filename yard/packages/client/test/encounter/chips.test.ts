@@ -76,7 +76,7 @@ describe("an intent's chips", () => {
     const boss = ref("v2-boss");
     const ledger = chipsOf(boss, "The Ragman");
     expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
-    // The crowded cellar: six rats stand, so the drain's pick would bring no one (rule 155, decision 1).
+    // The crowded cellar: four rats stand, the drain's cap, so its pick would bring no one (rule 155, decision 1).
     const cellar = ref("v2-cellar");
     const drain = cellar.scene.intent!;
     expect(drain.nothing).toBe("noEffect");
@@ -126,11 +126,11 @@ describe("an intent's chips", () => {
 
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
-    for (let k = 0; k < 6; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
+    for (let k = 0; k < 4; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
     const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
-    expect(heart.loss).toBe(12);
-    expect(heart.tip.title).toBe("−12 if you end now");
-    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){4}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
+    expect(heart.loss).toBe(8);
+    expect(heart.tip.title).toBe("−8 if you end now");
+    expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){2}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
   });
 });
 

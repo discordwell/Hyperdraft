@@ -43,7 +43,9 @@ describe("E on a guarded end of turn", () => {
     expect(enc(store).turn).toBe(turn + 1);
   });
 
-  it("arms on a turn that kills, sends on the second E, and disarms after 3 seconds", async () => {
+  // Regression (2026-12-06, hub look): the arm lapsed after 3 seconds, so a player who read "THIS KILLS YOU. PRESS
+  // AGAIN" before pressing again only armed it again, and at 5 HP facing 15 two presses never ended the turn.
+  it("arms on a turn that kills and sends on the second E however long the player reads; Esc takes it back", async () => {
     await assets();
     const { store, clock } = testStore();
     store.load(exampleSession(noir, "run-lost", "start"));
@@ -51,11 +53,13 @@ describe("E on a guarded end of turn", () => {
     press(store, "e");
     expect(store.getSnapshot().endArmed).toBe("kills");
     expect(render(store)).toContain("THIS KILLS YOU. PRESS AGAIN");
-    clock.advance(3100);
-    // The page re-renders on the store's own 3 s timer; here any emit rebuilds the snapshot.
-    store.setStatus(null);
+    store.cancel();
     expect(store.getSnapshot().endArmed).toBeNull();
     press(store, "e");
+    clock.advance(10_000);
+    // Any emit rebuilds the snapshot.
+    store.setStatus(null);
+    expect(store.getSnapshot().endArmed).toBe("kills");
     const markup = render(store);
     // Armed, the one control carrying the end of turn is the danger button that sends it.
     const key = store.endTurnKey()!.replace(/"/g, "&quot;");

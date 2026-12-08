@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
 import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe } from "@yard/core";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const arena = caseOf("v_arena", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
@@ -54,10 +54,8 @@ describe("section 6.1 starter cards", () => {
   });
   it.each([[false, 3], [true, 4]])("Snoop (upgraded %s) scries %i, then draws 1 from the window", (up, n) => {
     let s = play(g, withCard("snoop", up), 1);
-    for (let i = 0; i < n; i++) {
-      expect(enc(s).pending).not.toBeNull();
-      s = scryAt(g, s, enc(s).piles.window.length);
-    }
+    expect(scryShows(s)).toHaveLength(n);
+    s = scryKeepAll(g, s);
     expect(enc(s).pending).toBeNull();
     // Cards 6.. were revealed in order and kept in order; the first one is drawn.
     expect(hand(s)).toEqual([2, 3, 4, 5, 6]);
@@ -107,9 +105,14 @@ describe("section 6.2 reward cards", () => {
     const each = Math.floor(((n + 1) * 3) / 2);
     expect(hits).toEqual([each, each, each]);
   });
-  it.each([[false, 15], [true, 20]])("Haymaker (upgraded %s) deals %i for 2 energy", (up, n) => {
-    const s = play(g, withCard("haymaker", up), 1, 1);
+  // 2026-12-06, BRIEF 5.10: Heavy Blade, Grit counted by the card and again by rule 65.
+  it.each([[false, 0, 15], [false, 3, 24], [true, 0, 20], [true, 3, 35]])("Haymaker (upgraded %s) at %i Grit deals %i for 2 energy", (up, grit, n) => {
+    const s = play(g, edit(withCard("haymaker", up), (c) => { enc(c).player.statuses.grit = grit; }), 1, 1);
     expect([hp(s, 1), enc(s).player.energy]).toEqual([200 - n, 1]);
+  });
+  it("Haymaker spent places its boot and gains 1 Grit at the end of the turn", () => {
+    const r = act(g, withCard("haymaker"), { t: "endTurn", spend: [1] as never, optionalFirst: false });
+    expect([enc(r.state).player.statuses.grit, caseShape(r.state)]).toEqual([1, ["1/40"]]);
   });
   it.each([[false, 2], [true, 3]])("Knuckle Up (upgraded %s) gains %i Grit and Exhausts; Grit adds to each later attack hit", (up, n) => {
     let s = withCard("knuckle_up", up, { deck: ["jab", ...FILLER] });
@@ -123,28 +126,32 @@ describe("section 6.2 reward cards", () => {
     const s = play(g, withCard("bar_brawl", up), 1);
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - 2 * n, 200 - 2 * n]);
   });
-  it("Dutch Courage gains Grit equal to Drunk and Exhausts; upgraded also gains 1 energy", () => {
-    const drunk = (s: GameState) => edit(s, (c) => { enc(c).player.drunk = 3; });
+  // 2026-12-06, BRIEF 5.10: 1 plus the Drunk, then doubled; rule 68 reads the Grit after the first gain.
+  it("Dutch Courage gains 1 Grit plus the Drunk, doubles the Grit and Exhausts; upgraded also gains 1 energy", () => {
+    const drunk = (s: GameState, grit = 0) => edit(s, (c) => { enc(c).player.drunk = 3; enc(c).player.statuses.grit = grit; });
     let s = play(g, drunk(withCard("dutch_courage")), 1);
-    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([3, 3, "exhausted"]);
-    s = play(g, drunk(withCard("dutch_courage", true)), 1);
-    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([3, 4, "exhausted"]);
+    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([8, 3, "exhausted"]);
+    s = play(g, drunk(withCard("dutch_courage", true), 2), 1);
+    expect([enc(s).player.statuses.grit, enc(s).player.energy, where(s, 1)]).toEqual([12, 4, "exhausted"]);
+    s = play(g, withCard("dutch_courage"), 1);
+    expect(enc(s).player.statuses.grit).toBe(2);
   });
   it.each([[false, 4], [true, 6]])("Canvass (upgraded %s) scries %i and draws nothing", (up, n) => {
     let s = play(g, withCard("canvass", up), 1);
-    for (let i = 0; i < n; i++) s = scryAt(g, s, 0);
+    expect(scryShows(s)).toHaveLength(n);
+    s = scryKeep(g, s, [...scryShows(s)].reverse());
     expect(enc(s).pending).toBeNull();
     expect(enc(s).piles.window.length).toBe(n);
     expect(hand(s)).toEqual([2, 3, 4, 5]);
   });
-  it.each([[false, 3], [true, 4]])("Paper Trail (upgraded %s) deals %i for each card in the window", (up, per) => {
-    let s = withCard("paper_trail", up);
-    s = edit(s, (c) => {
-      const p = enc(c).piles;
-      p.window = p.unseen.splice(0, 3);
-    });
+  // 2026-12-06, BRIEF 5.10: it counts every card your scries have revealed this encounter, not the window.
+  it.each([[false, 1], [true, 2]])("Paper Trail (upgraded %s) deals 3, plus %i for each card scried this encounter", (up, per) => {
+    expect(hp(play(g, withCard("paper_trail", up), 1, 1), 1)).toBe(200 - 3);
+    let s = play(g, withCard("paper_trail", up, { deck: ["canvass", ...FILLER] }), 2);
+    s = scryKeep(g, s, []);
+    expect(enc(s).piles.window.length).toBe(0);
     s = play(g, s, 1, 1);
-    expect(hp(s, 1)).toBe(200 - 3 * per);
+    expect(hp(s, 1)).toBe(200 - 3 - 4 * per);
   });
   it.each([[false, 8], [true, 12]])("Smoking Gun (upgraded %s) deals %i, and its symbols are spent without using the spend limit", (up, n) => {
     let s = play(g, withCard("smoking_gun", up), 1, 1);
@@ -178,19 +185,19 @@ describe("section 6.2 reward cards", () => {
     s = play(g, withCard("rumor_mill", true), 1);
     expect(enc(s).player.energy).toBe(2);
   });
-  it("Con Artist stays in play and deals 3 (not an attack) to an enemy each time you apply a status to it; costs 2, upgraded 1", () => {
+  it("Con Artist stays in play and deals 4 (not an attack) to an enemy each time you apply a status to it; costs 1, upgraded 0", () => {
     let s = withCard("con_artist", false, { deck: ["rumor_mill", "sweet_talk", "duck", "duck", ...FILLER] });
     s = edit(s, (c) => { enc(c).player.energy = 10; enc(c).player.statuses.grit = 5; enc(c).enemies[0]!.statuses.exposed = 3; });
     s = play(g, s, 1);
     expect(where(s, 1)).toBe("habits");
-    expect(enc(s).player.energy).toBe(8);
+    expect(enc(s).player.energy).toBe(9);
     s = play(g, s, 3, 1);
     // Rule 64: Habit damage is not an attack, so Grit and Exposed do not change it.
-    expect(hp(s, 1)).toBe(197);
+    expect(hp(s, 1)).toBe(196);
     s = play(g, s, 2);
-    // Two statuses on each enemy: 2 more hits of 3 each.
-    expect([hp(s, 1), hp(s, 2)]).toEqual([191, 194]);
-    expect(cost("con_artist", true)).toBe(1);
+    // Two statuses on each enemy: 2 more hits of 4 each.
+    expect([hp(s, 1), hp(s, 2)]).toEqual([188, 192]);
+    expect(cost("con_artist", true)).toBe(0);
   });
   it("rule 79: with Con Artist, each status's 3 damage lands before the next status is applied", () => {
     let s = withCard("con_artist", false, { deck: ["rumor_mill", "duck", "duck", "duck", ...FILLER] });
@@ -260,10 +267,13 @@ describe("section 6.2 reward cards", () => {
     expect(caseShape(s)).toEqual([`${n}/40`]);
     expect(where(s, 1)).toBe("exhausted");
   });
-  it.each([[false, 3], [true, 4]])("Theory (upgraded %s) deals %i per different symbol among the other cards in hand", (up, per) => {
-    // Other cards: Jab [boot], Gumshoe [lens, key], Bathtub Gin [wild], Jab [boot]: boot, lens, key.
-    const s = play(g, withCard("theory", up, { deck: ["jab", "gumshoe", "bathtub_gin", "jab", ...FILLER] }), 1, 1);
-    expect(hp(s, 1)).toBe(200 - 3 * per);
+  // 2026-12-06, BRIEF 5.10: hits, not one hit, so each carries Grit.
+  it.each([[false, 3], [true, 4]])("Theory (upgraded %s) hits %i once, plus once per different symbol among the other cards in hand", (up, per) => {
+    // Other cards: Jab [boot], Gumshoe [lens, key], Bathtub Gin [wild], Jab [boot]: boot, lens, key: 4 hits.
+    const deck = ["jab", "gumshoe", "bathtub_gin", "jab", ...FILLER];
+    expect(hp(play(g, withCard("theory", up, { deck }), 1, 1), 1)).toBe(200 - 4 * per);
+    const gritty = edit(withCard("theory", up, { deck }), (c) => { enc(c).player.statuses.grit = 2; });
+    expect(hp(play(g, gritty, 1, 1), 1)).toBe(200 - 4 * (per + 2));
   });
   it("Eureka stays in play and gives each Hunch 1 more wild; costs 1, upgraded 0", () => {
     let s = withCard("eureka", false, { deck: ["cross_reference", "rumor_mill", "duck", "duck", ...FILLER] });
@@ -308,9 +318,9 @@ describe("section 6.3 relics", () => {
   });
   it("Pocket Loupe: Snoop scries 4", () => {
     let s = play(g, at(["pocket_loupe"]), 3);
-    let n = 0;
-    while (enc(s).pending !== null) { s = scryAt(g, s, 0); n++; }
-    expect(n).toBe(4);
+    expect(scryShows(s)).toHaveLength(4);
+    s = scryKeepAll(g, s);
+    expect(enc(s).pending).toBeNull();
   });
   it("Rap Sheet: 1 energy at turn start only when Exposed, Shaken and Bleeding are each on some enemy", () => {
     const set = (s: GameState, statuses: [number, number, number]) => edit(s, (c) => {
@@ -421,17 +431,18 @@ describe("section 6.4 enemies", () => {
     // Grab: 3 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 7 x 1.5 = 10.
     expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
-  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
+  it("Big Sal: 50 HP (the maintainer's ruling 3's 36, grown x1.4 by tune-cards, 2026-12-06); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 2 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
-    expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 1 Grit");
-    expect(log[3]!.intents[0]).toBe("Shakedown 9");
-    expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 3]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(36);
-    // Up to 2 Goons: with two Goons already there, Call the Boys brings none.
-    const full = fight(["big_sal", "goon", "goon"], 3);
-    expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
+    expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 2 Grit");
+    expect(log[3]!.intents[0]).toBe("Shakedown 10");
+    expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 2]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(50);
+    // Up to 1 Goon: with a Goon already there, Call the Boys brings none.
+    const full = fight(["big_sal", "goon"], 3);
+    expect(full.log.map((l) => l.enemies)).toEqual([2, 2, 2]);
   });
   // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
   it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
@@ -441,11 +452,12 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
-  it("Chorister: 34 HP; Hold the Note (every enemy 1 Grit), then Hymnal 6 and Hold the Note in turn", () => {
+  // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6.
+  it("Chorister: 40 HP; Hold the Note (every enemy 1 Grit), then Hymnal 9 and Hold the Note in turn", () => {
     const { log, s } = fight(["chorister", "sewer_rat"], 4);
-    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 7", "Hold the Note: every enemy gains 1 Grit", "Hymnal 8"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 10", "Hold the Note: every enemy gains 1 Grit", "Hymnal 11"]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(34);
+    expect(enc(s).enemies[0]!.maxHp).toBe(40);
   });
 });
 
@@ -458,11 +470,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
 
   it("Big Sal's Call the Boys keeps its name: 'Call the Boys: 1 Goon arrives', with the cap outside a fight", () => {
     const sal = enemyDef(g.content, enemyId("big_sal"));
-    expect(actionText(outOfFight, actionOf(sal.pattern, "call_the_boys"), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
-    // Big Sal with one Goon, as part 1 section 6.5 wrote his office before the door Goon (lint 8).
-    const office = caseOf("v_sal_office", { enemies: ["big_sal", "goon"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+    expect(actionText(outOfFight, actionOf(sal.pattern, "call_the_boys"), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 1 Goon");
+    // Big Sal with no Goon standing: the cap does not bind, so the intent reads as the arrival alone.
+    const office = caseOf("v_sal_office", { enemies: ["big_sal"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
     const gs = gameWith({ cases: [arena, noTargets, office] });
-    let s = start(gs, { case: "v_sal_office", deck, picks: [{ actor: 2, turn: 1, action: "punch" }] });
+    let s = start(gs, { case: "v_sal_office", deck });
     s = end(gs, s, []);
     const o = observe(gs, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
@@ -479,7 +491,7 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
     expect(o.screen.meter?.result).toBe("Rewrite step 2 to 3 of book, and set *letter_burned*");
-    expect(o.screen.optional?.reward).toBe("sets *cufflink*");
+    expect(o.screen.optional?.reward).toBe("gives 10 gold and sets *cufflink*");
   });
 
   it("the Ashworth Study: the Butler turns the lamps down on his second action, shown a turn ahead; the Scene does nothing", () => {

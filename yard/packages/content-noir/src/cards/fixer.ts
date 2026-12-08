@@ -4,13 +4,17 @@
 
 import type { CardDef, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { block, draw, face, gainEnergy, ifPaired } from "../dsl.ts";
+import { block, damage, draw, face, gainEnergy, ifPaired } from "../dsl.ts";
 
 const rainyDayFund: Passives = {
   triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: 3, of: { count: "energy" } })] }],
   statics: [],
 };
-const doubleDealing: Passives = { triggers: [{ on: "cardSpent", when: { cond: "paired" }, effect: [{ op: "fill", n: 1 }] }], statics: [] };
+// 2026-12-06, BRIEF 5.10 (a power that spikes in every deck): the Fixer's Demon Form pays in cards for the pairs it
+// holds, every turn (rule 169: a card a start-of-turn effect draws never misses). In Double Dealing's rare slot (0 of 46
+// offers). As energy (the spikes design) it did little: the hand, not the energy, runs out first (the multiply design).
+const onThePayroll: Passives = { triggers: [{ on: "turnStart", when: null, effect: [draw({ base: 0, per: 1, of: { count: "pairedInHand" } })] }], statics: [] };
+const paired = { count: "pairedInHand" } as const;
 const theFixIsIn: Passives = { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "paired", to: "hand" }] };
 
 export const fixerCards: readonly CardDef[] = [
@@ -30,9 +34,11 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: face(1, [ifPaired([block(11)], [block(7)])], ["pocket"]),
   },
   {
-    id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "skill", symbols: ["wild"],
-    base: face(1, [block({ base: 4, per: 2, of: { count: "pairedInHand" } })]),
-    upgraded: face(1, [block({ base: 5, per: 3, of: { count: "pairedInHand" } })]),
+    // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then
+    // spends. It was a Block card on the "Block plus per X" template (act1-rulings 16-17).
+    id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "attack", symbols: ["wild"],
+    base: face(1, [damage(3, { times: { base: 2, per: 1, of: paired } })]),
+    upgraded: face(1, [damage(4, { times: { base: 2, per: 1, of: paired } })]),
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
@@ -72,9 +78,9 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: { ...face(1, []), passives: { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] } },
   },
   {
-    id: cardId("double_dealing"), name: "Double Dealing", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["boot"],
-    base: { ...face(2, []), passives: doubleDealing },
-    upgraded: { ...face(1, []), passives: doubleDealing },
+    id: cardId("on_the_payroll"), name: "On the Payroll", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["key"],
+    base: { ...face(2, []), passives: onThePayroll },
+    upgraded: { ...face(1, []), passives: onThePayroll },
   },
   {
     id: cardId("the_fix_is_in"), name: "The Fix Is In", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["lips", "book"],

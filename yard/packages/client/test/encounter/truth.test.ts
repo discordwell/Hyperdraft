@@ -19,9 +19,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { actionId, enemyId, newRun, seed, step } from "@yard/core";
+import { actionId, enemyId, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
@@ -32,6 +31,7 @@ import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
 import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { frameSessions } from "../shared/frames.ts";
 import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
@@ -57,7 +57,10 @@ function landed(events: readonly EventBlock[]): Landed {
   return { hits, lost };
 }
 
-/** The hits the page's chip rows draw, read from its markup in the order the rows stand: each row's chips, 2×n as n twice. */
+/**
+ * The hits the page's chip rows draw for the coming enemy turn, read from its markup in the order the rows stand: each
+ * row's chips, 2×n as n twice. A row marked just in (rule 54) is the turn after's, and is left out.
+ */
 function drawnHits(markup: string): Map<number, number[]> {
   const out = new Map<number, number[]>();
   let row: number | null = null;
@@ -65,8 +68,8 @@ function drawnHits(markup: string): Map<number, number[]> {
     const tag = m[0];
     const of = tag.match(/data-intent-of="(\d+)"/);
     if (of !== null) {
-      row = Number(of[1]);
-      out.set(row, []);
+      row = tag.includes('data-just-in="true"') ? null : Number(of[1]);
+      if (row !== null) out.set(row, []);
     }
     const hit = tag.match(/data-chip-hit="(\d+)"/);
     const hits = tag.match(/data-chip-hits="(\d+)"/);
@@ -140,6 +143,9 @@ const endTurns = (o: Observation): LegalAction[] => o.legal.filter((l) => l.acti
 /** The hits the screen's model draws for a plan, in the order the actors act (plan.ts plannedIntent, chips.ts). */
 function modelHits(sp: ScreenPlan, enc: EncounterView): number[] {
   return sp.plan.actors.flatMap((a) => {
+    // One just in (rule 54, 2026-12-06) sits the coming enemy turn out; his row is drawn as the turn after's, behind the
+    // just-in mark (ChipRow), so none of its hits is among those that land.
+    if (a.justIn) return [];
     const intent = a.unknown ? null : plannedIntent(sp, a);
     if (intent === null) return [];
     return intentChips(intent, { actor: a.statuses, you: enc.statuses, meter: enc.meter, steps: [] }).flatMap((c) => (c.hit === null ? [] : Array.from({ length: c.hit.hits }, () => c.hit!.perHit)));
@@ -164,6 +170,9 @@ function checkEveryEnd(game: Game, state: GameState, session: Session, at: strin
     expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
     const sp: ScreenPlan = { plan: plan!, staged: l.action.spend.length > 0 };
     const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
+    // Rule 54: one just in who stands to act in the turn after shows that move, staged or not (trunk check A, defect 1:
+    // a staged spend's arrival with a known move drew no chip at all).
+    for (const a of plan!.actors) if (a.justIn && a.intent !== null && a.intent.nothing === null) expect(plannedIntent(sp, a), `${at} ${l.key}: a just-in move not drawn`).toBe(a.intent);
     const r = step(game, state, l.action);
     if (!r.ok) throw new Error("the real step refused a legal end of turn");
     const got = landed(r.events);
@@ -325,7 +334,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
   });
 
-  it("holds at every legal spend of every end of turn of played runs and encounters, with a player that fills steps", () => {
+  it("holds at every legal spend of every end of turn of the recorded fight states and of encounters a player that fills steps plays", () => {
     let ends = 0;
     let arrivals = 0;
     let closing = 0;
@@ -334,23 +343,9 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
       arrivals += c.arrivals;
       closing += c.closing;
     };
-    // Whole runs: the search player on the board, the filler in each encounter.
-    for (const runSeed of [3, 11, 17, 29]) {
-      const session = Session.newRun(noir, { seed: runSeed, difficulty: "regular" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-      let mirror: GameState = newRun(noir, { seed: seed(runSeed), difficulty: "regular", profile: NEW_CLIENT_PROFILE });
-      const bot = new SearchBot(noir, BOT_DEFAULTS, true);
-      for (let i = 0; i < 700; i++) {
-        const obs = session.obs();
-        if (obs.screen.view === "over") break;
-        if (obs.screen.view === "encounter" && obs.screen.pending === null) add(checkEveryEnd(noir, mirror, session, `seed ${runSeed} turn ${obs.screen.turn} (${obs.screen.case.name})`));
-        const key = obs.screen.view === "encounter" ? filler(session) : bot.decide(obs, publicModel(noir, mirror)).key;
-        const c = session.act(key);
-        if (!c.ok) throw new Error(`seed ${runSeed}: ${key} refused`);
-        const m = step(noir, mirror, c.action, { events: false });
-        if (!m.ok) throw new Error("mirror refused");
-        mirror = m.state;
-      }
-    }
+    // Every fight state real play recorded (loops/frames.jsonl: each Act 1 case's beats, tells, waves in, rows of one to
+    // nine, Drunk 0 to 10), each with every legal spend.
+    for (const { frame, session, obs } of frameSessions((o) => o.screen.view === "encounter" && o.screen.pending === null)) add(checkEveryEnd(noir, frame.save, session, `${frame.id} (${obs.screen.view === "encounter" ? obs.screen.case.name : ""})`));
     // The cases a run seldom reaches, from their first turn to their end: Big Sal's office (Talk terms calls him in),
     // the Ledger Cage (Read the debts sends the Debtors out) and the wine cellar (the drain).
     for (const id of ["v2-sal", "v2-boss", "v2-cellar-open"] as const) add(playEncounter(id));
@@ -414,8 +409,9 @@ function salOffice(): { readonly session: Session; mirror: GameState } {
 
 describe("the look's three cases (screen look 1, 2026-12-04)", () => {
   // Defect 1: with Talk terms staged the tag read −3 and the end of turn took 15, because the step's on-fill calls Big
-  // Sal in and he acts, with his pattern's fixed opener.
-  it("defect 1: Talk terms staged shows Big Sal's chip over his waiting figure, and the tag counts his Shakedown", async () => {
+  // Sal in and he acted at once, with his pattern's fixed opener. Since rule 54 (2026-12-06, BRIEF 5.8) one who comes in
+  // during your turn is just in and acts only in the enemy turn after, so the tag leaves his Shakedown out.
+  it("defect 1: Talk terms staged brings Big Sal in just in, and the tag is what lands, his Shakedown not among it", async () => {
     await assets();
     const { session, mirror } = salOffice();
     const store = shown(session);
@@ -424,19 +420,23 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     expect(talk, "a spend that fills Talk terms on turn 1").toBeDefined();
     if (talk === undefined || talk.action.t !== "endTurn") return;
     store.setStaging(talk.action.spend, false);
+    const sal = session.plan(talk.action.spend, false)!.actors.filter((a) => a.arrival?.enemy === "big_sal");
+    expect(sal.map((a) => [a.acts, a.justIn, a.hits])).toEqual([[false, true, 0]]);
     const markup = render(store);
-    const arrival = tagsWith(markup, { "data-arrival-of": "big_sal" });
-    expect(arrival).toHaveLength(1);
     const tag = drawnTag(markup);
     expect(tag.floor).toBe(false);
+    // He walks in behind the just-in mark with his move for the turn after (trunk check A, 2026-12-07, defect 1: his
+    // row was drawn with no chip at all).
+    const row = innerOf(markup, 'data-arrival-of="big_sal"');
+    expect(row, "Big Sal's row").not.toBeNull();
+    expect(tagsWith(markup, { "data-arrival-of": "big_sal" })[0]).toContain('data-just-in="true"');
+    expect(row).toContain("data-just-in-mark=");
+    expect(row).toMatch(/data-chip-hit="\d+"/);
     const r = step(noir, mirror, talk.action);
     if (!r.ok) throw new Error("refused");
     const after = landed(r.events);
     expect(after.lost).toBe(tag.loss);
     expect(after.hits).toEqual([...drawnHits(markup).values()].flat());
-    // Sal's Shakedown is among them: his opener, 8 before statuses.
-    const sal = Number(arrival[0]!.match(/data-intent-of="(\d+)"/)![1]);
-    expect(drawnHits(markup).get(sal)!.length).toBe(1);
   });
 
   // Defect 2: with a closing spend staged every chip still showed a hit that would not land.
@@ -501,7 +501,9 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     expect(calls, "Call the Boys bringing a Goon in the enemy turn").toBeGreaterThan(0);
   });
 
-  it("a move the spend's arrival picks as it comes in is the one unknown: the tag is the known part, then his face, and says why", async () => {
+  // Before rule 54 (2026-12-06, BRIEF 5.8) the Swinger the spend brings in acted at once with a move not yet picked, so
+  // the tag said "At least −3" and named him. Now he comes in just in and lands nothing this turn: nothing is unknown.
+  it("a spend's arrival whose move is a pick not yet rolled is just in: the tag is the Biter's 3, whole, and his chip says he waits", async () => {
     await assets();
     const g = pickGame();
     const state = start(g, { case: "truth_call_picks", deck: ["truth_talk", ...Array<string>(9).fill("duck")] });
@@ -509,16 +511,43 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     store.setStaging([1 as never], false);
     const markup = render(store);
     const tag = drawnTag(markup);
-    // The Biter's 3 is known; the Swinger's move is a pick not yet rolled.
-    expect(tag).toEqual({ loss: 3, floor: true, unknown: "hiddenPick" });
-    const el = tagsWith(markup, { "data-heart-floor": "true" })[0]!;
-    expect(el).toContain("At least −3 if you end now");
-    expect(el).toContain("Swinger comes in and acts too, with a move picked as he comes in, so it is not counted.");
-    // The arrival's chip over his waiting figure is his face and the hidden glyph, with no number.
+    expect(tag).toEqual({ loss: 3, floor: false, unknown: null });
+    // The arrival's chip over his waiting figure is his face and the hidden glyph, with no number, and says he waits.
     const row = tagsWith(markup, { "data-arrival-of": "truth_swinger" });
     expect(row).toHaveLength(1);
+    expect(row[0]).toContain("comes in and waits");
     expect(markup).toContain('data-chip-sym="hidden"');
     expect(markup).not.toMatch(/data-heart-tag="\d+"[^>]*>[^<]*\?/);
+  });
+});
+
+describe("one just in (rule 54; BRIEF 5.8)", () => {
+  // Regression (trunk check A, 2026-12-07, defect 1): an enemy who came in during your turn had his move drawn as this
+  // turn's hit, unmarked, while the heart tag rightly left him out (run/expert/regular/1056038/572, the Guest from
+  // Below; run/greedy/regular/1058362/121, a Ragpicker). Every recorded fight state with one just in, nothing staged.
+  it("is drawn behind the just-in mark with his move as the turn after's, every other row unmarked, and the tag leaves him out", async () => {
+    await assets();
+    let seen = 0;
+    for (const { frame, session, obs } of frameSessions((o) => o.screen.view === "encounter" && o.screen.pending === null && o.screen.enemies.some((e) => e.justIn))) {
+      if (obs.screen.view !== "encounter") continue;
+      const enc = obs.screen;
+      const markup = render(shown(session));
+      for (const e of enc.enemies) {
+        if (e.intent === null && !enc.intentsHidden) continue;
+        const row = tagsWith(markup, { "data-intent-of": String(e.uid) }).filter((t) => !t.includes("data-arrival-of="));
+        expect(row, `${frame.id}: enemy ${e.uid}'s row`).toHaveLength(1);
+        expect(row[0]!.includes('data-just-in="true"'), `${frame.id}: enemy ${e.uid}'s row marked just in`).toBe(e.justIn);
+        if (!e.justIn) continue;
+        seen++;
+        const inner = innerOf(markup, `data-intent-of="${e.uid}"`)!;
+        expect(inner, `${frame.id}: enemy ${e.uid}'s mark`).toContain('data-just-in-mark="true"');
+        const chips = [...inner.matchAll(/<span\b[^>]*data-chip-sym="[^"]*"[^>]*>/g)].map((m) => m[0]);
+        expect(chips.length, `${frame.id}: enemy ${e.uid}'s chips`).toBeGreaterThan(0);
+        for (const c of chips) expect(c, `${frame.id}: enemy ${e.uid}'s chip`).toContain('data-chip-later="true"');
+      }
+      expect(drawnTag(markup).loss, `${frame.id}: the tag`).toBe(enc.incoming.afterBlock);
+    }
+    expect(seen, "enemies just in among the recorded states").toBeGreaterThan(0);
   });
 });
 

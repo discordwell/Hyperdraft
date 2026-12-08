@@ -44,6 +44,21 @@ test("E asks before an empty end in the first encounter, and arms then ends a tu
   expect(errors).toEqual([]);
 });
 
+// Hub look (2026-12-06): "At 5 HP facing 15, END TURN stayed yellow and two presses didn't end the turn." The arm
+// lapsed after 3 seconds, so a second click made after reading the warning armed it again.
+test("END TURN on a turn that kills ends it on the second click, however long after the first", async ({ page }) => {
+  const errors = await open(page, { example: "run-lost", at: "start" });
+  const endTurn = page.locator("[data-region=end-turn] button").first();
+  await endTurn.click();
+  await expect(page.locator("[data-region=end-turn]")).toContainText("THIS KILLS YOU. PRESS AGAIN");
+  await page.waitForTimeout(3500);
+  await expect(page.locator("[data-region=end-turn]")).toContainText("THIS KILLS YOU. PRESS AGAIN");
+  await page.locator("[data-region=end-turn] button").first().click();
+  await waitIdle(page);
+  expect(["over", "room9"]).toContain(await page.locator("body").getAttribute("data-screen"));
+  expect(errors).toEqual([]);
+});
+
 // Defect 9: while aiming, Left, Right and Enter did nothing, and a click on a sprite or a bubble did nothing.
 test("aiming moves with Left and Right, plays with Enter, and plays on a sprite that is clicked", async ({ page }) => {
   const errors = await open(page, { cellar: { shuffles: 1, emptyTurns: 0 } });
@@ -71,20 +86,24 @@ test("aiming moves with Left and Right, plays with Enter, and plays on a sprite 
   expect(errors).toEqual([]);
 });
 
-// Defect 12: dragging the scried card into a gap did nothing.
-test("a scried card dragged into a gap goes into the window there", async ({ page }) => {
+// Defect 12: dragging the scried card into a gap did nothing. The panel (2026-12-06, BRIEF 5.12) shows every card at
+// once: a card dragged before another goes there (and Snoop then draws it).
+test("a scried card dragged in front of another goes into the window there", async ({ page }) => {
   const errors = await open(page, { example: "scry-and-the-window", at: 1 });
   expect((await observation(page)).screen.pending).not.toBeNull();
-  const card = (await page.locator("[data-scry-card]").boundingBox())!;
-  const gap = (await page.locator('[data-scry-at="0"] button').boundingBox())!;
+  const card = (await page.locator("[data-scry-card]").nth(2).locator("[data-card]").boundingBox())!;
+  const first = (await page.locator("[data-scry-card]").nth(0).locator("[data-card]").boundingBox())!;
   await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
   await page.mouse.down();
   await page.mouse.move(card.x + card.width / 2 + 20, card.y + card.height / 2, { steps: 3 });
   await expect(page.locator("[data-scry-held]")).toHaveCount(1);
-  await page.mouse.move(gap.x + gap.width / 2, gap.y + gap.height / 2, { steps: 6 });
+  await page.mouse.move(first.x + first.width * 0.2, first.y + first.height / 2, { steps: 6 });
   await page.mouse.up();
+  await page.locator("[data-region=scry-panel] button").filter({ hasText: "DONE" }).click();
   await waitIdle(page);
-  expect((await observation(page)).screen.window!.map((c) => c.name)).toEqual(["Case File"]);
+  const o = await observation(page);
+  expect(o.screen.window!.map((c) => c.name)).toEqual(["Case File", "Gumshoe"]);
+  expect(o.screen.hand!.map((c) => c.name)).toContain("Sweet Talk");
   expect(errors).toEqual([]);
 });
 

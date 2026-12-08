@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, legalActions, observe, withTuning } from "@yard/core";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const game = gameWith({
@@ -100,7 +100,7 @@ describe("tuning (section 9's forks)", () => {
     expect(enc(play(game, s(game), 3)).pending).toBeNull();
     const third = play(g, s(g), 3);
     expect(enc(third).pending?.choice.choice).toBe("scryPlace");
-    const after = scryAt(g, third, 0);
+    const after = scryKeep(g, third, scryShows(third));
     expect(enc(after).piles.hand.length).toBe(2);
     expect(enc(play(g, after, 4)).pending).toBeNull();
   });

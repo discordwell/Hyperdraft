@@ -29,13 +29,9 @@ describe("the fire census", () => {
   // R17: bin/coverage.ts recorded sampled encounters (randomEncounterSetup:
   // any case, relics from the whole list) into the same Coverage as the runs,
   // and neverFired read that one table. The report now reads the runs alone.
-  it("R17: a boss relic, which no run holds in a fight while Act 1 is the last act, is listed as never fired", () => {
-    // The premise: a boss relic is chosen only after the last act's boss case closes, which ends the run (rules 101, 102).
-    expect(noir.content.acts.length).toBe(1);
-    const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
-    expect(bossRelics.length).toBeGreaterThan(0);
-    expect(bossRelics.filter((id) => !withSampled()["relicsNeverFired"]!.includes(id))).toEqual([]);
-  }, 60_000);
+  // R17's first half read a boss relic as never held in a fight while Act 1 was the last act. With three acts a boss relic
+  // is held through the next act's fights (run-whole.md, 2026-12-06), so that premise is gone; the test below reads
+  // every list.
 
   // R17 has two halves: a sampled encounter's start (the relics held, the
   // case, the first intents) and its plays (each trigger fired, card played

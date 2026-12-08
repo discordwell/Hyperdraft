@@ -20,14 +20,15 @@ import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, hubManifest, layoutCharacter, layoutFit, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
-import { HUB_SPOTS } from "./hubspots.ts";
+import { HUB_SPOTS } from "../../games/four-dollars/art/hubspots.ts";
 import { STAGE_CUTS } from "./cuts.ts";
-import { ACT_FIGURES } from "./acts.ts";
-import { DEBTOR_FIGURES } from "./debtors.ts";
-import { PEOPLE } from "./people.ts";
-import { artRows } from "./rows.ts";
-import type { Scene } from "./scenes.ts";
-import { PLATE_SCENES } from "./scenes.ts";
+import { ACT_FIGURES } from "../../games/four-dollars/art/acts.ts";
+import { ENEMY_NAMES } from "../../games/four-dollars/art/skins.ts";
+import { DEBTOR_FIGURES } from "../../games/four-dollars/art/debtors.ts";
+import { PEOPLE } from "../../games/four-dollars/art/people.ts";
+import { artRows } from "../../games/four-dollars/art/rows.ts";
+import type { Scene } from "../../games/four-dollars/art/scenes.ts";
+import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
 
 const rows = buildCatalog(noir.content);
 
@@ -111,7 +112,8 @@ describe("a character's poses share one canvas", () => {
 });
 
 describe("the cast's heights", () => {
-  const enemies = Object.keys(noir.content.enemies);
+  // An enemy painted under a person's id (skins.ts ENEMY_NAMES: Benny Lusk) takes that person's canvas, not a height of its own.
+  const enemies = Object.keys(noir.content.enemies).filter((id) => ENEMY_NAMES[id] === undefined);
 
   it("has a height for the detective, every enemy in content, every Debtor figure (debtors.ts) and every figure of Acts 2 and 3 (acts.ts)", () => {
     expect(Object.keys(HEIGHTS).sort()).toEqual([...new Set(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES), ...Object.keys(ACT_FIGURES)])].sort());

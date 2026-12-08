@@ -1,0 +1,118 @@
+{
+ "fight": {
+  "controls": [
+   "end-turn"
+  ],
+  "problems": []
+ },
+ "scry-frame": {
+  "controls": [
+   "scry-done"
+  ],
+  "problems": []
+ },
+ "scry-11": {
+  "controls": [
+   "scry-done"
+  ],
+  "problems": []
+ },
+ "exhaust": {
+  "controls": [
+   "choice-done"
+  ],
+  "problems": []
+ },
+ "reward": {
+  "controls": [
+   "skip",
+   "take"
+  ],
+  "problems": []
+ },
+ "boss-relics": {
+  "controls": [
+   "relic"
+  ],
+  "problems": []
+ },
+ "elite-relic": {
+  "controls": [
+   "relic"
+  ],
+  "problems": []
+ },
+ "fence": {
+  "controls": [
+   "leave"
+  ],
+  "problems": []
+ },
+ "study": {
+  "controls": [
+   "done"
+  ],
+  "problems": []
+ },
+ "office": {
+  "controls": [
+   "go-out",
+   "next-page"
+  ],
+  "problems": []
+ },
+ "map": {
+  "controls": [
+   "back",
+   "home"
+  ],
+  "problems": []
+ },
+ "district-lead": {
+  "controls": [
+   "back",
+   "follow"
+  ],
+  "problems": []
+ },
+ "file": {
+  "controls": [
+   "back",
+   "follow"
+  ],
+  "problems": []
+ },
+ "study-look": {
+  "controls": [
+   "back"
+  ],
+  "problems": []
+ },
+ "rest-look": {
+  "controls": [
+   "go-out",
+   "next-page"
+  ],
+  "problems": []
+ },
+ "fence-look": {
+  "controls": [
+   "go-out"
+  ],
+  "problems": []
+ },
+ "won": {
+  "controls": [
+   "again",
+   "title"
+  ],
+  "problems": []
+ },
+ "lost": {
+  "controls": [
+   "again",
+   "title"
+  ],
+  "problems": []
+ }
+}

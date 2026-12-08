@@ -3,37 +3,54 @@
 // during a replay the player did not start into a skip, so it never lands on a
 // new control.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
+import { useViewport } from "./viewport.ts";
+import { useGlide } from "../ui/glide.ts";
+import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { TipLayer } from "../ui/Tip.tsx";
+import { PeekLayer } from "../ui/Peek.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
-import { Board } from "../../run/Board.tsx";
+import { Hub } from "../../run/hub/Hub.tsx";
+import { Prologue } from "../../run/hub/Prologue.tsx";
+import { Margin } from "../../run/hub/Margin.tsx";
+import { Close } from "../../run/hub/Close.tsx";
 import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
-import { IntroCard } from "../../run/IntroCard.tsx";
+import { CaseCard } from "../../run/CaseCard.tsx";
+import { ActCard, PanelCard } from "../../run/ActCard.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
 import { Reward } from "../../run/Reward.tsx";
 import { Room9 } from "../../run/Room9.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
-import { runKey } from "../../run/keys.ts";
+import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
+import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
+import { skin } from "../theme/skin.ts";
 
-function useViewport(): FrameResult {
-  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  return frameFor(size);
+/**
+ * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
+ * 5.13: resizing "just kind of awkwardly pops in").
+ */
+function useFrame(): FrameResult {
+  const v = useViewport();
+  return useMemo(() => frameFor({ w: v.w, h: v.h }), [v.w, v.h]);
+}
+
+/** Whether the system asks for reduced motion (read once: run/parts.tsx `useAnim` reads it the same way). */
+let reducedBySystem: boolean | null = null;
+function systemReduced(): boolean {
+  reducedBySystem ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  return reducedBySystem;
 }
 
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
@@ -54,13 +71,13 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "encounter":
       return <EncounterScreen frame={frame} />;
     case "board":
-      return <Board frame={frame} />;
+      return <Hub frame={frame} />;
     case "reward":
-      return <Reward />;
+      return <Reward frame={frame} />;
     case "fence":
       return <Fence frame={frame} />;
     case "study":
-      return <Study />;
+      return <Study frame={frame} />;
     case "room9":
       return <Room9 />;
     case "over":
@@ -71,15 +88,25 @@ function screenNode(snap: Snapshot, frame: Frame) {
 export function App() {
   const store = useStore();
   const snap = useSnap();
-  const fit = useViewport();
+  const fit = useFrame();
   const swallowClick = useRef(false);
-  const scry = useRef({ caret: 0 });
+  const box = useRef<HTMLDivElement>(null);
+  // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
+  useGlide(box, snap.settings.speed !== "instant" && snap.settings.motion !== "reduced" && !(snap.settings.motion === "system" && systemReduced()));
 
   useEffect(() => {
     document.body.dataset["screen"] = snap.screen;
     document.body.dataset["busy"] = String(snap.busy);
     document.body.dataset["inert"] = String(snap.inert);
-  }, [snap.screen, snap.busy, snap.inert]);
+    document.body.dataset["hub"] = snap.hub.at;
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at]);
+
+  // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
+  // run, else the new run's choice.
+  const shownVariant = snap.obs?.run.tuning ?? variantShown(store.pageGame, snap.variant);
+  useEffect(() => {
+    document.title = pageTitle(skin.title.name, shownVariant, BUILD_COMMIT);
+  }, [shownVariant?.name, shownVariant?.isDefault]);
 
   useEffect(() => {
     if (snap.screen === "room9") setSpotAct("none");
@@ -91,6 +118,16 @@ export function App() {
       if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
+      // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
+      if (s.prologue !== null) {
+        store.advancePrologue(e.key === "Escape");
+        e.preventDefault();
+        return;
+      }
+      if (s.screen === "board" && s.drawer === null && !s.busy && hubKey(e, store, s)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === " ") {
         if (s.busy) {
           store.skip();
@@ -99,6 +136,9 @@ export function App() {
         return;
       }
       if (e.key === "Escape") {
+        // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
+        const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
+        if (pending?.choice === "scryPlace" && arrangerOf(store).unpick(pending)) return;
         store.cancel();
         return;
       }
@@ -110,7 +150,7 @@ export function App() {
       }
       if (s.drawer !== null) return;
       const drawer = DRAWER_KEYS[e.key.toLowerCase()];
-      if (s.screen === "encounter" && encounterKey(e, store, s, scry.current)) {
+      if (s.screen === "encounter" && encounterKey(e, store, s)) {
         e.preventDefault();
         return;
       }
@@ -133,6 +173,7 @@ export function App() {
   const f = fit.frame;
   return (
     <div
+      ref={box}
       data-region="app"
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
@@ -151,8 +192,21 @@ export function App() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <Screen frame={f} />
-      {snap.intro !== null && <IntroCard intro={snap.intro} />}
+      {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
+      {snap.closing && (
+        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+          <Close frame={f} />
+        </div>
+      )}
+      {snap.intro !== null && <CaseCard intro={snap.intro} />}
+      {snap.prologue !== null && <Prologue p={snap.prologue} />}
+      {snap.actCard !== null && <ActCard card={snap.actCard} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
+      <Margin />
+      {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
+      <TipLayer />
+      {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
+      <PeekLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

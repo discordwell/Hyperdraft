@@ -8,14 +8,16 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import type { ApplyStatusOp } from "../ops.ts";
 import { applyStatus as applyStatusTo } from "../engine/statuses.ts";
 import { aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, enemyName, quantity, statusName, voiceOf, words } from "../text/grammar.ts";
+import { andList, namedPhrase, quantity, gameStatusName, voiceOf, words } from "../text/grammar.ts";
 
 export const applyStatus: OpModule<"applyStatus"> = {
   execute(op, ctx, es) {
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
     if (only !== undefined && targets.length === 1) {
-      const n = evalAmount(es, op.stacks, ctx);
+      // Read the amount aimed at the one target, as the many-target path does (rule 68): "each enemy's Bleeding" with one
+      // enemy on the board is that enemy's, not the card's own target's (tune-cards 2026-12-06: Rub Salt In upgraded).
+      const n = evalAmount(es, op.stacks, aimedAt(ctx, only).ctx);
       if (n > 0) applyStatusTo(es, only, op.status, n, ctx);
       return;
     }
@@ -42,7 +44,12 @@ export const applyStatus: OpModule<"applyStatus"> = {
 export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: (k: number) => TextCtx = () => tc): string {
   const first = ops[0];
   if (first === undefined) return "";
-  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => statusName(op.status))));
+  if (ops.length === 1 && doubles(first) && voiceOf(tc) === "you") {
+    const name = gameStatusName(tc.game, first.status);
+    if (first.target.sel === "chosen") return `double the target's ${name}`;
+    if (first.target.sel === "allEnemies") return `double each enemy's ${name}`;
+  }
+  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
     switch (target.sel) {
@@ -53,7 +60,7 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
       case "allEnemies":
         return words("every enemy gains", parts);
       case "named":
-        return words(target.cast === undefined ? `every ${enemyName(tc, target.enemy)} gains` : `${target.cast} gains`, parts);
+        return words(`${namedPhrase(tc, target, "every")} gains`, parts);
       case "subject":
         return words("it gains", parts);
       case "chosen":
@@ -71,6 +78,15 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     case "subject":
       return words("apply", parts, "to it");
     case "named":
-      return words("apply", parts, target.cast === undefined ? `to each ${enemyName(tc, target.enemy)}` : `to ${target.cast}`);
+      return words("apply", parts, `to ${namedPhrase(tc, target, "each")}`);
   }
+}
+
+/**
+ * Stacks equal to the stacks of the same status already on the target ("double the target's Bleeding", Rub Salt In).
+ * Aimed at all enemies, each enemy reads its own (rule 68), so the text says "each enemy's". It is a clause of its own.
+ */
+export function doubles(op: ApplyStatusOp): boolean {
+  const n = op.stacks;
+  return typeof n !== "number" && n.base === 0 && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "chosen" && (op.target.sel === "chosen" || op.target.sel === "allEnemies");
 }

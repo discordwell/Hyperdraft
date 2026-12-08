@@ -147,12 +147,14 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : statusesOf(es, unit)[c.status];
+      return unit === undefined ? 0 : (statusesOf(es, unit)[c.status] ?? 0);
     }
     case "filledSteps":
       return progressSteps(enc.progress).filter((s) => s.filled).length;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
+    case "meterFilled":
+      return enc.progress.meter?.filled ?? 0;
     case "enemies":
       return enc.enemies.length;
     case "energy":
@@ -163,6 +165,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.hand.filter((h) => h.paired).length;
     case "exhausted":
       return enc.piles.exhausted.length;
+    case "scriedThisEncounter":
+      return enc.scried;
     case "spendLimit":
       return es.game.rules.caseTrack.spendLimit(es);
   }

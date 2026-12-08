@@ -219,6 +219,34 @@ describe("numbers shown in combat come from the state the text is given (observe
     );
   });
 
+  it("a counted number of hits shows the number, and a count of 0 keeps its words (tidy, 2026-12-06: \"Deal 5 damage 0 times.\")", () => {
+    const es = makeEs({ enemies: [{}] });
+    const combination = [dmg(5, { times: { base: 0, per: 1, of: { count: "playedThisTurn" } } })];
+    const shown = () => effectText({ game: es.game, combat: { es, ctx: cardCtx(1, { attack: false }) } }, combination, null);
+    expect(shown()).toBe("Deal 5 damage once for each card you played this turn.");
+    es.enc.turnState.played = 1;
+    expect(shown()).toBe("Deal 5 damage.");
+    es.enc.turnState.played = 3;
+    expect(shown()).toBe("Deal 5 damage 3 times.");
+  });
+
+  it("a counted amount that comes to 0 keeps its words, which say what the card waits on (tidy look, 2026-12-06: Paper Trail read \"Deal 0 damage.\")", () => {
+    const es = makeEs({ enemies: [{}] });
+    const shown = (effect: Effect) => effectText({ game: es.game, combat: { es, ctx: cardCtx(1, { attack: false }) } }, effect, null);
+    const paperTrail = [dmg(0, { amount: { base: 0, per: 3, of: { count: "windowSize" } } })];
+    const dutchCourage: Effect = [{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }];
+    const snapJudgment: Effect = [{ op: "gainEnergy", n: { base: 0, per: 1, of: { count: "playedThisTurn" } } }];
+    expect(shown(paperTrail)).toBe("Deal 3 damage for each card in your window.");
+    expect(shown(dutchCourage)).toBe("Gain Grit equal to your Drunk.");
+    expect(shown(snapJudgment)).toBe("Gain energy equal to the number of cards you played this turn.");
+    es.enc.piles.window = [1, 2].map((n) => n as never);
+    es.enc.player.drunk = 2;
+    es.enc.turnState.played = 1;
+    expect(shown(paperTrail)).toBe("Deal 6 damage.");
+    expect(shown(dutchCourage)).toBe("Gain 2 Grit.");
+    expect(shown(snapJudgment)).toBe("Gain 1 energy.");
+  });
+
   it("rule 55: an arrival shows how many will come under the cap", () => {
     const es = makeEs({ enemies: [{ enemy: GOON }, {}] });
     const scene = { game: es.game, combat: { es, ctx: ctxFrom({ src: "scene" }) } };

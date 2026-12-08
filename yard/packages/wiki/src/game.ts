@@ -1,11 +1,20 @@
-// What the wiki reads: the noir Game through content-noir's public index, and
+// What the wiki reads for Four Dollars: the Game, its wiki data (glossary,
+// player rules, the "how it differs" page) and its art keys, through
+// content-noir's public index and the client's glyph and cast tables; and
 // every executable example. Other authors add content while the wiki is built,
 // so nothing here names a card, relic or enemy: tables are read whole, and
 // examples are found among the index's exports by shape, so a new exported
 // example (or an exported list of them) shows up without a wiki change.
 
-import type { Game } from "@yard/core";
+import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
+import type { EnemyId } from "@yard/core";
+import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS } from "../../client/src/assets/cast.ts";
+import { DERIVED_ENEMY } from "../../client/src/shared/assets/catalog.ts";
+import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
+import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
+import { SHADE } from "../../client/src/stage/figure-shade.ts";
+import type { EnemyLook, GameArt } from "./art.ts";
 import type { AnyExample } from "./examples.ts";
 import { wikiExamples } from "./examples/index.ts";
 
@@ -34,13 +43,113 @@ export function contentExamples(index: Record<string, unknown>): AnyExample[] {
 
 export type Source = {
   readonly game: Game;
+  readonly wiki: WikiData;
+  readonly art: GameArt;
   /** Content's examples first, then the wiki's own. Ids are unique. */
   readonly examples: readonly AnyExample[];
 };
 
+const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
+const PAINTED_AT: Readonly<Record<string, readonly [number, number]>> = { trapped_sandhog: [76, 26] };
+const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY)]);
+
+/**
+ * The enemy that wears the cast figures in a fight, one per person it is shown as (the client's catalog draws the
+ * Debtor so: cast.ts CAST_FIGURES), and the name each figure shows: a person's from the cast table, or "a yard man".
+ */
+const CAST_FIGURE_ENEMY = "debtor";
+function castFigureLabel(fig: string): string {
+  const person = fig.replace(/^debtor_/, "");
+  const name = Object.entries(CAST).find(([, who]) => who === person)?.[0];
+  return name ?? "A yard man";
+}
+
+function enemyLook(id: EnemyId): EnemyLook {
+  const shade = SHADE[id] ?? null;
+  if (id === CAST_FIGURE_ENEMY) {
+    const figures = [...CAST_FIGURES].sort((x, y) => Number(x.includes("yard_man")) - Number(y.includes("yard_man"))).map((f) => ({ art: `char/${f}/idle`, label: castFigureLabel(f) }));
+    return { art: `char/${CAST_FIGURES.find((f) => f.includes("yard_man"))}/idle`, figures, sharesWith: null, shade };
+  }
+  // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55) painted the Runner and the Debtor their own figures, so
+  // no enemy is drawn with another's now; the client's DERIVED_ENEMY is only its fallback for an art set without them.
+  void DERIVED_ENEMY;
+  return { art: `char/${id}/idle`, figures: [], sharesWith: null, shade };
+}
+
+/**
+ * An intent glyph's words for the wiki's key: the screen's name for it, and its line with the fight's own numbers and
+ * names written as any (the screen fills them in from the fight).
+ */
+const ANY: Readonly<Record<string, string>> = { n: "N", card: "Junk card", pile: "discard pile, or on top of your draw pile" };
+const LINES: Partial<Record<SymbolName, string>> = {
+  arrive: "Enemies come in at the end of the enemy turn and act from the next.",
+  gift: "Puts a card into your hand.",
+  pour: "Adds N Drunk to you.",
+  advance: "Fills N boxes of the rival's meter; when it is full, its result happens.",
+  rewrite: "A step becomes another. Progress on it stays.",
+  swap: "One move of an enemy or the Scene becomes another.",
+  heal: "Heals N HP.",
+  clue: "Sets a flag: the story remembers this.",
+  coin: "Pays N gold.",
+};
+function glyphWords(glyph: string): { name: string; line: string } | null {
+  const d = (SYMBOLS as Readonly<Record<string, { name: string; line: string }>>)[glyph];
+  if (d === undefined) return null;
+  const line = LINES[glyph as SymbolName] ?? d.line.replace(/\{(\w+)\}/g, (_, k: string) => ANY[k] ?? k);
+  return { name: d.name, line };
+}
+
+/** Four Dollars' art keys, as the client's catalog names them (client/src/shared/assets/catalog.ts). */
+export const noirArt: GameArt = {
+  glyphs: Object.fromEntries(Object.entries(SYMBOLS).map(([k, v]) => [k, v.svg])),
+  partGlyph: (p) => {
+    switch (p.part) {
+      case "hit":
+        return p.how === null ? "fist" : HOW_SYMBOL[p.how];
+      case "block":
+        return "shield";
+      case "status":
+        return STATUS_SYMBOL[p.status];
+      case "arrives":
+      case "call":
+        return "arrive";
+      case "flees":
+        return "flee";
+      case "junk":
+        return "junk";
+      case "card":
+        return "gift";
+      case "drinks":
+        return "pour";
+      case "gold":
+        return "coin";
+      case "flag":
+        return "clue";
+      default:
+        return p.part;
+    }
+  },
+  glyphWords,
+  card: (id) => `card/${id}`,
+  relic: (id) => `relic/${id}`,
+  enemy: enemyLook,
+  place: (caseId) => `bg/case/${caseId}`,
+  person: (person) => (busted.has(person) ? { art: `bust/${person}`, kind: "portrait" } : figured.has(person) ? { art: `person/${person}`, kind: "figure" } : null),
+  // Where each is painted (the plate as art-acts painted it: the trapped sandhog's arm in Section Four's upper right).
+  paintedIn: Object.fromEntries(PAINTED_IN.map((p) => [p, PAINTED_AT[p] ?? [50, 50]])),
+  castBust: (name) => {
+    const who = CAST[name];
+    return who === undefined || who === null ? null : `bust/${who}`;
+  },
+};
+
+/**
+ * The game under its default tuning (loose) and every example. The wiki states the default tuning's numbers: its worked
+ * examples check them (BRIEF 5.11; extra loose's differences are listed in yard/notes/tune-extra-loose.notes.md).
+ */
 export function loadSource(): Source {
   const fromContent = contentExamples(noirIndex as unknown as Record<string, unknown>);
   const ids = new Set(fromContent.map((e) => e.id));
   const examples = [...fromContent, ...wikiExamples.filter((e) => !ids.has(e.id))];
-  return { game: noirIndex.noir, examples };
+  return { game: noirIndex.noir, wiki: noirIndex.wiki, art: noirArt, examples };
 }

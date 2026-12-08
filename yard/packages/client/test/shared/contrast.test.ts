@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
+import { CSS as WIKI_CSS } from "../../../wiki/src/site/assets.ts";
 
 type RGB = readonly [number, number, number];
 
@@ -65,5 +66,32 @@ describe("chips and HP numbers read on any picture (skin B)", () => {
     let least = Infinity;
     for (const bg of BACKGROUNDS) least = Math.min(least, ratio(over(p.text, bg), over(p.back, bg)));
     expect(least).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// The tidy look (2026-12-06): in a hand of six or more, each card shows only its left edge, its frame, and in
+// greyscale the uncommon's steel frame and the rare's gold were one grey (contrast 1.1), the steel 1.8:1 on the cream
+// face. The three frames are three greys, and each marked frame reads on the face (the gold, a hue as well, at 2:1).
+describe("a card's rarity reads by its frame alone, in greyscale too (skin B)", () => {
+  const card = skinB.color.card;
+  const frames = { common: parse(card.frame).rgb, uncommon: parse(card.rarity.uncommon.frame).rgb, rare: parse(card.rarity.rare.frame).rgb };
+  it("common, uncommon and rare frames are three greys, each 1.5:1 or more from the next", () => {
+    expect(ratio(frames.common, frames.uncommon)).toBeGreaterThanOrEqual(1.5);
+    expect(ratio(frames.uncommon, frames.rare)).toBeGreaterThanOrEqual(1.5);
+  });
+  it("a marked frame stands 2:1 or more on the card's face (the steel was 1.8), and its corner's glyph 3:1 on the corner", () => {
+    for (const m of ["uncommon", "rare"] as const) {
+      expect(ratio(frames[m], parse(card.fill).rgb), m).toBeGreaterThanOrEqual(2);
+      expect(ratio(parse(card.rarity[m].fill).rgb, parse(card.rarity[m].text).rgb), `${m}'s glyph`).toBeGreaterThanOrEqual(3);
+    }
+  });
+  // The tidy look: the wiki's gold (#c9962a) was not the game's, and its upgraded faces took the red frame in place of
+  // their rarity's.
+  it("the wiki prints the game's rarity inks, and an upgraded face keeps its rarity's frame", () => {
+    const ink = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i").exec(WIKI_CSS)?.[1]?.toLowerCase();
+    expect(ink("rarity-uncommon")).toBe(card.rarity.uncommon.frame.toLowerCase());
+    expect(ink("rarity-uncommon-corner")).toBe(card.rarity.uncommon.fill.toLowerCase());
+    expect(ink("rarity-rare")).toBe(card.rarity.rare.frame.toLowerCase());
+    expect(WIKI_CSS).not.toMatch(/data-rarity="(uncommon|rare)"\]:not\(\.card-up\)/);
   });
 });

@@ -5,7 +5,7 @@ import type { Observation } from "@yard/core";
 import { buildExampleState, cardId, caseId, leadId, observe, relicId, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
-import { encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
+import { NOIR_VOCABULARY, encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
 
 describe("action names", () => {
   it("names each legal action readably, in legal order", () => {
@@ -34,12 +34,14 @@ describe("action names", () => {
   it("names board, reward and fence actions from what the screen shows", () => {
     const base = encounterObservation();
     const board: Observation = {
+      ...NOIR_VOCABULARY,
       run: base.run,
       screen: {
         view: "board",
         offDutyLeft: 4,
         offDutyNot: null,
         offDutyUsable: 4,
+        restHeals: 0,
         mustFollow: null,
         leads: [
           {
@@ -50,7 +52,7 @@ describe("action names", () => {
             routes: ["the docks", "the house"],
             lastDay: 5,
             reward: "15 gold and a card",
-            pays: [{ gold: 15, relic: false, card: true }],
+            pays: [{ gold: 15, relic: false, card: true, takes: [] }],
             cold: "the letter burns",
             goesCold: { cold: "consequence", says: "the letter burns", cases: [] },
             redPencil: false,
@@ -72,6 +74,7 @@ describe("action names", () => {
     expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 off-duty actions left; the days left allow 2):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
+      ...NOIR_VOCABULARY,
       run: base.run,
       screen: {
         view: "fence",
@@ -174,6 +177,7 @@ describe("the text screen", () => {
   it("renders a reward and the end of a run", () => {
     const base = encounterObservation();
     const reward = renderObservation({
+      ...NOIR_VOCABULARY,
       run: base.run,
       screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }] } },
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }],
@@ -181,12 +185,13 @@ describe("the text screen", () => {
     expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
     // Ruling 23 (2026-12-04): an elite's relic is chosen of two, on the same screen.
     const elite = renderObservation({
+      ...NOIR_VOCABULARY,
       run: base.run,
       screen: { view: "reward", choice: { choice: "eliteRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }, { relic: relicId("umbrella"), name: "Umbrella", text: "Rain." }] } },
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }, { key: key("takeRelic:umbrella"), action: { t: "takeRelic", relic: relicId("umbrella") } }],
     });
     expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
-    const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
+    const over = renderObservation({ ...NOIR_VOCABULARY, run: base.run, screen: { view: "over", result: "won", ending: [] }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
   });
 });
@@ -202,7 +207,7 @@ describe("the Ashworth Study screen", () => {
   const lines = renderObservation(observe(noir, state)).split("\n");
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
-    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
     expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 

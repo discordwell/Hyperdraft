@@ -136,6 +136,18 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   lives in one place, so these left `Economy`; `economy.drunkCap` stays only
   as a mirror packages/client still reads.
 
+**Named tunings** (`core/src/tunings.ts`; BRIEF 5.11, 2026-12-06: "let me play both the loose and the extra loose
+ones"). A game may carry several sets of numbers for one content: `Game.tunings` holds the content as written (the
+default tuning's) and a list of `NamedTuning`s, each a map of dotted content paths to values. A value replaces a leaf
+of the same kind (a number, a word, a yes-or-no, a list of numbers or words) and must change it, so a tuning can move a
+cost, an amount, a rarity or an enemy's HP but cannot fork the card list or the rules' structure (`tuningFaults`).
+`withNamedTuning(game, name)` gives the game under a tuning, one memoized `Game` a name, with `Game.tuningName` set. A
+run records its tuning (`RunState.tuning`, absent for the default, so a default run's state is byte for byte what it
+was before tunings) and its content hash is the tuned content's; `RunSetup.tuning` chooses it at `newRun`, and
+`gameForRun(game, run)` gives the game a saved or replayed state plays under. A run log's setup names the tuning too
+(protocol `RunLogSetup.tuning`), so its replay plays that tuning's game. The numbered rules state the economy and
+the status factors as text, so a tuning leaves those alone until the rules read them from the game.
+
 ### 2.3 Operations (`core/src/ops.ts`)
 
 An effect is `readonly Op[]`, run one at a time (rule 68). `Op` is a closed
@@ -924,12 +936,13 @@ rerun after any content change. The results and recommendations are in
   spend brings in among them, with where its figure waits), the total past
   Block, the hand cards kept, and the next turn's Bleeding. The observation's
   intents and Incoming are this plan with no spend (`planOf`), so the chips,
-  the heart tag and the hatch read one call staged or not. An arrival's move
-  is shown when its pattern fixes it (an opener, a cycle); a pick it rolls as
-  it comes in (rule 48) is not rolled yet, so on the copy it does nothing, its
-  hits are left out, and the plan names it in `unknown` (`hiddenPick`, beside
-  `hiddenIntents` and `unseenCard`): the totals are then the known part, a
-  floor, and nothing is guessed.
+  the heart tag and the hatch read one call staged or not. An arrival the end
+  of your turn brings in is just in (rule 54): it lands nothing in the coming
+  enemy turn, and its move shown is the turn after's when its pattern fixes
+  it (an opener, a cycle); a pick it rolls as it comes in (rule 48) is not
+  rolled yet and shows as not known. What the plan cannot know it names in
+  `unknown` (`hiddenIntents`, `unseenCard`): the totals are then the known
+  part, a floor, and nothing is guessed.
 - **Rule 155: does nothing.** An action whose intent ran in the forecast
   with no event and no swap shows no intent: an Advance on a full meter, a
   Rewrite of a filled step. One that never comes to act is judged from its

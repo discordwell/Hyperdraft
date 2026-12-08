@@ -11,7 +11,7 @@ import { ActorView } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
 import type { Sample } from "../../src/stage/rig.ts";
 
-const ART: PoseArt = { texture: Texture.EMPTY, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, width: 80, height: 200, mask: null, placed: null, poseScale: 1, status: "real" };
+const ART: PoseArt = { texture: Texture.EMPTY, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, ends: { left: 100, right: 100 }, width: 80, height: 200, mask: null, placed: null, poseScale: 1, status: "real" };
 
 /** An ActorView with its idle loaded (loading reads images, which Node has none of). */
 function viewWithArt(): ActorView {
@@ -23,7 +23,7 @@ function viewWithArt(): ActorView {
 }
 
 const rig = (over: Partial<Rig>): Rig => ({ who: 1, kind: "fighter", height: 200, clip: null, ...over }) as Rig;
-const at = (over: Partial<Sample>): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, sx: 1, sy: 1, pose: "idle", ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, ...over });
+const at = (over: Partial<Sample>): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, ...over });
 const FILTERS = { flash: null, ink: null };
 
 describe("a figure's masks", () => {

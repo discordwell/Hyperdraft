@@ -1,3 +1,6 @@
 review-4a/
 verify-client/
 verify-drunk/
+packages/wiki/report/
+# A job's chunks are sim output: `yard reap output` keeps the last two rounds; the job's result in results/ is tracked.
+runs/*/jobs/

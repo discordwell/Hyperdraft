@@ -2,17 +2,49 @@
 // each one's output, print one line a step and the output of any that failed, and the workers flag.
 
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Manifest, Part } from "../packages/core/node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
+import { withSlots } from "../packages/lock/src/index.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
 export const YARD = fileURLToPath(new URL("..", import.meta.url));
 
-export type Step = { readonly name: string; readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>> };
+export type Step = {
+  readonly name: string;
+  readonly cmd: string;
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  /** The worker lock's slots the step holds while it runs (BUILD.md E1); `inner` is the threads its tests start themselves. */
+  readonly slots?: { readonly hold: number; readonly inner?: number };
+  /** The part of the game's manifest the step reads; a game without it lists the step as not run (forGame). */
+  readonly needs?: Part;
+};
 
 export type Done = { readonly step: Step; readonly ok: boolean; readonly seconds: number; readonly output: string };
 
-/** Runs one step from yard/, its output kept for the report. */
+/**
+ * Runs one step from yard/, its output kept for the report. A step with `slots` waits for them on the machine's worker
+ * lock (packages/lock) and runs on what it is granted: its `--maxWorkers` is cut to the grant, less `inner`.
+ */
 export function runStep(step: Step): Promise<Done> {
+  const s = step.slots;
+  if (s === undefined) return spawnStep(step);
+  return withSlots(
+    s.hold,
+    ({ slots, env }) =>
+      spawnStep({
+        ...step,
+        args: step.args.map((a) => (a.startsWith("--maxWorkers=") ? `--maxWorkers=${Math.max(1, slots - (s.inner ?? 0))}` : a)),
+        env: { ...step.env, ...env },
+      }),
+    { what: step.name },
+  );
+}
+
+function spawnStep(step: Step): Promise<Done> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(step.cmd, step.args, { cwd: YARD, env: { ...process.env, ...step.env, FORCE_COLOR: "0", NO_COLOR: "1" } });
@@ -45,6 +77,58 @@ export function finish(title: string, t0: number, done: readonly Done[]): number
   return failed.length === 0 ? 0 : 1;
 }
 
+/** The game a loop runs on: `--game <id>` in its arguments (default four-dollars), its manifest read once. */
+export const loopGame = (argv: readonly string[]): Manifest => readManifest(gameArg(argv));
+
+/**
+ * The steps a game can run. A step that needs a part the game's manifest does not name (a wiki, say) is not run, and
+ * the loop says which part; it never runs that step on another game's part. The game's pack is typechecked even where
+ * the loop's list does not name its package, so a loop green on a game has compiled that game.
+ */
+export function forGame(steps: readonly Step[], game: Manifest): Step[] {
+  const run = steps.filter((s) => {
+    if (s.needs === undefined || hasPart(game, s.needs)) return true;
+    console.log(`not run ${s.name}: ${game.id} has no ${s.needs} (yard/games/${game.id}/game.json names none)`);
+    return false;
+  });
+  const pack = packProject(game);
+  if (!run.some((s) => s.args[0] === "-p" && s.args[1] === pack)) run.push(tsc(pack));
+  return run;
+}
+
+/** The pack's TypeScript project, from yard/: the nearest folder above its module that holds a tsconfig.json. */
+function packProject(game: Manifest): string {
+  const module = pathIn(game, game.pack.module);
+  for (let dir = dirname(module); relative(YARD, dir) !== "" && !relative(YARD, dir).startsWith(".."); dir = dirname(dir)) {
+    if (existsSync(join(dir, "tsconfig.json"))) return relative(YARD, dir);
+  }
+  return relative(YARD, dirname(module));
+}
+
+/**
+ * The graphics loops draw a game through its client. The client at yard/packages/client draws the first game alone until
+ * it takes a game's skin (BUILD.md X5), so another game, with a client or without one, is refused, never drawn as it.
+ */
+export function needClient(game: Manifest, what: string): void {
+  needPart(game, "client", what);
+  if (game.id !== DEFAULT_GAME) throw new ManifestError(`${game.id} names a client, but the client draws ${DEFAULT_GAME} alone until it takes a game's skin (BUILD.md X5), so ${what} cannot draw ${game.id}`);
+}
+
+/**
+ * The tests and types of a game's own art and audio tables (`yard/games/<id>/art`, `yard/games/<id>/audio`; BUILD.md
+ * M2), where the game has them: a `vitest.config.ts` there is run, a `tsconfig.json` there is typechecked. A game
+ * without the folders has no step, so nothing of one game's tables runs for another.
+ */
+export function gameTableSteps(game: Manifest): Step[] {
+  return (["art", "audio"] as const).flatMap((kind) => {
+    const dir = `games/${game.id}/${kind}`;
+    return [
+      ...(existsSync(join(YARD, dir, "vitest.config.ts")) ? [{ name: `${dir} tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
+      ...(existsSync(join(YARD, dir, "tsconfig.json")) ? [tsc(dir)] : []),
+    ];
+  });
+}
+
 /** `--workers N` from the arguments, or the machine's default (packages/sim/src/pool.ts defaultWorkers). */
 export function workersOf(argv: readonly string[]): number {
   const i = argv.indexOf("--workers");
@@ -55,9 +139,11 @@ export function workersOf(argv: readonly string[]): number {
 }
 
 export const tsc = (project: string): Step => ({ name: `tsc ${project}`, cmd: "node_modules/.bin/tsc", args: ["-p", project] });
-export const vitest = (name: string, project: string, workers: number, env?: Record<string, string>): Step => ({
+/** A vitest project on `workers` threads, holding that many slots of the worker lock plus `inner` (threads its tests start). */
+export const vitest = (name: string, project: string, workers: number, env?: Record<string, string>, inner = 0): Step => ({
   name,
   cmd: "node_modules/.bin/vitest",
   args: ["run", "--project", project, `--maxWorkers=${workers}`],
+  slots: { hold: workers + inner, inner },
   ...(env === undefined ? {} : { env }),
 });

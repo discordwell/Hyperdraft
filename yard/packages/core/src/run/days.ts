@@ -78,6 +78,8 @@ export function endDay(sim: Sim): void {
     if (next === undefined) throw new Error(`act ${run.act} is the last act; its boss ends the run`);
     run.act = next.act;
     run.day = 1;
+    // Run-whole.md R8 (2026-12-06): the act card, between the last act's rewards and day 1.
+    sim.log.emit({ e: "actStarted", act: next.act, name: next.name, line: next.card?.line ?? null });
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;

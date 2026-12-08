@@ -90,7 +90,7 @@ function toAction(labels: Labels, a: ExampleAction): Action {
       return { t: "endTurn", spend, optionalFirst: a.optionalFirst };
     }
     case "scry":
-      return { t: "scryPlace", at: a.at };
+      return { t: "scryPlace", window: a.keep.map((l) => cardLabel(labels, l)) };
   }
 }
 

@@ -4,8 +4,9 @@
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
 import type { Difficulty, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { caseDef, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, caseId, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
+import type { EncounterSetup } from "./bot.ts";
 import { encounterState, rand, randomEncounterSetup } from "./bot.ts";
 import { publicModel } from "./model.ts";
 import type { SkillName } from "./cli.ts";
@@ -17,22 +18,36 @@ import { loadGame, makeBot } from "./task.ts";
 export type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: GameState };
 
 /** What only the step into a state shows: a turn starting, a wave coming in, a rest taken. */
-export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean };
+/** `actCard`: the act whose card the step into this state showed (run-whole.md R8: `actStarted`), or null. */
+export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null };
 
-const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false };
+const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null };
 
 /**
  * A state of real play: a whole run (skill, seed, difficulty) or a sampled encounter (any case, a random deck,
  * relics and flags, as the fire census draws them from `seed`; its difficulty is the draw's), and how many actions in.
  */
-export type Where = { readonly kind: "run" | "encounter"; readonly skill: SkillName; readonly seed: number; readonly difficulty: Difficulty; readonly at: number };
+/**
+ * A state of real play: a run's, or a sampled encounter's (a random deck, relics, HP and flags, as the fire census draws
+ * them). `case`: a sampled encounter of that case alone, for a beat real play seldom reaches (the trunk, 2026-12-07:
+ * with three acts' cases sampled, the Roofs came up about eight times in 600, and its last beat about one fight in
+ * fourteen).
+ */
+export type Where = { readonly kind: "run" | "encounter"; readonly skill: SkillName; readonly seed: number; readonly difficulty: Difficulty; readonly at: number; readonly case?: string };
 
 /** Actions a sampled encounter is played for at most. */
 const ENCOUNTER_CAP = 400;
+/**
+ * A whole run's scan stops in a fight past this turn (the join, 2026-12-07). The expert (T2) will not fill a step whose
+ * filling turns the room against it and kills a returning last wave for ever (the Spur's lamp, Ashworth's Mirrors:
+ * notes/trunk.notes.md, the trace), to the 20,000-action cap; the rest of such a run is the same turn again, and one
+ * took an hour of a frames round.
+ */
+const FIGHT_TURN_CAP = 60;
 
 /** A frame's id: where it comes from. */
 export function frameId(w: Where): string {
-  return w.kind === "run" ? `run/${w.skill}/${w.difficulty}/${w.seed}/${w.at}` : `encounter/${w.skill}/${w.seed}/${w.at}`;
+  return w.kind === "run" ? `run/${w.skill}/${w.difficulty}/${w.seed}/${w.at}` : `encounter/${w.skill}/${w.case === undefined ? "" : `${w.case}/`}${w.seed}/${w.at}`;
 }
 
 /** A state's tags, and `first` for a turn start that is the first of its beat in its fight (a later turn's is not). */
@@ -43,12 +58,14 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  * - in an encounter: `case:<id>`, `beat:<n>` (the open beat, 1-based; the last once every step is filled),
  *   `tier:<tier>`, `turn-start` (a player turn has just started: nothing played yet), `tell` (a wave's tell shows:
  *   the Scene's, or a waiting enemy due next turn), `wave-in` (a wave came in at the end of the last enemy turn),
+ *   `just-in` (an enemy came in during this turn and will not act in the coming enemy turn, rule 54),
  *   `choice:<kind>` (a scry to place, or cards to put on top or Exhaust), `drunk:<n>`, `hand:<n>`, `enemies:<n>`,
  *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP);
- * - between fights: `screen:board` and `leads:<n>`, `screen:rest` (the board as a rest has just healed: the client
- *   plays its rest beat over it), `screen:study`, `screen:fence`, `screen:reward` with `choice:card`,
+ * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `screen:rest` (the board as a
+ *   rest has just healed: the client plays its rest beat over it), `screen:study`, `screen:shop` (the Fence), `screen:reward` with `choice:card`,
  *   `screen:relic` with `choice:eliteRelic` or `choice:bossRelic`, `screen:won`, `screen:lost`;
- * - always `day:<n>`.
+ * - always `day:<n>` and `act:<n>`; `act-card:<n>` on the first state of a later act, the step into it having shown that
+ *   act's card (run-whole.md R8).
  */
 export function frameTags(game: Game, obs: Observation, moment: Moment): string[] {
   const s = obs.screen;
@@ -60,13 +77,16 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       if (moment.turnStart) tags.push("turn-start");
       if (s.scene.tell !== null || s.stage.waiting.some((w) => w.due)) tags.push("tell");
       if (moment.waveIn) tags.push("wave-in");
+      // Rule 54 (2026-12-06, BRIEF 5.8): someone came in during this turn and sits the coming enemy turn out.
+      if (s.enemies.some((e) => e.justIn)) tags.push("just-in");
       if (s.pending !== null) tags.push(`choice:${s.pending.choice}`);
       tags.push(`drunk:${s.drunk}`, `hand:${s.hand.length}`, `enemies:${s.enemies.length}`);
       if (s.incoming.afterBlock >= obs.run.hp) tags.push("dying");
       break;
     }
     case "board":
-      tags.push(moment.rested ? "screen:rest" : "screen:board", `leads:${s.leads.length}`);
+      // Between cases the board is the office (office-and-city.md §2); its map and districts are drawn from it (loops/frames.ts).
+      tags.push(moment.rested ? "screen:rest" : "screen:office", `leads:${s.leads.length}`);
       break;
     case "reward":
       tags.push(s.choice.choice === "card" ? "screen:reward" : "screen:relic", `choice:${s.choice.choice}`);
@@ -75,11 +95,14 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       tags.push(s.result === "won" ? "screen:won" : "screen:lost");
       break;
     case "study":
+      tags.push("screen:study");
+      break;
     case "fence":
-      tags.push(`screen:${s.view}`);
+      tags.push("screen:shop");
       break;
   }
-  tags.push(`day:${obs.run.day}`);
+  tags.push(`day:${obs.run.day}`, `act:${obs.run.act}`);
+  if (moment.actCard !== null) tags.push(`act-card:${moment.actCard}`);
   return tags;
 }
 
@@ -95,7 +118,8 @@ function events(entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[
 function momentOf(after: GameState, log: readonly LogEntry[], rested: boolean): Moment {
   const es = events(log);
   const inPlay = after.screen.screen === "encounter" && after.screen.enc.phase === "player" && after.screen.enc.turnState.played === 0;
-  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested };
+  const card = es.find((e): e is Extract<GameEvent, { e: "actStarted" }> => e.e === "actStarted");
+  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act };
 }
 
 const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(splitFlags(SKILLS[skill].flags)).spec);
@@ -106,18 +130,23 @@ const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(sp
  */
 function playRun(game: Game, w: Where, visit: (at: number, state: GameState, obs: Observation, m: Moment) => boolean | void): void {
   const sampled = w.kind === "encounter";
-  let state = sampled ? encounterState(game, randomEncounterSetup(game, rand(w.seed)), w.seed) : newRun(game, { seed: seed(w.seed), difficulty: w.difficulty });
+  const setup = (): EncounterSetup => {
+    const drawn = randomEncounterSetup(game, rand(w.seed));
+    return w.case === undefined ? drawn : { ...drawn, caseId: caseId(w.case) };
+  };
+  let state = sampled ? encounterState(game, setup(), w.seed) : newRun(game, { seed: seed(w.seed), difficulty: w.difficulty });
   const bot = botOf(game, w.skill);
   bot.reset();
   let moment: Moment = { ...NO_MOMENT, turnStart: state.screen.screen === "encounter" };
   for (let at = 0; at < (sampled ? ENCOUNTER_CAP : 20_000); at++) {
     // A sampled encounter's states are its fight's: what follows it is no run's.
     if (sampled && state.screen.screen !== "encounter") return;
+    if (!sampled && state.screen.screen === "encounter" && state.screen.enc.turn > FIGHT_TURN_CAP) return;
     const obs = observe(game, state);
     if (visit(at, state, obs, moment) === true || state.screen.screen === "over") return;
     const key = bot.decide(obs, publicModel(game, state)).key;
-    const legal = obs.legal.find((l) => l.key === key);
-    if (legal === undefined) throw new Error(`frames: ${w.skill} chose ${key}, which is not legal`);
+    const legal = legalAction(game, state, key);
+    if (legal === null) throw new Error(`frames: ${w.skill} chose ${key}, which is not legal`);
     const r = step(game, state, legal.action, { events: true });
     if (!r.ok) throw new Error("frames: a legal action was rejected");
     moment = momentOf(r.state, r.events, legal.action.t === "offDuty" && legal.action.what === "rest");

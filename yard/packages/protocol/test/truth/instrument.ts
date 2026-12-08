@@ -12,8 +12,8 @@ export type Tagged = {
   readonly by: EffectSource | null;
   /** The innermost operation running. */
   readonly op: Op | null;
-  /** As that operation started: your statuses, its one target's statuses (null for none or several), the unseen pile's size, and every card a draw could reach. */
-  readonly at: { readonly you: Statuses; readonly target: Statuses | null; readonly unseen: number; readonly drawable: number } | null;
+  /** As that operation started: your statuses, its one target's statuses (null for none or several), every card a scry could reveal (rule 90: the unseen pile and the discard pile), and every card a draw could reach. */
+  readonly at: { readonly you: Statuses; readonly target: Statuses | null; readonly revealable: number; readonly drawable: number } | null;
 };
 
 /** An operation as it started to run. */
@@ -37,7 +37,7 @@ export function instrument(base: Game): Instrumented {
             const targets = "target" in op && op.target !== undefined ? selectUnits(es, op.target as never, ctx) : [];
             const only = targets.length === 1 ? targets[0]! : null;
             const p = es.enc.piles;
-            const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, unseen: p.unseen.length, drawable: p.window.length + p.unseen.length + p.discard.length };
+            const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, revealable: p.unseen.length + p.discard.length, drawable: p.window.length + p.unseen.length + p.discard.length };
             running.push({ by: ctx.source, op, at });
             starts.push({ by: ctx.source, op, at });
             try {

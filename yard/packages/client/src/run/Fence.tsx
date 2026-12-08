@@ -7,24 +7,47 @@
 // opens a dialog of the deck, where REMOVE commits the card picked. The old
 // screen said BUY, NEED 36 MORE, CARDS, RELICS and "Leave. This ends the day."
 // in words: about 90 (screen look 3).
+// The shop as a place (office-and-city.md §5.2): Act 1's Fence is Sorkin's front counter, Acts 2 and 3's the Gilded
+// Bell's bar; the room's picture stands behind the wares, the host and the host's line at the left, and the removal is
+// named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import type { CardFaceView, CardView } from "@yard/core";
+import type { ActNo, CardFaceView, CardView, FlagId, Observation } from "@yard/core";
+import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { Find } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
+import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
-/** Story bible part 2 §7, Rosa Quill's line. */
-const ROSA = "I sell drinks and I sell what I hear. Only one of them's watered.";
+/** Who keeps the shop in an act, and the room it stands in (§5.2). */
+function hostOf(act: number): { readonly bust: string; readonly name: string; readonly room: string; readonly remove: string } {
+  const sorkin = act === 1;
+  return {
+    bust: sorkin ? "bust/sorkin" : "bust/rosa",
+    name: sorkin ? "Abe Sorkin" : "Rosa Quill",
+    room: sorkin ? "shop/pawnshop" : "shop/gilded_bell",
+    remove: sorkin ? "PAWN IT" : "WIPE THE SLATE",
+  };
+}
+
+/** The host's line (§11.5): the day off's line for the act, the first variant whose flags hold. */
+function hostLine(act: ActNo, flags: readonly FlagId[]): string {
+  const d = noirStory.daysOff.find((x) => x.act === act && x.kind === "fence");
+  if (d === undefined) return "";
+  const on = new Set(flags);
+  const v = d.lineWhen?.find((w) => w.when.every((c) => on.has(c.flag) === c.set))?.then ?? d.line;
+  return v.join(" ");
+}
 
 /**
  * The six card faces' scale: 1.15 at 1440 and the hand's size from 1279 down, but never wider than the row.
@@ -75,32 +98,42 @@ function Sold(props: { readonly name: string; readonly kind: "card" | "relic" })
   );
 }
 
-/** Rosa: her picture (her name its tooltip), her line, your gold and LEAVE. */
-function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null }) {
-  const bust = useTip({ title: "Rosa Quill", line: "She runs the Fence." });
+/** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
+function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
+  const host = hostOf(props.act);
+  const bust = useTip({ title: host.name, line: "Runs the Fence." });
   const leave = useTip({ title: "Leave", line: "This ends the day." });
   return (
-    <aside className="col fence-rosa" style={{ gap: 10 }}>
-      <div {...bust} className="rosa-bust" role="img" aria-label="Rosa Quill" style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
-        <Art assetKey="bust/rosa" act={props.act} />
+    <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
+      <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
+        <Art assetKey={host.bust} act={props.act} />
       </div>
-      <p className="serif rosa-line" style={{ fontStyle: "italic", margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-        “{ROSA}”
+      <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+        “{props.line}”
       </p>
+      <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
         <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "What you have to spend." }} />
       </div>
-      <ActionButton actionKey={props.leave} className="btn-big btn-wide" tip={leave}>
-        LEAVE
-      </ActionButton>
+      {props.look ? (
+        <LookBack />
+      ) : (
+        <ActionButton actionKey={props.leave} className="btn-big btn-wide" tip={leave} moveOn="leave">
+          LEAVE
+        </ActionButton>
+      )}
     </aside>
   );
 }
 
-export function Fence(props: { readonly frame: Frame }) {
+/**
+ * `look`: the Fence as entering would show it, the day off not yet taken (the owner, 2026-12-06): BACK for LEAVE, and
+ * the first purchase or removal takes the day off and makes it (run/hub/dayoff.tsx's DayOffLook routes the press).
+ */
+export function Fence(props: { readonly frame: Frame; readonly look?: Observation }) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.shown;
+  const obs = props.look ?? snap.shown;
   if (obs === null || obs.screen.view !== "fence") return null;
   const f = obs.screen;
   const act = obs.run.act;
@@ -111,13 +144,16 @@ export function Fence(props: { readonly frame: Frame }) {
   const k = fenceFaceScale(props.frame.size.w);
   const removeShort = Math.max(0, f.removalPrice - gold);
   const listOf = (c: CardFaceView) => {
-    const rarity = content.cards[c.card]?.rarity;
+    const rarity = c.rarity;
     return rarity === "common" || rarity === "uncommon" || rarity === "rare" ? content.economy.cardPrice[rarity] : null;
   };
   return (
     <RunScreen region="fence">
+      <div className="room-pic" data-room={hostOf(act).room}>
+        <Art assetKey={hostOf(act).room} act={act} fit="cover" />
+      </div>
       <div className="fence-grid">
-        <Rosa act={act} gold={gold} leave={keyOf(obs, "leaveFence")} />
+        <Rosa act={act} gold={gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(6, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {
@@ -137,7 +173,9 @@ export function Fence(props: { readonly frame: Frame }) {
                       data={{ ware: c.card.card }}
                       tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, cut from ${list}` : ""}. It goes into your deck.` }}
                     >
-                      <ScaledCard face={c.card} act={act} />
+                      <Find rarity={c.card.rarity}>
+                        <ScaledCard face={c.card} act={act} />
+                      </Find>
                       <Price price={c.price} list={list} short={short} />
                     </Ware>
                   )}
@@ -155,13 +193,16 @@ export function Fence(props: { readonly frame: Frame }) {
                     <Sold name={r.name} kind="relic" />
                   ) : (
                     <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { title: `${r.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
-                      <span className="relic-face on-paper" data-relic-face="true">
+                      {/* The relic stands on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */}
+                      <span className="relic-face relic-ware" data-relic-face="true">
                         <span className="emblem">
                           <Art assetKey={`relic/${r.relic}`} act={act} fit="contain" />
                         </span>
-                        <span className="nm">{r.name}</span>
-                        <span className="tx" data-words="rules">
-                          {r.text}
+                        <span className="relic-tag on-paper">
+                          <span className="nm">{r.name}</span>
+                          <span className="tx" data-words="rules">
+                            {r.text}
+                          </span>
                         </span>
                       </span>
                       <Price price={r.price} short={short} />
@@ -170,17 +211,17 @@ export function Fence(props: { readonly frame: Frame }) {
                 </div>
               );
             })}
-            <RemoveTile price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
+            <RemoveTile label={hostOf(act).remove} price={f.removalPrice} used={f.removalUsed} can={canRemove} short={removeShort} onOpen={() => store.setRemoval({ pick: null })} />
           </div>
         </section>
       </div>
-      {snap.removal !== null && <RemoveDialog deck={obs.run.deck} price={f.removalPrice} />}
+      {snap.removal !== null && <RemoveDialog obs={props.look ?? snap.obs!} price={f.removalPrice} />}
     </RunScreen>
   );
 }
 
 /** REMOVE A CARD (SPEC §7.4) as its symbol and price; it opens the dialog of the deck. */
-function RemoveTile(props: { readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
+function RemoveTile(props: { readonly label: string; readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
   const words: TipWords = props.used
     ? { title: "Removed", line: "One card a visit." }
     : props.can
@@ -193,7 +234,7 @@ function RemoveTile(props: { readonly price: number; readonly used: boolean; rea
     <>
       <span className="remove-face">
         <Fact sym="remove" tone="ink" size={56} focusable={false} tip={words} />
-        REMOVE
+        {props.label}
       </span>
       {props.used ? <Fact sym="tick" tone="ink" size={26} focusable={false} tip={words} /> : <Price price={props.price} short={props.short} />}
     </>
@@ -209,21 +250,22 @@ function RemoveTile(props: { readonly price: number; readonly used: boolean; rea
   );
 }
 
-function RemoveDialog(props: { readonly deck: readonly CardView[]; readonly price: number }) {
+function RemoveDialog(props: { readonly obs: Observation; readonly price: number }) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.obs!;
+  const obs = props.obs;
+  const deck: readonly CardView[] = obs.run.deck;
   const act = obs.run.act;
   const pick = snap.removal?.pick ?? null;
-  const picked = props.deck.find((c) => c.uid === pick) ?? null;
+  const picked = deck.find((c) => c.uid === pick) ?? null;
   return (
-    <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 640, height: 600, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
+    <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick the card that leaves your deck for good." }} />
         <Price price={props.price} short={0} />
       </div>
       <div className="remove-grid">
-        {props.deck.map((c) => {
+        {deck.map((c) => {
           const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
           return (
             <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>

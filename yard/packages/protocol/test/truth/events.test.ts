@@ -50,7 +50,8 @@ describe("playerEvents and playerView", () => {
   });
 
   it("over random encounters, folding playerEvents into playerView gives the next playerView, and every intent event is what the next screen shows", () => {
-    const steps = eachStep(80, [], (before, after, events) => {
+    // 90 encounters (was 80): Act 2's cases end sooner under the random policy, so 80 fell under the 800 steps.
+    const steps = eachStep(90, [], (before, after, events) => {
       const shown = playerEvents(events, observe(noir, before), observe(noir, after));
       expect(JSON.stringify(foldEvents(playerView(before), shown))).toBe(JSON.stringify(playerView(after)));
       const screen = shownOn(observe(noir, after));
@@ -67,6 +68,22 @@ describe("playerEvents and playerView", () => {
       expect(enemyIntents).toEqual([]);
       for (const line of narrate(events, ob, oa)) expect(line).not.toMatch(/changes its intent|will Hesitate/);
     });
+  });
+
+  // Regression (tune-midcheck, 2026-12-06): an enemy that came in during a play was narrated as "changes its intent"
+  // ("Ragpicker 3 changes its intent: now Hook 6."), though it had no intent to change.
+  it("an enemy that comes in during a play is never said to change its intent", () => {
+    let arrivals = 0;
+    eachStep(80, [], (before, after, events) => {
+      const lines = narrate(events, observe(noir, before), observe(noir, after));
+      for (const [i, line] of lines.entries()) {
+        const m = /^(?:.*: )?(.+) arrives \(HP \d+\)\.$/.exec(line);
+        if (m === null) continue;
+        arrivals++;
+        for (const later of lines.slice(i + 1)) expect(later.startsWith(`${m[1]} changes its intent`)).toBe(false);
+      }
+    });
+    expect(arrivals).toBeGreaterThan(0);
   });
 
   it("with Forged Warrant the turn-1 pick under the Hesitate never reaches the player: only Hesitate does", () => {

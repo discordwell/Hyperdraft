@@ -7,25 +7,30 @@ import { describe, expect, it } from "vitest";
 import type { BoardView, EventBlock, Game, GameState, LeadId, StudyView } from "@yard/core";
 import { cardUid, legalActions, newRun, observe, seed, step } from "@yard/core";
 import { actionNames, narrate, parseCommand, renderObservation, shownCardTexts, statusNoteKey } from "../src/index.ts";
-import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen, skill, start } from "./truth/helpers.ts";
+import { BITER, POST, act, caseOf, edit, enc, encounterOf, end, flat, gameWith, noir, screen, skill, start, starter } from "./truth/helpers.ts";
+import { caseId } from "@yard/core";
 
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
 describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
-  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his two Goons (encounter v2 6.4),
-  // and his Call the Boys on turn 2 brings no one.
+  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his boy (encounter v2 6.4;
+  // one boy since tune-fights, 2026-12-06). He came in during your turn, so he sits enemy turn 1 out (rule 54, BRIEF
+  // 5.8), opens with Shakedown on enemy turn 2, and his Call the Boys on turn 3 brings no one.
   const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }), [1, 2]);
+  const turn3 = end(noir, turn2, []);
 
   it("Big Sal's Call the Boys with the Goons at their cap", () => {
-    const v = screen(noir, turn2);
-    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+    // On turn 2 he is just in no more, and still shows the Shakedown he showed as he came in (rule 53).
+    expect(screen(noir, turn2).enemies.find((e) => e.name === "Big Sal")).toMatchObject({ justIn: false, intent: { action: "shakedown" } });
+    const v = screen(noir, turn3);
+    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
     const sal = v.enemies.find((e) => e.name === "Big Sal")!;
     // Rule 155: its glyph with 0 (a Goon's face, none coming), and its sentence as written, so its cap shows.
-    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 2 Goons", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
-    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now: it would change nothing \(rule 155\)$/);
+    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 1 Goon", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
+    expect(lines(turn3).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 1 Goon” does nothing now: it would change nothing \(rule 155\)$/);
     // It does nothing indeed: no Goon arrives in the enemy turn.
-    const after = act(noir, turn2, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+    const after = act(noir, turn3, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(1);
   });
 
   it("a Scene's Quiet is not named: it never does anything", () => {
@@ -50,7 +55,7 @@ describe("missing information 7 and wording 17: what moves a number", () => {
   });
 
   it("each status on the board gets one note saying what it does, once per encounter in the brief form", () => {
-    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).");
+    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn, though an enemy keeps its Exposed the first time after you put Exposed on it (rules 74, 76).");
     expect(lines(s, game).filter((l) => l.startsWith("Note: Grit"))).toEqual([]);
     const known = new Set(shownCardTexts(observe(game, s)));
     expect(known.has(statusNoteKey("exposed"))).toBe(true);
@@ -84,7 +89,7 @@ describe("wording 5: a card that cannot be played, and a refused command, say wh
     expect(screen(noir, empty).hand.find((h) => h.name === "Jab")!.why).toBe("it targets an enemy and none is on the board (rule 71)");
     const scrying = act(noir, s, { t: "play", card: cardUid(3), target: null }).state;
     expect(enc(scrying).pending?.choice.choice).toBe("scryPlace");
-    expect(screen(noir, scrying).hand.every((h) => h.why === "place the scried card first")).toBe(true);
+    expect(screen(noir, scrying).hand.every((h) => h.why === "finish the scry first")).toBe(true);
   });
 
   it("every card the screen marks can be played is played, and every card it refuses is refused", () => {
@@ -238,5 +243,28 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
     });
     expect(screen(noir, plain).drinking.next).toBeNull();
     expect(lines(plain).some((l) => l.startsWith("Next turn:"))).toBe(false);
+  });
+});
+
+// Regression (tune-midcheck, 2026-12-06): a row shows a named enemy as "the Ragman's yard man (Mugger) 4", and the
+// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken.
+describe("a target typed as its row shows it", () => {
+  it("is taken with the kind after a cast name, and names the same play", () => {
+    for (let n = 1; n <= 20; n++) {
+      const s = encounterOf(noir, starter(noir, caseId("the_ledger_cage")), n);
+      const obs = observe(noir, s);
+      const named = actionNames(obs);
+      const v = obs.screen;
+      if (v.view !== "encounter") continue;
+      const who = v.enemies.find((e) => e.cast !== null);
+      const plain = who === undefined ? undefined : named.find((a) => a.name.endsWith(` -> ${who.cast} ${who.uid}`));
+      if (who === undefined || plain === undefined) continue;
+      const row = `${who.cast} (${who.name}) ${who.uid}`;
+      expect(renderObservation(obs)).toContain(row);
+      const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${row}`);
+      expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      return;
+    }
+    throw new Error("no named enemy could be targeted");
   });
 });

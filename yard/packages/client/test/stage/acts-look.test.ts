@@ -1,0 +1,40 @@
+// Acts 2 and 3 on the screen (yard-acts, 2026-12-06): the grade's matrix, the profile's line at the Bell (rule 150),
+// the new hows' own glyphs, and Room 9's win counting the tellings.
+
+import { describe, expect, it } from "vitest";
+import { GRADES, gradeMatrix, mixGrade } from "../../src/stage/look.ts";
+import { profileLine } from "../../src/encounter/LineBubble.tsx";
+import { HOW_SYMBOL } from "../../src/shared/theme/symbols.ts";
+import { strandLine } from "../../src/run/Over.tsx";
+
+const strand = { who: { by: "person" as const, person: "strand" as never }, says: "Raid at midnight, Sloane. Be somewhere else." };
+
+describe("Acts 2 and 3's look", () => {
+  it("grades nothing at k 0, and keeps alpha", () => {
+    const m = gradeMatrix({ ...GRADES.act2, k: 0 });
+    expect(m).toEqual([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]);
+    expect(gradeMatrix(GRADES.act3).slice(15)).toEqual([0, 0, 0, 1, 0]);
+  });
+
+  it("puts the lights out over a grade, all the way at 1", () => {
+    expect(mixGrade(null, 0)).toBeNull();
+    const g = mixGrade(GRADES.act2, 1)!;
+    [...g.low, ...g.high, g.k].forEach((v, n) => expect(v).toBeCloseTo([...GRADES.dark.low, ...GRADES.dark.high, GRADES.dark.k][n]!, 9));
+  });
+
+  it("swaps Strand's warning after a death in Act 2, and only then (rule 150)", () => {
+    expect(profileLine(strand, [])).toBe(strand.says);
+    expect(profileLine(strand, [{ act: 1 }, { act: 3 }])).toBe(strand.says);
+    expect(profileLine(strand, [{ act: 2 }])).toBe("Raid at midnight. And stay out of the Cut.");
+  });
+
+  it("draws earth and reach with their own glyphs, not the club's and the fist's", () => {
+    expect(HOW_SYMBOL.earth).toBe("earth");
+    expect(HOW_SYMBOL.reach).toBe("reach");
+  });
+
+  it("counts the tellings in words on the won screen", () => {
+    expect(strandLine(7)).toBe("Seven tellings, Mr. Sloane. This is the one we'll keep.");
+    expect(strandLine(0)).toBe("One telling, Mr. Sloane. This is the one we'll keep.");
+  });
+});

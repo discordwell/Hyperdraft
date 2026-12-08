@@ -5,10 +5,11 @@
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
-import { observe } from "@yard/core";
+import type { BoardView } from "@yard/core";
+import { lookOffDuty, observe, relicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { frameWhere, loadFrame } from "./frames.ts";
-import { perform, waitIdle } from "../../e2e/drive.ts";
+import { frameObs, frameWhere, loadFrame } from "./frames.ts";
+import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 
 /** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
@@ -25,7 +26,7 @@ test("the title keeps a save and the profile; NEW RUN says what it replaces", as
   await expect(page.locator("[data-region=title] nav button").nth(1)).toHaveAttribute("data-control", "guided");
   await expect(page.locator("[data-control=continue]")).toHaveCount(0);
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:board"], { save: true });
+  await loadFrame(page, ["screen:office"], { save: true });
   const before = await hooks(page, (y) => y.observation());
   await page.reload();
   await hooks(page, (y) => y.ready());
@@ -43,15 +44,18 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`the board shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
+  test(`the case file shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await hooks(page, (y) => y.setSpeed("instant"));
-    await loadFrame(page, [frameWhere(["screen:board"], (a) => a.t === "offDuty" && a.what === "rest").id]);
+    await loadFrame(page, [frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "rest").id]);
     const obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "board") throw new Error("not on the board");
+    // The board's lead row is the office's case file (office-and-city.md §6): F opens it.
+    await page.keyboard.press("f");
+    await expect(page.locator("[data-region=case-file]")).toBeVisible();
     for (const lead of obs.screen.leads) {
       const card = page.locator(`[data-lead-id="${lead.lead}"]`);
       await expect(card.locator(".lead-title")).toContainText(lead.title, { ignoreCase: true });
@@ -78,31 +82,30 @@ for (const size of [
     await waitIdle(page);
     const after = await hooks(page, (y) => y.observation());
     await expect(page.locator("[data-region=run-bar] [data-hp]")).toHaveAttribute("data-hp", String(after.run.hp));
+    // The day off's close scene (§11.5's line), then home, where the wall calendar marks the day rested.
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-region=office]")).toBeVisible();
+    await page.locator("[data-thing=calendar]").click();
     await expect(page.locator(`.cal-day[data-day='${obs.run.day}'] [data-what=rest]`)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 }
 
-// Regression (2026-12-03): at 1024 the "+N LEADS" control sat sticky inside the scrolling row and never showed, so a fifth lead was out of reach.
-test("at 1024 a board of five leads scrolls to the leads past its edge", async ({ page }) => {
+// Regression (2026-12-03): at 1024 a fifth lead was out of reach. The case file sizes its cards to the width, so every
+// lead of a full board stands in view.
+test("at 1024 a case file of five leads shows every lead", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  // The wiki's a-full-board example opens on a board of five leads. This test used to play seed 7's greedy run to a board
-  // of five on day 10; the encounter v2 content (core2) changed that run, which then won Act 1 without one, so the test
-  // failed reaching its state, not on the board.
+  // The wiki's a-full-board example opens on a board of five leads.
   await page.evaluate(() => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load({ example: "a-full-board", at: "start" }));
   await hooks(page, (y) => y.settle());
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "board" || obs.screen.leads.length < 5) throw new Error("no board of five leads");
-  const more = page.locator("[data-control=more-leads]");
-  await expect(more).toBeVisible();
-  await expect(more).toBeEnabled();
-  const last = obs.screen.leads.at(-1)!;
-  await more.click();
-  await expect(page.locator(`[data-lead-id="${last.lead}"] button[data-action-key]`)).toBeInViewport();
+  await page.locator("[data-thing=case_file]").click();
+  for (const l of obs.screen.leads) await expect(page.locator(`[data-lead-id="${l.lead}"] button[data-action-key]`).first()).toBeInViewport();
   expect(await leadTextsFit(page)).toEqual([]);
   await shot(page, "run-board-five");
   expect(errors).toEqual([]);
@@ -113,23 +116,82 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  // A board with Study offered, and STUDY pressed: the stamp marks what this visit upgraded (the journal's), so the
-  // visit starts in the page.
-  const board = await loadFrame(page, [frameWhere(["screen:board"], (a) => a.t === "offDuty" && a.what === "study").id]);
-  const study = observe(noir, board).legal.find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
-  await perform(page, study.key, study.action);
+  // A board with Study offered, and Study looked at (the owner, 2026-12-06): its first card pressed takes the day off
+  // and upgrades it; the stamp marks what this visit upgraded (the journal's), so the visit starts in the page. Study
+  // upgrades 1 since tune-economy (2026-12-06); the Forged Library Card makes it 2, so the visit goes on after the first.
+  const board = structuredClone(frameWhere(["screen:office"], (a) => a.t === "offDuty" && a.what === "study").save);
+  board.run.relics = [...board.run.relics, relicId("forged_library_card")];
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, {}), board as unknown);
+  const look = lookOffDuty(noir, board, "study")!;
+  await performLook(page, "study", look.legal.find((l) => l.action.t === "upgrade")!.key, look.legal.find((l) => l.action.t === "upgrade")!.action);
   await waitIdle(page);
   const obs = await hooks(page, (y) => y.observation());
-  if (obs.screen.view !== "study") throw new Error("not in Study");
+  if (obs.screen.view !== "study" || look.screen.view !== "study") throw new Error("not in Study");
+  const first = look.screen.upgrades[0]!;
+  await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${first.uid}"] .plus-stamp`)).toBeVisible();
+  await expect(page.locator("[data-region=study] [data-day-mark=taken]")).toBeVisible();
   const up = obs.screen.upgrades[0]!;
   const slot = page.locator(`[data-region=study] .study-slot[data-card-uid="${up.uid}"]`);
   expect(await slot.locator("[data-up=new]").count()).toBeGreaterThan(0);
   expect(await slot.locator("[data-up]").count()).toBeGreaterThan(await slot.locator("[data-up=new]").count());
-  const key = obs.legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid)!;
-  await perform(page, key.key, key.action);
-  await waitIdle(page);
-  await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${up.uid}"] .plus-stamp`)).toBeVisible();
-  await expect(page.locator("[data-region=study] [data-left]")).toHaveAttribute("data-left", String(obs.screen.left - 1));
+  const key = obs.legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid);
+  if (key !== undefined) {
+    await perform(page, key.key, key.action);
+    await waitIdle(page);
+  }
   await shot(page, "run-study");
+  expect(errors).toEqual([]);
+});
+
+// Screen look 5, defect 1 (2026-12-05): the tooltip layer was mounted on the fight alone, so between fights no symbol,
+// pip, closed day off or ware ever said its words, though each carried them. Between cases are the office and the map
+// now (the hub, 2026-12-06); the map's pins have their own test in hub.spec.ts.
+test("between fights a symbol's words open: a hover at 1440, a long press with a finger at 1024", async ({ page }) => {
+  const errors = watchErrors(page);
+  const tip = page.locator("[role=tooltip][data-tip-open]");
+  const press = async (sel: string) => {
+    const el = page.locator(sel).first();
+    const b = (await el.boundingBox())!;
+    await el.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 });
+    await page.waitForTimeout(450);
+    await el.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
+  };
+  // The office's frame, its passages folded, then the city map (M).
+  const onMap = async (id: string) => {
+    await loadFrame(page, [id]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
+    await expect(page.locator("[data-region=map]")).toBeVisible();
+  };
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  // A lead's pay in the case file, with the mouse (the board's hover, which went with the board in the trunk's merge).
+  await loadFrame(page, [frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.some((l) => l.pays.length > 0)).id]);
+  await page.keyboard.press("f");
+  await page.locator("[data-region=leads] [data-pay-gold]").first().hover();
+  await expect(tip).toHaveAttribute("data-tip-open", /gold$/);
+  await page.mouse.move(2, 2);
+  await expect(tip).toHaveCount(0);
+  // The days off left on the map, with the mouse.
+  await onMap(frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && o.legal.some((l) => l.action.t === "offDuty")).id);
+  await page.locator("[data-off-duty-left]").hover();
+  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
+  await page.mouse.move(2, 2);
+  await expect(tip).toHaveCount(0);
+  // The Fence: a ware the player cannot pay for says how much more it needs.
+  await loadFrame(page, [frameObs(["screen:shop"], (o) => o.screen.view === "fence" && o.screen.relics.some((r) => r.price > o.run.gold)).id]);
+  await page.locator("[data-region=fence] [data-cannot=true]").first().hover();
+  await expect(tip).toContainText(/You need \d+ more/);
+  // A closed day off at 1024, with a finger: why it is closed, pinned until the next tap.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const closed = frameObs(["screen:office"], (o) => o.screen.view === "board" && o.screen.offDutyNot !== null);
+  await onMap(closed.id);
+  // A closed Study or Fence is a button that opens its look; its words ride the button (dayoff.tsx DayOffSign).
+  await press("[data-dayoff][data-closed=true] button[data-ask-off]");
+  await expect(tip).toHaveAttribute("data-pinned", "true");
+  await expect(tip).toContainText((observe(noir, closed.save).screen as BoardView).offDutyNot!);
+  await press("[data-off-duty-left]");
+  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
   expect(errors).toEqual([]);
 });

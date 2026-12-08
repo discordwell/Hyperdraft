@@ -75,7 +75,9 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
   const ordinary = Object.values(noir.content.cases).filter((c) => c.tier === "normal" && c.enemies.length > 0);
 
   // Lint 1's Tier 0 check, its fighting half (encounter v2 3.4): a bot that only attacks passes every ordinary case with enemies.
-  it.each(ordinary.map((c) => [c.name, c.id] as const))("an attack-only bot passes %s", (_name, id) => {
+  // Acts 1 and 2 only: ten upgraded Jabs at 70 HP is a deck that meets them, and Act 3's people have about twice Act 1's
+  // HP (act3-staged.md section 1), sized for a deck with Block and relics; the simulated players' runs measure Act 3's.
+  it.each(ordinary.filter((c) => c.act <= 2).map((c) => [c.name, c.id] as const))("an attack-only bot passes %s", (_name, id) => {
     const r = playEncounter(noir, encounterState(noir, setup(id), 1), rand(1), { cap: 2000, deep: false, policy: attackOnly });
     expect(r.outcome).toBe("victory");
     expect(r.final.run.lastEncounter?.way).toBe("passed");
@@ -244,7 +246,7 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
 describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a case with enemies", () => {
   it("catches an elite case with no wave left to bring, whose cleared room stays empty", () => {
     const sal = noir.content.cases[caseId("big_sals_back_office")]!;
-    const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[1]!.enemy, cast: null, ownStep: null }], waves: [] };
+    const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[0]!.enemy, cast: null, ownStep: null }], waves: [] };
     const game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, ...indexById([bare]) } } };
     let s = encounterState(game, setup("t_bare_elite"), 1);
     for (let i = 0; i < 2; i++) {

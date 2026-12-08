@@ -5,15 +5,17 @@
 //
 // Loaded on demand by `__yard.check()` (test-hooks.ts), so a player's page never fetches it.
 
+import { PAINTED_IN } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
-import type { Store } from "../app/store.ts";
-import { assetErrors, rainsOn } from "../assets/resolve.ts";
+import type { Snapshot, Store } from "../app/store.ts";
+import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
 import { triangleMeetsRect } from "../layout/screens.ts";
 import type { ErrorMark } from "./test-hooks.ts";
 import { consoleErrors } from "./test-hooks.ts";
 import type { RunScreenKind, WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts";
 import type { StageProbe } from "../../stage/app.ts";
+import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Figure = StageProbe["figures"][number];
@@ -77,6 +79,20 @@ function probe(): StageProbe | null {
   return (globalThis as { __yardStage?: { probe(): StageProbe } }).__yardStage?.probe() ?? null;
 }
 
+/**
+ * The stage's canvas holds as many pixels as it covers on the screen, up to what the art holds (stage/resolution.ts):
+ * one drawn for another window size is stretched over its box (screen look 5, defect 3: 22 photographs drew the stage
+ * about 1.25 times too large and passed).
+ */
+function canvasSize(): string[] {
+  const c = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
+  if (c === null) return [];
+  const r = c.getBoundingClientRect();
+  const w = Math.min(r.width * devicePixelRatio, c.clientWidth * STAGE_MAX_RESOLUTION);
+  const h = Math.min(r.height * devicePixelRatio, c.clientHeight * STAGE_MAX_RESOLUTION);
+  return Math.abs(c.width - w) > 1.5 || Math.abs(c.height - h) > 1.5 ? [`the stage is drawn at ${c.width} by ${c.height} into ${Math.round(w)} by ${Math.round(h)} pixels`] : [];
+}
+
 /** Whether a point lies inside a polygon: even-odd. */
 const inside = (poly: readonly { readonly x: number; readonly y: number }[], p: { readonly x: number; readonly y: number }): boolean =>
   poly.reduce((acc, a, i) => {
@@ -110,6 +126,38 @@ function offScreen(): string[] {
 }
 
 /**
+ * The controls that move the game on (`data-move-on`: END TURN, a scry's or a hand choice's DONE, SKIP, a relic, LEAVE,
+ * Study's DONE, FOLLOW, the map's and the file's way back, the office door, a passage's page, a day off's BACK and
+ * REST, the summary's NEW RUN and TITLE, Room 9's GO ON) stand whole inside the window and nothing covers them: their
+ * middle and four points near their corners are theirs. Only those a press would send count: an enabled one, not
+ * under a screen drawn over it (`inert`), and none while a press-anywhere card covers the screen (an act's card, a
+ * beat's panel, a case's card, the opening). The owner, 2026-12-06 (BRIEF 5.12): "The side button to move on
+ * sometimes was clipped."
+ */
+export function moveOn(): string[] {
+  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"]') !== null) return [];
+  const out: string[] = [];
+  const shown = all("[data-move-on]").filter((el) => !(el as HTMLButtonElement).disabled && el.closest("[inert]") === null && (el as HTMLElement).checkVisibility({ visibilityProperty: true }));
+  for (const el of shown) {
+    const name = el.getAttribute("data-move-on");
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) {
+      out.push(`${name} stands outside the window (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in ${innerWidth} by ${innerHeight})`);
+      continue;
+    }
+    for (const [fx, fy] of [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]] as const) {
+      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      if (hit !== null && (el.contains(hit) || hit.contains(el))) continue;
+      const by = hit === null ? "nothing (cut by its box)" : `<${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>`;
+      out.push(`${name} is covered at ${Math.round(fx * 100)}%,${Math.round(fy * 100)}% by ${by}`);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
  * Words cut: a card's text, a plate, a tooltip or a lead whose words run past its own box (verify-b's `clipped`,
  * helpers' leadsCut).
  */
@@ -128,6 +176,57 @@ function cut(): string[] {
       return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
     });
     if (past || (text !== null && text.scrollHeight > text.clientHeight + 1) || body.scrollHeight > body.clientHeight + 2) out.push(`the lead ${c.getAttribute("data-lead")} does not fit its card`);
+  }
+  return out;
+}
+
+/** A colour as the page computes it, so a token and a drawn stroke compare. */
+function computed(colour: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = colour;
+  document.body.appendChild(probe);
+  const c = getComputedStyle(probe).color;
+  probe.remove();
+  return c;
+}
+
+/**
+ * Every card face carries its card's rarity (the owner, 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual
+ * indication. Some sort of visual indication"; shared/ui/card/rarity.tsx): its `data-rarity` is content's; an uncommon's
+ * or a rare's face carries that rarity's corner, drawn and inside the face, and its frame in that rarity's ink; any
+ * other carries no corner and the card's own frame. A face is the hand's and every run screen's card (`.enc-card`),
+ * the compact face of the drawers, Study and the Fence's removal (`.face`), a window chip (`[data-window-index]`) and a
+ * Habit's plaque in play (`[data-habit-plaque]`, the tidy look, 2026-12-06).
+ */
+export function rarity(store: Store): string[] {
+  const out: string[] = [];
+  const content = store.game.content;
+  const ink = { uncommon: computed("var(--rarity-uncommon-frame)"), rare: computed("var(--rarity-rare-frame)"), none: computed("var(--card-frame)") };
+  for (const face of all(".enc-card[data-card], .face[data-card], [data-window-index][data-card], [data-habit-plaque][data-card]")) {
+    const card = face.getAttribute("data-card")!;
+    const want = content.cards[card as keyof typeof content.cards]?.rarity ?? "special";
+    const name = `${card} (${want})`;
+    if (face.getAttribute("data-rarity") !== want) out.push(`${name} is drawn as ${face.getAttribute("data-rarity") ?? "no rarity"}`);
+    const marks = [...face.querySelectorAll("[data-rarity-mark]")];
+    const marked = want === "uncommon" || want === "rare" ? want : null;
+    const frame = face.matches(".enc-card") ? face.querySelector(":scope > svg > path") : face;
+    // A Habit's plaque in play (InPlayRail.tsx) wears its rarity on its sides, its top the Habit's double rule; a plain
+    // one has no sides to check.
+    const plaque = face.matches("[data-habit-plaque]");
+    const drawn = frame === null || (plaque && marked === null) ? null : face.matches(".enc-card") ? getComputedStyle(frame).stroke : plaque ? getComputedStyle(frame).borderLeftColor : getComputedStyle(frame).borderTopColor;
+    if (drawn !== null && drawn !== ink[marked ?? "none"]) out.push(`${name}'s frame is ${drawn}, not ${marked ?? "the card's own"} ink ${ink[marked ?? "none"]}`);
+    if (marked === null) {
+      if (marks.length > 0) out.push(`${name} carries a ${marks[0]!.getAttribute("data-rarity-mark")} corner`);
+      continue;
+    }
+    if (marks.length !== 1 || marks[0]!.getAttribute("data-rarity-mark") !== marked) {
+      out.push(`${name} carries ${marks.length === 0 ? "no corner" : marks.map((m) => m.getAttribute("data-rarity-mark")).join(", ")}`);
+      continue;
+    }
+    const f = face.getBoundingClientRect();
+    const m = marks[0]!.getBoundingClientRect();
+    if (m.width < 6 || m.height < 6) out.push(`${name}'s corner is not drawn (${Math.round(m.width)} by ${Math.round(m.height)})`);
+    else if (m.left < f.left - 1 || m.right > f.right + 1 || m.top < f.top - 1 || m.bottom > f.bottom + 1) out.push(`${name}'s corner stands outside its face`);
   }
   return out;
 }
@@ -168,9 +267,19 @@ export async function textContrast(png: string): Promise<string[]> {
     if (el === null || seen.has(el) || !/[\p{L}\d]/u.test(text) || el.closest("script, style") !== null || !shown(el)) continue;
     seen.add(el);
     const s = getComputedStyle(el);
-    const m = s.color.match(/[\d.]+/g)?.map(Number);
+    // An SVG text is painted in its fill, and one outlined under its fill (paint-order stroke) stands on its outline:
+    // the energy burst's red numeral on its paper outline, which its inherited colour against the burst's yellow
+    // measured at 2.38 to 1 for a lone "1" (the owner's first game, 2026-12-06, when the scry tray stopped covering it).
+    const svg = el instanceof SVGElement;
+    const m = (svg ? s.fill : s.color).match(/[\d.]+/g)?.map(Number);
     if (m === undefined || (m[3] ?? 1) < 0.99) continue;
     const lt = luminance(m[0]!, m[1]!, m[2]!);
+    const outline = svg && s.paintOrder.startsWith("stroke") && parseFloat(s.strokeWidth) > 0 ? s.stroke.match(/^rgb\(([\d.]+), ([\d.]+), ([\d.]+)\)$/)?.slice(1).map(Number) : undefined;
+    if (outline !== undefined) {
+      const q = ratio(lt, luminance(outline[0]!, outline[1]!, outline[2]!));
+      if (q < 3) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against its outline`);
+      continue;
+    }
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) {
@@ -191,7 +300,10 @@ export async function textContrast(png: string): Promise<string[]> {
       // Nothing in the box but the text's own colour: the text stands on paint of its colour.
       const bg = around.length < (w * h) / 4 ? lt : around.sort((a, b) => a - b)[Math.floor(around.length / 2)]!;
       const q = ratio(lt, bg);
-      if (q < 3) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against what is behind it`);
+      // A cost the player cannot pay is dimmed on purpose: the dimming is its meaning, and its digit is held to 2.5
+      // (screen look 5, known finding 2, 2026-12-05).
+      const floor = el.closest("[data-playable=false]") !== null ? 2.5 : 3;
+      if (q < floor) out.add(`"${text.slice(0, 24)}" at ${q.toFixed(2)} to 1 against what is behind it`);
       break;
     }
   }
@@ -215,7 +327,15 @@ function picture(p: StageProbe, e: EncounterView, real: ReadonlySet<string>): st
   // A build with real case pictures has every one the stage names: a missing one is drawn in code or as the act's under
   // the same key, which no other check reads (loops-verify, 2026-12-05). A stand-in build has none at all.
   const named = e.stage.place.plate;
-  if (named.startsWith("bg/case/") && [...real].some((k) => k.startsWith("bg.case.")) && !real.has(named.replaceAll("/", "."))) out.push(`the art has no picture ${named}, which the stage names`);
+  // A plate content names that is another's picture (Ashworth's gate is the Act 3 painting, catalog.ts PLATE_ALIAS) has its parent's.
+  const shown = [named, catalogRow(named)?.parent ?? named].map((k) => k.replaceAll("/", "."));
+  if (named.startsWith("bg/case/") && [...real].some((k) => k.startsWith("bg.case.")) && !shown.some((k) => real.has(k))) out.push(`the art has no picture ${named}, which the stage names`);
+  // Acts 2 and 3 (look.ts): every overlay a way names is laid in its opening, and a reused plate in a later act is graded.
+  const look = p.look;
+  for (const w of e.stage.place.ways) if (w.overlay !== undefined && (look === undefined || !look.overlays.includes(w.overlay.replace(".", "/")))) out.push(`the way ${w.id} names the overlay ${w.overlay}, which is not drawn`);
+  const row = catalogRow(plate.key);
+  const act = Number(document.querySelector("[data-act]")?.getAttribute("data-act") ?? NaN);
+  if (look !== undefined && Number.isFinite(act) && act >= 2 && row !== null && row.act !== act && !look.graded) out.push(`${plate.key} is an earlier act's picture and is not graded for Act ${act}`);
   const rains = rainsOn(plate.key);
   if (p.raining !== rains) out.push(`it ${p.raining ? "rains" : "does not rain"} on ${plate.key}; the manifest says ${rains}`);
   return out;
@@ -245,9 +365,12 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
   const pose = e.stage.augie.faces === "left" && real(`char.augie.${e.stage.augie.pose}.left`) ? `${e.stage.augie.pose}.left` : e.stage.augie.pose;
   if (augie.pose !== pose) out.push(`Augie stands in ${augie.pose}; his step's pose is ${pose}`);
   const people = p.figures.filter((f) => f.kind === "person");
-  if (people.map((f) => f.id).join() !== e.stage.people.map((x) => x.who).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${e.stage.people.map((x) => x.who).join(", ")})`);
+  // Who the stage draws: each person's own figure or the one it names (Dot in the League's coat), none painted into the plate.
+  const staged = e.stage.people.filter((x) => !PAINTED_IN.includes(x.who));
+  const drawnId = (x: (typeof staged)[number]) => x.figure?.replace(/^person\./, "") ?? x.who;
+  if (people.map((f) => f.id).join() !== staged.map(drawnId).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${staged.map(drawnId).join(", ")})`);
   else
-    e.stage.people.forEach((x, i) => {
+    staged.forEach((x, i) => {
       const f = people[i]!;
       if (f.clip !== null) return;
       if (Math.abs(f.x - (plate.x + markX(x.at) * plate.w)) > 1.5) out.push(`${x.who} at x ${f.x}, not her spot ${Math.round(plate.x + markX(x.at) * plate.w)}`);
@@ -260,9 +383,22 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
     if (st === undefined) continue;
     if (w.clip !== null) {
       if (!inside(w.clip, { x: w.x, y: w.top + 0.1 * (w.y - w.top) })) out.push(`${w.id}'s head is not in its opening`);
-    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, not on its spot ${Math.round(feetAt(plate, st.at, true))}`);
+    } else if (Math.abs(w.y - feetAt(plate, st.at, true)) > 1.5 && Math.abs(w.y - feetAt(plate, 0, true)) > 1.5) out.push(`${w.id} waits at ${w.y}, neither on its spot ${Math.round(feetAt(plate, st.at, true))} nor a step upstage of the fight line, clear of it`);
     if (w.value >= 0.3) out.push(`${w.id} waits lit (${w.value})`);
     if (w.rim !== (st.due ? 1 : 0)) out.push(`${w.id}'s rim is ${w.rim}; its tell is ${st.due ? "" : "not "}due`);
+  }
+  // Who a tell says comes stands in the picture, waiting or told (screen look 5, defect 4: 17 of 36 told waves were a
+  // chip of faces over nobody).
+  const tell = e.scene.tell;
+  if (tell !== null && !p.figures.some((f) => f.kind === "waiting" && new RegExp(`^[wt]:${tell.wave}:`).test(String(f.who)))) out.push(`the tell of wave ${tell.wave} stands over nobody: who it says comes is not in the picture`);
+  // A wave to come stands whole in the picture, unless an opening clips it (trunk check B, defect 2, 2026-12-07: the
+  // Glass Plates' third told figure stood past the screen's right edge). Its body, a little inside scene.ts's half
+  // width, as drawn now.
+  for (const f of p.figures) {
+    if (f.kind !== "waiting" || f.clip !== null || f.leaving) continue;
+    const half = 0.18 * (f.y - f.top);
+    if (f.x - half < plate.x - 1) out.push(`${f.id} waits past the picture's left edge (feet at x ${Math.round(f.x)})`);
+    else if (f.x + half > plate.x + plate.w + 1) out.push(`${f.id} waits past the picture's right edge (feet at x ${Math.round(f.x)} of ${Math.round(plate.x + plate.w)})`);
   }
   return out;
 }
@@ -339,9 +475,15 @@ function rows(p: StageProbe, e: EncounterView): string[] {
     for (const g of figs) if (g.who !== r.uid && g.kind === "fighter" && g.who !== "augie" && Math.abs(g.x - mid) < Math.abs(f.x - mid)) out.push(`enemy ${r.uid}'s chips stand nearer ${String(g.who)} than it`);
     // chips.spec: every hit the enemy's intent shows, drawn on its row as per-hit by hits.
     const enemy = e.enemies.find((x) => x.uid === r.uid);
+    // Rule 54: one just in leads his row with the just-in mark, his move the turn after's; no other row does (trunk check
+    // A, 2026-12-07, defect 1: his move was drawn as this turn's hit).
+    const marked = r.el.querySelector("[data-just-in-mark]") !== null && r.el.getAttribute("data-just-in") === "true";
+    if (enemy !== undefined && marked !== enemy.justIn) out.push(`enemy ${r.uid} is ${enemy.justIn ? "" : "not "}just in and its chips ${marked ? "say" : "do not say"} so`);
     if (enemy?.intent !== null && enemy?.intent !== undefined) {
       const hits = enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.hits > 0 ? [`${q.perHit}x${q.hits}`] : []));
-      const drawn = [...r.el.querySelectorAll<HTMLElement>("[data-chip-hit]")].map((c) => `${c.dataset["chipHit"]}x${c.dataset["chipHits"] ?? 1}`);
+      // A move that does nothing draws its hit with its true 0 (rule 155), as the intent's hit of no hits, which the line
+      // above leaves out too (the trunk, 2026-12-07: a Debtor that falls to Bleeding before he acts).
+      const drawn = [...r.el.querySelectorAll<HTMLElement>("[data-chip-hit]")].filter((c) => c.dataset["chipHits"] !== "0").map((c) => `${c.dataset["chipHit"]}x${c.dataset["chipHits"] ?? 1}`);
       if (hits.join() !== drawn.join()) out.push(`enemy ${r.uid}'s hits drawn ${drawn.join(" ")}; its intent says ${hits.join(" ")}`);
     }
   }
@@ -564,6 +706,98 @@ function tiles(): { key: string; optional: boolean; placed: number; count: numbe
 }
 
 /**
+ * A pending choice reads as a choice, never as the turn ending (the owner's first game, 2026-12-06: Snoop's scry tray
+ * covered the hand, its places had no words, and END TURN drew its off cloth: "One energy cost and then my turn is
+ * over."). Every hand card is still drawn (the point inside its left edge is the card, or the veil that dims it); the
+ * choice says what it is (a shown `[data-choice-prompt]` with a title and a line of four words or more); every legal
+ * choice action is a shown button with a word on it, not only a glyph; and END TURN is not the off cloth and has a
+ * tooltip saying why it waits.
+ */
+function choice(e: EncounterView, obs: Observation): string[] {
+  if (e.pending === null) return [];
+  const out: string[] = [];
+  for (const h of e.hand) {
+    const el = document.querySelector(`[data-hand-uid="${h.uid}"], [data-ghost-uid="${h.uid}"]`);
+    if (el === null || !el.checkVisibility({ visibilityProperty: true })) {
+      out.push(`hand card ${h.name} is not drawn during the ${e.pending.choice} choice`);
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + Math.min(12, r.width / 4), r.top + r.height / 2);
+    if (hit === null || (hit.closest("[data-hand-veil]") === null && !el.contains(hit))) out.push(`hand card ${h.name} is covered during the ${e.pending.choice} choice${hit === null ? "" : ` (by <${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>)`}`);
+  }
+  const prompt = [...document.querySelectorAll<HTMLElement>("[data-choice-prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
+  const words = (el: Element | null | undefined) => (el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
+  else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
+  // A hand choice's banner stands over no plate: its HP, its harm chip and its statuses stay read (the tidy look,
+  // 2026-12-06: at 1440 it covered Augie's ♥ −6 and the first enemy's HP).
+  const banner = document.querySelector("[data-region=choice-banner]")?.getBoundingClientRect();
+  if (banner !== undefined) {
+    for (const plate of document.querySelectorAll("[data-region=player-plate], [data-enemy-uid]")) {
+      for (const part of [plate, ...plate.querySelectorAll("*")]) {
+        const r = part.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || !(r.left < banner.right - 1 && banner.left < r.right - 1 && r.top < banner.bottom - 1 && banner.top < r.bottom - 1)) continue;
+        out.push(`the choice banner stands over ${plate.matches("[data-enemy-uid]") ? `enemy ${plate.getAttribute("data-enemy-uid")}'s plate` : "Augie's plate"}`);
+        break;
+      }
+    }
+  }
+  const buttons = [...document.querySelectorAll<HTMLElement>("button[data-action-key]")];
+  if (e.pending.choice === "scryPlace") out.push(...scryPanel(e.pending, buttons));
+  for (const l of obs.legal) {
+    if (l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
+    const b = buttons.find((x) => x.dataset["actionKey"] === l.key);
+    if (b === undefined || !b.checkVisibility({ visibilityProperty: true })) {
+      out.push(`no button shown for ${l.key}`);
+      continue;
+    }
+    const shown = b.cloneNode(true) as HTMLElement;
+    for (const x of shown.querySelectorAll(".sr-only, .keycap")) x.remove();
+    if (words(shown) === 0) out.push(`the button for ${l.key} shows no word`);
+  }
+  const end = document.querySelector("[data-region=end-turn]");
+  if (end !== null) {
+    if (end.querySelector("[data-pennant=off]") !== null) out.push("END TURN is drawn as the off cloth during a choice");
+    // Not pressable, so not drawn as if it were (tidy, 2026-12-06: it stood at full strength).
+    const b = end.querySelector<HTMLElement>("button");
+    if (b !== null && Number(getComputedStyle(b).opacity) > 0.7) out.push("END TURN is drawn at full strength during a choice, when it cannot be pressed");
+    if (end.querySelector("[data-tip]") === null) out.push("END TURN has no tooltip saying why it waits during a choice");
+  }
+  return out;
+}
+
+/**
+ * A scry shows every card at once (2026-12-06, BRIEF 5.12, the owner: "When I scry it should pop out and then I see all
+ * the cards at once."): each card the scry shows (the window's and the new ones) is drawn in the panel, wholly inside
+ * it and the viewport, its middle not covered, at least 80 px wide, numbered in the order it is drawn; the card that
+ * scries the same, unnumbered (scry look, defect 3, 2026-12-06); and DONE, a legal answer, stands inside the viewport.
+ */
+function scryPanel(p: Extract<NonNullable<EncounterView["pending"]>, { choice: "scryPlace" }>, buttons: readonly HTMLElement[]): string[] {
+  const out: string[] = [];
+  const panel = document.querySelector<HTMLElement>("[data-region=scry-panel]");
+  if (panel === null || !panel.checkVisibility({ visibilityProperty: true })) return ["the scry shows no panel"];
+  const box = panel.getBoundingClientRect();
+  const inside = (r: DOMRect, o: { left: number; top: number; right: number; bottom: number }) => r.left >= o.left - 0.5 && r.top >= o.top - 0.5 && r.right <= o.right + 0.5 && r.bottom <= o.bottom + 0.5;
+  const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  [...p.window, ...p.revealed, ...(p.by === null ? [] : [p.by])].forEach((c) => {
+    const el = panel.querySelector<HTMLElement>(c === p.by ? `[data-scry-by="${c.uid}"] [data-card]` : `[data-scry-card="${c.uid}"] [data-card], [data-scry-out="${c.uid}"] [data-card]`);
+    if (el === null) return void out.push(`the scry panel does not draw ${c.name}${c === p.by ? ", the card that scries" : ""}`);
+    const r = el.getBoundingClientRect();
+    if (!inside(r, box) || !inside(r, view)) out.push(`${c.name} stands outside the scry panel or the window`);
+    if (r.width < 80) out.push(`${c.name} is ${Math.round(r.width)} px wide in the scry panel, too small to read`);
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (hit === null || !el.contains(hit)) out.push(`${c.name} is covered in the scry panel`);
+  });
+  const shownPos = [...panel.querySelectorAll<HTMLElement>("[data-scry-pos]")].map((x) => Number(x.dataset["scryPos"]));
+  if (shownPos.some((n, i) => n !== i + 1)) out.push(`the scry panel numbers its cards ${shownPos.join(", ")}`);
+  const done = buttons.find((b) => (b.dataset["actionKey"] ?? "").startsWith("scryPlace:") && panel.contains(b));
+  if (done === undefined || !done.checkVisibility({ visibilityProperty: true })) out.push("the scry panel shows no DONE that answers it");
+  else if (!inside(done.getBoundingClientRect(), view)) out.push("the scry panel's DONE stands outside the window");
+  return out;
+}
+
+/**
  * The largest legal spend staged, its ghost pips are where the session's plan (core's endTurnPlan) lands its symbols
  * (band.spec). That the plan is what ending the turn does is the gameplay loop's to hold (protocol/test/truth/landing).
  */
@@ -643,14 +877,25 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   const screen = document.body.getAttribute("data-screen") ?? "";
   const results: CheckResult[] = [];
   const run = (check: string, problems: readonly string[]) => results.push({ check, problems });
-  const words: WordCount = countWords();
   const obs = store.getSnapshot().obs;
+  // The opening and the card before a case stand over the fight (office-and-city.md §1.2, §7): each is its own screen,
+  // its words counted inside it.
+  const over = store.getSnapshot().prologue !== null ? "prologue" : store.getSnapshot().intro !== null ? "card" : null;
+  const overEl = over === null ? null : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
+  const words: WordCount = overEl === null ? countWords() : countWords(document, overEl);
+  if (over !== null) {
+    if (runWords(words) > runTarget(over)) run("words", [`${runWords(words)} words on ${over} over ${runTarget(over)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
+    run("cut", cut());
+    run("errors", errors(store, since));
+    return { screen: over, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
+  }
   const e = obs?.screen.view === "encounter" && screen === "encounter" ? obs.screen : null;
   if (e !== null) {
     const real = await realArt();
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {
+      run("canvas", canvasSize());
       run("picture", picture(p, e, real));
       run("figures", figures(p, e, (f) => real.has(f)));
       run("faces", faces(p));
@@ -663,19 +908,24 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     run("plates", plates());
     run("band", band(e));
     run("player-plate", playerPlate());
+    if (obs !== null) run("choice", choice(e, obs));
     if (innerWidth <= 1024) run("small", small());
     if (opts.heart === true) run("heart", heart(e));
     if (opts.ghosts === true && obs !== null) run("ghosts", await ghosts(store, e, obs));
     if (opts.staged === true && obs !== null) run("staged", await staged(store, obs));
   } else {
-    const kind: RunScreenKind | null = screen === "board" || screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
+    // Between cases the place stands for the board (office-and-city.md §1.1): its own target (§12.1).
+    const hub = (document.body.getAttribute("data-hub") ?? "office") as Snapshot["hub"]["at"];
+    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
     if (opts.words === false) run("words", []);
-    else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${screen} over ${runTarget(kind, leads)}: ${words.words.screen.join(" ")}`]);
+    else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${kind} over ${runTarget(kind, leads)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);
     else run("words", words.clock.map((c) => `a turn number: ${c}`));
   }
   run("cut", cut());
   run("off-screen", offScreen());
+  run("move-on", moveOn());
+  run("rarity", rarity(store));
   run("errors", errors(store, since));
   return { screen, results: results.filter((r) => r.problems.length > 0), words: { atRest: atRest(words), screen: words.words.screen.length, cards: words.words.cards.length, rules: words.words.rules.length, line: words.words.line.length } };
 }

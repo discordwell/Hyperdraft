@@ -1,9 +1,10 @@
 # Delve research: what the readers found, and the forks it opens
 
-Stage T1 (research) for the second YARD game, working id `delve`, 2026-12-07.
-This is the stage's one document. It merges the eight readers' files in this
-folder. Research informs and does not decide: the title, the world and the
-mechanic belong to later stages.
+Stage T1 (research) for the second YARD game, working id `delve`, 2026-12-07
+and 2026-12-08. This is the stage's one document. It merges the eight readers'
+files in this folder, the founder's parity table and the measured visual
+references. Research informs and does not decide: the title, the world and
+the mechanic belong to later stages.
 
 | Short name | File | Subject |
 |---|---|---|
@@ -14,36 +15,58 @@ mechanic belong to later stages.
 | look | `look.md` | How a block world can look without looking like one game |
 | story | `story-sources.md` | What a block-world story can be made from |
 | binds | `what-binds.md` | What binds a second YARD game |
-| engine | `engine-costs.md` | What the engine carries and what each mechanic costs |
+| engine | `engine-costs.md`, `engine/` | What the engine carries and what each mechanic costs; the search probe |
+| parity | `parity.md`, `parity.json` | The founder's screens, each with the need it serves, for T2 and G2 to mark beside Spire's |
+| references | `references/` | The 43 visual references: the list (`sources.json`), its measures (`references.json`) and `measure_refs.py` |
+| tools | `tools/` | `tags.py` (the gate's tag count) and `refs.py` (this file's reference list against the readers' tables) |
 | check | `check.md` | The independent check of this file and the eight readers |
 | added | this file, references 440 to 459 | Reading done after the check to close its gaps |
 
 ## The gate
 
-The T1 gate, as `graph.ts` and this stage's brief state it, line by line.
+The T1 gate, as `graph.ts` states it: every claim tagged read, counted,
+inferred or judged; 40 references with no stops. Line by line, with the rest
+of the T1 row of DESIGN 2.2.
 
-1. **Every claim tagged read, counted, inferred or judged. Met.** After the
-   check's corrections, every block in sections 1 to 8 carries a tag or sits
-   under a caption that tags it [counted: a script splits sections 1 to 8 into
-   278 bullets, paragraphs, table rows and headlines and lists those with no
-   tag and no caption. It lists 3: "Strongest first." and the one-line
-   captions of sections 3 and 5, none a claim. The 18 finding headlines
-   restate their bullets, by the rule under Tags].
-2. **At least 40 references. Met.** 459 unique references: 357 outside
-   sources and 102 repository documents and code [counted: the numbered list
-   at the end, 1 to 459].
+1. **Every claim tagged read, counted, inferred or judged. Met.** `tools/tags.py`
+   splits a file into bullets, paragraphs, table rows and bold headlines and
+   lists each block with no tag and no tagging caption, and each citation
+   whose reader row does not exist. On sections 1 to 8 of this file it splits
+   309 blocks and lists 3: "Strongest first." and the one-line captions of
+   sections 3 and 5, none a claim. On the eight reader files and `parity.md`
+   it splits 1,730 blocks and lists 19: each file's scope line, tag legend or
+   a caption over tagged lines, none a claim. A tag quoted in code, as a legend
+   quotes `[read Rn]`, does not count. It finds no unresolved citation in any
+   of them (434 checked here) [counted: `python3 tools/tags.py` on each file].
+   `check.md`, round 0's independent check, lists 30: its verdicts and
+   numbered fixes, the checker's own judgments, left as it wrote them
+   [counted: the same; judged]. The 19 finding headlines restate their
+   bullets, by the rule under Tags.
+2. **40 references. Met.** 600 unique references: 485 outside sources and
+   115 repository documents and code. Every one of the 669 rows in the eight
+   readers' reference tables is named by an entry [counted: `python3
+   tools/refs.py check`, which also checks that the entries run 1 to 600,
+   that each entry's address is the address of a row it names, and that
+   every citation in this file resolves]. The visual references the T1
+   row asks for are 43, measured (finding 18).
 3. **Research informs and does not decide; it ends with what the findings
    mean for later stages and the forks they open, each with what settles it.
-   Met.** Section 6 gives the stages; section 7 lists 39 forks, each with its
+   Met.** Section 6 gives the stages; section 7 lists 40 forks, each with its
    measure and owner, none a win rate [counted: section 7's table].
 
-Owed beyond the gate by DESIGN 2.2's T1 row, and not met here: 40 references
-with hue, chroma and edge measures (35 measured for hue, none for chroma or
-edge; finding 18), and the parity table if the theme names another reference
-game (left open, section 8). The row's third ask, a population on every
-reference figure, is met for the reference-game figures this file carries:
-the Steam shares (findings 10, 16) and the colour measures (finding 7) now
-state theirs [read: DESIGN 2.2, T1 row; inferred: findings 7, 10, 16, 18].
+The rest of DESIGN 2.2's T1 row is met. "40 real references as a source list
+with their hue, chroma and edge measures": 43, from the list
+`references/sources.json`, measured into `references/references.json`, 253
+pictures with none failed (finding 18). The parity table for the theme's
+second reference game: the founder's, 17 screens in `parity.json` and
+`parity.md` (finding 19). "Every reference figure carries its population":
+each visual reference's in `sources.json`, and each figure this file carries
+names its own, among them the founder's funnel (two achievement sites'
+members, with archive dates), the HowLongToBeat lengths (submissions and the
+read date) and the search probe (820 decisions, its seeds, difficulty and
+commit) [read: DESIGN 2.2, T1 row; inferred: findings 3, 7, 11, 15, 16, 18].
+Two things wait on the harness: recording the measures where the art check
+reads them, and a check that reads a game's own parity table (section 8).
 
 **Tags.** Every claim carries one. **read**: a reader read it at the source.
 The citation names the reader's file and that file's own reference id, as
@@ -70,32 +93,36 @@ where it stands, here and in the reader file that made it; in
 face's path [read: added A18, A19]. The new reading is cited as [read: added
 An]; its sources are references 440 to 459.
 
-**Reference count.** 459 unique references: 357 outside sources and 102
+**Reference count.** 600 unique references: 485 outside sources and 115
 repository documents and code. Entries 1 to 439 merge 499 table rows from the
 eight readers' files; 39 of those are cited by more than one file [counted: a
 script that parses the eight reference tables and merges rows by normalised
-address]. Entries 440 to 459 are the added reading [counted: the list]. The
-gate asks for 40.
+address]. Entries 440 to 459 are the added reading [counted: the list].
+Entries 460 to 593 hold the rows the readers added on 2026-12-08, merged by
+`tools/refs.py new`; 20 more of their rows name entries already in the list.
+Entries 594 to 600 are seven outside pages first reached on 2026-12-08 for
+the gaps of section 8 [counted: `tools/refs.py`]. The gate asks for 40.
 
 ## 1. Findings that should change what later stages do
 
 Strongest first.
 
 **1. A recipe filled with typed inputs is Four Dollars' mechanic again, and
-all six licensed tabletop games read that craft do it that way.**
+all seven licensed tabletop products that craft do it that way.**
 - The founder has eleven licensed tabletop products: six board games, four
   card products and a role-playing game [read: craft R52]. Seven craft; chess,
   Labyrinth, Uno and the playing cards do not [inferred: from what each is].
-  Six of the seven were read, and all six craft by paying a printed list of
-  typed inputs: three fill it across turns, three pay it at once [read: craft
-  R47, R49, R51, R42, R45; added A10]. In the junior game a barn takes the
+  All seven were read, and all seven craft by paying a printed list of typed
+  inputs: three fill it across turns, four pay it at once [read: craft R47,
+  R49, R51, R42, R45, R58; added A10]. In the junior game a barn takes the
   wood, sand or stone printed on its animal card, mined from the cube with a
-  pickaxe in one turn [read: added A10]. The seventh, the role-playing game,
-  promises "craft powerful items"; its wiki page gives no rule [read: added
-  A11]. A typed list filled by matching pieces is the symbols-fill-steps shape
-  and falls; paying it in one go "falls, nearly" [inferred: craft, "Close to
-  Four Dollars"]. The deck reader reached the same line on its own [inferred:
-  deck §4].
+  pickaxe in one turn [read: added A10]. The role-playing game's workshop pays
+  its list at once: an iron sword costs 1 wood and 2 iron, iron armour 4 iron
+  [read: craft R58, the publisher's preview of the book's first 19 pages]. A
+  typed list filled by matching pieces is the symbols-fill-steps shape and
+  falls; paying it in one go "falls, nearly" [inferred: craft, "Close to Four
+  Dollars"]. The deck reader reached the same line on its own [inferred: deck
+  §4].
 - The licensed card game is the failure case: its reviewer found decisions
   "usually pretty obvious" [read: craft R46].
 - Crafting is a decision when an input has a rival use, when the output takes
@@ -115,7 +142,16 @@ around it can still carry the comparison.**
   control [inferred: deck §3.3, from R4, R14, R19, R24, R36, R46].
 - Energy and shown intents kept under a new layer read as familiar. Cobalt
   Core is "familiar" and set apart only by movement; Griftlands' battles are
-  "conventional" [read: deck R24, R42].
+  "conventional" [read: deck R24, R42]. Slice & Dice shows who hits whom, and
+  with what, before the player acts, as Spire does; what differs is the
+  resource, rolled faces instead of energy [read: deck R65, R66; inferred:
+  deck R27].
+- The nearest shipped model of a row of slots whose pieces act on their
+  neighbours is Backpack Hero. Each item names its own reach (adjacent,
+  diagonal, to the right, its column), the robot hero's charge runs through
+  placed items in a line, and Mouse Wood pays energy for empty spaces [read:
+  deck R68, R69]. So a slot-and-neighbour draft is copy-checked against it as
+  well as against the two reference turns [inferred: deck R68, R69, LN10].
 - Monster Train was called "so similar" to Slay the Spire for its relics and
   difficulty ladder, though its fight differs [read: deck R4]. The layout
   alone (heroes left, enemies right, cards along the bottom) reads as samey
@@ -141,6 +177,11 @@ most is the dearest.**
   [inferred].
 - A card that stays in play with triggers exists already (Habits) [read:
   engine R24, R9].
+- Today's search is measured. Over 820 search decisions of 10 Hard runs of the
+  first game on dev seeds, it makes a median 27 expansions and values a median
+  47 leaves (p90 159). Plans run 3 or 4 plays deep, the cap of 120 never bound,
+  and the beam dropped nodes in 72% of searches [counted: engine finding 10,
+  R77].
 - For later stages: each T3 draft carries its size from engine §3 beside its
   design [inferred].
 
@@ -165,7 +206,9 @@ most is the dearest.**
   centre: Core Keeper's biomes lie "farther from The Core", each in a compass
   direction the Core names, as Valheim's rungs go by distance [read: added
   A12; genre R40]. Three places: the founder and Terraria [read: genre R1,
-  R15].
+  R15]. The founder's own map is an item the player crafts and fills by
+  walking, and it shows the surface only [read: genre R88]; the parity table
+  gives it a line of its own.
 - For later stages: T2 decides. If going deeper is a choice made between
   fights, the run-layer interface lands before A4 [read: engine §7, "The run
   structure"].
@@ -176,16 +219,31 @@ most is the dearest.**
   5.16]. `mechanic.ts` does not exist [read: binds LS1; engine finding 4].
 - The first game's mechanic is not a module. Its state, action payload and
   view live in core [read: engine R9, R10, R26].
-- X1 (a game argument) and X3's status table and text words land before T4.
-  Tier 0, the text game, the players' runner and the sim all name the first
-  game [read: engine R45, R49, R50; counted: engine finding 5]. A status beyond
-  the four is an engine change today [read: engine R15].
+- X1 (a game argument) and Y1 are built, and `yard new` started delve. Every
+  sim command, both gameplay loops, the wiki, the text game and the harness's
+  commands take `--game`, and a command that needs a part the game lacks
+  refuses [read: engine R66]. Still not built: X3 (words and statuses as
+  data), X4 (`mechanic.ts`) and E3 (`checkGame`); `packages/lint` holds only
+  the story checks [read: engine finding 4, R66]. A status beyond the four is
+  an engine change today [read: engine R15].
+- The first game's shape still lives in shared code. Tier 0's event fold holds
+  first-game fields (`augie`, Drunk, the beats, the held symbols) [read:
+  engine R72]. The forecast counts hits only on the player [read: engine R73,
+  line 199]. The deck lab's usage masks are energy cost, Spent text and
+  symbols [read: engine R70]. The first game's about 25 authoring lints are
+  tests in its own package, and lint 22 conflicts with L125's default, pending
+  on E3 [read: engine R71; binds LNT].
+- The T2 story gates are registered, but they cannot read delve's telling yet:
+  13 story checks are registered at T2, 3 of them gates [counted: binds RGL],
+  and their table of telling and word folders names only four-dollars and
+  anchor [read: binds SR]. Ask `T1-story-table` puts this to the harness.
 - Without X3, the model players at T5 read the first game's words [inferred:
   engine §6]. Model players with tools (Q6) are not built [read: binds §3].
 - Act 1 waits on the go line (Q4b, not built); the theme phase can run [read:
   binds D 4.4].
-- For later stages: the build plan puts X1, X3's tables and X4's engine half
-  before T4, and X5 before T7 [inferred: engine §5].
+- For later stages: the build plan puts X3's tables and X4's engine half
+  before T4, and X5 before T7 [inferred: engine §5]. The story checks need a
+  row for delve before T2's gate [inferred: binds SR].
 
 **6. "Nights to survive" meets the no-clock default, and the design names
 this exact case.**
@@ -209,22 +267,35 @@ this exact case.**
   grow from 2 to 5 to 7, and the chance of a harder hound rises from 0 to 50%
   by day 77 [read: added A7]. An arrival around a time, with a tell, that
   grows with time survived meets L75 as written [inferred: L75, added A7].
+- The genre's own defaults hide the clock. Dome Keeper's countdown bar is an
+  upgrade bought for 2 iron, a beep comes with it, and a further upgrade moves
+  the beep earlier [read: craft R64, R65]. The founder puts no clock on
+  screen: the time is read from the sky or from a clock held as an item [read:
+  genre R77, R84].
+- A fight that resolves by itself still needs an end. Backpack Battles'
+  fatigue starts at 17 seconds, "to prevent the battles from going on
+  indefinitely" [read: deck R72]. The owner's answer for Four Dollars was
+  harder enemies around turn 5, not a timer [read: BRIEF 5.4].
 - For later stages: T3 drafts both variants; T5 measures the share of fights
   in which night changed the player's line; the owner picks at stop 1
   [judged: binds fork 2].
 
 **7. A block world drifts to orange on black, and so does its genre.**
 - Wooden toy blocks put 75% of their saturated pixels in the orange band,
-  Teardown 79%, Papetura 99%, Core Keeper 61%. In the wood, earth and paper
-  references, 76% to 100% of that orange is brown or tan [counted: look].
+  Teardown 80%, Papetura 99%, Core Keeper 63%. In the wood, earth and paper
+  references, 76% to 97% of that orange is brown or tan [counted: look].
   Digging and nights add near-black: Core Keeper 73%, Dome Keeper 72%,
-  Terraria 66% [counted: look]. Population: each game's first six store
-  screenshots (five for two games), each photograph set's six pictures (four
-  for the brick layouts), pictures weighed alike [read: look, Method].
-- 18 of 30 games measured are led by red or orange. All 7 roguelike card or
-  tactics games are, and 6 of the 7 are 44.5% or more near-black; Stacklands,
-  the eighth card game measured and no roguelike, is green-led [counted:
-  look].
+  Terraria 66%, SteamWorld Dig 2 58% [counted: look]. The founder's own base
+  game, in its store's five screenshots, is orange-led and 43% near-black,
+  and 77% of its orange is brown or tan [counted: look; read: look R75].
+  Population: each game's first six store or site pictures as listed on
+  2026-12-08, at full size (five for the three games that list five); each
+  Commons set's pictures as named in `references/sources.json`; pictures
+  weighed alike within a reference [read: look, Method].
+- 22 of 37 games measured are led by red or orange, and 14 are 44.5% or more
+  near-black, 10 of them warm-led. All 7 roguelike card or tactics games are
+  warm-led, and 6 of the 7 are 44.5% or more near-black; Stacklands, the
+  eighth card game measured and no roguelike, is green-led [counted: look].
 - The owner: "all of your designs are primarily orange/black" [read: look R1
   5.1]. The theme's own materials reproduce it [inferred: look].
 - Cool block worlds get their colour from sky, water, fog or glow, not from
@@ -242,7 +313,9 @@ one number and rebuild the rest.**
 - Monster Train carries only Pyre damage. Into the Breach carries grid power
   and repairs mechs. Thronefall rebuilds every building free each morning. A
   PvZ lawn mower forgives one breach per lane. Kingdom carries walls and lets
-  them decay [read: siege R2, R15, R18, R36, R25, R35].
+  them decay [read: siege R2, R15, R18, R36, R25, R35]. Into the Breach's
+  makers began with unit damage that carried between missions, and cut it
+  along with the strategy layer [read: siege R79].
 - A run lost several fights before its end breaks "luck does not gate"
   [inferred: siege §2, from I1 5.11]. One unlucky ordinary fight must not end
   a healthy run (L7) [read: binds §1.1].
@@ -263,7 +336,14 @@ answer.**
   forbid walling a spawn (Thronefall) [read: siege R28, R29, R30, R1, R14, R42,
   R46, R35, R36].
 - With none of them the defence is solved: PvZ's endless mode has builds at
-  5,000 flags [read: siege R26].
+  5,000 flags [read: siege R26]. 7 Days to Die answers turtle bases with
+  patches against named exploits, one at a time, not with a rule [read and
+  counted: siege R92, its latest 400 announcements].
+- Dome Keeper's weight is exact. Each iron taken adds 0.6 to the next wave, a
+  water 1.2 and a cobalt 2.2, on top of a cycle term; on Normal, 20 iron weigh
+  as much as one more cycle [counted: craft, the code the wiki quotes, R61].
+  Its two wiki pages disagree on when a piece counts: "regardless of
+  depositing", or once processed in the dome [read: craft R62, R61].
 - One more answer: a pursuer that comes for whoever lingers. Spelunky's ghost
   arrives after 2 minutes 30 seconds on a level, after the warning "A terrible
   chill runs up your spine!", kills on touch and cannot be beaten; it "exists
@@ -283,8 +363,25 @@ partial bill, and L62 limits what the bill can take.**
   explodes 39% of the time [counted: craft, 200,000 shuffles]. Mystic Vale's
   first push spoils 45% of the time [counted: craft, exact enumeration]. A dial
   that is either safe or a coin flip has little middle [inferred: craft].
+- Incan Gold is the wide window. Each hazard kind on the table raises the next
+  card's chance to end the round, to 2s/r. A lone explorer's fixed stops from
+  four to seven cards all bank within 12% of the best (six cards, 16.8), and
+  reading the hazards adds 3.5% [counted: craft F11; population: Diamant's
+  printed deck, round 1, no artifact, one explorer, exact enumeration, and
+  200,000 shuffles with seed 7 for the policy figure]. That is the opposite of
+  Quacks: many close choices [inferred: craft].
+- What is dug can raise what comes, without taking the haul. Dome Keeper
+  weighs each wave by the resources taken (finding 9). In the Deep Rock
+  Galactic board game, a wall dug into a hidden cave reveals its creatures,
+  and a taken egg rolls for new ones at every open tunnel [read: craft R61,
+  R62, R66]. Both bill later and never take the haul back, the shape L62
+  allows [inferred: craft, from R55], and the shape of an ore seam whose noise
+  brings arrivals [inferred: LN10].
 - Partial failure keeps pushing attractive: Loop Hero loses 70% on death, 40%
-  on a retreat away from camp, nothing at camp [read: craft R33, R35].
+  on a retreat away from camp, nothing at camp [read: craft R33, R35]. The
+  founder's drops vanish after a while; its maker added that rule in January
+  2010, partly for the frame rate and "to encourage picking stuff up", with
+  chests as the safe store [read: genre R108].
 - L62 forbids a drawback that takes progress already made on the defining
   mechanic [read: craft R55]. A bust that takes the haul fails if the haul is
   that progress. Clank's noise, billed at a later random draw against health,
@@ -320,6 +417,18 @@ partial bill, and L62 limits what the bill can take.**
   roguelikes [read: genre I1 5.11].
 - A gate is a cap with a job, so it passes 5.10's rule on caps [judged:
   genre]. The gem tier's jump has the spike's shape [inferred: genre §10].
+- The ladder's top step upgrades the gem-tier item and keeps its
+  enchantments, and its template is found only in the worse place [read:
+  genre R93, R94]. The founder's tracked players fall most after the first
+  diamonds, at the worse place: on Xbox from 60% to 40% of first-log players,
+  on PS4 from 73% to 55% [counted: genre R98, R99; population: members of two
+  achievement sites, 707,020 tracked on Xbox (archived 2025-10-05) and 165,400
+  on PS4 (archived 2026-02-13)].
+- Hard gates and soft gates both ship. Dome Keeper's tiles harden with depth
+  and pattern; any tile can be damaged, slowly, and bedrock yields to one tool
+  only [read: craft R62]. The licensed role-playing game gates by key item
+  (torch, bucket, boat) and by the diamond pickaxe for obsidian [read: craft
+  R58].
 - The readers disagree on whether the ladder's order is generic [read:
   section 5, D8].
 - For later stages: A3 takes tiers as archetype axes. A5 switches the gates
@@ -331,6 +440,18 @@ the turn search's beam, not its node cap, decides which lines it sees.**
 - Shipped boards: three floors, four lanes, two lanes of four, three
   locations [read: siege R1, R52, R70, R53]. One grid team found 8x8 too large
   [read: siege R19].
+- Counted in places a side: Monster Train 15 (three floors of 5 capacity, at
+  most 7 units a floor), Marvel Snap 12 (4 a location), TES: Legends 8,
+  Wildfrost 6 (two rows of three), Inscryption 4 [read: siege R74, R4, R85,
+  R88, R70, R52]. Only Monster Train's grows in a run, by capacity artifacts
+  won after bosses and events [read: siege R75]; in Wildfrost no source names
+  anything that adds places, and only the team limit grows [inferred: siege,
+  from R57, R88]. A board that grows as a reward is shipped; a board that
+  starts small and grows is LN10's bench [inferred].
+- Exact play on a grid is dear even in C++. A published Into the Breach
+  solver, with a transposition table, takes a median 13 s on 8 threads to
+  prove a turn on 8x8 with three mechs, and proves 76.7% of sampled boards
+  within 2 minutes [read: siege R82].
 - If the board takes about 420 px of a 768 px frame, three lanes get 140 px
   each, four 105, eight 52. A figure with an intent glyph, a number and a
   status row needs about 100 px [counted, on stated assumptions; judged:
@@ -350,6 +471,17 @@ the turn search's beam, not its node cap, decides which lines it sees.**
   costs about four times the leaf evaluations, and the beam drops lines: the
   code records a beam of 10 dropping a set-up play and losing the fight
   [read: `turn-search.ts`, lines 426 to 429].
+- Measured on the first game (finding 3's population): plans run 3 or 4 plays
+  deep, so the search expands about 2.5 times the nodes that arithmetic
+  assumed and values fewer leaves at the median. At 16 to 29 plays at the root
+  (31 searches) it valued median 212 leaves in 41 expansions, in 12.6 ms. The
+  cap never bound [counted: engine finding 10, R77].
+- Beam 10's best plan was worse than beam 50's (cap 600) on the same samples
+  in 8.8% of searches, 3.5% of those with no chance play, rising with the
+  plays at the root to about a fifth at 9 to 15 plays. A search's time goes to
+  chance plays: median 21.8 ms with one, 2.1 ms without [counted: engine
+  finding 10, R77]. `engine/probe-search.ts --wide 50 --game <draft>` gives
+  these numbers for any pack a manifest names [read: engine R77].
 - For later stages: T3 picks the board by running the enumerator and the
   search on its draft cards, and by a 1024x768 fixture against the 30-word
   budget. The search measure is the share of turns where beam 10's best line
@@ -372,7 +504,13 @@ creatures off the box.**
   [inferred: look, from R67, R68].
 - Box-built creatures are the founder's signature [judged: look, from R33,
   R34]. Dragon Quest Builders 2, Terraria and Core Keeper put organic creatures
-  in block worlds [read: look R13, R14, R18].
+  in block worlds [read: look R13, R14, R18]. Veloren builds its figures from
+  voxels, Hytale gives its people box heads with painted faces, and Luanti's
+  default figure is a square-headed man close to the founder's: the open
+  clone copies the signature [read: look R71, R69, R72; judged: look].
+- Games are called the founder's clones for "superficial visual similarity",
+  and one game's low-resolution pixel art "too closely resembled" the
+  founder's [read: look R49].
 - With the world, places and item icons in code, the plan is about 445 to 515
   pictures with redos; with them generated, about 530 to 600 [inferred: look,
   Counts].
@@ -387,15 +525,36 @@ creatures off the box.**
   and a deep shift that comes up wrong. 46 lines of its story name scrip,
   colliery, flood or union [read: story R2 §3, §5; counted: story, grep of
   STORY.md].
-- Of seven mine spirits read, 7 want payment or respect, 4 lead to ore, 3 warn
-  of danger and 4 dress as miners [counted: story F9]. The bluecap's due is
-  exact: a putter's wage, no more and no less [read: story R8].
+- Of nine mine spirits read, 7 want payment or respect, 6 lead to ore or give
+  it, 5 warn of danger and 4 dress as miners; the two that ask nothing are
+  omens of a death [counted: story F9, scored only on what the cited sources
+  say]. The bluecap's due is exact: a putter's wage, no more and no less
+  [read: story R8]. At Ransom Mine a father kept a bargain to leave the
+  knockers a tenth of the best ore; his son cheated them, the lode failed and
+  he died a beggar [read: story R82].
 - A villain who took the deep's due for himself gives every act a reason for
   things to go wrong below [judged: story F10].
-- Living devotions (El Tío, Saint Barbara, the mountain gods) are not to be
-  monsters or villains by name or likeness. One recorded origin of the
-  knockers, as ghosts of Jews sent to the mines, is not to be used [judged:
-  story F11].
+- The Popol Vuh's underworld is beaten by terms, not destroyed. Xibalba's
+  lords summon two brothers because their ball game overhead is noisy and
+  shows "neither honor nor respect" [read: story R89]. Of the five houses of
+  trial the twins pass, two are passed by giving the house a new due and one
+  by a light that only looks spent [counted: story F50]. At the end
+  Xibalba's offerings are cut to croton sap and worn-out pots, and it may take
+  only the guilty [read: story R89].
+- Noise below is the old offence. Five of ten sources that forbid noise or
+  bad speech below name whistling, in Kentucky, Cornwall and Poland [counted:
+  story F15]; in Poland the skarbnik punishes it, and one whistler brings the
+  punishment on the whole crew [read: story R83, R84].
+- The folk sources carry their own plain covers: knocking is settling timber
+  or water moving loose stones; the Seven Whistlers are birds or escaping
+  gas; the skarbnik's knock is answered by "set your props well" [read: story
+  R79, R81, R84, R87]. In Grass Valley the tommyknocker tale covered stolen
+  ore milled in cellars [read: story R80].
+- Living devotions (El Tío, Saint Barbara, the mountain gods, and Xibalba's
+  lords, still named in K'iche' belief and prayer) are not to be monsters or
+  villains by name or likeness [read: story R89; judged: story F11]. One
+  recorded origin of the knockers, as ghosts of Jews sent to the mines, is not
+  to be used [judged: story F11].
 - "A precious metal dug too deep wakes a demon" is the form of two works,
   Tolkien's Moria and Dwarf Fortress. The motif of a deep that holds something
   is public [inferred: story F37].
@@ -411,11 +570,21 @@ story whole.**
 - Reviewers found the founder's rare-material chase and dragon fight
   "undercooked" next to building and survival [read: genre R1]. Its maker's
   first survival notes asked "Does this mode need a goal?" [read: genre R3].
-- The moments players name: the first night (10 of 12 quoted first-night
-  stories end in death; a journalist's selection), the first rare find, losing
-  everything to lava (6 of 14 self-told deaths on one forum page; modded play),
-  the cave that opens into a vast room, the base that grew [counted: genre,
-  from R19, R71; read: genre R1, R21, R22, R3].
+  In June 2009 he floated a score or a big evil mob, and the first survival
+  test scored kills and gave one life [read: genre R104, R105, R97]. Today
+  half its tracked players reach 100 in-game days, and a quarter to a third
+  beat the last boss [counted: genre R98, R99, achievement-site members].
+- No screen of the founder's but the goals screen points to a goal, and that
+  screen sets no order; the closing text returns the player to the same world
+  [read: genre R76, R85, R95].
+- The moments players name: the first night (in one thread read whole, 13
+  of 30 first-night stories end in death and 15 hide the night out, most in
+  a hole or a hut they made; the journalist who quoted it picked 12, 10 of
+  them deaths), the
+  first rare find, losing everything to lava (6 of 14 self-told deaths on one
+  forum page; modded play), the cave that opens into a vast room, the base
+  that grew [counted: genre, from R112, R19, R71; read: genre R1, R21, R22,
+  R3].
 - 6 of 12 genre games open with an arrival into an empty or ruined place
   [counted: story F43].
 - For later stages: T2 writes a whole story with one villain and a recurring
@@ -446,48 +615,119 @@ hardest wave.**
   [counted: genre, from R32, R37, R47, R57, R64]. Each figure is a share of
   that game's Steam players, all difficulties pooled; Steam does not state the
   base, which includes players who stopped early [read: genre's Steam note].
+  The founder's figure is for achievement-site members only: 26% of
+  first-log players on Xbox and 33% on PS4 beat its last boss, and the same
+  kind of site overstates Terraria's far end by about 1.24 times, so among all
+  its players it is likely near a fifth and a quarter [counted: genre R98,
+  R99, R100, R32; inferred: genre §3].
 - A YARD run compresses the genre's main arc 35 to 65 times [counted: genre,
-  52 to 65 hours against 60 to 90 minutes].
+  52 to 65 hours against 60 to 90 minutes]. The genre's games fall into three
+  lengths: open survival and building worlds take 26 to 65 hours to their
+  main end, roguelikes 21 to 29, and short dig-and-return and card games 5 to
+  6.5 [counted: genre §3's table, from HowLongToBeat, R25, R101; population:
+  self-selected players who log a time, read 2026-12-08].
+- Fights that fix their length fix it small, and runs that state a count run
+  8 to 24 fights. Balatro allows at most 4 hands a round, Into the Breach
+  missions last 5 turns, Marvel Snap matches 6, and a Monster Train battle at
+  least as many turns as it has waves (4 in Ring 1) [read: deck R13; siege
+  R16, R53; inferred: deck R2, R64]. Balatro runs 8 to 24 rounds, Monster
+  Train 8 battles, Wildfrost 9 fights, Dicey Dungeons at most 15, Slice &
+  Dice 21 [counted: deck §3.4]. Fights with no turn count end on a goal
+  [inferred: deck §3.4]. No source gives a spread of turns a fight as played
+  [read: deck, "Not reached"].
+- An arrival schedule can be data. Inscryption's opponent does not choose its
+  plays: each encounter is a written turn plan, with difficulty swaps and
+  random replacements [read: siege R84].
+- The last fight need not be the last risk: once Dome Keeper's relic is home,
+  a fallen dome still wins the run [read: craft R62].
 - For later stages: A4 gives each act's enemies more health and damage on the
   reference's curve, then adds fronts and kinds; each fight gets an arrival
-  schedule with a quiet turn and a last hard wave. A5 and A6 check luck gating
-  at the genre's two drop points [inferred: B 5.10, L123; siege §5; genre
-  §10].
+  schedule with a quiet turn and a last hard wave, written as a turn plan
+  [inferred: siege R84]. A5 and A6 check luck gating at the genre's two drop
+  points [inferred: B 5.10, L123; siege §5; genre §10].
 
-**17. The second game's own instruction is not in the ledger, and motion has
-no check.**
-- No ledger row is dated 2026-12-07. So the ledger check and T0 cannot hold
-  "plays differently from Slay the Spire and Four Dollars", the original-world
-  reading, or the motion ask [counted: binds, the date field of rows.json].
-- The nearest holder is tripwire 18, the mechanic judged against every
-  earlier game's glossary at T3 [read: binds D 10].
+**17. The second game's own instruction is in the ledger, one of its rows has
+the wrong scope, and motion has no check.**
+- B 5.16 entered the ledger at T0 as five delve rows, LN1 to LN5, dated
+  2026-12-08 [counted: binds, the `scope` and `date` fields of rows.json].
+  LN1 waits on T0, LN2 and LN3 on T3, LN4 on T1, each for a check not yet
+  written; LN5 is held by the direction default [read: binds R]. No T1 unit
+  writes `harness/checks`, so LN4 stays pending after T1 [inferred: binds R;
+  this stage's split].
+- LN5 is scoped to delve, but its rule and the owner's words are about Four
+  Dollars' figures ("the detective game") [read: binds R LN5].
+- The nearest holder of "plays differently" is still tripwire 18, the
+  mechanic judged against every earlier game's glossary at T3 [read: binds D
+  10].
 - Motion: "Not measured in the first build"; L39 keeps paper dolls with a few
-  poses [read: binds D 7.4, R L39].
-- For later stages: intake adds two rows, delve's instruction and Four
-  Dollars' motion. Delve's pose list has idle, hit and attack from the start
-  [judged: binds §5 items 11, 12].
+  poses [read: binds D 7.4, R L39]. The kickoff's "fully illustrated and
+  animated games" (L13) gives motion an every-game basis [read: binds OL
+  L13]. The client's catalog gives each enemy idle, attack and hit poses, but
+  the art check's list for a game whose art table is its content asks one idle
+  picture an enemy [read: engine R69, R68; binds AG].
+- For later stages: the harness scopes LN5 to Four Dollars and rebinds LN4
+  (asks `T1-ln5-scope`, `T1-ln4-holder`). Delve's pose list has idle, hit and
+  attack from the start, and the art check counts all three (ask
+  `T1-art-poses`) [judged: binds §5 items 11, 12].
 
-**18. T1's visual source list falls short of its own row.**
+**18. T1's 43 visual references set a chroma band, and they are busier than
+the first game's plates.**
 - DESIGN 2.2's T1 row owes "40 real references as a source list with their
   hue, chroma and edge measures" [read: DESIGN 2.2, T1 row; list 348].
-- `look.md` measured 35 references (30 games and 5 photograph sets). Its table
-  gives hue bands, near-black and mean lightness. It has no chroma or edge
-  column [counted: look's measures table]. The art measure computes both, mean
-  C* and edge share [read: look R10, its header].
-- The same row owes "Every reference figure carries its population (3.4)"
-  [read: DESIGN 2.2, T1 row]. The Steam figures in findings 10 and 16 and
-  the colour measures in finding 7 now state theirs; finding 15 carries no
-  Steam figure, and its counts already name their population [inferred:
-  findings 7, 10, 15, 16].
-- The 28 photographs and prints in look's five sets are now listed by their
-  Commons file names, so they can be fetched and measured again [read: the
-  look reader's fetch records, copied into look.md as "The 28 photographs by
-  file name"].
-- Only `four-dollars.json` exists under the art references folder [read:
-  binds RF]. T6's checks read `references/<game>.json` [read: binds §3 T6].
-- For later stages: before T6's gate, five more references are measured and
-  all 40 get chroma and edge shares, written as `references/delve.json`
-  [inferred].
+- 43 references are measured: round 0's 35 again at full size, plus Hytale,
+  Vintage Story, Veloren, Luanti, Paper Mario: The Thousand-Year Door,
+  SteamWorld Dig 2 (Tearaway's substitute), the founder's base game and six
+  photographs of paper models. 253 pictures were fetched and read, and none
+  failed [counted: look; `references/references.json`]. The list is
+  `references/sources.json`, written by hand, each reference with its
+  pictures and its population; `references/measure_refs.py` regenerates the
+  measures from it with the harness's own measure, unchanged [read: look,
+  Method].
+- Round 0's 35 give round 0's numbers again at its sizes, and at full size no
+  dominant band changes and no red plus orange or near-black moves more than
+  1 point [counted: look, `measure_refs.py compare --control`].
+- Mean chroma runs 11.0 to 28.7 (p10 to p90) around a mean of 20.6; the first
+  game's kept cast measured 20.8 [counted: look; read: look R11]. In the band
+  where figures stand, the edge share runs 6.4% to 22.1%, mean 14.1%; the
+  first game's accepted plates are at most 6.55% there, and five references
+  are at or under it [counted: look; read: look R11]. A screenshot carries
+  figures and an interface, so these edges bound a screen, not a plate
+  [judged: look].
+- Each set of references gives a hue-gate line, its mean red plus orange: all
+  43, 15.7%; direction A 17.5%, B 14.2%, C 8.2%, D 18.3%, E 7.3%. The first
+  game's discarded batch (62%) and its kept cast (26%) both fail every line,
+  so a line from these references is stricter than the one the first game
+  passed [counted: look, fork 5; read: look R11; inferred].
+- Every reference figure carries its population (DESIGN 3.4): each
+  reference's in `sources.json` (source, pictures, date listed, size), and
+  each figure this file carries names its own [read: DESIGN 2.2, T1 row;
+  `references/sources.json`; inferred: findings 7, 10, 11, 15, 16].
+- Only `four-dollars.json` exists under the art check's references folder
+  [read: binds RF]. T6's checks read `references/<game>.json` [read: binds §3
+  T6].
+- For later stages: the harness records delve's measures under the art
+  check's references before T6's gate, and lets a source be a store
+  screenshot (ask `T1-refs`) [inferred].
+
+**19. The founder's screens show a price before the player spends.**
+- `parity.json` holds 17 of the founder's screens, read on its wiki through
+  `api.php` for Java Edition 26.3, survival at Normal, on 2026-12-08: the ten
+  a survival player meets in its first hours, the three its material ladder
+  reaches (enchanting, the anvil, trading), and four more (first-time hints,
+  smithing, the closing text and credits, pause and statistics). Each row
+  names what the player can do there, the words at rest, the need it serves,
+  its sources and how it was checked [read: parity.md; genre R75 to R95].
+- Three screens let the player look before spending: the recipe book shows a
+  recipe red when materials are missing, the anvil shows the result and its
+  cost before taking, and the enchanting table shows each offer's price and
+  one of its enchantments [read: genre R80, R90, R89].
+- The rows name what the player can do and the need behind it, never the
+  founder's look [judged: parity.md, LN7]. They were read on the wiki, not
+  seen in play, and three rows (the inventory, the crafting table, smithing)
+  say the source does not state all their words at rest [read: parity.md].
+- For later stages: T2 and G2 mark the 17 rows beside Spire's 15 (DESIGN
+  6.6), present or absent with a reason; until a check reads a game's own
+  table, they are marked by hand (ask `T1-parity`) [inferred: binds §3 T2].
 
 ## 2. The space of defining mechanics
 
@@ -501,7 +741,10 @@ Nothing here picks one.
 **The two copy checks.** A kind copies Slay the Spire's turn when "play cards
 for energy against shown intents" stays the main decision and the kind is a
 layer on it. A kind copies Four Dollars' symbols when a rule completes a typed
-list by matching cards [inferred: deck §1; craft "Close to Four Dollars"].
+list by matching cards [inferred: deck §1; craft "Close to Four Dollars"]. A
+kind built on slots whose pieces act on their neighbours is also read against
+Backpack Hero, its nearest shipped model (finding 2) [inferred: deck R68,
+R69].
 
 Main-decision counts over 18 deckbuilders read: position 10, building that
 stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
@@ -514,7 +757,10 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   digging is moving through blocks [judged: deck §4].
 - **Closest games.** Monster Train's floors, Cobalt Core's alignment, Fights in
   Tight Spaces' pushes, Shogun Showdown's track, Inscryption's lanes, As We
-  Descend's zones [read: deck R2, R21, R34, R36, R6, R54].
+  Descend's zones [read: deck R2, R21, R34, R36, R6, R54]. Backpack Hero's
+  items, each naming its own reach, and Backpack Battles' star and diamond
+  marks on a grid of 63 tiles, 12 to 14 open at the start [read: deck R69,
+  R71].
 - **Pitfalls.** The most crowded kind (10 of 18) [counted: deck §3.2]. Small
   decks loop and fixed bosses lack surprise in Cobalt Core [read: deck R23,
   R20]. "Too much control in the fight space" makes it too easy [read: siege
@@ -576,9 +822,10 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   Adventure's shared air, Incan Gold, Quacks, Mystic Vale's push, Inscryption's
   campfire, Loop Hero's retreat [read: craft R32, R3, R25, R27, R5, R8, R19,
   R33].
-- **Pitfalls.** Solved early when the live window is narrow or a coin flip
-  (finding 10). Luck gating is a common review complaint (3 of 13) [counted:
-  deck §3.3], and L134 forbids it [read: binds §1.3]. L62 limits the bill.
+- **Pitfalls.** Solved early when the live window is narrow or a coin flip;
+  Incan Gold's window is wide (finding 10). Luck gating is a common review
+  complaint (3 of 13) [counted: deck §3.3], and L134 forbids it [read: binds
+  §1.3]. L62 limits the bill.
 - **Engine.** Depth as a dial set before a fight is M [inferred: engine §3];
   it generalises souring and a split lead's route [read: engine R30, R10]. A
   random push in a fight adds chance plays valued on 3 samples [read: engine
@@ -596,9 +843,10 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   Starve's hound attacks: a random interval, a growl heard at least twice
   before, packs that grow with days survived [read: added A7]. Spelunky's
   ghost, which comes for whoever stays too long on a level [read: added A3].
-- **Pitfalls.** L75 (finding 6). Dig-then-defend grows predictable and
-  repetitive [read: deck R50, R51; craft R29]. One critic found mining and
-  defence competing for attention [read: craft R28].
+- **Pitfalls.** L75 (finding 6). Dome Keeper's own default shows no countdown
+  bar until one is bought [read: craft R64, R65]. Dig-then-defend grows
+  predictable and repetitive [read: deck R50, R51; craft R29]. One critic
+  found mining and defence competing for attention [read: craft R28].
 - **Engine.** As Scene content, S. A phase that changes rules, M. Waves on a
   schedule, S; a schedule made by rule, S to M [inferred: engine §3]. The leaf
   needs "turns until the phase turns" [read: engine R41].
@@ -672,7 +920,14 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
 - **Closest games.** The founder's mining levels, Terraria's pickaxe power (35
   to 225, with an ore minimum each), Core Keeper's walls too tough to mine,
   and a dig cube where only exposed blocks may be taken (its exact rule is
-  Ravensburger's) [read: genre R7, R30, R36; craft R42].
+  Ravensburger's) [read: genre R7, R30, R36; craft R42]. Dome Keeper's tiles
+  harden with depth and pattern, and any tile can be damaged, slowly: a soft
+  gate, though bedrock yields to one tool only. The licensed role-playing
+  game's gates are hard: key items and the diamond pickaxe [read: craft R62,
+  R58]. In the Deep Rock Galactic board game one pickaxe
+  roll gives hits for a mineral, a wall, a stalagmite, a token or 1 damage, in
+  any mix, within a turn of 3 actions: a turn-game precedent for digging in
+  the fight [read: craft R66; inferred].
 - **Pitfalls.** Gates that change no path when switched off do no job
   [inferred: genre F7]. One reviewer of the cube game found "no actual mining
   and no actual crafting"; another found the mining felt like the video game
@@ -752,11 +1007,21 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
   enemies crushed at once [read: added A9]. Noita: every pixel is simulated;
   wood burns to smoke, lava and water make rock [read: added A4]. The junior
   tabletop game: blocks knocked off the cube into the lava are lost [read:
-  added A10].
-- **Pitfalls.** All four are real time or physical; in a turn game a fall
-  must be shown before it lands, as intents and arrivals are (L8, L117)
-  [inferred: binds §1.1, §2a]. A dexterity bill does not carry to a screen
-  [judged].
+  added A10]. Those four are real time or physical. Turn games with falls:
+  Snakebird's birds move on a grid "with gravity along the y-axis"; Jelly no
+  Puzzle's jellies fall off ledges and merge by colour; Baba Is You's FALL
+  moves an object down "instantly" until it lands, one object at a time,
+  after all movement and again after status changes; Puzzle Quest is a
+  turn-based fight on a grid where "all tiles above them fall" and new tiles
+  appear at random [read: craft R69, R70, R67, R68, R71].
+- **Pitfalls.** A fall reads as the player's own result when it resolves
+  inside the move that caused it, in a stated order, with nothing random, as
+  in the three puzzles [inferred: craft F24 to F27]. A falling stack lands in
+  update order, so an engine needs a stated order [read: craft R67]. A random
+  refill on a shared board can hand the other side a match and an extra turn
+  (Puzzle Quest) [inferred: craft R71]. In a fight a fall must be shown
+  before it lands, as intents and arrivals are (L8, L117) [inferred: binds
+  §1.1, §2a]. A dexterity bill does not carry to a screen [judged].
 - **Engine.** Not costed in engine-costs. It needs places with something
   above or beside: on a grid, L; on a row, M, with a "falls on" selector
   [judged: check §4 item 14; inferred: engine §3].
@@ -768,12 +1033,14 @@ stays 8, commitment 6, sequence 4, risk 3, clock 3, timing 2, assignment 2
 
 From `what-binds.md` unless marked.
 
-- **Counts.** 197 ledger rows: 116 hold for every game and 81 are Four
-  Dollars'. Of the 116, 4 are held by a registered check, 8 by graph edges, 3
-  by story checks not merged, 24 by defaults in place, 5 by stop-page parts, 9
-  by prose or nothing, and 63 wait on units not built. 60 of the 81 Four
-  Dollars rows reach delve as defaults or checks; 21 stay [counted: binds
-  findings 1, 2].
+- **Counts.** 202 ledger rows at the trunk's head `90876505`: 116 hold for
+  every game, 81 are Four Dollars' and 5 are delve's (LN1 to LN5). Of the 116,
+  7 are held by a registered check, 8 by graph edges, 27 by defaults in
+  place, 5 by stop-page parts, 11 by prose or nothing, and 58 wait on units
+  not built. 61 of the 81 Four Dollars rows reach delve as defaults, checks
+  or a clause for a new game in their own holder (L130); 20 stay [counted:
+  binds findings 1, 2]. `yard ledger check` passes at that head and writes
+  nothing [read: binds LCK].
 - **Held today on any game.** Gates: intents a glyph and a number, statuses a
   chip under the owner (L74); a pending choice never hides the hand (L100); no
   control clipped (L140); resizing never pops (B5.13); 30 words at rest on a
@@ -825,21 +1092,23 @@ From `what-binds.md` unless marked.
   easier way (L115), the Grit card and the owner's deck as tests of the
   harness (L120, L130), the act beats and the flood [read: binds §2b].
 - **Each theme stage's hand-over** [read: binds §3]. T2: `story.ts`, gated on
-  6.2's five story rules, all 15 parity screens marked, no contradicted owner
-  row. T6: three or four style packets as composed screens, gated on 7.3's art
-  checks with treatments that differ in dominant hue; needs
-  `references/delve.json`. T3: `plan.ts` (the mechanic, promises, forks,
-  growth systems, risk resource, statuses, archetype tags, `secondWay`), gated
+  6.2's five story rules, all 15 parity screens marked (and the founder's 17,
+  finding 19), no contradicted owner row. T6: three or four style packets as
+  composed screens, gated on 7.3's art checks with treatments that differ in
+  dominant hue; needs `references/delve.json`. T3: `plan.ts` (the mechanic,
+  promises, forks, growth systems, risk resource, statuses, archetype tags, `secondWay`), gated
   on the contract fitting, growth systems, and a risk module that writes none
   of the defining state and bills later; tripwire 18 compares glossaries. T4:
   the module and a 25-card probe pack in text. T5: each fork settled or kept
   as a named variant, by a measure that is never win rate, at most two open.
   T7: one encounter in the browser, 7.4's screen checks. T8: stop 1's page.
 - **Not built, and delve needs it** [read: binds §3; engine §4]. The contract
-  (X4), a game argument (X1), words and statuses as data (X3), the client
+  (X4), words and statuses as data (X3), the game check (E3), the client
   shell (X5), model players with tools (Q6), the go line (Q4b), the play copy
-  (N4b), D1's content checks, Z1 and Z2's balance bands. D2's story checks are
-  written and not merged.
+  (N4b), D1's content checks, Z1 and Z2's balance bands. Q4a is built on no
+  branch, and no ledger row waits on it [read: engine §4]. X1 (a game
+  argument), Y1 (`yard new`) and D2's story checks are merged [read: binds
+  WN; engine R66].
 - **Readings of the conflicts** [judged: binds §5, as corrected by check
   §3.3]. One villain, a recurring cast, cutscenes at the seams and a paying
   optional step bind delve; the conflict with DESIGN 6.2 is DESIGN's to fix.
@@ -929,9 +1198,14 @@ From look's five directions; the hue figures are targets, not measures
   dark risk [judged: look].
 
 The look reader ranks B and A first, E next, D and C last for 300 to 500
-pictures [judged: look]. The story reader's subject colours (malachite green,
-firedamp blue, cobalt blue, canary yellow, gossan red, brass) lean cool except
-the last three [read: story §12; inferred].
+pictures [judged: look]. Each direction's own references give it a
+hue-gate line (finding 18); the woodblock prints are the busiest set measured,
+31% and 33% edges in the figure band, so B keeps its lines on figures and the
+edges of things, not on the ground [counted: look; inferred: look]. D's
+references now include six photographs of paper models [read: look R76].
+The story reader's subject colours (malachite green, firedamp blue, cobalt
+blue, canary yellow, gossan red, brass) lean cool except the last three
+[read: story §12; inferred].
 
 **What chooses.** T6's hue check, with treatments that differ in dominant hue;
 a blind panel; a looker asked "which existing game does this look like?" with
@@ -1030,8 +1304,9 @@ Each item says who holds what and what would settle it.
 
 ## 6. What the findings mean for the later stages
 
-- **T0, intake.** Add the two missing rows (delve's instruction; Four Dollars'
-  motion) [inferred: finding 17].
+- **T0, intake.** Done: delve's instruction is in the ledger as LN1 to LN5.
+  The harness scopes LN5 to Four Dollars and rebinds LN4 (asks
+  `T1-ln5-scope`, `T1-ln4-holder`) [inferred: finding 17].
 - **T2, story, cast and world.** Write the story whole, with one villain, a
   recurring cast, cutscenes at the seams, an optional step that always pays,
   and a reason for every fight [inferred: findings 14, 15; §3, B 5.14].
@@ -1039,64 +1314,75 @@ Each item says who holds what and what would settle it.
   places, and say why it is neither a reskinned lead board nor Spire's map
   [inferred: finding 4]. Name materials and lights other than raw wood,
   earth and flame [inferred: finding 7]. Keep the colliery out or count its
-  overlap [inferred: finding 14]. Mark all 15 parity screens, the map and
-  consumables included [read: binds §3].
-- **T6, style.** Complete the 40-reference list with chroma and edge as
-  `references/delve.json` [inferred: finding 18]. Draw the world in code; organic or
-  non-box creatures; treatments read against their own references; a "which
-  game is this" looker [inferred: findings 7, 13].
+  overlap [inferred: finding 14]. A deep beaten by terms, and noise above as
+  the offence, are open to it [inferred: finding 14]. Mark all 15 parity
+  screens, the map and consumables included [read: binds §3], and the
+  founder's 17 beside them [inferred: finding 19]. The story checks need a
+  row for delve before the gate (ask `T1-story-table`) [inferred: finding 5].
+- **T6, style.** Read each treatment against the 43 measured references and
+  its direction's own line; the harness records them as the art check's
+  `references/delve.json` (ask `T1-refs`) [inferred: finding 18]. Draw the
+  world in code; organic or non-box creatures; treatments read against their
+  own references; a "which game is this" looker [inferred: findings 7, 13].
+  Each figure gets idle, attack and hit poses (ask `T1-art-poses`)
+  [inferred: finding 17].
 - **T3, mechanic.** Name the scarce thing [inferred: finding 2]. Run the two
-  copy checks of section 2 [inferred: finding 1]. Carry engine sizes beside
-  each draft [inferred: finding 3]. Build X4 here [inferred: finding 5].
-  Draft both night variants; the hound form (an arrival around a time, with a
-  tell) passes L75 as written [inferred: finding 6]. If depth
-  or light is the risk, bill later and never take defining progress [inferred:
-  finding 10]. Pick the board within four lanes or about twelve slots, and
-  check what beam 10 drops on it [inferred: finding 12].
-- **T4.** X1 and X3's tables first, or the text game prints the first game's
-  words [inferred: finding 5].
+  copy checks of section 2, and read a slot-and-neighbour draft against
+  Backpack Hero too [inferred: findings 1, 2]. Carry engine sizes beside each
+  draft [inferred: finding 3]. Build X4 here [inferred: finding 5]. Draft both
+  night variants; the hound form (an arrival around a time, with a tell)
+  passes L75 as written [inferred: finding 6]. If depth or light is the risk,
+  bill later and never take defining progress; a seam's noise that raises
+  what comes is the shape that passes [inferred: finding 10]. Pick the board
+  within four lanes or about twelve slots, and measure what beam 10 drops on
+  it with `engine/probe-search.ts --wide 50` on each throwaway draft
+  [inferred: finding 12].
+- **T4.** X3's tables first, or the text game prints the first game's words
+  [inferred: finding 5].
 - **T5, probes.** Each fork in section 7 has its measure, none a win rate. Add
   the death-spiral reading and the share of close push choices [inferred:
   findings 8, 10].
-- **A3 to A6.** The ladder as archetype axes and spike [inferred: finding
-  11]. Each turtle answered by an enemy kind or a pursuer that comes for
-  whoever lingers [inferred: finding 9]. Enemies gain health and damage by act
-  on the reference's curve (L123), with fronts and kinds added on top; acts
-  of about a dozen fights, each ending on its hardest wave; luck gating
-  checked at the genre's drop points [inferred: finding 16]. The art plan
-  counted from the tables [inferred: finding 13].
+- **A3 to A6.** The ladder as archetype axes and spike, its top step an
+  upgrade behind the worse place [inferred: finding 11]. Each turtle answered
+  by an enemy kind or a pursuer that comes for whoever lingers [inferred:
+  finding 9]. Enemies gain health and damage by act on the reference's curve
+  (L123), with fronts and kinds added on top; acts of about a dozen fights,
+  each ending on its hardest wave, with arrival schedules written as turn
+  plans; luck gating checked at the genre's drop points [inferred: finding
+  16]. The art plan counted from the tables [inferred: finding 13].
 
 ## 7. Forks left open
 
 Each with what would settle it and the stage that owns it. No measure is a
 win rate. The parentheses name the reader and its fork number; "added" marks
-what the reading after the check changed. Every row is [judged: the readers'
+what the reading after the check changed. The readers' later reading is folded
+into the rows it changed. Every row is [judged: the readers'
 forks and mine; the sources are in each reader's fork list and in sections 1
 and 2].
 
 | # | Fork | Options | Settled by | Owner |
 |---|---|---|---|---|
-| K1 | Run layer (genre F1; binds 1; engine; added) | Lead board renamed; branching map; one descent through layers (SteamWorld Dig, Spelunky, Noita); a world outward from a centre (Core Keeper, Valheim); three places | T2's world and parity map line; T5 measures whether place choice changes a one-archetype deck's route (L23) and offers exceed what can be taken (L22), and how often depth changes the pilot's next node pick; owner at stop 1 if both built | T2, then T5 |
+| K1 | Run layer (genre F1; binds 1; engine; added) | Lead board renamed; branching map; one descent through layers (SteamWorld Dig, Spelunky, Noita); a world outward from a centre (Core Keeper, Valheim); three places | T2's world and the map lines of both parity tables (the founder's map is an item crafted and filled by walking, the surface only); T5 measures whether place choice changes a one-archetype deck's route (L23) and offers exceed what can be taken (L22), and how often depth changes the pilot's next node pick; owner at stop 1 if both built | T2, then T5 |
 | K2 | Tone and frame (story 1) | Warm, eerie, comic, grand | One painted panel and a ten-line pitch a frame at the theme stop; T2 judges against DESIGN 6.2 | T2, stop 1 |
 | K3 | The mine's material (story 2) | Coal; hard rock, salt, clay | Nouns a draft shares with STORY.md's Act 2 | T2 |
 | K4 | Who the villain is (story 3; binds 9) | A person; a force that a person serves and speaks for. One villain and a recurring cast are bound (B 5.14), not options | Rule 4's graph check: every boss has an edge to the villain, so a bare force with no edges fails | T2 |
 | K5 | The collectible (story 4) | Checks, dues, strata samples, grievances | Rule 6's dealing simulation; the finale names kinds, not sources | T2 |
 | K6 | Descent or emergence (story 5) | Down; up through worlds | Descent stands unless T2 argues otherwise in writing | T2 |
-| K7 | Folklore names (story 6) | Folk names; invented names | Each name searched in the genre games' wikis, dropped if a signature there | T2 |
+| K7 | Folklore names (story 6) | Folk names; invented names | Each name searched in the genre games' wikis and beyond them (novels, series, other games), dropped if a signature there; a translator's English wording counts as the translator's | T2 |
 | K8 | Consumables (binds 4) | A system; the risk resource; absent with a reason | T2's parity line; T3's plan; A5 lab value against a relic | T2, T3 |
 | K9 | What decides a turn (binds 3; deck 1) | Place; time; another kind of section 2 | Three T3 drafts state the decision in one sentence; tripwire 18; T5 counts distinct good options a turn and whether the best line differs from energy against intents; model players' reports counted; A5 ablation of the board | T3, T5 |
-| K10 | Where digging happens (craft 1; deck 5) | In the fight; between fights; both | T5 share of turns whose best play depends on the dig state; in-fight digging must multiply with damage | T3, T5 |
-| K11 | Crafting (craft 2; genre F6; deck 4; added) | In the fight or between; consumes geometry, quantity, a card, or risk; or arranges parts in an order where each changes the next (Noita's wands) | Tripwire 18 typed-list check; count of craft choices with one plainly best answer; combine rate moves with enemy state; turn time; for the ordered form, the share of builds whose best order differs from a naive one; A2 test that the pilot crafts when plainly right | T3, T5, A2 |
+| K10 | Where digging happens (craft 1; deck 5) | In the fight; between fights; both; in the fight as one use of an action's hits, split between digging and fighting (the Deep Rock Galactic board game) | T5 share of turns whose best play depends on the dig state; in-fight digging must multiply with damage | T3, T5 |
+| K11 | Crafting (craft 2; genre F6; deck 4; added) | In the fight or between; consumes geometry, quantity, a card, or risk; or arranges parts in an order where each changes the next (Noita's wands) | Tripwire 18 typed-list check; count of craft choices with one plainly best answer; combine rate moves with enemy state; turn time; for the ordered form, the share of builds whose best order differs from a naive one; A2 test that the pilot crafts when plainly right; the deck lab needs a usage mask and a finding kind for a module's own use of a card (placing, crafting) before A2 can test it | T3, T5, A2 |
 | K12 | What stays and for how long (craft 3; deck 2; genre F5; engine) | Layers on cards; structures in the fight; a placed kit; for a fight, a run, or until destroyed | Share of things built at turn t that change the result at t+3; death-spiral rate; fight length and share won by walling in; first-look reader on one frame each | T3, T5 |
-| K13 | Board shape (siege 3; engine) | None; a row; up to ~12 slots; a grid | Enumerator and T2 search on draft cards (plays a turn; share of turns where beam 10's best line is worse than beam 50's on the same cards; leaf evaluations a decision; decision time); 1024x768 fixture against 30 words; whether the side-view stage stays | T3, T7 |
-| K14 | Night and the clock (genre F4; siege 1; deck 3; binds 2; story 7) | Arrivals in a fight; day and night nodes on the map; both; a visible cycle | Both variants built and logged; T5 share of fights where night changed the line; whether routes change as night nears; whether a darkening sky reads as a timer; owner at stop 1 | T3, T5, stop 1 |
-| K15 | Who acts at night (siege 4; deck 7) | The player plays on; the layout resolves | Decisions per fight against Spire's 3-turn median; expert-versus-greedy gap; decisions per minute | T5 |
+| K13 | Board shape (siege 3; engine) | None; a row; a row that starts small and grows (the bench; Monster Train's capacity, grown as a reward, is the nearest shipped model); up to ~12 slots; a grid | `engine/probe-search.ts --wide 50 --game <draft>` on draft cards: plays a turn, leaf evaluations a decision, decision time, and the share of turns where beam 10's best line is worse than beam 50's (the first game's baseline: 8.8%, 3.5% with no chance play; median 47 leaves; median 5.8 ms); 1024x768 fixture against 30 words; whether the side-view stage stays | T3, T7 |
+| K14 | Night and the clock (genre F4; siege 1; deck 3; binds 2; story 7) | Arrivals in a fight; day and night nodes on the map; both; a visible cycle | Both variants built and logged; T5 share of fights where night changed the line; whether routes change as night nears; whether a darkening sky reads as a timer; owner at stop 1; the founder shows no clock (time read from the sky or a held clock), and Dome Keeper's bar is a bought upgrade | T3, T5, stop 1 |
+| K15 | Who acts at night (siege 4; deck 7) | The player plays on; the layout resolves | Decisions per fight against Spire's 3-turn median; expert-versus-greedy gap; decisions per minute; a layout that resolves by itself still needs an end (Backpack Battles' fatigue), and the owner's is harder arrivals, not a clock | T5 |
 | K16 | How much threat shows (siege 5; genre F3; added) | Two turns ahead by place; this turn only; kinds only; darkness hides intents (the `hideIntents` path the first game's boss relic uses: S for all, S to M per enemy); light spent down for reward, every intent shown (Darkest Dungeon) | Expert-versus-greedy gap; share of losses the expert could not foresee; light bought when unlit intents threaten lethal damage; first-timers read a dark intent | T3, T5 |
-| K17 | What stays between fights (siege 2) | One number; one place rebuilt each morning; a place carried and decaying | Death-spiral probe over 12 to 15 fights with greedy and expert bots: share of lost runs lost 3 or more fights early; cost spread a fight | T5, A6 |
-| K18 | The answer to the turtle (siege 6; added) | Bypass kinds, forced contact, threat scaled by holdings, decay, pay for sallies, fixed slots, a pursuer that comes for whoever lingers (Spelunky's ghost; under L75 it arrives around a turn, after a warning) | A5's discovery player finds the turtle; the ablation removes each answer and reads whether the turtle wins on Hard | A5 |
-| K19 | A risk resource and its bill (binds 5; craft 4, 5; genre F2; added) | None; one; the haul lost, or noise billed later; light spent down for reward, billed as rising danger; a blind bag or shown odds | L62 lint; chosen depth rises with deck strength; a safe line still wins on Hard; share of push choices within a small margin; bank rate moves with the game state | T3, T5 |
+| K17 | What stays between fights (siege 2) | One number; one place rebuilt each morning; a place carried and decaying; carried unit damage cut, as Into the Breach's makers cut it | Death-spiral probe over 12 to 15 fights with greedy and expert bots: share of lost runs lost 3 or more fights early; cost spread a fight | T5, A6 |
+| K18 | The answer to the turtle (siege 6; added) | Bypass kinds, forced contact, threat scaled by holdings, decay, pay for sallies, fixed slots, a pursuer that comes for whoever lingers (Spelunky's ghost; under L75 it arrives around a turn, after a warning) | A5's discovery player finds the turtle; the ablation removes each answer and reads whether the turtle wins on Hard; 7 Days to Die patches named exploits one at a time, so the answer is built into the threat, not patched | A5 |
+| K19 | A risk resource and its bill (binds 5; craft 4, 5; genre F2; added) | None; one; the haul lost, or noise billed later; light spent down for reward, billed as rising danger; a blind bag or shown odds; a take that makes the next arrivals heavier, scaled by what was dug (Dome Keeper's wave weight, Deep Rock Galactic's eggs), never by taking the haul; a blind draw with a public, stepped risk (Incan Gold). The founder's haul lost rests on vanishing drops and a chest at home | L62 lint; chosen depth rises with deck strength; a safe line still wins on Hard; share of push choices within a small margin; bank rate moves with the game state | T3, T5 |
 | K20 | A second way through (binds 6) | `secondWay` declared or not | T3 declares; if declared, the ways-through gate and A5's ablation | T3 |
-| K21 | The ladder as gates (genre F7) | Armour tiers only a matching tool breaks; tiers as numbers | A5 ablation with gates off: do paths and picks change | A5 |
+| K21 | The ladder as gates (genre F7) | Armour tiers only a matching tool breaks; tiers as numbers; soft gates (Dome Keeper's hardness, any tile slowly) or hard ones (key items, a top tool); the top tier as an upgrade of the gem tier, its template behind the worse place | A5 ablation with gates off: do paths and picks change | A5 |
 | K22 | Bare hands into tools (genre F9) | A starter crafted into tools; a plain starter | A5: does the strong player craft early or skip it | A5 |
 | K23 | Upgrades (binds 7) | A study-style upgrade; a recipe | A5 value of an upgrade against a relic | T3, A5 |
 | K24 | One deck or two (deck 6) | One deck; fight and explore decks | Whether the best builds invest in both | T3, T5 |
@@ -1108,84 +1394,76 @@ and 2].
 | K30 | Creatures (look 2) | Built from blocks; organic | Two creatures, four poses each, both ways: features kept, likeness, the "which game" looker | T6 |
 | K31 | World in code or generated plates (look 3) | Code; generated | One place both ways: hue and busyness, blind rank, picture count | T6, A4 |
 | K32 | Which hue leads (look 4) | A to E | Hue check, blind panel, hue distance from the first game, owner at stop 1 | T6 |
-| K33 | The hue gate's references (look 5) | All 35; each direction's own subset | Run the hue spread with each against the first game's discarded orange batch; keep the set that fails it | T6 |
+| K33 | The hue gate's references (look 5) | All 43; each direction's own subset (lines: all 43, 15.7%; A 17.5%; B 14.2%; C 8.2%; D 18.3%; E 7.3%) | Run the hue spread with each against the first game's discarded orange batch; keep the set that fails it | T6 |
 | K34 | Brown and the orange limit (look 6) | Counts; judged apart | Split the discarded batch by brown, tan, vivid; the owner rules at stop 1 | T6 |
 | K35 | A status as a stack or a chip with a number (look 7) | Stack; chip | First-look reader at counts 1, 5 and 12 | T7 |
 | K36 | How night looks (look 8) | Per treatment | T2 says what night is; one night place a treatment; near-black within its references' range | T6 |
 | K37 | The rarity convention (look 9; genre F8) | Material code; frame colour; border | First-look reader orders three cards by rarity with no words; not the founder's cyan gem | T6 |
 | K38 | The busyness anchor (binds 10) | The genre's references; Four Dollars' accepted screens | Both lines measured; the owner's acceptance of a delve screen at stop 1 | T6 |
-| K39 | What a dig does to its neighbours (added; check §3.2) | Nothing; what stands above falls on what is below; a cut floods or lets something in; each shown a turn ahead | T5 share of turns whose best play depends on what would fall; first-timers read a coming fall from the picture; it needs a board, so it waits on K13 | T3, T5 |
+| K39 | What a dig does to its neighbours (added; check §3.2) | Nothing; what stands above falls on what is below, inside the move, in a stated order (the turn puzzles); a random refill that can serve the enemy (Puzzle Quest); a cut floods or lets something in; each shown a turn ahead | T5 share of turns whose best play depends on what would fall; first-timers read a coming fall from the picture; it needs a board, so it waits on K13; a count of falls the player could not foresee from the screen | T3, T5 |
+| K40 | The ending (story 9) | The deep cleared; the deep given new terms (the Popol Vuh's own ending) | T2's outline: whether the villain's defeat leaves the deep in play, read in its last cutscene and in rule 4's graph | T2 |
 
 ## 8. What the readers could not reach
 
-Each reader's bullet is [read: that reader's "Not reached" section]; the last
-two are this file's own.
+Each reader's bullet is [read: that reader's "Not reached" or "Could not
+reach" section, which says for each item what was tried: the page, the site's
+own API or the Wayback Machine, then the browser]; the last bullet is this
+file's own. Only what is still not reached is listed.
 
-- **genre.** Reddit refused reading; first-night stories come through a
-  journalist's selection. The founder is not on Steam, its console
-  achievement sites refused, and no official count of players who beat its
-  last boss was found, so its funnel is unmeasured. HowLongToBeat refused
-  search (figures only for the founder and Terraria). The Dragon Quest wiki
-  API refused. Two lava-death lists and a help thread returned nothing. The
-  founder's 2009 survival posts were not found. TerraFirmaCraft was not read.
-  No survey of long-held memories exists.
-- **deck.** Rock Paper Shotgun, Thinky Games, God is a Geek, Softpedia and an
-  Epic Games Store page refused. Wildfrost's wiki.gg API was not authorised.
-  No Wikipedia article for Slice & Dice or Card Survival. Steam's review-count
-  endpoint redirected. Run lengths for Balatro, Inscryption, Wildfrost, Dicey
-  Dungeons and Fights in Tight Spaces, and fight lengths in turns for any game,
-  were not found. Slice & Dice's enemy targets and Backpack Hero's adjacency
-  rules were seen only in search snippets.
-- **craft.** The DominionStrategy wiki answers with a bot check. wiki.gg's API
-  refused for Backpack Battles, Backpack Hero and Dome Keeper; Backpack Hero's
-  combat energy rule was not read. Polygon's Stacklands piece and PC Gamer's
-  Loop Hero and Dome Keeper reviews came back empty; one Stacklands review was
-  gone. The Orléans rulebook PDF was refused. Deep Rock Galactic's board game
-  digging rules, Incan Gold's deck composition and Card Survival's rule text
-  were not read.
-- **siege.** Two Medium design essays and an Epic feature refused. The GDC
-  2019 Into the Breach postmortem is members-only. Two PC Gamer pieces came
-  back empty. The Thronefall podcast was not heard. No designer statement on
-  Monster Train's infinite combos, no published bot for Monster Train, no
-  Into the Breach solver, no bot for any kingdom or miner game. No developer
-  statement on 7 Days to Die's pathing changes. Marvel Snap bot reports
-  conflict. Not read at a source: Wildfrost's board size, slots a Snap
-  location, Monster Train's floor capacity, Into the Breach's turns a mission,
-  Inscryption's opponent scripting.
-- **look.** Commons rate-limited twice; searches for Froebel's gifts,
-  papercraft and toy-brick piles returned nothing usable. The founder's base
-  game is not on the store measured, so only its two spin-offs were measured;
-  its Wikipedia article was read to 100,000 of 236,000 characters. Hytale,
-  Vintage Story, Veloren, Luanti, Paper Mario and Tearaway were not looked at.
-  No published measure of image tools on cube grids, isometric geometry or
-  voxel creatures was found. No picture was generated. Whether the brick and
-  minifigure shapes are registered trademarks was not established.
-- **story.** The scholarly works behind several encyclopaedia pages (James on
-  knockers, Briggs, Podgórscy, Sikes, Nash on El Tío) were not read.
-  Culture.pl's skarbnik entry and the Smithsonian's canary article refused;
-  Folklore Thursday's Seven Whistlers page did not resolve; the skarbnik's
-  dislike of whistling is unverified. The Tedlock and Christenson Popol Vuh
-  translations were not read.
-- **binds.** No web, by its brief. `for-the-harness.md` was not read (story
-  read it, R3). The owner ledger was read for marks, not row by row. Holders
-  marked "default (file exists)" were checked for the file, not the behaviour.
-  `yard ledger check` and `yard check` were not run.
-- **engine.** Nothing was run; branching and expansion figures are
-  arithmetic. Q4a's state was not found. Not read: the client's input specs,
-  the wiki package, `tools/art`, the deck lab's internals, the first game's
-  content lints, `view.ts`; `forecast.ts` and `plan.ts` were read after the
-  check only where they handle `hideIntents`.
-- **This synthesis.** The T1 row's 40 references with hue, chroma and edge
-  measures are not complete (finding 18). DESIGN 2.2's T1 row also asks for a
-  parity table "if the theme names another reference game"; no reader made one
-  for the founder. Whether that line applies to a theme reference that is not a
-  deckbuilder is open [judged].
-- **The reading after the check.** The role-playing game's crafting rules are
-  not on its wiki page, and its book was not read, so one of the seven
-  crafting tabletop products is unread. Don't Starve's hound figures are the
-  wiki's, from the game's source, and were not checked in play. No turn-based
-  game with gravity was found; the four read are real time or physical.
-  Nothing was run to test the search's beam on a board.
+- **genre.** The founder's funnel among all its players: it is measured for
+  two achievement sites' members only, the live sites and their API answer
+  403 or a bot check, and the platforms' own rates show only to a signed-in
+  account. HowLongToBeat for Infiniminer and Luanti (no id on Wikidata) and
+  for four games with fewer than 20 submissions. A count of deaths by cause:
+  the one page with percentages, read in the browser, links to no data. The
+  founder's screens were read on the wiki, not seen in play. No survey of
+  long-held memories exists.
+- **deck.** No source gives a spread of turns a fight as played, for any game
+  read; only rule-set lengths. Wildfrost's turns between waves (its wiki.gg
+  answers 401 to the API and the browser). Typical run times for Inscryption,
+  Wildfrost, Dicey Dungeons and Fights in Tight Spaces; ordinary battles a
+  region in Inscryption; fights a section in Fights in Tight Spaces. Whether
+  Slice & Dice's enemies pick targets by rule or at random. Backpack Hero's
+  base energy a turn is read only in a review. Steam's review endpoint still
+  redirects. GamesRadar's page, whose address and subject round 0 did not
+  keep.
+- **craft.** The DominionStrategy wiki (its API and archived copies return a
+  bot check that the site says keeps automated readers out). The role-playing
+  game's Mining Table, past the publisher's 19-page preview. Incan Gold's own
+  printed card values (Diamant's are used). The Deep Rock Galactic board
+  game's pickaxe die faces. Dome Keeper's wave change after damage taken,
+  only in a hidden wiki comment.
+- **siege.** The words of Into the Breach's 2019 talk (free to watch; its
+  caption track came back empty and the browser's transcript did not load).
+  The Thronefall podcast (audio, no transcript). A designer statement
+  on Monster Train's infinite combos. A bot for Monster Train, The Last Spell
+  or any kingdom or miner game. A statement on bots in Marvel Snap's
+  matchmaking. Don't Starve's hound figures were not checked in play.
+- **look.** Tearaway (its store lists no screenshot; SteamWorld Dig 2 stands
+  in). Froebel's gifts (two pictures on Commons, too few for a set). A
+  diorama exhibition. Isometric pixel illustration beyond the Commons
+  samples. A published measure of image tools on cube grids or voxel
+  creatures. No picture was generated. Every look is the publisher's or a
+  photographer's pick, not a session of play.
+- **story.** James's 1992 article past its first page (JSTOR asks for a
+  library login). Nash's and Tedlock's books whole (read through archive.org's
+  full-text passages; borrowing needs an account). Podgórscy's lexicon (no
+  online text; Google's book search answered with a bot check). Culture.pl's
+  own skarbnik entry.
+- **binds.** No web, by its brief. Holders marked "default (file exists)"
+  were checked for the file, not the behaviour. `yard check` was not run,
+  because it writes the run's verdicts, which are the harness's.
+- **engine.** The search on a board: no board exists yet, so the probe
+  measured the first game's search only; the beam test on a board waits for
+  T3's throwaway drafts (LN10), and the probe is ready for them. The probe's
+  times are from a shared machine under load, so they are proportions, not a
+  budget. The client's input specs, the wiki package, the art tools and most
+  of the deck lab were read by header, listing and count, not line by line.
+- **This synthesis.** `check.md`, round 0's independent check, is not
+  re-run on this file's later folds; its verdict bullets and its fix list
+  carry no tags (the gate's line 1). The art check reads none of delve's
+  measures until the harness records them (ask `T1-refs`), and no check reads
+  a game's own parity table yet (ask `T1-parity`) [judged].
 
 ## References
 
@@ -1194,10 +1472,15 @@ entries 1 to 439, 345 outside sources and 94 of this repository's documents
 and code [counted: rows parsed from the eight reference tables, merged by
 normalised address; 499 rows in all]. Entries 440 to 459 are the reading
 done after the check, 12 outside and 8 in the repository, cited as [read:
-added An]. 459 in all: 357 outside, 102 repository [counted: the list]. Each
-entry ends with the files and ids that cite it, so a citation such as [read:
-genre R32] is found by its bracket. Where a reader wrote only a site or a
-store record, its words are kept as written.
+added An]. Entries 460 to 593 are the rows the readers added on 2026-12-08,
+121 outside and 13 in the repository, merged by `tools/refs.py new`; it joins
+rows with one normalised address. Entries 594 to 600 are seven outside pages
+read on 2026-12-08 for the gaps of section 8. 600 in all: 485 outside, 115
+repository [counted:
+the list; `tools/refs.py check` passes]. Each entry ends with the files and
+ids that cite it, so a citation such as [read: genre R32] is found by its
+bracket. Where a reader wrote only a site or a store record, its words are
+kept as written.
 
 **Outside sources**
 
@@ -1316,7 +1599,7 @@ store record, its words are kept as written.
 113. Griftlands review (2021-06-17). https://www.pcgamer.com/griftlands-review/. Used for: negotiation vs battle, punished split. [deck R42]
 114. Vault of the Void. https://store.steampowered.com/app/1135810/Vault_of_the_Void/. Used for: purge for energy, previews. [deck R43]
 115. Trials of Fire. https://en.wikipedia.org/wiki/Trials_of_Fire. Used for: willpower from discards, fatigue cards. [deck R44]
-116. Loop Hero review (2021-03-04). https://www.pcgamer.com/loop-hero-review/. Used for: indirect play, loop scaling, idle kin. [deck R46]
+116. Loop Hero review (2021-03-04). https://www.pcgamer.com/loop-hero-review/. Used for: indirect play, loop scaling, idle kin. [deck R46, craft R74]
 117. Slay the Spire 2. https://store.steampowered.com/app/2868840/Slay_the_Spire_2/. Used for: early access date, co-op. [deck R47]
 118. Slay the Spire 2 review, part 2. https://www.dawn.com/news/2022520. Used for: Regent, Necrobinder, alternate acts. [deck R48]
 119. After 894 hours in Slay the Spire 2 (2026-09-18). https://www.pcgamer.com/games/card-games/slay-the-spire-2-opinions/. Used for: Act 1 health check, snowball, sly. [deck R49]
@@ -1344,7 +1627,7 @@ store record, its words are kept as written.
 141. Stacklands Switch review (Nintendo World Report). https://www.nintendoworldreport.com/review/67820/stacklands-switch-review. Used for: Sorting and clutter criticism. [craft R17]
 142. Inscryption wiki: Events. https://inscryption.fandom.com/wiki/Events. Used for: Mysterious stones, Mycologists, Bone altar. [craft R20]
 143. Inscryption wiki: Mycologist's Hut. https://inscryption.fandom.com/wiki/Mycologist%27s_Hut. Used for: Fusion of two cards. [craft R21]
-144. Monster Train wiki: Upgrades. https://monster-train.fandom.com/wiki/Upgrades. Used for: Upgrade stones and Capacity. [craft R22]
+144. Monster Train wiki: Upgrades. https://monster-train.fandom.com/wiki/Upgrades. Used for: Upgrade stones and Capacity. [craft R22, siege R76]
 145. Monster Train wiki: Lightstone Casing. https://monster-train.fandom.com/wiki/Lightstone_Casing. Used for: Spell upgrade slots (2, or 3). [craft R23]
 146. Monster Train wiki: Merchants. https://monster-train.fandom.com/wiki/Merchants. Used for: Upgrade prices, removal, rerolls. [craft R24]
 147. Deep Sea Adventure rules (boardgame-rules summary). https://lehi-innovation.github.io/boardgame-rules/rules/deep-sea-adventure/. Used for: Air, movement, tiers, turning back. [craft R25]
@@ -1375,7 +1658,7 @@ store record, its words are kept as written.
 172. Monster Train Wiki: Floor Overstacking. monster-train.fandom.com/wiki/Floor_Overstacking. Used for: the stacked-floor line. [siege R4]
 173. Monster Train Wiki: Covenant Ranks. monster-train.fandom.com/wiki/Covenant_Ranks. Used for: difficulty growth, capacity cut. [siege R5]
 174. Monster Train Wiki: Ember. monster-train.fandom.com/wiki/Ember. Used for: energy per turn. [siege R6]
-175. Monster Train Wiki: The First Defense. monster-train.fandom.com/wiki/The_First_Defense. Used for: waves counted, Ring 1. [siege R7]
+175. Monster Train Wiki: The First Defense. monster-train.fandom.com/wiki/The_First_Defense. Used for: waves counted, Ring 1. [siege R7, deck R64]
 176. Monster Train Wiki: Penitent Prayers. monster-train.fandom.com/wiki/Penitent_Prayers. Used for: waves counted, Ring 2. [siege R8]
 177. Monster Train Wiki: Clipped Guard. monster-train.fandom.com/wiki/Clipped_Guard. Used for: waves counted, Ring 4. [siege R9]
 178. Monster Train Wiki: The Last Divinity: Divine Intervention. monster-train.fandom.com/wiki/The_Last_Divinity:_Divine_Intervention. Used for: waves counted, final battle. [siege R10]
@@ -1565,32 +1848,32 @@ store record, its words are kept as written.
 359. Four Dollars' reference measures. `yard/tools/art/check/references/four-dollars.json` on the trunk. Used for: 40 covers; discarded and kept batches. [look R11]
 360. Art check rules. yard/tools/art/check/rules.ts (yard-trunk). Used for: how the hue gate reads red plus orange; fields of a game's references file. [look R12, binds AR]
 361. Four Dollars: the story. `docs/yard/noir/story-v2/STORY.md`. Used for: The first game's method; cast count; the colliery overlap. [story R2]
-362. Writing a roguelike's story so it survives the next game. `docs/yard/noir/story-v2/for-the-harness.md`. Used for: The twelve story rules and their checks. [story R3]
+362. Writing a roguelike's story so it survives the next game. `docs/yard/noir/story-v2/for-the-harness.md`. Used for: The twelve story rules and their checks. [story R3, binds FH]
 363. The build plan. docs/yard/harness/BUILD.md (yard-trunk). Used for: units X1, X3, X4, X5, M2, Y1, the rehearsal. [binds BU, engine R2]
 364. The harness from the code outward (generic design). docs/yard/harness/design-generic.md (yard-trunk). Used for: the mechanic contract; what stays tied to the first game. [binds DG, engine R6]
-365. The ledger as data. `yard-trunk/yard/harness/ledger/rows.json`. Used for: Every row's mark, binding, scope, holder. [binds R]
-366. The row type. `yard-trunk/yard/harness/ledger/schema.ts`. Used for: Holder kinds, marks. [binds SC]
-367. The ledger check. `yard-trunk/yard/harness/ledger/check.ts`. Used for: How pending rows are read. [binds LC]
-368. H2's notes. `yard-trunk/yard/harness/ledger/H2.notes.md`. Used for: The growth-systems refusal, the hard-centre split. [binds H2]
-369. Targets. `yard-trunk/yard/harness/targets.ts`. Used for: Source class of each target; growth systems, reward size, word budget. [binds T]
-370. The check registry. `yard-trunk/yard/harness/checks/registry.ts`. Used for: What a gate may rest on. [binds REG]
-371. The guarded list. `yard-trunk/yard/harness/check-files.txt`. Used for: Which files hold checks. [binds CF]
-372. The story check runner. `yard-trunk/yard/harness/checks/story/run.ts`. Used for: Gate or advisory by rule kind. [binds SR]
-373. The spine check. `yard-trunk/yard/harness/checks/story/spine-must.check.ts`. Used for: Rule 2's row and stages. [binds SM]
-374. The fight-screen word check. `yard-trunk/yard/harness/checks/screen/words-at-rest-fight.check.ts`. Used for: The 30-word gate on any game. [binds WF]
-375. The vibrancy and busyness check. `yard-trunk/yard/harness/checks/art/vibrancy-and-busyness.check.ts`. Used for: The T6 band and its anchors. [binds VB]
-376. All check files. `yard-trunk/yard/harness/checks/**` (29 files). Used for: Ids, classes, stages, rows. [binds CK]
-377. All plant files. `yard-trunk/yard/harness/plants/**`. Used for: Which checks have plants. [binds PL]
-378. Art references folder. `yard-trunk/yard/tools/art/check/references/`. Used for: Only Four Dollars has a file. [binds RF]
-379. The parity data. `yard-trunk/yard/harness/reference/parity.json`. Used for: 15 screens to mark at T2. [binds PJ]
+365. The ledger as data. `yard/harness/ledger/rows.json` (yard-trunk). Used for: Every row's mark, binding, scope, holder. [binds R]
+366. The row type. `yard/harness/ledger/schema.ts` (yard-trunk). Used for: Holder kinds, marks. [binds SC]
+367. The ledger check. `yard/harness/ledger/check.ts` (yard-trunk). Used for: How pending rows are read. [binds LC]
+368. H2's notes. `yard/harness/ledger/H2.notes.md` (yard-trunk). Used for: The growth-systems refusal, the hard-centre split. [binds H2]
+369. Targets. `yard/harness/targets.ts` (yard-trunk). Used for: Source class of each target; growth systems, reward size, word budget. [binds T]
+370. The check registry. `yard/harness/checks/registry.ts` (yard-trunk). Used for: What a gate may rest on. [binds REG, binds RGL]
+371. The guarded list. `yard/harness/check-files.txt` (yard-trunk). Used for: Which files hold checks. [binds CF]
+372. The story check runner. `yard/harness/checks/story/run.ts` (yard-trunk). Used for: Gate or advisory by rule kind. [binds SR]
+373. The spine check. `yard/harness/checks/story/spine-must.check.ts` (yard-trunk). Used for: Rule 2's row and stages. [binds SM]
+374. The fight-screen word check. `yard/harness/checks/screen/words-at-rest-fight.check.ts` (yard-trunk). Used for: The 30-word gate on any game. [binds WF]
+375. The vibrancy and busyness check. `yard/harness/checks/art/vibrancy-and-busyness.check.ts` (yard-trunk). Used for: The T6 band and its anchors. [binds VB]
+376. All check files. `yard/harness/checks/**` (yard-trunk) (29 files). Used for: Ids, classes, stages, rows. [binds CK]
+377. All plant files. `yard/harness/plants/**` (yard-trunk). Used for: Which checks have plants. [binds PL]
+378. Art references folder. `yard/tools/art/check/references/` (yard-trunk). Used for: Only Four Dollars has a file. [binds RF]
+379. The parity data. `yard/harness/reference/parity.json` (yard-trunk). Used for: 15 screens to mark at T2. [binds PJ]
 380. The parity table. `docs/yard/research/reference-parity.md`, section 5. Used for: The reference's screens: map, merchant, potions. [binds RP]
 381. Four Dollars' mechanics bible. `docs/yard/noir/bible/01-mechanics.md`, 1, 2.8 to 2.14, 3.1, 3.2. Used for: Four Dollars' structures. [binds NB]
-382. The genre glossary. `yard-trunk/yard/packages/core/src/wiki.ts`. Used for: Familiar names; the only "potion" in source. [binds WK]
-383. D2's notes. `yard-trunk/yard/notes/harness-D2.notes.md`. Used for: The story checks' state and split. [binds D2N]
+382. The genre glossary. `yard/packages/core/src/wiki.ts` (yard-trunk). Used for: Familiar names; the only "potion" in source. [binds WK]
+383. D2's notes. `yard/notes/harness-D2.notes.md` (yard-trunk). Used for: The story checks' state and split. [binds D2N]
 384. Trunk history. `git log` of the trunk worktree at `de8dadf0`. Used for: Which units landed. [binds LOG]
 385. Trunk status. `git status` of the trunk worktree. Used for: D2's uncommitted files. [binds ST]
-386. Missing files. `yard-trunk/yard/harness/cmd/` and `yard-trunk/yard/packages/core/src/` listings. Used for: No `new.ts`, no `mechanic.ts`. [binds LS1]
-387. Source search. `yard-trunk/yard/packages/core/src` and `content-noir/src`, searched for "potion" and "consumable". Used for: Four Dollars has no consumables. [binds GP]
+386. Missing files. `yard/harness/cmd/` (yard-trunk) and `yard/packages/core/src/` listings. Used for: No `new.ts`, no `mechanic.ts`. [binds LS1]
+387. Source search. `yard/packages/core/src` (yard-trunk) and `content-noir/src`, searched for "potion" and "consumable". Used for: Four Dollars has no consumables. [binds GP]
 388. This stage's brief. Given to stage T1 by the workflow, not a repository file. Used for: The maintainer's binding reading of B 5.16 and its list of what binds any game. [binds TB]
 389. Audit of the tools, §10.3, 11, 12. `docs/yard/harness/audit-tools.md` (yard-trunk). Used for: Couplings; mechanics hard-wired; the size scale; the run layer's cost. [engine R7]
 390. Wave 3c's integration record. `yard/notes/harness-wave-3c.md` (yard-join). Used for: X1 still to come; Y1 not built; pending rows. [engine R8]
@@ -1648,25 +1931,175 @@ store record, its words are kept as written.
 as wikitext through each wiki's `api.php`; code read at `yard-join`)
 
 440. Light Meter (Darkest Dungeon wiki). darkestdungeon.fandom.com/wiki/Light_Meter. Used for: Light from 100 to 0, its drain a segment, torches, and five bands of loot, critical hits, stress, enemy accuracy and damage, and surprise. [added A1, check R40]
-441. Spelunky. en.wikipedia.org/wiki/Spelunky. Used for: Four areas, each harder, the later ones richer. [added A2, check R42]
+441. Spelunky. en.wikipedia.org/wiki/Spelunky. Used for: Four areas, each harder, the later ones richer. [added A2, check R42, genre R72]
 442. Ghost (HD) (Spelunky wiki). spelunky.fandom.com/wiki/Ghost_(HD). Used for: Arrival at 2:30 after a warning; death on touch; made against loitering and turtling; jewels it passes turn to diamonds. [added A3, check R41]
-443. Noita (video game). en.wikipedia.org/wiki/Noita_(video_game). Used for: Eight biomes stacked downward with Holy Mountains between; wand editing; spells that cast the spells after them; every pixel simulated. [added A4, check R43]
+443. Noita (video game). en.wikipedia.org/wiki/Noita_(video_game). Used for: Eight biomes stacked downward with Holy Mountains between; wand editing; spells that cast the spells after them; every pixel simulated. [added A4, check R43, genre R73]
 444. Wands (Noita wiki). noita.wiki.gg/wiki/Wands. Used for: Editing only in Holy Mountains; a shuffled wand against a fixed order. [added A5]
 445. Expert Guide: Draw (Noita wiki). noita.wiki.gg/wiki/Expert_Guide:_Draw. Used for: The wand as a card game of deck, hand and discard; a modifier draws the next spell. [added A6]
 446. Hound (Don't Starve wiki). dontstarve.fandom.com/wiki/Hound. Used for: Pack attacks every few days, growls heard at least twice, warning time and pack size by day survived. [added A7]
 447. Boulder Dash (video game). en.wikipedia.org/wiki/Boulder_Dash_(video_game). Used for: Boulders that fall once the dirt beneath is gone. [added A8]
 448. Dig Dug. en.wikipedia.org/wiki/Dig_Dug. Used for: Rocks that fall after the tile beneath is dug; crushing, with a bonus for several at once. [added A9]
-449. Minecraft: Builders & Biomes Junior (Minecraft Wiki). minecraft.wiki/w/Minecraft:_Builders_%26_Biomes_Junior. Used for: Barns built from the typed blocks printed on an animal card; blocks knocked into the lava are lost. [added A10]
-450. Minecraft: Roll for Adventure: The Temple of the Charged Creeper (Minecraft Wiki). minecraft.wiki/w/Minecraft:_Roll_for_Adventure:_The_Temple_of_the_Charged_Creeper. Used for: It promises crafting; the page gives no rule. [added A11]
-451. Biomes (Core Keeper wiki). core-keeper.fandom.com/wiki/Biomes. Used for: Biomes farther from the Core, each in a direction the Core names; Cavelings. [added A12, check R39]
-452. The independent check. `docs/yard/delve/research/check.md`. Used for: Every correction in this file. [added A13]
-453. The forecast. `yard/packages/core/src/engine/forecast.ts` (yard-join). Used for: Hidden intents do nothing on the forecast's copy (`hideIntents`, line 160). [added A14, check R19]
-454. The plan. `yard/packages/core/src/plan.ts` (yard-join). Used for: `hideIntents` read at line 170. [added A15]
-455. The first game's boss relics. `yard/packages/content-noir/src/relics/boss.ts` (yard-join). Used for: A boss relic that grants one more energy and carries `hideIntents`. [added A16, check R19]
-456. The first game's vocabulary text test. `yard/packages/content-noir/test/vocab-text.test.ts` (yard-join). Used for: That relic's text, "Gain 1 more energy each turn. You cannot see enemy intents." [added A17]
-457. The run layer. `yard/packages/core/src/run/`, ten files (yard-join). Used for: 1,624 lines by `wc -l`. [added A18, check R16]
-458. The shared interface folder. `yard/packages/client/src/shared/ui/` (listing, yard-join). Used for: `CardFace.tsx` sits there, not under `card/`. [added A19, check R21]
-459. The text renderer. `yard/packages/core/src/text/render.ts` (yard-join). Used for: The `hideIntents` static has player-facing text (line 302). [added A20]
+449. Minecraft: Builders & Biomes Junior (Minecraft Wiki). minecraft.wiki/w/Minecraft:_Builders_%26_Biomes_Junior. Used for: Barns built from the typed blocks printed on an animal card; blocks knocked into the lava are lost. [added A10, craft R56]
+450. Minecraft: Roll for Adventure: The Temple of the Charged Creeper (Minecraft Wiki). minecraft.wiki/w/Minecraft:_Roll_for_Adventure:_The_Temple_of_the_Charged_Creeper. Used for: It promises crafting; the page gives no rule. [added A11, craft R57]
+451. Biomes (Core Keeper wiki). core-keeper.fandom.com/wiki/Biomes. Used for: Biomes farther from the Core, each in a direction the Core names; Cavelings. [added A12, check R39, genre R74]
+452. The independent check. `docs/yard/delve/research/check.md`. Used for: Every correction in this file. [added A13, engine R65]
+453. The forecast. `yard/packages/core/src/engine/forecast.ts` (yard-join). Used for: Hidden intents do nothing on the forecast's copy (`hideIntents`, line 160). [added A14, check R19, engine R58, engine R73]
+454. The plan. `yard/packages/core/src/plan.ts` (yard-join). Used for: `hideIntents` read at line 170. [added A15, engine R59, engine R74]
+455. The first game's boss relics. `yard/packages/content-noir/src/relics/boss.ts` (yard-join). Used for: A boss relic that grants one more energy and carries `hideIntents`. [added A16, check R19, engine R60]
+456. The first game's vocabulary text test. `yard/packages/content-noir/test/vocab-text.test.ts` (yard-join). Used for: That relic's text, "Gain 1 more energy each turn. You cannot see enemy intents." [added A17, engine R61]
+457. The run layer. `yard/packages/core/src/run/`, ten files (yard-join). Used for: 1,624 lines by `wc -l`. [added A18, check R16, engine R63]
+458. The shared interface folder. `yard/packages/client/src/shared/ui/` (listing, yard-join). Used for: `CardFace.tsx` sits there, not under `card/`. [added A19, check R21, engine R64]
+459. The text renderer. `yard/packages/core/src/text/render.ts` (yard-join). Used for: The `hideIntents` static has player-facing text (line 302). [added A20, engine R62]
+
+**Added from the readers' files** (rows the readers added on 2026-12-08; merged by
+`tools/refs.py new`, which joins rows with one normalised address: entries 460
+to 580 outside sources, 581 to 593 this repository's)
+
+460. Create New World, wikitext through api.php, revision 3910834. minecraft.wiki/w/Create_New_World. Used for: Parity: starting a world. [genre R75]
+461. Tutorial hints, revision 3844285. minecraft.wiki/w/Tutorial_hints. Used for: Parity: the first-time hints. [genre R76]
+462. Heads-up display, revision 3911259. minecraft.wiki/w/Heads-up_display. Used for: Parity: the bar and meters. [genre R77]
+463. Inventory, revision 3911258. minecraft.wiki/w/Inventory. Used for: Parity: the inventory and its small grid. [genre R78]
+464. Crafting Table, revision 3910726. minecraft.wiki/w/Crafting_Table. Used for: Parity: the crafting table. [genre R79]
+465. Recipe book, revision 3903295. minecraft.wiki/w/Recipe_book. Used for: Parity: the recipe book and recipe unlocking. [genre R80]
+466. Furnace, revision 3931730. minecraft.wiki/w/Furnace. Used for: Parity: the furnace and its fuel rule. [genre R81]
+467. Chest, revision 3909538. minecraft.wiki/w/Chest. Used for: Parity: the chest. [genre R82]
+468. Bed, revision 3933029. minecraft.wiki/w/Bed. Used for: Parity: sleeping and the night; the first tick a bed works. [genre R83]
+469. Clock, revision 3916122. minecraft.wiki/w/Clock. Used for: Parity: time read from a held item. [genre R84]
+470. Advancement, revision 3933039. minecraft.wiki/w/Advancement. Used for: Parity: the goals screen. [genre R85]
+471. Game Menu, revision 3872455. minecraft.wiki/w/Game_Menu. Used for: Parity: the pause menu. [genre R86]
+472. Statistics, revision 3883979. minecraft.wiki/w/Statistics. Used for: Parity: the statistics screen. [genre R87]
+473. Map, revision 3916466. minecraft.wiki/w/Map. Used for: Parity: the map. [genre R88]
+474. Enchanting Table, revision 3921560. minecraft.wiki/w/Enchanting_Table. Used for: Parity: enchanting and its partial preview. [genre R89]
+475. Anvil, revision 3931699. minecraft.wiki/w/Anvil. Used for: Parity: the anvil. [genre R90]
+476. Anvil mechanics, revision 3921312. minecraft.wiki/w/Anvil_mechanics. Used for: Parity: the anvil's costs and its refusal. [genre R91]
+477. Trading, revision 3932989. minecraft.wiki/w/Trading. Used for: Parity: trading, ranks and prices. [genre R92]
+478. Smithing Table, revision 3882723. minecraft.wiki/w/Smithing_Table. Used for: Parity: the ladder's top step. [genre R93]
+479. Netherite Upgrade, revision 3898259. minecraft.wiki/w/Netherite_Upgrade. Used for: Parity: where the top step's template is found. [genre R94]
+480. End Poem, revision 3846559. minecraft.wiki/w/End_Poem. Used for: Parity: the closing text and credits. [genre R95]
+481. Template:Version, expanded through api.php on 2026-12-08. minecraft.wiki/w/Template:Version. Used for: The current editions: Java 26.3, Bedrock 26.66. [genre R96]
+482. Java Edition Survival Test, revision 3737294. minecraft.wiki/w/Java_Edition_Survival_Test. Used for: The first survival release: one life, points for kills. [genre R97]
+483. TrueAchievements, Minecraft (Xbox) achievements, archived 2025-10-05. web.archive.org/web/20251005023643/https://www.trueachievements.com/game/Minecraft/achievements. Used for: The founder's funnel on Xbox: 707,020 tracked holders. [genre R98]
+484. TrueTrophies, Minecraft (PS4) trophies, archived 2026-02-13. web.archive.org/web/20260213175652/https://www.truetrophies.com/game/Minecraft-PS4/trophies. Used for: The founder's funnel on PS4: 165,400 tracked holders. [genre R99]
+485. TrueSteamAchievements, Terraria achievements, archived 2026-10-13. web.archive.org/web/20261013043005/https://truesteamachievements.com/game/Terraria/achievements. Used for: Calibration of tracked members against all Steam players. [genre R100]
+486. HowLongToBeat, seventeen more of the genre's games, read 2026-12-08. howlongtobeat.com/game/12740, /104760, /39386, /64365, /92093, /13500, /87873, /47169, /2675, /106758, /115311, /86112, /109776, /65013, /9149, /8932, /67295. Used for: Hours and submission counts. [genre R101]
+487. Wikidata, property P2816 (HowLongToBeat ID), queried 2026-12-08. wikidata.org/wiki/Property:P2816. Used for: Each game's HowLongToBeat id. [genre R102]
+488. Markus Persson, "Health and Food", The Word of Notch, 2009-05-20. web.archive.org/web/20090529032508/http://notch.tumblr.com/post/110459630/health-and-food. Used for: Health only from food, in the first plan. [genre R103]
+489. Markus Persson, "My vision for survival", 2009-06-14. web.archive.org/web/20090622125511/http://notch.tumblr.com/post/123343045/my-vision-for-survival. Used for: Cliché fantasy, a hard game, the open question of a goal. [genre R104]
+490. Markus Persson, "So what will be in the Survival Mode test?", 2009-08-28. web.archive.org/web/20090831215530/http://notch.tumblr.com/post/173896125/so-what-will-be-in-the-survival-mode-test. Used for: A goal to compare with others; no crafting yet. [genre R105]
+491. Markus Persson, "Survival Mode test released!", 2009-09-01. web.archive.org/web/20110302153025/http://notch.tumblr.com/post/177210159/survival-mode-test-released. Used for: No crafting in the first test. [genre R106]
+492. Markus Persson, "About the inventory screen", 2009-10-23. web.archive.org/web/20110302153313/http://notch.tumblr.com/post/220369246/about-the-inventory-screen. Used for: The inventory kept for the kit, crafting kept out of it. [genre R107]
+493. Markus Persson, "Revised the plan about picking up items", 2010-01-03. web.archive.org/web/20101210103243/http://notch.tumblr.com/post/314617900/revised-the-plan-about-picking-up-items. Used for: Why dropped items vanish; chests as the answer. [genre R108]
+494. Wayback Machine CDX listing of the blog's posts. web.archive.org/cdx/search/cdx?url=notch.tumblr.com/post/*. Used for: Finding the 2009 posts. [genre R109]
+495. Dragon Quest Builders 2 (Dragon Quest Wiki), wikitext through /w/api.php. dragon-quest.org/wiki/Dragon_Quest_Builders_2. Used for: A cult that hates building as the reason for fights. [genre R110]
+496. TerraFirmaCraft Field Guide (v4.2.13), Introduction and "Ores, Metal, and Casting". terrafirmacraft.github.io/Field-Guide/en_us/getting_started/. Used for: A harsher ladder's first steps; surface finds that mark a vein. [genre R111]
+497. Wildfrost Wiki: Getting Started. https://wildfrostwiki.com/Getting_Started (api.php). Used for: hand of 6, one card a turn, redraw after 4 turns, wave bell, act order; two rows of three, act order, one card a turn, the wave bell. [deck R60, siege R88]
+498. Wildfrost Wiki: Map. https://wildfrostwiki.com/Map (api.php). Used for: 9 fights, bosses at 3, 6, 8 and 9; 9 fights, the bosses. [deck R61, siege R91]
+499. Wildfrost Wiki: The Snowbo Squad. https://wildfrostwiki.com/The_Snowbo_Squad (api.php). Used for: three waves, miniboss last. [deck R62]
+500. Wildfrost review (Ruth Cassidy, Rock Paper Shotgun, 2023-03-30). https://www.rockpapershotgun.com/wildfrost-review (Wayback snapshot 2026-06-19). Used for: luck, random leaders, two short paths, no look-ahead. [deck R63]
+501. Slice and Dice - You'll just keep rollin' (Matt Fuller, Thinky Games, 2022-06-04). https://thinkygames.com/reviews/slice-and-dice-youll-just-keep-rollin/ (Wayback snapshot 2026-08-31). Used for: enemies roll first and target; luck; early spikes. [deck R65]
+502. Slice & Dice (buriedtreasure, 2021-07-13). https://buried-treasure.org/2021/07/slice-dice/. Used for: who attacks whom shown before the round; 20 levels. [deck R66]
+503. Slice & Dice Wiki: Back-row. https://slice-and-dice.fandom.com/wiki/Back-row (api.php). Used for: back-row enemies. [deck R67]
+504. Backpack Hero Wiki: Satchel, CR-8, Bestiary. https://backpackhero.wiki.gg/wiki/Satchel (api.php; CR-8 and Bestiary under the same path). Used for: levels grow the bag; four-square pieces in 5 by 11; pockets; reach of two; energy charges. [deck R68]
+505. Backpack Hero Wiki: item pages. https://backpackhero.wiki.gg/wiki/Duct_Tape (api.php; Scimitar, Fish Sword, Ethereal Arrow, Archer's Wand, Mouse Wood, Organized List, Meal, Steak under the same path). Used for: reach vocabulary, energy a use, reorganize cost, energy from empty space. [deck R69]
+506. Backpack Hero Wiki: Game Modes. https://backpackhero.wiki.gg/wiki/Game_Modes (api.php). Used for: 7-wide cap, difficulty modes. [deck R70]
+507. Backpack Battles Wiki: Game Mechanics. https://backpackbattles.wiki.gg/wiki/Game_Mechanics (api.php). Used for: 63 tiles, 12 to 14 at start, stars and diamonds, rounds. [deck R71]
+508. Backpack Battles Wiki: Fatigue. https://backpackbattles.wiki.gg/wiki/Fatigue (api.php). Used for: fatigue from 17 s, its reason. [deck R72]
+509. Backpack Battles Wiki: Patch 0.3.5. https://backpackbattles.wiki.gg/wiki/Patch_0.3.5 (api.php). Used for: survival after 10 wins. [deck R73]
+510. Inscryption Wiki: Act I. https://inscryption.fandom.com/wiki/Act_I (api.php). Used for: regions and their bosses. [deck R74]
+511. Balatro review (Rhys Wood, TechRadar, 2024-02-28). https://www.techradar.com/gaming/balatro-review. Used for: runs of 20 to 30 minutes. [deck R75]
+512. Balatro review (God is a Geek, 2024-03-18). https://godisageek.com/reviews/balatro-review/ (Wayback snapshot 2026-11-06). Used for: one missed target ends the run. [deck R76]
+513. Balatro review (Softpedia). https://www.softpedia.com/reviews/games/pc/balatro-review-537494.shtml (Wayback snapshot 2025-09-23). Used for: luck in every run. [deck R77]
+514. Dicey Dungeons Wiki: The Warrior's Welcome. https://diceydungeons.fandom.com/wiki/The_Warrior%27s_Welcome (api.php). Used for: floors, enemies a floor, the boss. [deck R78]
+515. Dicey Dungeons Wiki: The Elimination Round: Warrior. https://diceydungeons.fandom.com/wiki/The_Elimination_Round:_Warrior (api.php). Used for: health and dice by level. [deck R79]
+516. Beginner's Guide to Fights in Tight Spaces (iwantpie, Big Boss Battle, 2022-01-04). https://bigbossbattle.com/?p=75250. Used for: five sections, four rooms, five bosses. [deck R80]
+517. How to Successfully Fight in Tight Spaces (Hapaxed, speedrun.com, updated 2021-04-14). https://www.speedrun.com/fights_in_tight_spaces/guides/s4j6e (read in the browser). Used for: mission objectives. [deck R81]
+518. speedrun.com leaderboards, through its API. https://www.speedrun.com/api/v1/leaderboards. Used for: fastest verified run times. [deck R82]
+519. Steam store pages, review summaries. https://store.steampowered.com/app/ (one page a game, by app id). Used for: review counts and shares. [deck R83, siege R94]
+520. Minecraft: Roll for Adventure: The Temple of the Charged Creeper, the publisher's preview of the book's first 19 pages (Penguin Random House, 2025). https://www.penguinrandomhouse.com/books/742643/minecraft-roll-for-adventure-the-temple-of-the-charged-creeper-by-matt-and-marty-forbeck/ (Look Inside). Used for: Workshop crafting, recipe tables, carry limit, pickaxe dice, key items, combat dice, restart. [craft R58]
+521. Diamant rulebook, English (Iello). https://iellogames.com/wp-content/uploads/2016/10/Diamant_Rulebook_EN_V1_Light.pdf. Used for: Treasure values, trap kinds, relic values; the designers. [craft R59]
+522. Incan Gold game help (Board Game Arena), wikitext through api.php. https://en.doc.boardgamearena.com/Gamehelpincangold. Used for: The online deck's 14 treasures. [craft R60]
+523. Dome Keeper wiki: Technical Terms, wikitext through api.php. https://domekeeper.wiki.gg/wiki/Technical_Terms. Used for: Cycle phases and length; wave weight from cycle and resources mined; the wave generator. [craft R61]
+524. Dome Keeper wiki: Relic Hunt, wikitext through api.php. https://domekeeper.wiki.gg/wiki/Relic_Hunt. Used for: Relic chamber and nodes; final wave cannot lose the run; tile hardness by depth; bedrock. [craft R62]
+525. Dome Keeper wiki: Minerals, wikitext through api.php. https://domekeeper.wiki.gg/wiki/Minerals. Used for: Drops per vein, deeper is more. [craft R63]
+526. Dome Keeper wiki: General Upgrades, wikitext through api.php. https://domekeeper.wiki.gg/wiki/General_Upgrades. Used for: The countdown bar, the warning beep and the health meter as bought upgrades; cobalt repair. [craft R64]
+527. Jon Bailes: Dome Keeper review (PC Gamer, 2022). https://www.pcgamer.com/dome-keeper-review/. Used for: Countdown and integrity as purchases; depth against carry; run lengths; staleness at ten hours. [craft R65]
+528. Deep Rock Galactic: The Board Game rulebook (RulesPal). https://rulespal.com/deep-rock-galactic/rulebook. Used for: Turn of 3 actions and an event; pickaxe hits; hidden caves; eggs; drop pod; campaign carry-over. [craft R66]
+529. Baba Is You wiki: FALL, wikitext through api.php. https://babaiswiki.fandom.com/wiki/FALL. Used for: Instant fall to a solid object; one object at a time. [craft R67]
+530. Baba Is You wiki: Order of Operations, wikitext through api.php. https://babaiswiki.fandom.com/wiki/Order_of_Operations. Used for: Falls resolve within the turn, after movement and again after status. [craft R68]
+531. Snakebird (video game) (Wikipedia). https://en.wikipedia.org/wiki/Snakebird_(video_game). Used for: Grid movement with gravity; 53 levels; reception; influence on Baba Is You. [craft R69]
+532. Dora: Jelly no Puzzle (JayIsGames, 2013). https://games.jayisgames.com/review/jelly-no-puzzle.php. Used for: One space a click; falling and merging jellies; undo. [craft R70]
+533. Puzzle Quest: Challenge of the Warlords (Wikipedia). https://en.wikipedia.org/wiki/Puzzle_Quest:_Challenge_of_the_Warlords. Used for: Turn-based match-three fight; tiles fall and refill; extra turns. [craft R71]
+534. Orléans Big Box rules, English (dlp games, 2025), base game. https://cdn02.plentyone.com/9gjbo7zbn9p8/frontend/Spiele/Orleans_BigBox/OrleansBB_Regeln_EN_WEB_klein_2026_2.pdf. Used for: Follower draw, places filled over rounds, return to the bag, gear wheels. [craft R72]
+535. Card Survival Wiki: Blueprints & Improvements, wikitext through api.php. https://cardsurvival.fandom.com/wiki/Blueprints_%26_Improvements. Used for: Staged blueprints, Time Points, tool wear, unlocks. [craft R73]
+536. Baba Is You (Wikipedia). https://en.wikipedia.org/wiki/Baba_Is_You. Used for: Maker and year; rules as pushed word tiles; no outright failure, undo and restart. [craft R75]
+537. The Reactor Core: Monster Train, 2020-06-04. the-reactor-core.netlify.app/posts/6-Monster-Train. Used for: 5 capacity a floor at the start, unit width. [siege R74]
+538. Monster Train Wiki: Artifacts. monster-train.fandom.com/wiki/Artifacts. Used for: capacity artifacts and where they come from. [siege R75]
+539. Into the Breach Wiki: Islands. intothebreach.fandom.com/wiki/Islands. Used for: eight regions, four missions then the headquarters, the final island after two. [siege R77]
+540. Into the Breach Wiki: Volcanic Hive. intothebreach.fandom.com/wiki/Volcanic_Hive. Used for: the final mission in two phases. [siege R78]
+541. Into the Breach originally had city-building and tech trees (Samuel Horti), PC Gamer, 2019-03-23. pcgamer.com/into-the-breach-originally-had-city-building-and-tech-trees-creators-reveal (Wayback snapshot 2026-06-14). Used for: what was cut, and why. [siege R79]
+542. GDC 2019 Talks: Into the Breach and Dead Cells (notes on the talks), 2019-04-11. stevelilleyschool.blogspot.com/2019/04/gdc-2019-talks-into-breach-and-dead.html. Used for: the postmortem's points. [siege R80]
+543. 'Into the Breach' Design Postmortem (Matthew Davis, GDC 2019), recording. youtube.com/watch?v=s_I07Iq_2XM (also gdcvault.com/play/1025772, marked free). Used for: that it is free; chapter titles. [siege R81]
+544. Into the Breach solver, README, 2026-10-20. github.com/ancientastronauttheorist/into-the-breach-solver. Used for: proven-optimal turns, their cost, Unfair runs. [siege R82]
+545. Into the Breach Solver (itbs). github.com/WielkiZielonyMelon/itbs. Used for: a second solver. [siege R83]
+546. Inscryption Modding API wiki: Custom Maps and Encounters. github.com/InscryptionModding/InscryptionAPI/blob/main/docs/wiki/map.md. Used for: turn plans, replacements, difficulty windows. [siege R84]
+547. Marvel Snap Wiki: Locations. marvelsnap.fandom.com/wiki/Locations. Used for: 4 slots a side, reveal turns, location rules. [siege R85]
+548. marvel-snap-bot. github.com/AdriaGual/marvel-snap-bot. Used for: a computer-vision bot. [siege R86]
+549. marvel-snap (simulator). github.com/utilForever/marvel-snap. Used for: a simulator with reinforcement learning. [siege R87]
+550. Wildfrost Wiki: Mobile Campfire. wildfrostwiki.com/Mobile_Campfire. Used for: a row holds 3. [siege R89]
+551. Wildfrost Wiki: Leech. wildfrostwiki.com/Leech. Used for: a filled enemy place halts reinforcements. [siege R90]
+552. 7 Days to Die announcements and patch notes, read through Steam's news API. store.steampowered.com/news/app/251570. Used for: exploit fixes, 2020 and 2022. [siege R92]
+553. Cataclismo review (Tom Sykes), PC Gamer, 2025-03-18. pcgamer.com/games/strategy/cataclismo-review (Wayback snapshot 2026-07-14). Used for: height and stairs, the idle first night. [siege R93]
+554. Hytale (Hypixel Studios). hytale.com/media, the Screenshots gallery. Used for: Measured; looked at. [look R69]
+555. Vintage Story (Anego Studios). vintagestory.at/media.html. Used for: Measured; looked at. [look R70]
+556. Veloren (its contributors). Wikimedia Commons, Category:Screenshots of Veloren; CC0, GPLv3. Used for: Measured; voxel figures. [look R71]
+557. Luanti, formerly Minetest (its contributors). Wikimedia Commons, the Minetest 5.3.0 screenshots; CC BY-SA 4.0. Used for: Measured; the clone's square-headed figure. [look R72]
+558. Paper Mario: The Thousand-Year Door (Intelligent Systems, Nintendo), 2024. Nintendo store product page, its gallery (nintendo.com). Used for: Measured; the stage battle. [look R73]
+559. SteamWorld Dig 2 (Image & Form). Store app 571310. Used for: Measured; Tearaway's substitute. [look R74]
+560. Minecraft for Windows (Mojang Studios). Microsoft Store product 9NBLGGH2JHXJ (apps.microsoft.com), through its public catalogue API. Used for: The founder's base game, measured. [look R75]
+561. Six photographs of paper models. Wikimedia Commons; CC0, CC BY 2.0, BY 3.0, BY-SA 3.0, BY-SA 4.0. Used for: Measured; printed card. [look R76]
+562. Lego clone. Wikipedia. Used for: The brick's shape refused as a trademark (EU, 2010); the minifigure's shape mark upheld (2015). [look R77]
+563. June Nash, *We Eat the Mines and the Mines Eat Us* (1979; 1993 edition), read through archive.org's full-text search passages. archive.org/details/weeatminesminese0000nash. Used for: El Tío as Huari, owner of the hills; the two offerings; the plea not to eat workers; the Oruro plagues. [story R78]
+564. Ronald M. James, "Knockers, Tommyknockers and the Question of Ghosts", University of Exeter, Institute of Cornish Studies (after September 2023). exeter.ac.uk/research/centres/ics/research/cornish-diaspora/knockerstommyknockersandthequestionofghosts/. Used for: Settling timbers; from guiding to warning; tommyknockers; clay images and crusts of bread. [story R79]
+565. Ronald M. James, "Knockers, Knackers, and Ghosts: Immigrant Folklore in the Western Mines", *Western Folklore* 51:2 (1992), 153–177; page 153 only. jstor.org/stable/1499362 (JSTOR's preview). Used for: Grass Valley's cellar mills explained to children as tommyknockers. [story R80]
+566. Wirt Sikes, *British Goblins* (1880). gutenberg.org/ebooks/34704. Used for: Coblynau; Wichtlein and kobolds; basilisks; the fairy coal mine; the Heldenbuch's dwarfs; knocking explained. [story R81]
+567. Katharine Briggs, *An Encyclopedia of Fairies* (1976; 1978 printing). archive.org/details/an-encyclopedia-of-fairies-hobgoblins-brownies-bogies-and-ot. Used for: Blue-cap; Cutty Soams; Coblynau; Knockers (Ransom Mine, Barker's knee, Captain Mathy, Wright's taboos); mine goblins. [story R82]
+568. Barbara Piaskowska, "Dyskoteka Kopalnia Soli Bochnia", VisitMałopolska, the Małopolska region's tourism portal. visitmalopolska.pl/-/kopalnia-soli-w-bochni-dyskoteka. Used for: The skarbnik at Bochnia salt mine: his rules, his help, whistling, the long wandering. [story R83]
+569. Jacek Okoń, "Powieść 'Krety' Artura Gruszeckiego jako monografia środowiska górniczego w Zagłębiu Dąbrowskim u schyłku XIX wieku", *Górnik Polski* (Zeszyty Naukowe MGW w Zabrzu) 8–9. archive.org/details/powiesc_krety_artura_gruszeckiego_jako_monografia_srodowiska_gorniczego_w_zagleb. Used for: The skarbnik in the novel *Krety* (1897): warnings, taboos, pardon, shapes, origin. [story R84]
+570. *Świat Młodych*, 4 December 1982, no. 120, read through archive.org's full-text search passages. archive.org/details/swiat-mlodych-1982-12-04-nr-120. Used for: "One must not whistle below" for the skarbnik. [story R85]
+571. "Beneath the Surface: The Occult Inspirations of Poland's Legendary Naive Artist Coal Miners", Culture.pl, read at the Wayback Machine (capture of 2024-12-14). culture.pl/en/article/beneath-the-surface-the-occult-inspirations-of-polands-legendary-naive-artist-coal-miners. Used for: Silesian miners on demons, Saint Barbara and the skarbnik. [story R86]
+572. Eilís Phillips, "Ghosts, Angels & Death Omens: The Seven Whistlers in Mining Folklore", Folklore Thursday, 18 May 2017, read at the Wayback Machine (capture of 2026-10-24). folklorethursday.com/halloween/ghosts-angels-death-omens-seven-whistlers-mining-folklore/. Used for: The 1853 origin story; the sound; the plain explanations; who feared it. [story R87]
+573. Kat Eschner, "The Story of the Real Canary in the Coal Mine", *Smithsonian Magazine*, 30 December 2016, read at the Wayback Machine (capture of 2024-03-05). smithsonianmag.com/smart-news/story-real-canary-coal-mine-180961570/. Used for: The reviving cage; why canaries; the electronic nose. [story R88]
+574. Allen J. Christenson, *Popol Vuh: Sacred Book of the Quiché Maya People* (Mesoweb, 2007; electronic edition of the 2003 translation). mesoweb.com/publications/Christenson/PopolVuh.pdf. Used for: Xibalba's lords, road, houses and terms; the wooden people; K'iche' belief today. [story R89]
+575. Dennis Tedlock, *Popol Vuh: The Mayan Book of the Dawn of Life* (1986 printing), read through archive.org's full-text search passages. archive.org/details/popolvuhmayanboo00tedl. Used for: Tedlock's first names for the lords and houses. [story R90]
+576. Dennis Tedlock, *Popol Vuh: The Mayan Book of the Dawn of Life* (revised edition, 1996), read through archive.org's full-text search passages. archive.org/details/popolvuhmayanboo0000unse. Used for: Tedlock's revised names; *ajal mes*; the snatch-bats. [story R91]
+577. Stephen Stratton, *Tomb Raider: Underworld*, Prima Games guide (2008), read through archive.org's full-text search passages. archive.org/details/tombraiderunderw0000stra. Used for: Reference only: Xibalba as a level; the Rattling House key. [story R92]
+578. J&P Voelkel, *The Jaguar Stones: Middleworld* (2010 edition), read through archive.org's full-text search passages. archive.org/details/middleworld00voel. Used for: Reference only: Tedlock's 1996 lord names in a novel series. [story R93]
+579. Camazotz. en.wikipedia.org/wiki/Camazotz. Used for: The name's K'iche' parts; its uses in a novel, a role-playing game and a television series. [story R94]
+580. Maya Hero Twins. en.wikipedia.org/wiki/Maya_Hero_Twins. Used for: Reference only: the twins in three games. [story R95]
+581. The ledger check, run. `pnpm yard ledger check` in `yard` (yard-trunk) at 90876505. Used for: 202 rows; holders and pending units; it writes nothing. [binds LCK]
+582. The run's late notes. `yard/runs/delve/late-notes.md` (yard-trunk). Used for: LN6 to LN10, the maintainer's rows. [binds RN]
+583. The new wave's integration record. `yard/notes/harness-wave-new.md` (trunk 90876505). Used for: X1, Y1, D2 and L1 merged; what `--game` reaches; rows rebound; nine rows still pending on Y1. [engine R66, binds WN]
+584. The wiki package. `yard/packages/wiki/src/game.ts`, `src/cases.ts`, `bin/which-game.ts`, the headers of `src/*.ts` (trunk 90876505). Used for: The wiki reads Four Dollars' data; refuses a game with no wiki. [engine R67]
+585. The art tools. `yard/tools/art/*.ts` headers; `check/game.ts`, `check/record.ts` (trunk 90876505). Used for: M2's subject: image jobs from the first game's bible; the art check's list for a content game, one idle an enemy; only the first game's references recorded. [engine R68, binds AG]
+586. The client's art catalog. `yard/packages/client/src/shared/assets/catalog.ts` (trunk 90876505). Used for: Three poses an enemy: idle, attack, hit. [engine R69, binds EP]
+587. The deck lab. `yard/packages/discover/src/` (`types.ts`, `tags.ts`, `shape.ts`, `discover.ts`, `lab.ts`, `later.ts`, `pilot.ts`; headers of the rest) (trunk 90876505). Used for: Schema, not content; the first game's usage masks and the "spend" finding. [engine R70]
+588. The first game's content lints. `yard/packages/content-noir/test/lints.test.ts`, `test/encounter-lints.ts` (trunk 90876505). Used for: About 25 numbered lints as the game's own tests; lint 22. [engine R71, binds LNT]
+589. The view and the event fold. `yard/packages/core/src/view.ts` (trunk 90876505). Used for: Tier 0's fold and its first-game fields. [engine R72]
+590. The client's input specs. `yard/packages/client/gfx/input/` (trunk 90876505). Used for: 24 spec files and 106 tests on the first game's frames; the rows they hold. [engine R75, binds IN]
+591. Delve's scaffold pack. `yard/games/delve/content/index.ts` (trunk 90876505). Used for: The stand-in pack: five plain cards, a junk card, one enemy. [engine R76]
+592. The search probe. `docs/yard/delve/research/engine/probe-search.ts`, `probe-search.json`, `probe-search.test.ts`. Used for: Finding 10's measures and their population. [engine R77]
+593. T0's result. `yard/runs/delve/results/T0/r1/p0.json` (trunk 90876505). Used for: The pack compiles, plays in the text game and passes `pnpm game --game delve`; the rows intake wrote. [engine R78, binds T0R]
+
+**Added for the gaps** (pages the readers had not reached, read on 2026-12-08 through the Wayback
+Machine, a site's own API or the browser; merged by `tools/refs.py new`)
+
+594. "What was your first day/night in Minecraft like?", r/Minecraft, 2016-07-22, 41 comments; the old.reddit page as the Wayback Machine kept it on 2023-06-06. web.archive.org/web/20230606135849/https://old.reddit.com/r/Minecraft/comments/4u3ygg/what_was_your_first_daynight_in_minecraft_like/. Used for: 30 first-day and first-night stories, coded; the thread R19 quotes. [genre R112]
+595. Slice & Dice: strategic monster-battling roguelike with tons of variety (Verity Townsend, Automaton, 2024-03-26). https://automaton-media.com/en/news/slice-dice-strategic-monster-battling-roguelike-with-tons-of-variety/ (read through the site's WordPress API). Used for: rerolls a turn, and why. [deck R84]
+596. Oliver Brandt: Stacklands review (Sports Illustrated, 2024-04-11, Switch), the Wayback Machine's copy of 2024-08-15. https://web.archive.org/web/20240815162314/https://videogames.si.com/reviews/stacklands-review. Used for: Clutter as part of the fun; recipes worked out alone; no recipe pinned. [craft R76]
+597. Nicole Clark: Stacklands review (Polygon, dated 2022-12-01, PC), the Wayback Machine's copy of 2023-04-08. https://web.archive.org/web/20230408174057/https://www.polygon.com/reviews/23485121/stacklands-review-roguelite-management-sim-deck-builder. Used for: Finding recipes as fun; piles scattered; the late game's battle planning. [craft R77]
+598. "Going Rogue: Monster Train" (Gwen C. Katz, Nightwell Games), Medium, 2023-11-27. medium.com/p/de73fde50fea (refused, and its JSON too; read through the Wayback Machine's copy of 2024-12-12). Used for: the floors as three axes; sums past mental arithmetic; the runaway victory; run length. [siege R95]
+599. "Going Rogue: Fights in Tight Spaces" (Gwen C. Katz, Nightwell Games), Medium, 2024-05-31. medium.com/p/220fae60d477 (refused; read through the Wayback Machine's copy of 2025-01-19). Used for: small cluttered arenas; facing and fixed intents; linear combos; run length. [siege R96]
+600. "How Fights in Tight Spaces blends turn-based tactics with the action of John Wick" (Shaan Joshi), Epic Games Store, 2024-02-28. store.epicgames.com/news/how-fights-in-tight-spaces-blends-turn-based-tactics-with-the-action-of-john-wick (refused; read through the store's content API). Used for: cards as the hero's improvisation; space control over damage. [siege R97]
 
 ## Belongs to one game
 
@@ -1682,7 +2115,8 @@ game's exact use and look of it are owned, and the row says which use [judged:
 check §2.2]. Rows marked "(added)" come from the check and the reading after
 it. Those for Darkest Dungeon, Spelunky, Noita, Don't Starve's hounds,
 Boulder Dash, Dig Dug, the junior cube game and Core Keeper's Cavelings are
-[read: added A1 to A5, A7 to A10, A12]; the rest are [judged: general
+[read: added A1 to A5, A7 to A10, A12]. A row or cell that ends in a bracket
+was read, or judged, by the reader it names. The rest are [judged: general
 knowledge, not read; T2's naming pass checks each against the game's wiki].
 
 One hazard is the chassis's own word, not a game's: the engine calls shield
@@ -1728,6 +2162,9 @@ word table is where delve renames it [inferred].
 | (added) Slime as a green cube that splits; Phantom (the night flyer that hunts a player who has not slept); Creaking (the tree creature that freezes while watched); Shulker, Guardian, Drowned, Husk, Stray; the pumpkin-headed snow golem; the spider jockey | original creatures, each its own picture |
 | (added) Netherrack, glowstone, soul sand, end stone, prismarine | deep stone, glow stone, in our own words |
 | (added) Minecraft Legends: the Host, allays, the Firsts (of Stone, Oak, Brick, Diorite), the Great Hog, the Well of Fate, the named hordes | raiders, helpers and builders of our own |
+| Its achievement and advancement names (Taking Inventory, Getting Wood, Benchmarking, Acquire Hardware, DIAMONDS!, Into Fire, The End?, Cover me in debris); the notices "Advancement Made!", "Goal Reached!", "Challenge Complete!" [read: genre R98, R99, R85] | goals and notices in our own words |
+| Trader rank badges of stone, iron, gold, emerald and diamond [read: genre R92] | ranks shown in our own way |
+| The licensed role-playing game's adventure, The Temple of the Charged Creeper [judged: craft] | a ruin of our own |
 
 ### The genre's other games
 
@@ -1740,7 +2177,7 @@ word table is where delve renames it [inferred].
 | The speaking Core in a central chamber, the Great Wall, Glurch, Ghorm, Malugaz, the Titans; (added) Cavelings | Core Keeper | the centre, relics, bosses of our own; cave folk of our own; story allows no core-at-the-start (D10) |
 | The Forsaken, Eikthyr, Bonemass, Moder, Yagluth; Hugin and Munin as tutor ravens | Valheim | bosses of our own; a guide |
 | Temporal stability, temporal storms, drifters, the Rust World, seraph | Vintage Story | a stability meter, a storm, creatures of our own |
-| The Builder as a chosen title, Malroth, Hargon, Alefgard, the Dragonlord; Toriyama's designs; the blue drop-shaped slime | Dragon Quest Builders | a builder hero, a companion, a villain of our own; original designs |
+| The Builder as a chosen title, Malroth, Hargon, Alefgard, the Dragonlord, the Children of Hargon [read: genre R110]; Toriyama's designs; the blue drop-shaped slime | Dragon Quest Builders | a builder hero, a companion, a villain of our own; original designs |
 | The Ruin, the Protectorate, Esther | Starbound | our own |
 | Charlie, the Night Monster; Maxwell, Maxwell's Door, Wilson; gothic scratchy cut-outs; the brain sanity meter; (added) hound attacks heralded by growling, Hound Mounds, Varg, red and blue hounds | Don't Starve | darkness that attacks, by our own rule and look; the villain; a door; a raid with a tell of our own |
 | (added) The light meter and its torch as a party resource; its bands Radiant, Dim, Shadowy, Dark and Black as Pitch; the Shambler | Darkest Dungeon | light in delve's own rule, look and words |
@@ -1749,18 +2186,22 @@ word table is where delve renames it [inferred].
 | (added) Rockford; the amoeba, butterflies and fireflies of its caves | Boulder Dash | a digger and cave creatures of our own |
 | (added) Dig Dug (Taizo Hori), Pookas, Fygars; the air pump that inflates an enemy until it bursts | Dig Dug | a digger, creatures and a tool of our own |
 | The grue, "eaten by a grue" | Zork | darkness that attacks |
-| Rusty, Tumbleton, Steambots; a steam robot who inherits a mine | SteamWorld Dig | a mining town, a miner, an inherited claim |
-| The Dome, the Keeper, the Engineer, Relic Hunt, Drillbert; iron, water and cobalt as the three resources; a glass dome defended between digs | Dome Keeper | a shelter, the digger, the deep prize, the shaft head |
-| "Rock and Stone", Hoxxes, Glyphids, Dreadnoughts, dwarf miners of a space company; (added) Molly (the mule that carries the haul to the pod), Bosco, Morkite, Nitra, the Lootbug, the Bulk Detonator, the call to extraction | Deep Rock Galactic | miners, a cave world, burrowing beasts; a pack beast, a drone, ores of our own |
-| Orbis, the Kweebec, the Trork | Hytale | peoples of our own |
+| Rusty, Tumbleton, Steambots; a steam robot who inherits a mine; steam-powered robot miners and the town El Machino (SteamWorld Dig 2) [read: look R74] | SteamWorld Dig | a mining town, a miner, an inherited claim |
+| The Dome, the Keeper, the Engineer, Relic Hunt, Drillbert; iron, water and cobalt as the three resources; a glass dome defended between digs; the Hostile Proximity Meter [read: craft R64] | Dome Keeper | a shelter, the digger, the deep prize, the shaft head |
+| "Rock and Stone", Hoxxes, Glyphids, Dreadnoughts, dwarf miners of a space company; (added) Molly (the mule that carries the haul to the pod), Bosco, Morkite, Nitra, the Lootbug, the Bulk Detonator, the call to extraction; Aquarq, the M.U.L.E. [read: craft R66] | Deep Rock Galactic | miners, a cave world, burrowing beasts; a pack beast, a drone, ores of our own |
+| Orbis, the Kweebec, the Trork; the Gaia temple and portal [read: look R69] | Hytale | peoples and places of our own |
 | "Losing is fun"; deep adamantine columns over the underworld; Forgotten Beasts | Dwarf Fortress | a deep metal; deep beasts |
 | Moria, mithril, the Balrog, dwarves who "dug too greedily and too deep" | Tolkien | a deep metal; what waits below (the folk form) |
 | Knockermen | Pratchett's Discworld | knockers |
 | *The Tommyknockers* (a buried ship) | Stephen King | knockers |
 | The Underdark | Dungeons & Dragons | the deep |
+| Xibalba as a level; a "Rattling House" key [read: story R92] | *Tomb Raider: Underworld* | the deep; a house of trial named our own way |
+| Xbalanque as a playable character; the Hero Twins as heroes [read: story R95] | *Smite*, *Genshin Impact*; *Civilization VI* | twins of our own, if any |
+| Camazotz as a dark planet ruled by IT; as a realm's name [read: story R94] | *A Wrinkle in Time*; *Stranger Things* | a death bat of our own, not named after the myth |
+| Tedlock's English names for Xibalba's lords, reused by the *Jaguar Stones* novels; Christenson's English names for the lords and houses [read: story R90, R91, R93, R89] | the translators; *The Jaguar Stones* | lords and houses named our own way |
 | Voxel neon delivery city in the rain | Cloudpunk | a city of our own |
 
-### Card, board and tactics games
+### Card, board, tactics and puzzle games
 
 | Not ours | Whose | Use instead |
 |---|---|---|
@@ -1769,13 +2210,13 @@ word table is where delve renames it [inferred].
 | Energy spent on cards against shown intents, as the defining choice | Slay the Spire | not delve's defining mechanic (B 5.16) |
 | (added) The rest site's campfire with Rest and Smith; the "?" event room; elite and boss marks on a parchment branching map; the potion belt | Slay the Spire | our own rest, upgrade, map marks and consumables |
 | (added) The screen itself: hero left, enemies right, the hand along the bottom, energy left of it, End Turn bottom right (the chassis carries it today; finding 2 reads it as samey) | Slay the Spire | a staging of delve's own (K29) |
-| Pyre, Ember, Covenant, Clan, Champion, Boneshaker, Hellhorned, Umbra; the train of floors as a frame; Relentless, Haste; A Brief Respite; the Collector; Merchant of Steel; upgrade stones; Capacity | Monster Train | the hearth, energy, difficulty levels, faction, leader; no train; a quiet turn; a runner; upgrade, slot |
-| Leshy, P03, Grimora, Magnificus, Kaycee; sigils; the scale with teeth tipping at five; Ouroboros; blood and bones as the cost pair; Mycologists, Scrybes, Mysterious stones, Bone Lord, pelts; candles as lives; the squirrel side deck; Many Lives; the cabin | Inscryption | the opponent; keywords or marks; our own health glyph; a reborn creature; upkeep, salvage; fuse |
+| Pyre, Ember, Covenant, Clan, Champion, Boneshaker, Hellhorned, Umbra; the train of floors as a frame; Relentless, Haste; A Brief Respite; the Collector; Merchant of Steel; upgrade stones; Capacity; Light of Seraph, Railforger's Hammer, Mine Jacks [read: siege R75] | Monster Train | the hearth, energy, difficulty levels, faction, leader; no train; a quiet turn; a runner; upgrade, slot |
+| Leshy, P03, Grimora, Magnificus, Kaycee; sigils; the scale with teeth tipping at five; Ouroboros; blood and bones as the cost pair; Mycologists, Scrybes, Mysterious stones, Bone Lord, pelts; candles as lives; the squirrel side deck; Many Lives; the cabin; the Prospector, the Angler, the Trapper and the Trader as region bosses ("prospector" is too close for a mining game), the Woodlands, Wetlands and Snow Line [judged: deck] | Inscryption | the opponent; keywords or marks; our own health glyph; a reborn creature; upkeep, salvage; fuse |
 | Joker, Blind, Ante, Chips x Mult, Planet card, Tarot card, Jimbo, Stake | Balatro | charm, round, tier, score and multiplier, level-up, modifier |
-| Counter as the name of a unit's turns-until-act, its snowflake look; Snow; the Redraw Bell, Sun Bells; Snowdwell, Frost Guardian; Charm as Wildfrost's name for a card upgrade (the word is generic); Clunker | Wildfrost | turns-until-act in our own drawing; freeze; a redraw; a home village; a final boss; an enchantment; a construct |
+| Counter as the name of a unit's turns-until-act, its snowflake look; Snow; the Redraw Bell, Sun Bells; Snowdwell, Frost Guardian; Charm as Wildfrost's name for a card upgrade (the word is generic); Clunker; the Wave Bell, Eye of the Storm, Heart of the Storm; Leech as an enemy-side blocker [read: deck R60, R61; siege R90] | Wildfrost | turns-until-act in our own drawing; freeze; a redraw; a home village; a final boss; an enchantment; a construct |
 | Evade as Cobalt Core's currency for moving, Heat as its overheat meter (both words are generic), Overdrive, Powerdrive, midrow, squaring up, Artemis | Cobalt Core | step, strain, a damage bonus, the middle row, a ship |
 | Lady Luck, the game-show frame | Dicey Dungeons | a host |
-| Purse, Tote, Pochette, Satchel, CR-8, carvings; Hero Sword, Hero Longsword, Whetstone; Mrs. Struggles | Backpack Hero, Backpack Battles | the hero, tokens, a pack, a kit |
+| Purse, Tote, Pochette, Satchel, CR-8, carvings; Hero Sword, Hero Longsword, Whetstone; Mrs. Struggles; Mouse Wood, the Core and its energy charges; Goobert, Fatigue at nightfall, the star and diamond marks [read: deck R68, R69, R71, R72] | Backpack Hero, Backpack Battles | the hero, tokens, a pack, a kit; a pulse; late-fight damage; link marks |
 | Momentum as its combat meter, its combo meter (the words are generic) | Fights in Tight Spaces | flow, a chain |
 | General, mana orbs on the board | Duelyst | leader, pickups |
 | Glimour, the Harvest Maiden, the Warden | Into the Restless Ruins | essence, patron, final boss |
@@ -1792,23 +2233,29 @@ word table is where delve renames it [inferred].
 | Mine and Remodel as Dominion's cards (to mine is the theme's own verb), Chapel, Trash as the zone, Province | Dominion | upgrade, remove |
 | Cherry bombs, the exploding pot, rat tails, flask, fortune teller | The Quacks of Quedlinburg | overload, bust |
 | Shared air on a submarine track | Deep Sea Adventure | air, breath |
-| Torch and Camp as Incan Gold's card names and art (torches and camps are generic); the temple hazards | Incan Gold | stay, leave |
+| Torch and Camp as Incan Gold's card names and art (torches and camps are generic); the temple hazards; Tacora Cave (Diamant) [read: craft R59] | Incan Gold | stay, leave |
 | Rubies as the many-use gem; dwarfs furnishing caverns | Caverna | a rare resource |
-| The technology tile; its follower types as bag tokens | Orléans | a permanent fitting |
-| Vek, Psion, Time Pod, its named mech squads (mechs are generic), Grid Power, Grid Defense | Into the Breach | enemy names of our own; the hold's health; a danger mark of our own |
+| The technology tile; the gear wheel as technology [read: craft R72]; its follower types as bag tokens | Orléans | a permanent fitting |
+| Vek, Psion, Time Pod, its named mech squads (mechs are generic), Grid Power, Grid Defense; the Volcanic Hive, The Last Stand [read: siege R78] | Into the Breach | enemy names of our own; the hold's health; a danger mark of our own |
 | Sun as currency, seed packets, the lawn mower as the last line of a lane, the huge wave, flags as wave counters; Wall-nut, Peashooter, Cob Cannon, Gargantuar; the Pole Vaulting, Digger and Bungee Zombies (a sapper that tunnels, a vaulter and a drop from above are generic ideas) | Plants vs. Zombies | a resource of our own; a one-use trap a lane; the big wave; kinds of our own that pass a defence |
 | The Greed, Kingdom's masked creatures (greed as a design word is ours), the Monarch, the Crown, portals that spawn Greed | Kingdom | raiders, the leader |
 | Magic Circle, the Panic meter, Omens, Apocalypse levels | The Last Spell | the hearth, fear, run modifiers, difficulty levels |
 | Horrors from the mist | Cataclismo | enemy names of our own |
 | Shadow lane, Cover | TES: Legends | a covered lane |
 | Snap, cubes as its ranked stake (cubes are the theme's own noun), Locations, "Escaped" | Marvel Snap | places, retreat |
+| Time Points; the Blueprint menu [read: craft R73] | Card Survival | hours, plans |
+| The snake-bird that falls [read: craft R69] | Snakebird | a creature of our own |
+| Rules made of word tiles pushed into lines, X IS Y; Baba [read: craft R75] | Baba Is You | rule text of our own |
+| Jellies that merge by colour [read: craft R70] | Jelly no Puzzle | a material of our own |
+| Skull tiles that strike; coloured gems that pay for spells on a match-three grid [read: craft R71] | Puzzle Quest | a fall rule of our own |
 | Ravage, Build and Explore as the track; Dahan; Blight as Spirit Island's island-damage card and pieces (the word is generic); Fear as its card track | Spirit Island | the arrival track; locals; ruin; dread |
 
 ### Looks owned by one work
 
 | Not ours | Whose | Use instead |
 |---|---|---|
-| A studded brick with a brand on the stud; the minifigure shape | LEGO | unbranded painted cubes and pegs |
+| A studded brick with a brand on the stud; the minifigure shape, an EU shape mark upheld in 2015 (the 8-stud brick's shape was refused one in 2010) [read: look R77] | LEGO | unbranded painted cubes and pegs |
+| Mario, Bowser and the series' cast; paper-thin figures; a battle on a theatre stage before an audience; the ring of action icons [read: look R73] | Paper Mario | our own figures, stage and menus |
 | The distorted-grid seaside toy town | Townscaper | our own diorama treatment |
 | The hex tile stack with a count | Dorfromantik | our own deck or pile object |
 | The sumi-e brush wolf, the celestial brush | Okami | our own ink treatment |

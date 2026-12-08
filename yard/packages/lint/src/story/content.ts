@@ -1,0 +1,206 @@
+// A built game's content read as a `Story`, so the story checks can read what a run would show (DESIGN 6.2: rules 1,
+// 9, 10 and 12 are read again at A4, F1 and the manifest). It holds what the content carries: the cases with their
+// slots, ways in and out, lines, bystanders, fighters and optional steps; the people; the seams as the acts and the
+// economy make them; and every string in the content. It holds no facts, wants, villain, objects or collectible, and
+// says so in `carries`, so the checks that need them read the bible only.
+//
+// What the content alone cannot say comes in `extras`, from the harness: which painting the client shows for each
+// person and enemy (its catalog), the faces a fighter can wear, the telling between cases, the strings of the client
+// and the wiki, and the bible's chronology. Nothing here names a game.
+
+import type { CaseDef, Content, Effect, EnemyDef, Game, LeadDef, Line as CoreLine, PersonDef } from "../../../core/src/index.ts";
+import type { Line, Pay, Part, Person, Scene, SeamStep, Shown, Slot, Story } from "./types.ts";
+import { METHOD } from "./types.ts";
+
+/**
+ * One cast painting as the client shows it: whose it is, and the file shown (its own, or one it borrows). `owner`: the
+ * file is this id's own painting though it bears another name (a person who speaks with a bust named for them).
+ */
+export type ShownPicture = { readonly id: string; readonly kind: "enemy" | "person" | "bust"; readonly file: string; readonly owner?: boolean };
+
+export type ContentExtras = {
+  readonly game: string;
+  readonly pictures?: readonly ShownPicture[];
+  /** Names for painting ids the content's people do not hold (a bust named "leon" is Leon Hatch). */
+  readonly names?: Readonly<Record<string, string>>;
+  /** A fighter drawn with a person's face when shown under that person's name (the Debtor as June Lacey). */
+  readonly faces?: readonly { readonly kind: string; readonly name: string; readonly file: string }[];
+  /** The telling between cases: each case's way in and way out, by case id. */
+  readonly telling?: { readonly cases: Readonly<Record<string, { readonly opening: string | null; readonly close: string | null; readonly by: string }>> };
+  readonly strings?: Story["strings"];
+  readonly chronology?: Story["chronology"];
+};
+
+const flatText = (w: readonly string[] | string | null | undefined): string | null => (w === null || w === undefined ? null : typeof w === "string" ? w : w.join(" "));
+
+/** The pays of an optional step's reward: gold, a heal, a card; a flag is not a pay. */
+export function paysOf(effect: Effect): { readonly pays: readonly Pay[]; readonly sets: readonly string[] } {
+  const pays: Pay[] = [];
+  const sets: string[] = [];
+  for (const op of effect as readonly Record<string, unknown>[]) {
+    if (op["op"] === "heal") pays.push({ kind: "heal", amount: typeof op["amount"] === "number" ? op["amount"] : 0 });
+    else if (op["op"] === "reward") {
+      const g = op["grant"] as Record<string, unknown> | undefined;
+      pays.push({ kind: g?.["grant"] === "gold" ? "gold" : "card", ...(typeof g?.["amount"] === "number" ? { amount: g["amount"] } : {}) });
+    } else if (op["op"] === "setFlag") sets.push(String(op["flag"]));
+    else if (op["op"] === "if") {
+      const inner = paysOf([...((op["then"] as Effect | undefined) ?? []), ...((op["else"] as Effect | undefined) ?? [])]);
+      pays.push(...inner.pays);
+      sets.push(...inner.sets);
+    }
+  }
+  return { pays, sets };
+}
+
+/** Every string in a value, with its path; content under cases, leads, flags and people is story text. */
+function stringsIn(value: unknown, path: string, out: { path: string; text: string; story: boolean }[], story: boolean): void {
+  if (typeof value === "string") {
+    if (/\s/.test(value.trim())) out.push({ path, text: value, story });
+  } else if (Array.isArray(value)) value.forEach((v, i) => stringsIn(v, `${path}[${i}]`, out, story));
+  else if (typeof value === "object" && value !== null) for (const [k, v] of Object.entries(value)) stringsIn(v, `${path}.${k}`, out, story);
+}
+
+const STORY_TABLES = new Set(["cases", "leads", "flags", "people", "acts"]);
+
+/** Every enemy a value summons under a name (rule 146 with the summon's own cast): Night Court's Mack as Leon Hatch. */
+function summonsIn(value: unknown, out: { enemy: string; names: string[] }[], seen = new Set<unknown>()): void {
+  if (typeof value !== "object" || value === null || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) { for (const v of value) summonsIn(v, out, seen); return; }
+  const o = value as Record<string, unknown>;
+  const cast = o["cast"] as { cast?: string; name?: string; choices?: { name: string }[]; fallback?: string } | undefined;
+  if (o["op"] === "summon" && typeof o["enemy"] === "string" && cast !== undefined && cast !== null)
+    out.push({ enemy: o["enemy"], names: cast.cast === "fixed" ? [cast.name ?? ""] : [...(cast.choices ?? []).map((c) => c.name), ...(cast.fallback === undefined ? [] : [cast.fallback])] });
+  for (const v of Object.values(o)) summonsIn(v, out, seen);
+}
+
+export function viewOfGame(game: Game, extras: ContentExtras): Story {
+  const c: Content = game.content;
+  const people = Object.values(c.people);
+  // The tables by plain string: the ids a picture or a telling gives are not branded.
+  const enemies = c.enemies as Readonly<Record<string, EnemyDef>>;
+  const byPerson = c.people as Readonly<Record<string, PersonDef>>;
+  const leads = c.leads as Readonly<Record<string, LeadDef>>;
+  const enemyName = (id: string) => enemies[id]?.name ?? id;
+  const personName = (id: string) => byPerson[id]?.name ?? id;
+
+  // The cast: the content's people, and anyone else a painting or a face names.
+  const cast = new Map<string, Person>(people.map((p) => [p.id, { id: p.id, name: p.name, role: "minor" }]));
+  for (const pic of extras.pictures ?? []) if (pic.kind === "bust" && !cast.has(pic.id)) cast.set(pic.id, { id: pic.id, name: extras.names?.[pic.id] ?? pic.id, role: "minor" });
+  for (const f of extras.faces ?? []) {
+    const known = [...cast.values()].some((p) => p.name.toLowerCase() === f.name.toLowerCase());
+    if (!known && !/^an?\s/i.test(f.name)) cast.set(f.name.toLowerCase().replace(/[^a-z]+/g, "_"), { id: f.name.toLowerCase().replace(/[^a-z]+/g, "_"), name: f.name, role: "minor" });
+  }
+  const castByName = new Map([...cast.values()].map((p) => [p.name.toLowerCase(), p.id]));
+
+  // Each enemy kind's painting as the client shows it, and the faces it can wear.
+  const shownFile = new Map((extras.pictures ?? []).map((p) => [`${p.kind}:${p.id}`, p.file]));
+  const idleOf = (enemy: string) => shownFile.get(`enemy:${enemy}`) ?? `char.${enemy}.idle`;
+  const faceOf = (enemy: string, name: string) => (extras.faces ?? []).find((f) => f.kind === enemy && f.name === name)?.file;
+
+  // Slots from the acts.
+  const leadCases = (lead: string): readonly string[] => {
+    const l = leads[lead];
+    if (l === undefined) return [];
+    return l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case);
+  };
+  const slotOf = new Map<string, { slot: Slot; day: number; group?: string }>();
+  const followed = new Set(Object.values(c.cases).flatMap((x) => x.followUps.flatMap(leadCases)));
+  for (const a of c.acts) {
+    for (const id of a.coldOpens) slotOf.set(id, { slot: "cold-open", day: 1, group: `a${a.act}.cold-open` });
+    for (const v of [...a.boss.variants.map((x) => x.case), a.boss.fallback]) slotOf.set(v, { slot: "boss", day: 12, group: `a${a.act}.boss` });
+    for (const id of leadCases(a.midpoint)) slotOf.set(id, { slot: "midpoint", day: 4 });
+    for (const lead of a.elites) for (const id of leadCases(lead)) if (!slotOf.has(id)) slotOf.set(id, { slot: "elite", day: 3 });
+    for (const lead of a.street) for (const id of leadCases(lead)) if (!slotOf.has(id)) slotOf.set(id, { slot: "street", day: 2 });
+  }
+
+  const lineOf = (l: CoreLine): Line => ({ by: l.who.by === "augie" ? "augie" : l.who.by === "person" ? l.who.person : (l.who.cast ?? l.who.enemy), text: l.says });
+
+  const scenes: Scene[] = Object.values(c.cases).map((k: CaseDef): Scene => {
+    const s = slotOf.get(k.id) ?? { slot: followed.has(k.id) ? ("follow-up" as const) : ("pool" as const), day: 2 };
+    const told = extras.telling?.cases[k.id];
+    const shows: Shown[] = [];
+    for (const p of [...k.people, ...k.beats.flatMap((b) => b.people ?? [])]) shows.push({ picture: p.figure ?? shownFile.get(`person:${p.who}`) ?? `person.${p.who}`, as: personName(p.who) });
+    for (const slot of [...k.enemies, ...k.waves.flatMap((w) => w.enemies)]) {
+      const names = slot.cast === null ? [enemyName(slot.enemy)] : slot.cast.cast === "fixed" ? [slot.cast.name] : [...slot.cast.choices.map((x) => x.name), slot.cast.fallback];
+      for (const n of names) shows.push({ picture: faceOf(slot.enemy, n) ?? idleOf(slot.enemy), as: n, kind: slot.enemy });
+    }
+    const summoned: { enemy: string; names: string[] }[] = [];
+    summonsIn([k, ...[...k.enemies, ...k.waves.flatMap((w) => w.enemies)].map((e) => enemies[e.enemy])], summoned);
+    for (const x of summoned) for (const n of x.names) shows.push({ picture: faceOf(x.enemy, n) ?? idleOf(x.enemy), as: n, kind: x.enemy });
+    const opening = flatText(told?.opening) ?? k.opening?.says ?? null;
+    const close = flatText(told?.close);
+    const opt = k.optional === null ? undefined : { name: k.optional.name, ...paysOf(k.optional.reward) };
+    return {
+      key: k.id,
+      title: k.name,
+      act: k.act,
+      slot: s.slot,
+      day: s.day,
+      ...(s.group === undefined ? {} : { group: s.group }),
+      ...(opening === null ? {} : { opening: { by: told?.by ?? "augie", text: opening } }),
+      ...(close === null ? {} : { close: { by: told?.by ?? "augie", text: close } }),
+      lines: [...(k.opening === null ? [] : [lineOf(k.opening)]), ...k.beats.flatMap((b) => (b.line === undefined ? [] : [lineOf(b.line)]))],
+      shows,
+      ...(opt === undefined ? {} : { optional: opt }),
+      fight: k.enemies.length > 0 || k.waves.length > 0,
+    };
+  });
+
+  // Pictures: each painting's owner, then the tables' borrowings.
+  const pictures: Story["pictures"][number][] = [];
+  const owned = new Set<string>();
+  const elsewhere: Story["elsewhere"][number][] = [];
+  const own = (p: ShownPicture) => p.owner === true || p.file === (p.kind === "enemy" ? `char.${p.id}.idle` : `${p.kind}.${p.id}`);
+  for (const p of (extras.pictures ?? []).filter(own)) {
+    owned.add(p.file);
+    if (p.kind === "enemy") pictures.push({ key: p.file, kind: p.id, ...(cast.has(p.id) ? { person: p.id } : {}) });
+    else pictures.push({ key: p.file, ...(cast.has(p.id) ? { person: p.id } : {}) });
+  }
+  for (const f of extras.faces ?? []) {
+    if (owned.has(f.file)) continue;
+    owned.add(f.file);
+    const person = castByName.get(f.name.toLowerCase());
+    pictures.push({ key: f.file, kind: f.kind, ...(person === undefined ? { members: [f.name] } : { person, look: `person.${person}` }) });
+  }
+  for (const p of (extras.pictures ?? []).filter((x) => !own(x))) {
+    if (!owned.has(p.file)) { owned.add(p.file); pictures.push({ key: p.file }); }
+    elsewhere.push({ picture: p.file, as: p.kind === "enemy" ? enemyName(p.id) : (cast.get(p.id)?.name ?? p.id), ...(p.kind === "enemy" ? { kind: p.id } : {}), where: `the client's ${p.kind} table: ${p.id}` });
+  }
+  // A painting a scene shows that no table lists (an alternate figure) is the scene's own to say who it is.
+  for (const s of scenes) for (const sh of s.shows ?? []) if (!owned.has(sh.picture)) { owned.add(sh.picture); pictures.push({ key: sh.picture }); }
+
+  // Seams as the acts and the economy make them: the boss's close, the rewards, the heal, the act card, then day 1.
+  const seams = c.acts.slice(1).map((a, i) => {
+    const prev = c.acts[i]!;
+    const steps: SeamStep[] = [
+      { kind: "boss-close", scene: prev.boss.fallback },
+      { kind: "rewards" },
+      { kind: "heal", regular: c.economy.bossHealMissing.regular / 10000, hard: c.economy.bossHealMissing.hard / 10000 },
+      ...(a.card === undefined ? [] : [{ kind: "act-card" as const, words: a.card.line }]),
+      ...a.coldOpens.map((id) => ({ kind: "case" as const, scene: id })),
+    ];
+    return { from: prev.act, to: a.act, steps };
+  });
+
+  const strings: { path: string; text: string; story: boolean }[] = [];
+  for (const [k, v] of Object.entries(c)) stringsIn(v, `content.${k}`, strings, STORY_TABLES.has(k));
+  const carries = new Set<Part>(["pictures", "cast", "lines", "optional", "seams", ...(extras.telling ? (["openings"] as const) : []), ...(extras.chronology ? (["chronology"] as const) : [])]);
+  return {
+    game: `${extras.game}'s content`,
+    carries,
+    spine: { villain: null, bosses: c.acts.map((a) => ({ act: a.act, boss: a.boss.fallback, scene: a.boss.fallback, why: [] })), must: [], turn: null },
+    cast: [...cast.values()],
+    facts: [],
+    scenes,
+    pictures,
+    elsewhere,
+    seams,
+    objects: [],
+    collectible: null,
+    chronology: extras.chronology ?? null,
+    limits: null,
+    method: Object.fromEntries(METHOD.map((d) => [d, { taken: true }])) as Story["method"],
+    strings: [...strings, ...(extras.strings ?? [])],
+  };
+}

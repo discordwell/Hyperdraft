@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { SCHEMA, contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, seed, startDay, startEncounter, step } from "@yard/core";
 import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
-import { start } from "../verify/helpers.ts";
+import { flatEvents, start } from "../verify/helpers.ts";
 
 const G = noir;
 function board(day: number, leads: { lead: string; lastDay: number }[]): GameState {
@@ -49,6 +49,7 @@ describe("rule 101 after the Act 1 boss", () => {
   function closeBoss(): GameState {
     let s = start(G, { case: "sorkins_vault", deck: ["jab", "jab", "jab", "jab", "jab", "jab"], hp: 30 });
     s = JSON.parse(JSON.stringify(s));
+    s.run.day = G.content.economy.daysPerAct; // the boss's day, so the act ends once its rewards are done
     const enc = (s.screen as { enc: { progress: { beats: { steps: { filled: boolean; placed: number }[] }[] }; enemies: unknown[] } }).enc;
     enc.enemies = [];
     enc.progress.beats.flatMap((b) => b.steps).forEach((st, i, all) => { if (i < all.length - 1) st.filled = true; else st.placed = 3; });
@@ -56,14 +57,14 @@ describe("rule 101 after the Act 1 boss", () => {
     if (!r.ok) throw new Error(JSON.stringify(r.rejected));
     return r.state;
   }
-  // "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares."
-  // D3, fixed: rule 101 is read by act number, not "not the last act".
-  it("DEFECT (fixed): closing the Act 1 boss heals 75% of missing HP and offers 1 of 3 boss relics", () => {
+  // "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares."
+  // D3, fixed: rule 101 is read by act number, not "not the last act". The heal is full since 2026-12-06 (BRIEF 5.14).
+  it("DEFECT (fixed): closing the Act 1 boss heals all missing HP and offers 1 of 3 boss relics", () => {
     const s = closeBoss();
-    expect(s.run.hp).toBe(35 + Math.floor((70 - 35) * 0.75));
+    expect(s.run.hp).toBe(70);
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
-  it("Act 1 is still the last act: after the boss relic and the rare card, the run is won", () => {
+  it("after the Act 1 boss's relic and rare card, Act 2 begins: its act card, then day 1's cold open (run-whole.md R8)", () => {
     let s = closeBoss();
     const relics = legalActions(G, s).filter((l) => l.action.t === "takeRelic");
     expect(relics.length).toBe(3);
@@ -74,7 +75,12 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(s.run.relics).toContain((taken as { relic: string }).relic);
     expect(new Set(legalActions(G, s).map((l) => l.action.t))).toEqual(new Set(["takeCard", "skipCard"]));
     r = step(G, s, { t: "skipCard" });
-    expect(r.ok && r.state.screen).toEqual({ screen: "over", result: "won" });
+    if (!r.ok) throw new Error("skipCard");
+    expect(r.state.run.act).toBe(2);
+    expect(r.state.run.day).toBe(1);
+    expect(r.state.screen.screen).toBe("encounter");
+    const started = flatEvents(r.events).find((e) => e.e === "actStarted");
+    expect(started).toEqual({ e: "actStarted", act: 2, name: "Dry Work", line: "That book ain't worth what they paid. Somebody up the Hill wants it back bad." });
   });
 });
 

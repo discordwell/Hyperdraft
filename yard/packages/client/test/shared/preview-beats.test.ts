@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncounterView, GameState, StepKey } from "@yard/core";
 import { observe, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { rand } from "@yard/sim";
 import { edit, enc, start } from "../../../content-noir/test/verify/helpers.ts";
 import { endTurnPlan } from "@yard/core";
 import { eventsOf } from "../../src/shared/preview/preview.ts";
@@ -53,12 +52,13 @@ function spends(hand: readonly CardUid[]): CardUid[][] {
 
 describe("a spend over steps open together lands where the plan says (rules 27, 33, 183)", () => {
   it("the plan's placed and filled steps, and END TURN's forecast of them, are the real step's", () => {
-    const r = rand(183);
+    // Decks drawn from the cards by a fixed stride: the same decks every run, and no sim module in the client's tests.
+    let drawn = 183;
     let compared = 0;
     let together = 0;
     for (const [id, open] of POSITIONS) {
       for (let trial = 0; trial < 6; trial++) {
-        const deck = Array.from({ length: 10 }, () => CARDS[r.below(CARDS.length)]!);
+        const deck = Array.from({ length: 10 }, () => CARDS[(drawn = (drawn * 7919 + 13) % 104729) % CARDS.length]!);
         let s: GameState = start(noir, { case: id, deck, hp: 999 });
         s = edit(s, (c) => {
           const beats = enc(c).progress.beats;

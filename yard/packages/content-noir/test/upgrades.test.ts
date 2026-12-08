@@ -133,6 +133,9 @@ describe("lint 13: every upgraded face behaves differently from its base in a st
   });
 
   it("finds review finding R19: the old Off the Books and Second Opinion upgrades are told from nothing", () => {
-    for (const c of before) expect(difference(c.id, states), c.id).toBeNull();
+    // In Act 1's states, where the finding was made: the later acts' cases reach a state that tells the old Off the Books
+    // apart, so the finding is held to the states it was made in.
+    const act1 = states.filter((s) => noir.content.cases[enc(s).caseId]!.act === 1);
+    for (const c of before) expect(difference(c.id, act1), c.id).toBeNull();
   });
 });

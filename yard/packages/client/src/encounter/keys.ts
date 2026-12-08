@@ -2,19 +2,23 @@
 // then 0), Left and Right move the selection along the hand, P or Enter plays
 // or aims, S stages or returns, O toggles TAKE SYMBOLS FIRST, E ends the turn,
 // Z undoes. While aiming, a number or Left and Right pick the enemy and Enter
-// confirms. During a scry, Left and Right move the caret between gaps, Enter
-// places, Backspace discards. During a hand choice, a number chooses that card
-// and Enter presses DONE.
+// confirms. During a scry (ScryPanel.tsx), a number picks the card drawn at
+// that place (past the 10th, two digits typed together: 1 then 2 is the 12th),
+// Left and Right move the picked card (with none picked, they pick the first or
+// the last), Up and Down pick the one before or after (the tray's cards after
+// the row's), Backspace sends it to the discard tray or back (with none picked,
+// it brings back the card put there last), Enter presses DONE. During a hand
+// choice, a number chooses that card and Enter presses DONE.
 
 import type { CardUid } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
-import { caretOf } from "./caret.ts";
 import { pressEndTurn } from "./endturn.ts";
+import { answerKey, arrangerOf, discard, pick, restore, shift, typedNumber } from "./scry.ts";
 import { playControl } from "./targeting.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
-export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _scry?: { caret: number }): boolean {
+export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
   const obs = snap.obs;
   if (obs === null || obs.screen.view !== "encounter") return false;
   const enc = obs.screen;
@@ -28,17 +32,40 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
     return true;
   }
   if (enc.pending?.choice === "scryPlace") {
-    const caret = caretOf(store);
-    const gaps = enc.window.length + 1;
-    const now = Math.min(caret.get(), gaps - 1);
-    if (k === "ArrowLeft") caret.set(Math.max(0, now - 1));
-    else if (k === "ArrowRight") caret.set(Math.min(gaps - 1, now + 1));
-    else if (k === "Enter") {
-      const key = keyOf(obs, "scryPlace", (a) => a.at === now);
-      if (key !== null) store.press(key);
-    } else if (k === "Backspace") {
-      const key = keyOf(obs, "scryPlace", (a) => a.at === "discard");
-      if (key !== null) store.press(key);
+    const p = enc.pending;
+    const arranger = arrangerOf(store);
+    const a = arranger.of(p);
+    const row = [...a.kept, ...a.out];
+    if (/^[0-9]$/.test(k)) {
+      // A number names a card as its badge numbers it: the kept row only, the tray's cards carry none (scry look,
+      // defect 4, 2026-12-06: a number past the row picked a tray card that showed no number).
+      // Typing is the player's time, not the stage's clock (which a held or instant stage stops).
+      const now = performance.now();
+      const typed = typedNumber(arranger.typed, k, now, a.kept.length);
+      arranger.typed = typed?.two === true ? null : { key: k, at: now };
+      if (typed === null) return false;
+      const uid = a.kept[typed.n - 1]!;
+      arranger.set(typed.two ? { ...a, picked: uid } : pick(a, uid));
+      return true;
+    }
+    // Any other key ends a number being typed.
+    arranger.typed = null;
+    if (k === "ArrowLeft" || k === "ArrowRight") {
+      const by = k === "ArrowLeft" ? -1 : 1;
+      if (a.picked === null) arranger.set(pick(a, (by === 1 ? row[0] : row[row.length - 1]) ?? null));
+      else arranger.set(shift(a, a.picked, by));
+    } else if (k === "ArrowUp" || k === "ArrowDown") {
+      const i = a.picked === null ? -1 : row.indexOf(a.picked);
+      const next = row[(i + (k === "ArrowDown" ? 1 : row.length - 1 + (i === -1 ? 1 : 0))) % row.length];
+      arranger.set(pick({ ...a, picked: null }, next ?? null));
+    } else if (k === "Backspace" || k === "Delete") {
+      const last = a.out.at(-1);
+      if (a.picked === null) {
+        if (last === undefined) return false;
+        arranger.set(restore(a, p, last));
+      } else arranger.set(a.out.includes(a.picked) ? { ...restore(a, p, a.picked), picked: a.picked } : discard(a, a.picked));
+    } else if (k === "Enter") {
+      store.press(answerKey(a));
     } else return false;
     return true;
   }

@@ -4,6 +4,7 @@
 // here. Installed once, the first time a run screen module loads in a page.
 
 import { TEACH_CSS } from "./teach/style.ts";
+import { HUB_CSS } from "./hub/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -78,7 +79,8 @@ export const RUN_CSS = `
 .on-paper button.lead-face:hover { outline: none; }
 .on-paper button.lead-face:hover .lead-pics { outline: var(--stroke) solid var(--spot); outline-offset: 1px; }
 .on-paper button.lead-face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: none; }
-.lead-pics { position: relative; flex: 1; min-height: 64px; display: flex; gap: 4px; }
+/* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
+.lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
 .lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
@@ -140,13 +142,17 @@ export const RUN_CSS = `
 button.ware, span.ware { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px; margin: 0; background: transparent; color: var(--paper); border: var(--stroke-hair) solid transparent; border-radius: var(--radius); text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); min-width: 0; min-height: 0; }
 button.ware:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
-span.ware[data-cannot="true"] > :first-child { opacity: 0.45; filter: grayscale(0.6); }
+/* What you cannot afford is drawn dark and grey, not see-through, so the shop's painting does not show through it (hub look, defect 12). */
+span.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
 span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .relic-face { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; flex: 1; padding: 14px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); text-align: left; }
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
+.relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
+.relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
+.relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
 
 /* The Fence (SPEC §7.4). */
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
@@ -174,7 +180,6 @@ button.ware-remove { color: var(--paper); }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
-.study-grid { --face-k: 1.3; }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
 .plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
@@ -198,26 +203,31 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .over-relic:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
-.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 288px 1fr; grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
-.reward-receipt { min-height: 0; overflow-y: auto; }
+/* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,
+   balances it, the receipt narrowing from 288 to 190 before the offers move off the middle (tidy, 2026-12-06: at 1920
+   by 1080 the three cards sat 208 px right of centre; the tidy look: at 1280 by 800, held at 240, 53 px). */
+.reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
+.reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.offer-face { --face-k: 1.6; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-shelves { gap: 18px; justify-content: center; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
 .fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); gap: 10px; align-content: start; }
+/* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
+.remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
+.remove-grid > .col { height: 100%; }
+.remove-grid .pick { height: 100%; display: flex; align-items: stretch; }
+.remove-grid .pick > * { flex: 1; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * var(--face-k) + 12px), 1fr)); gap: 14px; padding: 16px; align-content: start; }
 .over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {
   .reward-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 12px; gap: 12px; }
+  .reward-receipt { max-width: none; }
   .reward-grid .receipt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; clip-path: none; }
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
-  .offer-face { --face-k: 1.3; }
-  .study-grid { --face-k: 1.05; }
   .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
@@ -253,6 +263,16 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
 [data-anim="off"] .rain g { animation: none; }
+
+/* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
+   card and, once as the screen opens, a glint across it. */
+.find { position: relative; display: block; isolation: isolate; }
+.find-rays { position: absolute; left: -26%; right: -26%; top: -16%; bottom: -16%; width: 152%; height: 132%; z-index: -1; pointer-events: none; }
+.find-glint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--radius-card); }
+/* The glint is a band of light: off the card's left as the screen opens, off its right (and so not drawn) once it has crossed. */
+.find-glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -80%; width: 40%; transform: translateX(600%) skewX(-16deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 75%, transparent), transparent); }
+[data-anim="on"] .find-glint::after { animation: yard-glint 900ms var(--ease-out) 300ms both; }
+@keyframes yard-glint { from { transform: translateX(0) skewX(-16deg); } to { transform: translateX(600%) skewX(-16deg); } }
 `;
 
 let installed = false;
@@ -263,7 +283,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS;
   doc.head.appendChild(el);
 }
 

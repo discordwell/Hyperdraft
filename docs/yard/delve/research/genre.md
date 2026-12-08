@@ -3,9 +3,11 @@
 Stage T1 (research) for the second YARD game, working id `delve`, 2026-12-07.
 Subject: the block-world survival and crafting genre. The founder, its
 precursor and seventeen neighbours are read (section 1). This page maps the
-ground. It picks no title, world or mechanic.
+ground. It picks no title, world or mechanic. The founder's screens, read for
+the parity table of DESIGN 6.6, are in `parity.md` and `parity.json` beside
+this file [read: those files].
 
-Tags. **read**: a source says it; the reference number follows (R1 to R71
+Tags. **read**: a source says it; the reference number follows (R1 to R112
 are outside sources, I1 and I2 are this repository's). **counted**: counted
 here, with the method and population stated. **inferred**: follows from the
 named claims. **judged**: my opinion.
@@ -17,6 +19,8 @@ Steam does not state the base exactly [read, R32]. It must include players
 who stopped early, since the shares fall step by step [inferred, from R32].
 
 ## 1. The games read
+
+Each row below is [read] from the references in its last column.
 
 | Game | Kind | What it adds | Refs |
 |---|---|---|---|
@@ -42,6 +46,15 @@ who stopped early, since the shares fall step by step [inferred, from R32].
 - The founder was first meant to be "Dwarf Fortress, basically", in a fixed
   isometric view, until its maker saw Infiniminer; the article adds that the
   goal was always "the RPG-infused survival mode" [read, R2].
+- Its maker's plan for survival, posted in June 2009: "It will be fantasy.
+  Cliché type fantasy"; difficulties from "challenging" to "impossible",
+  "since I want the game to be difficult"; health that comes back only by
+  eating; "very basic crafting" of arms and armour from iron and steel [read,
+  R103, R104].
+- The first survival release (September to November 2009) had no crafting. A
+  death ended the world, and each creature killed scored points [read, R105,
+  R106, R97]. These posts were found through the Wayback Machine's listing of
+  the blog [read, R109].
 - Infiniminer was a team contest to mine the most ore; players began using it
   to build instead [read, R4].
 - Scale: the founder has sold over 425 million copies, the best-selling game
@@ -117,8 +130,57 @@ into the first ten minutes: bare hands to stone tools to a lit room.
 - The last boss has 200 health, heals from crystals on pillars at 1 point
   every half second, and must have its healers broken first [read, R16].
 - Players report about 65 hours for the "main story", 142 with extras and 289
-  for everything [counted, HowLongToBeat averages, 608, 405 and 364
-  submissions, R25]. The population is self-selected players who log times.
+  for everything [read, HowLongToBeat's headline times, 608, 405 and 364
+  submissions, R25, read again 2026-12-08 unchanged]. The median main time is
+  45 hours [read, R25]. HowLongToBeat files the founder as "endless", not as a
+  game that ends [read, R25]. The population is self-selected players who log
+  times.
+
+**The founder's arc, as a funnel** [counted: each step's count of tracked
+players divided by the game's tracked holders, and that share divided by the
+first-log share; R98, R99]. The founder is not on Steam. The population is
+the members of two achievement-tracking sites who hold the game: 707,020 on
+Xbox (the Bedrock edition's list, archived 2025-10-05) and 165,400 on
+PlayStation 4 (archived 2026-02-13). Members choose to track their games, so
+they are not all players.
+
+| Step | Xbox | Of first log | PS4 | Of first log |
+|---|---|---|---|---|
+| First log | 95.6% | 100% | 97.5% | 100% |
+| Crafting table | 89.6% | 94% | 93.7% | 96% |
+| First pickaxe | 87.7% | 92% | 91.9% | 94% |
+| Stone pickaxe | 84.3% | 88% | 89.1% | 91% |
+| Furnace | 79.7% | 83% | 87.2% | 89% |
+| First iron | 75.1% | 79% | 81.6% | 84% |
+| First diamonds | 64.5% | 67% | 71.6% | 73% |
+| The gate to the worse place built | 57.3% | 60% | 53.4% | 55% |
+| A rod taken from the worse place's fire creature | 38.7% | 40% | 45.6% | 47% |
+| Enter the far place | 28.7% | 30% | 33.6% | 34% |
+| Last boss | 25.2% | 26% | 32.2% | 33% |
+| A full set of the late metal (Bedrock only) | 20.0% | 21% | — | — |
+| Play 100 in-game days | 47.4% | 50% | 56.8% | 58% |
+
+- Calibration: Terraria's members on the same kind of site (54,002 holders
+  on TrueSteamAchievements, archived 2026-10-13) beat its last boss at 35% of
+  those who chop a first tree; all of Terraria's Steam players, at 29%
+  [counted, R100 and R32, each last-boss share divided by its first-tree
+  share]. The members overstate the far end by about a quarter [counted:
+  35.4 / 28.5 = 1.24].
+- So among all the founder's players, the share of first-log players who
+  beat its last boss is likely near a fifth on Xbox and a quarter on PS4
+  [inferred: 26% and 33% divided by 1.24; the bias may not be the same on
+  each platform].
+- The steepest falls come after the first diamonds: on Xbox from the built
+  gate to the fire creature's rod (60% to 40%), on PS4 from the diamonds to
+  the built gate (73% to 55%) [counted, from the table]. The founder's players
+  stop at the worse place, as Terraria's stop at its world-turning boss
+  (section 3's Terraria table) [inferred].
+- Half the first-log players earn the achievement for 100 in-game days, but
+  only a quarter to a third beat the last boss [counted, from the table]. A
+  hundred days is about 17 hours of play with every night slept through, 33
+  with none [counted: a bed works from tick 12,523 of a 24,000-tick day, at 20
+  ticks a second, R83, R5]. Many players play long and never take the main
+  line to its end [inferred].
 
 **Terraria's arc, as a funnel** [read, R32; ratios counted here, each share
 divided by the 87.0% who chop a first tree]:
@@ -164,12 +226,49 @@ divided by the 87.0% who chop a first tree]:
   [read, R64].
 - Starbound: 82.1% survive the opening and 52.0% fix their ship [read, R49].
 
+**How long the genre's games take** [read, HowLongToBeat's headline times
+in hours, with the submissions behind each in brackets, R25 and R101, read
+2026-12-08; the population is self-selected players who log a time, and
+"main" is what each of them calls finishing]:
+
+| Game | Main | Main and extras | Everything |
+|---|---|---|---|
+| Minecraft | 65.0 (608) | 142.0 (405) | 289.4 (364) |
+| Dragon Quest Builders 2 | 54.9 (113) | 74.7 (181) | 127.3 (40) |
+| 7 Days to Die | 53.8 (46) | 112.8 (40) | 284.6 (39) |
+| Terraria | 51.7 (715) | 93.2 (764) | 206.0 (694) |
+| Deep Rock Galactic | 43.1 (90) | 136.9 (51) | 495.2 (32) |
+| Core Keeper | 39.3 (58) | 50.4 (67) | 120.1 (39) |
+| Dragon Quest Builders | 37.6 (58) | 52.5 (89) | 65.9 (48) |
+| Loop Hero | 28.6 (224) | 37.0 (163) | 54.8 (134) |
+| Don't Starve | 28.0 (44) | 71.4 (37) | 149.5 (13) |
+| Noita | 26.9 (84) | 81.3 (14) | 162.8 (15) |
+| Starbound | 25.9 (73) | 60.7 (135) | 153.6 (21) |
+| Spelunky | 20.6 (103) | 45.0 (57) | 96.7 (49) |
+| Stacklands | 6.5 (67) | 10.8 (54) | 12.6 (171) |
+| SteamWorld Dig | 5.0 (984) | 6.7 (832) | 8.4 (311) |
+| Dome Keeper | 4.9 (84) | 12.8 (69) | 34.0 (44) |
+
+- Left out for fewer than 20 main submissions: Valheim (9), Hytale (6),
+  Vintage Story (5), Card Survival (1) [read, R101]. A time from so few
+  players is not used [judged]. Infiniminer and Luanti have no entry that
+  Wikidata links [read, R102].
+- Three groups sit apart [counted, from the table]: the open survival and
+  building worlds take 26 to 65 hours to their main end; the roguelikes
+  (Spelunky, Noita, Loop Hero) take 21 to 29; the short dig-and-return and
+  card games (SteamWorld Dig, Dome Keeper, Stacklands) take 5 to 6.5.
+- A YARD run is 60 to 90 minutes [read, I1 line 299]. The shortest main times
+  in the genre are 3.3 to 6.5 times that [counted: 294 minutes against 90,
+  and 390 against 60].
+
 **What the arc is.**
 - A quarter to two-fifths of those who start reach the last boss: Terraria
   29%, Core Keeper 24% of first-boss winners, SteamWorld Dig 34%, Dragon
   Quest Builders 2 34%, Stacklands 41% [counted, last-boss share divided by
-  first-step share, R32, R37, R47, R57, R64]. The founder publishes no such
-  figure (section 12).
+  first-step share, R32, R37, R47, R57, R64]. The founder's figure is for
+  achievement-site members only: 26% (Xbox) and 33% (PS4), against Terraria's
+  35% on the same kind of site [counted, R98, R99, R100; the founder's table
+  above].
 - Most arcs share five beats: a first night, a better metal and a forge, a
   deep or far place, a gate that makes the world worse, a last boss. The
   founder, Terraria and Core Keeper have all five; Valheim and SteamWorld Dig
@@ -203,6 +302,13 @@ new ores only exist after the world turns harder [read, R31].
 **Neighbours.**
 - Vintage Story climbs real metal ages: pit-fired pottery, native copper,
   bronze, iron, then steel in a cementation furnace [read, R42].
+- TerraFirmaCraft, a mod of the founder (its field guide for version 4.2.13),
+  has no wooden first tool. The player knaps stone heads by removing squares
+  from a grid until a pattern is left, then melts small ore pieces found on
+  the surface (10 units of metal each) until 100 units cast a copper pickaxe
+  head in a pit kiln. The same surface pieces mark a vein below [read, R111].
+  Its metalworking runs from bronzes to steels [read, R111]. The first metal
+  tool there costs about ten surface finds [counted, 100 / 10 units].
 - Core Keeper's workbenches go basic, copper, tin and on; a wall too tough to
   mine has a mining-damage requirement, and the guide says to explore
   elsewhere until the gear improves [read, R36].
@@ -293,6 +399,14 @@ of what you built, and it is usually recoverable by a run back to the spot.
 The founder adds a clock to the run back (five minutes) and one place where
 loss is total (lava).
 
+The founder's maker chose vanishing drops in January 2010: items left on the ground
+"can be picked up by anyone getting close to them, to encourage picking stuff
+up, and they will vanish after a short while", partly because thousands of
+items lying about "will seriously hurt the framerate"; chests were to store
+things "without them vanishing" [read, R108]. The post says "after a short
+while"; the five minutes are today's rule (R12). So the clock began partly as
+a technical limit, and the chest at home is its answer [inferred, from R108].
+
 **How danger changes as the player grows.**
 - Terraria's red night comes only once a player has more than 120 health,
   on 1 night in 9 [read, R28].
@@ -331,8 +445,9 @@ loss is total (lava).
 ## 7. Moments players name, and why
 
 No survey of long-held memories was reachable (section 12). The evidence is
-reviews, diaries, a journalist's pick of a Reddit thread, two forum threads,
-and the moments designers turned into achievements.
+reviews, diaries, a Reddit thread read whole and a journalist's pick from it,
+two forum threads, and the moments designers turned into achievements
+[counted: the kinds of source cited in this section].
 
 **The first night.**
 - A reviewer recalled that new players vividly remember their "first night",
@@ -346,6 +461,17 @@ and the moments designers turned into achievements.
   failing to break a log. 2 lost the way back to their shelter. 2 name the
   sounds [counted, my coding of every story quoted in R19; the population is
   a journalist's selection from one thread].
+- The whole thread tells another story. Of its 30 first-day or first-night
+  stories, 13 end in death: spiders 3, the exploding stalker 3, a skeleton,
+  wolves, a fall and drowning 1 each, several causes in one, 2 unnamed. 15
+  hide the night out: 6 dig in, 7 build a box or a hut, 1 takes a cave and 1
+  stands on a pillar of earth. 6 lose the way back, 4 cannot yet break a block, and 3 play
+  with no monsters at all [counted, my coding of every top-level reply in
+  R112 that tells the writer's first day or night; 2 that do not are left
+  out; the population is one thread of 41 comments, 32 of them top-level,
+  posted from 2016-07-22]. So the journalist picked the deaths: the common
+  first night is a hiding place, and death to fewer than half [inferred, from
+  R19, R112].
 - Why [judged]: it is the first time the world turns on the player, the
   player does not yet know the rules, and the thing that saves them is the
   first thing they made.
@@ -406,6 +532,20 @@ a full pack carried home as the moments worth naming.
 materials and the dragon fight "undercooked" next to building and survival;
 another called the boss "half-implemented" [read, R1]. The founder's own
 first survival notes asked: "Does this mode need a goal?" [read, R3].
+
+**The goal came late.** In June 2009 its maker wrote that "it could be fun to
+just see how long you can survive", but "there might be a need for some kind
+of goal. Make the most money in a month? Kill a big evil mob in the shortest
+time? I don't know yet." [read, R104]. In August he planned "some kind of goal
+so you can compare how well you're doing with others, and so there's
+something to play for" [read, R105]. The first survival test answered with a
+score for each creature killed and one life [read, R97]. Today the goals
+screen shows the way and sets no order, and the closing text sends the player
+back to the same world (`parity.md`, rows "Goals screen" and "Winning")
+[read, R85, R95]. Why [inferred, from these and the founder's funnel in
+section 3]: the founder is built to be played without its end; half its
+tracked players reach 100 in-game days, and a quarter to a third reach the
+last boss.
 
 ## 8. Generic to the genre, or one game's own
 
@@ -504,7 +644,12 @@ creatures, characters, looks and music are what stay with each game [judged].
   (section 3) fit three acts: the surface and first nights, the deep and the
   rare metal, the worse place and the last boss [judged]. That frame maps one
   to one onto the founder's three worlds, so delve's places, names and the
-  villain's reason must be its own [judged].
+  villain's reason must be its own [judged]. One neighbour gives a building
+  game's fights a reason: Dragon Quest Builders 2's villains are a cult "who
+  hate building and seek to destroy everything", and its story opens with
+  builders kidnapped [read, R110]. T2 also marks the founder's seventeen
+  screens in `parity.md` beside Spire's fifteen (DESIGN 6.6) [read: parity.md,
+  I2].
 - **T6 style.** Every creature the genre makes iconic has a look owned by one
   game (section 8). Delve needs its own silhouettes for every enemy (I1
   5.14). The material ladder gives a natural visual code for power and
@@ -529,12 +674,17 @@ creatures, characters, looks and music are what stay with each game [judged].
 - **A5 and A6, tuning.** The genre's funnels drop most between the first
   night and the first boss (Terraria 77.1% to 51.8%, Valheim 100% to 59% of
   entrants) and again at the mid-game gate (Terraria 49.6% to 39.3%)
-  [counted, from section 3's figures]. Those are the places to check that a
-  strong player is not luck-gated (I1 5.11) [inferred].
+  [counted, from section 3's figures]. The founder's tracked players fall
+  most after the first diamonds, at the worse place (Xbox 60% to 40% of
+  first-log players, PS4 73% to 55%) [counted, section 3's founder table].
+  Those are the places to check that a strong player is not luck-gated (I1
+  5.11) [inferred].
 
 ## 11. Forks
 
-Each fork lists what would settle it. No measure is a win rate.
+Each fork lists what would settle it. No measure is a win rate. The forks
+are [judged]: options this reader drew from the findings each one names;
+F1's reads carry their own tags.
 
 - **F1. Where the run goes.** One descent through layers (SteamWorld Dig;
   Spelunky's four areas, each harder and richer; Noita's eight biomes stacked
@@ -585,24 +735,32 @@ Each fork lists what would settle it. No measure is a win rate.
 
 ## 12. Could not reach
 
-- Reddit refused automated reading (403). The first-night stories come
-  through a journalist's selection (R19), not the thread itself.
-- The founder is not on Steam. Achievement-rarity sites for its console
-  editions refused automated reading, and no official count of players who
-  beat its last boss was found. One web estimate gave no source and is not
-  used. So the founder's own funnel is unmeasured.
-- HowLongToBeat refused search. Figures exist here only for the founder and
-  Terraria. A Valheim entry with 9 submissions was dropped as too small.
-- The Dragon Quest wiki refused its API; Wikipedia and Steam stand in.
-- Two list pages of lava deaths and one help-board thread returned nothing
-  readable; a forum thread (R71) stands in, and its population is modded
-  play.
-- The founder's 2009 blog posts on survival were not found; R3 quotes his
-  first forum notes instead.
-- TerraFirmaCraft was not read; Vintage Story and 7 Days to Die cover the
-  harsher block survival games.
-- No survey asks players which moments they remember years later. Section 7
-  uses small, selected samples and says so.
+Each item below is [read] from this reader's own fetches of 2026-12-08, as
+its text says what came back.
+
+- **The founder's funnel among all its players.** Section 3 measures it for
+  members of two tracking sites only. Their live pages (TrueAchievements,
+  TrueTrophies, PSNProfiles, Exophase) answer 403 or a bot check, and
+  Exophase's API answers the same bot check; the Wayback Machine's
+  availability API found the two archived pages used (R98, R99). Exophase's
+  archived Xbox page holds only 103 tracked players and is not used.
+  Microsoft's and Sony's own rates for all players show only to a signed-in
+  account, so the browser was not tried: this run uses no account.
+- **HowLongToBeat for four games.** Wikidata gave no HowLongToBeat entry for
+  Infiniminer or Luanti, and Valheim, Hytale, Vintage Story and Card Survival
+  have fewer than 20 main submissions (section 3). The site's search was not
+  needed, as Wikidata linked the rest.
+- **A count of deaths by cause.** A web search finds game-news lists of
+  common deaths, ranked by opinion. The one page with percentages refuses a
+  plain fetch and its WordPress API with a bot check and has no Wayback
+  copy; read in the browser, it credits its figures to one person's count
+  over 456 servers and links to no data, so it is not used [judged]. A forum
+  thread (R71) stands in, and its population is modded play.
+- **The founder's screens in play.** `parity.md` is the wiki's account of each
+  screen; no screen was seen in play, and words at rest that the wiki does not
+  state are marked so there.
+- **Long-held memories.** No survey asks players which moments they remember
+  years later. Section 7 uses small, selected samples and says so.
 
 ## References
 
@@ -682,6 +840,44 @@ Each fork lists what would settle it. No measure is a win rate.
 | R72 | Spelunky | en.wikipedia.org/wiki/Spelunky | Four areas, each harder and richer (added after the check) |
 | R73 | Noita (video game) | en.wikipedia.org/wiki/Noita_(video_game) | Eight biomes stacked downward, safe places between (added after the check) |
 | R74 | Biomes (Core Keeper wiki), wikitext through api.php | core-keeper.fandom.com/wiki/Biomes | Biomes outward from the Core (added after the check) |
+| R75 | Create New World, wikitext through api.php, revision 3910834 | minecraft.wiki/w/Create_New_World | Parity: starting a world |
+| R76 | Tutorial hints, revision 3844285 | minecraft.wiki/w/Tutorial_hints | Parity: the first-time hints |
+| R77 | Heads-up display, revision 3911259 | minecraft.wiki/w/Heads-up_display | Parity: the bar and meters |
+| R78 | Inventory, revision 3911258 | minecraft.wiki/w/Inventory | Parity: the inventory and its small grid |
+| R79 | Crafting Table, revision 3910726 | minecraft.wiki/w/Crafting_Table | Parity: the crafting table |
+| R80 | Recipe book, revision 3903295 | minecraft.wiki/w/Recipe_book | Parity: the recipe book and recipe unlocking |
+| R81 | Furnace, revision 3931730 | minecraft.wiki/w/Furnace | Parity: the furnace and its fuel rule |
+| R82 | Chest, revision 3909538 | minecraft.wiki/w/Chest | Parity: the chest |
+| R83 | Bed, revision 3933029 | minecraft.wiki/w/Bed | Parity: sleeping and the night; the first tick a bed works |
+| R84 | Clock, revision 3916122 | minecraft.wiki/w/Clock | Parity: time read from a held item |
+| R85 | Advancement, revision 3933039 | minecraft.wiki/w/Advancement | Parity: the goals screen |
+| R86 | Game Menu, revision 3872455 | minecraft.wiki/w/Game_Menu | Parity: the pause menu |
+| R87 | Statistics, revision 3883979 | minecraft.wiki/w/Statistics | Parity: the statistics screen |
+| R88 | Map, revision 3916466 | minecraft.wiki/w/Map | Parity: the map |
+| R89 | Enchanting Table, revision 3921560 | minecraft.wiki/w/Enchanting_Table | Parity: enchanting and its partial preview |
+| R90 | Anvil, revision 3931699 | minecraft.wiki/w/Anvil | Parity: the anvil |
+| R91 | Anvil mechanics, revision 3921312 | minecraft.wiki/w/Anvil_mechanics | Parity: the anvil's costs and its refusal |
+| R92 | Trading, revision 3932989 | minecraft.wiki/w/Trading | Parity: trading, ranks and prices |
+| R93 | Smithing Table, revision 3882723 | minecraft.wiki/w/Smithing_Table | Parity: the ladder's top step |
+| R94 | Netherite Upgrade, revision 3898259 | minecraft.wiki/w/Netherite_Upgrade | Parity: where the top step's template is found |
+| R95 | End Poem, revision 3846559 | minecraft.wiki/w/End_Poem | Parity: the closing text and credits |
+| R96 | Template:Version, expanded through api.php on 2026-12-08 | minecraft.wiki/w/Template:Version | The current editions: Java 26.3, Bedrock 26.66 |
+| R97 | Java Edition Survival Test, revision 3737294 | minecraft.wiki/w/Java_Edition_Survival_Test | The first survival release: one life, points for kills |
+| R98 | TrueAchievements, Minecraft (Xbox) achievements, archived 2025-10-05 | web.archive.org/web/20251005023643/https://www.trueachievements.com/game/Minecraft/achievements | The founder's funnel on Xbox: 707,020 tracked holders |
+| R99 | TrueTrophies, Minecraft (PS4) trophies, archived 2026-02-13 | web.archive.org/web/20260213175652/https://www.truetrophies.com/game/Minecraft-PS4/trophies | The founder's funnel on PS4: 165,400 tracked holders |
+| R100 | TrueSteamAchievements, Terraria achievements, archived 2026-10-13 | web.archive.org/web/20261013043005/https://truesteamachievements.com/game/Terraria/achievements | Calibration of tracked members against all Steam players |
+| R101 | HowLongToBeat, seventeen more of the genre's games, read 2026-12-08 | howlongtobeat.com/game/12740, /104760, /39386, /64365, /92093, /13500, /87873, /47169, /2675, /106758, /115311, /86112, /109776, /65013, /9149, /8932, /67295 | Hours and submission counts |
+| R102 | Wikidata, property P2816 (HowLongToBeat ID), queried 2026-12-08 | wikidata.org/wiki/Property:P2816 | Each game's HowLongToBeat id |
+| R103 | Markus Persson, "Health and Food", The Word of Notch, 2009-05-20 | web.archive.org/web/20090529032508/http://notch.tumblr.com/post/110459630/health-and-food | Health only from food, in the first plan |
+| R104 | Markus Persson, "My vision for survival", 2009-06-14 | web.archive.org/web/20090622125511/http://notch.tumblr.com/post/123343045/my-vision-for-survival | Cliché fantasy, a hard game, the open question of a goal |
+| R105 | Markus Persson, "So what will be in the Survival Mode test?", 2009-08-28 | web.archive.org/web/20090831215530/http://notch.tumblr.com/post/173896125/so-what-will-be-in-the-survival-mode-test | A goal to compare with others; no crafting yet |
+| R106 | Markus Persson, "Survival Mode test released!", 2009-09-01 | web.archive.org/web/20110302153025/http://notch.tumblr.com/post/177210159/survival-mode-test-released | No crafting in the first test |
+| R107 | Markus Persson, "About the inventory screen", 2009-10-23 | web.archive.org/web/20110302153313/http://notch.tumblr.com/post/220369246/about-the-inventory-screen | The inventory kept for the kit, crafting kept out of it |
+| R108 | Markus Persson, "Revised the plan about picking up items", 2010-01-03 | web.archive.org/web/20101210103243/http://notch.tumblr.com/post/314617900/revised-the-plan-about-picking-up-items | Why dropped items vanish; chests as the answer |
+| R109 | Wayback Machine CDX listing of the blog's posts | web.archive.org/cdx/search/cdx?url=notch.tumblr.com/post/* | Finding the 2009 posts |
+| R110 | Dragon Quest Builders 2 (Dragon Quest Wiki), wikitext through /w/api.php | dragon-quest.org/wiki/Dragon_Quest_Builders_2 | A cult that hates building as the reason for fights |
+| R111 | TerraFirmaCraft Field Guide (v4.2.13), Introduction and "Ores, Metal, and Casting" | terrafirmacraft.github.io/Field-Guide/en_us/getting_started/ | A harsher ladder's first steps; surface finds that mark a vein |
+| R112 | "What was your first day/night in Minecraft like?", r/Minecraft, 2016-07-22, 41 comments; the old.reddit page as the Wayback Machine kept it on 2023-06-06 | web.archive.org/web/20230606135849/https://old.reddit.com/r/Minecraft/comments/4u3ygg/what_was_your_first_daynight_in_minecraft_like/ | 30 first-day and first-night stories, coded; the thread R19 quotes |
 | I1 | YARD brief | docs/yard/BRIEF.md (1.x run size, 5.4, 5.10, 5.11, 5.14, 5.16) | What binds the game |
 | I2 | Harness stage graph and design | yard/harness/graph.ts and docs/yard/harness/DESIGN.md in the trunk worktree | The T1 and T5 gates |
 
@@ -705,6 +901,12 @@ Each fork lists what would settle it. No measure is a win rate.
 | Ten hearts and ten drumsticks over a 9-slot bar; green experience orbs | Minecraft | health and food as icons; experience |
 | 16-pixel block textures; the grass block's green top on dirt sides | Minecraft | blocks in our own style |
 | C418's pieces, "Sweden", "Wet Hands" | Minecraft | ambient music of our own |
+| Phantom; a flying creature that comes after three nights without sleep | Minecraft | (make our own) |
+| Totem of Undying | Minecraft | a charm that cancels a death |
+| Its achievement and advancement names, such as Taking Inventory, Getting Wood, Benchmarking, Acquire Hardware, DIAMONDS!, Into Fire, The End?, Cover me in debris | Minecraft | goals named in our own words |
+| "Advancement Made!", "Goal Reached!", "Challenge Complete!" as the goal notices | Minecraft | notices in our own words |
+| "You Died!" as the death screen's title | Minecraft | a death line of our own |
+| Trader rank badges of stone, iron, gold, emerald and diamond | Minecraft | ranks shown in our own way |
 | Herobrine, the Far Lands | Minecraft community | (do not use) |
 | "Punch a tree" as a phrase | Minecraft community | gather wood by hand |
 | Terraria; the Guide; Eye of Cthulhu; Wall of Flesh; Moon Lord; Plantera; Skeletron | Terraria | a guide figure; bosses of our own |
@@ -714,7 +916,7 @@ Each fork lists what would settle it. No measure is a win rate.
 | The Core, the Great Wall, Glurch, Ghorm, Malugaz, the Titans | Core Keeper | the centre, relics, bosses of our own |
 | The Forsaken, Eikthyr, Bonemass, Moder, Yagluth | Valheim | bosses of our own |
 | Temporal stability, temporal storms, drifters, the Rust World, seraph | Vintage Story | a stability meter, a storm, creatures of our own |
-| The Builder, Malroth, Hargon, Alefgard; the Dragon Quest slime look | Dragon Quest Builders | a builder hero, a companion, a villain of our own |
+| The Builder, Malroth, Hargon, the Children of Hargon, Alefgard; the Dragon Quest slime look | Dragon Quest Builders | a builder hero, a companion, a villain of our own |
 | The Ruin, the Protectorate, Esther | Starbound | (make our own) |
 | Charlie, the Night Monster | Don't Starve | darkness that attacks |
 | Grue ("eaten by a grue") | Zork | darkness that attacks |

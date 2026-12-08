@@ -5,12 +5,14 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { NOIR, TRACE_FILE, runJobs, traceItems, traceLines } from "../src/index.ts";
+import { NOIR, loadGame, runJobs, traceFile, traceItems, traceLines, tuningFromEnv } from "../src/index.ts";
 
 describe("the trace gate", () => {
-  it("plays every item as recorded", async () => {
+  it("plays every item as recorded (under YARD_TUNING's tuning, against its own record)", async () => {
     const workers = Number(process.env["YARD_TRACE_WORKERS"] ?? 3);
-    const got = (await runJobs("trace", traceItems().map((it) => ({ game: NOIR, items: [it] })), workers)).flatMap((r) => r ?? []);
-    expect(got).toEqual(traceLines(readFileSync(TRACE_FILE, "utf8")));
+    const named = tuningFromEnv(await loadGame(NOIR));
+    const game = named === undefined ? NOIR : { ...NOIR, tuning: named };
+    const got = (await runJobs("trace", traceItems().map((it) => ({ game, items: [it] })), workers)).flatMap((r) => r ?? []);
+    expect(got).toEqual(traceLines(readFileSync(traceFile(named), "utf8")));
   }, 600_000);
 });

@@ -71,15 +71,18 @@ async function shootTag(page: Page, name: string, size: Size): Promise<void> {
 
 const ref = (id: ReferenceId) => ({ reference: id });
 
-test("Talk terms staged: Big Sal's chip over his waiting figure, the tag counts him, and the end of turn takes the tag", async ({ page }) => {
+// Rule 54 (2026-12-06, BRIEF 5.8): Talk terms calls Big Sal in during your turn, so he is just in and acts only in the
+// enemy turn after; the tag leaves him out (before, it counted his Shakedown). He walks in behind the just-in mark with
+// his move for the turn after (trunk check A, 2026-12-07, defect 1: no chip at all).
+test("Talk terms staged: Big Sal comes in just in, the tag leaves him out, and the end of turn takes the tag", async ({ page }) => {
   const talk = spendWhere(referenceSession("v2-sal"), (p) => p.landing.filled.some((f) => f.step === "talk_terms"));
   for (const size of SIZES) {
     const errors = await open(page, ref("v2-sal"), size);
-    const unstaged = await tagLoss(page);
     await stage(page, talk);
-    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=big_sal][data-just-in=true] [data-just-in-mark]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]").first()).toHaveAttribute("data-chip-later", "true");
+    await expect(page.locator("[data-arrival-of=big_sal] [data-chip-hit]:not([data-chip-later=true])")).toHaveCount(0);
     const loss = await tagLoss(page);
-    expect(loss).toBeGreaterThan(unstaged);
     expect(await page.locator("[data-heart-floor]").count()).toBe(0);
     await shootTag(page, "plan-sal-talk", size);
     const before = Number(await page.locator("[data-region=player-plate] [data-hp]").getAttribute("data-hp"));
@@ -128,18 +131,19 @@ test("Read the debts staged: the Debtor's chip goes and the Ragman's swapped mov
   }
 });
 
-test("a Goon the staged spend brings in picks his move as he comes: the tag is the known part, his face beside it", async ({ page }) => {
+// Rule 54 (2026-12-06, BRIEF 5.8): the Goon the spend brings in is just in, so the move he picks as he comes lands
+// nothing this turn and the tag is whole (before, it was a floor with his face beside it).
+test("a Goon the staged spend brings in is just in: the tag is whole, and his chip says he waits", async ({ page }) => {
   const spec = ref("v2-pick-arrival");
-  const talk = spendWhere(referenceSession("v2-pick-arrival"), (p) => p.unknown.some((u) => u.why === "hiddenPick"));
+  const talk = spendWhere(referenceSession("v2-pick-arrival"), (p) => p.actors.some((a) => a.arrival?.enemy === "goon" && a.unknown));
   for (const size of SIZES) {
     const errors = await open(page, spec, size);
     await stage(page, talk);
-    const tag = page.locator("[data-region=player-plate] [data-heart-tag]");
-    await expect(tag).toHaveAttribute("data-heart-floor", "true");
-    await expect(tag).toHaveAttribute("data-heart-unknown", "hiddenPick");
-    await expect(tag.locator("[data-face=goon]")).toHaveCount(1);
-    expect(await tag.innerText()).not.toContain("?");
+    await expect(page.locator("[data-heart-floor]")).toHaveCount(0);
+    await expect(page.locator("[data-heart-unknown]")).toHaveCount(0);
     await expect(page.locator("[data-arrival-of=goon] [data-chip-sym=hidden]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=goon][data-just-in=true] [data-just-in-mark]")).toHaveCount(1);
+    await expect(page.locator("[data-arrival-of=goon]")).toHaveAttribute("aria-label", /comes in and waits/);
     await shootTag(page, "plan-jungle-goon", size);
     expect(errors).toEqual([]);
   }

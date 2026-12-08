@@ -12,6 +12,48 @@ function focusNth(selector: string, n: number): boolean {
   return true;
 }
 
+/**
+ * Keys between cases (office-and-city.md §2): M the map, F the case file, D the deck, L the log, Space the next
+ * passage, Esc back a place (a district to the map, the map or the case file to the office; on the close scene, home;
+ * in the office, every passage read). Returns whether the key was used.
+ */
+export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
+  const k = e.key.toLowerCase();
+  const h = snap.hub;
+  const unread = (snap.told?.office.length ?? 0) > snap.page;
+  if (h.at === "close" || h.at === "walk") {
+    if (e.key === "Escape" || e.key === " " || e.key === "Enter") {
+      store.goHub(e.key === "Escape" || h.at === "walk" ? { at: "office" } : { at: "walk" });
+      return true;
+    }
+    return false;
+  }
+  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog first, then goes back, nothing spent.
+  if (e.key === "Escape" && snap.ask !== null) {
+    if (snap.removal !== null) store.setRemoval(null);
+    else store.askDayOff(null);
+    return true;
+  }
+  if (e.key === "Escape") {
+    if (h.at === "district") store.goHub({ at: "map" });
+    else if (h.at === "map" || h.at === "file") store.goHub({ at: "office" });
+    else if (unread) store.readPassage(true);
+    else return false;
+    return true;
+  }
+  if (e.key === " " && h.at === "office" && unread) {
+    store.readPassage();
+    return true;
+  }
+  if (k === "m") store.goHub(h.at === "map" ? { at: "office" } : { at: "map" });
+  else if (k === "f") store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
+  else if (k === "d") store.openDrawer("deck");
+  else if (k === "l") store.openDrawer("log");
+  else if (k === "n") store.openDrawer("notebook");
+  else return false;
+  return true;
+}
+
 export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
   const obs = snap.obs;
   const k = e.key;
@@ -27,15 +69,9 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
         store.press(walk);
         return true;
       }
-      if (digit !== null) return focusNth("[data-lead-id] button[data-action-key]", digit);
-      const what = k === "r" || k === "R" ? "rest" : k === "s" || k === "S" ? "study" : k === "f" || k === "F" ? "fence" : null;
-      if (what !== null) {
-        const key = keyOf(obs, "offDuty", (a) => a.what === what);
-        if (key !== null) store.press(key);
-        return true;
-      }
+      if (digit !== null) return focusNth("[data-pin], [data-station], [data-lead-id] button[data-action-key]", digit);
       if (k === "ArrowLeft" || k === "ArrowRight") {
-        const buttons = [...document.querySelectorAll<HTMLElement>("[data-lead-id] button[data-action-key]")];
+        const buttons = [...document.querySelectorAll<HTMLElement>("[data-pin], [data-station], [data-lead-id] button[data-action-key]")];
         const at = buttons.indexOf(document.activeElement as HTMLElement);
         const next = buttons[at + (k === "ArrowLeft" ? -1 : 1)];
         next?.focus();
