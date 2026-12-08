@@ -179,6 +179,32 @@ describe("a run played in the client is recorded", () => {
     expect(JSON.parse(store.getItem(HISTORY_KEY)!)).toHaveLength(1);
   });
 
+  // Regression (site check, 2026-12-08): a flush or a beacon that ignored RECORD RUNS passed every test, because no test
+  // held a queue while the switch was off. Chunks that waited out an outage are neither posted nor beaconed while it is
+  // off, are kept, and all go once it is on again.
+  it("with RECORD RUNS off, chunks queued before are neither posted nor beaconed, and go when it is on again", async () => {
+    const store = memoryStore();
+    const n = net();
+    n.online = false;
+    const b = box(store, n);
+    const s = Session.newRun(noir, { seed: 5, difficulty: "regular" }, { mode: "run", store, profile: NEW_CLIENT_PROFILE, runlog: b });
+    play(s, 5, 40);
+    // The sends tried while offline end first.
+    await b.flush();
+    const queued = b.queued().length;
+    expect(queued).toBeGreaterThan(0);
+    b.setEnabled(false);
+    n.online = true;
+    await b.flush();
+    s.pageHidden();
+    expect(n.posted).toEqual([]);
+    expect(n.beacons).toEqual([]);
+    expect(b.queued()).toHaveLength(queued);
+    b.setEnabled(true);
+    await b.flush();
+    expect(n.posted).toHaveLength(queued);
+  });
+
   // Regression (ux look, 2026-12-06, defect 1): off dropped the queue and the lines taken while off, so a run switched
   // off and on again reached the server without its start (actions 14 to 20, no header) and the reader skipped it.
   it("switched off and on again mid-run, the run still reaches the server whole, from its start", async () => {

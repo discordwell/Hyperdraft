@@ -191,6 +191,15 @@ describe("the hosted run log service", () => {
     expect(JSON.parse(lines[0]!)).toMatchObject(games[0]!);
   });
 
+  // Regression (site check, 2026-12-08): every guard's test sets its own limit, so a default changed to 5,000 new runs a
+  // source a day or a 200 GiB store passed them all. The defaults are DESIGN 4.2's table; compose passes each unset
+  // limit as an empty string ("${RUNLOG_MAX_RUN:-}"), which keeps the default.
+  it("holds DESIGN 4.2's limits unless the environment sets them, an empty setting keeping the default", () => {
+    expect(LIMITS).toEqual({ maxRun: 2 * (1 << 20), runsPerDay: 2000, perMinute: 30, burst: 60, sourceRunsPerDay: 50, maxBytes: 2 * GB, freeFloor: 2 * GB });
+    const unset = { RUNLOG_MAX_RUN: "", RUNLOG_RUNS_PER_DAY: "", RUNLOG_PER_MINUTE: "", RUNLOG_BURST: "", RUNLOG_SOURCE_RUNS: "", RUNLOG_MAX_BYTES: "", RUNLOG_FREE_FLOOR: "" };
+    expect(limitsFrom(unset)).toEqual(LIMITS);
+  });
+
   it("reads the source as the rightmost forwarded entry, and its limits from the environment", () => {
     expect(sourceOf("1.1.1.1, 2.2.2.2")).toBe("2.2.2.2");
     expect(sourceOf(undefined)).toBe("-");

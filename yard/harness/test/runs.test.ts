@@ -118,6 +118,12 @@ describe("runs the hosted site recorded", () => {
     expect(r.notReplayed).toEqual([]);
     expect(r.read).toBe(2);
     expect(r.corpora[0]!.by.build).toEqual({ d15f1c0a: { runs: 2, won: 0, lost: 0, abandoned: 1, unfinished: 1 } });
+    // Their times (a browser measures them; the bot runs above carry none) stand on 2 runs, so none is printed (site
+    // check, 2026-12-08: a time printed from fewer than --least runs passed every test).
+    const c = r.corpora[0]!;
+    expect(c.time.length).toBeGreaterThan(0);
+    const text = runsText(r);
+    for (const t of c.time) expect(text).toContain(`| ${t.what} | fewer than 10 runs |`);
   }, 120_000);
 
   it("are read on d15f1c0a by that build's own reader, in a scratch copy", async () => {
