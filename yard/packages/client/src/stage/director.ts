@@ -36,7 +36,6 @@ export type FigureKind = "fighter" | "person" | "waiting";
 export const beat = {
   windUp: 100,
   strike: 0,
-  recoil: 120,
   ret: 150,
   /** A walk onto the stage or off it (§8.5 `arrived` 350, `defeated` fled 350). */
   walk: 350,
@@ -222,6 +221,8 @@ export type Rig = {
   approach: number;
   /** How this act's blows are thrown, set as its act starts; null outside an attack. */
   throws: Throw | null;
+  /** The blows its act's intent still has to throw: before the last, its victim holds its knock and painting (4.6). */
+  strikes: number;
   /** Augie's Attack at every enemy: he swept once and stays forward for the rest of its hits. */
   swept: boolean;
   /** The blows landed on it in a row (4.6): the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
@@ -307,6 +308,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     hits: 0,
     approach: 0,
     throws: null,
+    strikes: 0,
     swept: false,
     chain: { by: null, n: 0, until: Number.NEGATIVE_INFINITY },
     took: null,
@@ -769,6 +771,7 @@ export class Director {
     r.hits = 0;
     const attack = this.env.attackOf(uid);
     r.throws = attack === null ? null : this.throwOf(r, attack.how);
+    r.strikes = attack?.hits ?? 0;
     const lead = this.blowAt !== null && this.blowAt > t ? this.blowAt - t : ACT_LEAD[r.weight];
     this.blowAt = null;
     if (r.throws !== null) this.windUp(r, t, lead);
@@ -933,7 +936,10 @@ export class Director {
     const hs = hitPause(amount, aw) * (whole ? 0.7 : 1);
     // The way the blow travels on screen: from the attacker toward the other side, else away from the victim's foes.
     const toward: 1 | -1 = a !== undefined ? a.side : v !== undefined ? (v.side === 1 ? -1 : 1) : 1;
+    // Another blow of this act still to come: the victim holds, and recovers once after the last (4.6).
+    const more = a !== undefined && a.strikes > 1;
     if (a !== undefined) {
+      a.strikes = Math.max(0, a.strikes - 1);
       a.hits++;
       a.pose.cut(t, this.strikePose(a));
       if (!this.reduced) this.strike(a, v, t, hs, dur, whole);
@@ -944,7 +950,7 @@ export class Director {
     const n = attacker !== null && v.chain.by === attacker && t <= v.chain.until ? v.chain.n + 1 : 1;
     v.chain = { by: attacker, n, until: t + dur + 60 };
     v.took = { t, amount, absorbed, by: attacker, hs };
-    this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy: heavyBlow(amount, aw) && !whole });
+    this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy: heavyBlow(amount, aw) && !whole, until: more ? t + dur : null });
     if (heavyBlow(amount, aw) && !whole) this.punch(t, toward, Math.max(3, CLASS[aw ?? "medium"].punch));
   }
 
@@ -1024,10 +1030,11 @@ export class Director {
   }
 
   /** A victim's reaction to a hit (4.7): by its class, scaled by the damage, built by blows in a row, larger for a kill. */
-  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean }): void {
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null }): void {
     const t = h.t;
     const c = CLASS[v.weight];
-    const back = t + Math.max(beat.reducedHold, h.hs + c.hold);
+    // With another blow coming, the painting holds until it lands (it cuts again there), and so do the knock and lean.
+    const back = h.until != null ? h.until : t + Math.max(beat.reducedHold, h.hs + c.hold);
     if (h.through > 0) {
       v.pose.cut(t, hurtPose(v)).cut(back, v.rest);
       this.flashAt(v, t);
@@ -1050,7 +1057,7 @@ export class Director {
     const build = Math.min(2.5, 1 + 0.5 * (h.n - 1));
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
     const k = dmg * (h.kill ? 1.5 : 1) * build * part;
-    const end = t + h.hs;
+    const end = h.until ?? t + h.hs;
     v.knock.set(t, this.lv(c.knock * k) * s).to(end, c.recover, 0, ease.out);
     v.tilt.set(t, -this.lv(c.lean * Math.min(k, 2))).to(end, c.recover, 0, ease.out);
     v.squash.set(t, 0.05).to(end, c.hold, 0, ease.out);
@@ -1062,7 +1069,7 @@ export class Director {
       this.dust(v, t + 160, 0.6);
     }
     // The painting's cut back to idle lands with a settle, not a pop.
-    v.squash.set(back, 0.02).to(back, 120, 0, ease.out);
+    if (h.until == null) v.squash.set(back, 0.02).to(back, 120, 0, ease.out);
     if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 100, high: high + 0.12, toward: h.toward });
     // Radius 18 px at light, 24 at lively: the design's 14 and 20 read as specks on a 340 px figure on screen.
     const size = (this.level === "lively" ? 24 : 18) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.5 : 1);
@@ -1328,6 +1335,7 @@ export class Director {
       r.alpha.place(1);
       r.approach = 0;
       r.throws = null;
+      r.strikes = 0;
       r.swept = false;
       r.chain = { by: null, n: 0, until: Number.NEGATIVE_INFINITY };
       r.took = null;

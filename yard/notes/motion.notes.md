@@ -157,3 +157,14 @@ Deliverable: yard/notes/motion-design.md.
   Nothing the stage draws outlasts the 300 ms after a replay, so input never waits on motion.
 - Frame time, five enemies (v2-crowd5, gfx:input, live clock, GPU, real art): light tick p95 0.70 ms (median 0.40);
   lively p95 0.60 ms (median 0.40). The budget is 2 ms; no fallback by class was needed.
+- Changed from the design: the travel in "in the lead's last 40 ms" assumed the blow comes after exactly the act's lead.
+  In v2-elite a word before the Peacoat's swing put it 94 ms later, and the Peacoat stood at 85% of its reach in its idle
+  painting for four frames before striking. The stage now reads the act's first hit off the timeline's pending cues
+  (Timeline.pending, StageDriver.firstBlow) and holds the wind-up until it; the enemy turn's cap moves it too.
+- The Ragman never attacks in v2-boss (he calls a Debtor). A boss's blow, a raise painting's chop (the Yard Bull or a
+  Flatfoot), a gunman's burst and a thrown bottle come from recorded fights (pick-saves.ts; loops/frames.jsonl of this
+  game, hash 9de15dfd57599309, taken from the join branch's cache: the same engine, content and bots).
+- Seen on screen (the Torpedo's burst of three, a recorded fight): between shots Augie cut back to his rest painting for
+  a frame and began to recover, so the burst read as three separate hits. The director now counts the blows the act's
+  intent has left (`strikes`): before the last, the victim holds its painting, knock and lean until the next blow; one
+  recovery after the last (the design's "one recovery at the end").

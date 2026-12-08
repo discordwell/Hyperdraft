@@ -26,8 +26,8 @@ const DEG = Math.PI / 180;
 
 type Cast = { readonly uid: number; readonly id: string; readonly role?: string; readonly height?: number; readonly x?: number };
 
-function env(how: HowDone | null = "fist", playTarget: number | null = null) {
-  return { playPose: () => "boot" as const, attackOf: () => ({ how, hits: 1 }), playTarget: () => playTarget, hasArt: () => true };
+function env(how: HowDone | null = "fist", playTarget: number | null = null, hits = 1) {
+  return { playPose: () => "boot" as const, attackOf: () => ({ how, hits }), playTarget: () => playTarget, hasArt: () => true };
 }
 
 function scene(cast: readonly Cast[], o: { readonly width?: number; readonly people?: boolean } = {}): StageScene {
@@ -53,8 +53,8 @@ function scene(cast: readonly Cast[], o: { readonly width?: number; readonly peo
   };
 }
 
-function stage(cast: readonly Cast[], o: { readonly how?: HowDone | null; readonly level?: "light" | "lively"; readonly width?: number; readonly people?: boolean; readonly target?: number | null } = {}): Director {
-  const d = new Director(env(o.how ?? "fist", o.target ?? null));
+function stage(cast: readonly Cast[], o: { readonly how?: HowDone | null; readonly level?: "light" | "lively"; readonly width?: number; readonly people?: boolean; readonly target?: number | null; readonly hits?: number } = {}): Director {
+  const d = new Director(env(o.how ?? "fist", o.target ?? null, o.hits ?? 1));
   d.level = o.level ?? "light";
   d.place(scene(cast, o), 0);
   return d;
@@ -327,7 +327,7 @@ describe("an attack", () => {
   });
 
   it("strikes several times without going home, landing high and low by turns, the knock building 1, 1.5, 2", () => {
-    const d = stage([{ uid: 1, id: "peacoat", role: "elite" }]);
+    const d = stage([{ uid: 1, id: "peacoat", role: "elite" }], { hits: 3 });
     d.actStart(1, 0);
     const lead = ACT_LEAD.heavy;
     const dur = 220 + windowPause(6, "heavy");
@@ -341,9 +341,15 @@ describe("an attack", () => {
     expect(knocks[2]! / knocks[0]!).toBeCloseTo(2, 5);
     const highs = d.fx.filter((f) => f.kind === "impact").map((f) => (f as { high: number }).high);
     expect(highs[1]).not.toBe(highs[2]);
-    // Between blows the Peacoat never goes back to its slot.
+    // Between blows the Peacoat never goes back to its slot, and Augie holds his hurt painting and his knock: one
+    // recovery, after the last.
     const slot = rig(d, 1).slot.final();
-    for (let u = lead; u < lead + 2 * dur; u += 8) expect(slot - look(d, 1, u).x).toBeGreaterThan(20);
+    for (let u = lead; u < lead + 2 * dur; u += 8) {
+      expect(slot - look(d, 1, u).x).toBeGreaterThan(20);
+      expect(look(d, "augie", u).pose, String(u)).toBe("hurt");
+    }
+    expect(a.knock.at(lead + dur - 1)).toBeCloseTo(knocks[0]!, 5);
+    expect(a.knock.at(lead + 2 * dur + windowPause(6, "heavy") + CLASS.medium.recover + 20)).toBeLessThan(1);
   });
 
   it("gives a heavy blow a stage punch toward its victim, and a man's none", () => {
