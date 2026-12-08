@@ -24,6 +24,38 @@ load, for four-dollars and for delve; anchor and probe green and inside the budg
   engine is not one fix away from fast.
 - flagRuns (content.test.ts lint 6's model) alone: 17.6 s, the search itself (key building 24%, readLater 29% self).
 
+### The twenty slowest fast files at the base (thread-s, collect + tests; diag1, load 11 to 13)
+
+| # | File | s | What it does | Since L1 |
+|---|---|---|---|---|
+| 1 | sim/damage-census | 151.5 | four whole T2 runs at collect for the census tables, one more T2 run, a study screen, fight-only builds | added (retune) |
+| 2 | sim/behaviour-digest | 58.6 | 16 trace-gate items (8 whole greedy runs, 8 encounters) each played 3 ways at collect | changed; runs longer |
+| 3 | sim/elite-take | 22.5 | 19 elite fights to the reward screen: 9 cases on loose, 9 on extra loose, Big Sal's again | added (retune) |
+| 4 | content-noir/content | 19.0 | content integrity and lints; lint 6's run model over the whole content at collect (18 s) | changed |
+| 5 | sim/runlog-read | 14.5 | a greedy run log read back; bot comparisons with fight rollouts (futures 3: 8.5 s) | changed |
+| 6 | wiki/build | 14.3 | builds the whole wiki at collect and asserts every check (`wiki:check`'s replacement) | unchanged |
+| 7 | content-noir/lints | 13.5 | 195 authoring lints over every case, card and relic | changed |
+| 8 | sim/spread | 13.4 | three greedy runs, each ordinary case played again on 4 shuffles | unchanged |
+| 9 | sim/frames | 9.7 | frames of real play for the graphics loop: whole runs, tags, scans | unchanged |
+| 10 | content-noir/verify-4a/enemies | 8.8 | 400 simulated fights per Act 1 enemy against its wiki sentence | changed |
+| 11 | sim/run-policy | 8.3 | the run policy's decisions; sim:fit fitting on labels (rollouts) | changed |
+| 12 | lock/lock | 7.7 | the worker lock with real processes, waits and timeouts | unchanged |
+| 13 | sim/case-bench | 5.8 | ordinary cases replayed from a run's boards on other shuffles | unchanged |
+| 14 | wiki/behaviour | 5.0 | enemy sentences against simulated tracks (60 boss fights at collect) | changed |
+| 15 | players/cli | 4.5 | the session driver as separate processes on one run folder | changed |
+| 16 | sim/lead-board | 4.2 | rule 149 over 6 whole greedy runs at collect | unchanged |
+| 17 | content-noir/act1-leads | 3.1 | 177 tests: Act 1 cases played through the rules (lints 1, 8) | changed |
+| 18 | lock/pools | 2.8 | the sim's and lab's pools under the lock, with processes | unchanged |
+| 19 | sim/vocab-tier0 | 2.4 | 400 random encounters under Tier 0's checks | unchanged |
+| 20 | sim/harness-books | 2.3 | the measured-run harness's books against real runs | changed |
+
+These twenty: 380 of 414 thread-s. By kind: files added since L1 (d2e69ebd), all the retune's: 177.7 thread-s in 12
+files (the census 151.5, the elite take 22.5). Files that play whole runs or many fights again and again (1, 2, 3, 5,
+8 to 11, 13, 14, 16, 19): about 300. Import and setup repeated by isolation: 1.0 (the 18 files that mock; none of the
+new ones does, and none needs a look). The harness's own steps: 53.2 s of wall time beside the fast tests (35.9 s
+alone, owner-runs.test.ts 35.4 of it), on vitest's default width outside the loop's 4 workers, so they cost the loop
+wall time only through the cores they take.
+
 ### Cuts, unit 1 (00:20 to 00:30)
 
 - damage-census.test.ts: the tables over four T2 runs and the T2 whole run tagged `sweep`, played lazily in the first
@@ -39,7 +71,7 @@ load, for four-dollars and for delve; anchor and probe green and inside the budg
   so many distinct (case, flags) pairs that the memo ran the heap out (4 GB) where the search alone holds about 21 s
   and less. The helper is back as it was.
 
-### Cuts, unit 2 (00:30 to 00:35)
+### Cuts, unit 2 (00:30 to 00:34)
 
 - After unit 1, the fast tier alone on 3 workers: 97.1 s, 282.7 thread-s (bench 1.21 before; load 13.5 rising to 52.6
   mid-run, so each file read about 1.37 times its earlier time).
@@ -49,7 +81,7 @@ load, for four-dollars and for delve; anchor and probe green and inside the budg
   the model built lazily in the first of them; R16's test (the model on Act 1 alone, with the vault first) is the
   sample. "every flag read has a writer" stays fast. Both files: 1.2 s fast (were 32.4).
 
-### The samples against plants (00:40)
+### The samples against plants (00:38)
 
 One plant a moved sweep, all at once, in the five fast files (`--tags-filter '!sweep'`), then restored:
 
@@ -64,3 +96,82 @@ One plant a moved sweep, all at once, in the five fast files (`--tags-filter '!s
 
 8 failed, 117 passed, 21 skipped. A content change that leaves a flag dead in Act 2 or 3 is caught by `game:soak`'s
 sweep, not by `pnpm game`: the trade L1 made for lint 8's fast fills.
+
+## The second lever: a stage end runs only what its diff can reach (a design, not built)
+
+Not built: the first lever reached the target (below), and the second is neither small nor provably safe today.
+
+What it would take:
+
+- `harness/run/stage.ts`, `runLoops`: after step 2's merge the trunk is an ancestor of the merged head, so the stage's
+  own change is `git diff --name-only <trunk>..<head>`. Pass it as `pnpm game --game <id> --since <trunk>`. One line.
+- `loops/game.ts`: with `--since`, read the changed paths and map each to what it reaches; run the steps and vitest
+  files reached, and all of them when any path is unmapped (fail closed). The typechecks and the behaviour digest's
+  sample (the trace gate's share in `pnpm game`) always run.
+- The map is the hard part. Imports give most of it: the workspace's package graph (a change to `packages/core`
+  reaches every package and the harness, which import it), or vitest's own module graph per test file (`vitest
+  --changed` reads it). Files read by path do not appear there: 19 fast test files read outside their own package by
+  path (docs/yard, games/*, art-runs, another package's folder: content-noir's story, act1-leads, content-plan,
+  variants and acts-2-3 tests read `docs/yard/noir`; core's manifest test and the loops' and sim's game-arg tests read
+  every `games/*/game.json`; delve's pack test, the anchor's, protocol's hand-run and six sim tests read other
+  packages' files), and so do sources they call (core's manifest reads a game's `docs`, the wiki's rules read
+  `docs/yard`, the harness's brief generator reads the docs). A hand map drifts the first time a test adds a
+  `readFileSync`; a map traced from a run (an fs hook in the setup file, per test file) covers only the branches that
+  run, and a `globSync` over `games/*` reaches a new game's files that no earlier trace saw.
+- The proof the brief asks for, as plants: a change to `packages/core/src/**` mapped to every step; a change to
+  `yard/games/delve/bible/**` mapped to delve's tests (`games/delve/test`) and the story check tests only; an unmapped
+  path (say `yard/vitest.config.ts`) mapped to everything. These are tests of the map against itself; what makes it
+  safe is that every read is in the map, which only the fs trace can show, and only for the paths a run read.
+- Why it would be sound where the map is complete: a test's result is a function of what it reads. If none of what it
+  reads differs from the trunk, which passed at its own stage end, its result at the merged head is the trunk's.
+  Induction over stage ends keeps the trunk green. Nondeterminism (timing, load) is outside that argument either way.
+
+What it would buy, measured: the harness's own steps run beside the fast tests on vitest's default width and end
+first (harness tests 38 to 41 s, every other step 9 s or less, against the fast tests' 65 to 71 s), so skipping them
+saves no wall time. The saving is in the fast tier itself, for a stage whose diff no fast test reads: a story stage
+that writes `docs/yard/<game>/**`, `yard/games/<game>/bible/**` and its game's test would run delve's tests, the story
+checks and the typechecks, about 10 s instead of about 66. Showing that no fast test reads those paths needs the fs
+trace above (core's manifest and the game-arg tests glob `games/*`, so a bible's sibling `game.json` is read by them),
+which is the part that is not small.
+
+### Housekeeping (00:41)
+
+- `fight-log.test.ts`, slow under its fast name until the retune merged (L1's open item), is
+  `fight-log-runs.soak.test.ts`; `SLOW_BY_NAME` is empty. Same tier, same tests.
+- `loops/README.md` and the comments in `vitest.config.ts` and `loops/game.ts` say what L2 moved and the loop's time.
+
+## Results
+
+### `pnpm game --workers 4`, by step
+
+Before: b2d7cebd. The four-dollars run in this worktree; delve, anchor and probe in a sparse worktree of b2d7cebd in
+the scratchpad (`git worktree add --detach`, `pnpm install --offline`), one run each. The base delve run had no vitest
+results cache (files not run longest first); the anchor and probe runs after it had one, which put the census first
+and cut about 30 s. After: this branch, three runs a game, each started when the bench read 1.10 or less (polled each
+30 s). Load is the 1-minute average. Every run green.
+
+| Run | Total | Fast tests | Harness tests | Shapes, briefs | Intake | Screen | Story | Art | Play server | Ledger | Longest tsc | CPU s | Bench before, after | Load before, after |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| base four-dollars 00:05 | 197.9 | 197.9 | 53.2 | 11.6 | 4.9 | 5.5 | 5.8 | 5.7 | 4.8 | 0.2 | 3.4 | 587 | 1.05, 1.04 | 8.9, 12.2 |
+| base delve 01:09 | 174.7 | 174.7 | 39.6 | 8.9 | 4.6 | 4.8 | 5.3 | 4.6 | 4.4 | 0.2 | 2.9 | 524 | 1.04, 1.03 | 14.0, 11.8 |
+| base anchor 01:12 | 145.2 | 145.1 | 38.7 | 8.1 | 3.6 | 3.0 | 3.3 | 4.3 | 2.4 | 1.0 | 2.2 | 516 | 1.06, 1.16 | 12.9, 15.1 |
+| base probe 01:15 | 142.8 | 142.7 | 40.1 | 8.7 | 3.8 | 3.4 | 3.5 | 4.6 | 2.6 | 1.0 | 2.5 | 512 | 1.06, 1.06 | 15.1, 14.6 |
+| four-dollars 1, 00:44 | 70.6 | 70.5 | 40.4 | 8.5 | 3.6 | 3.2 | 3.6 | 4.5 | 2.9 | 1.0 | 2.3 | 319 | 1.08, 1.11 | 10.8, 18.4 |
+| four-dollars 2, 00:48 | 68.0 | 68.0 | 39.2 | 6.9 | 3.3 | 2.8 | 3.0 | 4.0 | 2.3 | 0.8 | 2.2 | 307 | 1.00, 1.26 | 12.3, 17.2 |
+| four-dollars 3, 00:51 | 66.4 | 66.4 | 39.8 | 8.6 | 4.1 | 3.3 | 3.5 | 4.6 | 2.6 | 0.7 | 2.4 | 297 | 1.05, 1.03 | 13.2, 20.5 |
+| delve 1, 00:52 | 66.5 | 66.5 | 38.2 | 7.5 | 3.7 | 3.3 | 3.4 | 4.5 | 2.6 | 0.9 | 2.4 | 299 | 1.04, 1.21 | 20.5, 21.8 |
+| delve 2, 00:56 | 66.7 | 66.7 | 37.9 | 7.8 | 3.8 | 3.1 | 3.4 | 4.4 | 2.6 | 0.6 | 2.2 | 298 | 1.06, 1.21 | 15.0, 15.0 |
+| delve 3, 01:00 | 64.7 | 64.7 | 37.9 | 8.0 | 3.6 | 3.3 | 3.3 | 4.4 | 2.4 | 0.7 | 2.3 | 294 | 1.06, 1.06 | 13.5, 19.6 |
+| anchor 1, 01:02 | 64.8 | 64.7 | 37.9 | 7.7 | 3.6 | 3.1 | 3.2 | 4.3 | 2.5 | 0.5 | 2.1 | 294 | 1.04, 1.10 | 13.5, 17.2 |
+| anchor 2, 01:03 | 68.5 | 68.5 | 38.8 | 8.6 | 3.5 | 3.1 | 3.4 | 4.5 | 2.4 | 0.8 | 2.4 | 304 | 1.08, 1.09 | 17.2, 20.0 |
+| anchor 3, 01:04 | 66.1 | 66.1 | 39.3 | 8.8 | 3.9 | 3.1 | 3.6 | 4.6 | 2.5 | 0.8 | 2.3 | 302 | 1.06, 1.08 | 19.5, 19.9 |
+| probe 1, 01:05 | 68.5 | 68.5 | 41.4 | 7.9 | 3.5 | 3.1 | 3.2 | 4.3 | 2.4 | 0.9 | 2.4 | 302 | 1.06, 1.04 | 19.9, 22.2 |
+| probe 2, 01:07 | 64.9 | 64.9 | 38.2 | 8.2 | 3.8 | 3.2 | 3.4 | 4.5 | 2.5 | 0.9 | 2.3 | 296 | 1.02, 1.01 | 22.2, 19.2 |
+| probe 3, 01:08 | 64.7 | 64.7 | 38.2 | 7.6 | 3.5 | 3.1 | 3.1 | 4.2 | 2.3 | 0.9 | 2.2 | 294 | 1.02, 1.09 | 19.2, 15.2 |
+
+Best of three and median: four-dollars 66.4 and 68.0 s; delve 64.7 and 66.5; anchor 64.8 and 66.1; probe 64.7 and
+64.9. The fast tests are the critical path in every run; the loop is CPU-bound (about 300 CPU-s against 587 at the
+base). Fast tests: 189 files, 3490 pass, 22 skipped (the sweeps: lints' fast fills, as at the base, and the 21 L2 tagged);
+base 3500 pass, 1 skipped. 3512 against 3501: the 11 samples are new tests (the census's 4 on greedy runs, the digest's
+6 on its sample, spread's 1).
+Earlier, at heavier load: 89.4 s (bench 1.35 before, 1.21 after; load 20 to 27) after units 1 and 2.
