@@ -505,6 +505,11 @@ None of this touches the run bar, the new-run screen, card faces, reward screens
    anyone.
 8. **Augie, a heavy-hit stagger** (a knee down). For hits of 15 or more, and the loss's last frame.
 
+9. **Augie, a recovery** (half straightened from the hurt painting), and **the Mugger, the Goon and the Pickpocket, a
+   recovery each** (the blow pulled back): the motion look (2026-12-07) measured a cut back to rest moving Augie's head
+   30 px and the Mugger's height 80 px in one frame. The fix stage brings the rest painting back from where the left
+   painting had its head (rig.ts `from`, actors.ts `returning`), which softens it; only an in-between painting removes it.
+
 No bystander needs a second painting. Their flinch and idle are transforms and the mesh.
 
 ## 5. The test plan
