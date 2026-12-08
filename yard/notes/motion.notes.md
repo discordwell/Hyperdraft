@@ -359,3 +359,19 @@ Captain and Penhallow at 21:16): the stage takes those the same way, with no cod
 | The Ragman killed | defeat, 15, 24 | defeat, 15, 24 | defeat, 15, 24 |
 | A Goon killed (no fall painting) | hit, 3, 12 | hit, 3, 12 | hit, 3, 12 |
 | Figures standing still mid-move 133 ms or more, 28 scenes (hit pauses and a loss's held end left out) | 28 | 0 | 0 |
+
+- Loops on the final code (2 workers, final/B as it stood at 22:20): pnpm game 26 of 27 (the owner-runs harness test
+  that fails at the base too, fixed on the join branch, 247c541a); pnpm gfx: typecheck, unit tests, build, facts (0
+  mismatches) and drawn specs green, frames 49 of 699 pictures failing, 76 with a finding, the base's counts on the same
+  art (words at rest, chips over faces, contrast: the other run's screens); pnpm gfx:input: the resize sweep fails the
+  reward and study screens as at the base (the fight screen passes), so the input specs ran on their own: 180 passed,
+  paintings.spec's 7 among them once its bottle case was told apart (the empty hand shows from the release), scry.spec:291
+  failing as at the base, peek.spec:543 flaky as at the base (passes alone).
+
+## State (paintings stage)
+
+- Every painting of art top-up 4 the stage can use is used where the manifest lists it; nothing depends on one that is not
+  there. Open: in-between paintings for the returns to rest (motion-design.md 4.12, item 9); two breaths alike over some
+  6 s (the look's defect 8, minor); the 60% hit pause of each blow before a burst's last (the timeline's, left as it was).
+  Hit pauses (40 to 140 ms of both figures held at contact) are the design's, not stills.
+- CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
