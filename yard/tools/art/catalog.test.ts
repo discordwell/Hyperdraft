@@ -291,8 +291,8 @@ describe("delve, a game at its scaffold", () => {
     const jobs = run([]);
     // No jobs either way while the content is the scaffold's: before a pick it is refused for the missing style,
     // after a pick it says what the style still lacks or writes none (ask T6-pinned-tests).
-    expect([0, 2]).toContain(jobs.status);
-    if (jobs.status === 2) expect(jobs.stderr).toContain("delve's manifest names no art.style");
+    expect(jobs.status).toBe(2);
+    expect(jobs.stderr).toMatch(/delve's manifest names no art\.style|delve has no style packet for /);
     expect(jobs.stdout + jobs.stderr).not.toMatch(FIRST_GAME);
   });
 });
