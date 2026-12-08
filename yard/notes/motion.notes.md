@@ -572,3 +572,125 @@ are equal in software). The three skin A pictures among them were not taken in s
   drawn 20 passed. The fixes after d1427354 act only in an enemy act, a tick, or a save of another variant, none of
   which a frozen loose frame has, so the picture comparison above holds for the head (inferred, not taken again).
 - pnpm gfx:input: green in 445.4 s (above).
+
+## 2026-12-08, a blow reaches the man it hits
+
+Task: the second pass's look found the one place the motion still broke the owner's rule that staging must make sense
+(BRIEF 5.4): an enemy striking from the back of the row landed its blow in the air, 300 to 700 px short of Augie, while
+its mark landed on him. Then the leftovers that need no painting: getting up from one knee into a step that faces the
+other way, and the Mugger's shear on the first frame back from his attack painting. Base: e4387487.
+
+### Measured first
+
+- The paintings as the stage measures them at load (actors.ts `measure`), for Node, which reads no images:
+  `reach/geometry.py` writes `packages/client/test/stage/art-geometry.json` from final/B (51 figures, every pose).
+- `reach.test`: every hand-to-hand enemy of each act (each kind in its own painting, the Debtor in each of his seven),
+  at every place of rows of one up to the act's largest (its enemies and its largest wave: 10 in Act 1), Augie at the
+  act's leftmost and rightmost spot on the floor in that step's pose, at light and lively: 6,094 blows, each read on the
+  frame its number shows (the striker's painting end, actors.ts `tip`, against Augie's box as drawn then). Figures that
+  stand left of Augie are left out: Tar Street's jammed door puts him at 0.8, inside the row, and nothing is mirrored,
+  so they have their backs to him; they strike as before.
+- At the start, 5,690 of the 6,094 missed: 4,750 ended short of him (median 468 px, 90th percentile 852, most 1,004)
+  and 940 drove more than 48 px into him (median 118, most 307: Augie at 0.8, the row against him). Not only the back
+  of the row: Augie's median spot is 0.30 of the width and the row starts at 0.62, so a front enemy stands about 460 px
+  from him and its 110 px reach falls short too.
+
+### Built
+
+- An enemy whose blow cannot reach Augie from where it stands steps out of the row as its act begins: quick steps with
+  its class's bob, leaning into them, a plant, then its class's wind-up from there (director.ts `goOut`, `windUp` from
+  `approach`). It strikes so its painting's end lands 24 px into him as he is drawn on the number's frame, his knock and
+  stretch included (`meet`), and walks home at a walk's pace after its last blow (`walkHome`). A blow that reaches up to
+  1.25 times its class's reach from where it stands takes no step (`SLACK`), and one from close by lands where its
+  painting meets him rather than two fifths of its reach on. A shot, a thrown bottle and a call stay where they stand.
+- The time, named by class (theme/weight.ts `STEP_OUT`): a rat 50 ms and 1 ms for every 4 px, a man 60 and 1 for every
+  3.6, a heavy 80 and 1 for every 3, a boss 90 and 1 for every 2.8 (px at 1440 wide), a dash as Augie's to the enemy he
+  attacks. Over the census at light, the median step: a rat 410 px in 153 ms, a man 368 px in 162 ms, a heavy 313 px in
+  184 ms, a boss 303 px in 198 ms; the longest 287, 329, 397 and 430 ms (Augie at his leftmost spot, the back of the
+  act's longest row). From 14% (rats) to 32% (heavies) of the blows take no step (Augie near the row, the front of it). The
+  stage measures each enemy's step (`Director.stepOut`) and tells the store (stage/reach.ts); the store hands it to the
+  timeline with the classes at light and lively, never at off; an act that strikes Augie leads by it, and the enemy
+  turn's cap (3000 ms) holds the steps on top. With less time than asked (the cap), steps and wind-up share what there
+  is. Input never waits: the walk home runs after the act. A skip snaps every figure home (`snap`).
+- The enemy turn against the trunk's timing (`turn-length.test`; the trunk is the replay laid with no class and no step,
+  the store's own path at off):
+
+| Fight (reference) | Trunk | Off | Light | Lively | Acts' steps at light (ms) |
+|---|---|---|---|---|---|
+| The cellar, four rats (small) | 3838 | 3838 | 4658 | 4645 | 125, 180, 231, 284 |
+| Five on the board (medium, heavy) | 4200 | 4200 | 5069 | 5045 | Goons 78, 125, Big Sal 200, Goon 210, Mugger 256 |
+| The Peacoat's (heavy, medium) | 4200 | 4200 | 4752 | 4737 | Peacoat 162, Goons 174, 216 |
+| The Ragman's day (boss) | 2878 | 2878 | 3140 | 3135 | the Debtor 142; the Ragman calls, no step |
+
+- With each step out spacing a row's bites further apart, a flurry still holds Augie's hurt painting through to the
+  next bite: `HOLD_GAP` 320 to 700 ms (motion look, defect 9; the cellar's turn failed its test with 320).
+- Two blows in a row: the figure acting is drawn in front of its line, one walking home in front of those standing and
+  behind the one acting (actors.ts `depthOf`, the rig's `homing`). Found and fixed on the way: the first build sent the
+  striker home a step upstage, behind the row, and Big Sal, out past the front Goon in the five-on-the-board fight,
+  swapped behind him the frame his act ended, mid-pass. `crossing.test` plays that fight through the real store and
+  fails any two overlapping figures drawn at one depth or swapped while one moves.
+- Getting up from one knee into a step that faces the other way: he rises in the step painting's right-facing twin,
+  then turns (director.ts `backToRest`). `returns.test` on the real paintings: up in "lips", then "lips.left", his head
+  under 12 px a frame (34 px on the cut in the look).
+- A return to rest leans its painting 8 degrees at most and slides it the rest of the way over the blend (actors.ts
+  `returning`, `RETURN_SHEAR`): the Mugger's attack painting back to his idle sheared it 19 degrees on its first frame
+  (his head proxy is the raised pipe), Benny's 18, the Mack's 17, Ashworth's 11. Leans up to 8 degrees are as before.
+- The stage probe reads each figure's painting end (`tip`); `gfx/input/reach.spec.ts` plays a recorded turn with a
+  small, a medium, a heavy and a boss blow from behind another in the row, at light and lively, and checks every blow
+  that gets through on its number's frame, and that every intent chip and number stays drawn over the stage while the
+  figures move (the canvas is under the page, so no figure covers one).
+- Found on the way and fixed: a striker killed on its walk home (a blow back in its own act) slid on home while it
+  drained; it now falls where it stands (`defeat`; `crossing.test`).
+
+### Strips (notes/motion-reach/)
+
+Recorded fights picked by `reach/pick.ts` (a back-row blow that gets through on an empty end of turn, in a row of five at
+most, the look's named figures first), captured with `capture.ts` on a held clock at 30 a second, 1440 by 900, and laid
+out by `reach/strips.py`: four rows each (the starting commit at light, this stage at light, then both at lively), the
+striker outlined in yellow, Augie's front marked in red, every tile labelled with its ms from the blow's number.
+
+- `reach-small.jpg`: a rat, 4 of 5, behind the Guest from Below and two Lamplighters: it bites at its place before;
+  after, it scurries out to Augie's feet and back.
+- `reach-medium.jpg`: the Goon, 5 of 5, past the Mugger and three rats: before, his punch lands in the air at the back
+  of the row; after, he steps out in front of the row, lands on Augie on the number, walks home.
+- `reach-heavy.jpg`: the Sandhog, 4 of 4, past Gus, the Picket Captain and the Torpedo: his pick chops at his place
+  before, on Augie after.
+- `reach-boss.jpg`: the Ragman, 5 of 5, past three Debtors and a rat: his sprawled hook lunge ends mid-stage before and
+  on Augie after.
+- `reach-pair-2.jpg`: the Goon, 5 of 5, striking after the Mugger, 1 of 5, who walks home as the Goon steps out.
+- `reach-crowd5-4.jpg`: the fourth of five striking one after another (the client's five-on-the-board fight): Big Sal
+  walks home in front of the row as the Goon steps out in front of him.
+
+### The browser spec
+
+`reach.spec.ts` (gfx:input, 1 worker alone): 8 passed in 1.0 min on this build. On the starting commit's build (served
+in dist's place) all 8 fail on their first blow: a Goon's punch ends 353 px short of Augie, the Mack's 651, the
+Peacoat's 105, a rat's bite 214.
+- The press after an end of turn (motion.spec, held clock) waits no longer than on the starting commit but for the beats
+  named longer, now with the striking acts' steps out read off the probe: v2-sal 2583 to 2700 ms (the Goon's step), v2-
+  elite 4517 to 5033, v2-boss 3200 to 3450 (the Ragman's named 120 and the Debtor's step), v2-cellar 4150 to 4883. A Jab
+  and a Haymaker+ as before. Nothing waits on the walk home.
+
+### Loops (2 workers, port 4891, final/B)
+
+- pnpm game: ok in 371.7 s (28 steps).
+- pnpm gfx: green in 409.2 s: 350 frames, 701 pictures, 0 failing; facts 1,750 pages, 0 mismatches, 6 of 6 plants;
+  drawn 20 passed. The frozen page moves nothing, so no picture changed.
+- pnpm gfx:input: the resize sweep, then 210 passed (reach.spec's 8 among them); green in 465.4 s. The first run failed
+  motion.spec's four end-of-turn latency checks by exactly the steps out, which the check now names (6cf66905).
+
+### State
+
+- A blow reaches the man it hits from every place of every act's rows on the paintings' measures, and in the page on
+  recorded fights. The steps out lengthen an enemy turn by their named time: 250 to 900 ms in the reference fights.
+- Open: a big figure's head (Big Sal, Hale, the Chorister) rises into the intent lane, and stepping out it passes under
+  the chips of the figures in front for a few frames (a measure over the census: 560 of 6,094 blows, the head under a
+  chip at some frame; men and rats under the chips standing just over their heads). The chips are drawn over the stage
+  (reach.spec), so nothing hides them; the figure's face is under a chip while it passes. A heavy charging low would
+  keep it out of the lane, a design call left for the owner's play.
+- Figures that stand left of Augie (Tar Street's jammed door) strike the way they face, with their backs to him, as
+  before: a staging question for the case, not the motion.
+- The other leftovers stand as the second pass left them: Augie's recover painting (an ask), the fast start of a blow's
+  follow-through (by design), two breaths alike over some 6 s.
+- CREDITS.md and manifest.gen.ts are rewritten by every client build and left uncommitted.
+
