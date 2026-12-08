@@ -7,6 +7,8 @@
 import type { CaseId, Content, EnemyId } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
 import { artManifest, personEntry } from "../assets/resolve.ts";
+import { artIdOf } from "../assets/catalog.ts";
+import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
 import { STAGE } from "./encounter.ts";
 
 /**
@@ -22,7 +24,7 @@ const SWARM = 0.25;
  * detective unless the story makes it small (a rat) or big").
  */
 function heightShare(id: string, role: string): number {
-  const h = artManifest()?.characters[id]?.height;
+  const h = artManifest()?.characters[artIdOf(id)]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);
   return role === "swarm" ? SWARM : 1;
 }
@@ -34,7 +36,10 @@ export function enemyShare(content: Content, id: string): number {
 
 /** A bystander's height share (rule 184): the manifest's figure where the finals have one, else a little under the detective. */
 export function personShare(who: string): number {
-  const h = personEntry(who)?.height;
+  // Their own figure's height where the finals have one (art top-up 4's sandhogs: the trapped one lies, 0.21); a person
+  // drawn as an enemy's idle (Benny at the Bell's door) stands as tall as that enemy's figure.
+  const enemy = DRAWN_AS_ENEMY[who];
+  const h = personEntry(who)?.height ?? (enemy !== undefined ? artManifest()?.characters[artIdOf(enemy)]?.height : undefined);
   return h === undefined ? 0.93 : h / (STAGE.feet - STAGE.head);
 }
 

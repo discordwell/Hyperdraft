@@ -43,10 +43,10 @@ export function tagsOf(game: Game, obs: Observation, moment: { readonly turnStar
     if (s.pending !== null) tags.push(`choice:${s.pending.choice}`);
     tags.push(`drunk:${s.drunk}`, `hand:${s.hand.length}`, `enemies:${s.enemies.length}`);
     if (s.incoming.afterBlock >= obs.run.hp) tags.push("dying");
-  } else if (s.view === "board") tags.push("screen:board", `leads:${s.leads.length}`);
+  } else if (s.view === "board") tags.push("screen:office", `leads:${s.leads.length}`);
   else if (s.view === "reward") tags.push(s.choice.choice === "card" ? "screen:reward" : "screen:relic", `choice:${s.choice.choice}`);
   else if (s.view === "over") tags.push(s.result === "won" ? "screen:won" : "screen:lost");
-  else tags.push(`screen:${s.view}`);
+  else tags.push(s.view === "fence" ? "screen:shop" : `screen:${s.view}`);
   tags.push(`day:${obs.run.day}`);
   return tags;
 }
@@ -60,16 +60,24 @@ const EXAMPLES: readonly { readonly id: string; readonly at: "start" | "end" | n
   { id: "client-viaduct-filled", at: "end" },
   { id: "client-marked-goon", at: 3 },
   { id: "client-marked-goon", at: "end" },
-  { id: "client-marked-goon", at: "end", order: [1, 3, 2] },
+  { id: "client-marked-goon", at: "end", order: [2, 1] },
   { id: "client-peacoat", at: "end" },
   { id: "the-fence", at: 1 },
   { id: "a-full-board", at: "start" },
   { id: "scry-and-the-window", at: 1 },
+  // Every choice a card's text opens, drawn at the three sizes (notes/choice-trays.notes.md): a scry with a card
+  // already on top of the draw pile, a card put on top, cards Exhausted from the hand.
+  { id: "scry-and-the-window", at: 2 },
+  { id: "client-topdeck", at: "end" },
+  { id: "client-exhaust", at: "end" },
   { id: "rest-and-walk-the-beat", at: 1 },
   { id: "run-lost", at: "start" },
   { id: "junk-and-targets", at: "start" },
   { id: "passed-by-fighting", at: "start" },
   { id: "on-fill-and-swap", at: "start" },
+  // A boss's reward of three rares, each a find (shared/ui/card/rarity.tsx; the owner, 2026-12-06, BRIEF 5.14: "card
+  // rarity should have a visual indication"): no real play's frames reach a rare offered.
+  { id: "the-boss", at: 12 },
 ];
 
 /** Builds the client's frames (each recipe stepped through the engine). */

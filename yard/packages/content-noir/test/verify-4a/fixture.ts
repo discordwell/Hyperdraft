@@ -6,7 +6,7 @@
 // (the wiki's text) and the numbered rules, never from the card's data.
 
 import type { Action, CardUid, EventBlock, Game, GameState } from "@yard/core";
-import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, progressSteps, step, stepKey } from "@yard/core";
+import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, progressSteps, scryShown, step, stepKey } from "@yard/core";
 import type { EnemyDef } from "@yard/core";
 import { ADVANCER, BITER, caseOf, DUMMY, enc, flatEvents, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 
@@ -115,12 +115,20 @@ export const endR = (s: GameState, spend: number[] = [], optionalFirst = false, 
   act(s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }, game);
 export const choose = (s: GameState, card: number) => act(s, { t: "chooseCard", card: cardUid(card) }).state;
 export const done = (s: GameState) => act(s, { t: "doneChoosing" }).state;
-export const scry = (s: GameState, at: number | "discard") => act(s, { t: "scryPlace", at }).state;
-/** Answers every pending scry by putting each card at the back of the window. */
+/** Answers the pending scry (rules 86-87): the window becomes `keep` (uids, front first); the other cards it shows are discarded. */
+export const scry = (s: GameState, keep: readonly number[]) => act(s, { t: "scryPlace", window: keep.map(cardUid) }).state;
+/** Answers every pending scry keeping each card where it lies: the window, then the cards revealed. */
 export function scryAllBack(s: GameState): GameState {
   let x = s;
-  while (enc(x).pending?.choice.choice === "scryPlace") x = scry(x, enc(x).piles.window.length);
+  while (enc(x).pending?.choice.choice === "scryPlace") x = scry(x, scryShown(enc(x)));
   return x;
+}
+/** Answers the pending scry discarding the first `n` cards it revealed and keeping the rest where they lie. */
+export function scryDrop(s: GameState, n: number): GameState {
+  const p = enc(s).pending?.choice;
+  if (p?.choice !== "scryPlace") throw new Error("no scry is pending");
+  const out = new Set(p.revealed.slice(0, n));
+  return scry(s, scryShown(enc(s)).filter((u) => !out.has(u)));
 }
 export function edit(s: GameState, fn: (e: ReturnType<typeof enc>, s: GameState) => void): GameState {
   const c = JSON.parse(JSON.stringify(s)) as GameState;

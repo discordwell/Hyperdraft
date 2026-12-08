@@ -8,7 +8,7 @@ import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
 import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
-import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryAt, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
+import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryKeep, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // Content
@@ -76,12 +76,12 @@ const next = (s: GameState) => {
 const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
 const setEnergy = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.energy = n));
-/** Places every scried card on the discard pile: how many were shown, and the state after. */
+/** Answers every pending scry by discarding the cards it revealed: how many were revealed, and the state after. */
 const scryAll = (s: GameState): { n: number; s: GameState } => {
   let n = 0;
-  while (e(s).pending?.choice.choice === "scryPlace") {
-    s = scryAt(game, s, "discard");
-    n++;
+  for (let p = e(s).pending?.choice; p?.choice === "scryPlace"; p = e(s).pending?.choice) {
+    n += p.revealed.length;
+    s = scryKeep(game, s, e(s).piles.window);
   }
   return { n, s };
 };
@@ -98,11 +98,11 @@ const byName = (name: string): CardDef => {
 
 describe("neutral cards: text as part 4 section 7 prints it", () => {
   it.each<[string, string, string]>([
-    ["Needle Beer", "Deal 7 damage. Drink.", "Deal 10 damage. Drink."],
+    ["Needle Beer", "Deal 3 damage twice, plus once for each Drunk you have. Drink.", "Deal 4 damage twice, plus once for each Drunk you have. Drink."],
     ["Coffee Royale", "Gain 1 energy. Scry 3. Draw 1 card. Drink.", "Gain 1 energy. Scry 5. Draw 1 card. Drink."],
     ["Applejack", "Gain 7 Block. Drink.", "Gain 10 Block. Drink."],
     ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2."],
-    ["Black Coffee", "Your Drunk becomes 0. Draw 1 card. Exhaust.", "Your Drunk becomes 0. Scry 2. Draw 1 card. Exhaust."],
+    ["Black Coffee", "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.", "Costs 0. Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
@@ -194,15 +194,18 @@ describe("Junk: text as part 4 section 9 prints it", () => {
 // Commons
 
 describe("commons", () => {
-  it("Needle Beer deals 7 damage (10 upgraded), gains no energy and adds 1 Drunk", () => {
+  // 2026-12-06, BRIEF 5.10: the drunker, the more swings; the Drunk is read as the hits start, before its own Drink.
+  it("Needle Beer sober hits 3 twice (4 upgraded), gains no energy and adds 1 Drunk; at Drunk 3 it hits 5 times", () => {
     const s = play(game, begin("n_post", ["needle_beer"]), 1, 1);
-    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 7, 3, 1]);
-    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 10);
+    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 6, 3, 1]);
+    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 8);
+    const drunk = play(game, setDrunk(begin("n_post", ["needle_beer"]), 3), 1, 1);
+    expect([enemyHp(drunk, 1), e(drunk).player.drunk]).toEqual([200 - 15, 4]);
   });
 
-  it("Needle Beer is an Attack, so Grit adds to it", () => {
+  it("Needle Beer is an Attack, so Grit adds to every hit", () => {
     const s = play(game, edit(begin("n_post", ["needle_beer"]), (c) => void (e(c).player.statuses.grit = 2)), 1, 1);
-    expect(enemyHp(s, 1)).toBe(200 - 9);
+    expect(enemyHp(s, 1)).toBe(200 - 10);
   });
 
   it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), draws 1 card, then adds 1 Drunk once the scry is placed", () => {
@@ -229,17 +232,16 @@ describe("commons", () => {
     expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  // 2026-12-04, drinking's third design: Black Coffee clears the coming turns' Drunk and only replaces itself.
-  it("Black Coffee sets Drunk to 0, so the next turn reads nothing, draws 1 clear card and Exhausts; upgraded it scries 2 first", () => {
+  // 2026-12-06, its new job (ruling 21): a card for each Drunk, read before it resets, and no bill next turn.
+  it("Black Coffee draws 1 plus 1 a Drunk, then sets Drunk to 0, so the next turn reads nothing, and Exhausts; upgraded it costs 0", () => {
     const drunk = setDrunk(begin("n_post", ["black_coffee"]), 4);
     expect(next(drunk)?.drunk).toBe(4);
     const s = play(game, drunk, 1);
-    expect([e(s).player.drunk, next(s), handSize(s), e(s).player.energy, e(s).piles.exhausted]).toEqual([0, null, 4 + 1, 2, [1]]);
+    expect([e(s).player.drunk, next(s), handSize(s), e(s).player.energy, e(s).piles.exhausted]).toEqual([0, null, 4 + 5, 2, [1]]);
     expect(e(s).piles.hand.some((h) => h.miss === true || h.dead === true)).toBe(false);
     const up1 = play(game, setDrunk(begin("n_post", [up("black_coffee")]), 4), 1);
-    expect(e(up1).player.drunk).toBe(0);
-    const scried = scryAll(up1);
-    expect([scried.n, handSize(scried.s)]).toEqual([2, 4 + 1]);
+    expect([e(up1).player.drunk, e(up1).player.energy, handSize(up1)]).toEqual([0, 3, 4 + 5]);
+    expect(handSize(play(game, begin("n_post", ["black_coffee"]), 1))).toBe(4 + 1);
   });
 
   it("Walk It Off gains 8 Block (11 upgraded)", () => {

@@ -104,7 +104,7 @@ export type GameEvent =
    * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
    * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
    */
-  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null }
+  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
   | { readonly e: "meter"; readonly delta: number; readonly after: number }
@@ -127,7 +127,16 @@ export type GameEvent =
   /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
   /** `title`: the lead as the board showed it, for narration after it has left the board. */
   | { readonly e: "leadGone"; readonly lead: LeadId; readonly title: string; readonly why: "followed" | "closedRoute" | "pushedOut" | ColdOutcome["cold"] }
-  | { readonly e: "runEnded"; readonly result: "won" | "lost" };
+  | { readonly e: "runEnded"; readonly result: "won" | "lost" }
+  /** CaseDef.told: said in the log as the case closes (Act 2's twist; run-whole.md R1, R8). */
+  | { readonly e: "told"; readonly case: CaseId; readonly says: string }
+  /** Run-whole.md R8: a new act begins, after the last act's rewards and before its day 1; its card shows `name` and `line`. */
+  | { readonly e: "actStarted"; readonly act: ActNo; readonly name: string; readonly line: string | null }
+  /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
+  | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
+
+/** A picture of the ending as chosen (ActDef.ending), and its line with its speaker named as the screen names them. */
+export type EndingPanel = { readonly panel: string; readonly line: { readonly name: string; readonly says: string } | null };
 
 export type GameEventKind = GameEvent["e"];
 

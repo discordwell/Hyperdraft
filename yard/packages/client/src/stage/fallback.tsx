@@ -90,8 +90,8 @@ export function StageFallback(props: { readonly scene: StageScene }) {
       {s.waiting.map((w) => (
         <Figure key={w.key} id={w.id} role={w.role} act={s.act} x={w.feet.x} y={w.feet.y} height={w.height} slot={null} look={{ value: skin.stage.waiting, rim: w.due }} clip={w.clip} />
       ))}
-      {s.people.map((p) => (
-        <Figure key={p.key} id={p.who} role="person" act={s.act} x={p.feet.x} y={p.feet.y} height={p.height} slot={null} look={{ person: true, value: skin.stage.bystander }} clip={p.clip} />
+      {s.people.flatMap((p) => (p.drawn === null ? [] : [p])).map((p) => (
+        <Figure key={p.key} id={p.drawn!} role="person" act={s.act} x={p.feet.x} y={p.feet.y} height={p.height} slot={null} look={{ person: true, value: skin.stage.bystander }} clip={p.clip} />
       ))}
       {/* The plate's cut foreground over who stands upstage, under every fighter (ui-v2 D15), as the Pixi stage draws it. */}
       {occludersOf(s.plateKey).map((poly, i) => (

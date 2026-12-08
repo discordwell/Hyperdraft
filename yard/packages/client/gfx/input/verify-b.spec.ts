@@ -73,7 +73,7 @@ for (const size of SIZES) {
         expect(c.y + c.height, "a chip inside its plate").toBeLessThanOrEqual(box.y + box.height + 0.5);
       }
     }
-    // The end of turn: the new Goon's Grab counts your Exposed as it will be by then.
+    // The end of turn: Sal's Shakedown counts your Exposed as the Goon's Grab leaves it by then.
     await load(page, { example: "client-marked-goon", at: "end" });
     expect(await clipped(page, "[data-enemy-uid]")).toEqual([]);
     await expect(page.locator("[data-by-then]").first()).toBeVisible();
@@ -140,9 +140,9 @@ for (const size of SIZES) {
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 const BIG_FIGHTS = [
   // Big Sal first, as the case deals him, a Goon's Grab with its rider and the by-then mark.
-  { name: "Big Sal and his Goons, a Grab with its rider", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
+  { name: "Big Sal and his Goon, a Grab with its rider", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
   // An arrangement the content never deals (arrivals stand at the right), set by the fixture's `order`.
-  { name: "Big Sal between two Goons", spec: { example: "client-marked-goon", at: "end", order: [1, 3, 2] }, big: "big_sal" },
+  { name: "Big Sal left of his Goon", spec: { example: "client-marked-goon", at: "end", order: [2, 1] }, big: "big_sal" },
   { name: "the Peacoat's fight", spec: { example: "client-peacoat", at: "end" }, big: "peacoat" },
 ] as const;
 const AT_LEAST: Readonly<Record<string, Readonly<Record<number, number>>>> = {

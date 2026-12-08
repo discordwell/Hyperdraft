@@ -10,11 +10,16 @@
 // case against the rulings' lines, and the draw's spread by case; --case keeps named cases, --max N keeps at most N
 // boards a case (evenly through the file). With --a and --b, two configurations on the same boards and shuffles, with
 // each case's difference B - A and its 95% interval. Other flags are sim:runs's (src/cli.ts).
+//
+// Elites and the boss (tune-fights, 2026-12-06): --tiers elite,boss with --harvest keeps those tiers' boards instead
+// (normal is the default), and --hp N with --boards plays every board again at N HP (an elite taken whole or hurt);
+// their cases print HP lost, turns, deaths and the HP going in, beside the rulings' bands.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import type { CaseTier } from "@yard/core";
 import type { CaseBoard, CaseReplay, FightRow, RunFlags } from "../src/index.ts";
-import { NOIR, caseLines, chunk, describeSpec, drawSpread, formatCaseLines, meanOf, parseFlags, rulingLines, runJobs, seedsOf, splitFlags } from "../src/index.ts";
+import { caseLines, chunk, describeSpec, drawSpread, formatCaseLines, meanOf, oneGame, parseFlags, rulingLines, runJobs, seedsOf, splitFlags } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 let harvest: string | null = null;
@@ -24,6 +29,8 @@ let only: Set<string> | null = null;
 let max = Number.POSITIVE_INFINITY;
 let aText: string | null = null;
 let bText: string | null = null;
+let tiers: CaseTier[] = ["normal"];
+let hp: number | undefined;
 const shared: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]!;
@@ -34,6 +41,8 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--max") max = Math.max(1, Number(argv[++i]));
   else if (a === "--a") aText = argv[++i] ?? "";
   else if (a === "--b") bText = argv[++i] ?? "";
+  else if (a === "--tiers") tiers = argv[++i]!.split(",").filter((x): x is CaseTier => x === "normal" || x === "elite" || x === "boss");
+  else if (a === "--hp") hp = Math.max(1, Number(argv[++i]));
   else shared.push(a);
 }
 const base = parseFlags(shared);
@@ -45,7 +54,7 @@ let done = 0;
 
 if (harvest !== null) {
   const seeds = seedsOf(base.pool, base.runs, base.from);
-  const jobs = chunk(seeds, 5).map((s) => ({ game: NOIR, spec: base.spec, seeds: s, difficulty: base.difficulty, overrides: base.overrides }));
+  const jobs = chunk(seeds, 5).map((s) => ({ game: base.game, spec: base.spec, seeds: s, difficulty: base.difficulty, overrides: base.overrides, tiers }));
   const res = await runJobs("caseHarvest", jobs, Math.max(1, base.workers), progress(jobs.length));
   process.stderr.write("\n");
   const boards: CaseBoard[] = res.flatMap((r) => r ?? []);
@@ -70,8 +79,9 @@ for (const list of byCase.values()) {
   for (let i = 0; i < n; i++) kept.push(list[Math.floor((i * list.length) / n)]!);
 }
 const arms: RunFlags[] = aText === null ? [base] : [parseFlags([...shared, ...splitFlags(aText)]), parseFlags([...shared, ...splitFlags(bText!)])];
+oneGame(arms);
 const parts = chunk(kept, 6);
-const jobs = parts.flatMap((bs) => arms.map((f) => ({ game: NOIR, spec: f.spec, difficulty: f.difficulty, overrides: f.overrides, boards: bs, samples: shuffles })));
+const jobs = parts.flatMap((bs) => arms.map((f) => ({ game: f.game, spec: f.spec, difficulty: f.difficulty, overrides: f.overrides, boards: bs, samples: shuffles, ...(hp === undefined ? {} : { hp }) })));
 const t0 = performance.now();
 const res = await runJobs("caseReplay", jobs, Math.max(1, base.workers), progress(jobs.length));
 process.stderr.write("\n");
@@ -83,7 +93,8 @@ const lost = (f: FightRow) => Math.max(0, f.hpStart - f.hpEnd);
 function report(label: string, rs: readonly CaseReplay[]): string[] {
   const fights = rs.flatMap((r) => r.fights);
   const l = rulingLines(fights);
-  const out = [`${label}: ${rs.length} boards of ${file.flags} on ${file.seeds}, ${shuffles} shuffles each (${fights.length} fights)`];
+  const out = [`${label}: ${rs.length} boards of ${file.flags} on ${file.seeds}, ${shuffles} shuffles each (${fights.length} fights)${hp === undefined ? "" : `, each at ${hp} HP`}`];
+  out.push(...hardLines(fights));
   if (l !== null) {
     out.push(`  ordinary: clean (0-1 HP) ${pc(l.clean)}; HP lost median ${f1(l.hp.median)}, mean ${f1(l.hp.mean)}, P90 ${f1(l.hp.p90)}; 11+ HP ${pc(l.eleven)}; deaths ${l.deaths}; turns median ${f1(l.turnsMedian)}, mean ${f1(l.turnsMean)}; one-turn ${pc(l.oneTurn)}; growth thirds ${l.thirds.map((t) => f1(t.mean)).join(" / ")}`);
     out.push("  the rulings: clean 30-40%, median near 2, mean about 4, P90 near 11, 11+ one in ten, a rare death; turns median 3, mean 3.3-3.7; one-turn at most 5%; the top third pays about half the bottom");
@@ -94,6 +105,23 @@ function report(label: string, rs: readonly CaseReplay[]): string[] {
   for (const id of ids) {
     const s = drawSpread(rs.filter((r) => r.caseId === id));
     out.push(`    ${id.padEnd(32)} ${String(s.boards).padStart(4)} boards; within SD ${f1(s.within)}, best to worst ${f1(s.range)}; between ${f1(s.between)}; a clean shuffle and a 5+ one ${pc(s.both)}`);
+  }
+  return out;
+}
+
+/** Elite and boss cases against the rulings' bands (act1-rulings: elites 5-6 turns and 10-18 HP, the boss 8-10 and 15-22, for the expert). */
+function hardLines(fights: readonly FightRow[]): string[] {
+  const hard = fights.filter((f) => f.tier !== "normal");
+  if (hard.length === 0) return [];
+  const out = ["  elites and the boss (the rulings, for the expert: an elite 5-6 turns and 10-18 HP, the boss 8-10 turns and 15-22 HP):"];
+  const q = (xs: readonly number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))] ?? Number.NaN;
+  for (const id of [...new Set(hard.map((f) => f.case))].sort()) {
+    const fs = hard.filter((f) => f.case === id);
+    const hps = fs.map(lost);
+    const turns = fs.map((f) => f.turns);
+    const deaths = fs.filter((f) => f.result !== "won").length;
+    const m = meanOf(hps);
+    out.push(`    ${id.padEnd(30)} ${String(fs.length).padStart(5)} fights; HP in ${f1(meanOf(fs.map((f) => f.hpStart)).mean)}; HP lost ${f1(m.mean)} [${f1(m.lo)}, ${f1(m.hi)}], median ${f1(q(hps, 0.5))}, P90 ${f1(q(hps, 0.9))}; turns median ${f1(q(turns, 0.5))}, mean ${f1(meanOf(turns).mean)}; deaths ${deaths} (${pc(deaths / fs.length)}); no case progress ${pc(meanOf(fs.map((f) => f.idleCaseTurns / Math.max(1, f.turns))).mean)}, a spend lost ${pc(meanOf(fs.map((f) => f.lostTurns / Math.max(1, f.turns))).mean)} of turns`);
   }
   return out;
 }

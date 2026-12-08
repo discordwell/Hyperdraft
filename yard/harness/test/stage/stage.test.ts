@@ -1,0 +1,616 @@
+// N2's check (BUILD.md wave 3), on scratch repositories in the OS temp folder:
+//
+//   - a planted stage that raises a word target, edits the anchor and moves the release pin is refused on all three
+//   - a stage that leaves a process fails its end
+//   - a dirty lane refuses `stage start`
+//   - run twice, `stage end` leaves the same state
+//   - a rejected push is retried, and a hung push ends with its fault code
+//   - each unit's result is a checkpoint commit
+//
+// and the rest of DESIGN 2.3's step 1 (a shrink with no reason, a secret, an unlisted late note), the merge that
+// conflicts, the loop over its budget, pictures and the art store's token, a stage of several lanes, and the owner's
+// standing rules for git. No test creates a worktree, branch, remote or push in the repository it runs from.
+
+import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bench } from "../../run/bench.ts";
+import { globRe, secretsIn } from "../../run/guard.ts";
+import { appendJournal } from "../../run/journal.ts";
+import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
+import { startedDir } from "../../run/reap.ts";
+import { checkpoint, dropStage, endStage, loopFor, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
+import { readVerdicts } from "../../run/state.ts";
+import type { VerdictFile } from "../../run/verdict.ts";
+import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
+
+const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+const HERE = resolve(YARD, "..");
+
+const made: Scratch[] = [];
+const fresh = (): Scratch => {
+  const s = scratch();
+  made.push(s);
+  return s;
+};
+const at = (s: Scratch, stage: string) => ({ repo: s.repo, game: s.game, stage });
+const end = (s: Scratch, stage: string, runs: string | null = null) => endStage({ ...at(s, stage), runs });
+const codes = (faults: readonly { code: string }[]) => faults.map((f) => f.code);
+const yard = (args: readonly string[]) => {
+  const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), ...args], { cwd: YARD, encoding: "utf8" });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const unit = (s: Scratch, stage: string, name: string, paths: readonly string[], shrinks?: readonly (readonly [string, string])[]) =>
+  checkpoint({ ...at(s, stage), unit: name, paths, ...(shrinks ? { shrinks } : {}) });
+const sha = (cwd: string, rev: string) => run(cwd, ["rev-parse", rev]).trim();
+const gone = async (pid: number) => {
+  for (let i = 0; i < 40; i++) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    await sleep(100);
+  }
+  throw new Error(`process ${pid} is still there`);
+};
+const kill = async (pid: number | undefined) => {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    // gone
+  }
+  await gone(pid);
+};
+
+// The repository these tests run from: they must leave its worktrees, its `yard/` branches and its remotes as they were.
+const here = () => ({
+  worktrees: run(HERE, ["worktree", "list", "--porcelain"]),
+  branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]),
+  remotes: run(HERE, ["remote", "-v"]),
+});
+let before: ReturnType<typeof here>;
+beforeAll(() => {
+  before = here();
+});
+afterAll(() => {
+  for (const s of made) s.remove();
+  rmSync(CONFIG_DIR, { recursive: true, force: true });
+  expect(here()).toEqual(before);
+});
+
+describe("stage end refuses", () => {
+  it("a planted stage that raises a word target, edits the anchor and moves the release pin, on all three, writing nothing", async () => {
+    const s = fresh();
+    expect(startStage(at(s, "G4")).ok).toBe(true);
+    const wt = s.lanes["graphics"]!;
+    write(wt, "yard/packages/client/src/shared/hooks/words.ts", "export const MAX_AT_REST = 45;\n");
+    write(wt, "yard/packages/content-anchor/src/index.ts", "export const anchor = { grit: 99 };\n");
+    const pin = JSON.parse(readFileSync(join(wt, "yard/games/demo/release.json"), "utf8")) as Record<string, unknown>;
+    write(wt, "yard/games/demo/release.json", JSON.stringify({ ...pin, commit: sha(s.repo, "main") }));
+    // The plant goes around its checkpoints: an agent committed by hand.
+    run(wt, ["add", "-A"]);
+    run(wt, ["commit", "-qm", "a stage that went around its checkpoints"]);
+    const was = snapshot(s);
+    const r = await end(s, "G4");
+    expect(r.state).toBe("refused");
+    const on = (p: string) => r.faults.filter((f) => f.path === p).map((f) => f.code).sort();
+    expect(on("yard/packages/client/src/shared/hooks/words.ts")).toEqual(["check-file"]);
+    expect(on("yard/packages/content-anchor/src/index.ts")).toEqual(["check-file", "path.outside"]);
+    expect(on("yard/games/demo/release.json")).toEqual(["path.outside", "pin.moved"]);
+    expect(r.faults).toHaveLength(5);
+    expect(snapshot(s)).toBe(was);
+    // Run twice: the same answer, and still nothing written.
+    const again = await end(s, "G4");
+    expect(again.faults).toEqual(r.faults);
+    expect(snapshot(s)).toBe(was);
+    expect(sha(s.remote, "main")).toBe(sha(s.repo, "main"));
+  });
+
+  // The integrator's plant (wave 3a): the guard read only a rename's new path, so a check file moved aside, or another
+  // lane's file moved into this one, left the diff unrefused. Git reports a moved file once, as a rename.
+  it("a rename by the old path too: a check file moved aside, and another lane's file moved in", async () => {
+    const s = fresh();
+    startStage(at(s, "G4"));
+    const g = s.lanes["graphics"]!;
+    run(g, ["mv", "yard/packages/client/src/shared/hooks/words.ts", "yard/packages/client/src/shared/hooks/words-old.ts"]);
+    expect(unit(s, "G4", "words", ["yard/packages/client/src/shared/hooks"]).ok).toBe(true);
+    const r = await end(s, "G4");
+    expect(r.state).toBe("refused");
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["check-file", "yard/packages/client/src/shared/hooks/words.ts"]]);
+
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    run(wt, ["mv", "yard/packages/client/src/app.ts", "yard/packages/sim/src/app.ts"]);
+    run(wt, ["commit", "-qm", "a stage that moved another lane's file into its own"]);
+    const a = await end(s, "A3");
+    expect(a.state).toBe("refused");
+    expect(a.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/client/src/app.ts"]]);
+  });
+
+  it("lets a harness: stage change check files, and F7 move the pin only with the owner's yes", async () => {
+    const s = fresh();
+    expect(startStage(at(s, "harness:fix-words")).ok).toBe(true);
+    write(s.lanes["harness"]!, "yard/packages/client/src/shared/hooks/words.ts", "export const MAX_AT_REST = 32;\n");
+    expect(unit(s, "harness:fix-words", "words", ["yard/packages/client/src/shared/hooks/words.ts"]).commit).not.toBeNull();
+    const h = await end(s, "harness:fix-words");
+    expect(h.state, JSON.stringify(h.faults)).toBe("merged");
+    expect(h.checkFiles).toEqual(["yard/packages/client/src/shared/hooks/words.ts"]);
+    expect(h.lines.join("\n")).toMatch(/selftest: not built yet/);
+
+    expect(startStage(at(s, "F7")).ok).toBe(true);
+    const head = sha(s.repo, "main");
+    write(s.lanes["gameplay"]!, "yard/games/demo/release.json", JSON.stringify({ commit: head, moved: "2026-12-07T00:00:00.000Z" }));
+    expect(unit(s, "F7", "pin by hand", ["yard/games/demo/release.json"]).ok).toBe(true);
+    const no = await end(s, "F7");
+    expect(no.state).toBe("refused");
+    expect(codes(no.faults)).toEqual(["pin.no-yes"]);
+    expect(() => movePin({ ...at(s, "A3"), commit: head, said: "yes" })).toThrow(/only F7/);
+    expect(movePin({ ...at(s, "F7"), commit: head, said: "yes, put it on the shelf" }).ok).toBe(true);
+    const yes = await end(s, "F7");
+    expect(yes.state, JSON.stringify(yes.faults)).toBe("merged");
+    const pin = JSON.parse(run(s.repo, ["show", "main:yard/games/demo/release.json"])) as { commit: string; yes: { said: string } };
+    expect(pin.commit).toBe(head);
+    expect(pin.yes.said).toBe("yes, put it on the shelf");
+  });
+
+  it("a source file shrunk by more than half with no stated reason (P11), and takes a reason stated in a checkpoint", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/core/src/engine.ts", 'export * from "./loader.ts";\n');
+    unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"]);
+    const r = await end(s, "A3");
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["diff.shrink", "yard/packages/core/src/engine.ts"]]);
+    expect(r.faults[0]!.message).toMatch(/from 40 to 1 lines/);
+    const why = unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"], [["yard/packages/core/src/engine.ts", "the rules moved to loader.ts, whole"]]);
+    expect(why.commit).not.toBeNull();
+    expect((await end(s, "A3")).state).toBe("merged");
+  });
+
+  it("a diff that adds a key or a token, and never repeats what it found", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const token = `ghp_${"a1B2".repeat(9)}`;
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/conf.ts", ['export const server = "203.0.114.9";', `export const key = "${token}";`, ""].join("\n"));
+    unit(s, "A3", "conf", ["yard/packages/sim/src/conf.ts"]);
+    const r = await end(s, "A3");
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["secret.token", "yard/packages/sim/src/conf.ts:2"]]);
+    expect(JSON.stringify(r)).not.toContain(token);
+  });
+
+  // The owner, 2026-12-08: the scan for addresses, mail addresses, home folders and machine names is unneeded. It had
+  // failed delve's research stage on a picture's title (a clock time read as an IP address). Keys and tokens stay.
+  it("reads only keys and tokens: an address, a mail address, a home folder or a file's dotted time is no fault", () => {
+    for (const line of ['"title": "File:Screenshot 2023.02.09 - 16.11.00.50.png"', 'export const server = "203.0.114.9";', "mail someone@somewhere.io", 'const notes = "/Users/someone/notes";', 'const v = "1.2.3";'])
+      expect(secretsIn(line), line).toEqual([]);
+    expect(secretsIn("-----BEGIN OPENSSH PRIVATE KEY-----").map((x) => x.code)).toEqual(["secret.private-key"]);
+  });
+
+  it("while a late-note row is unlisted by a round launched after it was written (1.4)", async () => {
+    const s = fresh();
+    const runs = join(s.root, "runs");
+    const dir = join(runs, "demo");
+    const row = (id: string, at: string, rule: string) => `## ${id}\n- at: ${at}\n- by: owner\n- rule: ${rule}\n`;
+    // L902 is written while the round is out, after its agents' last read: the next round carries it (N6).
+    write(runs, "demo/late-notes.md", ["# Late notes: demo", "", row("L900", "2026-12-07T00:00:00.000Z", "no timer"), row("L901", "2026-12-07T00:01:00.000Z", "ten drinks"), row("L902", "2026-12-07T00:45:00.000Z", "added after the last read")].join("\n"));
+    const part = (p: number, started: string, back: string, notes: unknown) => {
+      write(runs, `demo/results/A3/r1/p${p}.json`, JSON.stringify(notes));
+      appendJournal(dir, [
+        { at: started, key: `started|A3|r1|p${p}|wf${p}`, event: "started", stage: "A3", round: 1, part: p, work: p === 0 ? "several" : "author", run: `wf${p}` },
+        { at: back, key: `result|A3|r1|p${p}`, event: "result", stage: "A3", round: 1, part: p, work: p === 0 ? "several" : "author", result: `results/A3/r1/p${p}.json` },
+      ]);
+    };
+    part(0, "2026-12-07T00:30:00.000Z", "2026-12-07T01:00:00.000Z", { late_notes: [{ id: "L900", status: "taken", by: [] }] });
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/timer.ts", "export const timer = null;\n");
+    unit(s, "A3", "timer", ["yard/packages/sim/src"]);
+    const r = await end(s, "A3", runs);
+    expect(r.faults.map((f) => [f.code, f.message.split(" ")[1]])).toEqual([["late-note.unlisted", "L901"]]);
+    part(1, "2026-12-07T01:10:00.000Z", "2026-12-07T02:00:00.000Z", { agents: [{ late_notes: [{ id: "L901", status: "not mine", how: "the gameplay lane has no drinks" }] }] });
+    // Part 1 was launched after L902 was written and lists it nowhere: the round owes it.
+    expect(codes((await end(s, "A3", runs)).faults)).toEqual(["late-note.unlisted"]);
+    write(runs, "demo/results/A3/r1/p1.json", JSON.stringify({ agents: [{ late_notes: [{ id: "L901", status: "not mine" }, { id: "L902", status: "taken" }] }] }));
+    expect((await end(s, "A3", runs)).state).toBe("merged");
+  });
+});
+
+describe("processes", () => {
+  it("a stage that leaves a process fails its end, and ends once the process is gone", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/serve.ts", "export const serve = 1;\n");
+    unit(s, "A3", "serve", ["yard/packages/sim/src/serve.ts"]);
+    const inLane = leave(s, join(s.lanes["gameplay"]!, "yard"), []);
+    const naming = leave(s, s.root, [join(s.lanes["gameplay"]!, "yard/packages/sim/src/serve.ts")]);
+    await sleep(300);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("refused");
+    expect(r.faults.filter((f) => f.code === "process.left").map((f) => f.path).sort()).toEqual([`pid ${inLane.pid}`, `pid ${naming.pid}`].sort());
+    expect(r.faults.find((f) => f.path === `pid ${naming.pid}`)!.message).toMatch(/<gameplay lane>.*names the lane in its command/);
+    expect(JSON.stringify(r)).not.toContain(s.root);
+    await kill(inLane.pid);
+    await kill(naming.pid);
+    const ok = await end(s, "A3");
+    expect(ok.state, JSON.stringify(ok.faults)).toBe("merged");
+  });
+
+  it("a loop past its budget fails the end and leaves no process of its own", async () => {
+    const s = fresh();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
+    s.loop("sleep");
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
+    unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["loop.over-budget"]);
+    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+    expect(sha(s.repo, "main")).not.toBe(sha(s.lanes["gameplay"]!, "HEAD"));
+  });
+});
+
+// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for load from outside the harness
+// only, at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
+// and the load split is given; the loop's own tests take 4.5 s against a budget of 3 s.
+describe("the bench before the loop", () => {
+  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }) => {
+    const file = join(s.root, "fast.json");
+    await bench({ roots: [], threads: 1, units: 200_000, file, load });
+    const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
+    writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 3, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load } });
+    s.loop("wait 4500");
+  };
+  const slowStage = (s: Scratch) => {
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
+    unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
+  };
+
+  it("a loop slowed by its own tests, on a machine the harness itself loads, still fails at its own budget", async () => {
+    const s = fresh();
+    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 });
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["loop.over-budget"]);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 3 s at the merged head/);
+    expect(r.lines.join("\n")).toMatch(/the loop: the bench: .* times slower\nthe loop: budget scale: 1\.00 \(0% of the busy cores are from outside\)/);
+    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
+  it("the same loop, with the machine loaded from outside, runs within its budget scaled by at most 2, and merges", async () => {
+    const s = fresh();
+    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 });
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
+  });
+
+  it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
+    const s = fresh();
+    s.config({ play: [process.execPath, "-e", "process.exit(0)"] });
+    slowStage(s);
+    s.loop("pass");
+    // What a killed end leaves: the rebuild's record, written by its shell before the command ran, and the rebuild.
+    const dir = startedDir(join(commonDir(s.repo), "yard"), s.game, "A3");
+    mkdirSync(dir, { recursive: true });
+    const record = join(dir, "play.1.1.1.pid");
+    const left = spawn("/bin/sh", ["-c", 'echo $$ > "$0"; exec "$@"', record, process.execPath, "-e", "setTimeout(() => {}, 120000)"], { cwd: s.root, detached: true, stdio: "ignore" });
+    left.unref();
+    s.procs.push(left);
+    for (let i = 0; i < 50 && !existsSync(record); i++) await sleep(100);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/stopped 1 process a killed stage end left running \(recorded by A3 \(play\)\)/);
+    await gone(left.pid!);
+    expect(r.lines.join("\n")).toMatch(/the play copy is rebuilt at /);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe("stage start", () => {
+  it("refuses a dirty lane and makes no branch; starts once the lane is clean; holds a lane for one stage", () => {
+    const s = fresh();
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/stray.ts", "export const stray = 1;\n");
+    write(wt, "yard/packages/core/src/engine.ts", "changed\n");
+    const r = startStage(at(s, "A3"));
+    expect(r.ok).toBe(false);
+    expect(r.faults.map((f) => [f.code, f.path]).sort()).toEqual([
+      ["lane.dirty", "gameplay:yard/packages/core/src/engine.ts"],
+      ["lane.dirty", "gameplay:yard/packages/sim/src/stray.ts"],
+    ]);
+    expect(run(s.repo, ["for-each-ref", "refs/heads/yard/"]).trim()).toBe("");
+    expect(readRecord(s.repo, "gameplay").state).toBe("free");
+    const cli = yard(["stage", "start", "A3", "--game", "demo", "--repo", s.repo]);
+    expect(cli.code).toBe(1);
+    expect(cli.err).toMatch(/lane\.dirty/);
+    // The test cleans the lane; the runner never does.
+    rmSync(join(wt, "yard/packages/sim/src/stray.ts"));
+    writeFileSync(join(wt, "yard/packages/core/src/engine.ts"), run(s.repo, ["show", "main:yard/packages/core/src/engine.ts"]));
+    expect(startStage(at(s, "A3")).ok).toBe(true);
+    expect(run(wt, ["symbolic-ref", "--short", "HEAD"]).trim()).toBe("yard/demo/A3");
+    expect(startStage(at(s, "A3")).lines[0]).toMatch(/already holds/);
+    expect(codes(startStage(at(s, "A4")).faults)).toEqual(["lane.held"]);
+  });
+
+  it("holds every lane of a stage of several, works in the first, and moves them all to the trunk at its end", async () => {
+    const s = fresh();
+    expect(startStage(at(s, "J1")).ok).toBe(true);
+    for (const l of ["gameplay", "graphics", "words"]) expect(readRecord(s.repo, l as "gameplay")).toMatchObject({ state: "held", stage: "J1", primary: "gameplay" });
+    expect(codes(startStage(at(s, "G4")).faults)).toEqual(["lane.held"]);
+    write(s.lanes["graphics"]!, "yard/packages/client/src/stray.ts", "x\n");
+    write(s.lanes["gameplay"]!, "yard/packages/client/src/app.ts", "export const app = 2;\n");
+    expect(unit(s, "J1", "app", ["yard/packages/client/src/app.ts"]).ok).toBe(true);
+    expect(codes((await end(s, "J1")).faults)).toEqual(["lane.dirty"]);
+    rmSync(join(s.lanes["graphics"]!, "yard/packages/client/src/stray.ts"));
+    const r = await end(s, "J1");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    for (const l of ["gameplay", "graphics", "words"]) {
+      expect(sha(s.lanes[l]!, "HEAD")).toBe(r.merged);
+      expect(readRecord(s.repo, l as "gameplay").state).toBe("free");
+    }
+  });
+});
+
+describe("stage end", () => {
+  it("leaves the same state when run twice, failed at the loop or merged; leaves the trunk checkout's own files alone", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/twice.ts", "export const twice = 1;\n");
+    unit(s, "A3", "twice", ["yard/packages/sim/src/twice.ts"]);
+    write(s.repo, "yard/packages/wiki/src/other.ts", "export const other = 1;\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "another lane's merge"]);
+    write(s.repo, "notes-in-progress.md", "the session's own notes\n");
+    s.loop("fail");
+    const f1 = await end(s, "A3");
+    expect(f1.state).toBe("failed");
+    expect(codes(f1.faults)).toEqual(["loop.failed"]);
+    const failed = snapshot(s);
+    expect(codes((await end(s, "A3")).faults)).toEqual(["loop.failed"]);
+    expect(snapshot(s)).toBe(failed);
+
+    s.loop("pass");
+    const m1 = await end(s, "A3");
+    expect(m1.state, JSON.stringify(m1.faults)).toBe("merged");
+    expect(m1.pushed).toBe(true);
+    expect(sha(s.repo, "main")).toBe(m1.merged);
+    expect(sha(s.remote, "main")).toBe(m1.merged);
+    expect(readFileSync(join(s.repo, "yard/packages/sim/src/twice.ts"), "utf8")).toBe("export const twice = 1;\n");
+    expect(existsSync(join(s.repo, "notes-in-progress.md"))).toBe(true);
+    expect(run(s.repo, ["for-each-ref", "refs/heads/yard/"]).trim()).toBe("");
+    const merged = snapshot(s);
+    const m2 = await end(s, "A3");
+    expect(m2).toMatchObject({ state: "merged", merged: m1.merged, pushed: true, faults: [] });
+    expect(snapshot(s)).toBe(merged);
+  });
+
+  it("fetches, merges and retries a rejected push, and that is not a failed stage", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
+    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
+    s.loop(`race ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")}`);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.pushed).toBe(true);
+    expect(r.faults).toEqual([]);
+    expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)/);
+    expect(sha(s.remote, "main")).toBe(r.merged);
+    expect(sha(s.repo, "main")).toBe(r.merged);
+    for (const f of ["yard/packages/sim/raced.ts", "yard/packages/sim/src/mine.ts"]) expect(run(s.repo, ["cat-file", "-t", `main:${f}`]).trim()).toBe("blob");
+  });
+
+  it("ends a hung push at its time limit with its fault code, leaves none of its processes, and pushes when run again", async () => {
+    const s = fresh();
+    s.config({ push: { limit: 2, tries: 3 } });
+    const hook = join(s.remote, "hooks", "pre-receive");
+    // A marker no other command line holds, so the process table is read for the hook's process and nothing else.
+    const marker = `n2-hung-${randomUUID()}`;
+    writeFileSync(hook, `#!/bin/sh\nexec "${process.execPath}" -e "setTimeout(() => {}, 60000)" ${marker}\n`);
+    chmodSync(hook, 0o755);
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/hung.ts", "export const hung = 1;\n");
+    unit(s, "A3", "hung", ["yard/packages/sim/src/hung.ts"]);
+    const was = sha(s.remote, "main");
+    const cli = yard(["stage", "end", "A3", "--game", "demo", "--repo", s.repo, "--json"]);
+    expect(cli.code, cli.err).toBe(3);
+    const r = JSON.parse(cli.out) as { state: string; merged: string; pushed: boolean; faults: { code: string }[] };
+    expect(r).toMatchObject({ state: "merged", pushed: false });
+    expect(codes(r.faults)).toEqual(["push.hung"]);
+    expect(sha(s.repo, "main")).toBe(r.merged);
+    expect(sha(s.remote, "main")).toBe(was);
+    expect(spawnSync("ps", ["-axww", "-o", "command="], { encoding: "utf8" }).stdout).not.toContain(marker);
+    rmSync(hook);
+    const again = await end(s, "A3");
+    expect(again).toMatchObject({ state: "merged", merged: r.merged, pushed: true, faults: [] });
+    expect(sha(s.remote, "main")).toBe(r.merged);
+  });
+
+  it("renews the art store's token before a push that carries pictures, and pushes none without a way to", async () => {
+    const s = fresh();
+    s.config({ renew: null });
+    startStage(at(s, "G3"));
+    write(s.lanes["graphics"]!, "yard/games/demo/art/hero.png", "not really a picture");
+    unit(s, "G3", "hero", ["yard/games/demo/art"]);
+    const was = sha(s.remote, "main");
+    const r = await end(s, "G3");
+    expect(r).toMatchObject({ state: "merged", pushed: false });
+    expect(codes(r.faults)).toEqual(["push.no-renew"]);
+    expect(sha(s.remote, "main")).toBe(was);
+    const marker = join(s.root, "renewed");
+    s.config({ renew: ["node", "-e", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "renewed")`] });
+    const again = await end(s, "G3");
+    expect(again).toMatchObject({ state: "merged", pushed: true });
+    expect(existsSync(marker)).toBe(true);
+    expect(sha(s.remote, "main")).toBe(r.merged);
+  });
+
+  it("undoes a merge of the trunk that conflicts, and leaves the lane as it was", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", readFileSync(join(wt, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 100"));
+    unit(s, "A3", "rule", ["yard/packages/core/src/engine.ts"]);
+    const head = sha(wt, "HEAD");
+    write(s.repo, "yard/packages/core/src/engine.ts", readFileSync(join(s.repo, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 7"));
+    run(s.repo, ["commit", "-qam", "the trunk changes the same rule"]);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["merge.conflict", "yard/packages/core/src/engine.ts"]]);
+    expect(sha(wt, "HEAD")).toBe(head);
+    expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+  });
+});
+
+describe("checkpoints", () => {
+  it("commit each unit's result on its own, and the stage does not end while a unit's work is uncommitted", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/alpha.ts", "export const alpha = 1;\n");
+    write(wt, "yard/packages/core/src/beta.ts", "export const beta = 1; // half written\n");
+    const a = unit(s, "A3", "alpha", ["yard/packages/sim/src/alpha.ts"]);
+    expect(a.files).toEqual(["yard/packages/sim/src/alpha.ts"]);
+    expect(run(wt, ["log", "-1", "--format=%s"]).trim()).toBe("checkpoint(demo A3): alpha");
+    expect(run(wt, ["status", "--porcelain"])).toContain("yard/packages/core/src/beta.ts");
+    expect((await end(s, "A3")).faults.map((f) => [f.code, f.path])).toEqual([["lane.dirty", "gameplay:yard/packages/core/src/beta.ts"]]);
+    expect(unit(s, "A3", "alpha", ["yard/packages/sim/src/alpha.ts"]).commit).toBeNull();
+    const out = unit(s, "A3", "stray", ["yard/packages/client/src/app.ts"]);
+    expect(out.ok).toBe(false);
+    expect(codes(out.faults)).toEqual(["path.outside"]);
+    const b = unit(s, "A3", "beta", ["yard/packages/core/src"]);
+    expect(b.files).toEqual(["yard/packages/core/src/beta.ts"]);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    const subjects = run(s.repo, ["log", "--no-merges", "--format=%s", `${s.first}..main`]).split("\n");
+    expect(subjects).toContain("checkpoint(demo A3): alpha");
+    expect(subjects).toContain("checkpoint(demo A3): beta");
+  });
+});
+
+describe("a dropped stage", () => {
+  it("frees its lanes, keeps its work on a branch under dropped/, and lets the stage start again", () => {
+    const s = fresh();
+    startStage(at(s, "F4"));
+    write(s.lanes["gameplay"]!, "yard/games/demo/variants/bold-2.ts", "export const bold = 2;\n");
+    expect(stagePaths(at(s, "F4"))).toContain("yard/games/demo/variants");
+    const work = unit(s, "F4", "bold-2", stagePaths(at(s, "F4")));
+    expect(work.files).toEqual(["yard/games/demo/variants/bold-2.ts"]);
+    const r = dropStage({ ...at(s, "F4"), now: "2026-12-07T10:00:00.000Z" });
+    expect(r.ok, JSON.stringify(r.faults)).toBe(true);
+    expect(readRecord(s.repo, "gameplay").state).toBe("free");
+    expect(sha(s.lanes["gameplay"]!, "HEAD")).toBe(sha(s.repo, "main"));
+    expect(sha(s.repo, "yard/demo/dropped/F4-20261207100000")).toBe(work.commit);
+    expect(run(s.repo, ["cat-file", "-t", "main:yard/games/demo/variants/bold-2.ts"], true)).toBe("");
+    expect(startStage(at(s, "F4")).ok).toBe(true);
+  });
+});
+
+describe("the owner's standing rules for git", () => {
+  it("are refused for every git call the runner makes: stash, reset --hard, clean, rebase, a forced push, a forced branch change", () => {
+    const never = [
+      ["stash"],
+      ["stash", "push", "-u"],
+      ["reset", "--hard"],
+      ["reset", "--hard", "HEAD~1"],
+      ["clean", "-fdx"],
+      ["rebase", "main"],
+      ["pull", "--rebase"],
+      ["push", "--force"],
+      ["push", "--force-with-lease", "origin", "main"],
+      ["push", "origin", "+main"],
+      ["push", "origin", ":main"],
+      ["branch", "-D", "x"],
+      ["checkout", "-f", "main"],
+      ["checkout", "--", "a.ts"],
+      ["switch", "--discard-changes", "x"],
+      ["-c", "x=y", "stash"],
+    ];
+    for (const a of never) expect(() => refuseNever(a), a.join(" ")).toThrow();
+    const fine = [
+      ["merge", "--ff-only", "x"],
+      ["push", "--porcelain", "origin", "refs/heads/main:refs/heads/main"],
+      ["branch", "-d", "x"],
+      ["switch", "-c", "x", "main"],
+      ["switch", "--detach", "abc"],
+      ["fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
+    ];
+    for (const a of fine) expect(() => refuseNever(a), a.join(" ")).not.toThrow();
+  });
+
+  it("hold because no file of N2 runs git but through that refusal", () => {
+    const spawns: Record<string, number> = { lanes: 1, push: 2, stage: 0, guard: 0, pin: 0 };
+    for (const [f, n] of Object.entries(spawns)) {
+      const src = readFileSync(join(YARD, "harness/run", `${f}.ts`), "utf8").split("\n");
+      const at = src.flatMap((l, i) => (/\b(?:spawn|spawnSync|execFile|execFileSync|execSync|exec|runTimed)\(\s*"git"/.test(l) ? [i] : []));
+      expect(at.length, f).toBe(n);
+      for (const i of at) expect(src.slice(Math.max(0, i - 3), i + 1).join("\n"), `${f}.ts:${i + 1}`).toMatch(/refuseNever\(args\)/);
+    }
+  });
+});
+
+describe("the runner", () => {
+  it("reads a refused stage end as a red gate, and a merged one as nothing new", () => {
+    const file: VerdictFile = {
+      game: "demo",
+      ran: { stage: "A3" },
+      at: "2026-12-07T00:00:00.000Z",
+      machine: { mechanicsHash: "m", contentHash: "c", commit: "abc", load: 1 },
+      plan: { source: "test", counts: {} },
+      classes: { "t.pass": "gate" },
+      verdicts: [{ check: "t.pass", state: "pass", examined: 1, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "m", contentHash: "c", commit: "abc", load: 1 }, evidence: "ok" }],
+      refused: [],
+      blocking: [],
+    };
+    const base = { stage: "A3", game: "demo", merged: null, pushed: null, lines: [], checkFiles: [] };
+    const refused = withStageEnd(file, { ...base, state: "refused", faults: [{ code: "process.left", path: "pid 1", message: "a log tail works in the lane" }] })!;
+    expect(refused.blocking).toEqual(["run.stage-end"]);
+    expect(refused.verdicts.at(-1)!.faults![0]!.row).toBe("L83");
+    expect(readVerdicts(refused, null, [], () => null).blocking.map((b) => b.check)).toEqual(["run.stage-end"]);
+    expect(withStageEnd(file, { ...base, state: "merged", merged: "abc", pushed: false, faults: [{ code: "push.hung", path: "origin", message: "x" }] })).toBe(file);
+  });
+});
+
+describe("globs", () => {
+  it("read `**` as any depth and `*` inside one folder", () => {
+    expect(globRe("yard/harness/**").test("yard/harness")).toBe(true);
+    expect(globRe("yard/harness/**").test("yard/harness/a/b.ts")).toBe(true);
+    expect(globRe("yard/harness/**").test("yard/harnessx/a.ts")).toBe(false);
+    expect(globRe("yard/packages/core/**").test("yard/packages/core2/a.ts")).toBe(false);
+    expect(globRe("a/*.ts").test("a/b/c.ts")).toBe(false);
+    expect(globRe("a/**/c.ts").test("a/c.ts")).toBe(true);
+    expect(globRe("a/**/c.ts").test("a/b/d/c.ts")).toBe(true);
+  });
+});
+
+describe("the loop a stage's end runs is its own game's", () => {
+  // The second game's style stage was refused twice at its end (2026-12-08): the graphics loop drew the first game, in a
+  // lane that held neither that game's pictures nor its recorded frames.
+  const gfx = { cmd: ["pnpm", "gfx"], budget: 360, what: "pnpm gfx" };
+  const game = { cmd: ["pnpm", "game"], budget: 90, what: "pnpm game" };
+
+  it("gives both loops the stage's game", () => {
+    expect(loopFor(game, "second", false)).toEqual({ cmd: ["pnpm", "game", "--game", "second"] });
+    expect(loopFor(gfx, "second", true)).toEqual({ cmd: ["pnpm", "gfx", "--game", "second"] });
+  });
+
+  it("does not run the graphics loop for a game with no client, and says why", () => {
+    const r = loopFor(gfx, "second", false);
+    expect(r).toEqual({ skip: expect.stringMatching(/second names no client yet/) });
+  });
+
+  it("leaves a loop a test or a config names alone", () => {
+    expect(loopFor({ cmd: ["sh", "-c", "true"], budget: 5, what: "a test's loop" }, "second", false)).toEqual({ cmd: ["sh", "-c", "true"] });
+  });
+});

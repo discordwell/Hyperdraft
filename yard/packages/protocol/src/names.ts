@@ -4,8 +4,15 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { observe } from "@yard/core";
+import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, observe } from "@yard/core";
+
+/** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
+export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
+
+export function vocabularyOf(obs: Pick<Observation, "words" | "statuses">): Vocabulary {
+  return { words: obs.words ?? CHASSIS_WORDS, statuses: obs.statuses ?? CLASSIC_STATUSES };
+}
 
 export type NamedAction = { readonly name: string; readonly legal: LegalAction };
 
@@ -25,7 +32,7 @@ function lookupOf(obs: Observation): Lookup {
   };
 }
 
-function nameOf(obs: Observation, look: Lookup, a: Action): string {
+function nameOf(obs: Observation, look: Lookup, a: Action, w: Words): string {
   const screen = obs.screen;
   switch (a.t) {
     case "play":
@@ -35,8 +42,13 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
       if (a.spend.length === 0) return `end turn${first}`;
       return `spend ${a.spend.map(look.card).join(" + ")}${first}`;
     }
-    case "scryPlace":
-      return a.at === "discard" ? "scry: discard" : `scry: window ${a.at}`;
+    case "scryPlace": {
+      const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
+      const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
+      const out = shown.filter((u) => !a.window.includes(u));
+      const keep = a.window.length === 0 ? "scry: keep nothing" : `scry: keep ${a.window.map(look.card).join(", ")}`;
+      return out.length === 0 ? keep : `${keep}; discard ${out.map(look.card).join(", ")}`;
+    }
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
       const verb = pending?.choice === "exhaustFromHand" ? "exhaust" : "put on top";
@@ -51,9 +63,9 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
       return route === undefined ? `follow ${title}` : `follow ${title} by ${route}`;
     }
     case "offDuty":
-      return a.what;
+      return w.dayOffAction[a.what];
     case "walkBeat":
-      return "walk the beat";
+      return w.passDay;
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
       return `take ${offer === undefined ? a.card : `${offer.name}${offer.upgraded ? "+" : ""}`}`;
@@ -77,18 +89,19 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
       return `remove ${look.card(a.card)}${price}`;
     }
     case "leaveFence":
-      return "leave the fence";
+      return w.leaveShop;
     case "upgrade":
       return `upgrade ${look.card(a.card)}`;
     case "finishStudy":
-      return "finish studying";
+      return w.finishUpgrades;
   }
 }
 
 /** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
-  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal.action), legal }));
+  const w = vocabularyOf(obs).words;
+  const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal.action, w), legal }));
   const seen = new Map<string, number>();
   for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
   return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
@@ -96,7 +109,7 @@ export function actionNames(obs: Observation): NamedAction[] {
 
 /**
  * Stable, readable names: "play Jab #3 -> Sewer Rat 1", "spend Snoop #6 + Shot of Rye #7",
- * "end turn", "scry: window 0", "follow The Gray Homburg", "rest". Unique within a state.
+ * "end turn", "scry: keep Jab #3, Duck #4; discard Shot #7", "follow The Gray Homburg", "rest". Unique within a state.
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
   return actionNames({ ...observe(game, state), legal });
@@ -125,7 +138,7 @@ function whyNot(s: string, obs: Observation): string | null {
     if (card === undefined) return `${play[1]} is not a card in your hand`;
     if (card.why !== null) return `${handName(card)} cannot be played now: ${card.why}`;
     const target = play[2];
-    if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`))) return `${target} is not on the board`;
+    if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`) || (e.cast !== null && same(target, `${e.cast} (${e.name}) ${e.uid}`)))) return `${target} is not on the board`;
     return null;
   }
   const spend = /^spend (.+?)(, optional step first)?$/i.exec(t);
@@ -142,9 +155,48 @@ function whyNot(s: string, obs: Observation): string | null {
 }
 
 /**
+ * Rules 86-87: a typed answer to a pending scry, "scry: keep Jab #3, #4" with
+ * an optional "; discard ..." that must name the cards left out, or null when
+ * the command is not a scry answer. Any order of any shown cards is legal,
+ * though the screen lists only a few of them (core scryMenu).
+ */
+function scryAnswer(s: string, obs: Observation): ParseResult | null {
+  const t = s.replace(/\s+/g, " ").trim();
+  const byKey = /^scryPlace:([\d,]*)$/.exec(t);
+  const m = byKey === null ? /^scry:?\s*keep\b(.*)$/i.exec(t) : [t, byKey[1]!.split(",").filter((x) => x !== "").map((x) => `#${x}`).join(", ")];
+  const v = obs.screen;
+  if (m === null || v.view !== "encounter" || v.pending?.choice !== "scryPlace") return null;
+  const shown = [...v.pending.window, ...v.pending.revealed];
+  const [keepPart, discardPart] = m[1]!.split(";");
+  const read = (part: string): CardUid[] | string => {
+    const items = part.replace(/^\s*(nothing|none)\s*$/i, "").split(",").map((x) => x.trim()).filter((x) => x !== "");
+    const out: CardUid[] = [];
+    for (const item of items) {
+      const n = /#?(\d+)$/.exec(item);
+      const card = n === null ? undefined : shown.find((c) => c.uid === Number(n[1]));
+      if (card === undefined) return `${item} is not a card this scry shows`;
+      if (out.includes(card.uid)) return `${item} is named twice`;
+      out.push(cardUid(card.uid));
+    }
+    return out;
+  };
+  const window = read(keepPart!);
+  if (typeof window === "string") return { ok: false, error: `"${s}" cannot be done now: ${window}` };
+  if (discardPart !== undefined) {
+    const said = read(discardPart.replace(/^\s*discard\b/i, ""));
+    const out = shown.map((c) => c.uid).filter((u) => !window.includes(cardUid(u)));
+    if (typeof said === "string") return { ok: false, error: `"${s}" cannot be done now: ${said}` };
+    if ([...said].sort((a, b) => a - b).join() !== [...out].sort((a, b) => a - b).join()) return { ok: false, error: `"${s}" cannot be done now: the cards left out are the ones discarded, so "discard" must name exactly those, or be left off` };
+  }
+  const action: Action = { t: "scryPlace", window };
+  return { ok: true, legal: { key: actionKey(action), action } };
+}
+
+/**
  * Accepts the action's number in the list (from 1, as the screen shows it),
- * its exact name, or its ActionKey. With the screen it was typed on, a play
- * or spend that is not legal says why.
+ * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
+ * ..."). With the screen it was typed on, a play or spend that is not legal
+ * says why.
  */
 export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation): ParseResult {
   const s = input.trim();
@@ -157,9 +209,13 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  const scry = obs === undefined ? null : scryAnswer(s, obs);
+  if (scry !== null) return scry;
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
+  // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
+  // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).
   const canon = (name: string) => {
-    const t = name.toLowerCase().replace(/\s+/g, " ").trim();
+    const t = name.toLowerCase().replace(/\s+/g, " ").trim().replace(/ -> (.+?) \([^()]*\) (\d+)$/, " -> $1 $2");
     const m = /^spend (.*?)(, optional step first)?$/.exec(t);
     if (m === null) return t;
     return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;

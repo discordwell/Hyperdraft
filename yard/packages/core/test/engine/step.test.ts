@@ -49,12 +49,12 @@ describe("legalActions", () => {
     ]);
   });
 
-  it("offers only the scry placements while a scry is pending", () => {
+  it("offers only scry answers while a scry is pending: the cards as shown, each discarded alone, each moved to the front", () => {
     const s = fight();
     if (s.screen.screen !== "encounter") throw new Error();
     s.screen.enc.piles.window = [uid(4)];
-    s.screen.enc.pending = { choice: { choice: "scryPlace", card: uid(5), remaining: 0 }, stack: [] };
-    expect(legalActions(game, s).map((l) => l.key)).toEqual(["scryPlace:0", "scryPlace:1", "scryPlace:discard"]);
+    s.screen.enc.pending = { choice: { choice: "scryPlace", revealed: [uid(5)], shuffledAt: null }, stack: [] };
+    expect(legalActions(game, s).map((l) => l.key)).toEqual(["scryPlace:4,5", "scryPlace:5", "scryPlace:4", "scryPlace:5,4"]);
   });
 
   it("is empty only when the run is over", () => {
@@ -139,5 +139,20 @@ describe("step", () => {
     expect(s.screen.enc.piles.hand[0]!.paired).toBe(false);
     expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
     expect(s.screen.enc.progress.beats[0]!.steps[0]!.placed).toBe(0);
+  });
+
+  // Regression (wave 3b, found by X2's behaviour digest): the copy shared turnState.bothDead, so a play of a Both card
+  // marked dead (rule 168) pushed into the state it was stepped from, and every search that tried one changed the
+  // state it was shown. A copy may share only what state.ts marks readonly: the forced rolls, the cards, the defs.
+  it("a copy shares no object with its state but the readonly ones", () => {
+    const s = fight();
+    const sharedPaths: string[] = [];
+    const walk = (a: unknown, b: unknown, path: string): void => {
+      if (a === null || typeof a !== "object") return;
+      if (a === b) return void sharedPaths.push(path);
+      for (const k of Object.keys(a)) walk((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`);
+    };
+    walk(s, cloneState(s), "state");
+    expect(sharedPaths.filter((p) => !/^state\.run\.forced$|^state\.run\.deck\.\d+$|\.def$/.test(p))).toEqual([]);
   });
 });

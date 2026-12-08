@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, LeadDef } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -11,6 +11,7 @@ import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
+import { grantText } from "../ops/reward.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
@@ -169,6 +170,17 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
     for (const c of bossCases) if (caseReads(game, caseDef(content, c)).has(flag)) out.push(caseDef(content, c));
   }
   return [...new Set(out)];
+}
+
+/**
+ * Rule 118's consequence as the board shows it. A consequence's line names its nearest reader, this act's (run-whole.md
+ * 2.2, 2026-12-06: A1-7's says the midpoint gains a Goon); once only a later act's case reads the flag, the board says
+ * the flag's own meaning instead (rule 105), so the words never name a case that is past.
+ */
+function consequenceCold(game: Game, run: RunState, cold: Extract<ColdOutcome, { cold: "consequence" }>, day: number, own: readonly CaseDef[]): LeadCold {
+  const readers = flagReaders(game, run, cold.flag, day).filter((c) => !own.includes(c));
+  const here = readers.some((c) => c.act === run.act);
+  return { cold: "consequence", says: here ? cold.says : (game.content.flags[cold.flag]?.meaning ?? cold.says), cases: readers.map((c) => c.name) };
 }
 
 // ---------------------------------------------------------------------------
@@ -457,8 +469,17 @@ export type LeadInfo = {
   readonly pushedOutNext: boolean;
 };
 
-/** What a case pays as the board shows it (rules 100, 118): its gold, and whether a relic and a card come with it. */
-export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean };
+/**
+ * A take's offer (rule 100's elite's take; teeth, 2026-12-07): `rare`, a choice of rares; `power`, one of the decks'
+ * powers first, whatever its rarity, then rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose).
+ */
+export type TakeTier = "rare" | "power";
+
+/**
+ * What a case pays as the board shows it (rules 100, 118): its gold, whether a relic and a card come with it, and the
+ * takes its own close adds, soured or not, each by what it offers.
+ */
+export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakeTier[] };
 
 /**
  * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
@@ -471,23 +492,25 @@ export type LeadCold =
   | { readonly cold: "sours"; readonly days: number }
   | { readonly cold: "consequence"; readonly says: string; readonly cases: readonly string[] };
 
-/** Rules 100, 118: what a case of this tier pays; a soured lead pays no card. */
-export function rewardOf(game: Game, tier: CaseTier, soured: boolean): LeadPay {
-  return { gold: game.content.economy.gold[tier], relic: tier !== "normal", card: !soured };
+/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
+export function rewardOf(game: Game, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
+  // Each take keeps what it offers: on extra loose a power first (trunk check B: the lead had called it rares).
+  const takes = kase.onClose.flatMap((op): TakeTier[] => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
+  return { gold: game.content.economy.gold[kase.tier], relic: kase.tier !== "normal", card: !soured, takes };
 }
 
-/** rewardOf in words ("30 gold, a relic and a card"). */
-export function rewardText(game: Game, tier: CaseTier, soured: boolean): string {
-  const pay = rewardOf(game, tier, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : [])];
+/** rewardOf in words ("30 gold, a relic, a card and a rare card"); a take in its grant's words ("a power or a rare card"). */
+export function rewardText(game: Game, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): string {
+  const pay = rewardOf(game, kase, soured);
+  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...pay.takes.map((tier) => grantText({ grant: "card", tier }))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => caseDef(game.content, c));
-  const rewards = [...new Set(cases.map((c) => rewardText(game, c.tier, open.soured)))];
-  const pays = [...new Map(cases.map((c) => rewardOf(game, c.tier, open.soured)).map((p) => [`${p.gold}|${p.relic}|${p.card}`, p])).values()];
+  const rewards = [...new Set(cases.map((c) => rewardText(game, c, open.soured)))];
+  const pays = [...new Map(cases.map((c) => rewardOf(game, c, open.soured)).map((p) => [`${p.gold}|${p.relic}|${p.card}|${p.takes.join(",")}`, p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)
@@ -495,7 +518,7 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
     : action === "sour"
       ? { cold: "sours", days: leadDays(game, run, SOURED_DAYS) }
       : action === "consequence" && def.cold.cold === "consequence"
-        ? { cold: "consequence", says: def.cold.says, cases: flagReaders(game, run, def.cold.flag, open.lastDay + 1).filter((c) => !cases.includes(c)).map((c) => c.name) }
+        ? consequenceCold(game, run, def.cold, open.lastDay + 1, cases)
         : { cold: "vanishes" };
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {

@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { actionId, endTurnThroughEnemyTurn, observe, progressSteps, step } from "@yard/core";
+import { actionId, endTurnThroughEnemyTurn, legalAction, observe, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import {
@@ -24,7 +24,7 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
   for (let guard = 0; guard < 60 && state.screen.screen === "encounter" && enc(state).turn === turn; guard++) {
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
-    const action: Action = obs.legal.find((l) => l.key === key)!.action;
+    const action: Action = legalAction(game, state, key)!.action;
     actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
     const r = step(game, state, action);
     if (!r.ok) throw new Error(`rejected ${key}`);
@@ -37,15 +37,19 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
 
 describe("a Habit in play is worth what it does over the turns the case has left", () => {
-  // Big Sal's back office: two Goons, the talk, then Sal (36 HP) beside a 4-symbol ledger, a long fight at a starter deck's pace.
-  const bigSal = (habit: string) => start(noir, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
+  // Big Sal's back office as it was staged before tune-fights (2026-12-06), two Goons and Sal behind his desk until the
+  // talk, then Sal (36 HP) beside a 4-symbol ledger: a long fight at a starter deck's pace, which is what these read.
+  // Since rule 54's just in (2026-12-06, BRIEF 5.8) Sal, called by the talk, sits his first enemy turn out, so T2 talks
+  // on turn 1 with any lips or key; the talk asks 4 here, so the fight stays long.
+  const longOffice = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null"), parseOverride("cases.big_sals_back_office.beats.0.steps.0.goals.1.count=4")] });
+  const bigSal = (habit: string) => start(longOffice, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {
-    expect(t2Turn(noir, bigSal("filing_system")).actions).toContain("play filing_system");
+    expect(t2Turn(longOffice, bigSal("filing_system")).actions).toContain("play filing_system");
   });
 
   it("early in a long fight T2 plays Con Artist, 3 damage for every status its Rough Ups and Sweet Talks apply", () => {
-    expect(t2Turn(noir, bigSal("con_artist")).actions).toContain("play con_artist");
+    expect(t2Turn(longOffice, bigSal("con_artist")).actions).toContain("play con_artist");
   });
 
   it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
@@ -188,7 +192,8 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   // fill and its Defeat step is the fourth, as the vault's were.
   // The cage without his pickers' wave: since tune-attrition (2026-12-05) made them 18 HP with Hook 6, the one-turn leaf
   // prices the kill's cleared room at the two pickers it brings, which is not what this test reads (statuses by turns left).
-  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]")] });
+  // The rag chute at 3 (it is 2 since tune-fights, 2026-12-06), so the turn's spends after the kill do not close the case.
+  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
   const vault = (): GameState =>
     edit(start(cage, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);
@@ -204,6 +209,32 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   it("T2 kills the Ragman at 6 HP this turn, with a Jab and Shoe Leather in hand", () => {
     const { after } = t2Turn(cage, vault());
     expect(progressSteps(enc(after).progress)[3]!.filled).toBe(true);
+  });
+});
+
+// tune-midcheck (2026-12-06): T2's beam keeps each depth's best leaves, so a kill that closes the case but needs a
+// set-up play with a poor leaf of its own fell out of it. On the risky route (confirm seed 2007822, Big Sal's office on
+// day 3, turn 9) the expert held Shot of Rye, Rough Up and Jab with 2 energy and Big Sal at 18 HP with no Block: Rye,
+// then Rough Up (9 and Exposed) and Jab (6, 9 on Exposed) put him down and close the case; it put the Rough Up on a
+// Goon and died four turns later. A competent player never misses a kill that wins the encounter.
+describe("a kill that wins the encounter is never pruned", () => {
+  const office = applyOverrides(noir, { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"big_sal","cast":null,"ownStep":null},{"enemy":"mugger","cast":null,"ownStep":null}]')] });
+  const turnNine = (): GameState =>
+    edit(start(office, { case: "big_sals_back_office", deck: ["sweet_talk", "jab", "shot_of_rye", "rough_up", "duck", ...STARTER] }), (c) => {
+      const e = enc(c);
+      for (const i of [0, 1]) progressSteps(e.progress)[i]!.filled = true;
+      for (const w of e.waves) w.came = 1;
+      const [goon, sal] = e.enemies;
+      goon!.hp = 8;
+      sal!.hp = 18;
+      e.player.energy = 2;
+      e.turn = 9;
+    });
+
+  it("T2 plays Shot of Rye, then Rough Up and Jab on Big Sal, and closes the case", () => {
+    const { actions, after } = t2Turn(office, turnNine());
+    expect(after.screen.screen).not.toBe("encounter");
+    expect(actions).toEqual(expect.arrayContaining(["play shot_of_rye", "play rough_up", "play jab"]));
   });
 });
 

@@ -14,6 +14,8 @@ export type Hooks = {
   foldOk(): boolean;
   errors(): readonly string[];
   clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void };
+  /** Opens a place between cases by a frame's tags ("screen:map", "screen:walk"; test-hooks.ts `place`). */
+  place(tags: readonly string[]): Promise<void>;
 };
 
 const SHOTS = new URL("../shots/", import.meta.url).pathname;

@@ -6,14 +6,15 @@ import type { CardDef } from "@yard/core";
 import { cardId } from "@yard/core";
 import { allEnemies, apply, block, damage, draw, face, ifPaired, scry } from "../dsl.ts";
 
-const windowAtLeast4 = { cond: "compare", of: { count: "windowSize" }, atLeast: 4 } as const;
-const windowShows4 = { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: 4 } as const;
+// 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4.
+const windowAtLeast3 = { cond: "compare", of: { count: "windowSize" }, atLeast: 3 } as const;
+const windowShows3 = { cond: "compare", of: { count: "differentSymbols", in: "window" }, atLeast: 3 } as const;
 
 export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("telegraphed"), name: "Telegraphed", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
-    base: face(2, [damage(4, { times: 2 }), { op: "if", cond: windowAtLeast4, then: [damage(4, { times: 2 })], else: [] }]),
-    upgraded: face(2, [damage(5, { times: 2 }), { op: "if", cond: windowAtLeast4, then: [damage(5, { times: 2 })], else: [] }]),
+    base: face(2, [damage(4, { times: 2 }), { op: "if", cond: windowAtLeast3, then: [damage(4, { times: 2 })], else: [] }]),
+    upgraded: face(2, [damage(5, { times: 2 }), { op: "if", cond: windowAtLeast3, then: [damage(5, { times: 2 })], else: [] }]),
   },
   {
     id: cardId("bar_brawl"), name: "Bar Brawl", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lips"],
@@ -27,8 +28,11 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
-    base: face(1, [damage({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })]),
-    upgraded: face(1, [damage({ base: 0, per: 4, of: { count: "differentSymbols", in: "otherCards" } })]),
+    // 2026-12-06, BRIEF 5.10 (multi-hits times Grit): one hit and one more for each different symbol among the other cards
+    // in hand, so every hit carries Grit. Elementary, the same card read from the window, merged into it (act1-rulings
+    // 16-17); it topped out at one hit of 15 (20).
+    base: face(1, [damage(3, { times: { base: 1, per: 1, of: { count: "differentSymbols", in: "otherCards" } } })]),
+    upgraded: face(1, [damage(4, { times: { base: 1, per: 1, of: { count: "differentSymbols", in: "otherCards" } } })]),
   },
   {
     id: cardId("dig_up_dirt"), name: "Dig Up Dirt", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "lips"],
@@ -42,8 +46,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("cross_check"), name: "Cross-Check", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
-    base: face(1, [scry(3), { op: "if", cond: windowShows4, then: [draw(2)], else: [] }]),
-    upgraded: face(1, [scry(4), { op: "if", cond: windowShows4, then: [draw(2)], else: [] }]),
+    base: face(1, [scry(3), { op: "if", cond: windowShows3, then: [draw(2)], else: [] }]),
+    upgraded: face(1, [scry(4), { op: "if", cond: windowShows3, then: [draw(2)], else: [] }]),
   },
   {
     id: cardId("squeeze"), name: "Squeeze", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],

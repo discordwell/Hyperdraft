@@ -12,36 +12,40 @@
 //   that wave (their rims lit, stage/actors.ts), else over the way in it comes
 //   by, else at the picture's right edge. No words and no count of turns; its
 //   tooltip and its accessible name say it.
-// - An enemy the staged spend brings in, who acts in the coming enemy turn
-//   (core's endTurnPlan): its chips over its waiting figure (Big Sal behind his
-//   desk while "Talk terms" is staged), else at the way it comes in by, else at
-//   the right edge, so the plan the heart tag counts is the plan the chips show.
-//   A move its pattern picks as it comes in (rule 48) is not known yet: its chip
-//   is its face and the hidden glyph. Regression (screen look 1, defect 1): with
-//   "Talk terms" staged the tag read −3 and Big Sal, called in by it, hit for 12
-//   more, drawn nowhere.
+// - An enemy the end of your turn brings in (core's endTurnPlan), just in
+//   (rule 54): he sits the coming enemy turn out, so his row leads with the
+//   just-in mark and shows his move for the turn after, over his waiting figure
+//   (Big Sal behind his desk while "Talk terms" is staged), else at the way he
+//   comes in by, else at the right edge; the heart tag leaves him out. A move
+//   his pattern picks as he comes in (rule 48) is not known yet: its chip is his
+//   face and the hidden glyph. Regressions: screen look 1, defect 1 (with "Talk
+//   terms" staged the tag read −3 and Big Sal, called in by it, hit for 12 more,
+//   drawn nowhere); trunk check A, defect 1 (a staged spend's arrival with a
+//   known move drew no chip at all).
 //
 // Once settled each is the plan's (plan.ts): the room's move and the arrivals
 // as they land after the staged spend, and the tell the wave the spend leaves
 // due (the coal chute blocked brings 3 where nothing spent brings 2).
 
 import type { IntentView, PlanActor } from "@yard/core";
+import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { intentChips, tellChips } from "./chips.ts";
 import { ChipRow } from "./IntentChips.tsx";
+import { patternTip } from "./Pattern.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in and acts this turn, with a move picked as it comes in. It is not known yet." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in now and does not act this turn. Its move is picked as it comes in." }, hit: null };
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
@@ -49,9 +53,17 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
   return plan !== null ? plannedIntent(plan, sceneActor(plan.plan)) : intents.has("scene") ? intents.get("scene")! : m.enc.scene.intent;
 }
 
-export function sceneChips(m: EncounterModel, intent: IntentView | null): Chip[] {
+/**
+ * The Scene's chips, each tooltip with the Scene's pattern under its words (Pattern.tsx; the owner's late notes,
+ * 2026-12-06, item 10: the room showed only its move now), and what pressing its row does: open its panel.
+ */
+export function useSceneChips(m: EncounterModel, intent: IntentView | null): { readonly chips: Chip[]; readonly press: () => void } {
+  const store = useStore();
   const steps = stepsOf(m.enc.beats);
-  return intent === null ? [] : intentChips(intent, { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps });
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps };
+  const extra = patternTip(store.currentSession()?.pattern({ of: "scene" }) ?? null, intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx);
+  const chips = intent === null ? [] : intentChips(intent, ctx).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  return { chips, press: () => store.inspect({ kind: "scene" }) };
 }
 
 /** A row's tail: from its foot down to the spot it is about, ending in a ring there. */
@@ -70,7 +82,15 @@ function Tail(props: { readonly slot: WaySlot; readonly u: number; readonly of: 
   );
 }
 
-type Row = { readonly key: string; readonly spec: WaySpec; readonly chips: readonly Chip[]; readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } };
+type Row = {
+  readonly key: string;
+  readonly spec: WaySpec;
+  readonly chips: readonly Chip[];
+  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick" | "onContextMenu">;
+  readonly cursor?: string;
+  /** Rule 54: the row of one just in, drawn as the turn after's (ChipRow). */
+  readonly justIn?: boolean;
+};
 
 export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
@@ -80,9 +100,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const rows: Row[] = [];
 
   const intent = sceneIntent(m, plan, snap.intents);
-  const room = enc.scene.at === null ? [] : sceneChips(m, intent);
+  const scene = useSceneChips(m, intent);
+  const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined } });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
@@ -111,9 +132,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
       const name = a.arrival.cast ?? a.arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,
-        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy)),
+        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy), arrivalW(chips.length, a.justIn)),
         chips,
-        row: { "aria-label": a.unknown ? `${name} comes in and acts; its move is not picked yet` : `${name} comes in and intends: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
+        justIn: a.justIn,
+        row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
       });
     }
   }
@@ -125,7 +147,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slots[i]!} u={m.layout.u} of={r.key} />
       ))}
       {rows.map((r, i) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slots[i]!} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} />
       ))}
     </>
   );

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Writes one of YARD's finals folders (art-runs/yard-noir/final/<folder>, in
-# Git LFS) into the current checkout as real pictures, for the container's
-# bind mount (docker-compose.prod.yml). Reads the folder as a tar of LFS
+# Writes one of YARD's finals folders (a folder under art-runs/, in Git LFS,
+# that a release pin names) into the current checkout as real pictures, for
+# the container's read-only art-runs mount (docker-compose.prod.yml). Reads the folder as a tar of LFS
 # pointer files on stdin, which `make seed-yard-art` makes on the machine that
 # deploys (`git archive` with the smudge filter off) and streams to the
 # production host. So the host needs only git-lfs and this repository's
@@ -9,15 +9,17 @@
 # each pointer is turned into its picture by `git lfs smudge`, which downloads
 # that one object from the LFS server.
 #
-#   GIT_LFS_SKIP_SMUDGE=1 git archive <ref> -- art-runs/yard-noir/final/<folder> \
-#     | sh scripts/roguelike/seed-yard-art.sh <folder>
+#   GIT_LFS_SKIP_SMUDGE=1 git archive <ref> -- art-runs/<path> \
+#     | sh scripts/roguelike/seed-yard-art.sh art-runs/<path>
 #
 # Run from the repository root. Touches only that folder, and every file is
 # rewritten whatever is on disk now, so running it again is safe. Fails while
 # any file is still a pointer.
 set -eu
 
-dir="art-runs/yard-noir/final/$1"
+dir="$1"
+case "$dir" in art-runs/*) ;; *) echo "$dir: a folder under art-runs/" >&2; exit 1 ;; esac
+case "/$dir/" in */../*) echo "$dir: a folder under art-runs/" >&2; exit 1 ;; esac
 
 command -v git-lfs >/dev/null || { echo "install git-lfs first (apt-get install -y git-lfs)" >&2; exit 1; }
 [ -f .lfsconfig ] || { echo "run from the repository root (no .lfsconfig here)" >&2; exit 1; }

@@ -49,4 +49,9 @@ export const runCues: EventCueTable<RunCue | null> = {
   leadArrived: (e) => ({ effect: "pin", target: `[data-lead-id="${e.lead}"]` }),
   leadGone: (e) => ({ effect: e.why, target: `[data-lead-id="${e.lead}"]` }),
   runEnded: null,
+  // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
+  // until the screen gives them one (notes/acts-client-asks.md).
+  actStarted: null,
+  told: null,
+  ending: null,
 };

@@ -45,6 +45,11 @@ services:
       HYPERDRAFT_SPECTATOR_COOLDOWN: "${HYPERDRAFT_SPECTATOR_COOLDOWN:-30}"
       HYPERDRAFT_SPECTATOR_MAX_WALL_SECONDS: "${HYPERDRAFT_SPECTATOR_MAX_WALL_SECONDS:-5400}"
 
+      # The roguelike shelf (src/server/roguelike.py): each game's art is read from the art-runs mount below, in the
+      # folder its release pin names, and run logs posted beside a game go to the runlog service.
+      HYPERDRAFT_YARD_ART_ROOT: /app/art-runs
+      HYPERDRAFT_YARD_RUNLOG_URL: http://runlog:8031
+
     volumes:
       # Persistent claude-code home (auth credentials, session state).
       # Populated once via ``docker cp ~/.claude/.credentials.json hyperdraft:/root/.claude/``
@@ -63,15 +68,44 @@ services:
       - ${HYPERDRAFT_CARD_ART_PATH:-/opt/hyperdraft/assets/card_art}:/app/assets/card_art:ro
       - ${HYPERDRAFT_SCP_ART_PATH:-/opt/hyperdraft/frontend/public/scp-art}:/app/frontend/dist/scp-art:ro
 
-      # Four Dollars' art: the frozen finals folder the game ships with, pulled
-      # from Git LFS onto the host by ``make seed-yard-art`` and mounted where
-      # the page looks for it (art/B/). src/server/roguelike.py writes the
-      # page's art status from what is mounted; with nothing here every
-      # picture is drawn in code. Changing the folder: see the Makefile.
-      - ${HYPERDRAFT_YARD_ART_PATH:-/opt/hyperdraft/art-runs/yard-noir/final/B-frozen-acts}:/app/roguelike/four-dollars/art/B:ro
+      # YARD's art: the host's art-runs, read-only. Each game on the shelf is
+      # served the finals folder its release pin names (yard/games/<id>/release.json),
+      # pulled from Git LFS onto the host by ``make seed-yard-art``; a folder not
+      # seeded leaves every picture drawn in code. No game is named here.
+      - ${HYPERDRAFT_YARD_ART_RUNS_PATH:-/opt/hyperdraft/art-runs}:/app/art-runs:ro
 
+    restart: unless-stopped
+
+  # The roguelikes' run log service (yard/tools/play-server/hosted.ts, bundled
+  # into the image by scripts/roguelike/build-yard.sh): every run played on the
+  # site, recorded without a name, on its own volume, which outlives deploys.
+  # Reached only from inside the compose network; the site's server forwards
+  # POST /roguelike/<id>/runlog to it. Copy the records with
+  # scripts/roguelike/fetch-runs.sh. Its limits (RUNLOG_MAX_BYTES and the rest,
+  # hosted.ts) can be set in the host's .env.
+  runlog:
+    build:
+      context: .
+    init: true
+    command: ["node", "roguelike/_runlog/server.mjs"]
+    expose:
+      - "8031"
+    environment:
+      RUNLOG_DIR: /app/runs
+      RUNLOG_PORT: "8031"
+      RUNLOG_GAMES: /app/roguelike/games.json
+      RUNLOG_MAX_RUN: "${RUNLOG_MAX_RUN:-}"
+      RUNLOG_RUNS_PER_DAY: "${RUNLOG_RUNS_PER_DAY:-}"
+      RUNLOG_PER_MINUTE: "${RUNLOG_PER_MINUTE:-}"
+      RUNLOG_BURST: "${RUNLOG_BURST:-}"
+      RUNLOG_SOURCE_RUNS: "${RUNLOG_SOURCE_RUNS:-}"
+      RUNLOG_MAX_BYTES: "${RUNLOG_MAX_BYTES:-}"
+      RUNLOG_FREE_FLOOR: "${RUNLOG_FREE_FLOOR:-}"
+    volumes:
+      - hyperdraft-yard-runs:/app/runs
     restart: unless-stopped
 
 volumes:
   hyperdraft-claude-home:
   hyperdraft-storage:
+  hyperdraft-yard-runs:

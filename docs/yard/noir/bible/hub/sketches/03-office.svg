@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Menlo, monospace">
+<rect width="1440" height="900" fill="#1b1d24"/>
+<rect x="0" y="0" width="1440" height="900" fill="#2b2a2a" stroke="none" stroke-width="2" rx="0"/>
+<rect x="0" y="0" width="1440" height="48" fill="#2a2d36" stroke="#2a2d36" stroke-width="2" rx="0"/>
+<text x="16" y="31" font-size="15" fill="#8a8578" text-anchor="start" font-weight="normal">ACT 1  THE PRUITT GIRL   [day boxes]   heart 58/70   coin 132   deck 14   casebook  log</text>
+<polygon points="29,90 230,90 230,756 29,756" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="35" y="108" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">door</text>
+<polygon points="58,756 216,756 216,810 58,810" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="64" y="774" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">letter_slot</text>
+<polygon points="288,72 835,72 835,450 288,450" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="294" y="90" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">wall_map</text>
+<polygon points="878,90 1008,90 1008,342 878,342" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="884" y="108" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">calendar</text>
+<polygon points="1066,54 1397,54 1397,504 1066,504" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1072" y="72" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">window</text>
+<polygon points="1037,540 1426,540 1426,774 1037,774" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1043" y="558" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">cot</text>
+<polygon points="259,450 389,450 389,630 259,630" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="265" y="468" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">lamp_books</text>
+<polygon points="403,648 490,648 490,738 403,738" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="409" y="666" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">deck</text>
+<polygon points="518,585 634,585 634,639 518,639" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="524" y="603" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">four_dollars</text>
+<polygon points="648,630 806,630 806,756 648,756" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="654" y="648" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">notebook</text>
+<polygon points="821,594 950,594 950,720 821,720" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="827" y="612" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">case_file</text>
+<polygon points="950,540 1037,540 1037,666 950,666" fill="#c9a24a" fill-opacity="0.12" stroke="#c9a24a" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="956" y="558" font-size="13" fill="#e9c46a" text-anchor="start" font-weight="bold">telephone</text>
+<rect x="430" y="470" width="580" height="300" fill="#efe6d2" stroke="#efe6d2" stroke-width="2" rx="4"/>
+<text x="450" y="500" font-size="12" fill="#b3322b" text-anchor="start" font-weight="normal">PASSAGE (notebook page, risen; one click folds it back)</text>
+<text x="450" y="528" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal">[scene how already read at the case; the office shows</text>
+<text x="450" y="552" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal">the arrivals the scene did not tell]</text>
+<text x="450" y="576" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal"></text>
+<text x="450" y="600" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal">A note under the door, in pencil:  (channel joint)</text>
+<text x="450" y="624" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal" font-style="italic">Two hoods leaned on the newsstand on Ninth</text>
+<text x="450" y="648" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal" font-style="italic">every Friday for money the vendor never owed.</text>
+<text x="450" y="672" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal" font-style="italic">It was Friday.  (the what)</text>
+<text x="450" y="696" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal"></text>
+<text x="450" y="720" font-size="15" fill="#1b1d24" text-anchor="start" font-weight="normal">[pin drops into the wall map; the slot flutters]</text>
+<text x="720" y="880" font-size="13" fill="#8a8578" text-anchor="middle" font-weight="normal">M map   F case file   D deck   L log   Space: next</text>
+</svg>

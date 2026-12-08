@@ -5,14 +5,14 @@
 // Exits 1 if any loop of 3 or fewer distinct cards and relics gives back more
 // energy and more cards than it uses.
 //
-//   node packages/sim/bin/loops.ts [trials=20000] [seed=1] [--max-cards N] [--max-relics N] [--content path=value]...
+//   node packages/sim/bin/loops.ts [trials=20000] [seed=1] [--max-cards N] [--max-relics N] [--content path=value]... [--game ID]
 
-import { noir } from "@yard/content-noir";
-import { loopOf } from "@yard/core";
-import { applyOverrides, findLoops, energyGained, loopSize, parseOverride, probeDefaults, symbolFillers } from "../src/index.ts";
+import { gameArg, loopOf, withoutGame } from "@yard/core";
+import { applyOverrides, findLoops, energyGained, gameRefOf, loadGame, loopSize, manifestOf, parseOverride, probeDefaults, symbolFillers } from "../src/index.ts";
 import type { FoundLoop, Override } from "../src/index.ts";
 
-const args = process.argv.slice(2);
+const loaded = await loadGame(gameRefOf(manifestOf(gameArg(process.argv.slice(2)))));
+const args = withoutGame(process.argv.slice(2));
 const flag = (name: string): string | undefined => {
   const i = args.indexOf(name);
   return i < 0 ? undefined : args.splice(i, 2)[1];
@@ -23,7 +23,7 @@ const content: Override[] = [];
 for (let v = flag("--content"); v !== undefined; v = flag("--content")) content.push(parseOverride(v));
 const TRIALS = Number(args[0] ?? 20000);
 const SEED = Number(args[1] ?? 1);
-const game = applyOverrides(noir, { tuning: [], content });
+const game = applyOverrides(loaded, { tuning: [], content });
 
 const t0 = performance.now();
 const base = probeDefaults(game);

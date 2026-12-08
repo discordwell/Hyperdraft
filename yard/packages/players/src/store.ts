@@ -7,9 +7,12 @@
 // The log is written before the state, so a crash between the two leaves a
 // state behind its log, which `load` rebuilds by replay.
 
+import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Game, GameState } from "@yard/core";
+import type { Who } from "@yard/protocol";
+import { linesOf, runLogFromActions } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { replay } from "./session.ts";
 import type { LogLine, Rejection, SessionMeta } from "./session.ts";
@@ -22,6 +25,7 @@ export const FILES = {
   shown: "shown.json",
   report: "report.json",
   player: "player.json",
+  runlog: "runlog.jsonl",
 } as const;
 
 export class StoreError extends Error {}
@@ -60,7 +64,7 @@ export function readMeta(dir: string): SessionMeta {
   const path = join(dir, FILES.meta);
   if (!existsSync(path)) throw new StoreError(`${dir} holds no session (no ${FILES.meta}); start one with "new --dir ${dir} --seed N"`);
   const m = readJson(path);
-  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string")
+  if (!isObject(m) || m["schema"] !== 1 || typeof m["seed"] !== "number" || (m["difficulty"] !== "regular" && m["difficulty"] !== "hard") || typeof m["start"] !== "string" || typeof m["contentHash"] !== "string" || typeof m["coldOpen"] !== "string" || (m["tuning"] !== undefined && typeof m["tuning"] !== "string"))
     throw new StoreError(`${path} is not a session file`);
   return m as SessionMeta;
 }
@@ -129,4 +133,47 @@ export function readShown(dir: string): Shown {
 
 export function writeShown(dir: string, shown: Shown): void {
   writeAtomic(join(dir, FILES.shown), `${JSON.stringify(shown)}\n`);
+}
+
+/** Who plays the session: the model player.json names ({ "model": ... }), else a model called "session". */
+export function whoOf(dir: string): Who {
+  const path = join(dir, FILES.player);
+  if (!existsSync(path)) return { kind: "model", name: "session" };
+  try {
+    const p = JSON.parse(readFileSync(path, "utf8")) as { model?: unknown; runner?: unknown };
+    const name = [p.runner, p.model].filter((x): x is string => typeof x === "string").join(":");
+    return { kind: "model", name: name === "" ? "session" : name };
+  } catch {
+    return { kind: "model", name: "session" };
+  }
+}
+
+/**
+ * The session as a run log (BRIEF 5.13, @yard/protocol): runlog.jsonl, written again after each batch from the seed
+ * and the logged keys, so a model's run reads like a player's and a bot's. Its run id is the session folder's; it has
+ * no times (a batch is one shell call). The footer once the run is over.
+ */
+export function writeSessionRunLog(game: Game, dir: string, meta: SessionMeta, lines: readonly LogLine[], commit: string | null): void {
+  const name = dir.replace(/\/+$/, "").split("/").pop() ?? "session";
+  const id = `s-${name}`.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 64).padEnd(8, "0");
+  const built = runLogFromActions(
+    game,
+    { runId: id, playerId: "model-session-0000", who: whoOf(dir), commit, startedAt: null, setup: { seed: meta.seed, difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) } },
+    "live",
+    lines.map((l) => ({ key: l.key })),
+  );
+  if (!built.ok) return;
+  writeAtomic(join(dir, FILES.runlog), linesOf(built.log).map((l) => `${JSON.stringify(l)}\n`).join(""));
+}
+
+/** This checkout's commit, "-dirty" with tracked changes; null outside git: the build a session's run log names. */
+export function gitCommit(): string | null {
+  const yard = new URL("../../..", import.meta.url).pathname;
+  try {
+    const head = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], { cwd: yard, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=no", "--", "."], { cwd: yard, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() !== "";
+    return dirty ? `${head}-dirty` : head;
+  } catch {
+    return null;
+  }
 }

@@ -14,30 +14,41 @@
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
 // unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git).
 //
-//   pnpm game:frames [--workers N] [--force]
+//   pnpm game:frames [--workers N] [--force] [--game ID] [--tuning NAME]
+//       --tuning plays the game under one of its named tunings (BRIEF 5.11) and writes loops/frames.<NAME>.jsonl
 //   pnpm game:frames --seed N --every K [--skill expert] [--hard] [--out PATH]
 //       one whole run, every K-th state and the last, to draw whatever real play reaches (written to --out, by
 //       default loops/.cache/run-<skill>-<seed>-every-<K>.jsonl)
 
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { noir } from "../packages/content-noir/src/index.ts";
+import { pathIn } from "../packages/core/node/manifest.ts";
+import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
+// The places between cases are the client's city, which is the first game's (steps.ts needClient).
+import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
 import type { Frame, SkillName, Tagged, Where } from "../packages/sim/src/index.ts";
-import { NOIR, SKILLS, TRACE_SKILLS, everyFrames, frameId, runJobs, seedsOf } from "../packages/sim/src/index.ts";
-import { workersOf } from "./steps.ts";
-
-const YARD = fileURLToPath(new URL("..", import.meta.url));
-const CACHE = join(YARD, "loops/.cache");
-const OUT = join(YARD, "loops/frames.jsonl");
-const CACHE_KEEP = 5;
+import { SKILLS, TRACE_SKILLS, everyFrames, frameId, gameRefOf, loadGame, runJobs, seedsOf } from "../packages/sim/src/index.ts";
+import { loopGame, needClient, workersOf } from "./steps.ts";
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
   const i = argv.indexOf(name);
   return i < 0 ? undefined : argv[i + 1];
 };
+const manifest = loopGame(argv);
+needClient(manifest, "pnpm game:frames");
+const asWritten = await loadGame(gameRefOf(manifest));
+const tuningFlag = flag("--tuning");
+const named = tuningFlag === undefined || tuningFlag === defaultTuning(asWritten) ? undefined : tuningFlag;
+const game = named === undefined ? asWritten : withNamedTuning(asWritten, named);
+const ref = named === undefined ? gameRefOf(manifest) : { ...gameRefOf(manifest), tuning: named };
+
+const YARD = fileURLToPath(new URL("..", import.meta.url));
+const CACHE = join(YARD, "loops/.cache");
+const OUT = join(YARD, named === undefined ? "loops/frames.jsonl" : `loops/frames.${named}.jsonl`);
+const CACHE_KEEP = 5;
 const workers = workersOf(argv);
 const t0 = performance.now();
 const secs = () => ((performance.now() - t0) / 1000).toFixed(1);
@@ -52,8 +63,10 @@ function gameHash(): string {
       else if (/\.(ts|json)$/.test(name)) h.update(`${relative(YARD, p)}\n`).update(readFileSync(p));
     }
   };
-  for (const d of ["packages/core/src", "packages/mechanics/src", "packages/content-noir/src", "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
+  const pack = relative(YARD, dirname(pathIn(manifest, manifest.pack.module)));
+  for (const d of ["packages/core/src", "packages/mechanics/src", pack, "packages/sim/src", "packages/sim/policy"]) walk(join(YARD, d));
   h.update(readFileSync(fileURLToPath(import.meta.url)));
+  h.update(`tuning ${named ?? "default"}\n`);
   return h.digest("hex").slice(0, 16);
 }
 
@@ -74,8 +87,8 @@ if (every !== undefined) {
   const k = Number(every);
   if (!Number.isInteger(k) || k < 1) throw new Error("--every needs a whole number of 1 or more");
   const difficulty = argv.includes("--hard") ? "hard" : "regular";
-  const frames = everyFrames(noir, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
-  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}.jsonl`);
+  const frames = everyFrames(game, { kind: "run", skill, seed: Number(seedText), difficulty }, k);
+  const out = flag("--out") ?? join(CACHE, `run-${skill}-${seedText}-every-${k}${named === undefined ? "" : `-${named}`}.jsonl`);
   writeFrames(out, frames);
   console.log(`game:frames: ${frames.length} frames of ${skill}'s run on seed ${seedText} (${difficulty}), every ${k} actions, in ${secs()} s: ${out}`);
   process.exit(0);
@@ -93,10 +106,11 @@ if (existsSync(cached) && !argv.includes("--force")) {
 }
 
 /** What the frames must cover: a name, and whether a state's tags satisfy it. `need`: the report fails without it. */
-type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean };
+type Target = { readonly name: string; readonly need: boolean; readonly test: (t: Tagged) => boolean; readonly beatOf?: string };
 
-const content = noir.content;
+const content = game.content;
 const act1 = Object.values(content.cases).filter((c) => c.act === 1);
+const later = Object.values(content.cases).filter((c) => c.act !== 1);
 const days = content.economy.daysPerAct;
 const third = (d: number): "early" | "middle" | "late" => (d <= Math.ceil(days / 3) ? "early" : d <= Math.ceil((2 * days) / 3) ? "middle" : "late");
 const has = (t: Tagged, ...tags: string[]) => tags.every((x) => t.tags.includes(x));
@@ -105,22 +119,29 @@ const dayOf = (t: Tagged): number => Number(t.tags.find((x) => x.startsWith("day
 const targets: Target[] = [];
 const tag = (x: string) => targets.push({ name: x, need: true, test: (t) => has(t, x) });
 // The vocabulary, every value the coverage list names.
-for (const c of act1) tag(`case:${c.id}`);
+for (const c of [...act1, ...later]) tag(`case:${c.id}`);
+// The acts (2026-12-06): every act on screen, each later act's card, and the ending (a won run's Over screen).
+for (const a of content.acts) tag(`act:${a.act}`);
+for (const a of content.acts.slice(1)) tag(`act-card:${a.act}`);
 for (let b = 1; b <= Math.max(...act1.map((c) => c.beats.length)); b++) tag(`beat:${b}`);
-for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "dying"]) tag(x);
+for (const x of ["tier:normal", "tier:elite", "tier:boss", "turn-start", "tell", "wave-in", "just-in", "dying"]) tag(x);
 for (const x of ["scryPlace", "topdeck", "exhaustFromHand", "card", "eliteRelic", "bossRelic"]) tag(`choice:${x}`);
 for (const n of [0, 3, 5, 10]) tag(`drunk:${n}`);
 for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
 for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
-for (const x of ["board", "study", "fence", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
-for (let n = 2; n <= 5; n++) targets.push({ name: `screen:board leads:${n}`, need: true, test: (t) => has(t, "screen:board", `leads:${n}`) });
+for (const x of ["office", "study", "shop", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
+for (let n = 2; n <= 5; n++) targets.push({ name: `screen:office leads:${n}`, need: true, test: (t) => has(t, "screen:office", `leads:${n}`) });
+// Each act's office (office-and-city.md §2: the window and the props change by act); its map and districts are drawn
+// from it below.
+for (const a of content.acts) targets.push({ name: `screen:office act:${a.act}`, need: false, test: (t) => has(t, "screen:office", `act:${a.act}`) });
+for (const a of content.acts) targets.push({ name: `screen:shop act:${a.act}`, need: false, test: (t) => has(t, "screen:shop", `act:${a.act}`) });
 // Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
 for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
 // Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.
 for (const c of act1) {
   for (let b = 1; b <= c.beats.length; b++) {
     const at = [`case:${c.id}`, `beat:${b}`];
-    targets.push({ name: `${c.id} beat ${b}`, need: true, test: (t) => has(t, ...at) });
+    targets.push({ name: `${c.id} beat ${b}`, need: true, test: (t) => has(t, ...at), beatOf: c.id });
     targets.push({ name: `${c.id} beat ${b} first turn`, need: false, test: (t) => t.first && has(t, ...at, "turn-start") });
     targets.push({ name: `${c.id} beat ${b} later turn`, need: false, test: (t) => !t.first && has(t, ...at, "turn-start") });
   }
@@ -128,8 +149,13 @@ for (const c of act1) {
   targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
   targets.push({ name: `${c.id} wave in`, need: false, test: (t) => has(t, `case:${c.id}`, "wave-in") });
 }
+// Every later act's case at every beat, where real play shows it (Acts 2 and 3 are reached by fewer runs).
+for (const c of later) {
+  for (let b = 1; b <= c.beats.length; b++) targets.push({ name: `${c.id} beat ${b}`, need: false, test: (t) => has(t, `case:${c.id}`, `beat:${b}`) });
+  if (c.waves.length > 0) targets.push({ name: `${c.id} tell`, need: false, test: (t) => has(t, `case:${c.id}`, "tell") });
+}
 // Every screen between fights on an early, a middle and a late day.
-for (const x of ["board", "study", "fence", "reward", "rest", "relic", "lost"])
+for (const x of ["office", "study", "shop", "reward", "rest", "relic", "lost"])
   for (const when of ["early", "middle", "late"] as const) targets.push({ name: `screen:${x} ${when}`, need: false, test: (t) => has(t, `screen:${x}`) && third(dayOf(t)) === when });
 // The boss's relic comes on the act's last day only.
 for (const when of ["early", "middle", "late"] as const) targets.push({ name: `choice:eliteRelic ${when}`, need: false, test: (t) => has(t, "choice:eliteRelic") && third(dayOf(t)) === when });
@@ -137,7 +163,8 @@ for (const when of ["early", "middle", "late"] as const) targets.push({ name: `c
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
 // round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
-const ROUNDS = 5;
+// 10 (was 5) since tune-cards (2026-12-06): with the refit table and Black Coffee greedy reaches Drunk 10 less often.
+const ROUNDS = 10;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;
@@ -149,10 +176,18 @@ for (let r = 0; r < ROUNDS; r++) {
     const from = skill === "greedy" ? r * n : (r / 2) * n;
     for (const [i, s] of seedsOf("dev", n, 8000 + from).entries()) batch.push({ kind: "run", skill, seed: s, difficulty: (from + i) % 4 === 3 ? "hard" : "regular", at: 0 });
   }
-  for (let i = 0; i < 50; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 50 + i, difficulty: "regular", at: 0 });
+  // 120 a round (was 50): the sampled encounters draw any of the three acts' cases, about 70 of them.
+  for (let i = 0; i < 120; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 120 + i, difficulty: "regular", at: 0 });
+  // An Act 1 case's beat still without a frame after a round: 40 sampled encounters of that case alone the next round.
+  // Drawn from all three acts, a case came up about eight times in 600, and the Roofs' last beat is reached about one
+  // fight in fourteen (the trunk, 2026-12-07: five rounds without it).
+  const short = r === 0 ? [] : [...new Set(needed.filter((t) => t.beatOf !== undefined && !states.some(t.test)).map((t) => t.beatOf!))];
+  short.forEach((c, k) => {
+    for (let i = 0; i < 40; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_600_001 + r * 10_000 + k * 100 + i, difficulty: "regular", at: 0, case: c });
+  });
   // Long jobs first, so the pool ends together; the results back in play order.
   const jobs = batch.map((w, i) => ({ w, i })).sort((a, b) => Number(a.w.skill === "greedy") - Number(b.w.skill === "greedy") || a.i - b.i);
-  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: NOIR, runs: [w] })), workers);
+  const scanned = await runJobs("frameScan", jobs.map(({ w }) => ({ game: ref, runs: [w] })), workers);
   const byIndex: Tagged[][] = [];
   jobs.forEach(({ i }, j) => (byIndex[i] = scanned[j] ?? []));
   states.push(...byIndex.flat());
@@ -210,9 +245,41 @@ for (const t of chosen) {
   const k = frameId({ ...t.where, at: -1 });
   groups.set(k, [...(groups.get(k) ?? []), t.where].sort((a, b) => a.at - b.at));
 }
-const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: NOIR, wanted })), workers)).flatMap((r) => r ?? []);
+const taken = (await runJobs("frameTake", [...groups.values()].map((wanted) => ({ game: ref, wanted })), workers)).flatMap((r) => r ?? []);
 const order = new Map(chosen.map((t, i) => [frameId(t.where), i]));
 taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+
+/**
+ * The places between cases drawn from an office frame (office-and-city.md §1.1): the same save, the place in its tags,
+ * which the graphics loop opens (`__yard.place`). Of each act, the office with the most leads gives the map
+ * (`screen:map`), each district it has a pin in and one it has none in (`screen:district`, `district:<id>`), the
+ * close scene (`screen:close`) and the case file (`screen:file`); each act's first case's first turn gives the card
+ * before it (`screen:card`); the first run's cold open gives the opening's beats (`screen:prologue`,
+ * `prologue:<phase>`). Ids are the source frame's with `#` and the place.
+ */
+function placeFrames(from: readonly Frame[]): Frame[] {
+  const out: Frame[] = [];
+  const derive = (f: Frame, place: string, tags: readonly string[]): Frame => ({ id: `${f.id}#${place}`, tags: [...f.tags.filter((t) => !t.startsWith("screen:") && !t.startsWith("leads:")), ...tags], save: f.save });
+  for (const a of content.acts) {
+    const offices = from.filter((f) => f.tags.includes("screen:office") && f.tags.includes(`act:${a.act}`));
+    const best = offices.reduce<Frame | null>((b, f) => (b === null || f.save.run.leads.length > b.save.run.leads.length ? f : b), null);
+    if (best !== null) {
+      out.push(derive(best, "map", ["screen:map"]), derive(best, "close", ["screen:close"]), derive(best, "file", ["screen:file", `leads:${best.save.run.leads.length}`]));
+      const cases = best.save.run.leads.flatMap((l) => {
+        const t = content.leads[l.lead]?.target;
+        return t === undefined ? [] : t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);
+      });
+      const busy = [...new Set(cases.map((c) => noirCity.where[c]?.district).filter((d) => d !== undefined))];
+      for (const d of busy) out.push(derive(best, `district-${d}`, ["screen:district", `district:${d}`]));
+      const quiet = DISTRICT_IDS.find((d) => !busy.includes(d));
+      if (quiet !== undefined) out.push(derive(best, `district-${quiet}`, ["screen:district", `district:${quiet}`]));
+    }
+    const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
+    if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
+    if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel3"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
+  }
+  return out;
+}
 
 // The report: each target, the frame that covers it.
 const report: string[] = [];
@@ -235,7 +302,9 @@ if (missingNeeded > 0) {
   console.log("game:frames: FAILED: a tag value the vocabulary names, or a beat of an Act 1 case, has no frame");
   process.exit(1);
 }
-writeFrames(cached, taken);
+const places = placeFrames(taken);
+console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue)`);
+writeFrames(cached, [...taken, ...places]);
 copyFileSync(cached, OUT);
 // The cache keeps the last few games' frames (a branch switched back costs nothing), oldest dropped first.
 const kept = readdirSync(CACHE).filter((n) => /^frames-[0-9a-f]+\.jsonl$/.test(n)).sort((a, b) => statSync(join(CACHE, b)).mtimeMs - statSync(join(CACHE, a)).mtimeMs);

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
+import type { Told } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
@@ -14,6 +15,7 @@ import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
+import { SpeakerFace, StoryLines } from "../hub/parts.tsx";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -107,6 +109,8 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       );
     case "log":
       return <Log />;
+    case "notebook":
+      return <Notebook act={act} />;
     case "window":
     case "draw": {
       if (enc === null) return null;
@@ -168,6 +172,52 @@ function Log() {
   );
 }
 
+/**
+ * The notebook (office-and-city.md §2, §9.2): the story told so far, to read again (hub look, defect 4: a passage
+ * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
+ * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
+ */
+function Notebook(props: { readonly act: number }) {
+  const snap = useSnap();
+  const end = useRef<HTMLDivElement>(null);
+  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office];
+  const days = snap.journal.flatMap((j, i) => (j.told === undefined ? [] : [{ k: i, act: j.act, day: j.day, passages: passagesOf(j.told) }]));
+  // A run resumed from a save before the journal kept its tellings: today's, rebuilt from the state, still reads.
+  const last = snap.journal.findLast((j) => j.told !== undefined)?.told;
+  if (snap.told !== null && snap.told !== last && snap.obs !== null) days.push({ k: -1, act: snap.obs.run.act, day: snap.obs.run.day, passages: passagesOf(snap.told) });
+  const shown = days.filter((d) => d.passages.length > 0);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [shown.length]);
+  return (
+    <Drawer title="NOTEBOOK" kind="notebook">
+      {shown.length === 0 && <p className="serif">Nothing written yet.</p>}
+      {shown.map((d) => (
+        <section key={d.k} data-notebook-day={`${d.act}.${d.day}`} className="col" style={{ gap: 10, marginTop: 10 }}>
+          <div className="display" style={{ fontSize: "var(--fs-md)" }}>
+            ACT {d.act} · DAY {d.day}
+          </div>
+          {d.passages.map((p, n) => (
+            <div key={n} className="row" data-notebook-passage={p.where} style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+              <SpeakerFace speaker={p.speaker} act={props.act} className="face notebook-face" />
+              <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
+                <StoryLines lines={p.lines} />
+                {p.under !== undefined && (
+                  <>
+                    <hr style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
+                    <StoryLines lines={p.under} />
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+      <div ref={end} />
+    </Drawer>
+  );
+}
+
 const KEYS: readonly (readonly [string, string])[] = [
   ["1 to 9, 0", "select hand card 1 to 10"],
   ["P or Enter", "play the selected card, or aim it"],
@@ -180,6 +230,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],
   ["D X K C L", "draw pile, discard, deck, casebook, log"],
+  ["Between cases: M F N", "the map, the case file, the notebook"],
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the Fence"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],

@@ -1,0 +1,878 @@
+// A run's state on disk (DESIGN 2.1) and the rules that move it (2.5 to 2.8). `yard advance` does the reading and
+// writing; everything here decides, given what came back, what happens next. Nothing the session knows is kept
+// only in its memory (L113): `run.json` holds what the run was started with and `state.json` where it stands.
+//
+//   run.json    the theme sentence, the stops, the harness version, the plan in agent-hours, the stages proved
+//   state.json  per stage: status, round, the work of the round, the run id, the loop it is in, its outcome;
+//               the stops, the phases, the trust in the reference level, the steps back taken, a halt
+//
+// Every ceiling and bound comes from LIMITS in targets.ts.
+
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Verdict } from "../checks/types.ts";
+import { type Lane, type Phase, PHASES, PLAYER_CHECKS, type Shape, STAGES, STOP_OF, type StageId, type Work, certificateStageOf, dependentsOf, needsOf, stageOf, stepBackBounds } from "../graph.ts";
+import { LIMITS } from "../targets.ts";
+import { DEFAULT_PLAN, type Plan } from "./bill.ts";
+import type { Decision, DecisionKind } from "./decisions.ts";
+import type { JournalEvent, JournalRow } from "./journal.ts";
+import type { VerdictFile } from "./verdict.ts";
+
+// ---- run.json ---------------------------------------------------------------------------------------------------
+
+export type StopNo = 1 | 2 | 3;
+
+export type RunConfig = {
+  game: string;
+  theme: string;
+  /** The stops the run waits at. With none, each page is still written and the next phase starts at once (1.2). */
+  stops: StopNo[];
+  harness: string;
+  plan: Plan;
+  /** Whether the restart job is installed on this machine (2.8). Without it the run stops when its session ends. */
+  restartJob: boolean;
+  /** Stages whose shape and text have completed under the harness before; every other stage is a `first run`. */
+  proved: StageId[];
+  created: string;
+  /** The disk plan `yard new` printed (2.5), in bytes: what the game will write, and the floor kept above it. */
+  disk?: { readonly total: number; readonly floor: number; readonly items: readonly { readonly what: string; readonly bytes: number; readonly how: string }[] };
+};
+
+/** `--stops`: the three default stops, none, or only the finished game. */
+export function parseStops(word: string | undefined): StopNo[] | null {
+  if (word === undefined || word === "default" || word === "all") return [1, 2, 3];
+  if (word === "none") return [];
+  if (word === "done") return [3];
+  return null;
+}
+
+// ---- state.json -------------------------------------------------------------------------------------------------
+
+export type Status = "pending" | "ready" | "running" | "gating" | "done" | "failed" | "held";
+export type Outcome = "passed" | "listed" | "degraded" | "dropped";
+
+/** A failing verdict's distance from its line (2.5, the progress rule). `half`: half its interval, or 0. */
+export type Gap = { check: string; size: number; half: number };
+
+export type LoopState = {
+  /** Fix rounds taken after the first try. */
+  fix: number;
+  premise: boolean;
+  look: number;
+  redo: number;
+  amended: boolean;
+  /** Band rounds of a stage that is not a tuning stage. */
+  band: number;
+  /** Gated rounds of a getting-good or tuning loop, the first included. */
+  good: number;
+  /** Flat rounds in a row (the progress rule). */
+  flat: number;
+  /** The last round's worst gap. */
+  gap: Gap | null;
+  /** When the loop's first round was launched (tuning's hours). */
+  since: string | null;
+  /** At twice its plan in agent-hours the stage's next round is a premise attack (2.5). */
+  cost: "due" | "taken" | null;
+};
+
+export type Listed = { bands: string[]; defects: string[]; pictures: string[]; advisories: string[] };
+
+export type StageState = {
+  status: Status;
+  /** The round about to run, running, or last run. Rounds count on across steps back. */
+  round: number;
+  /** Which item of `work` the round is on. */
+  part: number;
+  /** "first", "fix", "premise", "look-fix", "redo", "get-good", "tune", "rerun", ... */
+  role: string;
+  why: string;
+  work: Work[];
+  /** The running part's workflow run id, or "job" or "session" once the session records its launch. */
+  run: string | null;
+  /** When the round's first part was launched. */
+  started: string | null;
+  /** When anything last happened to it. */
+  progress: string | null;
+  merged: string | null;
+  outcome: Outcome | null;
+  firstRun: boolean;
+  /** A stopped list or failed rows came back: revive it from its transcripts, never retry it fresh. */
+  revive: { run: string; stopped: { label: string; why: string }[]; failed: number } | null;
+  /** Another stage that must be done before this one launches (a certificate being renewed). */
+  after: StageId | null;
+  hold: string | null;
+  loop: LoopState;
+  listed: Listed;
+};
+
+export type StopState = { reached: string | null; left: string | null; visits: number; page: string | null };
+
+export type HaltReason = "gate-red" | "step-back-bound" | "disk-floor" | "image-failures" | "over-slots" | "api-gone" | "confirmed-action";
+
+/** The halts of DESIGN 2.8, and nothing else. */
+export const HALTS: Readonly<Record<HaltReason, string>> = {
+  "gate-red": "a gate red past its ceiling and its step back",
+  "step-back-bound": "a step-back bound reached",
+  "disk-floor": "the disk floor",
+  "image-failures": "more than 20%† of image requests failing in a batch",
+  "over-slots": "the harness's own process tree holding the machine above its slots for 20 minutes†",
+  "api-gone": "an API that does not come back after the prefix's probes",
+  "confirmed-action": "a deploy or other confirmed action",
+};
+
+export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
+
+export type Trust = { closed: false } | { closed: true; since: StageId; round: number; why: string; at: string };
+
+export type RunState = {
+  version: 1;
+  game: string;
+  stages: Record<StageId, StageState>;
+  phases: Record<Phase, { started: string | null }>;
+  stops: Record<`${StopNo}`, StopState>;
+  /** The reference level (2.7). Closed: every number that waits on it stays at its draft value. */
+  trust: Trust;
+  /** The harness's kind of player, as the last go-line verdict read it (4.4). */
+  goLine: "go" | "short" | null;
+  /** Steps back taken, by bound key (graph.ts, stepBackBounds). */
+  steps: Record<string, number>;
+  halt: Halt | null;
+  /** Every owner message ever queued, by key: each is queued once. */
+  messages: string[];
+  /** Messages the session has not yet said it sent (`advance --sent <key>`). Printed by every advance until then. */
+  outbox: { key: string; message: string; at: string }[];
+  finished: string | null;
+};
+
+const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null });
+const freshListed = (): Listed => ({ bands: [], defects: [], pictures: [], advisories: [] });
+
+export function initState(run: RunConfig, now: string): RunState {
+  const stages: Record<StageId, StageState> = {};
+  for (const s of STAGES)
+    stages[s.id] = {
+      status: "pending",
+      round: 1,
+      part: 0,
+      role: "first",
+      why: "its first round",
+      work: [...s.work],
+      run: null,
+      started: null,
+      progress: null,
+      merged: null,
+      outcome: null,
+      firstRun: !run.proved.includes(s.id),
+      revive: null,
+      after: null,
+      hold: null,
+      loop: freshLoop(),
+      listed: freshListed(),
+    };
+  const stop = (): StopState => ({ reached: null, left: null, visits: 0, page: null });
+  return {
+    version: 1,
+    game: run.game,
+    stages,
+    phases: { theme: { started: now }, act1: { started: null }, finish: { started: null } },
+    stops: { "1": stop(), "2": stop(), "3": stop() },
+    trust: { closed: false },
+    goLine: null,
+    steps: {},
+    halt: null,
+    messages: [],
+    outbox: [],
+    finished: null,
+  };
+}
+
+export const runPaths = (dir: string) => ({ run: join(dir, "run.json"), state: join(dir, "state.json") });
+
+function writeJson(file: string, value: unknown): void {
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(tmp, file);
+}
+
+/** What `yard new` (Y1) calls: the run folder, run.json and state.json. Refuses a folder that holds a run. */
+export function initRun(dir: string, config: Omit<RunConfig, "plan" | "proved" | "restartJob" | "harness"> & Partial<RunConfig>): RunConfig {
+  const p = runPaths(dir);
+  if (existsSync(p.run)) throw new Error(`${p.run} exists: this folder holds a run`);
+  mkdirSync(dir, { recursive: true });
+  const run: RunConfig = { harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], ...config };
+  writeJson(p.run, run);
+  writeJson(p.state, initState(run, run.created));
+  return run;
+}
+
+export function readRun(dir: string): RunConfig {
+  return JSON.parse(readFileSync(runPaths(dir).run, "utf8")) as RunConfig;
+}
+
+export function readState(dir: string): RunState {
+  const s = JSON.parse(readFileSync(runPaths(dir).state, "utf8")) as RunState;
+  if (s.version !== 1) throw new Error(`${runPaths(dir).state}: version ${String(s.version)} is not 1`);
+  return s;
+}
+
+/** Written whole and renamed into place, so a kill never leaves half a state file. */
+export const writeState = (dir: string, s: RunState): void => writeJson(runPaths(dir).state, s);
+
+// ---- a transition's record ----------------------------------------------------------------------------------------
+
+/** What one transition writes besides the state: journal rows and decisions. */
+export class Tx {
+  readonly rows: JournalRow[] = [];
+  readonly decisions: Decision[] = [];
+  readonly at: string;
+  constructor(at: string) {
+    this.at = at;
+  }
+  log(event: JournalEvent, key: string, fields: Record<string, unknown> = {}): void {
+    this.rows.push({ at: this.at, key, event, ...fields });
+  }
+  decide(stage: string, kind: DecisionKind, what: string, alternative: string, evidence: string, overrule: string, key: string): void {
+    this.decisions.push({ at: this.at, stage, kind, what, alternative, evidence, overrule, key });
+  }
+}
+
+// ---- a stage's result ---------------------------------------------------------------------------------------------
+
+/** What a shape's `finish({...})`, a job or the session returns, read at the boundary. Every field is optional. */
+export type StageResult = {
+  stopped: { label: string; why: string }[];
+  /** `failed` rows in the workflow's own journal. */
+  failed: number;
+  agentHours: number | null;
+  modelRuns: number;
+  /** Look-and-fix defects still open, worst first. */
+  open: { what: string; worst: number }[];
+  /** Pictures to redo, of a batch; cards and relics drawn in code; enemies and people still without one. */
+  redo: { keys: string[]; batch: number; drawn: string[]; missing: string[] } | null;
+  /** A step back the stage asks for: "solved" from players, tuning to the pool. */
+  stepBack: { to: StageId; why: string } | null;
+  halt: { reason: HaltReason; message: string } | null;
+  decisions: { kind: DecisionKind; what: string; alternative: string; evidence: string; overrule: string }[];
+};
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+export function parseResult(raw: unknown, failedRows = 0): StageResult {
+  const r = obj(raw);
+  const stopped = Array.isArray(r["stopped"]) ? r["stopped"].map(obj).map((x) => ({ label: String(x["label"] ?? ""), why: String(x["why"] ?? "") })) : [];
+  const open = Array.isArray(r["open"]) ? r["open"].map(obj).map((x) => ({ what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0 })) : [];
+  const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
+  const sb = obj(r["stepBack"]);
+  const h = obj(r["halt"]);
+  const decisions = Array.isArray(r["decisions"])
+    ? r["decisions"].map(obj).map((d) => ({ kind: (["owner-seat", "design", "tuning", "taste-proxy", "runner"].includes(String(d["kind"])) ? d["kind"] : "design") as DecisionKind, what: String(d["what"] ?? ""), alternative: String(d["alternative"] ?? ""), evidence: String(d["evidence"] ?? ""), overrule: String(d["overrule"] ?? "") }))
+    : [];
+  return {
+    stopped,
+    failed: failedRows,
+    agentHours: typeof r["agentHours"] === "number" ? r["agentHours"] : null,
+    modelRuns: typeof r["modelRuns"] === "number" ? r["modelRuns"] : 0,
+    open,
+    redo,
+    stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
+    halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
+    decisions,
+  };
+}
+
+/** The prefix's own words for a stage that never started because the API did not come back. */
+export const API_GONE = /^not started: the API did not come back/;
+
+// ---- what each verdict means (DESIGN 2.6) -----------------------------------------------------------------------
+
+type Cls = "gate" | "band" | "advisory";
+type State5 = Verdict["state"];
+
+export const CELLS: Readonly<Record<Cls, Readonly<Record<State5, string>>>> = {
+  gate: {
+    pass: "Merge.",
+    fail: "No merge. The faults go to a fix round.",
+    blind: "No merge.",
+    undecided: "Not allowed: a gate must be decidable. Read as a fail.",
+    untrusted: "No merge. The stage that renews the certificate runs first.",
+  },
+  band: {
+    pass: "Recorded.",
+    fail: "Another round. At the ceiling the gap is listed and the run goes on.",
+    blind: "The measurement moves to where the player loses and the check says where. No change may be made from the blind reading.",
+    undecided: "Listed as undecided. No change may be made from it.",
+    untrusted: "The number is shown as untrusted. No change may be made from it.",
+  },
+  advisory: { pass: "Recorded.", fail: "Listed on the page.", blind: "Listed.", undecided: "Listed.", untrusted: "Listed." },
+};
+
+/** The state a verdict was given, before the runner's settling: a gate's `undecided` is recorded as a fail. */
+const givenState = (v: Verdict): State5 => (v.state === "fail" && v.faults?.some((f) => f.code === "verdict.gate-undecided") ? "undecided" : v.state);
+
+export type Line = number | readonly [number, number] | null;
+
+export function gapOf(v: Verdict, line: Line): Gap {
+  if (typeof v.value === "number" && line !== null) {
+    const [lo, hi] = typeof line === "number" ? [line, line] : line;
+    const size = v.value < lo ? lo - v.value : v.value > hi ? v.value - hi : 0;
+    const half = v.interval ? Math.abs(v.interval[1] - v.interval[0]) / 2 : 0;
+    return { check: v.check, size, half };
+  }
+  return { check: v.check, size: Math.max(1, v.faults?.length ?? 0), half: 0 };
+}
+
+const inIntervals = (g: Gap): number => (g.half > 0 ? g.size / g.half : g.size);
+export const worstOf = (gaps: readonly Gap[]): Gap | null => gaps.reduce<Gap | null>((w, g) => (w === null || inIntervals(g) > inIntervals(w) ? g : w), null);
+
+/** Whether a round moved the last round's worst gap by more than the interval (2.5). The first round is not flat. */
+export function moved(previous: Gap | null, now: readonly Gap[]): boolean {
+  if (previous === null) return true;
+  const cur = now.find((g) => g.check === previous.check);
+  const half = cur?.half ?? previous.half;
+  return previous.size - (cur?.size ?? 0) > half;
+}
+
+export type Reading = {
+  cells: { check: string; cls: Cls; state: State5; then: string }[];
+  blocking: { check: string; state: State5; why: string }[];
+  /** Bands that fail or are blind: another round. */
+  bands: Gap[];
+  blindBands: string[];
+  /** Bands undecided or untrusted: listed; no change may be made from them. */
+  frozen: string[];
+  advisories: string[];
+  untrustedGates: string[];
+  go: { pass: boolean; evidence: string } | null;
+  gaps: Gap[];
+};
+
+/** A verdict file read against the 2.6 table. `asks`: requests to the stage's lanes still open. */
+export function readVerdicts(file: VerdictFile | null, gateError: string | null, asks: readonly string[], lineOf: (check: string) => Line): Reading {
+  const out: Reading = { cells: [], blocking: [], bands: [], blindBands: [], frozen: [], advisories: [], untrustedGates: [], go: null, gaps: [] };
+  if (gateError !== null || file === null) out.blocking.push({ check: "yard check", state: "fail", why: gateError ?? "no verdict file" });
+  // A gate that ran no check has looked at nothing, and a gate that looked at nothing has not passed (2.6).
+  else if (file.verdicts.length === 0 && file.refused.length === 0) out.blocking.push({ check: "yard check", state: "fail", why: "no check is registered for this stage's gate" });
+  for (const r of file?.refused ?? []) out.blocking.push({ check: r.id, state: "fail", why: `refused by the registry: ${r.reason}` });
+  for (const a of asks) out.blocking.push({ check: "asks", state: "fail", why: `an ask to this lane is open: ${a}` });
+  for (const v of file?.verdicts ?? []) {
+    const cls = (file?.classes[v.check] ?? "gate") as Cls;
+    const state = givenState(v);
+    if (v.check === PLAYER_CHECKS.goLine) {
+      out.go = { pass: v.state === "pass", evidence: v.evidence };
+      out.cells.push({ check: v.check, cls, state, then: v.state === "pass" ? "The player stands at go." : "The player stands short of go: the degraded mode (2.7)." });
+      continue;
+    }
+    out.cells.push({ check: v.check, cls, state, then: CELLS[cls][state] });
+    if (cls === "gate" && v.state !== "pass") {
+      out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
+      if (state === "untrusted") out.untrustedGates.push(v.check);
+      else out.gaps.push(gapOf(v, lineOf(v.check)));
+    }
+    if (cls === "band") {
+      if (state === "fail" || state === "blind") {
+        const g = gapOf(v, lineOf(v.check));
+        out.bands.push(g);
+        out.gaps.push(g);
+        if (state === "blind") out.blindBands.push(v.check);
+      } else if (state === "undecided" || state === "untrusted") out.frozen.push(v.check);
+    }
+    // An advisory is a list: on the page whenever it holds entries, with its count (3.2), or when it did not pass.
+    const listed = v.entries?.length ?? 0;
+    if (cls === "advisory" && (v.state !== "pass" || listed > 0)) out.advisories.push(listed > 0 ? `${v.check} (${listed})` : v.check);
+  }
+  return out;
+}
+
+// ---- moving a stage -------------------------------------------------------------------------------------------
+
+/** The work of a round by its role: a premise attack is one agent; look, redo and fix rounds are one shape. The briefs
+ * (harness/brief/cast.ts) read it too. */
+export function workFor(id: StageId, role: string): Work[] {
+  const s = stageOf(id);
+  const lastShape = [...s.work].reverse().find((w): w is Shape => w !== "job" && w !== "session" && w !== "page") ?? "solo";
+  if (s.work.includes("page")) return ["page"];
+  if (role === "premise") return ["solo"];
+  if (role === "look-fix") return ["look-fix"];
+  if (role === "redo") return ["art-batch"];
+  if (s.fix.includes(role) || role === "band") return [lastShape];
+  return [...s.work];
+}
+
+/** The stage's next round, pending until it can launch. */
+export function nextRound(s: RunState, tx: Tx, id: StageId, role: string, why: string, resetLoop = false): void {
+  const st = s.stages[id]!;
+  st.round += 1;
+  st.part = 0;
+  st.status = "pending";
+  st.role = role;
+  st.why = why;
+  st.work = workFor(id, role);
+  st.run = null;
+  st.started = null;
+  st.progress = tx.at;
+  st.merged = null;
+  st.outcome = null;
+  st.revive = null;
+  st.after = null;
+  st.hold = null;
+  if (resetLoop) {
+    st.loop = freshLoop();
+    st.listed = freshListed();
+  }
+  tx.log("round", `round|${id}|r${st.round}`, { stage: id, round: st.round, role, why });
+}
+
+function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
+  const st = s.stages[id]!;
+  st.loop.premise = true;
+  if (st.loop.cost === "due") st.loop.cost = "taken";
+  tx.log("premise", `premise|${id}|r${st.round + 1}`, { stage: id, round: st.round + 1, cause, what: "one agent on the strongest model writes down what the failed rounds assumed and tests it with a cheap probe" });
+  nextRound(s, tx, id, "premise", `a premise attack: ${cause}`);
+}
+
+export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true): void {
+  const round = id === null ? 0 : s.stages[id]!.round;
+  if (id !== null && failStage) s.stages[id]!.status = "failed";
+  const moving = STAGES.filter((x) => ["running", "gating"].includes(s.stages[x.id]!.status)).map((x) => x.id);
+  const message = `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} To carry on, answer this, then the session runs \`pnpm yard advance --game ${s.game} --resume "<what you said>"\`.`;
+  s.halt = { reason, stage: id, round, message, at: tx.at };
+  const key = `halt|${reason}|${id ?? "-"}|r${round}|${tx.at}`;
+  tx.log("halt", key, { stage: id ?? undefined, round, reason, why: HALTS[reason], detail });
+  sendMessage(s, tx, key, message);
+}
+
+/** One message to the owner, once for its key. It waits in the outbox until the session says it sent it. */
+export function sendMessage(s: RunState, tx: Tx, key: string, message: string): void {
+  if (s.messages.includes(key)) return;
+  s.messages.push(key);
+  s.outbox.push({ key, message, at: tx.at });
+  tx.log("message", `message|${key}`, { message });
+}
+
+/** `advance --sent <key>`: the session sent it. */
+export function markSent(s: RunState, tx: Tx, key: string): void {
+  const i = s.outbox.findIndex((m) => m.key === key);
+  if (i < 0) return;
+  s.outbox.splice(i, 1);
+  tx.log("message", `sent|${key}`, { sent: key });
+}
+
+/** The reference level closed (DESIGN 2.7, steps 2 to 4). */
+export function degrade(s: RunState, tx: Tx, id: StageId, why: string, evidence: string): void {
+  const round = s.stages[id]!.round;
+  if (s.trust.closed) return;
+  s.trust = { closed: true, since: id, round, why, at: tx.at };
+  tx.log("degraded", `degraded|${id}|r${round}`, {
+    stage: id,
+    round,
+    why,
+    then: [
+      "The reference level is closed. Every number that waits on it stays at its draft value: no cut, no economy change, no enemy resize. Structure checks and buffs backed by the lab still apply.",
+      "The run goes on: content, screens, art, the wiki, the pages.",
+      "Every stamp on every page reads untrusted, and the grade cannot be 'tuned'.",
+    ],
+  });
+  tx.decide(id, "owner-seat", `Closed the reference level at ${id} round ${round} and went on: ${why}`, "halt the run until the player stands at go", evidence, "a better player (the players' lane), then reset the stage and run advance", `degraded|${id}|r${round}`);
+}
+
+/** One step back along a fail edge (2.5). False when a bound refuses it; the bound is journaled. */
+export function stepBack(s: RunState, tx: Tx, from: StageId, to: StageId, why: string, role: string, evidence: string): boolean {
+  const bounds = stepBackBounds(from, to);
+  const over = bounds.find((b) => (s.steps[b.key] ?? 0) >= b.bound);
+  const round = s.stages[from]!.round;
+  if (over !== undefined) {
+    tx.log("bound", `bound|${from}>${to}|r${round}`, { stage: from, round, to, bound: over.what, taken: s.steps[over.key] ?? 0, of: over.bound });
+    return false;
+  }
+  for (const b of bounds) s.steps[b.key] = (s.steps[b.key] ?? 0) + 1;
+  const n = s.steps[`edge:${from}>${to}`]!;
+  tx.log("step-back", `step-back|${from}>${to}|${n}`, { stage: from, round, to, why, taken: n });
+  tx.decide(from, "runner", `Stepped back from ${from} to ${to} (${role}): ${why}`, `halt at ${from}`, evidence, "stop page: reset the stage instead", `step-back|${from}>${to}|${n}`);
+  nextRound(s, tx, to, role, `stepped back from ${from}: ${why}`, true);
+  reopen(s, tx, dependentsOf(to), `reopened: ${from} stepped back to ${to}`);
+  return true;
+}
+
+/** Stages whose input changed go round again. A stage that has not yet run is left as it is. */
+function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string): void {
+  const touched: StageId[] = [];
+  for (const id of ids) {
+    const st = s.stages[id]!;
+    if (st.round === 1 && st.started === null) {
+      if (st.status === "ready") st.status = "pending";
+      continue;
+    }
+    if (st.status === "running") tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: "it was running; its result will not be read" });
+    nextRound(s, tx, id, "rerun", why, true);
+    const stop = stageOf(id).stop;
+    if (stop !== undefined) s.stops[`${stop}`] = { ...s.stops[`${stop}`], reached: null, left: null };
+    touched.push(id);
+  }
+  if (touched.length > 0) tx.log("stale", `stale|${why}|${touched.join(",")}|${tx.at}`, { stages: touched, why });
+}
+
+/** The stage is done. Its stop, if it writes one, is reached. */
+export function endStage(s: RunState, tx: Tx, run: RunConfig, id: StageId, outcome: Outcome, commit: string): void {
+  const st = s.stages[id]!;
+  st.status = "done";
+  st.outcome = outcome;
+  st.progress = tx.at;
+  if (outcome !== "dropped") {
+    st.merged = commit;
+    tx.log("merge", `merge|${id}|r${st.round}`, { stage: id, round: st.round, commit, outcome });
+  } else tx.log("listed", `dropped|${id}|r${st.round}`, { stage: id, round: st.round, what: "the variant is dropped and listed" });
+  const stop = stageOf(id).stop;
+  if (stop !== undefined) reachStop(s, tx, run, stop);
+}
+
+function reachStop(s: RunState, tx: Tx, run: RunConfig, n: StopNo): void {
+  const stop = s.stops[`${n}`];
+  stop.visits += 1;
+  stop.reached = tx.at;
+  stop.left = null;
+  tx.log("stop", `stop|${n}|${stop.visits}`, { stop: n, visit: stop.visits, page: stop.page });
+  if (!run.stops.includes(n)) {
+    tx.decide(`stop ${n}`, "owner-seat", `Passed stop ${n} without the owner`, "wait for the owner", stop.page ?? "", "run with stops", `stop-passed|${n}|${stop.visits}`);
+    leave(s, tx, n, "passed without the owner");
+  }
+}
+
+function leave(s: RunState, tx: Tx, n: StopNo, how: string): void {
+  const stop = s.stops[`${n}`];
+  stop.left = tx.at;
+  tx.log("stop", `stop-left|${n}|${stop.visits}`, { stop: n, visit: stop.visits, left: how });
+  const next = PHASES[n];
+  if (next !== undefined && s.phases[next].started === null) s.phases[next].started = tx.at;
+  if (n === 3) {
+    s.finished = tx.at;
+    tx.log("finished", `finished|${stop.visits}`, { grade: gradeOf(s).grade });
+  }
+}
+
+/** What `yard go` (N5) calls to leave a stop the owner has read. */
+export function leaveStop(s: RunState, tx: Tx, n: StopNo): void {
+  const stop = s.stops[`${n}`];
+  if (stop.reached === null || stop.left !== null) throw new Error(`stop ${n} is not waiting`);
+  leave(s, tx, n, "the owner's go");
+}
+
+/** `advance --resume`: the owner answered a halt. The halted stage goes round again with its loop counts cleared. */
+export function resume(s: RunState, tx: Tx, said: string): void {
+  if (s.halt === null) throw new Error("the run is not halted");
+  const h = s.halt;
+  tx.log("by hand", `by-hand|resume|${tx.at}`, { what: `resumed after a halt (${h.reason}): ${said}` });
+  tx.log("resume", `resume|${h.reason}|${h.stage ?? "-"}|r${h.round}`, { stage: h.stage ?? undefined, round: h.round, said });
+  s.halt = null;
+  if (h.stage !== null && s.stages[h.stage]!.status === "failed") nextRound(s, tx, h.stage, "after-halt", `after the halt, the owner said: ${said}`, true);
+}
+
+// ---- after a gate ------------------------------------------------------------------------------------------------
+
+export type GateInput = {
+  readonly run: RunConfig;
+  readonly id: StageId;
+  readonly file: VerdictFile | null;
+  readonly gateError: string | null;
+  readonly results: readonly StageResult[];
+  readonly asks: readonly string[];
+  readonly lineOf: (check: string) => Line;
+  /** Runs the flat-game check (2.7) and returns its verdict, or null when no such check is registered. */
+  readonly flatGame: () => Promise<Verdict | null>;
+  /** The verdict file's path, for decisions' evidence. */
+  readonly evidence: string;
+  readonly commit: string;
+};
+
+const LOOK_ROUNDS = LIMITS["rounds.look-fix"].value;
+const [REDO_ROUNDS, REDO_SHARE] = LIMITS["rounds.art-redo"].value;
+const GOOD_ROUNDS = LIMITS["rounds.getting-good"].value;
+const [FLAT_PREMISE, FLAT_END] = LIMITS["progress.flat-rounds"].value;
+const [TUNE_ACT1, TUNE_RUN] = LIMITS["hours.tuning"].value;
+const PHASE_HOURS = LIMITS["phase.hours"].value;
+
+const hoursBetween = (a: string, b: string): number => (Date.parse(b) - Date.parse(a)) / 3_600_000;
+const mode = (run: RunConfig, id: StageId): "stop waiting" | "no stops" => (run.stops.includes(STOP_OF[stageOf(id).phase]) ? "stop waiting" : "no stops");
+
+/** Decides what follows a stage's gate, by DESIGN 2.5 to 2.7, and moves the state. */
+export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<void> {
+  const { run, id } = input;
+  const g = stageOf(id);
+  const st = s.stages[id]!;
+  const r = st.round;
+  const L = st.loop;
+  const reading = readVerdicts(input.file, input.gateError, input.asks, input.lineOf);
+  for (const c of reading.cells) tx.log("cell", `cell|${id}|r${r}|${c.check}`, { stage: id, round: r, check: c.check, cls: c.cls, state: c.state, then: c.then });
+  tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
+  L.since ??= st.started ?? tx.at;
+
+  const results = input.results;
+  results.forEach((res, i) => res.decisions.forEach((d, j) => tx.decide(id, d.kind, d.what, d.alternative, d.evidence, d.overrule, `result|${id}|r${r}|${i}|${j}`)));
+  const halt = results.find((x) => x.halt !== null)?.halt ?? null;
+  if (halt !== null) return haltRun(s, tx, halt.reason, id, halt.message);
+
+  // The go line (4.4). Short of go closes the reference level at once (2.7).
+  if (reading.go !== null) {
+    s.goLine = reading.go.pass ? "go" : "short";
+    if (!reading.go.pass && !s.trust.closed) {
+      degrade(s, tx, id, `the harness's kind of player stands short of go: ${reading.go.evidence}`, input.evidence);
+      return endStage(s, tx, run, id, "degraded", input.commit);
+    }
+  }
+
+  // Untrusted gates: the certificate is renewed first. With the level closed they are untrusted, not red (2.7).
+  const blocking = reading.blocking.filter((b) => !(s.trust.closed && b.state === "untrusted"));
+  const renewer = certificateStageOf(id);
+  if (!s.trust.closed && reading.untrustedGates.length > 0 && renewer !== null && renewer !== id) {
+    const why = `${reading.untrustedGates.join(", ")} read untrusted at ${id} round ${r}: the certificate is renewed first`;
+    if (s.stages[renewer]!.status === "done") nextRound(s, tx, renewer, "renew-certificate", why);
+    nextRound(s, tx, id, "after-renewal", `${renewer} renews the certificate first`);
+    s.stages[id]!.after = renewer;
+    return;
+  }
+
+  const asked = results.find((x) => x.stepBack !== null)?.stepBack ?? null;
+  if (asked !== null && !needsOf(id).has(asked.to)) tx.log("listed", `ignored|${id}|r${r}`, { stage: id, round: r, what: `asked to step back to ${asked.to}, which it does not need; ignored` });
+  else if (asked !== null) {
+    if (stepBack(s, tx, id, asked.to, asked.why, "step-back", input.evidence)) return;
+    tx.log("ceiling", `ceiling|step-back|${id}|r${r}`, { stage: id, round: r, loop: "step-back", mode: mode(run, id), then: "Halt." });
+    return haltRun(s, tx, "step-back-bound", id, `${id} asked to step back to ${asked.to} (${asked.why}), and the bound is reached.`);
+  }
+
+  if (blocking.length > 0) {
+    if (g.loop === "getting-good") {
+      if (s.trust.closed) {
+        tx.log("listed", `closed|${id}|r${r}`, { stage: id, round: r, what: `the certificate still fails; the reference level is closed since ${s.trust.since} (2.7)` });
+        return endStage(s, tx, run, id, "degraded", input.commit);
+      }
+      return gettingGood(s, tx, input, reading, `the certificate fails: ${blocking.map((b) => `${b.check} ${b.state}`).join(", ")}`);
+    }
+    return fixLoop(s, tx, input, `the gate failed: ${blocking.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}`);
+  }
+
+  // Look and fix (2.5): defects still open go round again, then to the page, worst first.
+  const defects = results.flatMap((x) => x.open).sort((a, b) => b.worst - a.worst);
+  if (defects.length > 0) {
+    if (L.look < LOOK_ROUNDS) {
+      L.look += 1;
+      return nextRound(s, tx, id, "look-fix", `${defects.length} defects still open: ${defects.map((d) => d.what).join("; ")}`);
+    }
+    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+    st.listed.defects = defects.map((d) => d.what);
+    tx.log("listed", `listed|defects|${id}|r${r}`, { stage: id, round: r, defects: st.listed.defects });
+  }
+
+  // Art redo (2.5): three rounds of at most 15% of a batch, then the packet is amended.
+  const redo = results.find((x) => x.redo !== null && x.redo.keys.length > 0)?.redo ?? null;
+  if (redo !== null) {
+    if (L.redo < REDO_ROUNDS) {
+      L.redo += 1;
+      const n = Math.min(redo.keys.length, Math.ceil((redo.batch * REDO_SHARE) / 100));
+      return nextRound(s, tx, id, "redo", `redo ${n} of ${redo.keys.length} pictures still failing (at most ${REDO_SHARE}% of a batch of ${redo.batch} a round)`);
+    }
+    if (!L.amended) {
+      L.amended = true;
+      tx.log("ceiling", `ceiling|art-redo|${id}|r${r}`, { stage: id, round: r, loop: "art-redo", mode: mode(run, id), then: "Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage." });
+      return nextRound(s, tx, id, "amend-packet", `${redo.keys.length} pictures still fail after ${REDO_ROUNDS} redo rounds: the style packet is amended`);
+    }
+    st.listed.pictures = [...redo.drawn.map((k) => `${k}: drawn in code`), ...redo.missing.map((k) => `${k}: no picture (fails coverage)`)];
+    tx.log("listed", `listed|pictures|${id}|r${r}`, { stage: id, round: r, pictures: st.listed.pictures });
+  }
+
+  st.listed.advisories = reading.advisories;
+  if (reading.bands.length > 0) {
+    if (g.loop === "tuning") return tuning(s, tx, input, reading);
+    if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
+    if (L.band < g.fix.length) {
+      L.band += 1;
+      return nextRound(s, tx, id, "band", bandWhy(reading));
+    }
+    tx.log("ceiling", `ceiling|band|${id}|r${r}`, { stage: id, round: r, loop: "fix", mode: mode(run, id), then: "At the ceiling the gap is listed and the run goes on." });
+    return endListed(s, tx, input, reading);
+  }
+  if (reading.frozen.length > 0) return endListed(s, tx, input, reading);
+  const listed = st.listed.defects.length + st.listed.pictures.length > 0;
+  return endStage(s, tx, run, id, listed ? "listed" : "passed", input.commit);
+}
+
+const bandWhy = (reading: Reading): string =>
+  `bands open: ${reading.bands.map((b) => `${b.check} ${Math.round(b.size * 100) / 100} out`).join(", ")}${reading.blindBands.length ? `; measure where the player loses for ${reading.blindBands.join(", ")}, and change nothing from the blind reading` : ""}`;
+
+/** Open bands listed, ranked by how far out they are, and the stage done. */
+function endListed(s: RunState, tx: Tx, input: GateInput, reading: Reading): void {
+  const st = s.stages[input.id]!;
+  const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}`);
+  st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading`)];
+  tx.log("listed", `listed|bands|${input.id}|r${st.round}`, { stage: input.id, round: st.round, bands: st.listed.bands });
+  endStage(s, tx, input.run, input.id, "listed", input.commit);
+}
+
+function fixLoop(s: RunState, tx: Tx, input: GateInput, why: string): void {
+  const { id } = input;
+  const g = stageOf(id);
+  const st = s.stages[id]!;
+  const L = st.loop;
+  if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
+  if (L.fix < g.fix.length) {
+    const role = g.fix[L.fix]!;
+    L.fix += 1;
+    return nextRound(s, tx, id, role, why);
+  }
+  if (!L.premise) {
+    tx.log("ceiling", `ceiling|fix|${id}|r${st.round}`, { stage: id, round: st.round, loop: "fix", mode: mode(input.run, id), then: "A premise attack, then one step back along the fail edge, then 2.7 or a halt." });
+    return premiseRound(s, tx, id, `${g.fix.length} fix rounds and the first try failed the gate: ${why}`);
+  }
+  switch (g.end) {
+    case "back": {
+      const to = g.back!.to;
+      if (stepBack(s, tx, id, to, why, "step-back", input.evidence)) return;
+      tx.log("ceiling", `ceiling|step-back|${id}|r${st.round}`, { stage: id, round: st.round, loop: "step-back", mode: mode(input.run, id), then: "Halt." });
+      return haltRun(s, tx, "step-back-bound", id, `${id} failed its gate past its fix rounds and its premise attack, and its step back to ${to} is at its bound. ${why}`);
+    }
+    case "degraded":
+      degrade(s, tx, id, why, input.evidence);
+      return endStage(s, tx, input.run, id, "degraded", input.commit);
+    case "drop":
+      tx.decide(id, "owner-seat", `Dropped ${id}'s variant: ${why}`, "halt the run", input.evidence, "ask for the variant again", `drop|${id}|r${st.round}`);
+      return endStage(s, tx, input.run, id, "dropped", input.commit);
+    case "halt":
+      return haltRun(s, tx, "gate-red", id, `${id} failed its gate past its fix rounds and its premise attack, and it has no step back. ${why}`);
+  }
+}
+
+/** The progress rule (2.5): returns "premise", "go on" or "end". */
+function progressRule(tx: Tx, id: StageId, L: LoopState, round: number, gaps: readonly Gap[]): "premise" | "go on" | "end" {
+  const worst = worstOf(gaps);
+  const didMove = moved(L.gap, gaps);
+  L.flat = didMove ? 0 : L.flat + 1;
+  tx.log("progress", `progress|${id}|r${round}`, { stage: id, round, worst, before: L.gap, moved: didMove, flat: L.flat });
+  L.gap = worst;
+  if (L.flat >= FLAT_END) return "end";
+  return L.flat === FLAT_PREMISE ? "premise" : "go on";
+}
+
+async function gettingGood(s: RunState, tx: Tx, input: GateInput, reading: Reading, why: string): Promise<void> {
+  const { id, run } = input;
+  const st = s.stages[id]!;
+  const L = st.loop;
+  L.good += 1;
+  const m = mode(run, id);
+  if (m === "stop waiting") {
+    if (L.good < GOOD_ROUNDS) return L.cost === "due" ? premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`) : nextRound(s, tx, id, "get-good", why);
+    tx.log("ceiling", `ceiling|getting-good|${id}|r${st.round}`, { stage: id, round: st.round, loop: "getting-good", mode: m, then: "The flat-game check (2.7), then one return to the pool, or the degraded mode." });
+  } else {
+    const next = progressRule(tx, id, L, st.round, reading.gaps);
+    if (next === "premise" || (next === "go on" && L.cost === "due")) return premiseRound(s, tx, id, next === "premise" ? "two flat rounds in a row" : `${id} is at twice its plan in agent-hours`);
+    if (next === "go on") return nextRound(s, tx, id, "get-good", why);
+    tx.log("ceiling", `ceiling|getting-good|${id}|r${st.round}`, { stage: id, round: st.round, loop: "getting-good", mode: m, then: "The progress rule: a third flat round ends the loop. The flat-game check (2.7), then one return to the pool, or the degraded mode." });
+  }
+  // 2.7, step 1: the flat-game check decides.
+  const flat = await input.flatGame();
+  const isFlat = flat !== null && flat.state !== "pass";
+  tx.log("gate", `flat-game|${id}|r${st.round}`, { stage: id, round: st.round, check: PLAYER_CHECKS.flatGame, state: flat?.state ?? "not registered", flat: isFlat, evidence: flat?.evidence ?? "no flat-game check is registered (Q4b): read as not flat" });
+  if (isFlat) {
+    const to = stageOf(id).back!.to;
+    if (stepBack(s, tx, id, to, `the flat-game check finds no depth: ${flat.evidence}`, "bold-lens", input.evidence)) return;
+  }
+  degrade(s, tx, id, isFlat ? `the game is flat and its one return to the pool is spent: ${flat.evidence}` : `the certificate still fails after its loop: ${why}`, input.evidence);
+  endStage(s, tx, run, id, "degraded", input.commit);
+}
+
+function tuning(s: RunState, tx: Tx, input: GateInput, reading: Reading): void {
+  const { id, run } = input;
+  const st = s.stages[id]!;
+  const L = st.loop;
+  L.good += 1;
+  const m = mode(run, id);
+  let end: string | null = null;
+  if (m === "stop waiting") {
+    const phase = stageOf(id).phase;
+    const cap = phase === "act1" ? TUNE_ACT1 : TUNE_RUN;
+    const hours = hoursBetween(L.since ?? tx.at, tx.at);
+    const phaseStart = s.phases[phase].started;
+    const phaseOut = phaseStart !== null && hoursBetween(phaseStart, tx.at) >= PHASE_HOURS[PHASES.indexOf(phase)]! && L.good >= 2;
+    if (hours >= cap) end = `${Math.round(hours * 10) / 10} hours of tuning, at its ceiling of ${cap}`;
+    else if (phaseOut) end = `the ${phase} phase's ${PHASE_HOURS[PHASES.indexOf(phase)]} hours are spent, after ${L.good} tuning rounds`;
+    else return L.cost === "due" ? premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`) : nextRound(s, tx, id, "tune", bandWhy(reading));
+  } else {
+    const next = progressRule(tx, id, L, st.round, reading.gaps);
+    if (next === "premise" || (next === "go on" && L.cost === "due")) return premiseRound(s, tx, id, next === "premise" ? "two flat rounds in a row" : `${id} is at twice its plan in agent-hours`);
+    if (next === "go on") return nextRound(s, tx, id, "tune", bandWhy(reading));
+    end = "the progress rule: a third flat round ends the loop";
+  }
+  tx.log("ceiling", `ceiling|tuning|${id}|r${st.round}`, { stage: id, round: st.round, loop: "tuning", mode: m, why: end, then: "Open bands listed, ranked." });
+  endListed(s, tx, input, reading);
+}
+
+// ---- which stages can launch, and where the run stands ----------------------------------------------------------
+
+const BUSY: readonly Status[] = ["ready", "running", "gating"];
+
+/** Pending stages whose needs are done: ready when their lanes are free and no stop holds them, else held. */
+export function readyStages(s: RunState): readonly StageId[] {
+  if (s.halt !== null) return [];
+  const out: StageId[] = [];
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    if (st.status !== "pending" && st.status !== "held") continue;
+    const waits = [...g.needs, ...(st.after ? [st.after] : [])].filter((n) => s.stages[n]!.status !== "done");
+    if (waits.length > 0) {
+      st.status = "pending";
+      st.hold = `needs ${waits.join(", ")}`;
+      continue;
+    }
+    const gate = PHASES.indexOf(g.phase);
+    const stop = gate > 0 ? s.stops[`${gate as StopNo}`] : null;
+    if (stop !== null && stop.left === null && !g.safeAcrossStop) {
+      st.status = "held";
+      st.hold = `stop ${gate}`;
+      continue;
+    }
+    const lanes: readonly Lane[] = g.lanes;
+    const busy = STAGES.find((o) => o.id !== g.id && BUSY.includes(s.stages[o.id]!.status) && o.lanes.some((l) => lanes.includes(l)));
+    if (busy !== undefined) {
+      st.status = "pending";
+      st.hold = `lane ${busy.lanes.filter((l) => lanes.includes(l)).join(", ")} (${busy.id})`;
+      continue;
+    }
+    st.status = "ready";
+    st.hold = null;
+    out.push(g.id);
+  }
+  return out;
+}
+
+export type Standing = "launches printed" | "waiting" | "at a stop" | "halted" | "finished";
+
+export function standingOf(s: RunState): Standing {
+  if (s.halt !== null) return "halted";
+  if (s.finished !== null) return "finished";
+  if (STAGES.some((g) => s.stages[g.id]!.status === "ready")) return "launches printed";
+  if (STAGES.some((g) => ["running", "gating"].includes(s.stages[g.id]!.status))) return "waiting";
+  if (([1, 2, 3] as const).some((n) => s.stops[`${n}`].reached !== null && s.stops[`${n}`].left === null)) return "at a stop";
+  return "waiting";
+}
+
+// ---- the grade (2.8) ------------------------------------------------------------------------------------------------
+
+export type Grade = { grade: "tuned" | "complete, untuned" | "not done"; why: string[] };
+
+/** The grade so far. A proposed number never decides it: † targets are advisory and never reach a band. */
+export function gradeOf(s: RunState): Grade {
+  if (s.halt !== null) return { grade: "not done", why: [`halted: ${HALTS[s.halt.reason]} at ${s.halt.stage ?? "the run"}`] };
+  const red = STAGES.filter((g) => s.stages[g.id]!.status === "failed").map((g) => g.id);
+  if (red.length > 0) return { grade: "not done", why: [`a gate is red at ${red.join(", ")}`] };
+  const why: string[] = [];
+  if (s.trust.closed) why.push(`the reference level is closed since ${s.trust.since} round ${s.trust.round} (2.7): ${s.trust.why}`);
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    if (st.status === "done" && st.listed.bands.length > 0) why.push(`bands open at ${g.id}: ${st.listed.bands.join("; ")}`);
+  }
+  if (s.goLine !== "go") why.push(s.goLine === null ? "the go line was not read in this run" : "the player stands short of go");
+  return why.length === 0 ? { grade: "tuned", why: [] } : { grade: "complete, untuned", why };
+}
+
+/** Exported for tests and for `yard stop` (N5): the stages that ran for the first time. */
+export const firstRuns = (s: RunState): readonly StageId[] => STAGES.filter((g) => s.stages[g.id]!.firstRun && s.stages[g.id]!.status === "done").map((g) => g.id);
+
+export type { JournalRow, Verdict };

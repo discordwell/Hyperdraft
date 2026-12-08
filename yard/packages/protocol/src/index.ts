@@ -4,3 +4,4 @@
 export * from "./text.ts";
 export * from "./names.ts";
 export * from "./narrate.ts";
+export * from "./runlog/index.ts";

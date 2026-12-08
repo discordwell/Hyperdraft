@@ -49,23 +49,25 @@ import { fileURLToPath } from "node:url";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import type { Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
+import { readManifest } from "../../packages/core/node/manifest.ts";
 import { artPaths } from "./catalog.ts";
 import { SIZE } from "./jobs.ts";
-import type { SkinId } from "./packets.ts";
-import { SKINS } from "./packets.ts";
-import { ACT_FIGURES } from "./acts.ts";
-import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
-import { ENEMY_NAMES, OWN_SKINS } from "./skins.ts";
-import { PEOPLE } from "./people.ts";
-import type { ArtKind, ArtRow } from "./rows.ts";
-import { artRows } from "./rows.ts";
-import type { Scene } from "./scenes.ts";
-import { PLATE_SCENES } from "./scenes.ts";
+// The finals are still the first game's (M2, 2026-12-07, moved its tables to its own folder and left this tool on them).
+import type { StyleId } from "../../games/four-dollars/art/packets.ts";
+import { STYLES } from "../../games/four-dollars/art/packets.ts";
+import { ACT_FIGURES } from "../../games/four-dollars/art/acts.ts";
+import { DEBTOR_FIGURES, debtorCasts } from "../../games/four-dollars/art/debtors.ts";
+import { ENEMY_NAMES, OWN_SKINS } from "../../games/four-dollars/art/skins.ts";
+import { PEOPLE } from "../../games/four-dollars/art/people.ts";
+import type { ArtKind, ArtRow } from "../../games/four-dollars/art/rows.ts";
+import { artRows } from "../../games/four-dollars/art/rows.ts";
+import type { Scene } from "../../games/four-dollars/art/scenes.ts";
+import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
 import type { Polygon, StageCut } from "./cuts.ts";
 import { STAGE_CUTS } from "./cuts.ts";
-import { HUB, OFFICE_SIZE } from "./hub.ts";
-import type { HubSpots } from "./hubspots.ts";
-import { HUB_SPOTS, readDesign } from "./hubspots.ts";
+import { HUB, OFFICE_SIZE } from "../../games/four-dollars/art/hub.ts";
+import type { HubSpots } from "../../games/four-dollars/art/hubspots.ts";
+import { HUB_SPOTS, readDesign } from "../../games/four-dollars/art/hubspots.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -667,16 +669,16 @@ function inAct1(r: ArtRow): boolean {
 }
 
 function main(argv: readonly string[]): number {
-  const style = argv[0] as SkinId | undefined;
+  const style = argv[0] as StyleId | undefined;
   const flag = (name: string): string | undefined => {
     const i = argv.indexOf(name);
     return i < 0 ? undefined : argv[i + 1];
   };
-  if (style === undefined || !SKINS.includes(style)) {
-    console.error(`usage: pnpm art:finals <${SKINS.join("|")}> [--from <raw dir>] [--out <dir>] [-j N]`);
+  if (style === undefined || !STYLES.includes(style)) {
+    console.error(`usage: pnpm art:finals <${STYLES.join("|")}> [--from <raw dir>] [--out <dir>] [-j N]`);
     return 2;
   }
-  const paths = artPaths(style);
+  const paths = artPaths(readManifest("four-dollars"), style);
   const from = resolve(flag("--from") ?? paths.rawDir);
   const out = resolve(flag("--out") ?? paths.finalDir);
   if (!existsSync(from) || !statSync(from).isDirectory()) {

@@ -4,14 +4,14 @@
 // against legalActions and clones the state once) and the whole bot loop
 // (legalActions to choose, then step).
 //
-//   node packages/sim/bin/bench.ts [encounters=3000]
+//   node packages/sim/bin/bench.ts [encounters=3000] [--game ID]
 
-import { noir } from "@yard/content-noir";
 import type { GameState } from "@yard/core";
-import { legalActions, step } from "@yard/core";
-import { encounterState, rand, randomEncounterSetup, randomPolicy } from "../src/index.ts";
+import { gameArg, legalActions, step, withoutGame } from "@yard/core";
+import { encounterState, gameRefOf, loadGame, manifestOf, rand, randomEncounterSetup, randomPolicy } from "../src/index.ts";
 
-const N = Number(process.argv[2] ?? 3000);
+const game = await loadGame(gameRefOf(manifestOf(gameArg(process.argv.slice(2)))));
+const N = Number(withoutGame(process.argv.slice(2))[0] ?? 3000);
 
 function bench(encounters: number, seedBase: number): { actions: number; stepNs: number; loopNs: number } {
   let actions = 0;
@@ -19,12 +19,12 @@ function bench(encounters: number, seedBase: number): { actions: number; stepNs:
   let loopNs = 0n;
   for (let i = 0; i < encounters; i++) {
     const r = rand(seedBase + i);
-    let state: GameState = encounterState(noir, randomEncounterSetup(noir, r), seedBase + i);
+    let state: GameState = encounterState(game, randomEncounterSetup(game, r), seedBase + i);
     for (let n = 0; n < 3000 && state.screen.screen === "encounter"; n++) {
       const t0 = process.hrtime.bigint();
-      const chosen = randomPolicy(r, legalActions(noir, state));
+      const chosen = randomPolicy(r, legalActions(game, state));
       const t1 = process.hrtime.bigint();
-      const result = step(noir, state, chosen.action, { events: false });
+      const result = step(game, state, chosen.action, { events: false });
       const t2 = process.hrtime.bigint();
       if (!result.ok) throw new Error(`rejected ${chosen.key}`);
       state = result.state;

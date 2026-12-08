@@ -9,23 +9,20 @@ REMOTE_DIR ?= /opt/hyperdraft
 
 .PHONY: help seed-art seed-art-local seed-yard-art seed-yard-art-local docker-build docker-up docker-down docker-logs
 
-# YARD's art for the roguelike shelf: the frozen finals folder Four Dollars
-# ships with (art-runs/yard-noir/final/<folder>, in Git LFS), taken from the
-# ref that deploys. docker-compose.prod.yml mounts the same folder. To serve
-# another: seed it with YARD_ART_FOLDER=<folder>, set
-# HYPERDRAFT_YARD_ART_PATH=/opt/hyperdraft/art-runs/yard-noir/final/<folder>
-# in the host's .env, and recreate the container (no rebuild).
-YARD_ART_FOLDER ?= B-frozen-acts
+# YARD's art for the roguelike shelf: the finals folder each release pin names
+# (yard/games/<id>/release.json "art", in Git LFS), at the ref that deploys
+# (scripts/roguelike/pinned-art.sh). docker-compose.prod.yml mounts the host's
+# art-runs read-only and the server reads each game's folder from it, so a pin
+# that names a new folder needs only this seed, no compose change.
 YARD_ART_REF ?= origin/main
-YARD_ART_DIR = art-runs/yard-noir/final/$(YARD_ART_FOLDER)
+YARD_ART_DIRS = $(shell scripts/roguelike/pinned-art.sh $(YARD_ART_REF))
 
 help:
 	@echo "Hyperdraft targets:"
 	@echo "  seed-art        Pull card art + scp-art onto the production host via Git LFS."
 	@echo "                  Idempotent. Run after first deploy or when art changes."
 	@echo "  seed-art-local  Same as seed-art but for the local checkout."
-	@echo "  seed-yard-art   Pull Four Dollars' frozen art onto the production host via Git LFS."
-	@echo "                  YARD_ART_FOLDER=<folder> picks another finals folder."
+	@echo "  seed-yard-art   Pull the art every roguelike's release pin names onto the production host via Git LFS."
 	@echo "  seed-yard-art-local  Same as seed-yard-art but for the local checkout."
 	@echo "  docker-build    Build the production image locally (no push)."
 	@echo "  docker-up       Start the local docker-compose stack."
@@ -55,14 +52,18 @@ seed-art-local:
 # deploy.sh's rsync leaves art-runs/ alone, and brings the script and
 # .lfsconfig, so run it after a deploy.
 seed-yard-art:
-	@echo ">> Seeding $(YARD_ART_DIR) on ${SSH_HOST}:${REMOTE_DIR} via Git LFS..."
-	GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $(YARD_ART_DIR) \
-	  | ssh ${SSH_HOST} "cd ${REMOTE_DIR} && git lfs install --local && sh scripts/roguelike/seed-yard-art.sh $(YARD_ART_FOLDER)"
+	@for dir in $(YARD_ART_DIRS); do \
+	  echo ">> Seeding $$dir on ${SSH_HOST}:${REMOTE_DIR} via Git LFS..."; \
+	  GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $$dir \
+	    | ssh ${SSH_HOST} "cd ${REMOTE_DIR} && git lfs install --local && sh scripts/roguelike/seed-yard-art.sh $$dir" || exit 1; \
+	done
 	@echo ">> YARD art seed complete."
 
 seed-yard-art-local:
 	git lfs install --local
-	GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $(YARD_ART_DIR) | sh scripts/roguelike/seed-yard-art.sh $(YARD_ART_FOLDER)
+	@for dir in $(YARD_ART_DIRS); do \
+	  GIT_LFS_SKIP_SMUDGE=1 git archive $(YARD_ART_REF) -- $$dir | sh scripts/roguelike/seed-yard-art.sh $$dir || exit 1; \
+	done
 
 docker-build:
 	docker compose -f docker-compose.prod.yml -p hyperdraft build

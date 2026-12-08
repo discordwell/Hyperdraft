@@ -8,7 +8,7 @@ import type { Effect, Game, GameState, RelicDef } from "@yard/core";
 import { cardUid, indexById, OPS_ALLOWED_IN, observe, relicText, triggerFeedsItself } from "@yard/core";
 import { archetypeRelics } from "../src/relics/archetype.ts";
 import { drinkingRelics } from "../src/relics/drinking.ts";
-import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryAt, setHand, start } from "./verify/helpers.ts";
+import { act, accepted, notSample, caseShape, edit, enc, end, flatEvents, play, scryKeepAll, setHand, start } from "./verify/helpers.ts";
 import { vocabGame } from "./verify/vocab-content.ts";
 
 /** This file's relics; part 1's samples are checked in content-plan.test.ts. */
@@ -57,15 +57,15 @@ const withWindow = (s: GameState, uids: number[]) =>
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
-    lead_pipe: "Whenever an enemy is defeated on your turn, if you have 3 or fewer Grit, gain 1 Grit.",
+    lead_pipe: "Whenever an enemy is defeated on your turn, gain 1 Grit.",
     prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 2 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy.",
-    bellboys_tip: "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.",
+    bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",
     calling_card: "At the start of each encounter, apply 1 Exposed to all enemies.",
     switchblade: "Whenever you apply Bleeding to an enemy, deal 2 damage to it.",
     forged_warrant: "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate.",
-    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 1 higher this turn.",
+    skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn.",
     marked_deck: "Whenever you spend a Paired card, next turn, draw 1 card.",
     sleeve_holdout: "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand.",
     reading_glasses: "Whenever you get a Hunch, gain 4 Block.",
@@ -128,12 +128,11 @@ describe("Bruiser", () => {
     expect(enc(s).player.statuses.grit).toBe(2);
   });
 
-  // The maintainer's ruling 13 (2026-12-04): "Per-kill relics (Lead Pipe, Prize Belt) fed by an elite's returning wave
-  // reach Grit 17 by turn 12. Each gets a cap or a once-a-turn limit in its words."
-  it("Lead Pipe stops at 4 Grit: two kills from 3 Grit make 4, not 5", () => {
+  // 2026-12-06, BRIEF 5.10: ruling 13's stop at 4 Grit is gone (no cap kept only for safety; Grit dies with the fight).
+  it("Lead Pipe has no top: two kills from 3 Grit make 5", () => {
     const s = play(G, edit(begin("x_three", ["x_sweep"], ["lead_pipe"]), (c) => void (enc(c).player.statuses.grit = 3)), 1);
     expect(enc(s).enemies).toHaveLength(1);
-    expect(enc(s).player.statuses.grit).toBe(4);
+    expect(enc(s).player.statuses.grit).toBe(5);
   });
 
   it("Lead Pipe: an enemy defeated in the enemy turn gives nothing", () => {
@@ -161,20 +160,23 @@ describe("Legwork", () => {
   it("Field Glasses: a scry deals 2 damage to every enemy, once per scry, the Loupe's bonus included", () => {
     let s = play(G, begin("x_three", ["x_scry2"], ["field_glasses", "pocket_loupe"]), 1);
     expect(hp(s)).toEqual([5, 5, 200]);
-    for (let i = 0; i < 3; i++) s = scryAt(G, s, 0);
+    const p = enc(s).pending?.choice;
+    expect(p?.choice === "scryPlace" ? p.revealed : []).toHaveLength(3);
+    s = scryKeepAll(G, s);
     expect(hp(s)).toEqual([3, 3, 198]);
   });
 
   it("Field Glasses: not an attack, so Exposed does not raise it (rule 64)", () => {
     let s = play(G, begin("x_post", ["x_exposed", "x_scry2"], ["field_glasses"]), 1, 1);
     expect(enc(s).enemies[0]!.statuses.exposed).toBe(1);
-    s = scryAt(G, scryAt(G, play(G, s, 2), 0), 0);
+    s = scryKeepAll(G, play(G, s, 2));
     expect(hp(s)).toEqual([198]);
   });
 
-  it("Field Glasses: a scry that reveals nothing deals nothing (rule 90)", () => {
+  // teeth (2026-12-07): rule 90 in the player's favour, a scry that reveals no card still counts as a scry.
+  it("Field Glasses: a scry that reveals nothing still counts, once (rule 90)", () => {
     const s = play(G, edit(begin("x_post", ["x_scry2"], ["field_glasses"]), (c) => void (enc(c).piles.unseen = [])), 1);
-    expect(hp(s)).toEqual([200]);
+    expect(hp(s)).toEqual([198]);
   });
 
   it("Flashlight: a window of 3 at the end of your turn gives 1 energy next turn", () => {
@@ -187,17 +189,22 @@ describe("Legwork", () => {
     expect(enc(s).player.energy).toBe(3);
   });
 
-  it("Bellboy's Tip: the rightmost non-Junk card left in the hand goes on top of the draw pile and is drawn first", () => {
-    const s = end(G, setHand(begin("x_post", ["x_lens", "x_lips", "bruise"], ["bellboys_tip"]), [1, 2, 3]));
-    expect(handUids(s)[0]).toBe(2);
-    expect(enc(s).piles.discard).toEqual(expect.arrayContaining([1, 3]));
-    expect(enc(s).piles.discard).not.toContain(2);
+  // tune-fights (2026-12-06): reworked, the rightmost card kept on the draw pile was worth -1.7 a bench fight.
+  it("Bellboy's Tip: turn 1 starts with 2 more cards in hand, and no later turn does", () => {
+    const deck = Array<string>(14).fill("x_boot");
+    let s = begin("x_post", deck, ["bellboys_tip"]);
+    expect(handUids(s)).toHaveLength(7);
+    s = end(G, s);
+    expect(handUids(s)).toHaveLength(5);
+    expect(handUids(begin("x_post", deck))).toHaveLength(5);
   });
 });
 
 describe("Grifter", () => {
-  it("Calling Card: every enemy starts with 1 Exposed, which lasts your turn 1", () => {
+  it("Calling Card: every enemy starts with 1 Exposed, which lasts your turns 1 and 2 (rule 76: kept the first time)", () => {
     let s = begin("x_three", ["x_boot"], ["calling_card"]);
+    expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
+    s = end(G, s);
     expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
     s = end(G, s);
     expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([0, 0, 0]);
@@ -233,10 +240,12 @@ describe("Grifter", () => {
 });
 
 describe("Fixer", () => {
-  it("Skeleton Key: three spends on turn 1, two on turn 2", () => {
+  // tune-fights (2026-12-06): 2 more on turn 1 (was 1).
+  it("Skeleton Key: four spends on turn 1, two on turn 2", () => {
     let s = begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_book"], ["skeleton_key"]);
-    expect(spendLimit(s)).toBe(3);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(spendLimit(s)).toBe(4);
+    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(accepted(G, s, { t: "endTurn", spend: [1, 2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(false);
     s = end(G, s);
     expect(spendLimit(s)).toBe(2);
     expect(accepted(G, s, { t: "endTurn", spend: handUids(s).slice(0, 3).map(cardUid), optionalFirst: false })).toBe(false);

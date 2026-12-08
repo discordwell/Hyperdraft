@@ -1,0 +1,235 @@
+// A day off as a place (office-and-city.md §1.5, §5): what it gives as a symbol and a number, why it is closed today,
+// and its look, which shows the day off before it is taken (the owner, 2026-12-06). The client keeps no rule of its own
+// about when a day off may be taken: a place is open exactly when its action is legal, and a closed one says the
+// observation's own reason (`offDutyNot`, ruling 22).
+
+import { useContext, useMemo } from "react";
+import type { BoardView, Observation } from "@yard/core";
+import { actionNames } from "@yard/protocol";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { keyOf } from "../../shared/app/legal.ts";
+import type { Frame } from "../../shared/layout/screens.ts";
+import type { LookRoute } from "../../shared/ui/Button.tsx";
+import { ActionButton, LookRouteContext } from "../../shared/ui/Button.tsx";
+import { Fence } from "../Fence.tsx";
+import { Rest } from "../Rest.tsx";
+import { Study } from "../Study.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { CountPips, Fact } from "../parts.tsx";
+import { OFF_DUTY_SYM } from "../Calendar.tsx";
+import type { DayOffKind } from "./places.ts";
+import { dayOffPlace } from "./places.ts";
+
+/** Why no day off may be taken today, from the observation: its own sentence where it gives one, else none left, else the lead that must be followed. */
+export function offDutyWhyNot(board: BoardView): string {
+  if (board.offDutyNot !== null) return board.offDutyNot;
+  if (board.offDutyLeft === 0) return "No days off are left in this act.";
+  if (board.mustFollow !== null) return "A lead must be followed today.";
+  return "Not today.";
+}
+
+/**
+ * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics
+ * owned; kept so a board still shown says what it said.
+ */
+const dutyPreviews = new WeakMap<Observation, { readonly study: number | null }>();
+
+export type DayOffFacts = {
+  readonly off: DayOffKind;
+  readonly key: string | null;
+  readonly sym: "heal" | "upgrade" | "coin";
+  /** The number beside its symbol: the heal, the upgrades, your gold. */
+  readonly n: string;
+  readonly title: string;
+  readonly line: string;
+  readonly whyNot: string;
+};
+
+const TITLE: Readonly<Record<DayOffKind, string>> = { rest: "Rest", study: "Study", fence: "The Fence" };
+
+/** A day off's facts on the board shown now. */
+export function useDayOff(off: DayOffKind): DayOffFacts {
+  const store = useStore();
+  const snap = useSnap();
+  const obs = (snap.shown ?? snap.obs)!;
+  const live = obs === snap.obs;
+  if (off === "study" && live && !dutyPreviews.has(obs)) {
+    const session = store.currentSession();
+    dutyPreviews.set(obs, { study: session?.previewStudy() ?? null });
+  }
+  const board = obs.screen.view === "board" ? obs.screen : null;
+  const key = keyOf(obs, "offDuty", (a) => a.what === off);
+  const place = dayOffPlace(obs.run.act, off);
+  // Rule 110's heal as the board states it (gameplay-client-asks.md, BoardView.restHeals): the page never steps the
+  // engine on a board frame to learn it.
+  const rest = board === null ? null : { heal: board.restHeals, after: obs.run.hp + board.restHeals };
+  // Study's count as the engine's Study gives it, with the relics owned (screen look 5, defect 2: the base economy's
+  // number while the Forged Library Card made it one more).
+  const study = dutyPreviews.get(obs)?.study ?? null;
+  const heal = rest?.heal ?? 0;
+  const line =
+    off === "rest"
+      ? heal === 0
+        ? `${place}. You are at full HP.`
+        : `${place}. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`
+      : off === "study"
+        ? `${place}. ${study === null ? "Upgrade cards." : `Upgrade ${study} ${study === 1 ? "card" : "cards"}.`}`
+        : `${place}. Buy cards and relics, or get rid of a card. You have ${obs.run.gold} gold.`;
+  return {
+    off,
+    key,
+    sym: OFF_DUTY_SYM[off],
+    n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
+    title: TITLE[off],
+    // The owner, 2026-12-06: a day off is looked at before it is taken.
+    line: `${line} ${off === "rest" ? "Uses" : off === "study" ? "Free to look; your first upgrade uses" : "Free to look; your first buy uses"} the day and one day off.`,
+    whyNot: board === null ? "Not today." : offDutyWhyNot(board),
+  };
+}
+
+/** A day off's sign: its symbol and number, pressed to look in (the owner, 2026-12-06); CLOSED with why when it is not allowed today. */
+export function DayOffSign(props: { readonly off: DayOffKind; readonly label: string; readonly className?: string }) {
+  const store = useStore();
+  const d = useDayOff(props.off);
+  const open = d.key !== null;
+  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
+  if (open)
+    return (
+      <span className="dayoff-sign" data-dayoff={props.off}>
+        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} onClick={() => store.askDayOff(props.off)}>
+          <Fact sym={d.sym} n={d.n} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          {props.label}
+        </button>
+      </span>
+    );
+  if (props.off !== "rest")
+    return (
+      // Closed today, still looked in: Study's upgrades and the Fence's wares, nothing pressable (peek look, defect 11).
+      <span className="dayoff-sign" data-dayoff={props.off} data-closed="true">
+        <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} onClick={() => store.askDayOff(props.off)}>
+          <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          {props.label}
+          <span className="closed-mark">CLOSED</span>
+        </button>
+      </span>
+    );
+  return (
+    // A disabled button takes no pointer and no focus, so a closed sign's words ride the span around it.
+    <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
+      <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
+        <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+        {props.label}
+        <span className="closed-mark">CLOSED</span>
+      </ActionButton>
+    </span>
+  );
+}
+
+/**
+ * Whether the day off on screen is taken: LOOKING while it is only looked at (nothing spent until the first upgrade,
+ * purchase or removal), DAY TAKEN after (the owner, 2026-12-06: "I should be able to back out if I want to check the
+ * study to see what I can upgrade before forcing a spend").
+ */
+export function DayMark(props: { readonly off: DayOffKind; readonly taken: boolean }) {
+  const first = props.off === "study" ? "your first upgrade" : props.off === "fence" ? "your first purchase or removal" : "resting";
+  // A closed day's look (peek look, defect 11): read only, CLOSED with why.
+  const closed = useContext(LookRouteContext)?.closed ?? null;
+  if (closed !== null)
+    return (
+      <span className="day-mark" data-day-mark="closed">
+        <Fact sym="closed" tone="paper" size={22} tip={{ title: "Closed today", line: closed }} />
+        CLOSED
+      </span>
+    );
+  return (
+    <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
+      <Fact
+        sym={props.taken ? "tick" : OFF_DUTY_SYM[props.off]}
+        tone="paper"
+        size={22}
+        tip={props.taken ? { title: "Day off taken", line: "It used today and one day off." } : { title: "Just looking", line: `Nothing is spent until ${first}. BACK leaves.` }}
+      />
+      {props.taken ? "DAY TAKEN" : "LOOKING"}
+    </span>
+  );
+}
+
+/** BACK out of a look: the day off untaken. */
+export function LookBack() {
+  const store = useStore();
+  const tip = useTip({ title: "Back", line: "Leave without taking the day off." });
+  return (
+    <button type="button" {...tip} className="btn-big" data-control="look-back" data-move-on="back" onClick={() => store.askDayOff(null)}>
+      BACK
+    </button>
+  );
+}
+
+/** The heal Rest gives, before it is taken: the scene, the heal, BACK and REST. */
+function RestLook() {
+  const d = useDayOff("rest");
+  const heal = Number(d.n.slice(1));
+  return (
+    <Rest heal={heal} look>
+      <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+        <LookBack />
+        <ActionButton actionKey={d.key} className="btn-big" moveOn="rest">
+          REST
+        </ActionButton>
+      </span>
+    </Rest>
+  );
+}
+
+/** Study or the Fence as entering would show it, its controls taking the day off with their first press. */
+function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Frame }) {
+  const store = useStore();
+  const whyNot = useDayOff(props.off).whyNot;
+  const session = store.currentSession();
+  const open = session?.lookDayOff(props.off) ?? null;
+  // A closed day looks too, nothing in it pressable (peek look, defect 11: the lamp and the Fence's sign only lit up).
+  const look = open ?? session?.lookClosedDayOff(props.off) ?? null;
+  const closed = open === null ? whyNot : null;
+  const route = useMemo<LookRoute | null>(() => {
+    if (look === null) return null;
+    const names = new Map(actionNames(look).map((n) => [n.legal.key as string, n.name]));
+    if (closed !== null) return { isLegal: () => false, nameOf: (k) => names.get(k) ?? k, press: () => undefined, closed };
+    return { isLegal: (k) => names.has(k), nameOf: (k) => names.get(k) ?? k, press: (k) => void store.takeDayOff(k), closed: null };
+  }, [look, closed, store]);
+  if (look === null || route === null) return null;
+  return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} frame={props.frame} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
+}
+
+/**
+ * A day off's place opens its look (the owner, 2026-12-06, BRIEF 5.9; it replaces the question the hub look's fix
+ * asked, defect 2): Study's upgrades, the Fence's wares, prices and removal, or Rest's heal, as taking it would show
+ * them, with nothing spent. BACK or Esc goes back with the day unspent; the first upgrade, purchase or removal (or
+ * REST) takes the day off, and the screen then says DAY TAKEN. Looking again shows the same wares: the look rolls
+ * nothing (core's lookOffDuty).
+ */
+export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Frame }) {
+  return (
+    <div className="dayoff-look" data-region="dayoff-look" data-look={props.off}>
+      {props.off === "rest" ? <RestLook /> : <ScreenLook off={props.off} frame={props.frame} />}
+    </div>
+  );
+}
+
+/**
+ * The days off left in the act as pips (rule 109): those the act's days no longer allow drawn hollow (ruling 22). Only
+ * those left are drawn: the act's total moves with relics (Late Hours) and the observation does not carry it (screen
+ * look 5, defect 2).
+ */
+export function DaysOffPips(props: { readonly board: BoardView }) {
+  const left = props.board.offDutyLeft;
+  const usable = props.board.offDutyUsable ?? left;
+  return (
+    <CountPips
+      on={left}
+      of={left}
+      usable={usable}
+      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}Rest, Study or the Fence.` }}
+      data={{ "off-duty-left": left, "off-duty-usable": usable }}
+    />
+  );
+}

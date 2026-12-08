@@ -5,7 +5,7 @@
 import type { OpModule } from "../rules.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { evalAmount } from "../engine/interpreter.ts";
-import { quantity, words } from "../text/grammar.ts";
+import { quantity, voiceOf, words } from "../text/grammar.ts";
 
 export const heal: OpModule<"heal"> = {
   execute(op, ctx, es) {
@@ -15,6 +15,6 @@ export const heal: OpModule<"heal"> = {
     if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
   },
   text(op, tc) {
-    return words("heal", quantity(tc, op.amount, () => ""));
+    return words(voiceOf(tc) === "it" ? "heals" : "heal", quantity(tc, op.amount, () => ""));
   },
 };

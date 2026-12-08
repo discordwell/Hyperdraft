@@ -181,13 +181,27 @@ export function stepShapeFaults(c: CaseDef): string[] {
 /** The words that name a person in a step's name: "The landlady" by "landlady", "Lottie Brandt" by "Lottie" or "Brandt". */
 function namesOf(name: string): RegExp {
   const words = /^the /i.test(name) ? [name.replace(/^the /i, "")] : name.split(/\s+/).filter((w) => !/^(old|abe)$/i.test(w));
-  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
+  // A possessive names the person's thing, not the person (Act 3's "Tuesday's marks" in the Reading Room, the book read
+  // the way Tuesday taught Augie to read).
+  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b(?!['’]s\\b)`, "i");
+}
+
+/**
+ * The people the story keeps out of an act's pictures, whom its steps still name: run-whole.md 1.3 (2026-12-06), "Act 1:
+ * traces. She is never drawn. Her room, her old crew, her bedroll and her page are." Dot's things are named in Act 1
+ * ("Dot's bedroll", "What Dot took"), and she is first drawn in Act 2's cold open.
+ */
+const UNDRAWN_IN: Readonly<Record<string, readonly number[]>> = { dot: [1] };
+
+/** The people a lint 20 clause reads for a case: those its act may draw. */
+function drawablePeople(content: Content, c: CaseDef) {
+  return Object.values(content.people).filter((p) => !(UNDRAWN_IN[p.id] ?? []).includes(c.act));
 }
 
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
-  const people = Object.values(content.people);
+  const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = new Set(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
@@ -211,7 +225,7 @@ const markX = (m: Mark): number => (typeof m === "number" ? m : m.x);
  */
 export function facingFaults(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
-  const people = Object.values(content.people);
+  const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = peopleAt(c, i);
     for (const s of b.steps) {
@@ -287,39 +301,33 @@ export function spotsInTheRow(c: CaseDef, largestRow: number, leftmost: (n: numb
 }
 
 // ---------------------------------------------------------------------------
-// Lint 22, the standing constraint: nothing grows you without limit inside an encounter
+// Lint 22, the standing constraint: nothing that outlasts the encounter is earned without limit inside it
 
 /** Hooks that fire a bounded number of times in an encounter: once, once a step, once a case. Every other hook can repeat as long as the fight does. */
 const BOUNDED_HOOKS: ReadonlySet<string> = new Set(["encounterStart", "caseClosed", "playerStepFilled", "anyStepFilled", "meterFull"]);
 
-/** An operation that heals or grows you for the rest of the encounter, or pays past it. */
-function grows(op: Op): boolean {
-  switch (op.op) {
-    case "gainGrit":
-    case "heal":
-    case "reward":
-      return true;
-    case "applyStatus":
-      return op.status === "grit" && op.target.sel === "player";
-    case "spendLimit":
-      return op.lasts === "encounter";
-    default:
-      return false;
-  }
+/**
+ * An operation whose gain outlasts the encounter: healing (HP carries to the next fight) and rewards (gold, cards and
+ * relics paid when the case closes). Grit, statuses, energy, cards drawn and the spend limit all end with the encounter
+ * (rules 83, 97), so growing them farms nothing (2026-12-06, BRIEF 5.10: no cap kept only for safety).
+ */
+function outlasts(op: Op): boolean {
+  return op.op === "heal" || op.op === "reward";
 }
 
 /**
- * Lint 22 (the maintainer's ruling 13, 2026-12-04: "no card or relic heals or grows the player by the turn or by the
- * kill without limit inside an encounter"): every relic and Habit trigger on a hook that can repeat in a fight (a kill,
- * a turn, a drink, a status, a spend) whose effect heals or grows you carries a cap in its words: a condition that it
- * stops at some count ("if you have 3 or fewer Grit").
+ * Lint 22 (the maintainer's ruling 13, 2026-12-04, narrowed by BRIEF 5.10 on 2026-12-06 to the job it has besides
+ * safety, anti-farm): every relic and Habit trigger on a hook that can repeat in a fight (a kill, a turn, a drink, a
+ * status, a spend) whose effect gives something that outlasts the encounter carries a cap in its words, so lingering
+ * earns nothing that leaves the fight. Growth that ends with the encounter has no limit; lint 12 and rule 160 bound
+ * what one turn can do.
  */
 export function uncappedGrowth(content: Content): string[] {
   const out: string[] = [];
   const check = (who: string, triggers: readonly Trigger[]) => {
     for (const t of triggers) {
-      if (BOUNDED_HOOKS.has(t.on) || !opsIn(t.effect).some(grows)) continue;
-      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when)) out.push(`${who}: grows you on ${t.on} with no cap`);
+      if (BOUNDED_HOOKS.has(t.on) || !opsIn(t.effect).some(outlasts)) continue;
+      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when)) out.push(`${who}: pays past the encounter on ${t.on} with no cap`);
     }
   };
   for (const r of Object.values(content.relics)) check(`relic ${r.id}`, r.passives.triggers);

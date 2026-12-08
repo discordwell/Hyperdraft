@@ -89,11 +89,28 @@ describe("the encounter layout", () => {
     expect(problems).toEqual([]);
   });
 
-  it("asks for landscape below 1024 by 700", () => {
-    expect(frameFor({ w: 900, h: 800 }).ok).toBe(false);
-    expect(frameFor({ w: 1200, h: 650 }).ok).toBe(false);
+  it("fits the whole box in any window down to 60% of it, and asks for landscape below that", () => {
     const big = frameFor({ w: 2880, h: 1800 });
     expect(big.ok && big.frame.scale).toBe(2);
+    // Regression (2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped."): 1920 by 720 took a box
+    // 720 high, shorter than any layout, and clipped the bottom of every screen; under 700 high only the ask showed.
+    for (const w of [819, 900, 1024, 1152, 1280, 1440, 1536, 1680, 1920, 2560])
+      for (const h of [480, 545, 600, 650, 700, 720, 768, 800, 900, 1080, 1200, 1440]) {
+        const f = frameFor({ w, h });
+        if (!f.ok) throw new Error(`${w}x${h} asks for landscape`);
+        const { size, scale, offset } = f.frame;
+        expect(size.w, `${w}x${h}`).toBeGreaterThanOrEqual(1024);
+        expect(size.h, `${w}x${h}`).toBeGreaterThanOrEqual(768);
+        expect(offset.x, `${w}x${h}`).toBeGreaterThanOrEqual(-0.001);
+        expect(offset.y, `${w}x${h}`).toBeGreaterThanOrEqual(-0.001);
+        expect(offset.x + size.w * scale, `${w}x${h}`).toBeLessThanOrEqual(w + 0.001);
+        expect(offset.y + size.h * scale, `${w}x${h}`).toBeLessThanOrEqual(h + 0.001);
+      }
+    // Between the two design sizes the box is the window, unscaled.
+    const mid = frameFor({ w: 1280, h: 800 });
+    expect(mid.ok && mid.frame).toMatchObject({ size: { w: 1280, h: 800 }, scale: 1, offset: { x: 0, y: 0 } });
+    expect(frameFor({ w: 390, h: 844 }).ok).toBe(false);
+    expect(frameFor({ w: 1200, h: 400 }).ok).toBe(false);
   });
 });
 

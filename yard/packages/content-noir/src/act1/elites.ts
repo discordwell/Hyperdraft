@@ -17,11 +17,21 @@ const shakedown = action("shakedown", "Shakedown", [attack(8)], "fist");
 export const act1Elites: readonly EnemyDef[] = [
   {
     // The maintainer's ruling 3 (act1-rulings.md, 2026-12-04): 36 HP, Shakedown kept at 8, so a 12-turn damage race
-    // is not the elite; he grows by Count the Money's Grit (lint 17). The retuning resizes him to the expert's elite.
-    id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 36,
+    // is not the elite; he grows by Count the Money's Grit (lint 17). tune-fights (2026-12-06), resized to the expert's
+    // elite: Call the Boys brings a Goon only while none stands (up to 1, was 2), and his office opens with one boy, not
+    // two (cases.ts). Measured on the expert's 300 forced boards at 70 HP: 41.2 HP over 7 turns, 25% deaths -> 16.2 over
+    // 5, 0.3% (8% at 25 HP). His question: put Sal down first, or his boy, whom he calls back while he stands.
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13: "Honestly being able to call in one guy is fine ... It's more
+    // like there was one guy who was calling two dudes and that's kind of crazy"): one Goon a call, and one at a time.
+    // tune-cards (2026-12-06, BRIEF 5.10: "you need to both allow for bolder play and plan for bolder play"): grown for the
+    // bold build, the elites x1.4 (Sal 36 -> 50, the Professor 44 -> 62; the Peacoat kept, his comment). With the reworked cards the
+    // expert's elites fell in 4.3 turns for 7.9 HP on Hard (dev[0..300)); at x1.4, 5.3 turns for 10.5 HP, inside the
+    // rulings' band (5-6 turns, 10-18 HP), while a build that took its deck's power still breaks them (notes/tune-cards).
+    id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 50,
     pattern: cycle([shakedown], [
-      action("call_the_boys", "Call the Boys", [summon(GOON, 1, 2)]),
-      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 1, self)]),
+      action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]),
+      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit a count (was 1), so a slow deck pays at his desk (the Ragman's comment).
+      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 2, self)]),
       shakedown,
     ]),
     triggers: [],
@@ -29,10 +39,17 @@ export const act1Elites: readonly EnemyDef[] = [
   {
     // "Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating." He grows by Laugh It Off's Grit (lint 17).
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP, then resize to the expert's elite."
-    id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 42,
+    // tune-fights (2026-12-06), resized: 48 HP, Two Swings 5 twice, Laugh It Off 1 Grit (was 42, 7 twice, 2 Grit), with
+    // Who paid him 4 (cases.ts). He was a 4-turn race whose Grit doubled every swing (19.3 HP, P90 42, 4% deaths at 70 HP
+    // on the expert's boards); now 15.0 over 5 (mean 6), P90 31, 0.2% (3% at 40 HP, 14% at 25). At 50 a deck of one
+    // symbol could not close his case (lint 1). His question: when to block and when to hit, since a laugh leaves him
+    // behind 12 Block just before his swings.
+    // tune-cards (2026-12-06): kept at 48 while Big Sal and the Professor grew x1.4: lint 1 (a deck of one symbol closes
+    // every case) fails his case from 50, and the expert meets him in about a tenth of its runs.
+    id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 48,
     pattern: cycle([], [
-      action("two_swings", "Two Swings", [attack(7, 2)], "fist"),
-      action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 2, self)]),
+      action("two_swings", "Two Swings", [attack(5, 2)], "fist"),
+      action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 1, self)]),
     ]),
     triggers: [],
   },
@@ -42,11 +59,17 @@ export const act1Elites: readonly EnemyDef[] = [
     // 2026-12-04): Hold Forth gains 1 Grit, so he grows (lint 17). The same
     // cycle, begun at Rap the Knuckles: he comes up the area steps of the School
     // on Cable Street with his ruler, while his lookouts duck away (cases.ts).
-    id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 44,
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and
+    // that's kind of crazy"): Class Is in Session brings a Pickpocket only while none stands (up to 1, was 2). At 2 he
+    // could keep two dips he had called beside him: on the expert's Hard every-elite route (dev[0..300); notes
+    // /tune-summons.notes.md) he called 1.3 a fight (P90 3, 6 at most) and had two of his own up at once.
+    // tune-cards (2026-12-06): 62 (x1.4 with the other elites; Big Sal's comment).
+    id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 62,
     pattern: cycle([], [
       action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
-      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 1, self)]),
-      action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 2)]),
+      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.
+      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 2, self)]),
+      action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]),
     ]),
     triggers: [],
   },

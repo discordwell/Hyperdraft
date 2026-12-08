@@ -7,22 +7,21 @@
 // on turns holding what makes spending more than placing symbols: Grease
 // Palm's spend limit, Both, Pocket, an open optional step.
 //
-// Fork 10, scry placement: T2 places each revealed card where the window
-// value is best, one at a time; the alternative searches every sequence of
-// placements. The exact search here knows the sample's whole reveal order,
-// so it bounds from above what any placement policy could gain. Two
-// measures: the window objective (scryObjective at the last placement) and
-// the turn's value afterwards (T2's best plan from where the scry leaves
-// the turn).
+// Fork 10, the scry's answer: a scry shows every card at once (rules 86-87,
+// 2026-12-06), so nothing about it is hidden when it is answered. T2 builds its
+// answer by insertion and single moves (scryChoice); the alternative tries
+// every answer (scryAnswers). Two measures: the window objective
+// (scryObjective of the answer) and the turn's value afterwards (T2's best
+// plan from where the scry leaves the turn).
 
-import type { Difficulty, EncSim, Game, GameState } from "@yard/core";
-import { cloneState, faceOf, newRun, observe, placeScried, scryOptions, seed, step } from "@yard/core";
+import type { CardUid, Difficulty, EncSim, Game, GameState } from "@yard/core";
+import { cloneState, faceOf, legalAction, newRun, observe, placeScried, seed, step } from "@yard/core";
 import { evaluate } from "./eval.ts";
 import { publicModel, simIn } from "./model.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
-import { expectedScryObjective, lastReveal, resolvePending, scryChoice, scryObjective, searchTurn } from "./turn-search.ts";
+import { resolvePending, scryAnswers, scryChoice, scryObjective, searchTurn } from "./turn-search.ts";
 
 export type SpendCase = {
   readonly tags: readonly string[];
@@ -37,26 +36,22 @@ export type ScryCase = {
   /** Cards this scry reveals, and the window it starts on. */
   readonly n: number;
   readonly window: number;
-  /** The window objective expected over the unseen pile (each later reveal drawn from it), placing greedily and by expectimax; null past the search limit. */
-  readonly greedyExpected: number | null;
-  readonly exactExpected: number | null;
-  /** On the sample's own reveal order: greedy, and the best sequence knowing every reveal in advance (hindsight). */
+  /** The window objective of T2's answer (scryChoice) and of the best answer of all. */
   readonly greedyWindow: number;
   readonly exactWindow: number;
-  /** Null when the placements were too many to search the turn after each. */
+  /** Null when the answers were too many to search the turn after each. */
   readonly greedyTurn: number | null;
   readonly exactTurn: number | null;
-  readonly sequences: number;
+  /** Answers tried. */
+  readonly answers: number;
 };
 
 export type ForkResult = { readonly spends: SpendCase[]; readonly scries: ScryCase[] };
 
 export type ForkJob = { readonly game: GameRef; readonly spec: BotSpec; readonly seeds: readonly number[]; readonly difficulty: Difficulty; readonly spendEvery: number };
 
-/** Sequences past this many are searched by the window objective only. */
+/** Answers past this many are searched by the window objective only. */
 const TURN_SEARCH_LIMIT = 150;
-/** Sequences past this many are not searched at all. */
-const WINDOW_SEARCH_LIMIT = 50_000;
 
 function samePlan(a: Plan, b: Plan): boolean {
   return JSON.stringify([a.plays, a.end?.spend.toSorted((x, y) => x - y), a.end?.optionalFirst]) === JSON.stringify([b.plays, b.end?.spend.toSorted((x, y) => x - y), b.end?.optionalFirst]);
@@ -91,62 +86,33 @@ function turnValue(game: Game, state: GameState, t2: T2Params): number {
   return searchTurn(game, state, { ...t2, chanceSamples: 0 }, { steps: 0 }).plans[0]!.value;
 }
 
-/** Every sequence of placements from a pending scry: each leaf's state and its window objective at the last placement. */
-function sequences(game: Game, state: GameState, out: { state: GameState; objective: number }[], limit: number): void {
-  if (out.length > limit) return;
-  const es = simIn(game, state);
-  const last = lastReveal(es);
-  for (const at of scryOptions(es.enc)) {
-    const objective = last ? scryObjective(es, at) : 0;
-    const child = cloneState(state);
-    const ces = simIn(game, child);
-    placeScried(ces, at);
-    if (!last && ces.enc.pending?.choice.choice === "scryPlace") sequences(game, child, out, limit);
-    else out.push({ state: child, objective });
-  }
+/** The state after answering the sample's pending scry with `window`. */
+function answered(game: Game, sample: GameState, window: readonly CardUid[]): GameState {
+  const child = cloneState(sample);
+  placeScried(simIn(game, child), window);
+  return child;
 }
 
-/** Objective evaluations past which the expectimax gives up. */
-const EXPECTIMAX_LIMIT = 300_000;
-
-function expected(game: Game, state: GameState, policy: "greedy" | "exact"): number | null {
-  return expectedScryObjective(simIn(game, state), policy, EXPECTIMAX_LIMIT);
-}
-
-/** Fork 10 on one sample whose first reveal of a scry is pending. */
+/** Fork 10 on one sample whose scry is pending, or null when it shows more cards than every answer can be tried for. */
 export function scryCase(game: Game, sample: GameState, t2: T2Params): ScryCase | null {
-  const es0 = simIn(game, sample);
-  const p = es0.enc.pending;
+  const es = simIn(game, sample);
+  const p = es.enc.pending;
   if (p === null || p.choice.choice !== "scryPlace") return null;
-  const n = 1 + Math.min(p.choice.remaining, es0.enc.piles.unseen.length);
-  const window = es0.enc.piles.window.length;
-  // Greedy: scryChoice at each reveal.
-  const g = cloneState(sample);
-  const ges = simIn(game, g);
-  let greedyWindow = 0;
-  for (let guard = 0; guard < 64 && ges.enc.pending?.choice.choice === "scryPlace"; guard++) {
-    const last = lastReveal(ges);
-    const a = scryChoice(ges);
-    if (a.t !== "scryPlace") break;
-    if (last) greedyWindow = scryObjective(ges, a.at);
-    placeScried(ges, a.at);
-    if (last) break;
-  }
-  const leaves: { state: GameState; objective: number }[] = [];
-  sequences(game, sample, leaves, WINDOW_SEARCH_LIMIT);
-  if (leaves.length > WINDOW_SEARCH_LIMIT) return null;
-  const exactWindow = Math.max(...leaves.map((l) => l.objective));
-  const searchTurns = leaves.length <= TURN_SEARCH_LIMIT;
+  const all = scryAnswers(es);
+  if (all === null) return null;
+  const greedy = scryChoice(es);
+  if (greedy.t !== "scryPlace") return null;
+  const scored = all.map((w) => ({ w, v: scryObjective(es, w) }));
+  const exactWindow = Math.max(...scored.map((x) => x.v));
+  const searchTurns = all.length <= TURN_SEARCH_LIMIT;
   return {
-    n,
-    window,
-    greedyExpected: expected(game, sample, "greedy"),
-    exactExpected: expected(game, sample, "exact"),
-    greedyWindow,
+    n: p.choice.revealed.length,
+    window: es.enc.piles.window.length,
+    greedyWindow: scryObjective(es, greedy.window),
     exactWindow,
-    greedyTurn: searchTurns ? turnValue(game, g, t2) : null,
-    exactTurn: searchTurns ? Math.max(...leaves.map((l) => turnValue(game, l.state, t2))) : null,
-    sequences: leaves.length,
+    greedyTurn: searchTurns ? turnValue(game, answered(game, sample, greedy.window), t2) : null,
+    exactTurn: searchTurns ? Math.max(...all.map((w) => turnValue(game, answered(game, sample, w), t2))) : null,
+    answers: all.length,
   };
 }
 
@@ -160,23 +126,21 @@ export function forkRuns(game: Game, spec: BotSpec, seeds: readonly number[], di
   for (const s of seeds) {
     let state: GameState = newRun(game, { seed: seed(s), difficulty });
     bot.reset();
-    let prevScry = false;
     for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
       const obs = observe(game, state);
       const model = publicModel(game, state);
       if (state.screen.screen === "encounter") {
         const enc = state.screen.enc;
-        const scrying = enc.pending?.choice.choice === "scryPlace";
-        if (scrying && !prevScry) {
+        // Each pending scry is one decision: one action answers it.
+        if (enc.pending?.choice.choice === "scryPlace") {
           const c = scryCase(game, model.sample(0), t2);
           if (c !== null) scries.push(c);
         }
-        prevScry = scrying;
         if (enc.pending === null && enc.outcome === null && enc.turnState.played === 0 && turnStarts++ % spendEvery === 0) spends.push(spendCase(game, model.sample(0), t2));
       }
       const d = bot.decide(obs, model);
-      const legal = obs.legal.find((l) => l.key === d.key);
-      if (legal === undefined) throw new Error(`forks: ${d.key} is not legal`);
+      const legal = legalAction(game, state, d.key);
+      if (legal === null) throw new Error(`forks: ${d.key} is not legal`);
       const r = step(game, state, legal.action, { events: false });
       if (!r.ok) throw new Error("forks: a legal action was rejected");
       state = r.state;

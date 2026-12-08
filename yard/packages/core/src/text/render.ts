@@ -23,9 +23,18 @@
 import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
-import { statusGroupText } from "../ops/applyStatus.ts";
+import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
+import type { StatusKey } from "../statuses.ts";
+import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
+import type { Words } from "./words.ts";
+import { wordsOf } from "./words.ts";
+
+/** Whether a status lasts the encounter (ticks never). */
+function lasts(tc: TextCtx, id: StatusKey): boolean {
+  return statusKit(statusTableOf(tc.game)).byId.get(id)?.ticks === "never";
+}
 
 /**
  * The text of a card face, as the bible's tables print it ("Scry 3. Draw 1
@@ -33,7 +42,7 @@ import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAm
  * by part (a card in hand, text/hand.ts).
  */
 export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: readonly string[]): string {
-  if (def.type === "junk") return junkText(def.leaves);
+  if (def.type === "junk") return junkText(def.leaves, wordsOf(tc.game));
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
   if (face.keywords.includes("both")) parts.push("Both.");
@@ -45,12 +54,12 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   return parts.filter((p) => p !== "").join(" ");
 }
 
-function junkText(leaves: "encounter" | "act" | "never"): string {
+function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
   switch (leaves) {
     case "encounter":
       return "Leaves your deck when the encounter ends.";
     case "act":
-      return "Leaves your deck when the act's boss case closes.";
+      return `Leaves your deck when ${w.bossBeaten}.`;
     case "never":
       return "Can never be removed.";
   }
@@ -128,7 +137,7 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return `${cond.set ? "if" : "unless"} ${meaning === undefined ? `${cond.flag} is set` : asClause(meaning)}`;
     }
     case "statusesOnEnemies": {
-      const names = cond.statuses.map(statusName);
+      const names = cond.statuses.map((x) => gameStatusName(tc.game, x));
       return names.length === 1 ? `if ${names[0]} is on at least one enemy` : `if ${andList(names)} are each on at least one enemy`;
     }
     case "hasMeter":
@@ -157,7 +166,7 @@ function groups(effect: Effect): Group[] {
   effect.forEach((op, at) => {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
-      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target)) {
+      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !doubles(op) && !doubles(last.ops[0]!)) {
         out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
         out.push({ kind: "statuses", ops: [op], at });
@@ -212,7 +221,10 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
   switch (trigger.on) {
     case "encounterStart":
       // Grit lasts the encounter (rule 73), so gaining it at the start is starting with it.
-      if (cond === "" && only?.op === "gainGrit") return `Start each encounter with ${quantity(vtc, only.n, () => "Grit")}.`;
+      if (cond === "" && only?.op === "gainGrit") {
+        const grit = hitBonusStatus(statusTableOf(tc.game));
+        if (lasts(tc, grit)) return `Start each encounter with ${quantity(vtc, only.n, () => gameStatusName(tc.game, grit))}.`;
+      }
       return `At the start of each encounter, ${cond}${body}.`;
     case "turnStart":
       return `At the start of your turn, ${cond}${body}.`;
@@ -222,7 +234,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "cardDrawnPaired":
       return `Whenever a card you draw becomes Paired, ${cond}${body}.`;
     case "statusApplied": {
-      const status = trigger.status === undefined ? "a status" : statusName(trigger.status);
+      const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
       return trigger.to === "enemy"
         ? `Whenever you apply ${status} to an enemy, ${cond}${body}.`
@@ -251,7 +263,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":
-      return `When you close a case, ${cond}${body}.`;
+      return `When you ${wordsOf(tc.game).winFight}, ${cond}${body}.`;
   }
 }
 
@@ -292,7 +304,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "spendFromWindow":
       return "The front card of your window may be one of the cards you spend.";
     case "enemyStatusesStay":
-      return "Exposed and Shaken on enemies do not drop.";
+      return `${andList(statusKit(statusTableOf(tc.game)).sideEnd.map((d) => d.name))} on enemies do not drop.`;
     case "deadSpendWild":
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
@@ -317,6 +329,7 @@ function keepText(mod: Extract<StaticMod, { mod: "endOfTurnKeep" }>): string {
 /** V32's texts: the number as it now reads, against the content's. */
 function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): string {
   const eco = tc.game.content.economy;
+  const w = wordsOf(tc.game);
   const delta = mod.delta ?? 0;
   const base: Record<Exclude<EconomyField, "leadLifespan">, number> = {
     offerSize: eco.offerSize,
@@ -328,18 +341,18 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
     case "offerSize":
     case "studyUpgrades": {
       const value = mod.set ?? base[mod.field] + delta;
-      const what = mod.field === "offerSize" ? "Card rewards offer" : "Study upgrades";
+      const what = mod.field === "offerSize" ? "Card rewards offer" : `${w.dayOffName.study} upgrades`;
       return `${what} ${plural(value, "card", "cards")}, not ${base[mod.field]}.`;
     }
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
-      if (mod.set !== undefined) return `You may take ${plural(mod.set, "off-duty action", "off-duty actions")} in each act.`;
-      return `You may take ${plural(Math.abs(delta), delta < 0 ? "fewer off-duty action" : "more off-duty action", delta < 0 ? "fewer off-duty actions" : "more off-duty actions")} in each act.`;
+      if (mod.set !== undefined) return `You may take ${plural(mod.set, w.dayOff, w.daysOff)} in each act.`;
+      return `You may take ${plural(Math.abs(delta), `${delta < 0 ? "fewer" : "more"} ${w.dayOff}`, `${delta < 0 ? "fewer" : "more"} ${w.daysOff}`)} in each act.`;
     case "healAfterCase":
-      if (mod.set === 0) return "You heal no HP when you close a case.";
-      if (mod.set !== undefined) return `You heal ${mod.set} HP when you close a case.`;
-      return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you close a case.`;
+      if (mod.set === 0) return `You heal no HP when you ${w.winFight}.`;
+      if (mod.set !== undefined) return `You heal ${mod.set} HP when you ${w.winFight}.`;
+      return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you ${w.winFight}.`;
   }
 }
 

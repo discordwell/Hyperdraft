@@ -1,0 +1,106 @@
+// What a stop page shows first (HA, T2-stop-page; BRIEF 5.17 and LN12, the owner: the story is decided before anything
+// is built on it, and the theme stop's page shows the hook, the title and the villain first): the title and the hook
+// from the game's manifest, the villain from its bible; at the theme, the story's one page and the picked style's
+// composed screens next, before anything else. A game without one of them says so in its place.
+
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Manifest } from "../../../packages/core/src/manifest.ts";
+import { sectionOf, storyHeadOf } from "../story.ts";
+import { writeStopPage } from "../write.ts";
+import { type FixtureRun, HARNESS, PNG, hoursLater, runAtStop } from "./fixture.ts";
+
+const made: FixtureRun[] = [];
+const dirs: string[] = [];
+afterEach(() => {
+  made.splice(0).forEach((f) => f.remove());
+  dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
+});
+const at = (n: 1 | 2 | 3, game: string) => {
+  const f = runAtStop(n, { game });
+  made.push(f);
+  return f;
+};
+const sections = (html: string): string[] => [...html.matchAll(/<section id="([a-z-]+)">/g)].map((m) => m[1]!);
+const part = (html: string, id: string): string => {
+  const a = html.indexOf(`<section id="${id}">`);
+  return a < 0 ? "" : html.slice(a, html.indexOf("</section>", a));
+};
+
+describe("the second game's theme page", () => {
+  it("opens on its title, its hook sentence and its villain, then its one page and its screens, then the rest", async () => {
+    const f = at(1, "delve");
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
+    expect(html).toContain("<h1>The Buried Sun</h1>");
+    expect(sections(html).slice(0, 4)).toEqual(["story", "one-page", "screens", "play"]);
+    const story = part(html, "story");
+    expect(story).toContain('<p class="hook">Somebody buried the sun, and the night will not end until you dig it back up.</p>');
+    expect(story).toMatch(/The villain:<\/span> <b>Aldous Stowe<\/b>\. Wants a day that never ends/);
+    expect(story).toContain("<q>Come down into the day.</q>");
+    // The one page is the synthesis's own, read from the game's documents.
+    const one = part(html, "one-page");
+    expect(one).toContain("<li><b>The hook.</b> Somebody buried the sun");
+    expect(one).toContain("docs/yard/delve/story/synthesis.md");
+    // The live game's style stage decides which holds (ask T6-pinned-tests): before a pick the page says where the
+    // screens will come from instead of leaving them out; after it, it shows the kept style's composed screens.
+    expect(part(html, "screens")).toMatch(/No composed screens|<img /);
+  });
+
+  it("keeps the title, the hook and the villain first at Act 1's stop, with the grade under the title", async () => {
+    const f = at(2, "delve");
+    const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS })).file, "utf8");
+    expect(sections(html).slice(0, 2)).toEqual(["story", "play"]);
+    expect(html.indexOf("<h1>The Buried Sun</h1>")).toBeLessThan(html.indexOf("Grade so far:"));
+    expect(html.indexOf("Grade so far:")).toBeLessThan(html.indexOf('<section id="story">'));
+  });
+});
+
+describe("a game that has not settled its story", () => {
+  it("says in place that it has no hook and no villain yet, and where each comes from", async () => {
+    const f = at(1, "probe");
+    const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
+    const html = readFileSync(w.file, "utf8");
+    expect(html).toContain("<h1>The probe pack: the lab's fixed test game</h1>");
+    expect(part(html, "story")).toContain("No hook yet: yard/games/probe/game.json names none (the story stage settles it, beside the title).");
+    expect(part(html, "story")).toContain("No villain yet: yard/games/probe/bible/story.ts does not exist (the story stage writes it).");
+    expect(part(html, "one-page")).toContain("No one page: yard/games/probe/game.json names no docs folder.");
+  });
+
+  it("says so for a game with no manifest", async () => {
+    const { head } = await storyHeadOf(null, "nowhere", 1, 1000);
+    expect(head.title).toEqual({ missing: "no manifest: yard/games/nowhere/game.json does not exist" });
+  });
+});
+
+describe("the picked style's composed screens", () => {
+  it("are read from the art run's kept style and embedded within the page's budget, before the look", async () => {
+    const root = mkdtempSync(join(tmpdir(), "yard-ha-story-"));
+    dirs.push(root);
+    const screens = join(root, "art-runs/yard-x/style/print/screens");
+    mkdirSync(screens, { recursive: true });
+    writeFileSync(join(screens, "fight-act1-1440.png"), PNG);
+    writeFileSync(join(screens, "home-1024.png"), PNG);
+    mkdirSync(join(root, "docs/yard/x/story"), { recursive: true });
+    writeFileSync(join(root, "docs/yard/x/story/synthesis.md"), "# X\n\n## On one page\n\n- **The hook.** A lamp goes out.\n  It must be lit.\n\n## 1. More\n\nNot this.\n");
+    mkdirSync(join(root, "yard/games/x/bible"), { recursive: true });
+    writeFileSync(join(root, "yard/games/x/bible/story.ts"), 'export const story = { spine: { villain: "v" }, cast: [{ id: "v", name: "Vera Holt", want: "the dark kept", voice: ["Let it go out."] }] };\n');
+    const m: Manifest = { id: "x", title: "The Lamp", hook: "A lamp goes out, and you must light it.", pack: { module: "m.ts", export: "game" }, docs: "docs/yard/x", art: { run: "art-runs/yard-x", style: "print", references: null, table: "content" }, root };
+    const { head, used } = await storyHeadOf(m, "x", 1, PNG.length);
+    expect(head.villain).toEqual({ name: "Vera Holt", want: "the dark kept", line: "Let it go out." });
+    expect(head.onePage).toEqual({ lines: ["- **The hook.** A lamp goes out.", "  It must be lit."], from: "docs/yard/x/story/synthesis.md" });
+    const sc = head.screens;
+    if (sc === null || "missing" in sc) throw new Error(`no screens read: ${JSON.stringify(sc)}`);
+    expect(sc.from).toBe("art-runs/yard-x/style/print/screens");
+    // One fits the budget; the other is named, not embedded.
+    expect(sc.pictures.map((p) => [p.file, p.uri === null])).toEqual([["fight-act1-1440.png", false], ["home-1024.png", true]]);
+    expect(used).toBe(PNG.length);
+    expect((await storyHeadOf(m, "x", 2, PNG.length)).head.screens).toBeNull();
+  });
+
+  it("takes the one page's section only, up to the next heading", () => {
+    expect(sectionOf("# T\n\n## On one page\n\na\n\n### deeper\n\nb\n\n## Next\n\nc\n", "On one page")).toEqual(["a", "", "### deeper", "", "b"]);
+    expect(sectionOf("# T\n\n## Elsewhere\n", "On one page")).toBeNull();
+  });
+});

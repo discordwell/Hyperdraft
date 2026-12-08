@@ -1,10 +1,13 @@
-// The fight log's run time and Habits on whole T2 runs (the rest of the fight log is fight-log.test.ts). The slow
+// The fight log's run time and Habits on whole T2 runs (the rest of the fight log is fight-log-runs.soak.test.ts). The slow
 // tier (loops-game, 2026-12-05): four T2 runs, each with two Habits added to the deck.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
-import { FightLog, fightTable, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { noir as noirAsWritten } from "@yard/content-noir";
+import { FightLog, fightTable, gameFromEnv, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { FightRunRow } from "../src/index.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 describe("a run's time and Habits", () => {
   it("books each run's wall time and each Habit's draws and plays as the run's own stats count them, and the table sums them", () => {

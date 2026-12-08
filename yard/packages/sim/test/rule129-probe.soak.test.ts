@@ -14,11 +14,14 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { ActionKey, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { Bot, Decision, PublicModel } from "../src/index.ts";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, gameFromEnv, publicModel } from "../src/index.ts";
 import { seedsOf } from "../src/seeds.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 type Roll = { f: string; key: string; n: number; inp: unknown; out: unknown };
 
@@ -189,7 +192,7 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       t.forkStep = i;
       t.forkedAt = bot.forkedAt;
     }
-    const legal = obs.legal.find((l) => l.key === d.key)!;
+    const legal = legalAction(noir, state, d.key)!;
     const before = state;
     cap.log = [];
     cap.on = true;
@@ -197,7 +200,11 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     cap.on = false;
     if (!r.ok) throw new Error("rejected");
     for (const roll of cap.log) t.rolls.push({ ...roll, at: i });
-    const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}`;
+    // A reward screen's card is named by its place among the screen's choices, as the engine names it (lookup.ts
+    // gainPlace, the choices still to come): an elite's own card and its take are two places on one screen (teeth,
+    // 2026-12-07), and the same card taken at either is a different gain.
+    const slot = before.screen.screen === "reward" ? `/${before.screen.later.length}` : "";
+    const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}${slot}`;
     // A later wave's enemies (rule 176) are its `arrived` events right after its `waveIn`, named by the wave and how many
     // times it came before (an elite's or boss's last wave comes again, rule 182), not by the turn: that is what the
     // engine names them by (engine/waves.ts), and a wave's Goon and a Goon a summon brings on one turn are different enemies.

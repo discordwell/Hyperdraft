@@ -1,0 +1,130 @@
+// Draws a StageLook (look.ts) on the stage: the grade as a filter on the plate, the overlays and the Landlord clipped to
+// their openings over the plate, the lamps' glows on it, and a level (the water, the concrete) over the figures' legs.
+
+import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import type { Point } from "../shared/layout/screens.ts";
+import type { StageLook } from "./look.ts";
+import { gradeMatrix, mixGrade } from "./look.ts";
+import { loadPlate } from "./plate.ts";
+import { pixiColor, skin } from "../shared/theme/skin.ts";
+
+/** The colours a level is drawn in: the flood's teal water, the pour's grey concrete. */
+const L = skin.stage.later;
+const LEVEL = { water: { fill: pixiColor(L.water), alpha: 0.5, edge: pixiColor(L.waterEdge) }, concrete: { fill: pixiColor(L.concrete), alpha: 0.88, edge: pixiColor(L.concreteEdge) } } as const;
+const LAMP = pixiColor(L.lamp);
+
+const bounds = (poly: readonly Point[]) => {
+  const xs = poly.map((p) => p.x);
+  const ys = poly.map((p) => p.y);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+};
+
+/** One cut-out sprite clipped to a polygon. */
+class Clipped {
+  readonly root = new Container();
+  readonly sprite = new Sprite();
+  private readonly mask = new Graphics();
+  key = "";
+  constructor() {
+    this.root.addChild(this.sprite, this.mask);
+    this.sprite.mask = this.mask;
+  }
+  place(poly: readonly Point[], scale: number, anchorBottom: boolean): void {
+    const b = bounds(poly);
+    this.mask.clear().poly(poly.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+    const t = this.sprite.texture;
+    if (t === Texture.EMPTY || t.height === 0) return;
+    // Cover the opening's box (an overlay fills its glass); a figure behind it stands on its foot, `scale` of its height.
+    const k = (anchorBottom ? b.h / t.height : Math.max(b.w / t.width, b.h / t.height)) * scale;
+    this.sprite.scale.set(k);
+    // An overlay's lit window is a little above its middle (art-acts OVERLAYS.mirror_door): keep it in the glass's middle.
+    this.sprite.anchor.set(0.5, anchorBottom ? 1 : 0.42);
+    this.sprite.position.set(b.x + b.w / 2, anchorBottom ? b.y + b.h : b.y + b.h / 2);
+  }
+}
+
+export class LookLayer {
+  /** Over the plate, under every figure: the overlays, the Landlord and the lamps. */
+  readonly back = new Container();
+  /** Over the figures, under the band's shade: the level. */
+  readonly front = new Container();
+  private readonly grade = new ColorMatrixFilter();
+  private gradeKey = "";
+  private readonly overlays: Clipped[] = [];
+  private readonly landlord = new Clipped();
+  private readonly lamps = new Graphics();
+  private readonly level = new Graphics();
+  private look: StageLook | null = null;
+
+  private readonly track: <T>(p: Promise<T>) => Promise<T>;
+  private readonly plate: Sprite;
+
+  constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
+    this.track = track;
+    this.plate = plate;
+    this.back.addChild(this.lamps, this.landlord.root);
+    this.lamps.blendMode = "add";
+    this.front.addChild(this.level);
+  }
+
+  /** Lays the look out, the plate's filter included. */
+  draw(look: StageLook, act: number): void {
+    const plate = this.plate;
+    this.look = look;
+    const g = mixGrade(look.grade, look.night);
+    const key = g === null ? "" : JSON.stringify(g);
+    if (key !== this.gradeKey) {
+      this.gradeKey = key;
+      if (g !== null) this.grade.matrix = gradeMatrix(g) as typeof this.grade.matrix;
+      plate.filters = g === null ? [] : [this.grade];
+    }
+    while (this.overlays.length < look.overlays.length) {
+      const c = new Clipped();
+      this.overlays.push(c);
+      this.back.addChildAt(c.root, 0);
+    }
+    this.overlays.forEach((c, n) => {
+      const o = look.overlays[n];
+      c.root.visible = o !== undefined;
+      if (o === undefined) return;
+      this.texture(c, o.key, act);
+      c.place(o.poly, 1, false);
+    });
+    const l = look.landlord;
+    this.landlord.root.visible = l !== null;
+    if (l !== null) {
+      this.texture(this.landlord, "scene/landlord", act);
+      // Far back in the glass at first; each time it leans closer it fills more of it.
+      this.landlord.place(l.poly, 0.45 + 0.5 * l.near, true);
+    }
+    this.lamps.clear();
+    for (const p of look.lamps) {
+      this.lamps.circle(p.x, p.y, p.r).fill({ color: LAMP, alpha: 0.22 });
+      this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
+    }
+    this.level.clear();
+    const v = look.level;
+    if (v !== null && v.top < v.floor) {
+      const c = LEVEL[v.kind];
+      this.level.rect(v.x0, v.top, v.x1 - v.x0, v.floor - v.top).fill({ color: c.fill, alpha: c.alpha });
+      this.level.rect(v.x0, v.top, v.x1 - v.x0, 2).fill({ color: c.edge, alpha: 0.8 });
+    }
+  }
+
+  /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level. */
+  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly graded: boolean } {
+    const l = this.look;
+    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, graded: this.gradeKey !== "" };
+  }
+
+  private texture(c: Clipped, key: string, act: number): void {
+    if (c.key === key) return;
+    c.key = key;
+    c.sprite.texture = Texture.EMPTY;
+    void this.track(loadPlate(key, act)).then((p) => {
+      if (p === null || c.key !== key || p.status !== "real") return;
+      c.sprite.texture = p.texture;
+      if (this.look !== null) this.draw(this.look, act);
+    });
+  }
+}

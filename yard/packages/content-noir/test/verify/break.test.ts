@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
 import { cardUid, enemyUid, legalActions, observe, progressSteps, step } from "@yard/core";
-import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, scryShows, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -43,14 +43,16 @@ describe("actions at the wrong time are rejected and change nothing", () => {
     expect(rejected(s, { t: "endTurn", spend: [cardUid(6)], optionalFirst: false })).toBe(true);
     expect(rejected(s, { t: "endTurn", spend: [], optionalFirst: true })).toBe(true);
   });
-  it("during a scry only placements are legal, and only in range", () => {
+  it("during a scry only its answers are legal, and only of cards it shows, each once", () => {
     const p = play(g, s, 3);
     expect(enc(p).pending).not.toBeNull();
+    const shown = scryShows(p).map(cardUid);
     expect(rejected(p, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
     expect(rejected(p, { t: "play", card: cardUid(4), target: null })).toBe(true);
-    expect(rejected(p, { t: "scryPlace", at: 1 })).toBe(true);
-    expect(rejected(p, { t: "scryPlace", at: -1 })).toBe(true);
-    expect(rejected(s, { t: "scryPlace", at: 0 })).toBe(true);
+    expect(rejected(p, { t: "scryPlace", window: [cardUid(4)] })).toBe(true);
+    expect(rejected(p, { t: "scryPlace", window: [shown[0]!, shown[0]!] })).toBe(true);
+    expect(rejected(p, { t: "scryPlace", window: [...shown].reverse() })).toBe(false);
+    expect(rejected(s, { t: "scryPlace", window: [] })).toBe(true);
   });
   it("Junk can be neither played nor spent", () => {
     const j = setHand(edit(start(g, { case: "b_post", deck: deck("v_lips") }), (c) => {
@@ -99,8 +101,7 @@ describe("empty piles", () => {
   it("a scry that discards the whole draw pile leaves the draw to reshuffle those cards", () => {
     let s = start(g, { case: "b_post", deck: ["v_scry2_draw", "v_none", "v_none", "v_none", "v_none", "v_lips", "v_lens"] });
     s = play(g, s, 1);
-    s = scryAt(g, s, "discard");
-    s = scryAt(g, s, "discard");
+    s = scryKeep(g, s, []);
     expect(enc(s).piles.hand.length).toBe(5);
     expect(enc(s).shuffles).toBe(2);
   });
@@ -181,14 +182,12 @@ describe("a save and load in the middle of a scry", () => {
   it("a JSON round trip mid-scry finishes exactly like the original", () => {
     const deckS = ["snoop", "jab", "duck", "case_file", "gumshoe", "sweet_talk", "rough_up", "jab", "duck", "shot_of_rye"];
     const s0 = play(noir, start(noir, { case: "wine_cellar", deck: deckS, relics: ["pocket_loupe"] }), 1);
-    const moves: (number | "discard")[] = [0, "discard", 1, 0];
-    let a = s0;
-    let b = JSON.parse(JSON.stringify(s0)) as GameState;
-    for (const m of moves) {
-      a = scryAt(noir, a, m);
-      b = scryAt(noir, JSON.parse(JSON.stringify(b)) as GameState, m);
-      expect(JSON.stringify(b)).toBe(JSON.stringify(a));
-    }
+    const [c1, c2, c3, c4] = scryShows(s0);
+    const keep = [c4!, c1!, c3!];
+    void c2;
+    const a = scryKeep(noir, s0, keep);
+    const b = scryKeep(noir, JSON.parse(JSON.stringify(s0)) as GameState, keep);
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
     expect(enc(a).pending).toBeNull();
     expect(enc(a).piles.discard).toContain(1);
     expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, a)));

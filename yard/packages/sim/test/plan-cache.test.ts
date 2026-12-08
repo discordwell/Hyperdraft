@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cloneState, newRun, observe, seed, step } from "@yard/core";
+import { cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, Decision } from "../src/index.ts";
 import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, SearchBot, publicModel, seedsOf } from "../src/index.ts";
@@ -30,7 +30,7 @@ function tally(bot: Bot, runs: number, decisions: number): Tally {
         t.afterQuietPlay++;
         if (decision.search !== null) t.searchedAgain++;
       }
-      const legal = observe(noir, state).legal.find((l) => l.key === decision.key)!;
+      const legal = legalAction(noir, state, decision.key)!;
       const before = state;
       const res = step(noir, state, legal.action, { events: false });
       if (!res.ok) throw new Error("rejected");
@@ -70,7 +70,7 @@ describe("the plan cache", () => {
         const bot = new SearchBot(noir, BOT_DEFAULTS);
         return { bot, first: bot.decide(observe(noir, start), publicModel(noir, start)) };
       };
-      const legal = observe(noir, start).legal.find((l) => l.key === planned().first.key)!;
+      const legal = legalAction(noir, start, planned().first.key)!;
       if (legal.action.t !== "play") continue;
       const res = step(noir, start, legal.action, { events: false });
       if (!res.ok) throw new Error("rejected");

@@ -10,8 +10,10 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import { useState } from "react";
-import type { CardView } from "@yard/core";
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import type { CardView, EndingPanel } from "@yard/core";
+import { PANEL_MS } from "../shared/timeline/durations.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -23,8 +25,81 @@ import { OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 
-/** Story bible part 2 §5, Act 1's twist: Silas Fenn's last words, the Act 1 win's closing line. */
-const FENN = "That book ain't worth what they paid. Somebody up the Hill wants it back bad.";
+/** run-whole R9: the stenographer's last line on a won run, the count of tellings the profile holds. */
+const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] as const;
+export function strandLine(runs: number): string {
+  const n = Math.max(1, runs);
+  const word = NUMBER[n] ?? String(n);
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${n === 1 ? "telling" : "tellings"}, Mr. Sloane. This is the one we'll keep.`;
+}
+
+/** The Ledger's front page is painted blank (art-acts): its masthead and headlines are set here, in its two bands. */
+function LedgerType() {
+  const band = (top: number, h: number): CSSProperties => ({ position: "absolute", left: "16%", width: "54%", top: `${top}%`, height: `${h}%`, display: "flex", alignItems: "center", justifyContent: "center", transform: "rotate(-1.2deg)", color: "var(--ink)", textAlign: "center" });
+  return (
+    <>
+      <div className="display" data-ledger="masthead" style={{ ...band(17, 11), fontSize: "clamp(18px, 3.6vw, 52px)", letterSpacing: "0.06em" }}>
+        THE HARROW LEDGER
+      </div>
+      <div className="display" data-ledger="headline" style={{ ...band(30, 10), flexDirection: "column", fontSize: "clamp(12px, 2.1vw, 30px)", lineHeight: 1 }}>
+        <span>MAYOR HALE DEAD AT 71</span>
+        <span style={{ fontSize: "0.7em" }}>HEART FAILURE</span>
+      </div>
+      <div className="display" data-ledger="fold" style={{ ...band(41.5, 3), fontSize: "clamp(8px, 1vw, 15px)", opacity: 0.8 }}>
+        LEAGUE NAMES NEW CHAIRMAN
+      </div>
+    </>
+  );
+}
+
+/** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
+function Shorthand() {
+  const marks = ["M4 14 l8 -10 l8 10", "M28 4 v10 h10", "M46 9 a5 5 0 1 0 0.1 0", "M60 14 l6 -10 l6 10 l6 -10", "M92 4 l10 10 m0 -10 l-10 10", "M110 9 h14 m-7 -6 v12", "M132 14 q8 -16 16 0"];
+  return (
+    <svg data-shorthand="true" width={156} height={18} viewBox="0 0 156 18" aria-hidden="true" style={{ display: "block", marginTop: 8 }}>
+      {marks.map((d) => (
+        <path key={d} d={d} fill="none" stroke="var(--paper)" strokeWidth={1.8} strokeLinecap="round" opacity={0.85} />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * The won run's ending (R9): each picture OverView.ending names, 2.5 s or until a press, the line it carries under it
+ * (Dot's, on the doorstep). The Ledger's type is set over its painted bands.
+ */
+function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly at: number; readonly act: number }) {
+  const store = useStore();
+  const p = props.panels[props.at]!;
+  useEffect(() => {
+    if (store.clock.frozen()) return;
+    const t = setTimeout(() => store.nextEnding(), PANEL_MS);
+    const key = () => store.nextEnding();
+    window.addEventListener("keydown", key);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", key);
+    };
+  }, [store, props.at]);
+  return (
+    <RunScreen region="ending">
+      <div data-ending-panel={p.panel} onClick={() => store.nextEnding()} style={{ position: "absolute", inset: 0, background: "var(--ink)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, cursor: "pointer" }}>
+        <div style={{ position: "relative", width: "min(88%, calc((100vh - 160px) * 16 / 9))", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
+          <Art assetKey={p.panel.replace(".", "/")} act={props.act} fit="fill" />
+          {p.panel === "panel.ledger" && <LedgerType />}
+        </div>
+        {p.line !== null && (
+          <blockquote className="serif" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
+            “{p.line.says}”
+            <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
+              {p.line.name.toUpperCase()}
+            </footer>
+          </blockquote>
+        )}
+      </div>
+    </RunScreen>
+  );
+}
 
 /** HP a case cost: what it was entered with, less what it closed with (before its rewards' heal); null in an old save. */
 export function caseCost(l: CaseLine): number | null {
@@ -102,6 +177,8 @@ export function Over() {
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
+  const ending = obs.screen.ending;
+  if (won && snap.endingShown < ending.length) return <EndingPanels panels={ending} at={snap.endingShown} act={obs.run.act} />;
   const run = obs.run;
   const account = runAccount(snap.journal, { startHp: store.game.content.economy.maxHp, lost: !won });
   const fatal = won ? null : ([...account].reverse().find((l) => l.kind === "case") ?? null);
@@ -128,12 +205,14 @@ export function Over() {
               Augie went down in {fatal.name} on day {fatal.day}.
             </p>
           )}
-          {won && run.act === 1 && (
-            <blockquote className="serif" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
-              “{FENN}”
+          {/* Room 9's win (R9): Strand's line and the count of tellings; Fenn's line is Act 2's card now. */}
+          {won && (
+            <blockquote className="serif" data-region="strand" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
+              “{strandLine(snap.profile.runsPlayed)}”
               <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
-                SILAS FENN, THE RAGMAN
+                LT. ABEL STRAND
               </footer>
+              <Shorthand />
             </blockquote>
           )}
           <div className="col" style={{ gap: 10, marginTop: "auto" }}>
@@ -153,10 +232,10 @@ export function Over() {
                 </button>
               </div>
             )}
-            <button type="button" data-control="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty)}>
+            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty, run.tuning === null ? {} : { tuning: run.tuning.name })}>
               {won ? "NEW RUN" : "AGAIN, FROM THE FOUR DOLLARS"}
             </button>
-            <button type="button" data-control="title" onClick={() => store.toTitle()}>
+            <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
               TITLE
             </button>
           </div>

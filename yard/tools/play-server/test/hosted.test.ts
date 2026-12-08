@@ -1,0 +1,239 @@
+// The hosted run log service (hosted.ts; docs/yard/site/DESIGN.md 4.2): every guard on its own, in-process, with a
+// fake clock and a stubbed free-space reading, and the whole service through node:http once.
+
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Deps, Limits, Request } from "../hosted.ts";
+import { Hosted, LIMITS, hostedHandler, limitsFrom, sourceOf } from "../hosted.ts";
+import { MAX_BODY } from "../handler.ts";
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+const scratch = (): string => {
+  const d = mkdtempSync(join(tmpdir(), "yard-hosted-"));
+  dirs.push(d);
+  return d;
+};
+
+const NOON = Date.UTC(2026, 11, 8, 12, 0, 0);
+const GB = 1 << 30;
+
+/** A fake clock and disk: `at` moves time, `freeBytes` is what the volume reports. */
+function fakes(): Deps & { at: number; freeBytes: number } {
+  let n = 0;
+  const d = {
+    at: NOON,
+    freeBytes: 100 * GB,
+    now: () => d.at,
+    free: async () => d.freeBytes,
+    secret: () => Buffer.from(`secret-${n++}`),
+  };
+  return d;
+}
+
+const header = (runId: string, over: Record<string, unknown> = {}, setup: Record<string, unknown> = {}) => ({
+  t: "head",
+  format: 1,
+  game: "noir",
+  build: { commit: "abc12345", contentHash: "c0ffee", schema: 12, tuning: null },
+  setup: { seed: 1, difficulty: "regular", coldOpen: "night_court", ...setup },
+  runId,
+  playerId: "p-00000000-0000-4000-8000-000000000000",
+  startedAt: "2026-12-08T12:00:00.000Z",
+  who: { kind: "human" },
+  start: "s0",
+  source: "live",
+  client: { speed: "normal", input: "mouse", width: 1440, height: 900, dpr: 2 },
+  ...over,
+});
+const act = (n: number) => ({ t: "act", n, key: `endTurn:${n}`, ms: 1000 });
+const chunk = (runId: string, n: number, lines: unknown[]) => JSON.stringify({ runId, chunk: n, lines });
+const first = (runId: string) => chunk(runId, 0, [header(runId), act(1)]);
+const post = (body: string | null, xff = "203.0.113.7"): Request => ({ method: "POST", path: "/roguelike/x/runlog", forwardedFor: xff, body });
+
+async function open(limits: Partial<Limits> = {}, deps = fakes(), dir = scratch()) {
+  const h = await Hosted.open(dir, { ...LIMITS, ...limits }, deps);
+  return { h, deps, dir };
+}
+
+describe("the hosted run log service", () => {
+  it("stores a person's run exactly as sent, starting with its header; the same chunk again appends nothing", async () => {
+    const { h, dir } = await open();
+    const a = await h.take(post(first("r-run-0001")));
+    expect(a).toMatchObject({ status: 200, body: { ok: true, appended: 2 } });
+    expect((await h.take(post(first("r-run-0001")))).body).toEqual({ ok: true, appended: 0 });
+    expect((await h.take(post(chunk("r-run-0001", 1, [act(2)])))).body).toEqual({ ok: true, appended: 1 });
+    const lines = readFileSync(join(dir, "runlogs", "r-run-0001.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { t: string });
+    expect(lines.map((l) => l.t)).toEqual(["head", "act", "act"]);
+    expect(lines[0]).toEqual(header("r-run-0001"));
+  });
+
+  it("refuses a body over 1 MiB (413) and anything that is not a chunk (400)", async () => {
+    const { h } = await open();
+    expect((await h.take(post(null))).status).toBe(413);
+    expect((await h.take(post("{not json"))).status).toBe(400);
+    expect((await h.take(post(JSON.stringify({ runId: "x", chunk: 0, lines: [] })))).status).toBe(400);
+  });
+
+  it("refuses what no browser sends: a bot's or a model's run, the sim's overrides, a player id that is not one (400)", async () => {
+    const { h } = await open();
+    const refused = [
+      header("r-bot-0001", { who: { kind: "bot", name: "expert" } }),
+      header("r-mod-0001", { who: { kind: "model", name: "m" } }),
+      header("r-var-0001", { variant: { cards: {} } }),
+      header("r-dek-0001", {}, { deck: [{ card: "jab", upgraded: false }] }),
+      header("r-hp0-0001", {}, { hp: 999 }),
+      header("r-pid-0001", { playerId: "someone@example" }),
+    ];
+    for (const head of refused) {
+      const a = await h.take(post(chunk(head.runId, 0, [head])));
+      expect(a.status, JSON.stringify(head)).toBe(400);
+    }
+    expect(h.held.runs).toBe(0);
+  });
+
+  it("refuses a new run's first chunk without its header (409), and takes the header when it comes", async () => {
+    const { h } = await open();
+    expect((await h.take(post(chunk("r-late-0001", 1, [act(2)])))).status).toBe(409);
+    expect((await h.take(post(first("r-late-0001")))).status).toBe(200);
+    expect((await h.take(post(chunk("r-late-0001", 1, [act(2)])))).status).toBe(200);
+  });
+
+  it("caps one run's file (413) and holds the rest of it", async () => {
+    const { h } = await open({ maxRun: 1500 });
+    expect((await h.take(post(first("r-big-0001")))).status).toBe(200);
+    const big = chunk("r-big-0001", 1, Array.from({ length: 40 }, (_, i) => act(i + 2)));
+    expect((await h.take(post(big))).status).toBe(413);
+    expect((await h.take(post(chunk("r-big-0001", 1, [act(2)])))).status).toBe(200);
+  });
+
+  // Regression (site check, 2026-12-08): the cap added the body's length in characters to the file's size in bytes, so
+  // a chunk of three-byte characters grew a run a third of a mebibyte past its cap.
+  it("counts a chunk against the run's cap in bytes, not characters", async () => {
+    const { h } = await open({ maxRun: 1500 });
+    expect((await h.take(post(first("r-wide-0001")))).status).toBe(200);
+    const wide = chunk("r-wide-0001", 1, [act(2), { t: "act", n: 3, key: "€".repeat(450), ms: 1 }]);
+    // Under the cap in characters, over it in bytes.
+    expect(h.held.bytes + wide.length).toBeLessThan(1500);
+    expect(h.held.bytes + Buffer.byteLength(wide)).toBeGreaterThan(1500);
+    expect((await h.take(post(wide))).status).toBe(413);
+  });
+
+  it("takes at most so many new runs a UTC day from everyone (429 until midnight), and more the next day", async () => {
+    const { h, deps } = await open({ runsPerDay: 2 });
+    expect((await h.take(post(first("r-day-0001"), "198.51.100.1"))).status).toBe(200);
+    expect((await h.take(post(first("r-day-0002"), "198.51.100.2"))).status).toBe(200);
+    const a = await h.take(post(first("r-day-0003"), "198.51.100.3"));
+    expect(a.status).toBe(429);
+    expect(a.retryAfter).toBe(12 * 3600);
+    // A run already held goes on.
+    expect((await h.take(post(chunk("r-day-0001", 1, [act(2)]), "198.51.100.1"))).status).toBe(200);
+    deps.at += 12 * 3600_000 + 1;
+    expect((await h.take(post(first("r-day-0003"), "198.51.100.3"))).status).toBe(200);
+  });
+
+  it("holds one source to 30 requests a minute with bursts of 60, and leaves another source alone", async () => {
+    const { h, deps } = await open();
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) statuses.push((await h.take(post("{}", "10.0.0.1, 192.0.2.9"))).status);
+    expect(statuses.slice(0, 60).every((s) => s === 400)).toBe(true);
+    expect(statuses[60]).toBe(429);
+    // A forged entry before the proxy's own changes nothing: the source is the rightmost.
+    expect((await h.take(post("{}", "10.9.9.9, 192.0.2.9"))).status).toBe(429);
+    expect((await h.take(post("{}", "192.0.2.10"))).status).toBe(400);
+    deps.at += 2000;
+    expect((await h.take(post("{}", "192.0.2.9"))).status).toBe(400);
+    expect((await h.take(post("{}", "192.0.2.9"))).status).toBe(429);
+  });
+
+  it("takes at most so many new runs a day from one source (429), while other sources go on", async () => {
+    const { h } = await open({ sourceRunsPerDay: 2 });
+    expect((await h.take(post(first("r-src-0001")))).status).toBe(200);
+    expect((await h.take(post(first("r-src-0002")))).status).toBe(200);
+    expect((await h.take(post(first("r-src-0003")))).status).toBe(429);
+    expect((await h.take(post(first("r-src-0003"), "198.51.100.200"))).status).toBe(200);
+  });
+
+  it("full, refuses new runs (507) and prunes nothing; a run it holds goes on to its own cap; a restart keeps the count", async () => {
+    const dir = scratch();
+    const one = await open({}, fakes(), dir);
+    await one.h.take(post(first("r-full-0001")));
+    const used = one.h.held.bytes;
+    const { h } = await open({ maxBytes: used }, fakes(), dir);
+    expect(h.held).toEqual({ runs: 1, bytes: used });
+    expect((await h.take(post(first("r-full-0002")))).status).toBe(507);
+    expect((await h.take(post(chunk("r-full-0001", 1, [act(2)])))).status).toBe(200);
+    expect(readdirSync(join(dir, "runlogs"))).toEqual(["r-full-0001.jsonl"]);
+  });
+
+  it("refuses every write below the volume's free-space floor (507)", async () => {
+    const { h, deps } = await open();
+    await h.take(post(first("r-floor-001")));
+    deps.freeBytes = GB;
+    expect((await h.take(post(chunk("r-floor-001", 1, [act(2)])))).status).toBe(507);
+    expect((await h.take(post(first("r-floor-002")))).status).toBe(507);
+  });
+
+  it("keeps the day's totals with no source in them, and replaces its secret each day", async () => {
+    const { h, deps, dir } = await open({ perMinute: 0, burst: 1 });
+    expect((await h.take(post(first("r-tot-0001")))).status).toBe(200);
+    expect((await h.take(post(first("r-tot-0002")))).status).toBe(429);
+    const today = readFileSync(join(dir, "today.json"), "utf8");
+    expect(JSON.parse(today)).toMatchObject({ date: "2026-12-08", newRuns: 1 });
+    expect(today).not.toContain("203.0.113.7");
+    deps.at += 24 * 3600_000;
+    expect((await h.take(post(first("r-tot-0002")))).status).toBe(200);
+    for (const f of readdirSync(dir, { recursive: true }) as string[])
+      if (f.endsWith(".json") || f.endsWith(".jsonl")) expect(readFileSync(join(dir, f), "utf8")).not.toContain("203.0.113.7");
+  });
+
+  it("adds each build the site serves to builds.jsonl once", async () => {
+    const { h, dir } = await open();
+    const games = [{ id: "four-dollars", game: "noir", commit: "abc12345", date: "2026-12-08", contentHash: "c0ffee" }];
+    await h.noteBuilds(games);
+    await h.noteBuilds(games);
+    const lines = readFileSync(join(dir, "builds.jsonl"), "utf8").trim().split("\n");
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0]!)).toMatchObject(games[0]!);
+  });
+
+  // Regression (site check, 2026-12-08): every guard's test sets its own limit, so a default changed to 5,000 new runs a
+  // source a day or a 200 GiB store passed them all. The defaults are DESIGN 4.2's table; compose passes each unset
+  // limit as an empty string ("${RUNLOG_MAX_RUN:-}"), which keeps the default.
+  it("holds DESIGN 4.2's limits unless the environment sets them, an empty setting keeping the default", () => {
+    expect(LIMITS).toEqual({ maxRun: 2 * (1 << 20), runsPerDay: 2000, perMinute: 30, burst: 60, sourceRunsPerDay: 50, maxBytes: 2 * GB, freeFloor: 2 * GB });
+    const unset = { RUNLOG_MAX_RUN: "", RUNLOG_RUNS_PER_DAY: "", RUNLOG_PER_MINUTE: "", RUNLOG_BURST: "", RUNLOG_SOURCE_RUNS: "", RUNLOG_MAX_BYTES: "", RUNLOG_FREE_FLOOR: "" };
+    expect(limitsFrom(unset)).toEqual(LIMITS);
+  });
+
+  it("reads the source as the rightmost forwarded entry, and its limits from the environment", () => {
+    expect(sourceOf("1.1.1.1, 2.2.2.2")).toBe("2.2.2.2");
+    expect(sourceOf(undefined)).toBe("-");
+    expect(limitsFrom({ RUNLOG_MAX_BYTES: "1024", RUNLOG_BURST: "5" })).toMatchObject({ maxBytes: 1024, burst: 5, perMinute: 30 });
+    expect(() => limitsFrom({ RUNLOG_MAX_RUN: "lots" })).toThrow("RUNLOG_MAX_RUN must be a whole number");
+  });
+
+  it("over node:http: answers 413 to a body one byte over 1 MiB after reading it, 405 to a GET, and stores a chunk", async () => {
+    const { h, dir } = await open();
+    const server = createServer(hostedHandler(h));
+    await new Promise<void>((d) => server.listen(0, "127.0.0.1", d));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/roguelike/x/runlog`;
+    try {
+      const big = await fetch(url, { method: "POST", body: "x".repeat(MAX_BODY + 1), headers: { "x-forwarded-for": "198.51.100.9" } });
+      expect(big.status).toBe(413);
+      expect((await fetch(url)).status).toBe(405);
+      const ok = await fetch(url, { method: "POST", body: first("r-http-0001"), headers: { "content-type": "text/plain" } });
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toEqual({ ok: true, appended: 2 });
+      expect(readdirSync(join(dir, "runlogs"))).toEqual(["r-http-0001.jsonl"]);
+    } finally {
+      await new Promise((d) => server.close(d));
+    }
+  });
+});

@@ -596,6 +596,116 @@ const chorister: Figure = (pose, k) => {
 };
 
 // ---------------------------------------------------------------------------
+// Acts 2 and 3 (yard-acts, 2026-12-06): drawn until their art is on disk, from one build each told apart by its hat,
+// its head, its width, its coat and the thing in its hand (tools/art/acts.ts ACT_FIGURES gives the looks). The painted
+// art covers every one of them; these keep a figure on screen without it.
+
+type Prop = "crate" | "gun" | "shovel" | "sign" | "club" | "pad" | "fists" | "ledger" | "trowel" | "envelope" | "pole" | "mask" | "none" | "candle" | "claws" | "glass" | "gavel" | "fan" | "quill" | "sash";
+type Build = { readonly hat: Hat | null; readonly prop: Prop; readonly wide: number; readonly coat: boolean; readonly head?: Parameters<typeof head>[4]; readonly tall?: number; readonly spot?: "hat" | "chest" | "prop" };
+
+function propOf(kind: Prop, h: Pt, k: Inks): string {
+  const [x, y] = h;
+  switch (kind) {
+    case "crate":
+      return rect(x - 22, y - 30, 30, 26, k.paper, ` stroke="${k.ink}" stroke-width="2.4"`) + line([[x - 22, y - 17], [x + 8, y - 17]], 2, k.ink);
+    case "gun":
+      return rect(x - 30, y - 5, 34, 7, k.ink) + circle([x - 14, y + 6], 6, k.ink, ` stroke="${k.paper}" stroke-width="1.4"`);
+    case "shovel":
+      return line([[x, y], [x - 6, y + 56]], 3, k.ink) + poly([[x - 14, y + 54], [x + 2, y + 54], [x - 6, y + 72]], k.ink);
+    case "sign":
+      return line([[x, y], [x, y - 50]], 3, k.ink) + rect(x - 20, y - 74, 40, 26, k.paper, ` stroke="${k.ink}" stroke-width="2"`);
+    case "club":
+      return line([[x, y], [x - 26, y - 22]], 6, k.ink);
+    case "pad":
+      return rect(x - 10, y - 16, 14, 18, k.paper, ` stroke="${k.ink}" stroke-width="1.6"`);
+    case "fists":
+      return circle([x, y], 7, k.ink);
+    case "ledger":
+      return rect(x - 18, y - 22, 22, 28, k.ink, ` stroke="${k.paper}" stroke-width="1.6"`);
+    case "trowel":
+      return poly([[x, y], [x - 20, y - 6], [x - 4, y - 14]], k.paper, ` stroke="${k.ink}" stroke-width="1.6"`);
+    case "envelope":
+      return rect(x - 14, y - 8, 18, 12, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`) + poly([[x - 14, y - 8], [x - 5, y - 1], [x + 4, y - 8]], "none", ` stroke="${k.ink}" stroke-width="1.2"`);
+    case "pole":
+      return line([[x, y + 20], [x, y - 70]], 3, k.ink) + circle([x, y - 72], 4, k.paper);
+    case "mask":
+      return ellipse([x - 4, y - 8], 8, 10, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`);
+    case "candle":
+      return rect(x - 3, y - 18, 6, 18, k.paper) + path(`M${x} ${y - 30} q 4 6 0 10 q -4 -4 0 -10 z`, k.paper);
+    case "claws":
+      return [-6, 0, 6].map((d) => line([[x + d, y], [x + d - 8, y + 12]], 2.2, k.paper)).join("");
+    case "glass":
+      return poly([[x - 6, y - 14], [x + 6, y - 14], [x + 2, y], [x - 2, y]], k.paper, ` stroke="${k.ink}" stroke-width="1.2"`);
+    case "gavel":
+      return line([[x, y], [x - 14, y - 18]], 3, k.ink) + rect(x - 22, y - 26, 16, 9, k.ink);
+    case "fan":
+      return path(`M${x} ${y} l -18 -16 q 10 -8 20 -2 z`, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`);
+    case "quill":
+      return line([[x, y], [x - 10, y - 24]], 2, k.paper);
+    case "sash":
+    case "none":
+      return "";
+  }
+}
+
+function townsman(b: Build): Figure {
+  return (pose, k) => {
+    const f: Face = -1;
+    const a = isAttack(pose);
+    const h = pose === "hit";
+    const down = pose === "defeat";
+    const t = b.tall ?? 1;
+    const w = b.wide;
+    const top = 200 - 140 * t;
+    const hip: Pt = [70, top + 64 * t];
+    const shoulderY = top + 8;
+    const reach = arm([70 - 22 * w, shoulderY], fwd(f, a ? (pose === "attack2" ? -20 : 8) : 70), 26, fwd(f, a ? 0 : -90), 24, 9 * w, k, 5);
+    const back = arm([70 + 22 * w, shoulderY], fwd(f, h ? -70 : 100), 26, fwd(f, h ? -120 : 80), 24, 9 * w, k, 5);
+    const coatBottom = b.coat ? hip[1] + 30 : hip[1] + 4;
+    const spot = b.spot ?? "chest";
+    const upper = [
+      back.svg,
+      poly([[70 - 24 * w, shoulderY - 4], [70 + 24 * w, shoulderY - 4], [70 + 20 * w + (b.coat ? 6 : 0), coatBottom], [70 - 20 * w - (b.coat ? 6 : 0), coatBottom]], k.ink),
+      cut([[70, shoulderY], [70, coatBottom - 6]], k),
+      spot === "chest" ? circle([70 - 8 * w, shoulderY + 14], 3.2, k.spot) : "",
+      head([70, shoulderY - 18], 12, f, k, { ...b.head, ...(h ? { mouth: "open", tilt: 16 } : {}) }),
+      b.hat === null ? "" : hat(b.hat, [70, shoulderY - 18], 12, f, k, spot === "hat" ? k.spot : undefined),
+      reach.svg,
+      propOf(b.prop, reach.hand, spot === "prop" ? { ...k, paper: k.spot } : k),
+    ].join("");
+    const feet: readonly [Pt, Pt] = a ? [[40, 200], [104, 200]] : [[52, 200], [90, 200]];
+    const body = legs(hip, feet, 11 * w, f, k) + lean(f, a ? 14 : h ? -14 : down ? -30 : 0, hip, upper);
+    return { w: 140, h: 200, body };
+  };
+}
+
+const ACT_BUILDS: Readonly<Record<string, Build>> = {
+  bootlegger: { hat: "flat", prop: "crate", wide: 1.15, coat: false },
+  torpedo: { hat: "fedora", prop: "gun", wide: 0.9, coat: false, spot: "hat" },
+  sandhog: { hat: "watch", prop: "shovel", wide: 1.2, coat: false, head: { beard: true } },
+  picket_captain: { hat: "newsboy", prop: "sign", wide: 1, coat: true },
+  flatfoot: { hat: "peaked", prop: "club", wide: 1.1, coat: true },
+  precinct_dick: { hat: "crushed", prop: "pad", wide: 1, coat: true, spot: "prop" },
+  bouncer: { hat: null, prop: "fists", wide: 1.4, coat: false },
+  bookkeeper: { hat: null, prop: "ledger", wide: 0.85, coat: false, head: { specs: true } },
+  coyle: { hat: "topper", prop: "envelope", wide: 1.05, coat: true, spot: "hat" },
+  gus: { hat: "flat", prop: "trowel", wide: 1.35, coat: false, head: { beard: true } },
+  benny_lusk: { hat: "peaked", prop: "envelope", wide: 1.3, coat: false, spot: "prop" },
+  dunne: { hat: "fedora", prop: "fists", wide: 1.25, coat: true, tall: 1.08 },
+  lamplighter: { hat: "topper", prop: "pole", wide: 0.95, coat: true, spot: "prop" },
+  masked_guest: { hat: null, prop: "glass", wide: 0.95, coat: true, head: { mask: true } },
+  usher: { hat: "peaked", prop: "candle", wide: 1.1, coat: true },
+  hollow_man: { hat: "shapeless", prop: "none", wide: 0.8, coat: true, tall: 1.1 },
+  guest_from_below: { hat: "hood", prop: "claws", wide: 1, coat: true },
+  pale_crawler: { hat: "hood", prop: "claws", wide: 1.3, coat: false, tall: 0.7 },
+  hales_shadow: { hat: null, prop: "sash", wide: 1.15, coat: true, tall: 1.05, spot: "hat" },
+  ashworth: { hat: "topper", prop: "quill", wide: 1.1, coat: true, head: { specs: true } },
+  vail: { hat: "cloche", prop: "fan", wide: 0.9, coat: true },
+  penhallow: { hat: "mortar", prop: "pad", wide: 0.95, coat: true, head: { beard: true } },
+  hale: { hat: null, prop: "gavel", wide: 1.15, coat: true, tall: 1.05 },
+};
+
+// ---------------------------------------------------------------------------
 // Augie (story §2): tall and badly stooped, long arms, big raw hands with the
 // left knuckles taped, a crushed fedora, an overcoat a size too big worn open,
 // one mismatched button. Faces screen-right. No colour.
@@ -702,6 +812,7 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   professor,
   ragman,
   chorister,
+  ...Object.fromEntries(Object.entries(ACT_BUILDS).map(([id, b]) => [id, townsman(b)])),
 };
 
 /** Every character id with its own drawing. A test fails when content has an enemy missing here. */

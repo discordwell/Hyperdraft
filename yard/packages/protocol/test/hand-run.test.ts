@@ -1,4 +1,4 @@
-// A whole run (seed 16, Regular, verify-4a/hand-run-seed16.txt) replayed through
+// A run to Act 2's cold open (seed 1, Regular, verify-4a/hand-run-seed1.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -10,7 +10,12 @@
 // situation, seed 18 was the first that did; the maintainer's rulings 16 to 29
 // (2026-12-04: days off earned, an elite's relic chosen of two) moved them
 // again, and seed 1 was the first that did; the retuning's regulars and rule
-// 185 (2026-12-05) moved them again, and seed 16 is the first that does.
+// 185 (2026-12-05) moved them again, and seed 16 was the first that did; the elites and the boss resized (tune-fights,
+// 2026-12-06) moved them again, and seed 19 was the first that did; the trunk (2026-12-07), with the one-panel scry
+// (rules 86-90) and the run to Act 2's cold open, moved them again, and seed 16 is the first that does; the card rework
+// (tune-cards, 2026-12-06), joined to the trunk (2026-12-07), moved them again, and seed 1 is the first that does; teeth
+// (2026-12-07: the elite's take, the boss's interest and the bots' won-encounter evaluation), joined, moved them again,
+// and seed 1 still does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -19,15 +24,15 @@ import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-const file = new URL("../../content-noir/test/verify-4a/hand-run-seed16.txt", import.meta.url);
+const file = new URL("../../content-noir/test/verify-4a/hand-run-seed1.txt", import.meta.url);
 
 function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(16), difficulty: "regular" });
+  let state = newRun(noir, { seed: seed(1), difficulty: "regular" });
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
     const before = observe(noir, state);
-    const parsed = parseCommand(cmd, actionNames(before));
+    const parsed = parseCommand(cmd, actionNames(before), before);
     if (!parsed.ok) throw new Error(`${cmd}: ${parsed.error}`);
     const r = step(noir, state, parsed.legal.action);
     if (!r.ok) throw new Error(`${cmd}: ${r.rejected.reason}`);
@@ -39,11 +44,13 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
   return { narration, screens, state };
 }
 
-describe("the seed 16 run, replayed", () => {
+describe("the seed 1 run, replayed", () => {
   const { narration, screens, state } = replay();
 
-  it("is won, after a boss relic choice (D3)", () => {
-    expect(state.screen).toEqual({ screen: "over", result: "won" });
+  it("closes Act 1 after a boss relic choice (D3), and Act 2's card and cold open follow (run-whole.md R8)", () => {
+    expect(state.run.act).toBe(2);
+    expect(state.screen.screen).toBe("encounter");
+    expect(narration).toContain("ACT TWO: DRY WORK. “That book ain't worth what they paid. Somebody up the Hill wants it back bad.”");
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });
@@ -59,13 +66,13 @@ describe("the seed 16 run, replayed", () => {
     expect(narration.some((l) => /^“.+” goes cold/.test(l))).toBe(true);
   });
   it("T3: the encounter start shuffles your deck; only a later shuffle is the discard pile's", () => {
-    // 8 encounters; the first starts inside newRun, before any step is narrated.
-    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(7);
+    // 9 encounters, Act 2's cold open the last; the first starts inside newRun, before any step is narrated.
+    expect(narration.filter((l) => l.startsWith("Your deck is shuffled")).length).toBe(8);
     expect(narration.some((l) => l.startsWith("The discard pile is shuffled"))).toBe(true);
   });
   it("T4: intents print their numbers once, and a 0-hit attack shows no intent", () => {
     const all = screens.join("\n");
-    expect(all).toContain("intends Two Swings 7x2\n");
+    expect(all).toContain("intends Two Swings 5x2\n");
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });

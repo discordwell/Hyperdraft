@@ -16,9 +16,12 @@ export * from "./state.ts";
 export * from "./actions.ts";
 export * from "./events.ts";
 export * from "./rules.ts";
+export * from "./tunings.ts";
+export * from "./variant.ts";
 export * from "./rng-keys.ts";
 export * from "./rng.ts";
 export * from "./todo.ts";
+export * from "./wiki.ts";
 
 export * from "./engine/step.ts";
 export * from "./engine/clone.ts";
@@ -44,6 +47,7 @@ export * from "./engine/staging.ts";
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
+export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";
 export * from "./run/days.ts";
@@ -52,6 +56,7 @@ export * from "./run/difficulty.ts";
 export * from "./run/rewards.ts";
 export * from "./run/fence.ts";
 export * from "./run/off-duty.ts";
+export * from "./run/look.ts";
 export * from "./run/flags.ts";
 export * from "./run/economy.ts";
 
@@ -62,3 +67,4 @@ export * from "./plan.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";
+export * from "./manifest.ts";

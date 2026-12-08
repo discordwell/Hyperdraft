@@ -4,7 +4,7 @@
 // sessions never write the save unless asked.
 
 import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -78,6 +78,14 @@ export function examplePlay(game: Game, id: string): ExamplePlay {
   const actions: Action[] = [];
   for (const t of report.trace) {
     const want = plain(t.after);
+    // A scry's answer is any order of any of its cards, and the observation lists only a menu of them (rules 86-87,
+    // BRIEF 5.12): the answer is the window the step left.
+    const b = t.before.screen;
+    const a = t.after.screen;
+    if (b.screen === "encounter" && b.enc.pending?.choice.choice === "scryPlace" && a.screen === "encounter") {
+      actions.push({ t: "scryPlace", window: [...a.enc.piles.window] });
+      continue;
+    }
     const legal = observe(game, t.before).legal.find((l) => {
       // A forced shuffle throws when another action leaves a different pile to shuffle.
       try {
@@ -149,10 +157,18 @@ const NIGHT_COURT = "night_court" as CaseId;
 
 /**
  * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on
- * the game whose content it was written from: the page's, or a reference state's staged game.
+ * the game whose content it was written from: the page's under the variant the state names (a frame of
+ * `pnpm game:frames --tuning extra-loose`), or a reference state's staged game.
  */
 export function saveSession(game: Game, save: GameState): Session {
-  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => hashOf(g) === save.contentHash);
+  const played = (g: Game): Game | null => {
+    try {
+      return gameForRun(g, save.run);
+    } catch {
+      return null;
+    }
+  };
+  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => [g, played(g)].some((x) => x !== null && hashOf(x) === save.contentHash));
   if (on === undefined) throw new Error(`the save is from other content (${save.contentHash})`);
   return new Session(on, save, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }

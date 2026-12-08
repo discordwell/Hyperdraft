@@ -22,12 +22,13 @@ test("every wiki link opens a page of the wiki beside the site", async ({ page }
   hrefs.push(await page.locator('a[aria-label="The difficulty page"]').getAttribute("href"));
   await page.locator("[data-control=back]").click();
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
-  // S22: the Ragpicker's panel, then a card's.
+  // S22: the Ragpicker's panel, then a card's peek.
   await page.locator("[data-enemy-uid]").first().click({ button: "right" });
   hrefs.push(await page.locator("[data-region=inspect] a").first().getAttribute("href"));
   await page.keyboard.press("Escape");
+  // A card's panel is its peek (the owner, 2026-12-06).
   await page.locator("[data-hand-uid]").first().click({ button: "right" });
-  hrefs.push(...(await page.locator("[data-region=inspect] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))));
+  hrefs.push(...(await page.locator("[data-region=peek] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))));
   for (const h of hrefs) {
     expect(h, "a link").not.toBeNull();
     expect(await opens(page, h!), h!).toBe(200);

@@ -8,12 +8,15 @@ import { createInterface } from "node:readline";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir as noirAsWritten } from "@yard/content-noir";
 import type { GameState, Observation } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import { actionNames } from "@yard/protocol";
-import { SKILLS, makeBot, parseFlags, publicModel, seedsOf, splitFlags } from "@yard/sim";
+import { SKILLS, gameFromEnv, tuningFlagsFromEnv, makeBot, parseFlags, publicModel, seedsOf, splitFlags } from "@yard/sim";
 import { freshDir } from "./helpers.ts";
+
+/** The game under YARD_TUNING's tuning (`pnpm game:soak --tuning NAME`), the default without it. */
+const noir = gameFromEnv(noirAsWritten);
 
 const PLAY = fileURLToPath(new URL("../../protocol/bin/play.ts", import.meta.url));
 const SESSION = fileURLToPath(new URL("../bin/session.ts", import.meta.url));
@@ -29,7 +32,7 @@ function expertRun(): { readonly states: GameState[]; readonly keys: string[]; r
   while (state.screen.screen !== "over") {
     const obs = observe(noir, state);
     const key = bot.decide(obs, publicModel(noir, state)).key;
-    const r = step(noir, state, obs.legal.find((l) => l.key === key)!.action);
+    const r = step(noir, state, legalAction(noir, state, key)!.action);
     if (!r.ok) throw new Error("rejected");
     states.push(state);
     keys.push(key);
@@ -41,8 +44,9 @@ function expertRun(): { readonly states: GameState[]; readonly keys: string[]; r
 describe("the text game plays a whole Act 1 run to its end", () => {
   const run = expertRun();
 
+  // A scry's answer the list does not hold (rules 86-87: any order of any shown cards) is typed as its key.
   it("through pnpm play --json: a number a line, the screen it prints each time the engine's", async () => {
-    const child = spawn("node", [PLAY, "--seed", String(SEED), "--json"], { stdio: ["pipe", "pipe", "inherit"] });
+    const child = spawn("node", [PLAY, "--seed", String(SEED), ...tuningFlagsFromEnv(noirAsWritten), "--json"], { stdio: ["pipe", "pipe", "inherit"] });
     const lines = createInterface({ input: child.stdout });
     let i = 0;
     let last: Observation | null = null;
@@ -52,7 +56,7 @@ describe("the text game plays a whole Act 1 run to its end", () => {
       last = shown.observation;
       if (i === run.keys.length) break;
       expect(shown.observation, `before action ${i}`).toEqual(observe(noir, run.states[i]!));
-      child.stdin.write(`${shown.actions.find((a) => a.key === run.keys[i])!.n}\n`);
+      child.stdin.write(`${shown.actions.find((a) => a.key === run.keys[i])?.n ?? run.keys[i]}\n`);
       i++;
     }
     child.stdin.end();
@@ -64,8 +68,11 @@ describe("the text game plays a whole Act 1 run to its end", () => {
   it("through pnpm play:session: names in batches, the log replaying to the run's end", () => {
     const dir = join(freshDir("yard-text-game-"), "run");
     const session = (...args: string[]) => execFileSync("node", [SESSION, ...args], { encoding: "utf8" });
-    session("new", "--dir", dir, "--seed", String(SEED));
-    const names = run.states.map((s, i) => actionNames(observe(noir, s)).find((n) => n.legal.key === run.keys[i])!.name);
+    session("new", "--dir", dir, "--seed", String(SEED), ...tuningFlagsFromEnv(noirAsWritten));
+    const names = run.states.map((s, i) => {
+      const obs = observe(noir, s);
+      return (actionNames(obs).find((n) => n.legal.key === run.keys[i]) ?? actionNames({ ...obs, legal: [legalAction(noir, s, run.keys[i]!)!] })[0]!).name;
+    });
     let done = 0;
     while (done < names.length) {
       // A batch stops when the screen changes under it (a fight ends, a choice opens), so the rest is sent again.

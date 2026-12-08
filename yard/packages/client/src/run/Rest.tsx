@@ -1,36 +1,60 @@
-// Rest has no view of its own (SPEC §7.6): Doc's morgue plays over the board
-// for the 1.2 s rest beat, a bust under a hanging bulb, while the heal rises
-// in the run bar. The heal is the step's own `hp` event; a press skips it.
-// Read by eye (screen R4, 2026-12-05): Doc's line is the story, the heal a
-// heart and its number; THE MORGUE went, the picture says it.
+// Rest as a place (office-and-city.md §5.1): the scene's picture full screen (Act 1 the office zoomed to the cot,
+// the lamp dimmed; Acts 2 and 3 Doc's morgue with Doc), the day off's line, and the heal rising as a heart and its
+// number for the 1.2 s rest beat. The heal is the step's own `hp` event; a press skips it. Before it is taken, the same
+// scene is Rest's look (the owner, 2026-12-06): the heal it would give, still, with BACK and REST.
 
+import type { ReactNode } from "react";
+import type { ActNo } from "@yard/core";
+import { noirCity, noirStory } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { healOf } from "./account.ts";
-import { Bulb, Fact } from "./parts.tsx";
+import { StoryLines } from "./hub/parts.tsx";
+import { Fact } from "./parts.tsx";
+import { RunBar } from "../shared/ui/RunBar.tsx";
+import { DayMark } from "./hub/dayoff.tsx";
 
-/** Story bible part 2 §7, Doc Hennessy's line. */
-const DOC = "Third floater this month with no name and clean fingernails. You'd think the river did manicures.";
-
-export function Rest() {
+export function Rest(props: { readonly heal?: number; readonly look?: boolean; readonly children?: ReactNode } = {}) {
   const snap = useSnap();
-  const heal = healOf(snap.lastEvents);
-  const act = snap.obs?.run.act ?? 1;
+  const heal = props.heal ?? healOf(snap.lastEvents);
+  const look = props.look === true;
+  const run = snap.obs?.run ?? null;
+  const act = (run?.act ?? 1) as ActNo;
+  const atHome = noirCity.acts[act].rest === "cot";
+  const line = noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
   return (
-    <div data-region="rest" className="col" style={{ position: "absolute", left: "50%", top: "50%", width: 560, height: 380, transform: "translate(-50%, -50%)", zIndex: "var(--z-flight)", background: "var(--ink)", border: "var(--stroke) solid var(--paper)", overflow: "hidden", gap: 0 }}>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 300 }}>
-        <Bulb width={560} height={300} cone="spot" />
+    <div data-region={look ? "rest-look" : "rest"} className="rest-scene">
+      <div className="hub-pic" style={{ inset: 0, ...(atHome ? { transform: "scale(2.2)", transformOrigin: "86% 74%", filter: "brightness(0.6)" } : {}) }}>
+        <Art assetKey={atHome ? noirCity.office.picture : noirCity.buildings.morgue.scene} act={act} fit="cover" />
       </div>
-      <div style={{ position: "absolute", left: 200, top: 140, width: 160, height: 160, border: "var(--stroke) solid var(--ink)" }}>
-        <Art assetKey="bust/doc" act={act} />
-      </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80, background: "var(--ink)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px" }}>
-        <span className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-sm)", maxWidth: 380 }}>
-          “{DOC}”
+      {!atHome && (
+        <div style={{ position: "absolute", left: "50%", top: "22%", width: 200, height: 200, transform: "translateX(-50%)", border: "var(--stroke) solid var(--paper)" }}>
+          <Art assetKey="bust/doc" act={act} />
+        </div>
+      )}
+      {look && run !== null && (
+        // The look keeps the run's bar, and says what the rest would do to your HP, and that nothing is spent yet. Its
+        // story line (past tense, "I slept on the cot") waits for the rest itself. Regression (peek look, defect 7):
+        // the look hid your HP and read as already rested.
+        <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 1 }} />
+      )}
+      <div className="line" data-words={look ? undefined : "story"}>
+        {look ? (
+          <DayMark off="rest" taken={false} />
+        ) : (
+          <span>
+            <StoryLines lines={line} />
+          </span>
+        )}
+        <span className={look ? undefined : "rise"} data-rest-heal={heal}>
+          <Fact sym="heal" n={`+${heal}`} tone="ink" size={36} tip={heal > 0 ? { title: `Heal ${heal}`, line: "A day's rest." } : { title: "Full HP", line: "A day's rest, at full HP already." }} />
         </span>
-        <span className="rise" data-rest-heal={heal}>
-          <Fact sym="heal" n={`+${heal}`} tone="spot" size={36} tip={heal > 0 ? { title: `Heal ${heal}`, line: "A day at Doc's." } : { title: "Full HP", line: "A day at Doc's, at full HP already." }} />
-        </span>
+        {look && run !== null && (
+          <span data-rest-hp={run.hp} data-rest-after={Math.min(run.maxHp, run.hp + heal)}>
+            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)}`, line: `Of ${run.maxHp}.` }} />
+          </span>
+        )}
+        {props.children}
       </div>
     </div>
   );

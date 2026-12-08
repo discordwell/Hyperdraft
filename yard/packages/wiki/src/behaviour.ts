@@ -9,8 +9,8 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
-import { actionText, andList, capitalize, caseSteps, conditionText, triggerText, withVoice } from "@yard/core";
+import type { ActionDef, ActionId, Condition, Effect, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -25,14 +25,21 @@ export type Claim =
   | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly from: number; readonly through: number | null }
   /** Never: this action twice in a row, from action number `after` on. */
   | { readonly kind: "neverTwice"; readonly action: ActionId; readonly after: number }
-  /** Rule 139: wherever the pattern gives `swap.from`, `swap.to` shows instead, exactly while `swap.when` holds. */
-  | { readonly kind: "swap"; readonly swap: PatternSwap };
+  /**
+   * Rule 139: wherever the pattern gives `swap.from`, `swap.to` shows instead, exactly while `swap.when` holds and no
+   * swap before it in `order` (the pattern's swaps as the engine tries them: a filled step's first, then a flag's, each
+   * in the pattern's order) takes the same action first. The swaps chain: one may start from an action another brings in.
+   */
+  | { readonly kind: "swap"; readonly swap: PatternSwap; readonly order: readonly PatternSwap[] };
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
   readonly claims: readonly Claim[];
   /** Pattern swaps (rule 139): the claims hold for the action before the swap. */
-  readonly swapsBack: ReadonlyMap<ActionId, ActionId>;
+  /** Each swap's action shown and the action it replaced, [to, from]; one action can replace several (tune-fights, 2026-12-06: the warned Ragman's Hooked Pole). */
+  readonly swapsBack: readonly (readonly [ActionId, ActionId])[];
+  /** A case's own swaps of this enemy's actions (swapAction on a step's fill), [to, from]; a subset of swapsBack. */
+  readonly caseSwaps?: readonly (readonly [ActionId, ActionId])[];
 };
 
 function tcOf(game: Game): TextCtx {
@@ -114,7 +121,15 @@ function stepName(game: Game, key: string): string {
 export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy"): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
-  const part = (id: ActionId) => intentPart(game, actionOf(pattern, id), actor);
+  // An action is written out the first time a page names it and by its name after (tune-fights, 2026-12-06, for the
+  // owner's 12,000-word manual, 2026-12-03): "Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you ... Punch
+  // (about 65%) or Grab (about 35%)".
+  const told = new Set<ActionId>();
+  const part = (id: ActionId): Part => {
+    if (told.has(id)) return actionOf(pattern, id).name;
+    told.add(id);
+    return intentPart(game, actionOf(pattern, id), actor);
+  };
   const k = pattern.opener.length;
   const opener = pattern.opener.map(part);
   if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
@@ -133,7 +148,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
       sentences.push(
         k > 0
           ? [...lead.slice(0, -1), ", then alternates ", order[0]!, " and ", order[1]!, "."]
-          : ["Alternates ", order[0]!, " and ", order[1]!, ", starting with ", order[0]!, "."],
+          : ["Alternates ", order[0]!, " and ", order[1]!, ", starting with ", actionOf(pattern, then.order[0]!).name, "."],
       );
     } else {
       const seq = order.flatMap((p, i) => (i === 0 ? [p] : [", then ", p]));
@@ -167,34 +182,93 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
   // one step makes share one sentence, one clause for each action swapped in (encounter v2's B1, 2026-12-04, to keep
   // the manual under 12,000 words: the Ragman's Read the debts swaps two of his actions).
-  const swapsBack = new Map<ActionId, ActionId>();
+  // A flag's swaps share one sentence too (tune-fights, 2026-12-06: the warned Ragman swaps three). Where a swap tried
+  // before it takes the same action (rule 139, core engine/intents.ts effectiveAction: a filled step's swaps first, then
+  // a flag's, each in the pattern's order), the clause says which wins.
+  const order = [...pattern.swaps.filter((s) => s.when.swap === "stepFilled"), ...pattern.swaps.filter((s) => s.when.swap === "flag")];
+  const swapsBack: (readonly [ActionId, ActionId])[] = [];
   const byStep = new Map<string, Map<ActionId, string[]>>();
-  const byFlag: Sentence[] = [];
-  for (const s of pattern.swaps) {
-    swapsBack.set(s.to, s.from);
-    claims.push({ kind: "swap", swap: s });
-    const from = actionOf(pattern, s.from).name;
-    if (s.when.swap === "stepFilled") {
-      const clauses = byStep.get(s.when.step) ?? new Map<ActionId, string[]>();
-      clauses.set(s.to, [...(clauses.get(s.to) ?? []), from]);
-      byStep.set(s.when.step, clauses);
-    } else {
-      const cond = conditionText(tcOf(game), { cond: "flag", flag: s.when.flag, set: true }).replace(/[.\s]+$/, "");
-      byFlag.push([capitalize(cond), " when the fight starts, ", part(s.to), ` replaces ${from} for the whole fight.`]);
+  const byFlag = new Map<string, Map<ActionId, string[]>>();
+  // A swap from an action another swap brings in (Hale's lamp after october_struck: Recite, then Recites a Struck Name,
+  // then Sash of Office) maps back to the pattern's own action, so a look counts as the position it stands in.
+  const root = (a: ActionId): ActionId => {
+    const seen = new Set<ActionId>();
+    let at = a;
+    for (let up = pattern.swaps.find((w) => w.to === at); up !== undefined && !seen.has(at); up = pattern.swaps.find((w) => w.to === at)) {
+      seen.add(at);
+      at = up.from;
     }
+    return at;
+  };
+  for (const s of pattern.swaps) {
+    swapsBack.push([s.to, root(s.from)]);
+    claims.push({ kind: "swap", swap: s, order });
+    const from = actionOf(pattern, s.from).name;
+    const flagBefore = order.slice(0, order.indexOf(s)).find((o) => o.from === s.from && o.to !== s.to && o.when.swap === "flag");
+    const named = flagBefore === undefined ? from : `${from} (unless ${actionOf(pattern, flagBefore.to).name} does)`;
+    const into = s.when.swap === "stepFilled" ? byStep : byFlag;
+    const key = s.when.swap === "stepFilled" ? s.when.step : s.when.flag;
+    const clauses = into.get(key) ?? new Map<ActionId, string[]>();
+    clauses.set(s.to, [...(clauses.get(s.to) ?? []), named]);
+    into.set(key, clauses);
   }
-  for (const [step, clauses] of byStep) {
-    const each = [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [", and "]), part(to), ` replaces ${andList(froms)}`]);
-    sentences.push([`Once the step “${stepName(game, step)}” fills, `, ...each, "."]);
+  const each = (clauses: Map<ActionId, string[]>) => [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [", and "]), part(to), ` replaces ${andList(froms)}`]);
+  for (const [step, clauses] of byStep) sentences.push([`Once the step “${stepName(game, step)}” fills, `, ...each(clauses), "."]);
+  for (const [flag, clauses] of byFlag) {
+    const cond = conditionText(tcOf(game), { cond: "flag", flag: flag as never, set: true }).replace(/[.\s]+$/, "");
+    sentences.push([capitalize(cond), " when the fight starts, ", ...each(clauses), " for the whole fight."]);
   }
-  sentences.push(...byFlag);
   return { sentences, claims, swapsBack };
 }
 
 export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
   const b = describePattern(game, enemy.pattern);
   const reactions: Sentence[] = enemy.triggers.map((t) => [triggerText(tcOf(game), t)]);
-  return { ...b, sentences: [...b.sentences, ...reactions] };
+  // Rule 139 by a case's own effect (a swapAction on a step's fill: Act 2's union hall turns the Captains' Call the Line
+  // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). A look may show the action swapped in
+  // where the pattern gives the one it replaced.
+  const caseSwaps: (readonly [ActionId, ActionId])[] = [];
+  for (const c of Object.values(game.content.cases)) {
+    for (const op of [...caseEffects(c), ...(c.optional === null ? [] : [c.optional.reward])].flatMap((e) => opsIn(e))) {
+      if (op.op === "swapAction" && op.actor.actor === "enemy" && op.actor.enemy === enemy.id && !caseSwaps.some(([to, from]) => to === op.to && from === op.from)) {
+        caseSwaps.push([op.to, op.from]);
+      }
+    }
+  }
+  const swapsBack = [...b.swapsBack, ...caseSwaps];
+  return { ...b, sentences: [...b.sentences, ...caseSwapSentences(game, enemy), ...reactions], swapsBack, caseSwaps };
+}
+
+/**
+ * The page says what a case's own swap does too, the step that makes it and what the swapped-in action does: Mayor
+ * Hale's "Harrow Endures, Alone" was named on his page and never said (the owner's late notes, 2026-12-06, item 10:
+ * every enemy's pattern, "the order or cycle of what they do, and what changes it"). One sentence per step and swap,
+ * the cases that hold it listed together; a swap under a condition says the condition.
+ */
+function caseSwapSentences(game: Game, enemy: EnemyDef): Sentence[] {
+  const tc = tcOf(game);
+  const found = new Map<string, { readonly cases: string[]; readonly sentence: (cases: string) => Sentence }>();
+  const walk = (caseName: string, step: string, effect: Effect, cond: Condition | null): void => {
+    for (const op of effect) {
+      if (op.op === "if") {
+        walk(caseName, step, op.then, op.cond);
+        walk(caseName, step, op.else, null);
+      } else if (op.op === "swapAction" && op.actor.actor === "enemy" && op.actor.enemy === enemy.id) {
+        const key = `${step}|${cond === null ? "" : JSON.stringify(cond)}|${op.from}|${op.to}`;
+        const at = cond === null ? "" : `, ${conditionText(tc, cond)}`;
+        const to = intentPart(game, actionOf(enemy.pattern, op.to), "enemy");
+        const from = actionOf(enemy.pattern, op.from).name;
+        const entry = found.get(key) ?? { cases: [], sentence: (cases: string) => [`In ${cases}, once ${step} fills${at}, `, to, ` replaces ${from} for the rest of the fight.`] };
+        if (!entry.cases.includes(caseName)) entry.cases.push(caseName);
+        found.set(key, entry);
+      }
+    }
+  };
+  for (const c of Object.values(game.content.cases)) {
+    for (const s of caseSteps(c)) walk(c.name, `the step “${s.name}”`, s.onFill, null);
+    if (c.optional !== null) walk(c.name, `the optional step “${c.optional.name}”`, c.optional.reward, null);
+  }
+  return [...found.values()].map((f) => f.sentence(andList(f.cases)));
 }
 
 /** A sentence as plain text, for search and tests. */

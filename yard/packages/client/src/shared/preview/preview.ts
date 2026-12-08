@@ -85,9 +85,3 @@ export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBl
     else yield { e: x, within };
   }
 }
-
-/** Rest's heal from a sampled Rest step (SPEC §6.4): the first heal, or null at full HP. */
-export function restHeal(p: Preview): { readonly heal: number; readonly after: number } | null {
-  for (const { e } of eventsOf(p.events)) if (e.e === "hp" && e.unit.unit === "player" && e.cause === "heal") return { heal: e.delta, after: e.after };
-  return null;
-}

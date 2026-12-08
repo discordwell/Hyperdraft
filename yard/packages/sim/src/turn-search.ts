@@ -17,11 +17,11 @@
 // play reveals something the plan did not expect (bots.ts), and then searches
 // again.
 //
-// Scry placement is never in the tree: each revealed card goes where the
-// window-value term (eval.ts windowValue) is highest, one card at a time.
+// A scry's answer is never in the tree: the window is arranged where the
+// window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openSteps, placeScried, playActionsOf, scryOptions, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
+import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openBeatIndex, openSteps, playActionsOf, scryShown, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -38,7 +38,7 @@ export type T2Params = {
   readonly weights: EvalWeights;
   /** Score every legal spend at each leaf instead of one per signature (Fork 9's alternative). */
   readonly fullSpends?: boolean;
-  /** Place a scry by expectimax at the bot's own decision (Fork 10's alternative); searches still place greedily. */
+  /** Answer a scry by trying every answer at the bot's own decision (Fork 10's alternative, scryExact); searches still use scryChoice. */
   readonly exactScry?: boolean;
   /**
    * Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. 1 (bots-leaf, 2026-12-03):
@@ -72,99 +72,82 @@ function unseenAverage(es: EncSim): number {
 }
 
 /**
- * The window value of putting the revealed card at `at` (or discarding it):
- * windowValue of the window it makes, with the gap up to a full hand valued
- * at the unseen pile's average card, as cards after the window are unseen.
+ * The window value of answering the pending scry with `window`: windowValue
+ * of it, with the gap up to a full hand valued at the unseen pile's average
+ * card, as cards after the window are unseen.
  */
-export function scryObjective(es: EncSim, at: number | "discard"): number {
-  const pending = es.enc.pending;
-  if (pending === null || pending.choice.choice !== "scryPlace") throw new Error("scryObjective: no scry pending");
-  const card = pending.choice.card;
-  const win = es.enc.piles.window;
-  const w = at === "discard" ? win : [...win.slice(0, at), card, ...win.slice(at)];
-  return windowValue(es, w) + Math.max(0, es.game.content.tuning.draw - w.length) * unseenAverage(es);
+export function scryObjective(es: EncSim, window: readonly CardUid[]): number {
+  return windowValue(es, window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseenAverage(es);
 }
 
-/** Rule 86, greedy insertion: the place for the revealed card that gives the best window. */
-export function scryChoice(es: EncSim): Action {
-  let best: { at: number | "discard"; v: number } | null = null;
-  for (const at of scryOptions(es.enc)) {
-    const v = scryObjective(es, at);
-    if (best === null || v > best.v + 1e-9) best = { at, v };
+/** `card` at its best place in `window` (the earliest wins a tie), or left out (discarded) when leaving it out is better than every place. */
+function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid): CardUid[] {
+  let best: { w: CardUid[]; v: number } | null = null;
+  for (let i = 0; i <= window.length; i++) {
+    const w = [...window.slice(0, i), card, ...window.slice(i)];
+    const v = scryObjective(es, w);
+    if (best === null || v > best.v + 1e-9) best = { w, v };
   }
-  if (best === null) throw new Error("scryChoice: no scry pending");
-  return { t: "scryPlace", at: best.at };
+  return best !== null && best.v + 1e-9 >= scryObjective(es, window) ? best.w : [...window];
 }
-
-/** Whether the pending scry's card is its last reveal (or no scry is pending). */
-export function lastReveal(es: EncSim): boolean {
-  const p = es.enc.pending;
-  return p === null || p.choice.choice !== "scryPlace" || p.choice.remaining === 0 || es.enc.piles.unseen.length === 0;
-}
-
-class OverBudget extends Error {}
 
 /**
- * The window objective at the last placement, expected over what the later
- * reveals can be (each uniform over the unseen pile; cards of one id and
- * upgrade grouped), placing by `policy`: greedy (scryChoice) or the best
- * expected placement (expectimax). Returns the value and the first placement.
+ * Rules 86-87, the bot's answer to a scry, which shows every card at once: the
+ * window kept as it is with each revealed card put at its best place or left
+ * out in the order revealed (what placing one card at a time chose), then
+ * improved while moving any one shown card (to another place, out, or back
+ * in) raises the window objective. So it never answers worse, by that
+ * objective, than placing one at a time, and it discards a card of the old
+ * window when a new one is better.
  */
-function expectedScry(es: EncSim, policy: "greedy" | "exact", budget: { n: number }): { v: number; at: number | "discard" } {
-  const last = lastReveal(es);
-  const choice = scryChoice(es);
-  const options = policy === "greedy" && choice.t === "scryPlace" ? [choice.at] : scryOptions(es.enc);
-  let best: { v: number; at: number | "discard" } | null = null;
-  for (const at of options) {
-    if (--budget.n < 0) throw new OverBudget();
-    let v: number;
-    if (last) v = scryObjective(es, at);
-    else {
-      const unseen = es.enc.piles.unseen;
-      const groups = new Map<string, { uid: CardUid; count: number }>();
-      for (const uid of unseen) {
-        const c = es.run.deck[uid];
-        const k = c === undefined ? String(uid) : `${c.card}${c.upgraded ? "+" : ""}`;
-        const g = groups.get(k);
-        if (g === undefined) groups.set(k, { uid, count: 1 });
-        else g.count++;
-      }
-      v = 0;
-      for (const { uid, count } of groups.values()) {
-        const child = simOf(es.game, es.state);
-        const u = child.enc.piles.unseen;
-        u.splice(u.indexOf(uid), 1);
-        u.unshift(uid);
-        placeScried(child, at);
-        v += (count / unseen.length) * expectedScry(child, policy, budget).v;
+export function scryChoice(es: EncSim): Action {
+  const shown = scryShown(es.enc);
+  if (shown.length === 0) throw new Error("scryChoice: no scry pending");
+  let w = [...es.enc.piles.window];
+  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card);
+  let v = scryObjective(es, w);
+  for (let pass = 0; pass < 2 * shown.length; pass++) {
+    let moved = false;
+    for (const card of shown) {
+      const next = bestPlace(es, w.filter((u) => u !== card), card);
+      const nv = scryObjective(es, next);
+      if (nv > v + 1e-9) {
+        w = next;
+        v = nv;
+        moved = true;
       }
     }
-    if (best === null || v > best.v + 1e-9) best = { v, at };
+    if (!moved) break;
   }
-  return best!;
+  return { t: "scryPlace", window: w };
 }
 
-/** The expected window objective of a pending scry under `policy`, or null past `limit` objective evaluations. */
-export function expectedScryObjective(es: EncSim, policy: "greedy" | "exact", limit: number): number | null {
-  try {
-    return expectedScry(es, policy, { n: limit }).v;
-  } catch (e) {
-    if (e instanceof OverBudget) return null;
-    throw e;
-  }
+/** Answers past which scryExact falls back to scryChoice: every order of every subset of 7 cards is 13,700. */
+export const SCRY_EXACT_LIMIT = 7;
+
+/** Every answer to the pending scry (each order of each subset of the cards it shows), or null past SCRY_EXACT_LIMIT cards. */
+export function scryAnswers(es: EncSim): CardUid[][] | null {
+  const shown = scryShown(es.enc);
+  if (shown.length === 0 || shown.length > SCRY_EXACT_LIMIT) return null;
+  const out: CardUid[][] = [];
+  const grow = (w: CardUid[], left: CardUid[]): void => {
+    out.push(w);
+    left.forEach((c, i) => grow([...w, c], [...left.slice(0, i), ...left.slice(i + 1)]));
+  };
+  grow([], shown);
+  return out;
 }
 
-/** Objective evaluations an exact scry placement may spend before it falls back to greedy insertion. */
-export const SCRY_EXACT_LIMIT = 10_000;
-
-/** Rule 86 by expectimax over the unseen pile (Fork 10's alternative), or greedy insertion when that is too big to search. */
+/** Rules 86-87 by trying every answer (Fork 10's alternative), or scryChoice when the scry shows more than SCRY_EXACT_LIMIT cards. */
 export function scryExact(es: EncSim): Action {
-  try {
-    return { t: "scryPlace", at: expectedScry(es, "exact", { n: SCRY_EXACT_LIMIT }).at };
-  } catch (e) {
-    if (e instanceof OverBudget) return scryChoice(es);
-    throw e;
+  const all = scryAnswers(es);
+  if (all === null) return scryChoice(es);
+  let best: { w: CardUid[]; v: number } | null = null;
+  for (const w of all) {
+    const v = scryObjective(es, w);
+    if (best === null || v > best.v + 1e-9) best = { w, v };
   }
+  return { t: "scryPlace", window: best!.w };
 }
 
 /** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. */
@@ -185,7 +168,7 @@ export function handChoice(es: EncSim): Action {
   return { t: "doneChoosing" };
 }
 
-/** The answer to a pending choice; `exactScry` places a scry by expectimax (scryExact) instead of greedy insertion. */
+/** The answer to a pending choice; `exactScry` answers a scry by trying every answer (scryExact) instead of scryChoice. */
 export function pendingChoice(es: EncSim, exactScry = false): Action {
   if (es.enc.pending?.choice.choice === "scryPlace") return exactScry ? scryExact(es) : scryChoice(es);
   return handChoice(es);
@@ -426,6 +409,55 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
 }
 
 /**
+ * Whether a kill this turn can end the encounter: every step still unfilled is in the open beat and has a Defeat way
+ * (rule 35), or an ordinary case has no wave left to come, so clearing the room passes it (rule 181).
+ */
+function killCanWin(es: EncSim): boolean {
+  const enc = es.enc;
+  if (enc.enemies.length === 0) return false;
+  const open = openBeatIndex(enc.progress.beats);
+  const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
+  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
+  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+}
+
+/**
+ * A line of plays that wins the encounter this turn, found depth first over the plays that meet no hidden information,
+ * or null. The beam keeps a depth's best leaves, so a winning line that needs a set-up play whose own leaf looks poor
+ * (an energy card before the blow, an Exposed before the second hit) can fall out of it; no competent player misses a
+ * kill that closes the case (tune-midcheck, 2026-12-06: Big Sal at 18 HP, Rough Up, Shot of Rye and Jab in hand, T2 at
+ * beam 10 put the Rough Up on a Goon and died four turns later). Bounded by `cap` expansions.
+ */
+function closingLine(game: Game, root: GameState, cap: number, counter: SearchCounter): { plays: Action[]; state: GameState } | null {
+  if (!killCanWin(simIn(game, root))) return null;
+  const seen = new Set<string>();
+  let expanded = 0;
+  const dfs = (state: GameState, plays: Action[]): { plays: Action[]; state: GameState } | null => {
+    if (expanded >= cap) return null;
+    expanded++;
+    const es = simIn(game, state);
+    for (const play of playActionsOf(es)) {
+      const child = cloneState(state);
+      const ces = simIn(game, child);
+      const mark = chanceMark(ces);
+      applyInPlace(ces, play);
+      counter.steps++;
+      if (metChance(mark, ces)) continue;
+      resolvePending(ces, counter);
+      if (ces.enc.outcome === "victory") return { plays: [...plays, play], state: child };
+      if (ces.enc.outcome !== null) continue;
+      const key = nodeKey(ces);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const found = dfs(child, [...plays, play]);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  return dfs(root, []);
+}
+
+/**
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
  * searches use it, so they never recurse). `ctx` is the root's LeafContext,
@@ -442,6 +474,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   let level: Node[] = [rootNode];
   let expanded = 0;
   let capHit = false;
+  let won = false;
   const salt = mix(root.run.seed, rootEs.enc.turn, rootEs.enc.piles.hand.length);
   while (level.length > 0) {
     const next: Node[] = [];
@@ -462,6 +495,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
         const plays = [...node.plays, play];
         let value: number;
         if (ces.enc.outcome !== null) {
+          if (ces.enc.outcome === "victory") won = true;
           value = evaluate(ces, w);
           plans.push({ plays, end: null, value, chance: false, kind: outcomeKey(ces) });
         } else if (params.chanceSamples > 0 && metChance(mark, ces)) {
@@ -501,6 +535,11 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
     greedy = g.bestChildValue;
     if (g.bestChild === null) break;
     g = g.bestChild;
+  }
+  // G1 (maxNodes 1) stays one play at a time.
+  if (!won && params.maxNodes > 1) {
+    const line = closingLine(game, root, params.maxNodes * 4, counter);
+    if (line !== null) plans.push({ plays: line.plays, end: null, value: evaluate(simIn(game, line.state), w), chance: false, kind: outcomeKey(simIn(game, line.state)) });
   }
   plans.sort((a, b) => b.value - a.value);
   const best = plans[0]!.kind;

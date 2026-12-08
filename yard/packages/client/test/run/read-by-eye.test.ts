@@ -3,9 +3,11 @@
 // and never a guess, and the sentences the old screens printed are gone from
 // rest (each is a tooltip or a click away). Rendered to markup in Node.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { legalActions, newRun, seed, step } from "@yard/core";
+import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
 import { A1_2, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -14,6 +16,9 @@ import { testStore } from "../shared/store-runs.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { salSpendGame } from "../encounter/sal-game.ts";
+import type { Store } from "../../src/shared/app/store.ts";
+import { LeadCard } from "../../src/run/LeadCard.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
 
 function at(example: string, when: (o: Observation) => boolean) {
   for (let i = 0; i < 80; i++) {
@@ -30,11 +35,22 @@ function at(example: string, when: (o: Observation) => boolean) {
 
 const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
-describe("the board", () => {
-  it("draws each lead's pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
+/** The places between cases where a day off stands closed, by kind: the office's cot and desk (Act 1), the map's buildings. */
+function closedDaysOff(store: Store): string {
+  store.goHub({ at: "office" });
+  const office = render(store);
+  store.goHub({ at: "map" });
+  const map = render(store);
+  store.goHub({ at: "office" });
+  return unescape(office + map);
+}
+
+describe("between cases", () => {
+  it("draws each lead in the case file with its pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
     await assets();
     const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
     if (obs.screen.view !== "board") throw new Error("not a board");
+    store.goHub({ at: "file" });
     const markup = unescape(render(store));
     for (const l of obs.screen.leads) {
       const card = markup.slice(markup.indexOf(`data-lead-id="${l.lead}"`));
@@ -44,6 +60,9 @@ describe("the board", () => {
       for (const p of l.pays) expect(one, l.lead).toContain(`data-pay-gold="${p.gold}"`);
       expect(one.includes("data-pay-card"), `${l.lead} pays a card`).toBe(l.pays.some((p) => p.card));
       expect(one.includes("data-pay-relic"), `${l.lead} pays a relic`).toBe(l.pays.some((p) => p.relic));
+      // Teeth (gameplay-client-asks.md): an elite's take, one more card a choice of rares (LeadView.pays[].takes).
+      expect([...one.matchAll(/data-pay-take="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s takes`).toEqual(l.pays.flatMap((p) => p.takes));
+
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
@@ -55,33 +74,69 @@ describe("the board", () => {
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
   });
 
+  it("draws an elite's take on its lead: one more card a choice of rares, with the rare corner (teeth)", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    const l = obs.screen.leads[0]!;
+    const lead = { ...l, pays: [{ gold: 30, relic: true, card: true, takes: ["rare" as const] }] };
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} })));
+    expect(tagsWith(markup, { "data-pay-take": "rare" })).toHaveLength(1);
+    expect(markup).toContain('data-rarity-mark="rare"');
+    expect(unescape(markup)).toContain("A choice of 3 rares when the case closes.");
+  });
+
+  // Trunk check B, defect 1: on extra loose the take offers a Habit first, whatever its rarity (the maintainer's ruling,
+  // 2026-12-07), and the lead's tooltip still promised 3 rares.
+  it("draws extra loose's take as a Habit and 2 rares, never as 3 rares", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    const lead = { ...obs.screen.leads[0]!, pays: [{ gold: 30, relic: true, card: true, takes: ["power" as const] }] };
+    const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
+    expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
+    expect(markup).toContain("A Habit and 2 rares to choose from when the case closes.");
+    expect(markup).not.toContain("A choice of 3 rares");
+  });
+
+  it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {
+    await assets();
+    const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
+    if (obs.screen.view !== "board") throw new Error("not a board");
+    store.goHub({ at: "map" });
+    const markup = render(store);
+    for (const l of obs.screen.leads) expect(tagsWith(markup, { "data-pin": l.lead }), l.lead).toHaveLength(Math.max(1, l.routes.length));
+    expect(tagsWith(markup, { "data-district-name": "narrows" })).toHaveLength(1);
+  });
+
   it("closes a day off the observation does not allow, with why in its words, and opens one it does", async () => {
     await assets();
     const open = at("rest-and-walk-the-beat", (o) => o.screen.view === "board" && legalOf(o, "offDuty").length > 0);
-    const markup = render(open.store);
-    expect(tagsWith(markup, { "data-duty-closed": "rest" })).toHaveLength(0);
+    expect(tagsWith(closedDaysOff(open.store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
     const walk = at("rest-and-walk-the-beat", (o) => o.screen.view === "board" && legalOf(o, "offDuty").length === 0 && legalOf(o, "walkBeat").length > 0);
-    const closed = unescape(render(walk.store));
-    for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-duty-closed": what })).toHaveLength(1);
+    const closed = closedDaysOff(walk.store);
+    for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-dayoff": what, "data-closed": "true" }), what).toHaveLength(1);
     expect(closed).toContain("No days off are left in this act.");
   });
 });
 
 /** A board on `day` with one lead open, as the act's record and the days off left make it (ruling 22's bars). */
-function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4) {
+function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4, opts: { readonly hp?: number; readonly relics?: readonly string[] } = {}) {
   const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+  s.run.relics = (opts.relics ?? []).map(relicId);
   s.screen = { screen: "board" };
   s.run.day = day;
   s.run.leads = [{ lead: A1_2, lastDay: day + 2, soured: false }];
   s.run.offered = [A1_2];
   s.run.actLog = { ...actLog };
   s.run.offDutyLeft = offDutyLeft;
+  if (opts.hp !== undefined) s.run.hp = opts.hp;
   const t = testStore();
   t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   t.clock.advance(400);
   const o = t.store.getSnapshot().obs!;
   if (o.screen.view !== "board") throw new Error("not a board");
-  return { store: t.store, board: o.screen, obs: o };
+  return { store: t.store, board: o.screen, obs: o, state: s };
 }
 
 // Ruling 22 (2026-12-04, built in the retuning's engine): "Days off are earned, not taken up front": none before a lead
@@ -94,24 +149,41 @@ describe("the board's days off, earned (ruling 22)", () => {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
       expect(board.offDutyNot, `day ${day}`).not.toBeNull();
-      const markup = unescape(render(store));
-      for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-duty-closed": what }), `day ${day} ${what}`).toHaveLength(1);
-      expect(markup, `day ${day}`).toContain(`aria-label="REST: closed today. ${board.offDutyNot}"`);
+      const markup = closedDaysOff(store);
+      for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-dayoff": what, "data-closed": "true" }), `day ${day} ${what}`).toHaveLength(1);
+      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}"`);
     }
-    // A lead followed, no day off yesterday: the tiles open.
+    // A lead followed, no day off yesterday: the cot opens.
     const { store } = boardOn(5, { followed: 2, lastOffDuty: 3 });
-    expect(tagsWith(render(store), { "data-duty-closed": "rest" })).toHaveLength(0);
+    expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
   });
 
   it("draws the days off left as pips, those the act's days no longer fit hollow", async () => {
     await assets();
     const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
     expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
+    store.goHub({ at: "map" });
     const markup = render(store);
     const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
     const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
-    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out"), ...Array<string>(noir.content.economy.offDutyPerAct - board.offDutyLeft).fill("false")]);
+    // Only those left: the act's total moves with relics (Late Hours) and the observation does not carry it.
+    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out")]);
     expect(markup).toContain(`data-off-duty-usable="${board.offDutyUsable}"`);
+  });
+
+  // Screen look 5, defect 2 (2026-12-05): STUDY said the base economy's 2 while the Forged Library Card made Study give 3.
+  it("says on Study's sign the upgrades the engine's Study gives, with the relics owned", async () => {
+    await assets();
+    for (const relics of [[], ["forged_library_card"]]) {
+      const { store, obs, state } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { relics });
+      const study = legalOf(obs, "offDuty").find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
+      const s = new Session(noir, structuredClone(state), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+      if (!s.act(study.key).ok) throw new Error("Study refused");
+      const opened = s.obs().screen;
+      if (opened.view !== "study") throw new Error("not in Study");
+      const says = `Upgrade ${opened.left} ${opened.left === 1 ? "card" : "cards"}.`;
+      expect(closedDaysOff(store), `${relics.join(",") || "no relic"}: Study gives ${opened.left}`).toContain(says);
+    }
   });
 });
 
@@ -149,6 +221,39 @@ describe("an elite's reward", () => {
     }
     expect(markup).not.toContain(">SKIP<");
   });
+
+  // Trunk check B: the take's name was tested only as the engine's field (sim/test/elite-take.test.ts) once the
+  // client's test went (deeff1a3); this reads it on the screen.
+  it("names its take on the take's own screen, after the relic and the card", async () => {
+    await assets();
+    const { game, states } = salSpendGame();
+    const read = states.find((x) => x.screen.screen === "encounter" && x.screen.enc.progress.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled)));
+    let s = structuredClone(read!);
+    if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+    s.screen.enc.enemies = s.screen.enc.enemies.filter((e) => e.enemy === BIG_SAL);
+    s.screen.enc.enemies[0]!.hp = 1;
+    s.screen.enc.enemies[0]!.block = 0;
+    const blow = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target !== null)!;
+    // The blow closes the case; then take the first relic and skip the ordinary card until the take is offered.
+    for (let next: typeof blow | undefined = blow, n = 0; next !== undefined && n < 6; n++) {
+      const r = step(game, s, next.action);
+      if (!r.ok) throw new Error("refused");
+      s = r.state;
+      const o = observe(game, s);
+      if (o.screen.view === "reward" && o.screen.choice.choice === "card" && o.screen.choice.take !== null) break;
+      next = legalActions(game, s).find((l) => l.action.t === "takeRelic" || l.action.t === "skipCard");
+    }
+    const t = testStore();
+    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    t.store.timeline.finish();
+    const o = t.store.getSnapshot().obs!;
+    if (o.screen.view !== "reward" || o.screen.choice.choice !== "card" || o.screen.choice.take === null) throw new Error(`not the take: ${o.screen.view}`);
+    const markup = unescape(render(t.store));
+    const title = markup.slice(markup.indexOf('data-region="take"'));
+    expect(title.slice(title.indexOf(">") + 1, title.indexOf("<"))).toBe(o.screen.choice.take.toUpperCase());
+    expect(o.screen.choice.take).toMatch(/take$/);
+  });
 });
 
 describe("Study", () => {
@@ -166,5 +271,67 @@ describe("Study", () => {
     }
     expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
     expect(markup).not.toMatch(/>UPGRADE [A-Z]/);
+  });
+});
+
+/** The `data-card-uid` of each Study slot drawn, in order. */
+const slotUids = (markup: string): number[] => [...markup.matchAll(/class="study-slot" data-card-uid="(\d+)"/g)].map((m) => Number(m[1]));
+
+// The owner, 2026-12-06 (BRIEF 5.9): "I should be able to back out if I want to check the study to see what I can
+// upgrade before forcing a spend." Regressions from the peek look (2026-12-06).
+describe("a day off looked at first", () => {
+  it("Study keeps every card in its place after the first upgrade, the upgraded one ticked where it stood (defect 5)", async () => {
+    await assets();
+    // Study upgrades 1 since tune-economy (2026-12-06); the Forged Library Card makes it 2, so a first upgrade leaves one.
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { relics: ["forged_library_card"] });
+    const look = store.currentSession()!.lookDayOff("study")!;
+    if (look.screen.view !== "study") throw new Error("no Study look");
+    store.askDayOff("study");
+    const before = slotUids(render(store));
+    expect(before).toEqual(obs.run.deck.filter((c) => look.screen.view === "study" && look.screen.upgrades.some((u) => u.uid === c.uid)).map((c) => c.uid));
+    // The second card of the list, upgraded from the look: the day taken, the list unmoved.
+    const pick = before[1]!;
+    expect(store.takeDayOff(legalOf(look, "upgrade").find((l) => l.action.card === pick)!.key)).toBeNull();
+    const markup = render(store);
+    expect(markup).toContain('data-day-mark="taken"');
+    expect(slotUids(markup)).toEqual(before);
+    expect(tagsWith(markup, { "data-card-uid": String(pick), "data-done": "true" })).toHaveLength(1);
+  });
+
+  it("Rest's look keeps the run's bar, says LOOKING and the HP the rest would leave, and holds its past-tense line back (defect 7)", async () => {
+    await assets();
+    const { store, obs } = boardOn(5, { followed: 2, lastOffDuty: 3 }, 4, { hp: 40 });
+    expect(obs.run.hp).toBe(40);
+    store.askDayOff("rest");
+    const markup = unescape(render(store));
+    const look = markup.slice(markup.indexOf('data-region="dayoff-look"'));
+    expect(tagsWith(look, { "data-region": "run-bar" })).toHaveLength(1);
+    expect(look).toContain('data-day-mark="look"');
+    const heal = Number(/data-rest-heal="(\d+)"/.exec(look)![1]);
+    expect(heal).toBeGreaterThan(0);
+    expect(tagsWith(look, { "data-rest-hp": "40", "data-rest-after": String(Math.min(obs.run.maxHp, 40 + heal)) })).toHaveLength(1);
+    expect(look).not.toContain('data-words="story"');
+  });
+
+  it("on a closed day Study and the Fence still open a look, marked CLOSED, nothing in it pressable, and the run untouched (defect 11)", async () => {
+    await assets();
+    const { store, obs } = boardOn(2, { followed: 0, lastOffDuty: 0 });
+    expect(legalOf(obs, "offDuty")).toEqual([]);
+    for (const what of ["study", "fence"] as const) {
+      const closed = store.currentSession()!.lookClosedDayOff(what)!;
+      store.askDayOff(what);
+      const markup = render(store);
+      const look = markup.slice(markup.indexOf('data-region="dayoff-look"'));
+      expect(look, what).toContain('data-day-mark="closed"');
+      expect(look, what).not.toContain("data-look-key=");
+      expect(look, what).not.toContain("data-action-key=");
+      if (what === "study" && closed.screen.view === "study") expect(slotUids(look)).toHaveLength(closed.screen.upgrades.length);
+      if (what === "fence" && closed.screen.view === "fence") for (const c of closed.screen.cards) expect(look, c.card.card).toContain(`data-offer="${c.card.card}"`);
+      store.askDayOff(null);
+    }
+    expect(store.getSnapshot().obs).toEqual(obs);
+    // Its sign is a button that opens the look, still marked CLOSED.
+    store.goHub({ at: "map" });
+    expect(tagsWith(render(store), { "data-ask-off": "fence" })).toHaveLength(1);
   });
 });

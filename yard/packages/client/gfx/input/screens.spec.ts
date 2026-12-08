@@ -13,7 +13,7 @@ test("the Fence and Study", async ({ page }) => {
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:fence"]);
+  await loadFrame(page, ["screen:shop"]);
   await expect(page.locator("body")).toHaveAttribute("data-screen", "fence");
   await shot(page, "fence");
   await page.locator("[data-open=remove]").click();
@@ -36,7 +36,7 @@ test("the board at 1024 by 768, and a reload mid-run", async ({ page }) => {
   await page.reload();
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:board"], { save: true });
+  await loadFrame(page, ["screen:office"], { save: true });
   await shot(page, "encounter");
   await shot(page, "board");
   const before = await hooks(page, (y) => y.observation());

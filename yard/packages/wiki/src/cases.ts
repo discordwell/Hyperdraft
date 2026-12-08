@@ -7,11 +7,11 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, rewardText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
-import { slugOf } from "./terms.ts";
+import { slugOf } from "./glossary.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -39,8 +39,8 @@ export type CaseFacts = {
   readonly optional: { readonly name: string; readonly text: string; readonly reward: string } | null;
   readonly rival: { readonly name: string; readonly meter: number; readonly advancedBy: string; readonly result: string } | null;
   readonly onClose: string | null;
-  /** Rule 100's gold, relic and card. */
-  readonly reward: string;
+  /** What closing it gives, as the reward screen pays it (rules 96, 100 to 102), its rules cited. */
+  readonly pays: string;
   readonly followUps: readonly string[];
   /** How the case is reached, one sentence each. */
   readonly reachedBy: readonly string[];
@@ -235,17 +235,29 @@ function reachedBy(game: Game, c: CaseDef): string[] {
 
 /**
  * The screen as the case opens: `observe` on its first turn, with every flag
- * set so every enemy it can start with is on the board. Case pages take each
- * step's on-fill sentence from it (R33), so the page and the screen word it
- * with one function, rule 139's swaps included.
+ * set so every enemy it can start with is on the board, except a flag that
+ * would have chosen another of the act's boss cases (rule 107: first match
+ * wins, so the Ledger Cage is never met warned). Case pages take each step's
+ * on-fill sentence from it (R33), so the page and the screen word it with one
+ * function, rule 139's swaps included.
  */
 export function openingView(game: Game, c: CaseDef): EncounterView {
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
-  const flags = Object.keys(game.content.flags) as FlagId[];
-  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: game.content.economy.maxHp }, 1);
+  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(game, c), hp: game.content.economy.maxHp }, 1);
   const view = observe(game, state).screen;
   if (view.view !== "encounter") throw new Error(`${c.id} does not open on an encounter`);
   return view;
+}
+
+/** openingView's flags: every flag but those that choose a boss case listed before this one (rule 107). */
+export function openingFlags(game: Game, c: CaseDef): FlagId[] {
+  const earlier = new Set<FlagId>();
+  for (const act of game.content.acts) {
+    const at = act.boss.variants.findIndex((v) => v.case === c.id);
+    const before = at === -1 ? (act.boss.fallback === c.id ? act.boss.variants : []) : act.boss.variants.slice(0, at);
+    for (const v of before) for (const w of v.when) if (w.cond === "flag" && w.set) earlier.add(w.flag);
+  }
+  return (Object.keys(game.content.flags) as FlagId[]).filter((f) => !earlier.has(f));
 }
 
 export function caseFacts(game: Game): CaseFacts[] {
@@ -290,7 +302,7 @@ export function caseFacts(game: Game): CaseFacts[] {
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
-      reward: rewardText(game, c.tier, false),
+      pays: paysText(game, c),
       followUps: c.followUps.map((id) => content.leads[id]?.title ?? id),
       reachedBy: reachedBy(game, c),
     };
@@ -392,6 +404,29 @@ export function flagFacts(game: Game): FlagFacts[] {
     }
     return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, setBy, changes, acts: [...acts].sort() };
   });
+}
+
+/**
+ * What closing a case gives, by its tier and act, as core's closeCase pays it: the last act's boss wins the run and pays
+ * nothing (rule 102); every other case heals and pays its gold and its card choice (rules 96, 100), an elite its choice
+ * of relics, and an earlier act's boss its heal of missing HP, boss relics and rares (rule 101).
+ */
+export function paysText(game: Game, c: CaseDef): string {
+  const eco = game.content.economy;
+  const lastAct = Math.max(...game.content.acts.map((a) => a.act));
+  if (c.tier === "boss" && c.act === lastAct) return "Nothing: closing it wins the run (rule 102)";
+  const pct = (bps: number) => `${bps / 100}%`;
+  const heal = `heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})`;
+  const n = eco.offerSize;
+  if (c.tier === "boss") {
+    const missing = eco.bossHealMissing;
+    return `${eco.gold.boss} gold; ${heal}, then ${pct(missing.regular)} of your missing HP (Hard ${pct(missing.hard)}); 1 of ${n} boss relics; 1 of ${n} rare cards (rules 100 and 101)`;
+  }
+  const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
+  // Rule 100's take (teeth, 2026-12-07): a rare card reward the case's own close adds, one line each.
+  const rares = c.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier === "rare").length;
+  const take = rares === 0 ? "" : `; its take, ${rares === 1 ? "" : `${rares} times `}1 of ${n} rare cards`;
+  return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
 }
 
 /** The tier as a word for the case list. */

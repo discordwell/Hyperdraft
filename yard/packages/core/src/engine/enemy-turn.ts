@@ -19,10 +19,10 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
 /**
  * Rule 51, in order: each enemy on the board when the turn began acts left to
  * right (rule 52: Block removed, Bleeding, then its intent, Hesitate doing
- * nothing); then the Scene acts; then the wave whose turn is the next one
+ * nothing), but one just in (rule 54); then the Scene acts; then the wave whose turn is the next one
  * comes in (rule 177, engine/waves.ts). Then rule 53: every enemy's Exposed
  * and Shaken drop by 1, and every enemy and the Scene show their next
- * intents. Stops at once if the encounter ends. Nothing here counts turns
+ * intents, one just in keeping its own (intents.ts showIntents). Stops at once if the encounter ends. Nothing here counts turns
  * toward a penalty: Heat and Stalling went with encounter v2 (the owner,
  * 2026-12-04: "I don't want a timer."), and a wave's turn is its own.
  */
@@ -36,8 +36,9 @@ export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
 
 function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
   const { enc, log } = es;
-  // Rule 54: an enemy that arrives during this turn first acts on the next one.
-  for (const uid of enc.enemies.map((e) => e.uid)) {
+  // Rule 54: an enemy that arrives during this turn first acts on the next one, and one just in (it came in during your
+  // turn) takes no part in this one: its Block stays, it does not bleed and it does not act (rules 51, 72, 77).
+  for (const uid of enc.enemies.filter((e) => !e.justIn).map((e) => e.uid)) {
     const e = enemyByUid(es, uid);
     if (e === null) continue;
     const actor: IntentActor = { actor: "enemy", uid };

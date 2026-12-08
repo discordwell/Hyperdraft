@@ -7,10 +7,10 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { TipLayer } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
+import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
@@ -33,7 +33,7 @@ import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
-import { ScryTray } from "./ScryTray.tsx";
+import { ScryPanel } from "./ScryPanel.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -58,7 +58,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.playPoint);
+    fx.setScene(m.enc, m.faceOf, m.playPoint, m.playBehind);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
@@ -83,7 +83,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
-  const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
+  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
@@ -104,7 +104,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
-      <EnemyHits m={m} aim={aim} />
+      <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />
@@ -114,14 +114,13 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
       <Hand m={m} />
       <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
-      <ScryTray m={m} />
+      <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
       <LabelLayer />
-      <TipLayer />
     </div>
   );
 }

@@ -1,0 +1,232 @@
+// Intake's writes: the inbox outside git, the rows in the ledger, the late notes, the stage binding of brief lines;
+// one word changes a reading. And N5's edits to other units' files, run from a mirror of the harness with them
+// applied: a brief carries only its stage's rows, `yard note apply` reaches intake, a game's row may wait on a stage.
+
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { readLateNotes } from "../../brief/late-notes.ts";
+import { openHarness } from "../../checks/registry.ts";
+import { readGraph } from "../../cmd/ledger.ts";
+import { STAGES } from "../../graph.ts";
+import { parseRows } from "../../ledger/schema.ts";
+import { readJournal } from "../../run/journal.ts";
+import { type FixtureRun, hoursLater, runAtStop } from "../../stop/test/fixture.ts";
+import { applyIntake, applyWord, inboxOf, readIntakeLog, record } from "../apply.ts";
+import { briefHeld, carries, readCarry } from "../carry.ts";
+import { CAREFUL, FIXTURES } from "../fixtures.ts";
+import { EDITS, applyEdits, carriesEdits, mirrorHarness, withoutEdits } from "../integrate.ts";
+import { intake } from "../intake.ts";
+import { recordedJudge } from "../judge.ts";
+
+const HARNESS = join(import.meta.dirname, "..", "..");
+const YARD = join(HARNESS, "..");
+const DOCS = join(YARD, "..", "docs", "yard");
+const SOURCES = { ledger: readFileSync(join(DOCS, "harness", "owner-ledger.md"), "utf8"), brief: readFileSync(join(DOCS, "BRIEF.md"), "utf8"), build: readFileSync(join(DOCS, "harness", "BUILD.md"), "utf8") };
+const REAL = parseRows(JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8"))).rows;
+/** The ids intake gives next: past every `LN` row a game's intake has already written to the real ledger (`yard new`). */
+const TOP = Math.max(0, ...REAL.map((r) => Number(/^LN(\d+)$/.exec(r.id)?.[1] ?? 0)));
+const LN = (k: number): string => `LN${TOP + k}`;
+
+const made: FixtureRun[] = [];
+const scratch = mkdtempSync(join(tmpdir(), "yard-n5-apply-"));
+afterEach(() => made.splice(0).forEach((f) => f.remove()));
+afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+/** A run, a copy of the ledger and of carry.json, and an inbox, all in the temp folder. */
+function places() {
+  const f = runAtStop(1);
+  made.push(f);
+  const ledger = join(f.root, "rows.json");
+  const carry = join(f.root, "carry.json");
+  copyFileSync(join(HARNESS, "ledger", "rows.json"), ledger);
+  copyFileSync(join(HARNESS, "intake", "carry.json"), carry);
+  return { f, p: { dir: f.dir, ledger, carry }, inbox: join(f.root, "inbox", "probe") };
+}
+
+const drinking = { game: "probe", at: hoursLater(11), text: FIXTURES[1]!.text };
+
+describe("intake's writes", () => {
+  it("keeps the message outside the repository, and refuses an inbox inside it", () => {
+    const { inbox } = places();
+    const file = record(drinking, inbox);
+    expect(readFileSync(file, "utf8")).toContain("once you've hit ten");
+    expect(() => inboxOf("probe", { YARD_INBOX: join(YARD, "runs", "inbox") })).toThrow(/inside the repository/);
+    expect(inboxOf("probe", { YARD_INBOX: join(scratch, "inbox") })).toBe(join(scratch, "inbox", "probe"));
+  });
+
+  it("writes each row to the ledger, the run's late notes placed at its stage, its brief binding, and the record", async () => {
+    const { f, p } = places();
+    const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
+    const applied = applyIntake(result, drinking, p);
+    expect(applied.rows.map((r) => r.id)).toEqual([LN(1), LN(2)]);
+    const after = parseRows(JSON.parse(readFileSync(p.ledger, "utf8")));
+    expect(after.faults).toEqual([]);
+    expect(after.rows.length).toBe(REAL.length + 2);
+    // Every row of the ledger before is byte for byte as it was.
+    expect(JSON.stringify(after.rows.slice(0, REAL.length))).toBe(JSON.stringify(REAL));
+    expect(readCarry(p.carry)[LN(1)]).toEqual(["A1", "A3", "A6"]);
+    expect(readCarry(p.carry)[LN(2)]).toBeUndefined();
+    expect(readLateNotes(f.dir).map((r) => [r.id, r.placed, r.mark])).toEqual([
+      [LN(1), "A1", "example"],
+      [LN(2), "A1", "owner-number"],
+    ]);
+    expect(readIntakeLog(f.dir)[0]).toMatchObject({ kind: "message", judge: "careful", rows: [LN(1), LN(2)] });
+    expect(readJournal(f.dir).some((r) => r.key === `intake|${drinking.at}`)).toBe(true);
+  });
+
+  it("puts each instance of a complaint in the late notes as a fix item for the stage that owns the place", async () => {
+    const { f, p } = places();
+    const m = { game: "probe", at: hoursLater(11), text: FIXTURES[0]!.text };
+    const applied = applyIntake(await intake(m, recordedJudge("careful", CAREFUL), REAL), m, p);
+    expect(applied.fixes).toEqual([LN(3)]);
+    expect(readLateNotes(f.dir).find((r) => r.id === LN(3))).toMatchObject({ by: "maintainer", placed: "A4" });
+  });
+
+  it("refuses rows that break DESIGN 1.5, whoever made them", async () => {
+    const { p } = places();
+    const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
+    const bad = { ...result, bound: [{ ...result.bound[0]!, row: { ...result.bound[0]!.row, binding: "kept" as const } }] };
+    expect(() => applyIntake(bad, drinking, p)).toThrow(/an example is never kept/);
+    expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length);
+  });
+
+  it("one word changes a reading, and a word that would break 1.5 is refused", () => {
+    const { f, p } = places();
+    const { row, before } = applyWord("L75 example", p, hoursLater(12), ["four-dollars"]);
+    expect(before).toBe("instruction, kept, game:four-dollars");
+    expect(row).toMatchObject({ mark: "example", binding: "loose", holder: { kind: "brief" } });
+    expect(readIntakeLog(f.dir).at(-1)).toMatchObject({ kind: "word", rows: ["L75"], before });
+    expect(applyWord("L126 kept", p, hoursLater(12), ["four-dollars"]).row.binding).toBe("kept");
+    expect(applyWord("L80 Four Dollars", p, hoursLater(12), ["four-dollars"]).row.scope).toBe("game:four-dollars");
+    expect(() => applyWord("L72 kept", p, hoursLater(12), ["four-dollars"])).toThrow(/an example is loose/);
+    expect(() => applyWord("L124 Four Dollars", p, hoursLater(12), ["four-dollars"])).toThrow(/every game/);
+    expect(() => applyWord("L19 shiny", p, hoursLater(12), ["four-dollars"])).toThrow(/is not a mark/);
+  });
+});
+
+describe("`yard note apply` with the session's own reading", () => {
+  it("records, restates, binds and writes; --dry writes nothing", async () => {
+    const { f, p, inbox } = places();
+    const { main } = await import("../cli.ts");
+    const msg = join(f.root, "message.txt");
+    const reading = join(f.root, "reading.json");
+    writeFileSync(msg, FIXTURES[2]!.text);
+    writeFileSync(reading, JSON.stringify(CAREFUL.get(FIXTURES[2]!.text)));
+    const args = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry", p.carry, "--inbox", join(inbox, ".."), "--message", msg, "--reading", reading, "--now", hoursLater(11)];
+    const log = console.log;
+    const out: string[] = [];
+    console.log = (m: string) => void out.push(m);
+    try {
+      expect(await main([...args, "--dry"])).toBe(0);
+      expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length);
+      expect(existsSync(inbox)).toBe(false);
+      expect(await main(args)).toBe(0);
+    } finally {
+      console.log = log;
+    }
+    expect(out.join("\n")).toContain("Read as:\n  No timer: nothing counts down.");
+    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · Probe · gate content.no-clock (pending T3)`);
+    expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
+    expect(readFileSync(join(inbox, `${hoursLater(11).replace(/[:.]/g, "-")}.txt`), "utf8")).toContain("I don't want a timer.");
+  });
+});
+
+describe("the stage binding of brief lines", () => {
+  it("binds every brief-held row of the ledger to stages of the graph", () => {
+    const carry = readCarry();
+    const stages = new Set(STAGES.map((s) => s.id));
+    const held = REAL.filter(briefHeld).map((r) => r.id);
+    expect(held.filter((id) => carry[id] === undefined)).toEqual([]);
+    expect(Object.keys(carry).filter((id) => !held.includes(id))).toEqual([]);
+    for (const [id, e] of Object.entries(carry)) if (e !== "every") expect(e.filter((s) => !stages.has(s)), id).toEqual([]);
+  });
+
+  it("carries a row only in its stages' briefs; an unbound row everywhere, as before", () => {
+    expect(carries("L61", "G4")).toBe(true);
+    expect(carries("L61", "T2")).toBe(false);
+    expect(carries("P7", "T2")).toBe(true);
+    expect(carries("L-not-bound", "T2")).toBe(true);
+  });
+});
+
+describe("N5's edits to other units' files, applied in a mirror", () => {
+  let mirror: ReturnType<typeof mirrorHarness>;
+  beforeAll(() => {
+    mirror = mirrorHarness();
+  });
+  afterAll(() => mirror.remove());
+
+  it("every edit finds its text exactly once in today's file", () => {
+    for (const f of EDITS) {
+      const text = readFileSync(join(HARNESS, f.file), "utf8");
+      if (!carriesEdits(f, text)) expect(() => applyEdits(f.file, text, f.edits)).not.toThrow();
+    }
+  });
+
+  it("a file counts as edited only once every edit is in it (regression: a marker matched an old line of the ledger check, so `apply` skipped the edit)", () => {
+    for (const f of EDITS) {
+      const before = withoutEdits(f, readFileSync(join(HARNESS, f.file), "utf8"));
+      expect(carriesEdits(f, before), f.file).toBe(false);
+      expect(carriesEdits(f, applyEdits(f.file, before, f.edits)), f.file).toBe(true);
+    }
+  });
+
+  it("a G4 brief carries only the brief lines bound to G4", async () => {
+    const gen = (await import(join(mirror.dir, "brief", "generate.ts"))) as typeof import("../../brief/generate.ts");
+    const cast = (await import("../../brief/cast.ts")) as typeof import("../../brief/cast.ts");
+    const worker = join(scratch, "worker");
+    mkdirSync(worker, { recursive: true });
+    writeFileSync(join(worker, "worker.md"), "worker\n");
+    const dir = join(scratch, "runs", "four-dollars");
+    mkdirSync(dir, { recursive: true });
+    const index = await gen.briefIndex(HARNESS);
+    const brief = (id: string) => {
+      const c = cast.castOf(id, "look-fix", "first");
+      const seat = cast.seatsOf("look-fix", c)[0]!;
+      const text = gen.briefText({ game: "four-dollars", dir, id, round: 1, part: 0, role: "first", shape: "look-fix", index, worker }, c, seat);
+      const a = text.indexOf("## Lines this stage carries");
+      return text.slice(a, text.indexOf("\n## ", a + 3));
+    };
+    const g4 = [...brief("G4").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
+    expect(g4.sort()).toEqual(["L61", "P17", "P7"]);
+    const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
+    expect(w1.sort()).toEqual(["B5.14-tone", "P17", "P7"]);
+  });
+
+  it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {
+    const { p } = places();
+    const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
+    const ours = new Set(applyIntake(result, drinking, p).rows.map((r) => r.id));
+    // The mirror's ledger reads the copy with intake's rows.
+    unlinkSync(join(mirror.dir, "ledger", "rows.json"));
+    copyFileSync(p.ledger, join(mirror.dir, "ledger", "rows.json"));
+    const edited = (await import(join(mirror.dir, "ledger", "check.ts"))) as typeof import("../../ledger/check.ts");
+    // The check as it was before the edit (written beside the mirror's, so it runs once the edit is applied too).
+    const before = join(mirror.dir, "ledger", "check-before-n5.ts");
+    writeFileSync(before, withoutEdits(EDITS.find((f) => f.file === "ledger/check.ts")!, readFileSync(join(HARNESS, "ledger", "check.ts"), "utf8")));
+    const real = (await import(before)) as typeof import("../../ledger/check.ts");
+    const h = await openHarness(mirror.dir);
+    const input = { raw: h.raw, targets: h.targets, limits: h.limits, registry: h.registry, exists: (x: string) => existsSync(join(YARD, x)), graph: await readGraph(HARNESS), sources: SOURCES, readings: edited.DESIGN_READINGS };
+    // This test's own rows: a game started on the trunk may have its own rows waiting on stages.
+    const mine = (fails: readonly string[]) => fails.filter((x) => ours.has(x.split(":")[0]!));
+    expect(mine(edited.ledgerCheck(input).fails)).toEqual([]);
+    expect(mine(real.ledgerCheck(input).fails)).toEqual([`${LN(2)}: is pending on 'A1', which is no unit of BUILD.md`]);
+  });
+
+  it("`yard note apply` reaches intake through `yard note`", async () => {
+    const note = (await import(join(mirror.dir, "cmd", "note.ts"))) as { main(a: readonly string[]): Promise<number>; about: string };
+    expect(note.about).toContain("apply is intake");
+    const err = console.error;
+    const said: string[] = [];
+    console.error = (m: string) => void said.push(m);
+    try {
+      expect(await note.main(["apply", "--game", "no-such-game", "--runs", scratch])).toBe(2);
+    } finally {
+      console.error = err;
+    }
+    expect(said.join("\n")).toMatch(/^yard note apply: no run at/);
+  });
+});
+

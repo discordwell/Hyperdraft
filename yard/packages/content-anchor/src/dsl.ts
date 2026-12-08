@@ -1,0 +1,189 @@
+// Small builders that keep content readable. Data only: each returns a plain
+// object of a core content type. Unit: noir content (U6).
+
+import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import { actionId, stepKey } from "@yard/core";
+
+export const chosen = { sel: "chosen" } as const;
+export const allEnemies = { sel: "allEnemies" } as const;
+export const self = { sel: "self" } as const;
+export const player = { sel: "player" } as const;
+
+export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = []): CardFace {
+  return { cost, keywords, effect };
+}
+
+export function damage(amount: Amount, opts: { times?: number; target?: DamageOp["target"] } = {}): Op {
+  return { op: "damage", amount, times: opts.times ?? 1, target: opts.target ?? chosen };
+}
+
+export function apply(status: StatusId, stacks: Amount, target: (Op & { op: "applyStatus" })["target"] = chosen): Op {
+  return { op: "applyStatus", status, stacks, target };
+}
+
+export const block = (amount: Amount): Op => ({ op: "block", amount });
+export const draw = (n: Amount): Op => ({ op: "draw", n });
+export const scry = (n: Amount): Op => ({ op: "scry", n });
+export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
+export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
+export const fill = (n: Amount): Op => ({ op: "fill", n });
+export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
+
+export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
+
+// Enemy and Scene operations (section 8).
+export const attack = (amount: Amount, times: number | Amount = 1): Op => ({ op: "attack", amount, times });
+export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
+export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
+export const advance = (n: number): Op => ({ op: "advance", n });
+export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+/** The one enemy shown under a fixed cast name flees (rule 146): Stanley Kowalczyk, talked out, walks; the other Pickpockets stay. */
+export const fleeCast = (enemy: EnemyId, cast: string): Op => ({ op: "flee", target: { sel: "named", enemy, cast } });
+/** Rules 138 and 176: a step's on-fill effect brings the next wave in now (nothing when none is left). */
+export const call: Op = { op: "call" };
+export function rewrite(key: string, to: StepDef): Op {
+  return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
+}
+
+export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
+  return { goal: "symbols", accepts, count };
+}
+
+export function defeat(enemy: DefeatTarget): DefeatGoal {
+  return { goal: "defeat", enemy };
+}
+
+/** A step a Rewrite puts in place (rule 44). */
+export function rewritten(name: string, goals: StepGoals): StepDef {
+  return { name, goals, onFill: [], startProgress: [] };
+}
+
+/** Where Augie stood before staging (the client's stage.detectiveX), the mechanical conversion's spot for every step. */
+export const MECHANICAL_SPOT = 0.17;
+
+/**
+ * A step's pose in the mechanical conversion (A4, 2026-12-04, until the
+ * content batches stage each case by hand): its symbol way's first symbol, or
+ * the jab for a Defeat step. Encounter v2 2.6 authors the pose per step, not
+ * read from the symbol spent, so a hand-staged step names its own.
+ */
+export function mechanicalPose(goals: StepGoals): AugiePose {
+  const way = goals.find((g): g is SymbolsGoal => g.goal === "symbols");
+  return way === undefined ? "boot" : way.accepts[0];
+}
+
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "at" | "pose" | "names" | "faces" | "subject">> = {}): CaseStepDef {
+  return {
+    key: stepKey(key),
+    name,
+    goals,
+    onFill: extra.onFill ?? [],
+    startProgress: extra.startProgress ?? [],
+    at: extra.at ?? MECHANICAL_SPOT,
+    pose: extra.pose ?? mechanicalPose(goals),
+    ...(extra.names === undefined ? {} : { names: extra.names }),
+    ...(extra.faces === undefined ? {} : { faces: extra.faces }),
+    ...(extra.subject === undefined ? {} : { subject: extra.subject }),
+  };
+}
+
+/** A case's own picture (the catalog's `bg/case/<id>`), not mirrored, with no ways in: the mechanical conversion's place. */
+export function ownPlate(id: CaseId): Place {
+  return { plate: `bg/case/${id}`, mirror: false, ways: [] };
+}
+
+/** Rule 183: steps open together, in one beat. */
+export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
+  return { steps: [first, ...rest] };
+}
+
+/** Rule 183: steps that go one after another, each in a beat of its own. */
+export function inOrder(first: CaseStepDef, ...rest: CaseStepDef[]): NonEmpty<BeatDef> {
+  return [together(first), ...rest.map((s) => together(s))];
+}
+
+/** A pattern that does one action every turn. */
+export function always(id: string, name: string, effect: Effect, how?: HowDone): PatternDef {
+  const a = action(id, name, effect, how);
+  return { actions: [a], opener: [], then: { kind: "cycle", order: [a.id] }, swaps: [] };
+}
+
+export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
+  return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
+}
+
+/** Every action a pattern names, each once, in first-use order. */
+function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
+  const out: ActionDef[] = [];
+  for (const a of used) {
+    const prior = out.find((b) => b.id === a.id);
+    if (prior === undefined) out.push(a);
+    else if (prior !== a) throw new Error(`two actions named ${a.id}`);
+  }
+  const [first, ...rest] = out;
+  if (first === undefined) throw new Error("a pattern needs an action");
+  return [first, ...rest];
+}
+
+type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef };
+
+function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
+  return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
+}
+
+/** Rule 48: an opener done once in order, then a cycle repeated. */
+export function cycle(opener: readonly ActionDef[], order: NonEmpty<ActionDef>, swaps: readonly Swap[] = []): PatternDef {
+  const [first, ...rest] = order;
+  return {
+    actions: actionsOf([...opener, ...order, ...swaps.flatMap((s) => [s.from, s.to])]),
+    opener: opener.map((a) => a.id),
+    then: { kind: "cycle", order: [first.id, ...rest.map((a) => a.id)] },
+    swaps: swapsOf(swaps),
+  };
+}
+
+/** Rule 48: an opener, then a weighted pick rolled when the intent is shown. */
+export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly action: ActionDef; readonly weight: number; readonly notTwice: boolean }>): PatternDef {
+  const [first, ...rest] = options;
+  const option = (o: typeof first): PickOption => ({ action: o.action.id, weight: o.weight, notTwice: o.notTwice });
+  return {
+    actions: actionsOf([...opener, ...options.map((o) => o.action)]),
+    opener: opener.map((a) => a.id),
+    then: { kind: "pick", options: [option(first), ...rest.map(option)] },
+    swaps: [],
+  };
+}
+
+/**
+ * Rules 176-178: a later wave: its enemies, its turn (a set turn, [N, N + 1] by the coin, or null) and rule 55's cap.
+ * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
+ * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
+ */
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via"> = {}): WaveDef {
+  return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
+}
+
+/**
+ * Rule 185's people (tune-attrition, 2026-12-05): an enemy in a wave only once the act's calendar has set `flag`
+ * (word_out from day 5, ragman_paying from day 9). The maintainer's ruling 22: "a deck that waits meets harder people,
+ * not the same ones."
+ */
+export function later(flag: FlagId, enemy: EnemyId): EnemySlot {
+  return { enemy, cast: null, ownStep: null, ifFlag: flag };
+}
+
+/**
+ * Encounter v2 2.2: the last wave's turn by tier. An ordinary case's is in the room on turn 4 or 5 and an elite's on
+ * turn 5 or 6 (rule 178's coin); a boss's comes only when his room is cleared. The owner, 2026-12-04: "Maybe around
+ * turn 5, more or harder enemies show up." and "I don't think a hard 5-turn clock is the correct approach necessarily."
+ */
+export const LAST_WAVE_TURN: Readonly<Record<CaseTier, WaveTurn>> = { normal: [4, 5], elite: [5, 6], boss: null };
+
+/**
+ * A case's last wave until encounter v2's content batches rewrite the case by hand (audit 5.2): step A2's mechanical
+ * placeholder. Its enemies are the case's first wave again without the ones a Defeat step or way or a rival names,
+ * under the cap of the Scene's own arrivals of that enemy, if any (`upTo`); its turn is LAST_WAVE_TURN's for the tier.
+ */
+export function placeholderLastWave(tier: CaseTier, enemies: NonEmpty<EnemySlot>, upTo?: number): WaveDef {
+  return wave(enemies, LAST_WAVE_TURN[tier], upTo);
+}

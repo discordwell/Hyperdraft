@@ -1,0 +1,15 @@
+// N2's tests (lanes and `stage end`), on scratch repositories in the OS temp folder:
+//   node_modules/.bin/vitest run --config harness/test/stage/vitest.config.ts   (from yard/)
+
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    include: ["*.test.ts"],
+    testTimeout: 120_000,
+    // One file at a time: the tests leave processes and read the machine's process table.
+    fileParallelism: false,
+  },
+});

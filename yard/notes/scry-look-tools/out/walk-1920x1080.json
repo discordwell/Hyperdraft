@@ -1,0 +1,600 @@
+[
+ {
+  "label": "title",
+  "shot": "sw-1920x1080-00-title",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "title",
+  "view": "none",
+  "controls": [
+   {
+    "key": "(unmarked)",
+    "text": "NEW RUN",
+    "x": 154,
+    "y": 823,
+    "w": 480,
+    "h": 56,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "difficulty",
+  "shot": "sw-1920x1080-01-difficulty",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "newRun",
+  "view": "none",
+  "controls": [
+   {
+    "key": "(unmarked)",
+    "text": "BACK",
+    "x": 154,
+    "y": 960,
+    "w": 65,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "story",
+  "shot": "sw-1920x1080-02-story",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1555,
+    "y": 994,
+    "w": 240,
+    "h": 67,
+    "whole": true,
+    "hits": 0,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fight0",
+  "shot": "sw-1920x1080-03-fight0",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1555,
+    "y": 994,
+    "w": 240,
+    "h": 67,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "reward",
+  "shot": "sw-1920x1080-04-reward",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "reward",
+  "view": "reward",
+  "controls": [
+   {
+    "key": "take",
+    "text": "1JimmyskillGain 4 Block, plus ",
+    "x": 651,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "0ApplejackskillGain 7 Block. D",
+    "x": 993,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "0AbsintheskillDraw 3 cards. Dr",
+    "x": 1335,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "skip",
+    "text": "SKIP",
+    "x": 1735,
+    "y": 997,
+    "w": 70,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "passage",
+  "shot": "sw-1920x1080-05-passage",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": []
+ },
+ {
+  "label": "office-page",
+  "shot": "sw-1920x1080-06-office-page",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 110,
+    "y": 92,
+    "w": 266,
+    "h": 850,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "next-page",
+    "text": "A note under the door, in penc",
+    "x": 588,
+    "y": 389,
+    "w": 744,
+    "h": 204,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "office",
+  "shot": "sw-1920x1080-07-office",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 110,
+    "y": 92,
+    "w": 266,
+    "h": 850,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "map",
+  "shot": "sw-1920x1080-08-map",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 571,
+    "y": 568,
+    "w": 86,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 115,
+    "y": 1008,
+    "w": 127,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "lead",
+  "shot": "sw-1920x1080-09-lead",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 571,
+    "y": 568,
+    "w": 86,
+    "h": 53,
+    "whole": true,
+    "hits": 0,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "follow",
+    "text": "FOLLOW",
+    "x": 778,
+    "y": 686,
+    "w": 276,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 115,
+    "y": 1008,
+    "w": 127,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fight1",
+  "shot": "sw-1920x1080-10-fight1",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1555,
+    "y": 994,
+    "w": 240,
+    "h": 67,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "reward",
+  "shot": "sw-1920x1080-11-reward",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "reward",
+  "view": "reward",
+  "controls": [
+   {
+    "key": "take",
+    "text": "1Fire EscapeskillGain 5 Block.",
+    "x": 651,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "1Train of ThoughthabitWhenever",
+    "x": 993,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "0Needle BeerattackDeal 7 damag",
+    "x": 1335,
+    "y": 308,
+    "w": 309,
+    "h": 424,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "skip",
+    "text": "SKIP",
+    "x": 1735,
+    "y": 997,
+    "w": 70,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "passage",
+  "shot": "sw-1920x1080-12-passage",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": []
+ },
+ {
+  "label": "office",
+  "shot": "sw-1920x1080-13-office",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 110,
+    "y": 92,
+    "w": 266,
+    "h": 850,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1340,
+    "y": 675,
+    "w": 484,
+    "h": 325,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "study-look",
+  "shot": "sw-1920x1080-14-study-look",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 110,
+    "y": 92,
+    "w": 266,
+    "h": 850,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 1728,
+    "y": 58,
+    "w": 76,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1340,
+    "y": 675,
+    "w": 484,
+    "h": 325,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "rest-look",
+  "shot": "sw-1920x1080-15-rest-look",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 110,
+    "y": 92,
+    "w": 266,
+    "h": 850,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 1068,
+    "y": 893,
+    "w": 76,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "rest",
+    "text": "REST",
+    "x": 1157,
+    "y": 893,
+    "w": 73,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1340,
+    "y": 675,
+    "w": 484,
+    "h": 325,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "map",
+  "shot": "sw-1920x1080-16-map",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 571,
+    "y": 568,
+    "w": 86,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 115,
+    "y": 1008,
+    "w": 127,
+    "h": 53,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fence-look",
+  "shot": "sw-1920x1080-17-fence-look",
+  "vw": 1920,
+  "vh": 1080,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 571,
+    "y": 568,
+    "w": 86,
+    "h": 53,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 115,
+    "y": 1008,
+    "w": 127,
+    "h": 53,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 115,
+    "y": 997,
+    "w": 264,
+    "h": 63,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ }
+]

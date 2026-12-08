@@ -8,12 +8,14 @@
 //   (`[data-words=...]`), counted apart;
 // - `cards`: everything else on a card (`[data-card]`): its name, type word, tabs; and a relic's name
 //   (`[data-relic-face]`), its text being `rules`;
+// - `story`: the story's own text between cases (`[data-words=story]`: a how, a what, a case card's opening), held to
+//   its place's word target with the screen's (office-and-city.md §12.1);
 // - `screen`: the rest.
 // At rest the screen and the cards together are the count the owner's point is measured by. A "block" is a text's
 // nearest ancestor that is not inline: no block outside the exempt kinds may hold five words or more. Runs in the page
 // (`__yard.words()`, and the graphics loop's checks).
 
-export type WordKind = "screen" | "cards" | "rules" | "line" | "tooltip" | "prompt";
+export type WordKind = "screen" | "cards" | "rules" | "line" | "tooltip" | "prompt" | "story";
 
 export type WordCount = {
   /** Visible tokens by kind. */
@@ -31,24 +33,33 @@ export const atRest = (c: WordCount): number => c.words.screen.length + c.words.
 export const MAX_AT_REST = 30;
 
 /**
+ * The places between cases (office-and-city.md §12.1), the story's words counted with the screen's: the office on
+ * day 2 (run bar, caption and up to three passages), the map at rest (its district names, building signs and day
+ * line), a district (name, tag and up to six hooks), the close scene (speaker, how, hands and what), the walk home,
+ * the case file (the board's lead cards, 90 for four leads), the opening's beats (one line each), and the card before
+ * a case (kicker 4, name 6, opening 30, and an act's call 25 and its boss's name 2 where it has them).
+ */
+const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14, card: 72 } as const;
+
+/**
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
  * text, the run bar's included. The board's 90 is for four leads ("at most 90 words at rest with four leads, the hooks
  * included"); each lead past four may bring its name, its hook and FOLLOW, at most 18 more. Study's 8 is "no words
  * but card text and at most eight more". The new run's 40 is this run's own (the story's epigraph is 22). Measured
  * before: board 253 to 376, Study 152 to 229, the Fence about 90, a reward 33 to 55, the summary 164, the title 42.
  */
-export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40 } as const;
+export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40, ...HUB_TARGETS } as const;
 export type RunScreenKind = keyof typeof RUN_TARGETS;
 
 /** A run screen's target for what it shows now; the board's grows by a lead's words past four leads. */
 export function runTarget(kind: RunScreenKind, leads = 0): number {
-  return kind === "board" ? RUN_TARGETS.board + 18 * Math.max(0, leads - 4) : RUN_TARGETS[kind];
+  return kind === "board" || kind === "file" ? RUN_TARGETS[kind] + 18 * Math.max(0, leads - 4) : RUN_TARGETS[kind];
 }
 
-/** What a run screen's target counts: the screen's words, a card's and a relic's own words apart. */
-export const runWords = (c: WordCount): number => c.words.screen.length;
+/** What a run screen's target counts: the screen's words and the story's, a card's and a relic's own words apart. */
+export const runWords = (c: WordCount): number => c.words.screen.length + c.words.story.length;
 
-export function countWords(doc: Document = document): WordCount {
+export function countWords(doc: Document = document, root: Element = doc.body): WordCount {
   const view = doc.defaultView!;
   const vw = view.innerWidth;
   const vh = view.innerHeight;
@@ -77,6 +88,17 @@ export function countWords(doc: Document = document): WordCount {
     }
     return { w: ri - l, h: b - t };
   };
+  // The hand's cards in the order they are drawn, each over those before it: a word under a later card is not seen
+  // (screen look 5, defect 8, 2026-12-05: a fanned hand of nine counted every name and type its neighbours cover).
+  const hand = [...doc.querySelectorAll<HTMLElement>("[data-hand-uid]")].map((el) => ({ el, z: Number(view.getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
+  const covered = (el: Element, r: DOMRect): boolean => {
+    const card = el.closest("[data-hand-uid]");
+    const mine = hand.find((h) => h.el === card);
+    if (mine === undefined) return false;
+    const x = (r.left + r.right) / 2;
+    const y = (r.top + r.bottom) / 2;
+    return hand.some((h) => h.z > mine.z && x > h.r.left && x < h.r.right && y > h.r.top && y < h.r.bottom);
+  };
   const visible = (node: Text): boolean => {
     const el = node.parentElement;
     if (el === null || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
@@ -84,7 +106,7 @@ export function countWords(doc: Document = document): WordCount {
     range.selectNodeContents(node);
     return [...range.getClientRects()].some((r) => {
       const c = clipped(r, el);
-      return c.w >= 2 && c.h >= 2;
+      return c.w >= 2 && c.h >= 2 && !covered(el, r);
     });
   };
   const blockOf = (el: Element): Element => {
@@ -92,11 +114,11 @@ export function countWords(doc: Document = document): WordCount {
     while (e.parentElement !== null && view.getComputedStyle(e).display.startsWith("inline")) e = e.parentElement;
     return e;
   };
-  const words: Record<WordKind, string[]> = { screen: [], cards: [], rules: [], line: [], tooltip: [], prompt: [] };
+  const words: Record<WordKind, string[]> = { screen: [], cards: [], rules: [], line: [], tooltip: [], prompt: [], story: [] };
   const blocks = new Map<Element, string[]>();
   const clock: string[] = [];
   for (const el of doc.querySelectorAll("[data-turn]")) clock.push(`data-turn on <${el.tagName.toLowerCase()}>`);
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
     const node = n as Text;
     const t = tokens(node.data);
@@ -105,7 +127,9 @@ export function countWords(doc: Document = document): WordCount {
     words[kind].push(...t);
     // A card's or relic's rules text may name a turn ("if it is turn 1"): a rule, not a count of turns.
     if (kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data))) clock.push(`"${node.data.trim()}"`);
-    if (kind === "screen" || kind === "cards") {
+    // A step's name is the case's own text, as a card's is (screen look 5, 2026-12-05: "Off at the car barn" is the
+    // step's name, not the screen's sentence); it counts, and is no block.
+    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name") === null) {
       const b = blockOf(node.parentElement);
       blocks.set(b, [...(blocks.get(b) ?? []), ...t]);
     }

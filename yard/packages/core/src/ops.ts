@@ -8,7 +8,7 @@
 import type { ActionId, CardId, EnemyId, FlagId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CastRef, StepDef } from "./content.ts";
+import type { CastRef, StepDef, StepGrowth } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -42,10 +42,17 @@ export type Count =
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
   | { readonly count: "exhausted" }
+  /**
+   * Cards your scries have revealed this encounter (rule 86), each once, kept on the encounter (2026-12-06, BRIEF 5.10:
+   * Paper Trail, the Legwork hit that grows with the digging done this fight).
+   */
+  | { readonly count: "scriedThisEncounter" }
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
+  /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
+  | { readonly count: "meterFilled" }
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
   | { readonly count: "spendLimit" };
 
@@ -113,7 +120,11 @@ export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
 export type RewardGrant =
   | { readonly grant: "gold"; readonly amount: number }
-  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" }
+  /**
+   * `rare`: three rares. `power`: the first card one of the game's power cards (Economy.powers), whatever its rarity,
+   * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
+   */
+  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" };
 
 // ---------------------------------------------------------------------------
@@ -176,7 +187,8 @@ export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "nam
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
 /** Rules 44-45, 142. */
-export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef };
+/** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
+export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
@@ -325,7 +337,7 @@ export type Trigger =
    * chosen target is the target.
    */
   | { readonly on: "cardMissed"; readonly when: Condition | null; readonly effect: Effect }
-  /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
+  /** V24: after a scry has placed its last card, or at once when it revealed none (rule 90; teeth, 2026-12-07). */
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
   | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }

@@ -7,7 +7,7 @@ import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts } from "../src/cases.ts";
+import { caseFacts, describeScene, flagFacts, openingFlags } from "../src/cases.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
@@ -30,7 +30,8 @@ describe("Scene sentences", () => {
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
-    expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%)."]);
+    // tune-summons (2026-12-06; the owner, BRIEF 5.13): the drain keeps up to 4 rats, was 6.
+    expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 50%)."]);
     // The Jungle's Scene as it stood before batch B2: a second Buzzard on turn 1, sent away by "Not a bull".
     const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
     const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
@@ -45,8 +46,8 @@ describe("Scene sentences", () => {
     const [one, two] = pattern.then.options;
     const notTwice = { ...pattern, then: { kind: "pick" as const, options: [one!, { ...two!, notTwice: true }] as const } };
     expect(describeScene(noir, notTwice).sentences.map(plainSentence)).toEqual([
-      "Turn 1, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%).",
-      "From turn 2 on, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 35%).",
+      "Turn 1, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 50%).",
+      "From turn 2 on, at random: 1 Sewer Rat arrives, up to 4 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 4 Sewer Rats (about 35%).",
       "It never does Rats twice in a row.",
     ]);
   });
@@ -62,10 +63,10 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
     // Rule 185 (tune-attrition, 2026-12-05): Haller's men from days 5 and 9, by their day.
-    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 6 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
+    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 4 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
-      "When the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
+      "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
       "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
     ]);
     expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
@@ -85,6 +86,9 @@ describe("on-fill sentences", () => {
 
   it("are the screen's, swaps included", () => {
     expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
+    // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
+    expect(steps("the_roofs").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees.");
+    expect(steps("sorkins_vault").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
     expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 8 damage to you” instead of “Fire: 5 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
@@ -95,12 +99,12 @@ describe("on-fill sentences", () => {
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
     // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
     // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
-    expect(withOnFill.map((c) => c.def.id).sort()).toEqual([
+    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id).sort()).toEqual([
       "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
       "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
     ]);
     for (const c of withOnFill) {
-      const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 7))).split("\n");
+      const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(noir, c.def), hp: 70 }, 7))).split("\n");
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     }
   });
@@ -125,7 +129,42 @@ describe("flag facts", () => {
     expect(fire.changes[0]).toContain("The Jungle Under the Viaduct");
   });
 
-  it("say when nothing reads a flag yet", () => {
-    expect(facts.get("joe_named")!.changes).toEqual([]);
+  // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
+  it("say what a later act's case does with an Act 1 flag", () => {
+    expect(facts.get("joe_named")!.changes).toContain("in The Man in the Rain, the step “Say his name” starts with 3 progress");
+  });
+});
+
+// Regression (wiki-v2 look, defect 1): every boss case said it paid gold, a relic and a card "and more besides", with a
+// heal; the last act's boss wins the run and pays nothing (rule 102, core closeCase), and an earlier boss pays its heal of
+// missing HP, 1 of 3 boss relics and 1 of 3 rares (rule 101).
+describe("what a case pays", () => {
+  const facts = caseFacts(noir);
+  const eco = noir.content.economy;
+  const last = Math.max(...noir.content.acts.map((a) => a.act));
+
+  it("is nothing for the last act's boss, which wins the run", () => {
+    const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act === last);
+    expect(bosses.length).toBeGreaterThan(0);
+    for (const c of bosses) expect(c.pays, c.def.name).toBe("Nothing: closing it wins the run (rule 102)");
+  });
+
+  it("is rule 101's heal of missing HP, boss relics and rares for an earlier act's boss, the boss relic counted once", () => {
+    const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
+    expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
+    for (const c of bosses) {
+      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}), then ${eco.bossHealMissing.regular / 100}% of your missing HP (Hard ${eco.bossHealMissing.hard / 100}%); 1 of 3 boss relics; 1 of 3 rare cards (rules 100 and 101)`);
+    }
+  });
+
+  // Rule 100's take (teeth, 2026-12-07): every elite case of every act adds a choice of 3 rares (the maintainer's ruling,
+  // 2026-12-07, teeth-check: Act 1's three alone had it).
+  it("is gold, the heal and a card for any other case, an elite's choice of relics, and its take", () => {
+    const elites = facts.filter((c) => c.def.tier === "elite");
+    expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
+    const normal = facts.find((c) => c.def.tier === "normal")!;
+    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 3 rare cards (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 });

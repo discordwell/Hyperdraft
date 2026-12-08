@@ -12,6 +12,7 @@ import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
+import type { TuningName } from "./tunings.ts";
 
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
@@ -19,9 +20,13 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
  * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
- * the enemies a told wave brings (rule 179, ruling 24).
+ * the enemies a told wave brings (rule 179, ruling 24); 10 was two shapes on two branches, one where a pending scry
+ * holds every card it revealed and where it shuffled (rules 86-90, BRIEF 5.12), one with each enemy's just-in mark
+ * (rule 54, BRIEF 5.8); 11 holds both. 11 was two shapes again: the trunk's (the two 10s), and the retune's, which added
+ * each enemy's kept-Exposed mark (rule 76, BRIEF 5.8) and the cards scried this encounter (Paper Trail, BRIEF 5.10);
+ * 12 holds both.
  */
-export const SCHEMA = 9;
+export const SCHEMA = 12;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -87,6 +92,8 @@ export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
   readonly difficulty: Difficulty;
+  /** The named tuning the run plays under (tunings.ts, BRIEF 5.11), chosen as it starts; absent: the game's default. */
+  readonly tuning?: TuningName;
   /** Rules 150, 161: Act 1's cold-open variant, chosen by the profile, or without one by a roll on the seed. */
   readonly coldOpen: CaseId;
   act: ActNo;
@@ -140,8 +147,8 @@ export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; de
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
  * window (rule 85) is always a prefix of the draw pile by construction. Every
- * deck card is in exactly one zone, or is a pending scry's `card` while the
- * scry places it.
+ * deck card is in exactly one zone, or is among a pending scry's `revealed`
+ * cards until the scry is answered.
  */
 export type Piles = {
   /** Rule 85: cards on top of the draw pile you have seen, in order. Drawn from the front (rule 88). */
@@ -203,6 +210,18 @@ export type EnemyState = {
   cursor: PatternCursor;
   /** Null only for an enemy that arrived during the enemy turn, until rule 53 shows it. */
   intent: ShownIntent | null;
+  /**
+   * Rule 54: it came in during your turn, so it takes no part in the enemy turn that follows, and `intent` is its move
+   * in the enemy turn after that; rule 53 clears it (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current
+   * enemy and new enemies come in, they should not attack right away.").
+   */
+  justIn: boolean;
+  /**
+   * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
+   * you put Exposed on it since the enemies' statuses last dropped, so its Exposed loses no stack at the next drop
+   * (rule 53), and that drop clears the mark. Spire's own rule for the Vulnerable a player applies.
+   */
+  exposedFresh: boolean;
 };
 
 export type SceneState = {
@@ -368,13 +387,16 @@ export type Frame = {
 };
 
 /**
- * A choice that pauses an effect. Rule 86: a revealed card waiting to be put
- * in the window or the discard pile. V12: `remaining` cards of the hand still
- * to put on top of the draw pile. V13: up to `remaining` more cards of the
- * hand to Exhaust.
+ * A choice that pauses an effect. Rules 86-90: a scry shows the window (still
+ * in `piles.window`) with the cards it `revealed`, in the order revealed, and
+ * waits for one answer that arranges them all; `shuffledAt` is the index in
+ * `revealed` of the first card revealed after the scry shuffled the discard
+ * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
+ * on top of the draw pile. V13: up to `remaining` more cards of the hand to
+ * Exhaust.
  */
 export type Choice =
-  | { readonly choice: "scryPlace"; readonly card: CardUid; readonly remaining: number }
+  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null }
   | { readonly choice: "topdeck"; readonly remaining: number }
   | { readonly choice: "exhaustFromHand"; readonly remaining: number };
 
@@ -414,6 +436,8 @@ export type EncounterState = {
   encounterSpendDelta: number;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
+  /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */
+  scried: number;
   /** Granted by `reward` operations, paid out when the case closes. */
   bonusRewards: RewardGrant[];
   /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */
@@ -428,7 +452,8 @@ export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
 
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
-  | { readonly choice: "card"; readonly options: readonly CardOffer[] }
+  /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
+  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
@@ -439,7 +464,7 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true }
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey };
 

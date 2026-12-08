@@ -101,7 +101,7 @@ export const wineCellarExample: Example = {
     { act: { do: "play", card: "SweetTalk", target: "R4" } },
     { expect: [{ check: "energy", is: 0 }, { check: "status", unit: "R4", status: "shaken", is: 2 }, { check: "intent", actor: "R4", is: "Bite 1" }] },
     // Lens and book fill step 2; the second lens is lost [28] and the key moves on to step 3 [33]. R4 bites for
-    // 2 x 0.75 = 1 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
+    // 2 x 2/3 = 1 into Block [65]; R5 and R6 arrive; R4's Shaken drops [76].
     { act: { do: "endTurn", spend: ["CaseFile", "Gumshoe"], optionalFirst: false } },
     {
       afterEnemyTurn: [
@@ -131,7 +131,7 @@ export const wineCellarExample: Example = {
       ],
     },
     // The key fills step 3 and the boot moves on and fills step 4, the last step, and the encounter ends at once [39, 40].
-    // Heal 5 capped at 70 [98]; 15 gold [96].
+    // Heal 3 [96], capped at 70 [98]; 15 gold [96].
     { act: { do: "endTurn", spend: ["DuckA", "JabA"], optionalFirst: false } },
     { expect: [{ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 3 }, { check: "hp", is: 70 }, { check: "gold", is: 114 }] },
   ],

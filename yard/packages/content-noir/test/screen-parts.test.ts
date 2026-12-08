@@ -40,7 +40,16 @@ describe("the rival's meter as data (core ask 1)", () => {
 describe("the optional step's reward as data (core ask 3)", () => {
   it("the glovebox pays 10 gold, the cufflink is a clue, the coffee heals 4", () => {
     expect(at("a_truck_off_pier_nine_act1").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
-    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "flag", flag: "cufflink", meaning: "Augie pocketed the cufflink in the Ashworth study." }]);
+    // 2026-12-06, BRIEF 5.14: every optional step pays something small beside its flag.
+    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }, { part: "flag", flag: "cufflink", meaning: "Augie pocketed the cufflink in the Ashworth study." }]);
     expect(at("coffee_in_the_jungle_act1").optional!.rewardParts).toEqual([{ part: "heal", amount: 4 }]);
+  });
+});
+
+// The owner, 2026-12-06 (BRIEF 5.14): "card rarity should have a visual indication". Every card face carries it.
+describe("a card's rarity on every face", () => {
+  it("the hand shows each card's rarity, as its definition has it", () => {
+    const v = screen(start(noir, { case: "ashworth_study", deck: ["haymaker", "the_long_con", "rub_salt_in", "jab", "duck"] }));
+    expect(v.hand.map((h) => [h.card, h.rarity])).toEqual([["haymaker", "common"], ["the_long_con", "rare"], ["rub_salt_in", "uncommon"], ["jab", "starter"], ["duck", "starter"]]);
   });
 });

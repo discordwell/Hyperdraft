@@ -11,7 +11,7 @@
 // Homburg's rats) and staying power (the cage's boss, the elites).
 
 import type { Amount, CardId, Difficulty, Effect, EnemyDef, Game, GameState, Op, RelicId, StepDef } from "@yard/core";
-import { caseDef, newRun, observe, seed, step } from "@yard/core";
+import { caseDef, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { encounterState, flat } from "./bot.ts";
 import type { Overrides } from "./overrides.ts";
@@ -130,8 +130,8 @@ export function playBench(bench: Game, build: BenchBuild, fight: BenchFight, see
     turns = state.screen.enc.turn;
     const obs = observe(bench, state);
     const key = bot.decide(obs, publicModel(bench, state)).key;
-    const legal = obs.legal.find((l) => l.key === key);
-    if (legal === undefined) throw new Error(`bench: ${bot.name} chose ${key}, which is not legal`);
+    const legal = legalAction(bench, state, key);
+    if (legal === null) throw new Error(`bench: ${bot.name} chose ${key}, which is not legal`);
     const r = step(bench, state, legal.action, { events: false });
     if (!r.ok) throw new Error("bench: a legal action was rejected");
     if (r.state.screen.screen !== "encounter") {
@@ -205,8 +205,8 @@ export function runBuild(game: Game, runner: Bot, s: number, difficulty: Difficu
   for (let i = 0; i < 20_000 && state.screen.screen !== "over" && state.run.act === act; i++) {
     const obs = observe(game, state);
     const key = runner.decide(obs, publicModel(game, state)).key;
-    const legal = obs.legal.find((l) => l.key === key);
-    if (legal === undefined) throw new Error(`bench: ${runner.name} chose ${key}, which is not legal`);
+    const legal = legalAction(game, state, key);
+    if (legal === null) throw new Error(`bench: ${runner.name} chose ${key}, which is not legal`);
     const r = step(game, state, legal.action, { events: false });
     if (!r.ok) throw new Error("bench: a legal action was rejected");
     state = r.state;

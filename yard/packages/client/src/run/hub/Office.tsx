@@ -1,0 +1,326 @@
+// Augie's office (office-and-city.md §2): home between cases and the frame every day starts in. The city map on the
+// wall and the door are the way out; the case file holds today's leads as the board's cards (the two-click path); in
+// Act 1 the cot and the desk lamp are Rest and Study; the deck, the notebook and the calendar open what they hold.
+// The day's passages rise from the notebook one at a time, each by its channel's object (the note under the door,
+// the telephone, Ida's silhouette behind the glass); a click folds each back.
+
+import type { ActNo, BoardView, Observation } from "@yard/core";
+import type { CityThing, Passage } from "@yard/content-noir";
+import { noirCity, noirStory } from "@yard/content-noir";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { keyOf } from "../../shared/app/legal.ts";
+import type { Frame, Rect } from "../../shared/layout/screens.ts";
+import { ActionButton } from "../../shared/ui/Button.tsx";
+import type { ShareBox } from "../../shared/assets/catalog.ts";
+import { isReal } from "../../shared/assets/resolve.ts";
+import { Art } from "../../shared/ui/Art.tsx";
+import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { morning } from "../account.ts";
+import { Calendar } from "../Calendar.tsx";
+import { LeadCard, MustFollowLine } from "../LeadCard.tsx";
+import { Fact } from "../parts.tsx";
+import { useDayOff } from "./dayoff.tsx";
+import { Backdrop, CHANNEL_THING, Picture, SpeakerFace, StoryLines, useEscape } from "./parts.tsx";
+import { boxOf, harrow, officeNow } from "./city.ts";
+import { containIn, pinsOf } from "./places.ts";
+
+const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
+
+/** A box of shares in the picture's pixels. */
+const inPic = (pic: Rect, b: ShareBox): Rect => ({ x: b[0] * pic.w, y: b[1] * pic.h, w: b[2] * pic.w, h: b[3] * pic.h });
+
+/** A thing's box in the picture's pixels, as the office picture on screen measures it. */
+export function thingRect(pic: Rect, thing: CityThing): Rect {
+  return inPic(pic, boxOf(officeNow().things[thing]));
+}
+
+/**
+ * The office by night (Acts 2 and 3: the window's dark, the room lit by the green lamp alone): the painting, its props
+ * and the door's glass a little darker; the window view keeps its own.
+ */
+const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)" };
+
+/** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
+function Prop(props: { readonly id: string; readonly art: string; readonly pic: Rect; readonly act: number }) {
+  const at = officeNow().props[props.id];
+  if (at === undefined) return null;
+  const h = at.height * props.pic.h;
+  const w = h * (PROP_ASPECT[props.id] ?? 1);
+  return (
+    <span className="hub-pic office-prop" data-prop={props.id} style={{ left: at.at[0] * props.pic.w - w / 2, top: at.at[1] * props.pic.h - h / 2, width: w, height: h, pointerEvents: "none" }}>
+      <Art assetKey={props.art} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
+/** Each arrival prop's width over its height, as painted (office/prop/*: 512 px tall). */
+const PROP_ASPECT: Readonly<Record<string, number>> = { note: 600 / 512, tag: 744 / 512, paper: 793 / 512, chalk: 529 / 512, dollars: 785 / 512 };
+
+/** The prop a channel's arrival lays down (office-and-city.md §11.5), by channel: the note under the door, Doc's toe tag, the paper, Tuesday's chalk on the frame. */
+const PROP_OF: Readonly<Record<string, string>> = { door: "note", tag: "tag", paper: "paper", chalk: "chalk" };
+
+/** The office picture's box in the design box: the whole painting, from the top. */
+export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 900);
+
+/**
+ * A clickable thing in the office: its box and its name on a small plaque under it, shown at rest as well as on hover
+ * (hub look, defect 1: with the names on hover only, the office was an unmarked painting to a touch player).
+ */
+function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
+  return (
+    <button type="button" className="hot" data-thing={props.thing} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+      {props.children}
+      <span className="hot-label">{props.label}</span>
+    </button>
+  );
+}
+
+/**
+ * Act 1's Rest and Study at home (§5): the cot and the desk lamp. A press asks first, with what the day gives (hub look,
+ * defect 2); closed with why when the day off is not allowed. The cot at full HP stands dim: resting heals nothing.
+ */
+function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: CityThing; readonly pic: Rect; readonly label: string }) {
+  const store = useStore();
+  const d = useDayOff(props.off);
+  const open = d.key !== null;
+  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
+  const r = pos(thingRect(props.pic, props.thing));
+  const idle = props.off === "rest" && d.n === "+0";
+  return open ? (
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
+      <span className="hot-label">
+        {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line }} />
+      </span>
+    </button>
+  ) : props.off === "study" ? (
+    // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Look in.`} style={r} onClick={() => store.askDayOff(props.off)}>
+      <span className="closed-card">CLOSED</span>
+    </button>
+  ) : (
+    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
+      <span className="closed-card">CLOSED</span>
+    </span>
+  );
+}
+
+/** The wall calendar's pad: today's number written on it in ink, as the painted pad is blank (hub look, defect 6). */
+function CalendarPad(props: { readonly day: number }) {
+  return (
+    <svg className="cal-pad" data-pad-day={props.day} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <text x="50" y="66" textAnchor="middle" fontSize="44">
+        {props.day}
+      </text>
+      <text x="50" y="84" textAnchor="middle" fontSize="9" letterSpacing="2">
+        OF {DAYS_PER_ACT}
+      </text>
+    </svg>
+  );
+}
+
+/** The wall map in miniature: today's pins on its paper, so a glance from the office says where the leads are (§2). */
+function WallMap(props: { readonly pins: ReturnType<typeof pinsOf>; readonly act: number; readonly pic: Rect }) {
+  const hot = thingRect(props.pic, "wall_map");
+  const paper = inPic(props.pic, officeNow().wallMap);
+  // The painted office has its own map on the wall; the drawn one shows the city's.
+  const painted = isReal(noirCity.office.picture);
+  return (
+    <span style={{ position: "absolute", left: paper.x - hot.x, top: paper.y - hot.y, width: paper.w, height: paper.h, overflow: "hidden" }}>
+      {!painted && <Art assetKey={noirCity.map} act={props.act} fit="fill" />}
+      {props.pins.map((p, i) => (
+        <span key={i} className="mini-pin" data-elite={p.lead.redPencil ? "true" : undefined} style={{ left: `${p.spot[0] * 100}%`, top: `${p.spot[1] * 100}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/** One passage on the notebook's page: who or what brought it, its words, and the dots of today's pages. */
+function Page(props: { readonly passage: Passage; readonly at: number; readonly of: number; readonly act: number; readonly rect: Rect; readonly onNext: () => void }) {
+  const p = props.passage;
+  return (
+    <button type="button" className="page" data-region="passage" data-move-on="next-page" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
+      <span className="who">
+        <SpeakerFace speaker={p.speaker} act={props.act} />
+      </span>
+      <p className="says" data-words="story">
+        <StoryLines lines={p.lines} />
+      </p>
+      <span className="more" aria-hidden="true">
+        {Array.from({ length: props.of }, (_, i) => (
+          <span key={i} className="dot" data-on={i === props.at ? "true" : undefined} />
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/** The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. */
+function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly onClose: () => void }) {
+  const store = useStore();
+  const snap = useSnap();
+  const [following, setFollowing] = useState<string | null>(null);
+  const { arrived } = morning(snap.lastEvents);
+  const n = Math.max(1, props.board.leads.length);
+  const W = props.frame.size.w;
+  const H = props.frame.size.h;
+  const w = Math.min(250, (W - 48 - (n - 1) * 12) / n);
+  const h = Math.min(430, H - 180);
+  const x0 = (W - (n * w + (n - 1) * 12)) / 2;
+  const must = props.board.mustFollow?.lead ?? null;
+  return (
+    <div data-region="case-file" role="dialog" aria-label="The case file" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
+      <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
+        <Fact sym="folder" tone="paper" size={22} tip={{ title: "The case file", line: "Today's leads. Follow one, or go out to the map." }} />
+        {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
+      </div>
+      <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
+        {props.board.leads.map((lead, i) => (
+          <LeadCard
+            key={lead.lead}
+            lead={lead}
+            obs={props.obs}
+            content={store.game.content}
+            must={must === lead.lead}
+            {...(must !== null ? { followWhy: "file-must-follow" } : {})}
+            arrived={arrived.has(lead.lead)}
+            lifting={following === lead.lead && snap.busy}
+            onFollow={() => setFollowing(lead.lead)}
+            style={{ position: "absolute", left: x0 + i * (w + 12), top: 0, width: w, height: h }}
+          />
+        ))}
+      </div>
+      <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
+        THE OFFICE
+      </button>
+    </div>
+  );
+}
+
+export function Office(props: { readonly frame: Frame; readonly file: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const [calendar, setCalendar] = useState(false);
+  // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
+  useEscape(calendar, () => setCalendar(false));
+  useEffect(() => {
+    if (props.file) setCalendar(false);
+  }, [props.file]);
+  const obs = snap.shown;
+  if (obs === null || obs.screen.view !== "board") return null;
+  const board = obs.screen;
+  const act = obs.run.act as ActNo;
+  const pic = officeRect(props.frame);
+  const pins = pinsOf(board, store.game.content, harrow());
+  const told = snap.told;
+  const passages = told?.office ?? [];
+  const reading = snap.page < passages.length ? passages[snap.page]! : null;
+  const thingNow = reading === null ? null : (CHANNEL_THING[reading.speaker] ?? null);
+  const glass = reading === null ? undefined : noirStory.channels.find((c) => c.id === reading.speaker)?.glass;
+  const layout = officeNow();
+  const city = noirCity.acts[act];
+  const walk = keyOf(obs, "walkBeat");
+  const onlyWalk = walk !== null && obs.legal.length === 1;
+  const caption = obs.run.day === 2 ? (noirStory.acts.find((a) => a.act === act)?.caption ?? null) : null;
+  const pageW = Math.min(620, pic.w * 0.5);
+  // The page opens mid-room, moved left of the telephone or the window when the passage comes by one, so it rings in sight.
+  const rightOf = thingNow === "telephone" || thingNow === "window" ? thingRect(pic, thingNow).x - 12 : Number.POSITIVE_INFINITY;
+  const pageRect: Rect = { x: pic.x + Math.max(12, Math.min((pic.w - pageW) / 2, rightOf - pageW)), y: pic.y + pic.h * 0.36, w: pageW, h: Math.min(250, pic.h * 0.36) };
+  return (
+    <div data-region="office" data-hub="office" data-act={act} className="hub">
+      {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
+      <RunBar style={{ height: 36 }} />
+      <Picture
+        assetKey={noirCity.office.picture}
+        act={act}
+        rect={pic}
+        region="office-picture"
+        grade={OFFICE_GRADE[act]}
+        // Under the case file the room is behind a screen: its door and hot spots take no press and no Tab.
+        inert={props.file}
+        behind={
+          <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act}>
+            <Art assetKey={city.office.window} act={act} fit="cover" />
+          </span>
+        }
+      >
+        <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} act={act} />
+          {act === 1 && <Prop id="dollars" art="office/prop/dollars" pic={pic} act={act} />}
+          {reading !== null && PROP_OF[reading.speaker] !== undefined && <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} />}
+        </span>
+        {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
+        {act > 1 && <span className="office-night" aria-hidden="true" />}
+        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
+          <WallMap pins={pins} act={act} pic={pic} />
+        </Hot>
+        {onlyWalk ? (
+          <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+            <span data-thing="door" data-walk-door="true" />
+            <span className="hot-label" style={{ opacity: 1 }}>
+              WALK THE BEAT
+            </span>
+          </ActionButton>
+        ) : (
+          <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
+        )}
+        <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
+          <CalendarPad day={obs.run.day} />
+        </Hot>
+        {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
+        {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
+        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" onClick={() => store.openDrawer("deck")} />
+        {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
+        <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
+        <Hot thing="case_file" pic={pic} label="CASE FILE" aria="Case file" onClick={() => store.goHub({ at: "file" })} />
+        {act === 1 && <FourDollars pic={pic} />}
+        {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
+      </Picture>
+      {caption !== null && reading === null && (
+        <div className="caption" data-region="caption" style={{ left: pic.x + 24, top: 48 }}>
+          {caption}
+        </div>
+      )}
+      {reading !== null && !props.file && <Page passage={reading} at={snap.page} of={passages.length} act={act} rect={pageRect} onNext={() => store.readPassage()} />}
+      {calendar && !props.file && (
+        <>
+          <button type="button" className="pop-shade" data-control="close-calendar" aria-label="Put the calendar back" onClick={() => setCalendar(false)} />
+          <div data-region="calendar-big" className="on-paper" role="dialog" aria-label="The calendar" style={{ position: "absolute", left: "50%", top: 64, transform: "translateX(-50%)", width: Math.min(900, props.frame.size.w - 48), zIndex: 6 }} onClick={() => setCalendar(false)}>
+            <Calendar board={board} content={store.game.content} narrow={props.frame.fx < 0.5} turned={false} />
+          </div>
+        </>
+      )}
+      {props.file && <CaseFile obs={obs} board={board} frame={props.frame} onClose={() => store.goHub({ at: "office" })} />}
+    </div>
+  );
+}
+
+/**
+ * The door's frosted pane: the lettering read from inside, reversed (the painting leaves the glass blank, as an image
+ * model letters badly), and a visitor's silhouette behind it while their passage is read.
+ */
+function DoorGlass(props: { readonly rect: Rect; readonly glass: string | undefined; readonly act: number }) {
+  const r = props.rect;
+  return (
+    <span className="hub-pic door-glass" data-door-glass="true" style={{ ...pos(r), pointerEvents: "none" }}>
+      {props.glass !== undefined && (
+        <span className="hub-pic" data-glass={props.glass} style={{ inset: 0 }}>
+          <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+        </span>
+      )}
+      <svg className="door-letters" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <g transform="translate(100 0) scale(-1 1)">
+          <text x="50" y="22" textAnchor="middle" fontSize="15" textLength="74" lengthAdjust="spacingAndGlyphs">A. SLOANE</text>
+          <text x="50" y="33" textAnchor="middle" fontSize="8.5" textLength="62" lengthAdjust="spacingAndGlyphs">INQUIRIES</text>
+        </g>
+      </svg>
+    </span>
+  );
+}
+
+function FourDollars(props: { readonly pic: Rect }) {
+  const tip = useTip({ title: "Four dollars", line: "Ida Pruitt's four dollars." });
+  return <span {...tip} className="hot" data-thing="four_dollars" role="img" aria-label="Ida Pruitt's four dollars." style={pos(thingRect(props.pic, "four_dollars"))} />;
+}

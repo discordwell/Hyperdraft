@@ -1,503 +1,208 @@
-// The bystanders: people a case's steps name, who stand in the picture behind
-// the fight line and take no part in it (encounter v2 §2.6 and §7; the
-// painter's sentences of design-v2/audit.md §5.5). Each is one full-length
-// figure, `person.<id>`, painted in style B at the detective's scale on a
-// clear ground with its feet on one baseline, facing the way its case stands
-// it, and matching its portrait bust where one exists (the bust is passed to
-// the generator by path, as a model sheet is to a pose). The client shows a
-// bystander at about 85% of the manifest's height, with a slow sway.
-//
-// A figure whose case leaves no surface for it carries its own: June's bench,
-// Tuesday's oil drum, Lottie's door post, Sorkin's counter, the desk
-// sergeant's desk and the motorman's controller are part of the figure, so it
-// reads the same wherever the stage puts it. A voice that says a line from
-// out of the picture (rule 175) is painted here too, with a bust, so its line
-// shows a face.
+// The cast and the people, as a game's tables give them (DESIGN 7.1): each figure the stage shows, one picture a pose,
+// and each person one face. A figure is painted one of two ways, both the image tool's strengths (one figure a call,
+// against a reference passed by path): from a model sheet made first, every pose from the sheet; or idle first (from its
+// words, or from the person's portrait bust), every other pose from that idle, so the poses are one person. A person is
+// one face, a head-and-shoulders bust, and a full figure where the game stands them in a picture, painted from the bust.
+// The words here are the reused prompt grammar; what a figure looks like is the game's.
 
-import type { Facing } from "../../packages/client/src/shared/assets/catalog.ts";
+import type { EnemyDef } from "../../packages/core/src/index.ts";
+import type { Recipe } from "./packets.ts";
+import type { Picture } from "./jobs.ts";
+import { SIZE, sentence } from "./jobs.ts";
 
-export type Bystander = {
-  /** The story's name for them (02-story.md §7, §8). */
-  readonly name: string;
-  /** Who they are in a painter's words, for one the catalog's portraits do not already describe. */
-  readonly who?: string;
-  /** The cases whose plates they stand on (encounter v2 §6). */
-  readonly cases: readonly string[];
-  /** Where they stand, as the case stages them (encounter v2 §6), which sets the way they face: toward the room. */
-  readonly facing: Facing;
-  /** The figure's alpha box height (its own bench, drum, post or counter included) as a share of the detective's idle. */
-  readonly share: number;
-  readonly why: string;
-  /** The generator's canvas: a standing figure is portrait, one with a bench or counter beside it square. */
-  readonly canvas: "portrait" | "square";
-  /** What they wear and carry, in the colours of their bust, and what style B paints them in. */
-  readonly look: string;
-  /** What the body does, facing included. */
-  readonly pose: string;
-  /**
-   * A portrait bust the art paints for one the client's busts (assets/cast.ts) lack, so a line they say shows a face
-   * (rule 175; the screen's PersonFace cuts the face from `bust.<id>`). "first": the bust is painted first and the
-   * figure from it, as every bystander with a bust is; "fromFigure": the figure came first (top-up 1's landlady), so
-   * the bust is painted from the figure.
-   */
-  readonly bust?: "first" | "fromFigure";
-  /**
-   * Acts 2 and 3 (art-acts, 2026-12-05): a figure painted from another person's bust for the face alone, the clothes
-   * as `look` gives them (Dot in each act's dress, from her Act 1 portrait; the inspector from `bust.ostrow`).
-   */
-  readonly face?: string;
-  /**
-   * The districts whose view stands this person at a station, beside the vignette of a lead they front (art-hub,
-   * 2026-12-06; the hub design §3.4: a station is a doorway vignette with the lead's contact beside it).
-   */
-  readonly stations?: readonly ("flats" | "narrows" | "lantern_row" | "cut" | "crown_hill")[];
-  /** The act whose core paints the figure (Act 3's weird pastels); Act 1's when absent. */
-  readonly act?: 2 | 3;
-  /**
-   * A full-length figure of the same person the bystander is painted from, in place of a bust (art-acts: Hale at the
-   * ball from his boss idle, which faces screen-left, after two figures from his bust faced right as the bust does).
-   */
-  readonly figure?: string;
-  /**
-   * Story v2 (2026-12-07): a figure painted again from its earlier picture, set aside in the style's rejected images
-   * (redo.py reject), passed by path after the face's portrait so the height, stance and scale carry over and the clothes
-   * are the look's (Dot made one person, art-list.md A1).
-   */
-  readonly repaint?: string;
-};
+export type Facing = "left" | "right";
 
-/** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
-export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3 };
+/**
+ * The one pose rule a game gets unless its tables say more (L39, "one picture a pose; the pose list comes from the
+ * content"): a boss has idle, attack1, attack2, hit and defeat, its two attack poses being its first and second
+ * striking moves; every other enemy has idle, attack and hit. The stage's pose names (the client's shell reads them).
+ */
+export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
+export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
+export const posesFor = (role: string): readonly string[] => (role === "boss" ? BOSS_POSES : ENEMY_POSES);
 
-/** The sentence every bystander's prompt carries, so nothing in the figure reads as a fighter. */
+export const SPRITE_FRAME = (wide: boolean): string =>
+  `One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas ${wide ? "width" : "height"}, with clear margins.`;
+
+/**
+ * A sheet shows the character in its own stance, with its props: "standing at rest" fought the story's stances ("lead
+ * pipe raised high"), and a sheet that drops a prop leaves every pose to invent it.
+ */
+export const SHEET_FRAME = (facing: Facing): string =>
+  `A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-${facing} and in profile facing screen-${facing}. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.`;
+
+/**
+ * A bust shows in a square frame. A first pilot's bust came back waist-up, cut by the canvas's bottom edge with the
+ * hair 3 px from the top, so a square crop took the top of the head: the frame names where the figure ends and asks for
+ * space round all of it.
+ */
+export const BUST_FRAME =
+  "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.";
+
+/** A figure's reference is a person's portrait bust, passed by path as a pose's model sheet is: the bust fixes the face and the colours. */
+export const BUST_REFERENCE =
+  "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
+
+/** A figure painted from a person's portrait for the face alone: the face and hair carry over, the clothes are the figure's own. */
+export const FACE_REFERENCE =
+  "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair and build exactly, now seen full length from the top of the head to the feet and dressed as described below, not as in the portrait. This is a new image, not an edit of the reference.";
+
+/** A figure painted again from its earlier picture: the portrait for the face, the earlier figure for the height, stance and scale. */
+export const REPAINT_FIGURE_REFERENCE =
+  "The reference images are two. The first is a head-and-shoulders portrait of this person: match the face, hair and build exactly. The second is an earlier full-length figure of the same person in other clothes: match its height, stance, proportions and scale. Draw the person full length, from the top of the head to the feet, dressed as described below, not as in either reference. This is a new image, not an edit of the references.";
+
+/** A pose painted from the figure's own idle, so the poses are one person. */
+export const IDLE_REFERENCE =
+  "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.";
+
+/** A bust painted from a figure that came first: the figure fixes the face and colours. */
+export const FIGURE_REFERENCE =
+  "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.";
+
+/** The sentence every person's figure carries, so nothing in it reads as a fighter. */
 export const BYSTANDER =
   "This person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in.";
 
-const BYSTANDERS: Readonly<Record<string, Bystander>> = {
-  bridget: {
-    name: "Bridget",
-    cases: ["wine_cellar"],
-    facing: "right",
-    share: 0.95,
-    why: "a young woman standing, a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "She wears the uniform of her portrait: a white ruffled maid's cap on dark brown waved hair, a navy-blue dress with short puffed sleeves and a small white collar, a long white bib apron over it to below the knee, dark stockings and plain black shoes.",
-    pose: "standing still and frightened among wine casks that are not drawn, her hands pressed together at her chest, her shoulders drawn in, her eyes darting down to the floor, her feet close together, three-quarter view facing screen-right",
-  },
-  landlady: {
-    name: "The landlady",
-    who: "the landlady of a Flats rooming house, a woman in her fifties, an adult",
-    cases: ["somebodys_been_in_her_room"],
-    facing: "right",
-    share: 0.93,
-    why: "a stout woman in her fifties standing, shorter than the tall detective",
-    canvas: "portrait",
-    look: "A stout woman in her fifties with a broad, pale, heavy-jawed face, small sharp eyes and thin pressed lips, her grey hair pinned up under a brown hair net. A faded sage-green cotton housedress printed with small white flowers, its sleeves to the elbow, a long off-white apron tied over it, thick grey stockings and black lace-up shoes.",
-    pose: "standing in a doorway that is not drawn, suspicious and scared: a big iron ring of keys clutched in one fist held at her waist, her other hand at her collar, her chin pulled in, her eyes on screen-right, three-quarter view facing screen-right",
-    // Top-up 2 (2026-12-04): she says the case's opening line, so the screen wants her face; her bust is painted from her figure.
-    bust: "fromFigure",
-  },
-  lottie: {
-    name: "Lottie Brandt",
-    cases: ["smoke_over_tar_street"],
-    facing: "left",
-    share: 0.95,
-    why: "a young woman standing beside a door post that comes up to the top of her kerchief, so the box is her height",
-    canvas: "portrait",
-    look: "She is the young woman of her portrait: brown hair tied up under a dusty violet kerchief knotted at the front. A long white cotton nightdress to mid-calf under a rose-pink knitted cardigan, both streaked with grey soot, and worn grey felt slippers.",
-    pose: "leaning on a door post with one hand and coughing, her other hand pressed over her mouth, her shoulders hunched and her eyes squeezed half shut, three-quarter view facing screen-left. The door post is part of the figure: one plain upright post of dark brown wood, a little taller than she is, standing level with her feet at screen-right just behind her, her hand braced flat against it",
-  },
-  june: {
-    name: "June Lacey",
-    cases: ["night_court"],
-    facing: "left",
-    share: 0.76,
-    why: "seated on a bench: the box is a seated woman, her head at the size of a standing woman's",
-    canvas: "square",
-    look: "She is the young woman of her portrait: a dark brown waved bob under a deep teal felt cloche hat, red lipstick, a royal-blue wool coat with its collar turned up, a cream silk scarf knotted at the throat, sheer stockings and navy-blue shoes, a small black handbag.",
-    pose: "seated on a short plain wooden bench, upright at its middle with her knees together, her handbag held on her lap in both hands, her head turned to look at screen-left, wary, three-quarter view facing screen-left. The bench is part of the figure: a plain wooden bench of dark walnut brown, seen from the front at a slight angle, a little longer than she is wide, its legs standing level with her feet",
-  },
-  tuesday: {
-    name: "Old Tuesday",
-    cases: ["the_jungle_under_the_viaduct", "coffee_in_the_jungle_act1"],
-    facing: "right",
-    share: 0.93,
-    why: "an old man standing bent a little over his drum: the box is his stooped height",
-    canvas: "square",
-    look: "He is the old man of his portrait: wild white hair, a black eyepatch, the long olive-drab army greatcoat to his shins with newspaper showing at the collar, a stub of yellow chalk behind his ear, worn brown boots.",
-    pose: "standing bent a little forward over an oil drum, warming both hands over the small flames at its open top, his palms held out flat over it, calm, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, not rusted, as tall as his hip, its base level with his feet, in front of him at screen-right, with a few small flames at its top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
-  },
-  sorkin: {
-    name: "Abe Sorkin",
-    cases: ["sorkin_writes_everything_down"],
-    facing: "left",
-    share: 0.9,
-    why: "an old man standing behind his counter: the box runs from his head to the counter's foot, his height; at 0.95 his face came out larger than the detective's (top-up look)",
-    canvas: "square",
-    look: "He is the old pawnbroker of his portrait: bald on top with grey hair at the sides, a grey moustache, round gold wire spectacles, a green celluloid eyeshade on a band round his head, a cream shirt with black sleeve garters on his upper arms, a dark red tie, a navy-blue bib apron, and a jeweller's loupe hanging on a black cord round his neck.",
-    pose: "standing behind his pawnshop counter, one hand laid flat on an open green cloth-bound ledger on the counter top, the other hand holding the loupe on its cord, looking at screen-left over his spectacles, wary and unbudging, three-quarter view facing screen-left. The counter is part of the figure: a plain wooden counter of dark walnut brown, waist high and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the waist",
-  },
-  // Top-up 2 (2026-12-04), from the written cases (yard-core2 notes/art-topup-2.md, batch B3): two figures the cases
-  // stage, and five voices whose lines show a face (each a bust first, the figure from it, so a later staging can stand them in the picture).
-  driver: {
-    name: "The driver",
-    who: "the driver of a bakery truck, a heavy young man in his twenties, an adult",
-    cases: ["a_truck_off_pier_nine_act1"],
-    facing: "left",
-    share: 0.97,
-    why: "a heavy young man standing and swaying, his knees a little bent: a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "A heavy, broad young man in his twenties with a round, pale, clean-shaven face, his eyes half shut, his short fair hair plastered flat. A white double-breasted baker's jacket with cloth buttons and white baker's trousers, soaked through and darkened to a wet grey-white by the harbour, a crumpled white baker's cap, a deep teal neckerchief knotted at his throat, plain black shoes.",
-    pose: "standing and swaying, dazed and half drowned, a step behind where anyone fights: one arm hanging limp at his side, his other hand raised to shoulder height and closed round an iron ladder rung that is not drawn, his head lolling to one side, his knees a little bent, three-quarter view facing screen-left",
-  },
-  drifter: {
-    name: "The drifter",
-    who: "a drifter off a morning freight, a thin man in his forties who served in the war, an adult",
-    cases: ["the_paddy_wagon_act1"],
-    facing: "right",
-    share: 0.95,
-    why: "a thin man standing with his back to a wall, his hands raised no higher than his head: a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "A thin man in his forties with a hollow, grey-stubbled face, a long nose and tired, hopeful eyes. A too-big army greatcoat of faded grey wool hanging to his shins, its dull grey buttons done up wrong, its sleeves over his wrists, a plain dark green wool cap with no badge, worn brown trousers and worn brown boots, his clothes soaked dark by the rain.",
-    pose: "standing with his back flat against a wet tenement wall that is not drawn, both hands raised open to shoulder height, palms out, his shoulders hunched, his face turned to screen-right, half hopeful, as if calling to an old friend, three-quarter view facing screen-right. A small bindle, a bundle of faded blue cloth tied to a short stick, lies on the ground against his feet, part of the figure, level with his feet",
-    bust: "first",
-  },
-  desk_sergeant: {
-    name: "The desk sergeant",
-    who: "the desk sergeant of a city night court in 1931, a heavy policeman in his fifties, an adult",
-    cases: ["night_court"],
-    facing: "left",
-    share: 0.95,
-    why: "a heavy man standing behind his high desk: the box runs from his cap to the desk's foot, his height",
-    canvas: "square",
-    look: "A heavy, jowled man in his fifties with a broad, weathered face, a thick grey walrus moustache and heavy-lidded, bored eyes. A police sergeant's peaked cap of dark police blue with a small silver badge on its front, a pale grey-blue shirt with its sleeves rolled to the elbow and its collar open, black braces, and a wooden pen tucked behind his ear.",
-    pose: "standing behind a high desk, both forearms resting on an open ledger on the desk top, his head turned to look at screen-left over the ledger, bored and unhelpful, three-quarter view facing screen-left. The desk is part of the figure: a tall plain wooden desk of dark walnut brown, its top at the height of his chest and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the chest",
-    bust: "first",
-  },
-  brakeman: {
-    name: "The brakeman",
-    who: "a night brakeman of the railroad, a wiry man in his thirties, an adult",
-    cases: ["chalk_on_the_water_tower"],
-    facing: "left",
-    share: 0.9,
-    why: "a wiry man standing hunched over a glass: the box is his stooped height",
-    canvas: "portrait",
-    look: "A wiry, narrow-shouldered man in his thirties with a thin, sallow, unshaven face and frightened eyes. A railroad cap in grey-and-white hickory stripes, a short canvas work jacket stained oil-dark, nearly black-brown, over a faded blue work shirt, grey-and-white hickory-striped overalls and heavy black work boots.",
-    pose: "standing hunched forward, both hands wrapped round a small shot glass held close at his chest, his eyes down on the glass, too frightened to look up, his shoulders drawn in, three-quarter view facing screen-left",
-    bust: "first",
-  },
-  motorman: {
-    name: "The motorman",
-    who: "the motorman of a city trolley car, a stout man in his forties, an adult",
-    cases: ["dips_on_the_trolley_act1"],
-    facing: "left",
-    share: 0.95,
-    why: "a stout man standing beside his controller, which comes to his waist: a little shorter than the tall detective",
-    canvas: "square",
-    look: "A stout, ruddy man in his forties with a clipped brown moustache and a patient, weary face. A mid-grey motorman's uniform: a peaked grey cap with a small nickel badge, a buttoned grey jacket with nickel buttons, grey trousers, black shoes, and a nickel coin changer on a black leather belt at his waist.",
-    pose: "standing beside his controller with one hand on its brass crank handle, turned to call back down the car to screen-left, his free hand cupped beside his mouth, three-quarter view facing screen-left. The controller is part of the figure: a waist-high round controller box of dark grey steel on a short pedestal, its base level with his feet, beside him at screen-right, its brass crank handle on top",
-    bust: "first",
-  },
-  super: {
-    name: "The super",
-    who: "the superintendent of a Flats tenement, a stocky man in his fifties, an adult",
-    cases: ["rats_in_the_coal_cellar_act1"],
-    facing: "right",
-    share: 0.93,
-    why: "a stocky man standing, leaning back a little: shorter than the tall detective",
-    canvas: "portrait",
-    look: "A stocky, balding man in his fifties with a fleshy, unshaven face and a sour, scared mouth. A sleeveless white undershirt, grey-brown work trousers held up by black braces, and scuffed black boots.",
-    pose: "standing at the top of a cellar stair that is not drawn, unwilling to go down, leaning back away from it, one hand holding up a dead, burnt-out match between finger and thumb at chest height, the other thumb hooked in one of his braces, three-quarter view facing screen-right",
-    bust: "first",
-  },
-  housekeeper: {
-    name: "The housekeeper",
-    who: "the housekeeper of a rich man's house on Crown Hill, a tall woman in her sixties, an adult",
-    cases: ["ashworth_study"],
-    facing: "right",
-    share: 0.95,
-    why: "a tall, thin woman standing very straight: a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "A tall, thin, upright woman in her sixties with a long, pale, severe face, thin lips and iron-grey hair drawn back in a tight bun. A plain long-sleeved black dress to her ankles with a high white collar and white cuffs, a ring of steel keys on a chain at her waist, black lace-up shoes.",
-    pose: "standing very straight with her hands folded in front of her waist over the ring of keys, her chin raised, looking down her nose at screen-right, cold and disapproving, three-quarter view facing screen-right",
-    bust: "first",
-  },
-  // Acts 2 and 3 (art-acts, 2026-12-05): act2-staged §10.3, act3-staged §8, run-whole §7.1 (eight people).
-  // Story v2 (art-list.md A1, 2026-12-07): "Dot made one person", her one look in every act, in Act 1's core; painted again
-  // from the Act 2 coat-check figure (art-acts), her face from her portrait. Its cases stay the staged ones until v2's land.
-  dot: {
-    name: "Dot Pruitt",
-    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
-    cases: ["last_call_at_the_gilded_bell", "the_reading_room"],
-    facing: "right",
-    share: 0.85,
-    why: "story §7: small; a slight young woman a head shorter than the tall detective",
-    canvas: "portrait",
-    look: "She is the young woman of her portrait, the same face and her self-hacked short hair, a strong clear red, with no wig or hat. A boy's grey tweed coat too big at the shoulders, its sleeves turned back, over a plain dark green jumper; a dark grey skirt to the knee, dark stockings and scuffed black shoes with a strap. A flat green cigarette tin of lockpicks in her left hand.",
-    pose: "standing very still and alert, chin up, the cigarette tin held at her side, her eyes watchful and sidelong, three-quarter view facing screen-right",
-    face: "dot",
-    repaint: "person.dot.a1.png",
-  },
-  rosa: {
-    name: "Rosa Quill",
-    cases: ["rosa_hears_things", "the_raid_wagon_act2"],
-    facing: "right",
-    share: 0.95,
-    why: "a woman in her thirties standing, a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "She is the woman of her portrait: dark auburn Marcel waves, red lipstick, an emerald-green beaded dress to mid-calf with the beads shown as a few flat highlights, a long white barman's apron tied over it, a white bar towel over one shoulder, sheer stockings and black shoes.",
-    pose: "standing easy with one hip out, wiping a glass with a corner of the bar towel, her eyes on screen-right, knowing, three-quarter view facing screen-right",
-    act: 2,
-  },
-  chairman: {
-    name: "The chairman",
-    who: "the old chairman of a tunnel diggers' union local, a man in his sixties, an adult",
-    cases: ["union_hall_thursday_night"],
-    facing: "left",
-    share: 0.95,
-    why: "an old man standing upright, a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "An old man in his sixties, bald on top, with bushy white side-whiskers and a weathered, stubborn face. A collarless white shirt with its sleeves rolled to the elbow, black braces, dark grey trousers, black boots. A wooden gavel in his right hand.",
-    pose: "standing upright at a meeting, holding the gavel raised a little in his right hand, his other hand open toward screen-left, stern, three-quarter view facing screen-left",
-    bust: "first",
-    act: 2,
-  },
-  inspector: {
-    name: "Emil Ostrow",
-    who: "Emil Ostrow, the city's tunnel inspector, a thin man in his fifties, an adult",
-    cases: ["glass_plates"],
-    facing: "right",
-    share: 0.97,
-    why: "a thin man standing, a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "He is the man of his portrait: thin and bald, with a narrow, frightened face and wire spectacles. A white shirt with black sleeve garters on his upper arms, a grey waistcoat, dark grey trousers, black shoes. His hands are stained brown-black at the fingertips with developer.",
-    pose: "standing pressed back in fear, both stained hands raised open at shoulder height, palms out, his eyes on screen-right, three-quarter view facing screen-right",
-    face: "ostrow",
-    act: 2,
-  },
-  men_in_the_forms: {
-    name: "The men in the forms",
-    who: "three working men standing together, adults",
-    cases: ["pour_night"],
-    facing: "right",
-    share: 0.95,
-    why: "three men standing in a timber form, its top at their shins: the box is a standing man's height",
-    canvas: "square",
-    look: "Three working men side by side in their shirtsleeves and caps, one in a faded blue shirt, one in a white undershirt and braces, one in a grey work shirt, all in dark trousers, their wrists bound in front of them with rope, their faces frightened. They stand shin-deep in wet grey concrete inside a low open box of rough timber planks, the box's front plank level along the bottom of the picture, the concrete hiding their feet.",
-    pose: "the three standing close together inside the timber form, shin-deep in the concrete, their bound hands held in front of them, the middle one looking toward screen-right, all three still, three-quarter view facing screen-right",
-    act: 2,
-  },
-  hale: {
-    name: "Mayor Ambrose Hale",
-    cases: ["the_civic_improvement_ball"],
-    facing: "left",
-    share: 1,
-    why: "story §7: an ordinary adult's height",
-    canvas: "portrait",
-    look: "He is the man of his portrait, receiving at a ball: silver hair with soft grey shadows, perfect white teeth, a black evening tailcoat, a white tie and a white waistcoat, a broad red sash from shoulder to hip, a white carnation in his lapel, black trousers and black patent shoes. A champagne glass of clear glass in his right hand. No gavel.",
-    pose: "standing at his ease, receiving his guests, the champagne glass held up a little in his right hand, smiling broadly at screen-left, three-quarter view facing screen-left",
-    act: 3,
-    figure: "char.hale.idle",
-  },
-  dot_league: {
-    name: "Dot Pruitt in the League's coat",
-    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
-    cases: ["under_crown_hill"],
-    facing: "left",
-    share: 0.85,
-    why: "story §7: small; a slight young woman a head shorter than the tall detective",
-    canvas: "portrait",
-    look: "She is the young woman of her portrait: the same face and her hacked short red hair, a strong clear red. A livery coat of pallid lilac with sick-ochre braid on its cuffs and collar, much too big for her, hanging to her shins, its sleeves rolled back over her wrists, dark stockings and black shoes. A flat green cigarette tin of lockpicks in her left hand. She is not bound.",
-    pose: "standing on her own, chin up and defiant, her shoulders squared inside the too-big coat, the cigarette tin of lockpicks held in her left hand at her side, her eyes on screen-left, three-quarter view facing screen-left",
-    face: "dot",
-    act: 3,
-  },
-  foreman: {
-    name: "The night foreman",
-    who: "the night foreman of a newspaper's composing room, a man in his fifties, an adult",
-    cases: ["stop_press"],
-    facing: "right",
-    share: 0.95,
-    why: "a man standing behind his wicket: the box runs from his eyeshade to the wicket's foot, his height",
-    canvas: "square",
-    look: "A stocky, grey-haired man in his fifties with a tired, ink-smudged face. A green celluloid eyeshade on a band round his head, a white shirt with its sleeves rolled to the elbow, a long apron of dark ink blue-black. A composing stick of grey steel in his left hand.",
-    pose: "standing behind a waist-high brass-caged wicket, one hand on its ledge and the composing stick held up in the other, looking at screen-right, wary, three-quarter view facing screen-right. The wicket is part of the figure: a waist-high counter of dark walnut brown with a cage of thin brass bars rising from its top to the height of his chest, about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the waist",
-    act: 3,
-  },
-  // Top-up 4 (2026-12-07): the two people content (yard-join act2/people.ts) drew on another's painting or none. The owner,
-  // BRIEF 5.14: "Every new monster needs a new skin"; a recurring person keeps one face. The old sandhog stood as the
-  // Sandhog's idle at bystander scale (run-whole R12), a second man in the enemy's face. Story v2 (art-list.md A6) makes him
-  // the old miner of the same picket line; his look here is that one's, so the two keys can be one man (`old_miner` is
-  // painted from this figure). He stands at 0.07 and the detective, at 0.16, turns left to talk to him: he faces the room.
-  old_sandhog: {
-    name: "The old sandhog",
-    who: "an old tunnel digger of sixty-five on a picket line, a man, an adult",
-    cases: ["picket_coffee"],
-    facing: "right",
-    share: 0.95,
-    why: "an old man standing bent a little over his drum, a little shorter than the detective (story v2 A6: 0.95 with his drum)",
-    canvas: "square",
-    look: "A stooped old working man of sixty-five with a white walrus moustache and a grimed, weathered face under a black cloth cap. A heavy grey wool jacket over a faded blue work shirt, dark trousers caked pale grey at the knees, black boots. A chipped white enamel tin cup of coffee in his hands.",
-    pose: "standing at his oil drum, both hands holding the tin cup out over the drum's small flames for the warmth, not looking up, tired and patient, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, as tall as his hip, its base level with his feet, in front of him at screen-right, a dented tin coffee pot standing on its rim, with a few small flames at its open top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
-    act: 2,
-  },
-  // Top-up 4's look (2026-12-07): try 1 faced right (amendments.json); try 2's clay came gold-ochre (hue.py red+orange 51%, the
-  // plate's own clay 7%), unlike the plate it lies on; the clay is now named as the plate's.
-  // Content: "painted into the Section Four plate, as Act 1's truck driver is painted into his", staged at 0.72, the
-  // subject of The tapping (Augie at 0.52 in the crouch, facing him). The plate's own fall shows an arm and a helmet high
-  // in the earth; this is one of the four men under it, at the floor, alive and tapping, so the step has a face.
-  trapped_sandhog: {
-    name: "The trapped sandhog",
-    who: "a tunnel digger trapped by a cave-in, a man in his thirties, an adult",
-    cases: ["section_four"],
-    facing: "left",
-    share: 0.5,
-    why: "a man lying pinned under a fallen timber with his head and shoulders raised: the box is about half a standing man's height, his head the size of a standing adult's",
-    canvas: "square",
-    look: "A broad tunnel digger in his thirties with a grimed, sweating, heavy-browed face, his dented steel helmet knocked askew, its carbide lamp dark. A faded blue work shirt torn at one shoulder and smeared with pale grey mud. He lies on his front pinned from the chest down under a fallen square timber beam of brown wood and a heap of the tunnel's clay and broken boards: the clay a cool pale lemon yellow, a little greenish, never gold, ochre or orange; the beam and the clay are part of the figure, their base level along the bottom.",
-    pose: "pinned flat under the beam and the clay, raised on one elbow with his head and shoulders free, his free hand knocking a short steel spanner against the iron air line that runs along the floor beside him, his face turned up toward screen-left, his mouth open, calling for help, frightened and alive, three-quarter view facing screen-left",
-    act: 2,
-  },
-  // Story v2 (docs/yard/noir/story-v2/art-list.md A6, 2026-12-07), painted ahead of its build: new people, people who stood
-  // on someone else's picture, and two enemies standing as people (a bystander holds no weapon, so each is painted from
-  // its own figure, as Hale at the ball was).
-  nell: {
-    name: "Nell Pacek",
-    who: "Nell Pacek, a coal miner's wife of thirty-eight, an adult",
-    cases: ["down_number_nine"],
-    facing: "right",
-    share: 0.92,
-    why: "story v2 art-list A6: a woman standing, a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "She is the woman of her portrait: a lean, hard-faced woman of thirty-eight, her dark hair pinned back under a knotted headscarf of strong cornflower blue, steady grey eyes, a man's black pit coat too big for her with its collar turned up, a pencil behind her ear, a dark grey skirt and black boots. A dented tin coffee can held in both hands.",
-    pose: "standing at the cage's gate with the coffee can held in both hands, waiting, her eyes on screen-right, three-quarter view facing screen-right",
-    bust: "first",
-    act: 2,
-  },
-  strikers: {
-    name: "The striking miners",
-    who: "four striking coal miners standing together, adults",
-    cases: ["black_water"],
-    facing: "left",
-    share: 0.95,
-    why: "story v2 art-list A6: four men standing, the box a standing man's height",
-    canvas: "square",
-    look: "Four miners side by side with their arms linked at the elbow, in shirtsleeves and cloth caps, their faces grimed and set: one in a faded red flannel shirt, one in a white undershirt and black braces, one in a grey work shirt, one older man in a brown cardigan; dark canvas trousers and work boots, all soaked dark to the chest. Painted full length; the water is drawn over their legs later.",
-    pose: "standing still together with their arms linked, chins up, looking toward screen-left, three-quarter view facing screen-left",
-    act: 2,
-  },
-  // The same man as the old sandhog (story v2 renames the sandhogs miners), painted from his figure, facing as v2 stands him.
-  old_miner: {
-    name: "The old miner",
-    who: "an old coal miner of sixty-five on a picket line, a man, an adult",
-    cases: ["picket_coffee"],
-    facing: "left",
-    share: 0.95,
-    why: "story v2 art-list A6: an old man standing at his drum, a little shorter than the detective",
-    canvas: "square",
-    look: "He is the old man of the reference: a stooped old miner of sixty-five with a white walrus moustache and a grimed, weathered face under a black cloth cap, a heavy grey wool jacket over a faded blue shirt, dark trousers caked pale grey at the knees, black boots. Beside him, part of the figure, a dented oil drum of plain grey steel as tall as his hip, its base level with his feet, at screen-left in front of him, with small flat flames of white and pale lemon yellow at its top, no glow, no sparks and no smoke.",
-    pose: "standing at his drum with both hands held over it for warmth, not looking up, three-quarter view facing screen-left",
-    act: 2,
-    figure: "person.old_sandhog",
-  },
-  laundry_driver: {
-    name: "The laundry driver",
-    who: "the driver of a laundry truck, a thin man of thirty, an adult",
-    cases: ["a_truck_off_pier_nine_act3"],
-    facing: "left",
-    share: 0.97,
-    why: "story v2 art-list A6: a thin man standing dazed, a little shorter than the detective",
-    canvas: "portrait",
-    look: "A thin, pale man of thirty with a frightened face and wet dark hair plastered flat. A laundry company's driver's jacket of a strong lilac-grey drill buttoned to the neck, dark trousers and black shoes, all soaked through and dripping. Both palms are marked with a pale yellow chalked door, a plain rectangle with a small stick figure in it.",
-    pose: "standing dazed, a step behind where anyone fights, both hands held open at his chest with the palms turned toward us, staring down at them, three-quarter view facing screen-left",
-    act: 3,
-  },
-  ashworth: {
-    name: "Corwin Ashworth at the ball",
-    who: "Alderman Corwin Ashworth at a memorial ball, a lean gentleman in his fifties, an adult",
-    cases: ["the_civic_improvement_ball"],
-    facing: "left",
-    share: 1.03,
-    why: "story v2 art-list A6: his figure's height",
-    canvas: "portrait",
-    look: "He is the man of his figure, at a memorial ball: a lean gentleman in his fifties with a long, pale, handsome face and a clipped grey moustache, bare-headed, his grey hair brushed back; a black evening tailcoat, a white tie and a white waistcoat, a black mourning band on his left sleeve, grey gloves, black patent shoes; a few folded sheets of notes in his left hand. No mirror glass and no hat.",
-    pose: "standing at his ease, the folded notes held at his chest, a thin, courteous smile toward screen-left, three-quarter view facing screen-left",
-    act: 3,
-    figure: "char.ashworth.idle",
-  },
-  dunne: {
-    name: "Harlan Dunne",
-    who: "Harlan Dunne, a big, florid union boss in his fifties, an adult",
-    cases: ["union_hall_thursday_night"],
-    facing: "left",
-    share: 1.05,
-    why: "story v2 art-list A6: his figure's height",
-    canvas: "portrait",
-    look: "He is the man of his figure: a big, florid union boss in his fifties with a red, fleshy face, a thick grey moustache and slicked grey hair, no hat; a three-piece suit of a strong bottle green with a gold watch chain across the waistcoat, a white shirt and a red tie, the trousers tucked into black rubber hip waders. No valve key.",
-    pose: "standing with his feet apart and his arms folded across his chest, smug, looking toward screen-left, three-quarter view facing screen-left",
-    act: 2,
-    figure: "char.dunne.idle",
-  },
+// ---------------------------------------------------------------------------
+// The pose rule's own words, for a pose a game's tables give no words for.
+
+/** An enemy's moves that strike (op "attack"), in pattern order; with none, all its moves. */
+export function attackMoves(def: EnemyDef): readonly { readonly name: string; readonly strikes: boolean }[] {
+  const all = def.pattern.actions.map((a) => ({ name: a.name, strikes: a.effect.some((op) => op.op === "attack") }));
+  const hits = all.filter((m) => m.strikes);
+  return hits.length > 0 ? hits : all;
+}
+
+/**
+ * What a pose of the rule shows, facing screen-left toward the hero. `own` (a packet's Pose words) takes the place of
+ * these; `strikes` gives a game's words for what the body does in a move, by `<enemy id>/<move name>`.
+ */
+export function enemyPose(def: EnemyDef, pose: string, own: string | null = null, strikes: Readonly<Record<string, string>> = {}): string {
+  const allowed = posesFor(def.role);
+  if (!allowed.includes(pose)) throw new Error(`${def.id} has no pose "${pose}": a ${def.role === "boss" ? "boss" : "non-boss"} has ${allowed.join(", ")}`);
+  if (own !== null) return own;
+  const moves = attackMoves(def);
+  const strike = (n: number): string => {
+    const m = moves[n] ?? moves[0]!;
+    const body = strikes[`${def.id}/${m.name}`];
+    const lead = m.strikes ? `striking toward screen-left with the move called "${m.name}"` : `doing the move called "${m.name}", turned toward screen-left`;
+    return `${lead}${body === undefined ? "" : `: ${body}`}${m.strikes ? ", weight thrown toward screen-left" : ""}, three-quarter view facing screen-left`;
+  };
+  switch (pose) {
+    case "idle":
+      return "standing in the stance the description gives, ready, three-quarter view facing screen-left";
+    case "attack":
+    case "attack1":
+      return strike(0);
+    case "attack2":
+      return `${strike(1)}, a different action from the first attack`;
+    case "hit":
+      return "recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left";
+    case "defeat":
+      // "Beaten" drew a figure bleeding from the cheek, mouth and knuckles in a pilot; nothing in these games is gory.
+      return "knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it";
+    default:
+      throw new Error(`no words for pose "${pose}"`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Figures
+
+/** A figure as the builders paint it: its description lines, and how its poses are made. */
+export type FigureSpec = {
+  readonly id: string;
+  /** The lines that describe the figure in every picture of it, after the pose. */
+  readonly describe: readonly string[];
+  /** What the reference sentence calls it ("one <noun>") when its poses pass its model sheet. */
+  readonly noun: string;
+  /** The act whose core block paints it. */
+  readonly act: number;
+  /** Where the packet's one accent falls on it (a packet that has accents). */
+  readonly accent: string;
+  /** The hero: the packet's lines for the hero, where it has some. */
+  readonly hero: boolean;
+  /** Wider than tall: a landscape canvas. */
+  readonly wide: boolean;
+  /** "sheet": a model sheet first, every pose from it. "idle": the idle first, from its words or `bust`, every other pose from the idle. */
+  readonly from: "sheet" | "idle";
+  /** An idle-first figure painted from a person's portrait: that bust's file, without extension. */
+  readonly bust?: string;
 };
 
-// The screens between cases (art-hub, 2026-12-06; the hub design §10.1): "Full figures for district stations: Doc
-// Hennessy, round, rubber apron, flask; Ida Pruitt, 46 looking sixty, blue housedress and a man's cardigan, the
-// knotted handkerchief; the Ninth Street vendor, a one-legged veteran on a crutch with a bundle of papers." Each stands
-// at the right of its lead's vignette, so faces it, screen-left. Doc and Ida from the client's busts; the vendor's
-// bust is painted first (`bust/vendor`, "the newsstand man on Ninth: weathered, cap, a Great War ribbon on his coat").
-export const STATION_PEOPLE: Readonly<Record<string, Bystander>> = {
-  doc: {
-    name: "Doc Lyle Hennessy",
-    cases: ["a_clean_pair_of_hands"],
-    stations: ["narrows"],
-    facing: "left",
-    share: 0.9,
-    why: "a round man of sixty standing, shorter than the tall detective",
-    canvas: "portrait",
-    look: "He is the morgue attendant of his portrait, sixty, now seen whole as a round, heavy man with a big belly: thin white hair, the long black rubber apron with a grey sheen hanging from his chest to his shins over a white shirt with its sleeves rolled to the elbow, dark grey trousers and black shoes; a small flat steel hip flask in one hand.",
-    pose: "standing easy and tired, his weight on one leg, the flask held loosely at his chest in one hand and the other hand in the pocket of his trousers under the apron, looking at screen-left with a kind, worn face, three-quarter view facing screen-left",
-  },
-  ida: {
-    name: "Ida Pruitt",
-    cases: ["smoke_over_tar_street"],
-    stations: ["flats"],
-    facing: "left",
-    share: 0.88,
-    why: "a worn, slight woman standing a little bent: well shorter than the tall detective",
-    canvas: "portrait",
-    look: "She is the woman of her portrait, forty-six and looking sixty, now seen whole: her hair pinned up, a faded slate-blue cotton housedress to mid-calf under a man's grey cardigan too big for her, thick tan cotton stockings and worn black lace-up shoes; her cracked red hands hold a small knotted white handkerchief.",
-    pose: "standing still with her shoulders a little bent, both cracked red hands holding the small knotted handkerchief together at her waist, looking at screen-left, tired and hoping, three-quarter view facing screen-left",
-  },
-  vendor: {
-    name: "The newsstand man",
-    who: "the newsstand man on Ninth Street, a weathered veteran of the Great War in his late thirties, an adult",
-    cases: ["ninth_street_shakedown"],
-    stations: ["flats"],
-    facing: "left",
-    share: 0.97,
-    why: "a man standing on one leg on his crutch: a little shorter than the tall detective",
-    canvas: "portrait",
-    look: "A weathered man in his late thirties with a lean, lined, clean-shaven face and steady eyes. A worn flat cap of grey tweed, a worn navy-blue wool coat buttoned up, with a small striped Great War ribbon pinned on its chest, mid-grey trousers; he has one leg: his left trouser leg is folded up and pinned at the knee, and his one foot wears a black boot. A wooden crutch under his right arm, and a bundle of folded newspapers held under his left arm.",
-    pose: "standing on his one leg, leaning on the wooden crutch under his arm, the bundle of folded newspapers held under the other arm, looking at screen-left, steady and unafraid, three-quarter view facing screen-left",
-    bust: "first",
-  },
-};
+/** The model sheet of a figure painted from one. */
+export function figureSheet(f: FigureSpec, facing: Facing, recipe: Recipe): Picture {
+  return {
+    key: `sheet/${f.id}`,
+    kind: "sheet",
+    need: "sheet",
+    file: `sheet.${f.id}`,
+    size: SIZE.landscape,
+    transparent: false,
+    from: "raw",
+    head: [SHEET_FRAME(facing)],
+    body: [...f.describe, ...recipe.style("figure", f.act, { hero: f.hero, accent: f.accent }), recipe.sheetBackground],
+  };
+}
 
-/** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
-export const VOICES: Readonly<Record<string, Voice>> = {
-  ostrow: {
-    name: "Emil Ostrow",
-    who: "Emil Ostrow, the city's tunnel inspector, a thin man in his fifties, an adult",
-    look: "Thin and bald, a narrow, frightened, intelligent face, wire spectacles, a white shirt with black sleeve garters on his upper arms and a grey waistcoat; one hand raised to his chest, its fingertips stained brown-black with developer.",
-    act: 2,
-  },
-  shift_boss: {
-    name: "The shift boss",
-    who: "the shift boss of a tunnel dig, a foreman in his forties, an adult",
-    look: "A hard, weathered foreman in his forties with a square, stubbled face and narrowed eyes. A battered white hard hat streaked with ochre clay, a canvas work jacket of faded dark blue, a grey shirt. He holds a small tin lantern up under his chin in one hand, its flame a flat white shape with no glow, lighting his face from below.",
-    act: 2,
-  },
-};
+/** One pose of a figure: a model sheet's figure passes its sheet, an idle-first figure its idle (or, for the idle, its bust). */
+export function figurePose(f: FigureSpec, p: { readonly key: string; readonly pose: string; readonly file: string; readonly words: string; readonly sheetFacing?: Facing }, recipe: Recipe): Picture {
+  const idle = p.pose === "idle";
+  const base = { key: p.key, kind: "char", need: "figure" as const, file: p.file, size: f.wide ? SIZE.landscape : SIZE.portrait, transparent: true, pose: p.words };
+  const body = [...f.describe, ...recipe.style("figure", f.act, { hero: f.hero, accent: f.accent }), recipe.spriteBackground];
+  if (f.from === "sheet") return { ...base, head: [recipe.reference(f.noun), SPRITE_FRAME(f.wide)], body, refs: [{ raw: `sheet.${f.id}.png` }] };
+  const ref = !idle ? `char.${f.id}.idle.png` : f.bust === undefined ? null : `bust.${f.bust}.png`;
+  return { ...base, head: [!idle ? IDLE_REFERENCE : ref === null ? "" : BUST_REFERENCE, SPRITE_FRAME(f.wide)], body, ...(ref === null ? {} : { refs: [{ raw: ref }] }) };
+}
 
-/** Every bystander: the cases' people, and the district stations' (art-hub). */
-export const PEOPLE: Readonly<Record<string, Bystander>> = { ...BYSTANDERS, ...STATION_PEOPLE };
+/** A figure's description line as a game's data gives it: who it is in the world, its look, and the packet's line for it. */
+export function describeFigure(world: string, who: string, look: string, paint: string | null): string {
+  return [`A character from ${world}: ${who}. ${sentence(look)}`, paint].filter((x) => x !== null).join(" ");
+}
+
+// ---------------------------------------------------------------------------
+// People
+
+/** How a person's full figure is painted: from their bust, from another's portrait for the face, from a figure, or again from an earlier picture. */
+export type FigureFrom = { readonly bust: string } | { readonly face: string } | { readonly figure: string } | { readonly repaint: { readonly face: string; readonly earlier: string } } | null;
+
+/** A person's full figure, standing in a picture and taking no part in a fight. */
+export function personFigure(
+  p: { readonly key: string; readonly file: string; readonly who: string; readonly look: string; readonly pose: string; readonly act: number; readonly square: boolean; readonly from: FigureFrom; readonly bystander?: string },
+  recipe: Recipe,
+): Picture {
+  const f = p.from;
+  const reference = f === null ? "" : "repaint" in f ? REPAINT_FIGURE_REFERENCE : "figure" in f ? IDLE_REFERENCE : "face" in f ? FACE_REFERENCE : BUST_REFERENCE;
+  const refs =
+    f === null ? [] : "repaint" in f ? [{ raw: `bust.${f.repaint.face}.png` }, { rejected: f.repaint.earlier }] : "figure" in f ? [{ raw: `${f.figure}.png` }] : "face" in f ? [{ raw: `bust.${f.face}.png` }] : [{ raw: `bust.${f.bust}.png` }];
+  return {
+    key: p.key,
+    kind: "person",
+    need: "figure",
+    file: p.file,
+    size: p.square ? SIZE.square : SIZE.portrait,
+    transparent: true,
+    head: [reference, SPRITE_FRAME(false)],
+    pose: p.pose,
+    body: [p.who, p.look, p.bystander ?? BYSTANDER, ...recipe.style("figure", p.act, { hero: false, accent: "one small detail of their clothes" }), recipe.spriteBackground],
+    ...(refs.length > 0 ? { refs } : {}),
+  };
+}
+
+/** A person's one face: a head-and-shoulders bust, from words, or from their figure or the hero's model sheet when one came first. */
+export function personBust(
+  p: { readonly key: string; readonly file: string; readonly lines: readonly string[]; readonly act: number; readonly accent: string; readonly hero?: boolean; readonly ref?: { readonly sentence: string; readonly file: string } },
+  recipe: Recipe,
+): Picture {
+  return {
+    key: p.key,
+    kind: "bust",
+    need: "face",
+    file: p.file,
+    size: SIZE.square,
+    transparent: true,
+    head: [p.ref?.sentence ?? "", BUST_FRAME],
+    body: [...p.lines, ...recipe.style("figure", p.act, { hero: p.hero === true, accent: p.accent }), recipe.spriteBackground],
+    ...(p.ref === undefined ? {} : { refs: [{ raw: p.ref.file }] }),
+  };
+}

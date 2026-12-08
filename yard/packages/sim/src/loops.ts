@@ -227,7 +227,8 @@ export function findLoops(game: Game, s: SearchOptions, o: ProbeOptions): FoundL
     const size = s.minCards + r.below(s.maxCards - s.minCards + 1);
     const deck: DeckEntry[] = Array.from({ length: size }, () => ({ card: cards[r.below(cards.length)]!, upgraded: r.chance(s.upgraded) }));
     const picked = new Set<RelicId>();
-    for (let n = r.below(s.maxRelics + 1); n > 0; n--) picked.add(relics[r.below(relics.length)]!);
+    // A game with no relics holds none (a pick from none was an undefined relic); the rolls are as before.
+    for (let n = r.below(s.maxRelics + 1); n > 0 && relics.length > 0; n--) picked.add(relics[r.below(relics.length)]!);
     const set: LoopSet = { cards: deck, relics: [...picked] };
     if (!loops(game, set, o)) continue;
     const small = minimize(game, set, o);

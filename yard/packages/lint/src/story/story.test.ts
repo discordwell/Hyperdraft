@@ -1,0 +1,92 @@
+// The story library on a toy story: which scenes a run sees, and the order rule 1 reads them in.
+
+import { describe, expect, it } from "vitest";
+import { dealRun, everyRun, sampleRuns } from "./runs.ts";
+import { paysOf } from "./content.ts";
+import { ruleById } from "./index.ts";
+import type { Bible, Scene } from "./types.ts";
+import { fromBible } from "./types.ts";
+
+const scene = (key: string, more: Partial<Scene> = {}): Scene => ({ key, title: key, act: 1, slot: "pool", day: 2, opening: { by: "narrator", text: "in" }, close: { by: "narrator", text: "out" }, ...more });
+
+const toy = (scenes: readonly Scene[]): Bible => ({
+  game: "toy",
+  spine: { villain: null, bosses: [], must: ["told"], turn: null },
+  cast: [{ id: "ann", name: "Ann", role: "ally" }, { id: "bo", name: "Bo", role: "minor" }],
+  facts: [{ id: "told", says: "Ann was told." }],
+  scenes,
+  pictures: [],
+  seams: [],
+  objects: [],
+  collectible: null,
+  chronology: null,
+  limits: null,
+  method: { "2": { taken: true }, "3": { taken: true }, "4": { taken: true }, "5": { taken: true }, "6": { taken: true }, "7": { taken: true }, "8": { taken: true }, "10": { taken: true }, "11": { taken: true }, "12": { taken: true } },
+});
+
+describe("which scenes a run sees", () => {
+  it("shows one member of a group, and a member that follows a scene only after that scene", () => {
+    const s = fromBible(toy([
+      scene("open", { slot: "intro", day: 0, meets: [{ person: "ann", by: "narrator" }] }),
+      scene("tip", { day: 2 }),
+      scene("boss.a", { slot: "boss", day: 12, group: "boss" }),
+      scene("boss.b", { slot: "boss", day: 12, group: "boss", follows: "tip" }),
+    ]));
+    for (const run of sampleRuns(s, 200)) {
+      const keys = run.scenes.map((x) => x.key);
+      expect(keys.filter((k) => k.startsWith("boss.")).length).toBe(1);
+      if (keys.includes("boss.b")) expect(keys.indexOf("tip")).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("deals the same run from the same seed", () => {
+    const s = fromBible(toy([scene("a"), scene("b"), scene("c")]));
+    expect(dealRun(s, 42).scenes.map((x) => x.key)).toEqual(dealRun(s, 42).scenes.map((x) => x.key));
+  });
+
+  it("counts a fact as seen every run only when every member of a group states it", () => {
+    const s = fromBible(toy([scene("a", { slot: "cold-open", day: 1, group: "g", states: ["told"] }), scene("b", { slot: "cold-open", day: 1, group: "g" })]));
+    expect(everyRun(s, (x) => (x.states ?? []).includes("told"))).toBe(false);
+  });
+});
+
+describe("rule 1 on a toy story", () => {
+  it("finds a pool case that leans on a person only another pool case introduces", () => {
+    const s = fromBible(toy([scene("meet-bo", { meets: [{ person: "bo", by: "narrator" }] }), scene("uses-bo", { names: { people: ["bo"] } })]));
+    const r = ruleById("pieces-read-as-intended").read(s);
+    expect(r.read && r.found.map((f) => `${f.code} ${f.path}`)).toEqual(["story.named-before-introduced uses-bo"]);
+  });
+
+  // Wave 3d's plant: a meeting made by someone the run has not met stayed green while rule 1 read only names and
+  // speakers.
+  it("finds a pool case where someone the run has not met makes an introduction", () => {
+    const s = fromBible(toy([scene("meet-bo", { meets: [{ person: "bo", by: "narrator" }] }), scene("bo-brings-ann", { meets: [{ person: "ann", by: "bo" }] })]));
+    const r = ruleById("pieces-read-as-intended").read(s);
+    expect(r.read && r.found.map((f) => `${f.code} ${f.path} ${f.message}`)).toEqual([expect.stringMatching(/^story\.named-before-introduced bo-brings-ann .*names person bo before any scene of the run introduces it/)]);
+  });
+
+  it("passes a person the spine introduces before the pool begins", () => {
+    const s = fromBible(toy([scene("open", { slot: "intro", day: 0, meets: [{ person: "bo", by: "narrator" }] }), scene("uses-bo", { names: { people: ["bo"] } })]));
+    const r = ruleById("pieces-read-as-intended").read(s);
+    expect(r.read && r.found).toEqual([]);
+  });
+});
+
+describe("what an optional step pays", () => {
+  it("counts gold, a heal and a card, and a flag only as what it sets", () => {
+    expect(paysOf([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "heal", amount: 4 }, { op: "setFlag", flag: "x" }] as never)).toEqual({ pays: [{ kind: "gold", amount: 10 }, { kind: "heal", amount: 4 }], sets: ["x"] });
+  });
+});
+
+// T2-chronology (HA, 2026-12-08): the Bible type allows a story with no chronology, and the dates gate crashed on one
+// ("Cannot read properties of null") where it must answer yes or no.
+describe("rule 12's facts on a story that keeps no chronology", () => {
+  it("reads it without throwing: nothing dated agrees, and a line that dates something is a finding", () => {
+    const plain = fromBible(toy([scene("a", { lines: [{ by: "ann", text: "It was cold." }] })]));
+    const r = ruleById("dates-agree").read(plain);
+    expect(r.read && { found: r.found, examined: r.examined }).toEqual({ found: [], examined: 0 });
+    const dated = fromBible(toy([scene("a", { lines: [{ by: "ann", text: "The flood came in '21.", dates: [{ event: "flood", year: 1921 }] }] })]));
+    const d = ruleById("dates-agree").read(dated);
+    expect(d.read && d.found.map((f) => `${f.code} ${f.path}`)).toEqual(["story.no-chronology a/line 2"]); // line 1 is the opening
+  });
+});

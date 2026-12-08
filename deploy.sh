@@ -156,23 +156,26 @@ rsync -az --delete \
 # we just warn here rather than refuse, so the operator can deploy code-only
 # changes even if art is mid-sync.
 echo ">> [4/6] Verifying art hydration..."
-# Four Dollars' art (docker-compose.prod.yml's default HYPERDRAFT_YARD_ART_PATH)
-# is made here as the deploy user if missing, so Docker never creates the
+# The roguelikes' art: compose mounts the host's art-runs read-only, and each
+# game's release pin names its finals folder there (scripts/roguelike/pinned-art.sh).
+# art-runs is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
-YARD_ART_DIR="${REMOTE_DIR}/art-runs/yard-noir/final/B-frozen-acts"
+YARD_ART_DIRS="$(cd "${SCRIPT_DIR}" && scripts/roguelike/pinned-art.sh "${DEPLOY_REF:-HEAD}" | tr '\n' ' ')"
 ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
-  mkdir -p ${YARD_ART_DIR}
+  mkdir -p ${REMOTE_DIR}/art-runs
   card_art_count=\$(find ${REMOTE_DIR}/assets/card_art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
   scp_art_count=\$(find ${REMOTE_DIR}/frontend/public/scp-art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
-  yard_art_count=\$(find ${YARD_ART_DIR} -type f -name '*.webp' 2>/dev/null | head -10 | wc -l || echo 0)
-  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count} yard_art=\${yard_art_count}\"
+  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count}\"
+  for d in ${YARD_ART_DIRS}; do
+    echo \"yard_art \$d=\$(find ${REMOTE_DIR}/\$d -type f -name '*.webp' 2>/dev/null | head -10 | wc -l || echo 0)\"
+  done
 ")"
-echo "  ${ART_STATUS}"
+echo "${ART_STATUS}" | sed 's/^/  /'
 if printf '%s' "$ART_STATUS" | grep -q 'card_art=0\|scp_art=0'; then
   echo "  WARN: art directory empty or missing. Run 'make seed-art' to hydrate."
 fi
-if printf '%s' "$ART_STATUS" | grep -q 'yard_art=0'; then
-  echo "  WARN: Four Dollars' art is missing; the game draws every picture in code until 'make seed-yard-art'."
+if printf '%s' "$ART_STATUS" | grep -q '^yard_art .*=0$'; then
+  echo "  WARN: a roguelike's art is missing (above); it draws every picture in code until 'make seed-yard-art'."
 fi
 
 # --- Step 5: migrate off systemd (one-shot, idempotent), then docker compose ---
@@ -203,52 +206,27 @@ if [ "$STATUS" != "200" ]; then
   exit 1
 fi
 
-# --- The roguelike shelf: every game it lists is served whole ---
+# --- The roguelike shelf: every game it lists is served whole, and runs are recorded ---
 #
 # /api/health says nothing about the games under /roguelike/<id>/: a build
 # missing from the image falls through to the SPA (a blank page), and the
 # music and art can be missing while the page loads. The games are the ones
-# the shelf links to (frontend/src/roguelike/shelf.ts). A game that is not
-# served fails the deploy; missing music or art is reported.
+# the server lists at /roguelike/games.json (written by build-yard.sh from the
+# release pins). scripts/roguelike/check-shelf.py runs in the container: each
+# game served whole, a malformed run log chunk refused (400), and a check
+# run's chunk stored and read back from the runlog service's volume; its file
+# is deleted after. A game that is not served, or a run log route that does not
+# record, fails the deploy; missing music or art is reported.
 echo ">> Checking the roguelike shelf..."
-ROGUELIKES="$(grep -o "href: '/roguelike/[^']*/'" "${SYNC_SRC}frontend/src/roguelike/shelf.ts" | sed "s|href: '/roguelike/||; s|/'||")"
 SHELF_OK=1
-for game in ${ROGUELIKES}; do
-  REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - '${game}'" <<'PY'
-import json, re, sys, urllib.request
-game = sys.argv[1]
-base = f"http://127.0.0.1:8030/roguelike/{game}/"
-def get(path):
-    with urllib.request.urlopen(base + path, timeout=10) as r:
-        return r.read()
-try:
-    page = get("").decode()
-    scripts = re.findall(r'src="\./(assets/[^"]+\.js)"', page)
-    if not scripts:
-        print(f"FAIL {game}: /roguelike/{game}/ is not the game's page (the build is missing from the image?)")
-        sys.exit()
-    for s in scripts:
-        get(s)
-    json.loads(get("save-format.json"))
-    beds = json.loads(get("audio/index.json")).get("beds", {})
-except Exception as e:
-    print(f"FAIL {game}: {e}")
-    sys.exit()
-try:
-    # Four Dollars draws in style B; a game in another style has no status here.
-    art = json.loads(get("art/B/status.json")).get("real", {})
-except Exception:
-    art = None
-print(f"OK {game}: page and scripts served; {len(beds)} music beds; {'no style-B' if art is None else len(art)} pictures")
-if art == {}:
-    print(f"WARN {game}: no art mounted, every picture is drawn in code until 'make seed-yard-art'")
-PY
-)" || REPORT="FAIL ${game}: the check could not run in the container"
-  printf '%s\n' "${REPORT}" | sed 's/^/  /'
-  case $'\n'"${REPORT}" in *$'\n'FAIL*) SHELF_OK=0 ;; esac
-done
-if [ "${SHELF_OK}" != "1" ]; then
-  echo "ERROR: the API is up but a roguelike on the shelf is not served (above)."
+REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 -" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py")" || SHELF_OK=0
+printf '%s\n' "${REPORT}" | grep -v '^CHECK-RUN ' | sed 's/^/  /'
+CHECK_RUN="$(printf '%s\n' "${REPORT}" | sed -n 's/^CHECK-RUN \(r-deploy-check-[0-9]*\)$/\1/p')"
+if [ -n "${CHECK_RUN}" ]; then
+  "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft exec -T runlog rm -f /app/runs/runlogs/${CHECK_RUN}.jsonl" || echo "  WARN: the check run ${CHECK_RUN} could not be deleted from the run store"
+fi
+if [ "${SHELF_OK}" != "1" ] || [ -z "${REPORT}" ]; then
+  echo "ERROR: the API is up but the roguelike shelf is not served whole, or its runs are not recorded (above)."
   exit 1
 fi
 

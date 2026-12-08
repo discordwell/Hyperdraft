@@ -90,7 +90,15 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
   );
 }
 
-/** A focusable part of the clip with its words in a tooltip. */
+/**
+ * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06.
+ */
+function EndTurnWaits() {
+  const tip = useTip({ title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
+  return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
+}
+
 /**
  * One part of what the staged spend does that the slots do not show, as a small chip of its family (screen look 2,
  * defect 9: the held, lost and Hunch rows were 14 to 20 px faded glyphs alone on the panel, the struck lens all but
@@ -341,6 +349,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       <UndoButton m={m} reduced={reduced} />
       <div
         data-region="end-turn"
+        data-waiting={pending ? "true" : undefined}
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
         style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
         onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
@@ -378,6 +387,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             type="button"
             className={pennant ? "pennant" : undefined}
             data-control="end-turn-arm"
+            data-move-on="end-turn"
             data-arms={guard}
             data-action-key={key}
             data-action-name={store.nameOf(key)}
@@ -395,15 +405,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             <UiButton onClick={() => store.disarmEndTurn()} data={{ control: "end-turn-back" }}>
               BACK
             </UiButton>
-            <ActionButton actionKey={key} className={pennant ? "pennant" : undefined} style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
+            <ActionButton actionKey={key} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
               <EndFace label="END ANYWAY" state={legal ? "ready" : "off"} w={layout.endTurn.w - 56} h={layout.endTurn.h} prompt />
             </ActionButton>
           </div>
         ) : (
-          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
-            <EndFace label={label} state={armed ? "armed" : legal ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
+          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
+            {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
+                2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
+            <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </ActionButton>
         )}
+        {pending && <EndTurnWaits />}
       </div>
       {open && f !== null && !pending && <Receipt plan={f} m={m} staged={staged} />}
     </>

@@ -1,0 +1,220 @@
+Run 2000003, hard: 206 actions, replayed with every hash checked.
+D1 Fulton Street at Dawn (cold open) HP 70, relics none
+T1 HP 70 B0 E3/3 D0 | case: Which one has it 0/2
+   foes: Pickpocket 18/18 -> Jostle 5 | incoming 5/5
+   hand: Hangover(- -) Gumshoe(1 lens/key)P Duck(1 key)P Shot of Rye(0 lips) Snoop(1 lens)
+   did: Shot of Rye · Snoop · scry: discard · scry: window 0 · scry: window 0 · Case File · Duck · Jab -> Pickpocket 1 (6) · spend Rough Up + Gumshoe
+   then: 1 on Which one has it (1).
+T2 HP 70 B0 E3/3 D0 | case: Which one has it 1/2
+   foes: Pickpocket 12/18 -> Duck Away: gains 6 Block; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit | incoming 3/3
+   hand: Jab(1 boot) Sweet Talk(1 lips) Hangover(- -) Duck(1 key) Shot of Rye(0 lips)
+   did: Sweet Talk -> Mugger 2 · Duck · spend Jab + Shot of Rye
+   then: 1 on Which one has it (2).; Which one has it is filled.; 1 on Corner him (1).
+T3 HP 70 B0 E3/3 D0 | case: Corner him 1/2
+   foes: Pickpocket 12/18 +6b -> Jostle 5; Mugger 32/32 [Gri2 Sha1] -> Swing: 3 damage and gains 2 Grit | incoming 8/8
+   hand: Gumshoe(1 lens/key)P Case File(1 lens/book)P Rough Up(2 boot) Snoop(1 lens) Jab(1 boot)
+   did: Snoop · scry: window 0 · Duck · Jab -> Mugger 2 (6) · spend Case File + Gumshoe
+   then: 1 on Corner him (2).; Corner him is filled.; 1 on What Dot took (1).; Mugger: you take 3.
+T4 HP 67 B0 E3/3 D0 | case: What Dot took 1/2
+   foes: Pickpocket 12/18 -> Duck Away: gains 6 Block; Mugger 26/32 [Gri4] -> Swing: 7 damage and gains 2 Grit; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit; Pickpocket 18/18 -> Jostle 5 | incoming 15/15
+   hand: Sweet Talk(1 lips) Jab(1 boot)P Rough Up(2 boot)P Duck(1 key)P Gumshoe(1 lens/key)P
+   did: spend Sweet Talk
+   then: 1 on What Dot took (2).; What Dot took is filled.
+   END: Case closed on turn 4. You heal 3, to 70.
+  take Coffee Royale -> Coffee Royale joins your deck. Act 1, day 2.
+D2 Smoke Over Tar Street (normal) HP 70, relics none
+T1 HP 70 B0 E3/3 D0 | case: Find her 0/2
+   foes: none | incoming 5/5
+   hand: Case File(1 lens/book) Sweet Talk(1 lips) Snoop(1 lens) Jab(1 boot)P Rough Up(2 boot)P
+   did: Snoop · scry: window 0 · scry: window 1 · scry: discard · Duck · spend Sweet Talk + Case File
+   then: 2 on Find her (2).; Find her is filled.
+T2 HP 70 B0 E3/3 D0 | case: The jammed door 0/3
+   foes: none | incoming 5/5
+   hand: Jab(1 boot) Shot of Rye(0 lips) Coffee Royale(0 lens)P Gumshoe(1 lens/key)P Duck(1 key)P
+   did: Duck · spend Jab + Gumshoe
+   then: 2 on The jammed door (2).
+T3 HP 70 B0 E3/3 D0 | case: The jammed door 2/3
+   foes: none | incoming 5/5
+   hand: Rough Up(2 boot) Duck(1 key) Sweet Talk(1 lips) Jab(1 boot) Hangover(- -)
+   did: Duck · spend Jab + Rough Up
+   then: 1 on The jammed door (3).; The jammed door is filled.; 1 on Out the window (1).; Scene: you take 8 (not an attack): 5 into Block, 3 off your HP.
+T4 HP 67 B0 E3/3 D0 | case: Out the window 1/3
+   foes: none | incoming 8/8
+   hand: Coffee Royale(0 lens)P Case File(1 lens/book)P Jab(1 boot) Snoop(1 lens) Duck(1 key)
+   did: spend Jab + Duck
+   then: 2 on Out the window (3).; Out the window is filled.
+   END: Case closed on turn 4. You heal 3, to 70.
+  take Inside Man -> Inside Man joins your deck. Act 1, day 3.
+  study
+  upgrade Rough Up #5 -> Rough Up+ is upgraded.
+  upgrade Case File #9 -> Case File+ is upgraded. Act 1, day 4.
+D4 Chalk on the Water Tower (normal) HP 70, relics none
+T1 HP 70 B0 E3/3 D0 | case: The mark, by matchlight 0/4
+   foes: the gate bull 24/24 -> Lantern Up: gains 8 Block; Ragpicker 18/18 -> Hook 6 | incoming 6/6
+   hand: Inside Man(1 lens/key)P Snoop(1 lens)P Case File+(0 lens/book)P Rough Up+(2 boot)P Jab(1 boot)P
+   did: Case File+ · Rough Up+ -> Ragpicker 2 (11) · Duck · spend Snoop + Inside Man
+   then: 2 on The mark, by matchlight (2).; Ragpicker: you take 6: 5 into Block, 1 off your HP.
+T2 HP 69 B0 E3/3 D0 | case: The mark, by matchlight 2/4
+   foes: the gate bull 24/24 +8b -> Club: 11 damage and 2 Shaken on you; Ragpicker 7/18 [Exp2] -> Rags: adds a Bruise to your discard pile | incoming 11/11
+   hand: Jab(1 boot) Coffee Royale(0 lens) Duck(1 key)P Gumshoe(1 lens/key)P Shot of Rye(0 lips)
+   did: Jab -> Ragpicker 2 (9) · Duck · spend Gumshoe + Coffee Royale
+   then: 2 on The mark, by matchlight (4).; The mark, by matchlight is filled.; 1 on Over the fence (1).; The gate bull: you take 11: 5 into Block, 6 off your HP.
+T3 HP 63 B0 E3/3 D0 Sha2 | case: Over the fence 1/3
+   foes: the gate bull 24/24 -> Lantern Up: gains 8 Block; Yard Bull 24/24 -> Lantern Up: gains 8 Block; the yard boss 32/32 -> Swing: 3 damage and gains 2 Grit | incoming 3/3
+   hand: Sweet Talk(1 lips) Inside Man(1 lens/key) Hangover(- -) Gumshoe(1 lens/key) Jab(1 boot)
+   did: spend Jab + Gumshoe
+   then: 2 on Over the fence (3).; Over the fence is filled.
+   END: Case closed on turn 3. You heal 3, to 66.
+  take Deduce -> Deduce joins your deck. Act 1, day 5. Flag set: *word_out*: Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up.
+  study
+  upgrade Deduce #14 -> Deduce+ is upgraded.
+  upgrade Duck #3 -> Duck+ is upgraded. Act 1, day 6.
+D6 Big Sal's Back Office (elite) HP 66, relics none
+T1 HP 66 B0 E3/3 D0 | case: Talk terms 0/2
+   foes: Goon 18/18 -> Grab: 3 damage and 2 Exposed on you | incoming 3/3
+   hand: Hangover(- -) Coffee Royale(0 lens)P Case File+(0 lens/book)P Inside Man(1 lens/key)P Duck(1 key)P
+   did: Coffee Royale · scry: window 0 · scry: window 0 · scry: window 1 · Case File+ · Duck+ · Snoop · scry: window 0 · scry: window 1 · scry: window 2 · Jab -> Goon 1 (6) · spend Duck + Inside Man
+   then: 2 on Talk terms (2).; Talk terms is filled.; 1 on The ledger (1).
+T2 HP 66 B0 E3/3 D0 Exp2 | case: The ledger 1/4; Defeat Big Sal 0/Defeat
+   foes: Goon 12/18 -> Punch 10; Big Sal 55/55 -> Shakedown 12 | incoming 22/22
+   hand: Rough Up+(2 boot) Sweet Talk(1 lips) Jab(1 boot) Gumshoe(1 lens/key) Shot of Rye(0 lips)
+   did: Shot of Rye · Jab -> Goon 1 (6) · Rough Up+ -> Goon 1 (11) · Sweet Talk -> Big Sal 2 · spend Gumshoe
+   then: 1 on The ledger (2).; Big Sal: you take 8.
+T3 HP 58 B0 E3/3 D0 Exp1 | case: The ledger 2/4; Defeat Big Sal 0/Defeat
+   foes: Big Sal 55/55 [Sha1] -> Call the Boys: 1 Goon arrives | incoming 0/0
+   hand: Hangover(- -) Coffee Royale(0 lens) Duck+(1 key)P Gumshoe(1 lens/key)P Case File+(0 lens/book)P
+   did: Coffee Royale · scry: discard · scry: window 0 · scry: window 0 · Jab -> Big Sal 2 (6) · Gumshoe -> Big Sal 2 (4) · spend Case File+
+   then: 2 on The ledger (4).; The ledger is filled.
+T4 HP 58 B0 E3/3 D0 | case: Defeat Big Sal 0/Defeat
+   foes: Big Sal 45/55 -> Count the Money: gains 10 Block and 2 Grit; Goon 18/18 -> Punch 7; Goon 18/18 -> Punch 7; Mugger 32/32 -> Swing: 3 damage and gains 2 Grit | incoming 17/17
+   hand: Shot of Rye(0 lips) Inside Man(1 lens/key) Jab(1 boot) Sweet Talk(1 lips) Duck(1 key)
+   did: Shot of Rye · Jab -> Big Sal 2 (6) · Inside Man · Duck · Sweet Talk -> Goon 3 · end turn
+   then: nothing placed; Mugger: you take 3.
+T5 HP 55 B0 E3/3 D0 | case: Defeat Big Sal 0/Defeat
+   foes: Big Sal 39/55 +10b [Gri2] -> Shakedown 10; Goon 18/18 [Sha1] -> Punch 4; Goon 18/18 -> Punch 7; Mugger 32/32 [Gri2] -> Swing: 5 damage and gains 2 Grit | incoming 26/26
+   hand: Snoop(1 lens) Rough Up+(2 boot) Coffee Royale(0 lens) Jab(1 boot) Gumshoe(1 lens/key)
+   did: Coffee Royale · scry: window 0 · scry: window 1 · scry: window 2 · Shot of Rye · Rough Up+ -> Big Sal 2 (11) · Jab -> Big Sal 2 (9) · Gumshoe -> Big Sal 2 (6) · Snoop · scry: window 2 · scry: discard · scry: window 1 · end turn
+   then: nothing placed; Big Sal: you take 10: 4 into Block, 6 off your HP. Goon: you take 4. Goon: you take 7. Mugger: you take 5.
+T6 HP 33 B0 E3/3 D1 | case: Defeat Big Sal 0/Defeat
+   foes: Big Sal 23/55 [Gri2 Exp2] -> Call the Boys: 1 Goon arrives, up to 1 Goon; Goon 18/18 -> Punch 7; Goon 18/18 -> Punch 7; Mugger 32/32 [Gri4] -> Swing: 7 damage and gains 2 Grit | incoming 21/21
+   hand: Jab(1 boot) Sweet Talk(1 lips) Duck+(1 key) Hangover(- -) Inside Man(1 lens/key)
+   did: Jab -> Big Sal 2 (9) · Duck+ · Inside Man · end turn
+   then: nothing placed; Mugger: you take 7.
+T7 HP 26 B0 E3/3 D0 | case: Defeat Big Sal 0/Defeat
+   foes: Big Sal 14/55 [Gri2 Exp1] -> Count the Money: gains 10 Block and 2 Grit; Goon 18/18 -> Grab: 3 damage and 2 Exposed on you; Goon 18/18 -> Grab: 4 damage and 2 Exposed on you; Mugger 32/32 [Gri6] -> Swing: 13 damage and gains 2 Grit | incoming 20/20
+   hand: Case File+(0 lens/book)P Gumshoe(1 lens/key)P Inside Man(1 lens/key)P Rough Up+(2 boot) Sweet Talk(1 lips)
+   did: Rough Up+ -> Big Sal 2 (16)
+   then: Defeat Big Sal is filled.
+   END: Case closed on turn 7. You heal 3, to 29.
+  take Field Glasses -> Relic: Field Glasses.
+  take Haymaker -> Haymaker joins your deck. Act 1, day 7.
+  rest -> You heal 21, to 50. Act 1, day 8. “The Gray Homburg” goes cold and is gone.
+D8 Down in the Wine Cellar (normal) HP 50, relics field_glasses
+T1 HP 50 B0 E3/3 D0 | case: Calm her 0/1
+   foes: Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2; Sewer Rat 5/5 -> Bite 2; Goon 18/18 -> Grab: 3 damage and 2 Exposed on you | incoming 9/9
+   hand: Deduce+(1 book) Coffee Royale(0 lens) Jab(1 boot)P Haymaker(2 boot)P Inside Man(1 lens/key)
+   did: Deduce+ · Jab -> Sewer Rat 1 (6) · spend Coffee Royale + Inside Man
+   then: 2 on Find the bottle (3).; Find the bottle is filled.; 1 on The locked door (1).; Sewer Rat: you take 2. Sewer Rat: you take 2. Goon: you take 3.
+T2 HP 43 B0 E3/3 D0 Exp2 | case: The locked door 1/2
+   foes: Sewer Rat 5/5 -> Bite 3; Sewer Rat 5/5 -> Bite 3; Goon 18/18 -> Punch 10; Sewer Rat 5/5 -> Bite 3 | incoming 19/19
+   hand: Duck+(1 key) Case File+(0 lens/book) Duck(1 key) Rough Up+(2 boot) Shot of Rye(0 lips)
+   did: spend Duck + Shot of Rye
+   then: 1 on The locked door (2).; The locked door is filled.; 1 on Get her out (1).; Get her out is filled.
+   END: Case closed on turn 2. You heal 3, to 46.
+  take Index Cards -> Index Cards joins your deck. Act 1, day 9. Flag set: *ragman_paying*: The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money.
+D9 Sorkin Writes Everything Down (normal) HP 46, relics field_glasses
+T1 HP 46 B0 E3/3 D0 | case: Twenty-eight years of tickets 0/3
+   foes: Ragpicker 18/18 -> Hook 6; The Runner 14/14 -> Slips for the Door: Advance 1; Goon 18/18 -> Grab: 3 damage and 2 Exposed on you | incoming 9/9
+   hand: Case File+(0 lens/book)P Inside Man(1 lens/key)P Snoop(1 lens)P Sweet Talk(1 lips) Gumshoe(1 lens/key)
+   did: Inside Man · Snoop · scry: discard · scry: window 0 · scry: window 0 (6) · Coffee Royale · scry: window 0 · scry: window 1 · scry: window 2 (6) · Haymaker -> The Runner 2 (15) · Gumshoe -> Goon 3 (4) · spend Case File+
+   then: 1 on Twenty-eight years of tickets (1).
+T2 HP 46 B0 E3/3 D0 Exp2 | case: Twenty-eight years of tickets 1/3
+   foes: Ragpicker 14/18 -> Rags: adds a Bruise to your discard pile; Goon 10/18 -> Punch 10; Pickpocket 18/18 -> Jostle 7; Mugger 32/32 -> Swing: 4 damage and gains 2 Grit | incoming 21/21
+   hand: Deduce+(1 book) Duck+(1 key) Jab(1 boot)P Jab(1 boot)P Duck(1 key)
+   did: Deduce+ · Duck+ · Duck · end turn
+   then: nothing placed; Pickpocket: you take 7: 3 into Block, 4 off your HP. Mugger: you take 4.
+T3 HP 38 B0 E3/3 D0 Exp1 | case: The silver buyer 0/3
+   foes: Ragpicker 14/18 -> Hook 6; Goon 10/18 -> Grab: 3 damage and 2 Exposed on you; Pickpocket 18/18 -> Duck Away: gains 6 Block; Mugger 32/32 [Gri2] -> Swing: 7 damage and gains 2 Grit | incoming 16/16
+   hand: Shot of Rye(0 lips)P Index Cards(1 boot/lips/book)P Rough Up+(2 boot)P Sweet Talk(1 lips) Inside Man(1 lens/key)
+   did: spend Inside Man + Index Cards
+   then: Hunch: 2 wild.; 3 on The silver buyer (3).; The silver buyer is filled.
+   END: Case closed on turn 3. You heal 3, to 41.
+  take Filing System -> Filing System joins your deck. Act 1, day 10. “The School on Cable Street” goes cold: its case sours.
+  rest -> You heal 21, to 62. Act 1, day 11. “The School on Cable Street” goes cold and is gone.
+D11 The Jungle Under the Viaduct (normal) HP 62, relics field_glasses
+T1 HP 62 B0 E3/3 D0 | case: Not a bull 0/2
+   foes: Jungle Buzzard 18/18 -> Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand; the road kid 18/18 -> Jostle 5; Pickpocket 18/18 -> Jostle 5 | incoming 10/10
+   hand: Snoop(1 lens) Sweet Talk(1 lips) Rough Up+(2 boot) Duck+(1 key) Index Cards(1 boot/lips/book)
+   did: Snoop · scry: discard · scry: window 0 · scry: window 0 (6) · spend Sweet Talk + Index Cards, optional step first
+   then: 1 on Learn the marks (1).; Learn the marks is filled.; 2 on Not a bull (2).; Not a bull is filled.
+T2 HP 62 B0 E3/3 D0 | case: Dot's bedroll 0/2; Out past the bulls 0/5
+   foes: Mack 18/18 -> Razor: 6 damage and 2 Bleeding on you | incoming 6/6
+   hand: Case File+(0 lens/book) Hangover(- -) Filing System(1 key/book) Haymaker(2 boot) Shot of Rye(0 lips)
+   did: Filing System · Haymaker -> Mack 4 (15) · spend Shot of Rye + Case File+
+   then: 2 on Dot's bedroll (2).; Dot's bedroll is filled.; 1 on Out past the bulls (1).; Mack: you take 6: 4 into Block, 2 off your HP.
+T3 HP 58 B0 E3/3 D0 Ble1 | case: Out past the bulls 1/5
+   foes: Mack 3/18 -> Patience: gains 8 Block | incoming 0/0
+   hand: Inside Man(1 lens/key)P Duck(1 key)P Jab(1 boot) Coffee Royale(0 lens) Deduce+(1 book)
+   did: Deduce+ · spend Duck + Inside Man
+   then: 2 on Out past the bulls (5).; Out past the bulls is filled.
+   END: Case closed on turn 3. You heal 3, to 61.
+  take Bourbon -> Bourbon joins your deck.
+D12 Sorkin's Vault (boss) HP 61, relics field_glasses
+T1 HP 61 B0 E3/3 D0 | case: The vault door 0/2
+   foes: a yard man 8/8 -> Shove 3; a yard man 8/8 -> Shove 3; a yard man 8/8 -> Shove 3; Sewer Rat 5/5 -> Bite 2 | incoming 11/11
+   hand: Filing System(1 key/book) Bourbon(0 lips) Filing System(1 key/book) Jab(1 boot) Duck+(1 key)
+   did: Bourbon · Filing System · Filing System · Jab -> Sewer Rat 4 (6) · spend Duck+
+   then: 1 on The vault door (1).; A yard man: you take 3: 1 into Block, 2 off your HP. A yard man: you take 3.
+T2 HP 56 B0 E3/3 D0 | case: The vault door 1/2
+   foes: a yard man 8/8 -> Shove 3; a yard man 8/8 -> Shove 3; a yard man 8/8 -> Shove 3 | incoming 9/9
+   hand: Deduce+(1 book) Rough Up+(2 boot) Hangover(- -) Shot of Rye(0 lips) Case File+(0 lens/book)
+   did: Deduce+ · Rough Up+ -> a yard man 1 (11) · spend Shot of Rye + Case File+
+   then: 2 on The tickets (3).; The tickets is filled.; 1 on Read the debts (1).
+T3 HP 56 B0 E3/3 D0 | case: Read the debts 1/4; Defeat the Ragman 0/Defeat
+   foes: a yard man 8/8 -> Shove 3; a yard man 8/8 -> Shove 3; The Ragman 198/198 -> Open the Ledger: 1 Debtor arrives, up to 2 Debtors | incoming 6/6
+   hand: Jab(1 boot)P Haymaker(2 boot)P Index Cards(1 boot/lips/book)P Gumshoe(1 lens/key) Sweet Talk(1 lips)
+   did: Haymaker -> The Ragman 5 (15) · Jab -> The Ragman 5 (6) · spend Sweet Talk + Index Cards
+   then: 3 on Read the debts (4).; Read the debts is filled.
+T4 HP 56 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat
+   foes: The Ragman 177/198 -> Hooked Pole 10; a yard man 8/8 -> Shove 3 | incoming 13/13
+   hand: Snoop(1 lens)P Inside Man(1 lens/key)P Duck(1 key)P Coffee Royale(0 lens) Rough Up+(2 boot)
+   did: Inside Man · Coffee Royale · scry: window 0 · scry: discard · scry: window 0 (4) · Rough Up+ -> The Ragman 5 (11) · Haymaker -> The Ragman 5 (22) · spend Duck + Snoop
+   then: The Floor: 1 wild.; 1 held for a later step (1 wild in all).
+T5 HP 56 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held wild
+   foes: The Ragman 142/198 [Exp2] -> Hooked Pole 10; a yard man 6/8 -> Shove 3 | incoming 13/13
+   hand: Sweet Talk(1 lips)P Shot of Rye(0 lips)P Case File+(0 lens/book) Duck+(1 key) Jab(1 boot)
+   did: Case File+ · Bourbon · Jab -> The Ragman 5 (9) · Jab -> The Ragman 5 (9) · Sweet Talk -> The Ragman 5 · Duck+ · spend Shot of Rye
+   then: 1 held for a later step (lips, 1 wild in all).
+T6 HP 56 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held lips,wild
+   foes: The Ragman 124/198 [Exp1 Sha1] -> Count It Twice: 4 damage twice and gains 1 Grit; a yard man 6/8 -> Shove 3 | incoming 11/11
+   hand: Gumshoe(1 lens/key) Index Cards(1 boot/lips/book)P Sweet Talk(1 lips)P Coffee Royale(0 lens) Duck+(1 key)
+   did: Coffee Royale · scry: window 0 · scry: window 1 · scry: window 2 (4) · Haymaker -> The Ragman 5 (22) · Gumshoe -> The Ragman 5 (6) · Duck+ · spend Sweet Talk + Index Cards
+   then: 1 held for a later step (boot, lips, lips in all).
+T7 HP 56 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held boot,lips,lips
+   foes: The Ragman 94/198 [Gri1] -> Hooked Pole 11; a yard man 4/8 -> Shove 3 | incoming 14/14
+   hand: Duck(1 key) Shot of Rye(0 lips) Jab(1 boot) Inside Man(1 lens/key) Bourbon(0 lips)
+   did: Jab -> The Ragman 5 (6) · Duck · Inside Man · spend Shot of Rye + Bourbon
+   then: The Floor: 1 wild.; 1 Floor wild lost: no step could take it.
+T8 HP 56 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held boot,lips,lips
+   foes: The Ragman 88/198 [Gri1] -> Hooked Pole 11; a yard man 4/8 -> Shove 3 | incoming 14/14
+   hand: Rough Up+(2 boot) Snoop(1 lens) Jab(1 boot) Case File+(0 lens/book) Hangover(- -)
+   did: Case File+ · Coffee Royale · scry: window 0 · scry: window 0 · scry: window 0 (4) · Rough Up+ -> The Ragman 5 (11) · Haymaker -> The Ragman 5 (22) · spend Jab + Snoop
+   then: The Floor: 1 wild.; 1 Floor wild lost: no step could take it.; The Ragman: you take 11: 8 into Block, 3 off your HP. A yard man: you take 3.
+T9 HP 50 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held boot,lips,lips
+   foes: The Ragman 53/198 [Gri1 Exp2] -> Count It Twice: 8 damage twice and gains 1 Grit; a yard man 2/8 -> Shove 3 | incoming 19/19
+   hand: Shot of Rye(0 lips) Inside Man(1 lens/key) Sweet Talk(1 lips)P Bourbon(0 lips)P Duck+(1 key)
+   did: Sweet Talk -> The Ragman 5 · Duck+ · Inside Man · spend Shot of Rye + Bourbon
+   then: The Floor: 1 wild.; 1 Floor wild lost: no step could take it.
+T10 HP 50 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held boot,lips,lips
+   foes: The Ragman 53/198 [Gri2 Exp1 Sha1] -> Hooked Pole 8; a yard man 2/8 -> Shove 3 | incoming 11/11
+   hand: Gumshoe(1 lens/key) Index Cards(1 boot/lips/book) Duck(1 key)P Duck+(1 key)P Jab(1 boot)
+   did: Jab -> The Ragman 5 (9) · Gumshoe -> The Ragman 5 (6) · Duck+ · spend Duck + Index Cards
+   then: Hunch: 1 wild.; 5 of the spent symbols and Hunch's wilds lost: no step could take them.; The Floor: 1 wild.; 1 Floor wild lost: no step could take it.
+T11 HP 50 B0 E3/3 D0 | case: Defeat the Ragman 0/Defeat | held boot,lips,lips
+   foes: The Ragman 38/198 [Gri2] -> Hooked Pole 12; a yard man 2/8 -> Shove 3 | incoming 15/15
+   hand: Hangover(- -) Jab(1 boot)P Rough Up+(2 boot)P Case File+(0 lens/book)P Snoop(1 lens)P
+   did: Case File+ · Coffee Royale · scry: window 0 · scry: window 0 · scry: window 1 (4) · Bourbon · Rough Up+ -> The Ragman 5 (11) · Jab -> The Ragman 5 (9) · Snoop · scry: window 0 (2) · Haymaker -> The Ragman 5 (22)
+   then: Defeat the Ragman is filled.; The loft stairs is filled.
+   END: Case closed on turn 11. You heal 3, to 53. You heal 15, to 68.
+  take Retainer -> Relic: Retainer.
+  take Bad Temper -> Bad Temper joins your deck. The run is won.

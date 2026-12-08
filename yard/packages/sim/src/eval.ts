@@ -124,7 +124,11 @@ export const EVAL_WEIGHTS: EvalWeights = {
   // Drinking's third design (2026-12-04): starting values, guessed from the rules and fitted below.
   missScale: 1,
   deadCard: 2,
-  drunkLater: 0.7,
+  // tune-economy (2026-12-06, the mid check's B2): 0.7 let the expert drink itself to Drunk 9-10 in long elites, a
+  // sobering it never saw (Absinthe for three cards it had no energy to play, seed 2007570). At 0.9, measured on dev
+  // [0..300): fights with 3+ turns at Drunk 6+ 12 -> 8 for mid (its deaths in them 5 -> 1) and 9 -> 4 on the expert's
+  // every-elite route; act damage +0.1 [-0.1, 0.3] (expert, every elite), mid's wins +1.0 [-1.2, 3.2] points.
+  drunkLater: 0.9,
   deadWild: 2.5,
   drunkEnergy: 3,
   missDraw: 1.5,
@@ -735,5 +739,21 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.junk * junk;
   v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
-  return v;
+  return underTheWin(v, w.win + w.hp * hp);
+}
+
+/** How far under a win's value an open state's value starts to bend (underTheWin). */
+const OPEN_BEND = 50;
+
+/**
+ * A won encounter outranks every state of it that has not ended, with no more HP (teeth, 2026-12-07: the fight tool's
+ * expert farmed the Ledger Cage's returning Ragpickers with Lead Pipe to Grit 228 on turn 32 instead of spending the
+ * key that closed it, because an open state's Grit, 2 a stack, outgrew the win's 150). An open state's value is kept as
+ * it is up to OPEN_BEND under `win` (winning with its HP), then bends toward `win` without reaching it, so open states
+ * keep their order and never pass the win.
+ */
+export function underTheWin(v: number, win: number): number {
+  const bend = win - OPEN_BEND;
+  // Toward win - 1, so no rounding ever ties an open state with the win.
+  return v <= bend ? v : win - 1 - (OPEN_BEND - 1) * Math.exp(-(v - bend) / (OPEN_BEND - 1));
 }

@@ -1,0 +1,133 @@
+// The pictures pages are made of: a card's face as the game draws it, an
+// intent's chips, a relic's medal, an enemy's and a person's portrait tile,
+// and the rich-text options every page passes. Each is HTML built from the
+// model; the art itself is filled in by the game's client (html.ts picture).
+
+import type { Term } from "../glossary.ts";
+import { termPath } from "../glossary.ts";
+import type { Chip } from "../intents.ts";
+import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
+import type { RichOpts } from "./html.ts";
+import { a, esc, glyph, picture, rel, rich } from "./html.ts";
+
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function ro(model: Model, from: string, self?: string): RichOpts {
+  const glyphOf = (t: Term) => t.glyph ?? null;
+  return self === undefined ? { from, terms: model.terms, book: model.book, entities: model.entities, glyphOf } : { from, terms: model.terms, book: model.book, entities: model.entities, glyphOf, self };
+}
+
+export const cardPath = (c: CardFacts) => `cards/${c.slug}.html`;
+export const relicPath = (r: RelicFacts) => `relics/${r.slug}.html`;
+export const enemyPath = (e: EnemyFacts) => `enemies/${e.slug}.html`;
+export const personPath = (p: PersonFacts) => `people.html#${p.slug}`;
+
+/** A card's symbols as the face shows them: each glyph on its chip, with its name for a screen reader and the tooltip. */
+export function symbolChips(model: Model, from: string, symbols: readonly string[]): string {
+  if (symbols.length === 0) return "";
+  return symbols
+    .map((s) => {
+      const t = model.terms.find((x) => x.kind === "symbol" && x.id === s);
+      return t === undefined ? `<span class="sym">${glyph(s)}<span class="vh">${esc(s)}</span></span>` : a(from, `glossary.html#t-${t.id}`, `${glyph(t.glyph ?? s)}<span class="vh">${esc(t.name)}</span>`, `sym sym-${esc(s)}`, ` data-tip="t:${esc(t.id)}"`);
+    })
+    .join("");
+}
+
+/**
+ * A card's rarity mark as the game prints it on every face (the client's shared/ui/card/rarity.tsx; the owner,
+ * 2026-12-06, BRIEF 5.14: "Also card rarity should have a visual indication"): an uncommon's small pale blue corner
+ * with a diamond, a rare's large gold corner with a star. A common, a starter or a special card is plain.
+ */
+const RARITY_MARK: Readonly<Record<string, { readonly title: string; readonly glyph: string; readonly path: string }>> = {
+  uncommon: { title: "Uncommon: a small blue corner, a diamond", glyph: "◆", path: "M5 0.7L9.3 5L5 9.3L0.7 5Z" },
+  rare: { title: "Rare: a large gold corner, a star", glyph: "★", path: "M5 0.2L6.08 3.52L9.57 3.52L6.74 5.57L7.82 8.88L5 6.83L2.18 8.88L3.26 5.57L0.43 3.52L3.92 3.52Z" },
+};
+
+/** The printed corner, for a face's top right; nothing for an unmarked rarity. */
+export function rarityCorner(rarity: string): string {
+  const m = RARITY_MARK[rarity];
+  if (m === undefined) return "";
+  return `<span class="rarity-corner" data-rarity-mark="${rarity}" role="img" aria-label="${esc(m.title)}" title="${esc(m.title)}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0H10V10Z"/><path class="g" d="${m.path}" transform="translate(5.1 0.9) scale(0.4)"/></svg></span>`;
+}
+
+/** The rarity in a fact: its glyph in its ink, then its name. */
+export function rarityName(rarity: string): string {
+  const m = RARITY_MARK[rarity];
+  return m === undefined ? esc(cap(rarity)) : `<span class="rarity-glyph" data-rarity="${rarity}" title="${esc(m.title)}" aria-hidden="true">${m.glyph}</span> ${esc(cap(rarity))}`;
+}
+
+/**
+ * A card's face, as the game's skin draws it: the type's colour on the name bar, the cost on its disc, the art, the
+ * type, the text and the symbols, and its rarity's frame and corner. `link`: the face links to the card's page.
+ */
+export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boolean, link: boolean): string {
+  const text = upgraded ? (c.upgraded ?? c.text) : c.text;
+  const cost = upgraded ? c.upgradedCost : c.cost;
+  const name = `${esc(c.def.name)}${upgraded && c.upgraded !== null ? "+" : ""}`;
+  const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
+  return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(c.def.rarity)}
+<div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>
+${picture(c.art, "", "cf-art")}
+<div class="cf-type">${esc(c.typeName)}${c.def.type === "junk" ? "" : ` · ${esc(cap(c.def.rarity))}`}</div>
+<p class="cf-text">${rich(text, ro(model, from))}</p>
+<div class="cf-syms">${symbolChips(model, from, c.symbols)}</div>
+</article>`;
+}
+
+/** Where a chip's meaning is: a status's glossary entry, or the intent icons' key for any other glyph. */
+export function chipMeaning(model: Model, c: Chip): { readonly tip: string; readonly path: string; readonly name: string } {
+  const p = c.part;
+  const status = p.part === "status" ? model.terms.find((t) => t.kind === "status" && t.id === p.status) : undefined;
+  if (status !== undefined) return { tip: `t:${status.id}`, path: termPath(status), name: status.name };
+  const g = model.art.partGlyph(p);
+  const icon = model.intentIcons.find((i) => i.glyph === g);
+  return { tip: `i:${g}`, path: intentIconPath(g), name: icon?.name ?? g };
+}
+
+/**
+ * One intent chip as the fight screen draws it: the glyph on its family's colour, the number beside it, its meaning on
+ * hover, and a link to it. `from` null: the chip sits inside another link (an enemy's tile), so it only shows the tooltip.
+ */
+export function chipHtml(model: Model, c: Chip, from: string | null): string {
+  const g = model.art.partGlyph(c.part);
+  const n = c.n === "" ? "" : `<b>${esc(c.n)}</b>`;
+  const m = chipMeaning(model, c);
+  const inner = `${glyph(g)}<span class="vh">${esc(m.name)}</span>${n}`;
+  const tip = ` data-tip="${esc(m.tip)}"`;
+  return from === null ? `<span class="chip chip-${c.family}"${tip}>${inner}</span>` : a(from, m.path, inner, `chip chip-${c.family}`, tip);
+}
+
+export function chipsHtml(model: Model, chips: readonly Chip[], from: string | null): string {
+  return `<span class="chips">${chips.map((c) => chipHtml(model, c, from)).join("")}</span>`;
+}
+
+/** An intent glyph's entry in the glossary's key of intent icons. */
+export function intentIconPath(glyphName: string): string {
+  return `glossary.html#i-${glyphName}`;
+}
+
+/** An enemy's picture as the fight draws it, its shade included. */
+export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
+  return picture(e.look.art, alt, cls, e.look.shade === null ? undefined : `shade-${e.slug}`);
+}
+
+/** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */
+export function enemyTile(model: Model, from: string, e: EnemyFacts): string {
+  return `<a class="tile-enemy" href="${esc(rel(from, enemyPath(e)))}" data-tip="e:${esc(e.slug)}">
+${enemyPicture(e, e.def.name, "pic-figure")}
+<span class="te-name">${esc(e.def.name)}</span>
+<span class="te-meta">${esc(cap(e.def.role))} · ${e.hpRegular} HP</span>
+<span class="te-chips">${e.intents.map((i) => chipsHtml(model, i.chips, null)).join("")}</span>
+</a>`;
+}
+
+export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
+  const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} relic</span><p class="rm-text">${rich(r.text, ro(model, from))}</p></div></article>`;
+}
+
+export function personTile(from: string, p: PersonFacts, link: boolean): string {
+  const inner = `${p.art === null ? '<span class="pic pic-bust pic-none"></span>' : picture(p.art.art, p.name, `pic-bust pic-as-${p.art.kind}`, undefined, p.art.focus)}<span class="tp-name">${esc(p.name)}</span>`;
+  return link ? `<a class="tile-person" href="${esc(rel(from, personPath(p)))}" data-tip="p:${esc(p.slug)}">${inner}</a>` : `<span class="tile-person">${inner}</span>`;
+}
+

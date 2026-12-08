@@ -20,6 +20,9 @@ import type { Bps } from "../math.ts";
 import { healAfterBoss, healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, shiftOpenLeads } from "./leads.ts";
+import { runCondition } from "./flags.ts";
+import type { EndingPanel } from "../events.ts";
+import { wordsOf } from "../text/words.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -84,19 +87,23 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
-function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare", start: number): CardOffer[] {
+function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", start: number): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
   const out: CardOffer[] = [];
+  // The maintainer's ruling (2026-12-07, teeth-check): a `power` offer's first card is one of the decks' powers,
+  // whatever its rarity; the rest are rares.
+  const powers = tier === "power" ? (eco.powers ?? []) : [];
   // V32: every card reward, the boss's rares included, offers economyValue's number.
   const size = economyValue(game, run, "offerSize");
   for (let i = 0; i < size; i++) {
     const n = start + ROLLS_PER_CARD * i;
     const left = pool.filter((c) => !out.some((o) => o.card === c.id));
     if (left.length === 0) break;
+    const power = i === 0 ? left.filter((c) => powers.includes(c.id)) : [];
     const wanted =
-      tier === "rare" || tier === "boss" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
-    const ofRarity = left.filter((c) => c.rarity === wanted);
+      tier === "rare" || tier === "boss" || tier === "power" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
+    const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
@@ -108,7 +115,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rar
 }
 
 /** Rules 123-125: 3 different cards by rarity odds with rare pity, maybe upgraded by act. Updates run.rarePity. */
-export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare"): CardOffer[] {
+export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power"): CardOffer[] {
   return rollOffer(game, run, key, tier, 0);
 }
 
@@ -201,6 +208,15 @@ export function closeCase(es: EncSim): void {
   const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
+  if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
+  // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
+  // and a heal after the last fight buy nothing; the ending plays at once.
+  if (def.tier === "boss" && isLastAct(game, run)) {
+    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    es.log.close();
+    winRun(es);
+    return;
+  }
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
@@ -209,7 +225,9 @@ export function closeCase(es: EncSim): void {
   const bonus: RewardRoll[] = [];
   enc.bonusRewards.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
-    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier });
+    // Rule 100's take (teeth): an elite case's own rares (or a power first), named on screen as the elite's take.
+    const take = def.tier === "elite" && grant.grant === "card" && (grant.tier === "rare" || grant.tier === "power");
+    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier, ...(take ? { take: true as const } : {}) });
     if (grant.grant === "relic" && grant.tier === "normal") {
       for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
@@ -236,7 +254,7 @@ type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
-  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier) };
+  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
 }
@@ -258,12 +276,29 @@ function finishRewards(sim: Sim): void {
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
   addFollowUps(sim, screen.followUps);
   dropClosedLeads(sim);
-  if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) {
-    sim.state.screen = { screen: "over", result: "won" };
-    sim.log.emit({ e: "runEnded", result: "won" });
-    return;
-  }
+  if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) return winRun(sim);
   endDay(sim);
+}
+
+/** Rule 102: the run is won; the last act's ending shows its pictures (run-whole.md R9). */
+function winRun(sim: Sim): void {
+  sim.state.screen = { screen: "over", result: "won" };
+  const panels = endingPanels(sim.game, sim.state.run);
+  if (panels.length > 0) sim.log.emit({ e: "ending", panels });
+  sim.log.emit({ e: "runEnded", result: "won" });
+}
+
+/** The last act's ending as the run's flags choose it (ActDef.ending; rule 105): each slot's first choice that holds. */
+export function endingPanels(game: Game, run: RunState): EndingPanel[] {
+  const acts = game.content.acts;
+  const slots = acts[acts.length - 1]!.ending ?? [];
+  return slots.flatMap((slot) => {
+    const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
+    if (pick === undefined) return [];
+    const who = pick.says?.who;
+    const name = who === undefined ? "" : who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+    return [{ panel: pick.panel, line: pick.says === null ? null : { name, says: pick.says.says } }];
+  });
 }
 
 /** takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue. */

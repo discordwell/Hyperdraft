@@ -26,23 +26,23 @@ function playOut(s: GameState, uid: number, target: number | null) {
 }
 
 describe("hand card numbers", () => {
-  it("Theory counts the other cards' symbols, not its own book: it shows 9 and deals 9, on the observation and the text screen", () => {
+  it("Theory counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
-    expect(textOf(s, 1)).toBe("Deal 9 damage.");
-    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 9 damage.");
-    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([9]);
+    expect(textOf(s, 1)).toBe("Deal 3 damage 4 times.");
+    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 3 damage 4 times.");
+    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
   });
 
   it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
     const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Gain 8 Block.");
-    expect(enc(playOut(s, 2, null).state).player.block).toBe(8);
+    expect(textOf(s, 2)).toBe("Deal 3 damage 4 times.");
+    expect(playOut(s, 2, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
   });
 
-  it("Leap of Logic counts the other cards' symbols", () => {
-    const s = begin(["leap_of_logic", "snoop", "snoop", "snoop", "snoop"]);
-    expect(textOf(s, 1)).toBe("Fill 1. Exhaust.");
+  it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
+    const s = begin(["throw_the_book", "snoop", "snoop", "snoop", "snoop"]);
+    expect(textOf(s, 1)).toContain("Deal 5 damage once, plus once for each card Exhausted this encounter.");
   });
 
   it("Dig Up Dirt's Shaken follows its own scry, so the screen prints the rule, not the window's size before it", () => {
@@ -100,5 +100,22 @@ describe("hand card numbers", () => {
     // Without a kill, or without Lead Pipe, nothing changes between hits and the text stays as printed.
     expect(textOf(rats(["lead_pipe"], 30, 30, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
     expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
+  });
+});
+
+// Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
+describe("the kept Exposed on the screen", () => {
+  it("Rough Up's Exposed is marked as kept until the enemy turn's drop, and lasts into the next turn", () => {
+    const s = playOut(begin(["rough_up", "jab", "duck", "snoop", "jab"]), 1, 1).state;
+    const o = observe(noir, s);
+    const v = o.screen;
+    if (v.view !== "encounter") throw new Error("not in an encounter");
+    const hit = v.enemies[0]!;
+    expect(hit).toMatchObject({ exposedFresh: true, statuses: { exposed: 1 } });
+    expect(renderObservation(o)).toContain("Exposed 1 (none lost this enemy turn, rule 76)");
+    const next = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    const n = observe(noir, next).screen;
+    if (n.view !== "encounter") throw new Error("not in an encounter");
+    expect(n.enemies.find((e) => e.uid === hit.uid)).toMatchObject({ exposedFresh: false, statuses: { exposed: 1 } });
   });
 });

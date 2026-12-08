@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { newRun, observe, seed, step } from "@yard/core";
+import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { GameState, Observation } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PlayerRecord } from "../src/index.ts";
@@ -91,7 +91,10 @@ describe("the newcomer's run policy", () => {
     const newcomer = read("--skill newcomer");
     const expert = read("--skill expert");
     // The fit's own held-out readings are -1.105 (cards) and -1.413 (board; refit on encounter v2's case data, 2026-12-04, from -1.401); uniform -1.386 and -1.791.
-    expect(newcomer.cards.logLik).toBeGreaterThan(-1.11);
+    // The card rework (tune-cards, 2026-12-06) changed 25 of the 100 reward cards after pilot-1 was played: the players
+    // picked from the old texts and the features are read from the new ones, so their card picks fit worse (refit on all
+    // -1.271, held-out -1.352; newcomer.json refit then). The newcomer still reads them better than the expert does.
+    expect(newcomer.cards.logLik).toBeGreaterThan(-1.3);
     expect(newcomer.board.logLik).toBeGreaterThan(-1.41);
     expect(newcomer.cards.logLik - expert.cards.logLik).toBeGreaterThan(0.15);
     expect(newcomer.board.logLik - expert.board.logLik).toBeGreaterThan(0.5);
@@ -104,7 +107,7 @@ describe("the run spread (--run-temp)", () => {
     let state: GameState = newRun(noir, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" });
     while (state.screen.screen !== "reward") {
       const obs = observe(noir, state);
-      const r = step(noir, state, obs.legal.find((l) => l.key === bot.decide(obs, publicModel(noir, state)).key)!.action, { events: false });
+      const r = step(noir, state, legalAction(noir, state, bot.decide(obs, publicModel(noir, state)).key)!.action, { events: false });
       if (!r.ok) throw new Error("rejected");
       state = r.state;
     }

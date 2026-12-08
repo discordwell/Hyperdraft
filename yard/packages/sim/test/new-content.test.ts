@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, Observation, RelicId } from "@yard/core";
-import { actionKey, newRun, observe, progressSteps, seed, step } from "@yard/core";
-import { BOT_DEFAULTS, SearchBot, botOptions, makeBot, parseFlags, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
+import { actionKey, legalAction, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { BOT_DEFAULTS, SearchBot, applyOverrides, botOptions, makeBot, parseFlags, parseOverride, publicModel, runChoice, seedsOf, splitFlags } from "../src/index.ts";
 import type { RunPolicy } from "../src/index.ts";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import { PROBE_ATTACK, PROBE_CANTRIP, PROBE_ENEMY_SLOW, PROBE_HABIT, PROBE_KNUCKLES, PROBE_MATCHBOOK, PROBE_SCRY, cantrip, probeGame } from "./probe-content.ts";
@@ -21,7 +21,7 @@ function turnOf(game: Game, s: GameState, flags: string): { readonly actions: st
   for (let guard = 0; guard < 60 && state.screen.screen === "encounter" && enc(state).turn === turn; guard++) {
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
-    const action: Action = obs.legal.find((l) => l.key === key)!.action;
+    const action: Action = legalAction(game, state, key)!.action;
     actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
     const r = step(game, state, action);
     if (!r.ok) throw new Error(`rejected ${key}`);
@@ -34,7 +34,8 @@ const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye"
 const SKILLS = ["--skill expert", "--skill newcomer"] as const;
 
 describe("a Habit no bot has seen", () => {
-  const game = probeGame();
+  // Big Sal's office as staged before tune-fights (2026-12-06): two Goons, Sal behind his desk until the talk, a long fight.
+  const game = applyOverrides(probeGame(), { tuning: [], content: [parseOverride('cases.big_sals_back_office.enemies=[{"enemy":"goon","cast":null,"ownStep":null},{"enemy":"goon","cast":null,"ownStep":null}]'), parseOverride("cases.big_sals_back_office.waves.0.turn=null")] });
   const bigSal = () => start(game, { case: "big_sals_back_office", deck: [PROBE_HABIT, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   for (const flags of SKILLS) {
@@ -109,7 +110,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
     for (let i = 0; i < 20_000; i++) {
       const obs = observe(game, state);
       if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
-      const r = step(game, state, obs.legal.find((l) => l.key === bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
+      const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
       if (!r.ok) throw new Error("rejected");
       state = r.state;
     }
@@ -117,7 +118,7 @@ describe("the run policy prices new cards and relics from what they do", () => {
   })();
   const offer = (cards: readonly string[]): Observation => ({
     ...rewardObs,
-    screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "" })) } },
+    screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
     legal: [...cards.map((c) => ({ t: "takeCard", card: c }) as Action), { t: "skipCard" } as Action].map((action) => ({ key: actionKey(action), action })),
   });
   const pick = (o: Observation, p: RunPolicy) => runChoice(game, o, p)[0]!.legal.action;

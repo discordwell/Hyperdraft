@@ -1,41 +1,48 @@
 // Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
+//   --game ID                   the game, by its manifest yard/games/ID/game.json (default four-dollars)
 //   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
+//   --variant NAME              play the game under its variant (loose, extra-loose; BRIEF 5.11; core variant.ts), before any override
+//   --tuning NAME               the same as --variant NAME (the variants' older name)
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
 //   --relic id                  hold the relic from the run's start, repeatable
 //   --card id                   add the card to the starting deck, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
+//   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
-//   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
+//   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
-//   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
+//   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N --la-chance N   P4's lookahead numbers (and the fit's rollouts')
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
 //   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
 //   --out PATH                  where the JSON goes
 //   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
+//   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
-import type { Difficulty } from "@yard/core";
-import type { BotKind, BotSpec } from "./task.ts";
+import type { Difficulty, Game, Manifest } from "@yard/core";
+import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "../../core/node/manifest.ts";
+import type { BotKind, BotSpec, GameRef } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";
 import { parseNumber, parseOverride } from "./overrides.ts";
 import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
+import { BENCH } from "./bench.ts";
 
 export type Config = {
   readonly spec: BotSpec;
@@ -44,6 +51,9 @@ export type Config = {
 };
 
 export type RunFlags = Config & {
+  /** The game the tasks load, from its manifest (`--game`), and its id. */
+  readonly game: GameRef;
+  readonly gameId: string;
   readonly runs: number;
   readonly pool: PoolName;
   readonly from: number;
@@ -51,6 +61,8 @@ export type RunFlags = Config & {
   readonly taskSize: number;
   readonly out: string | null;
   readonly tier0: "off" | "on" | "deep";
+  /** Where each run's log goes (--runlog), or null. */
+  readonly runlog: string | null;
   /** The last `--skill` named, or null. */
   readonly skill: SkillName | null;
 };
@@ -99,9 +111,22 @@ function int(flag: string, v: string | undefined): number {
   return n;
 }
 
+const manifests = new Map<string, Manifest>();
+
+/** A game's manifest, read once a thread (parseFlags runs for every bot a trace or a digest builds). */
+export function manifestOf(id: string): Manifest {
+  let m = manifests.get(id);
+  if (m === undefined) manifests.set(id, (m = readManifest(id)));
+  return m;
+}
+
+/** Where a task's worker finds the game the manifest names. */
+export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(m), export: m.pack.export });
+
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
 export function parseFlags(argv0: readonly string[]): RunFlags {
   const argv = [...argv0];
+  let gameId: string | null = null;
   let skill: SkillName | null = null;
   let bot: BotKind = "t2";
   let runs = 100;
@@ -111,13 +136,16 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let taskSize: number | null = null;
   let out: string | null = null;
   let tier0: RunFlags["tier0"] = "off";
+  let runlog: string | null = null;
   let difficulty: Difficulty = "regular";
+  let named: string | undefined;
   const tuning: Override[] = [];
   const content: Override[] = [];
   const relics: string[] = [];
   const cards: string[] = [];
   const omit: string[] = [];
   const prefer: string[] = [];
+  const upgradeFirst: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
@@ -127,7 +155,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
   let policy: string | undefined;
-  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number } } = {};
+  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number } } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
     const next = (): string => {
@@ -136,6 +164,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       return v;
     };
     switch (flag) {
+      case "--game": {
+        const v = next();
+        // A second --game (in an arm of sim:ab, say) that names another game is an error, never the last one silently.
+        if (gameId !== null && gameId !== v) throw new ManifestError(`--game is given twice: ${gameId}, ${v}`);
+        gameId = v;
+        break;
+      }
       case "--skill": {
         const v = next();
         if (!isSkill(v)) throw new Error(`--skill must be one of ${Object.keys(SKILLS).join(", ")}`);
@@ -162,8 +197,16 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--from":
         from = int(flag, next());
         break;
-      case "--tuning":
-        tuning.push(parseOverride(next()));
+      case "--tuning": {
+        // A bare name picks a named tuning (core tunings.ts); path=value overrides one of content.tuning's numbers.
+        const v = next();
+        if (v.includes("=")) tuning.push(parseOverride(v));
+        else named = v;
+        break;
+      }
+      case "--variant":
+        // BUILD.md V1: the game's variant by name, as the client's ?variant= and `pnpm play --variant` take it.
+        named = next();
         break;
       case "--content":
         content.push(parseOverride(next()));
@@ -185,6 +228,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--prefer":
         prefer.push(next());
+        break;
+      case "--upgrade-first":
+        upgradeFirst.push(next());
         break;
       case "--fallible":
         fallible = { epsilon: Number(next()), salt: 17 };
@@ -250,6 +296,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--la-nodes":
         la.rollout = { ...la.rollout, maxNodes: Math.max(1, int(flag, next())) };
         break;
+      case "--la-chance":
+        la.rollout = { ...la.rollout, chanceSamples: Math.max(0, int(flag, next())) };
+        break;
       case "--hard":
         difficulty = "hard";
         break;
@@ -261,6 +310,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--out":
         out = next();
+        break;
+      case "--runlog":
+        runlog = next();
         break;
       case "--tier0": {
         const v = next();
@@ -277,6 +329,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(archetype === undefined ? {} : { archetype }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
+    ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
@@ -286,7 +339,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
+  const game = manifestOf(gameId ?? DEFAULT_GAME);
+  return { game: gameRefOf(game), gameId: game.id, spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
 }
 
 /**
@@ -298,19 +352,37 @@ export function defaultTaskSize(runs: number, workers: number): number {
   return Math.max(1, Math.min(100, Math.ceil(runs / (Math.max(1, workers) * 4))));
 }
 
+/** The STAND-IN bench's cases (bench.ts BENCH) the game's content lacks. */
+export const benchLacks = (game: Game): string[] => BENCH.map((f) => f.case).filter((c) => !Object.hasOwn(game.content.cases, c));
+
+/** A command that plays the STAND-IN bench refuses a game whose content lacks any of its cases, naming them. */
+export function needBench(game: Game, gameId: string, what: string): void {
+  const lacks = benchLacks(game);
+  if (lacks.length > 0) throw new ManifestError(`${gameId} has no STAND-IN bench: its content lacks the bench's cases ${lacks.join(", ")}, and ${what} plays them`);
+}
+
+/** The arms of a paired command play one game: a pair across two games compares nothing. */
+export function oneGame(arms: readonly { readonly gameId: string }[]): void {
+  const ids = [...new Set(arms.map((a) => a.gameId))];
+  if (ids.length > 1) throw new ManifestError(`the arms play different games (${ids.join(", ")}): give --game once, outside --a and --b`);
+}
+
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */
 export function splitFlags(s: string): string[] {
   return s.trim().split(/\s+/).filter((x) => x.length > 0);
 }
 
-export function describeSpec(c: Config & { readonly skill?: SkillName | null }): string {
+export function describeSpec(c: Config & { readonly skill?: SkillName | null; readonly gameId?: string }): string {
   const s = c.spec;
   const parts: string[] = [];
+  // The first game is the default and goes unnamed, so its labels read as they always did.
+  if (c.gameId !== undefined && c.gameId !== DEFAULT_GAME) parts.push(`game=${c.gameId}`);
   if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
   parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
+  if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
@@ -321,6 +393,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null }):
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
   if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
+  if (c.overrides.named !== undefined) parts.push(`tuning=${c.overrides.named}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const r of c.overrides.relics ?? []) parts.push(`relic=${r}`);

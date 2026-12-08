@@ -130,11 +130,17 @@ function replay(id: ReferenceId, keys: readonly string[]): { game: Game; state: 
 const fresh = (): Tally => ({ tagged: 0, untagged: 0, by: new Map(), bad: [] });
 
 describe("the aim tag is what the killing blow does", () => {
-  it("the Ledger Cage, turn 5: the Ragman alone, the chute's three held; Double Cross's tag says the case is cracked, and it is", () => {
-    const { game, state } = replay("v2-boss", LOOK_BOSS);
-    const v = observe(game, state).screen as EncounterView;
-    expect(v.enemies.map((e) => [e.enemy, e.hp])).toEqual([[RAGMAN, 14]]);
-    expect(v.held.symbols).toEqual(["boot", "key", "key"]);
+  it("the Ledger Cage, turn 5: the Ragman alone, the chute's held; Double Cross's tag says the case is cracked, and it is", () => {
+    const { game, state: played } = replay("v2-boss", LOOK_BOSS);
+    const v = observe(game, played).screen as EncounterView;
+    expect(v.enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
+    // The chute asks 2 since tune-fights (2026-12-06; it asked 3), and two are held for it.
+    expect(v.held.symbols).toEqual(["boot", "key"]);
+    // The look's line left him at 14; since tune-fights (2026-12-06) gave him 150 HP it leaves him at 24, so he is put
+    // back at 14, where Double Cross fells him, the moment the tag was read.
+    const state = structuredClone(played);
+    if (state.screen.screen !== "encounter") throw new Error("not an encounter");
+    state.screen.enc.enemies[0]!.hp = 14;
     const t = fresh();
     check(game, state, "look 2 boss turn 5", t);
     expect(t.bad).toEqual([]);

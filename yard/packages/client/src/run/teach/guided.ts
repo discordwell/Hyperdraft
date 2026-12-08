@@ -27,7 +27,7 @@ export function exampleAction(setup: ExampleSetup, a: ExampleAction): Action {
     case "endTurn":
       return { t: "endTurn", spend: a.spend.map(card).sort((x, y) => x - y), optionalFirst: a.optionalFirst };
     case "scry":
-      return { t: "scryPlace", at: a.at };
+      return { t: "scryPlace", window: a.keep.map(card) };
   }
 }
 
@@ -99,7 +99,7 @@ export function nextInWords(obs: Observation, a: Action, staged: readonly number
       return "Now end the turn.";
     }
     case "scryPlace":
-      return a.at === "discard" ? "Discard the revealed card." : "Place the revealed card in your window.";
+      return "Arrange the cards on top of your draw pile.";
     default:
       return "";
   }

@@ -10,7 +10,7 @@ import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollFrom } from "../rng.ts";
-import { noStatuses } from "../statuses.ts";
+import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
@@ -36,14 +36,15 @@ export type EncounterStart = {
  * Rule 146: a fixed name, or one chosen from the closed cases it lists, with a
  * fallback. A case's enemy rolls on its slot's key; an arrival that names a
  * cast (SummonOp.cast) rolls on its own origin's key. A person is one person:
- * a name an enemy standing already shows is not chosen again (screen M3,
- * 2026-12-04: Sorkin's Vault opened on two Debtors both shown as June Lacey).
+ * a name an enemy of this encounter shows or showed is not chosen again (screen
+ * M3, 2026-12-04: Sorkin's Vault opened on two Debtors both shown as June Lacey).
  */
 export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string | null {
   if (cast === null) return null;
   if (cast.cast === "fixed") return cast.name;
   const screen = sim.state.screen;
-  const shown = screen.screen === "encounter" ? screen.enc.enemies.flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
+  // Defeated or fled ones too: Leon Hatch, beaten twice in Sorkin's Vault, came in a third time (tune-midcheck, 2026-12-06).
+  const shown = screen.screen === "encounter" ? [...screen.enc.enemies, ...screen.enc.defeated].flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
   const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case) && !shown.includes(c.name));
   if (closed.length === 0) return cast.fallback;
   // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
@@ -83,9 +84,11 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     hp,
     maxHp: hp,
     block: 0,
-    statuses: noStatuses(),
+    statuses: noStatuses(statusTableOf(es.game)),
     cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
+    justIn: false,
+    exposedFresh: false,
   };
   es.enc.enemies.push(state);
   es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
@@ -113,7 +116,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     phase: "player",
     outcome: null,
     // Rule 95's "your Drunk, Block and statuses are cleared": a new encounter starts with none.
-    player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
+    player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(statusTableOf(game)), firstDrinkUsed: false },
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
     arrived: [],
@@ -126,7 +129,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 0,
+    shuffles: 0, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
@@ -198,7 +201,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
   if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
-  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "place the scried card first" : "finish the choice on the screen first";
+  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn (rule 160)`;
@@ -215,12 +218,17 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   return null;
 }
 
-/** Whether any value inside this data names the `chosen` selector. */
+/**
+ * Whether any value inside this data names the `chosen` selector. An operation aimed at every enemy reads `chosen` in
+ * its numbers as each enemy in turn (rule 68: "double each enemy's Bleeding"), so those name no target of the card's.
+ */
 export function namesChosen(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(namesChosen);
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   if (record["sel"] === "chosen") return true;
+  const target = record["target"] as { readonly sel?: unknown } | undefined;
+  if (typeof record["op"] === "string" && target?.sel === "allEnemies") return false;
   return Object.values(record).some(namesChosen);
 }
 
@@ -370,12 +378,18 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
 
 /**
  * Rule 54: joins the right end of the row with full HP (run/difficulty.ts
- * enemyMaxHp). During the player's turn it shows its intent at once; during
- * the enemy turn it waits for rule 53. Returns its uid.
+ * enemyMaxHp). During the player's turn it is just in and shows at once the
+ * intent of the enemy turn after the coming one; during the enemy turn it
+ * waits for rule 53. Returns its uid.
  */
 export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid {
   const added = newEnemy(es, enemy, arrival);
-  // DESIGN 5.4: an arrival during the player's turn shows its intent for this turn, so it acts on this enemy turn.
-  if (es.enc.phase === "player" && es.enc.turn > 0) showEnemyIntent(es, added.uid, es.enc.turn);
+  // Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
+  // not attack right away."): an arrival during your turn is just in. It sits out the enemy turn that follows and shows
+  // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
+  if (es.enc.phase === "player" && es.enc.turn > 0) {
+    added.justIn = true;
+    showEnemyIntent(es, added.uid, es.enc.turn + 1);
+  }
   return added.uid;
 }

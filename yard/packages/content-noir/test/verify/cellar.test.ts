@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { observe, scriedCard } from "@yard/core";
+import { cardUid, observe, scryShown } from "@yard/core";
 import { act, caseShape, enc, end, flatEvents, noir, play, start } from "./helpers.ts";
 
 // Deck order is the stated shuffle 1, so uids are: JabA 1, DuckA 2, RoughUp 3,
@@ -178,12 +178,8 @@ describe("the wine cellar by hand (section 7)", () => {
     // The stated shuffles belong to line C; line B reshuffles at turn 2 with its own roll.
     let s = cellar(false);
     s = play(noir, s, Snoop);
-    expect(scriedCard(enc(s))).toBe(DuckB);
-    s = act(noir, s, { t: "scryPlace", at: "discard" }).state;
-    expect(scriedCard(enc(s))).toBe(CaseFile);
-    s = act(noir, s, { t: "scryPlace", at: 0 }).state;
-    expect(scriedCard(enc(s))).toBe(JabB);
-    s = act(noir, s, { t: "scryPlace", at: "discard" }).state;
+    expect(scryShown(enc(s))).toEqual([DuckB, CaseFile, JabB]);
+    s = act(noir, s, { t: "scryPlace", window: [cardUid(CaseFile)] }).state;
     expect(hand(s)).toEqual([JabA, DuckA, RoughUp, Shot, CaseFile]);
     s = play(noir, s, CaseFile);
     expect(hand(s)).toEqual([JabA, DuckA, RoughUp, Shot, Gumshoe, SweetTalk]);

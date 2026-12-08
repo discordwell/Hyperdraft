@@ -44,26 +44,20 @@ describe("part 4 section 11 pairings", () => {
     expect(200 - hp(s, 1)!).toBe(24);
   });
 
-  it("5. Case Board + Ahead of the Story: a window of 4 gives a third spend, and the front window card is one of the three", () => {
-    let s = begin("v4_post", [up("case_board"), up("ahead_of_the_story"), "canvass", "f_lens", "f_key"], { pad: ["f_book", ...PAD] });
-    s = scryAllBack(play(play(play(s, 1), 2), 3));
-    expect(windowOf(s).length).toBe(4);
-    expect(spendLimit(s)).toBe(3);
-    const front = windowOf(s)[0]!;
-    expect(ok(s, { t: "endTurn", spend: [cardUid(4), cardUid(5), cardUid(front)].sort((a, b) => a - b), optionalFirst: false })).toBe(true);
-    s = end(s, [4, 5, front]);
-    expect(placed(s)).toEqual([3]);
+  // Part 4 section 11, Legwork 5 (2026-12-06).
+  it("5. Paper Trail + Canvass: every card Canvass reveals is 1 more on every later Paper Trail", () => {
+    const s = scryAllBack(play(begin("v4_post", ["canvass", "paper_trail", "f_none", "f_none", "f_none"], { pad: PAD }), 1));
+    expect(hp(play(s, 2, 1), 1)).toBe(200 - 3 - 4);
   });
 
-  it("6. The Long Con + Twist the Knife: Shaken never drops, so from the second play on every Twist the Knife is Fill 1", () => {
-    const first = ["the_long_con", "twist_the_knife", "f_none", "f_none", "f_none", "twist_the_knife", "f_none", "f_none", "f_none", "f_none", "twist_the_knife"];
-    let s = play(play(begin("v4_post", first, { pad: PAD }), 1), 2, 1);
-    expect(placed(s)).toEqual([0]);
-    s = play(end(s), 6, 1);
-    expect(st(s, 1, "shaken")).toBe(4);
-    expect(placed(s)).toEqual([1]);
-    s = play(end(s), 11, 1);
-    expect(placed(s)).toEqual([2]);
+  // Part 4 section 11, Grifter 3 (2026-12-06).
+  it("6. The Long Con + Twist the Knife: the stack The Long Con builds is what Twist the Knife cashes, and it stays", () => {
+    const first = ["the_long_con", "f_none", "f_none", "f_none", "f_none", "twist_the_knife", "f_none", "f_none", "f_none", "f_none"];
+    let s = end(play(begin("v4_post", first, { pad: PAD }), 1));
+    expect(st(s, 1, "bleeding")).toBe(3);
+    s = play(s, 6, 1);
+    // 2 more Bleeding, then 4 + 2 x 5.
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([5, 200 - 14]);
   });
 
   it("7. Master Plan + The Fix Is In: every drawn card is Paired, every unspent card stays, and each turn draws 5 more up to 10", () => {
@@ -77,12 +71,10 @@ describe("part 4 section 11 pairings", () => {
     expect(paired(s).length).toBe(10);
   });
 
-  it("8. Double Dealing + Master Plan: two Paired spends place their symbols and Fill 2", () => {
-    let s = play(play(begin("v4_post", [up("double_dealing"), up("master_plan"), "f_none", "f_none", "f_none", "f_boot", "f_lens"], { pad: PAD }), 1), 2);
-    s = end(s);
-    expect(paired(s)).toEqual(expect.arrayContaining([6, 7]));
-    s = end(s, [6, 7]);
-    expect(placed(s)).toEqual([2 + 2]);
+  // Part 4 section 11, Fixer 2 (2026-12-06).
+  it("8. On the Payroll + Master Plan: every drawn card is Paired, so each turn draws a card for every card drawn, up to 10", () => {
+    const s = end(play(play(begin("v4_post", [up("on_the_payroll"), up("master_plan"), "f_none", "f_none", "f_none"], { pad: PAD }), 1), 2));
+    expect(hand(s).length).toBe(10);
   });
 
   it("9. Sleeve Card + Double Cross: the Pocket card waits on the left, so a drawn Double Cross is Paired and hits twice", () => {

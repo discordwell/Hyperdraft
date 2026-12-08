@@ -27,7 +27,9 @@ const SPEEDS: readonly { readonly v: SettingsT["speed"]; readonly label: string 
 const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: string }[] = [
   { v: "system", label: "AS THE SYSTEM SAYS" },
   { v: "reduced", label: "REDUCED" },
-  { v: "full", label: "FULL" },
+  // The stage's two levels of motion (stage/level.ts; the owner, 2026-12-07, BRIEF 5.16): light, and lively past it.
+  { v: "full", label: "LIGHT" },
+  { v: "lively", label: "LIVELY" },
 ];
 
 const SKIN_CHOICES: readonly { readonly v: SkinId; readonly label: string }[] = [
@@ -42,6 +44,14 @@ function switchSkin(save: () => void): void {
   url.searchParams.delete("skin");
   globalThis.location.replace(url.toString());
 }
+
+/**
+ * What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"); and the line the
+ * new-run screen shows once, before a browser's first run (NewRun.tsx). Proposed for the owner's approval in
+ * docs/design/brand.md ("Recording runs"), 2026-12-08 (docs/yard/site/DESIGN.md 4.4).
+ */
+export const RECORD_NOTE = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Off: nothing is sent.";
+export const RECORD_NOTICE = "Runs are recorded without a name, to tune the game: the cards, the choices, the times. Turn it off in Settings.";
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
@@ -132,9 +142,34 @@ export function Settings() {
             onPick={(v) => store.setSettings({ labels: v === "on" })}
           />
         </Group>
+        {/* 2026-12-06, the owner (BRIEF 5.13): "Are you tracking analytics for the game, tracking to see what players do?" The
+            player is told what is recorded and can turn it off. */}
+        <Group title="RECORD RUNS" note={RECORD_NOTE}>
+          <Choice
+            name="record"
+            options={[
+              { v: "on", label: "ON" },
+              { v: "off", label: "OFF" },
+            ]}
+            value={s.record ? "on" : "off"}
+            onPick={(v) => store.setSettings({ record: v === "on" })}
+          />
+        </Group>
         <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">
           <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>
+        {snap.obs !== null && (
+          <Group title="THE STORY" note="The run's opening panels again, and the pencil notes that teach each new thing once.">
+            <div className="row" style={{ gap: 6 }}>
+              <button type="button" data-control="prologue" onClick={() => store.replayPrologue()}>
+                PROLOGUE
+              </button>
+              <button type="button" data-control="tips-again" onClick={() => store.clearTaught()}>
+                SHOW TIPS AGAIN
+              </button>
+            </div>
+          </Group>
+        )}
         <Group title="ELSEWHERE">
           <a href={skin.wikiHref} target="_blank" rel="noreferrer" className="link" style={{ fontSize: "var(--fs-lg)" }}>
             THE WIKI

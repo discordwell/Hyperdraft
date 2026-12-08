@@ -7,7 +7,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { NOIR, chunk, describeSpec, mergeStats, newStats, parseFlags, runPool, seedsOf, summarise } from "../src/index.ts";
+import { chunk, describeSpec, mergeStats, newStats, parseFlags, runPool, seedsOf, summarise } from "../src/index.ts";
 import type { AbSummary, BotSpec, RunRow, Stats, Task } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -29,7 +29,7 @@ const arms: { readonly label: string; readonly spec: BotSpec }[] = [
   ]),
 ];
 const chunks = chunk(seeds, flags.taskSize);
-const tasks: Task[] = arms.flatMap((arm) => chunks.map((s) => ({ game: NOIR, spec: arm.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
+const tasks: Task[] = arms.flatMap((arm) => chunks.map((s) => ({ game: flags.game, spec: arm.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
 const t0 = performance.now();
 let done = 0;
 const results = await runPool(tasks, flags.workers, () => {
@@ -49,7 +49,7 @@ const baseStats = newStats();
 for (const s of statsOf(0)) mergeStats(baseStats, s);
 const t = baseStats.turns;
 const share = (n: number) => `${pc(n / Math.max(1, t.turns))}%`;
-console.log(`base: ${describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length}): won ${won(baseRows)}/${baseRows.length} (${pc(won(baseRows) / baseRows.length)}%)`);
+console.log(`base: ${describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length}): won ${won(baseRows)}/${baseRows.length} (${pc(won(baseRows) / baseRows.length)}%)`);
 console.log(`base turns: ${t.turns}; forced ${share(t.forced)}, clear ${share(t.clear)}, close ${share(t.close)}, trap ${share(t.trap)}`);
 console.log("card                         base picks  forced in: win B-A [95% CI] (B-only/A-only), HP as the boss starts B-A [CI]   forced out: the same");
 const out: Record<string, { prefer: AbSummary; omit: AbSummary; basePicked: number; baseOffered: number }> = {};

@@ -4,8 +4,8 @@
 // so a replay from the seed can check each line. Pure: no files here
 // (store.ts holds them).
 
-import { legalActions, newRun, observe, seed, step } from "@yard/core";
-import type { ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, ScreenKind } from "@yard/core";
+import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
+import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 
@@ -15,6 +15,8 @@ export type SessionMeta = {
   readonly game: string;
   readonly seed: number;
   readonly difficulty: Difficulty;
+  /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
+  readonly tuning?: TuningName;
   /** Act 1's cold-open variant (rule 150), named so a replay does not depend on how newRun picks one. */
   readonly coldOpen: CaseId;
   /** The content's hash when the run began; a replay against changed content fails here. */
@@ -49,6 +51,8 @@ export type LogLine = {
   readonly at: Where;
   /** The narration the player was shown. */
   readonly happened: readonly string[];
+  /** On a step that turned the day or started an act, the story's passages (story.ts), printed in full mode. */
+  readonly story?: readonly string[];
 };
 
 /** A command the game refused: a line of rejects.jsonl, kept out of replay and counted as an illegal action. */
@@ -73,9 +77,11 @@ export function where(state: GameState): Where {
   return { act: state.run.act, day: state.run.day, hp: state.run.hp, screen: s.screen, turn: enc?.turn ?? null, case: enc?.caseId ?? null };
 }
 
-export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty): { readonly meta: SessionMeta; readonly state: GameState } {
-  const state = newRun(game, { seed: seed(runSeed), difficulty });
-  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
+/** A new run of `game` (under the named tuning if one is given; play it on gameForRun(game, state.run)). */
+export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty, tuning?: TuningName): { readonly meta: SessionMeta; readonly state: GameState } {
+  const state = newRun(game, { seed: seed(runSeed), difficulty, ...(tuning === undefined ? {} : { tuning }) });
+  const named = state.run.tuning === undefined ? {} : { tuning: state.run.tuning };
+  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
 /** A batch's commands: separated by ";" or new lines, blanks dropped. */
@@ -99,7 +105,7 @@ function interruption(before: GameState, after: GameState): string | null {
   if (a.screen === "encounter" && b.screen === "encounter") {
     if (a.enc.key !== b.enc.key) return "a new encounter began";
     if (a.enc.turn !== b.enc.turn) return "your turn ended";
-    if (b.enc.pending?.choice.choice === "scryPlace") return "a scry revealed a card you have not seen";
+    if (b.enc.pending?.choice.choice === "scryPlace") return "a scry revealed cards you have not seen";
   }
   return null;
 }
@@ -109,7 +115,10 @@ function interruption(before: GameState, after: GameState): string | null {
  * `nextLine`. Stops at the first command that is not legal, and after any
  * action that revealed something the later commands could not have seen.
  */
-export function applyBatch(game: Game, state: GameState, commands: readonly string[], nextLine: number): BatchResult {
+/** The story a step told as text lines, or none (the text game passes content-noir's; story.ts sets the words). */
+export type StoryOf = (before: GameState, after: GameState, action: Action, events: readonly LogEntry[]) => readonly string[];
+
+export function applyBatch(game: Game, state: GameState, commands: readonly string[], nextLine: number, storyOf: StoryOf | null = null): BatchResult {
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
@@ -135,6 +144,10 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       after: stateHash(result.state),
       at: where(current),
       happened: narrate(result.events, before, observe(game, result.state)),
+      ...((): { story?: readonly string[] } => {
+        const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
+        return story.length === 0 ? {} : { story };
+      })(),
     });
     const prev = current;
     current = result.state;
@@ -155,8 +168,9 @@ export type ReplayedLine = { readonly line: LogLine; readonly before: GameState;
  * after line `to` (0 is the state before line 1). Throws ReplayError on the
  * first mismatch, naming the line.
  */
-export function replay(game: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
-  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+export function replay(base: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
+  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) });
+  const game = gameForRun(base, state.run);
   if (state.contentHash !== meta.contentHash) throw new ReplayError(`the game's content changed since this run began (content hash ${meta.contentHash}, now ${state.contentHash}), so its log cannot replay`);
   if (stateHash(state) !== meta.start) throw new ReplayError(`the starting state's hash is ${stateHash(state)}, but session.json recorded ${meta.start}`);
   const to = opts.to ?? lines.length;
@@ -166,8 +180,8 @@ export function replay(game: Game, meta: SessionMeta, lines: readonly LogLine[],
     if (l.line !== n) throw new ReplayError(`log line ${n} is numbered ${l.line}`);
     const hash = stateHash(state);
     if (hash !== l.before) throw new ReplayError(`line ${n}: the state before it hashes to ${hash}, but the log recorded ${l.before}`);
-    const legal = legalActions(game, state).find((a) => a.key === l.key);
-    if (legal === undefined) throw new ReplayError(`line ${n}: "${l.action}" (${l.key}) is not a legal action in the replayed state`);
+    const legal = legalAction(game, state, l.key);
+    if (legal === null) throw new ReplayError(`line ${n}: "${l.action}" (${l.key}) is not a legal action in the replayed state`);
     const result = step(game, state, legal.action);
     if (!result.ok) throw new ReplayError(`line ${n}: the game rejected ${l.key}: ${result.rejected.reason}`);
     const after = stateHash(result.state);
@@ -206,9 +220,9 @@ export function replayKeys(game: Game, meta: SessionMeta, lines: readonly LogLin
   for (const l of lines) {
     const now = where(state);
     if (drift === null && !sameWhere(now, l.at)) drift = { line: l.line, logged: l.at, now };
-    const legal = legalActions(game, state).find((a) => a.key === l.key);
+    const legal = legalAction(game, state, l.key);
     const stop = (why: string): KeyReplay => ({ replayed: l.line - 1, stop: `line ${l.line}: "${l.action}" (${l.key}) ${why}`, drift, state });
-    if (legal === undefined) return stop("is not a legal action in the rebuilt state");
+    if (legal === null) return stop("is not a legal action in the rebuilt state");
     const result = step(game, state, legal.action);
     if (!result.ok) return stop(`was rejected: ${result.rejected.reason}`);
     state = result.state;

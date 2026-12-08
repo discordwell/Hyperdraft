@@ -60,7 +60,8 @@ export function publicKey(state: GameState): number {
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
-    if (enc.pending !== null) parts.push(-4, enc.pending.choice.remaining, enc.pending.choice.choice === "scryPlace" ? enc.pending.choice.card : 0);
+    const choice = enc.pending?.choice;
+    if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining]));
   } else {
     parts.push(mixString(s.screen));
   }
@@ -114,7 +115,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       playCard(es, a.card, a.target);
       return;
     case "scryPlace":
-      placeScried(es, a.at);
+      placeScried(es, a.window);
       return;
     case "chooseCard":
       chooseCard(es, a.card);
@@ -155,7 +156,7 @@ export function nodeKey(es: EncSim): string {
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
     const s = e.statuses;
-    k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")};`;
+    k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""};`;
   }
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
   const o = enc.progress.optional;
@@ -211,7 +212,7 @@ export function outcomeKey(es: EncSim): string {
   k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
-    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}`)
+    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
     .sort()
     .join(";");
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;

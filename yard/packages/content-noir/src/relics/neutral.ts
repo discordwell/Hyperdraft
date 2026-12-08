@@ -7,8 +7,10 @@ import { allEnemies, apply, block, draw, gainEnergy } from "../dsl.ts";
 
 export const neutralRelics: readonly RelicDef[] = [
   {
+    // tune-fights (2026-12-06): 10 gold a case was worth nothing in a fight and -1.3 HP over Act 1 (the Fence is one
+    // day an act). Pawned for ready money: energy on each fight's first turn.
     id: relicId("pawn_ticket"), name: "Pawn Ticket", rarity: "common",
-    passives: { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] }], statics: [] },
+    passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 1 }, effect: [gainEnergy(1)] }], statics: [] },
   },
   {
     id: relicId("rabbits_foot"), name: "Rabbit's Foot", rarity: "common",
@@ -31,8 +33,10 @@ export const neutralRelics: readonly RelicDef[] = [
     passives: { triggers: [{ on: "playerStepFilled", optional: false, when: null, effect: [{ op: "delay", effect: [gainEnergy(1)] }] }], statics: [] },
   },
   {
+    // tune-fights (2026-12-06): two boxes off a rival's meter on turn 3 did something in two cases of the act and was
+    // worth nothing (0.6 a bench fight, 0.9 HP over Act 1). The ward boss's name makes the room nervous.
     id: relicId("ward_bosss_card"), name: "Ward Boss's Card", rarity: "uncommon",
-    passives: { triggers: [{ on: "turnStart", when: { cond: "turnIs", turn: 3 }, effect: [{ op: "meter", n: 2 }] }], statics: [] },
+    passives: { triggers: [{ on: "encounterStart", when: null, effect: [apply("shaken", 2, allEnemies)] }], statics: [] },
   },
   {
     id: relicId("dime_novel"), name: "Dime Novel", rarity: "uncommon",
@@ -52,7 +56,9 @@ export const neutralRelics: readonly RelicDef[] = [
   },
   {
     id: relicId("thermos"), name: "Thermos", rarity: "rare",
-    passives: { triggers: [], statics: [{ mod: "energyCarry", cap: 3 }] },
+    // 2026-12-06, BRIEF 5.10 (no cap kept only for safety): 10, the printed top a meter needs (rules 18, 81), not 3. Banked
+    // energy dies with the fight, and banking is skipping plays while the room hits you.
+    passives: { triggers: [], statics: [{ mod: "energyCarry", cap: 10 }] },
   },
   {
     id: relicId("typewriter"), name: "Typewriter", rarity: "rare",

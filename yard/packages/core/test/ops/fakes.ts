@@ -160,6 +160,8 @@ export const encounterFakes = {
       statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 },
       cursor: { taken: 0, lastPick: null, prevPick: null },
       intent: null,
+      justIn: false,
+      exposedFresh: false,
     });
     return uid;
   },

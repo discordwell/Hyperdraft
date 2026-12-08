@@ -56,13 +56,27 @@ export function placePlate(sprite: Sprite, r: Rect, mirror: boolean): void {
 }
 
 const shades = new Map<string, Texture>();
+/**
+ * Geometries kept: a window dragged through a hundred sizes made a hundred strips and kept every one (BRIEF 5.13,
+ * resizing); the oldest past this many is let go.
+ */
+const SHADES_KEPT = 6;
 
 /** The shade as a 1 px wide strip from `st.top` to `bottom`, one texel per screen row, made once per geometry. */
 export function shadeTexture(st: ShadeStops, bottom: number): Texture {
   const rows = Math.max(1, Math.ceil(bottom - st.top));
   const key = `${Math.round(st.top)}:${Math.round(st.full)}:${Math.round(st.edge)}:${rows}`;
   const hit = shades.get(key);
-  if (hit !== undefined) return hit;
+  if (hit !== undefined) {
+    shades.delete(key);
+    shades.set(key, hit);
+    return hit;
+  }
+  for (const [k, t] of shades) {
+    if (shades.size < SHADES_KEPT) break;
+    shades.delete(k);
+    t.destroy(true);
+  }
   const c = document.createElement("canvas");
   c.width = 1;
   c.height = rows;

@@ -71,6 +71,11 @@ export type EncounterModel = {
   /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
   readonly playPoint: Rect;
   /**
+   * Where a played Attack hangs instead: as high, behind Augie's back, where he stood, since he goes into the gap to
+   * strike (the join's look, defect 3: the Jab hung over his face as he drew back for his blow); null with no room there.
+   */
+  readonly playBehind: Rect | null;
+  /**
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
    */
@@ -91,7 +96,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   for (const src of [enc, live ? (obs.screen as EncounterView) : null]) {
     if (src === null) continue;
     for (const c of [...src.discard, ...src.exhausted, ...src.habits, ...src.window, ...src.bothSpends, ...src.hand]) faces.set(c.uid, c);
-    if (src.pending?.choice === "scryPlace") faces.set(src.pending.card.uid, src.pending.card);
+    if (src.pending?.choice === "scryPlace") for (const c of src.pending.revealed) faces.set(c.uid, c);
   }
   const staged = new Set<number>(snap.staging.spend);
   const hand = pv.hand.filter((h) => !away.has(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, staged: staged.has(h.uid) }));
@@ -156,6 +161,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
+    playBehind: behind > layout.stage.x + 8 ? { x: behind, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph } : null,
     augie,
     extras: extrasOf(layout, snap, enc, content),
   };
@@ -184,7 +190,7 @@ function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, c
     return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
   };
   return [
-    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.who), p.clip) })),
+    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.drawn ?? p.who), p.clip) })),
     ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id], w.clip) })),
   ];
 }

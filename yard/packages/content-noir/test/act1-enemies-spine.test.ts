@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
 import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSlots, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
-import { noir } from "../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
 import { act1Elites, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
@@ -53,7 +53,7 @@ const lineups = [
   arena("t_ragpicker", [RAGPICKER]),
   arena("t_peacoat", [PEACOAT]),
   arena("t_professor", [PROFESSOR]),
-  arena("t_class_full", [PROFESSOR, PICKPOCKET, PICKPOCKET]),
+  arena("t_class_full", [PROFESSOR, PICKPOCKET]),
   arena("t_debtor", [DEBTOR]),
   // The Ragman's swap on Read the debts, with the step first so one spend fills it.
   caseOf("t_debts", {
@@ -71,7 +71,8 @@ function act1Game(): Game {
     cases: { ...c.cases, ...indexById([...act1SpineCases, ...act1VariantCases, ...lineups]) },
     cards: { ...c.cards, ...indexById([...SYMS.flatMap(monoCards), LIPS]) },
   };
-  return { content, rules: noir.rules };
+  // The first game is its content, its rules, and its words and statuses (words.ts).
+  return { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 }
 const g = act1Game();
 const out = { game: g, combat: null } as const;
@@ -83,7 +84,7 @@ const DUCKS = Array<string>(10).fill("duck");
 const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
 /** Starts a case from a seeded run: random shuffles and rolls, with flags and cases closed this run. */
-function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed?: CaseId[]; deck?: string[]; upgraded?: boolean } = {}): GameState {
+function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed?: CaseId[]; deck?: string[]; upgraded?: boolean; hp?: number } = {}): GameState {
   const run = initialRun(g, {
     seed: seed(o.seed ?? 1),
     difficulty: "regular",
@@ -91,6 +92,7 @@ function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed
     flags: o.flags ?? [],
   });
   run.closed.push(...(o.closed ?? []));
+  if (o.hp !== undefined) run.hp = run.maxHp = o.hp;
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(g.content), run, screen: { screen: "board" } };
   startEncounter({ game: g, state, log: quiet }, { caseId: id as CaseId, soured: false, street: null });
   return state;
@@ -213,65 +215,87 @@ describe("Act 1 enemies (story section 10)", () => {
     };
     expect(text(NIGHTBIRD, "whistle")).toBe("Whistle: 1 Mack arrives, up to 1 Mack");
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
-    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets");
+    expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
     expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 1 Grit");
-    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
+    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
     expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
   });
 });
 
 describe("Act 1 elites (story section 10)", () => {
-  // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP".
-  it("The Peacoat: 42 HP; Two Swings (7 twice), then Laugh It Off (12 Block, 2 Grit), repeating", () => {
+  // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", then resized to the expert's elite
+  // (tune-fights, 2026-12-06): 48 HP, Two Swings 5 twice, Laugh It Off 1 Grit.
+  it("The Peacoat: 48 HP; Two Swings (5 twice), then Laugh It Off (12 Block, 1 Grit), repeating", () => {
     const { log, s } = watch(begin("t_peacoat"), 5);
-    expect(first(log)).toEqual(["Two Swings 7x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 9x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 11x2"]);
-    expect(col(log, "hp")).toEqual([70, 56, 56, 38, 38]);
+    expect(first(log)).toEqual(["Two Swings 5x2", "Laugh It Off: gains 12 Block and 1 Grit", "Two Swings 6x2", "Laugh It Off: gains 12 Block and 1 Grit", "Two Swings 7x2"]);
+    expect(col(log, "hp")).toEqual([70, 60, 60, 48, 48]);
     expect(enc(watch(begin("t_peacoat"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
-    expect(enc(s).enemies[0]!.maxHp).toBe(42);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
+    expect(enc(s).enemies[0]!.maxHp).toBe(48);
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 2)", () => {
+  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 2 Grit since tune-cards, 2026-12-06), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
-    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 10 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
-    // Turn 4: Rap 9 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
-    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 48]);
+    // Turn 4: Rap 10 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 47]);
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
-    expect(enc(s).enemies[0]!.maxHp).toBe(44);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
+    expect(enc(s).enemies[0]!.maxHp).toBe(62);
   });
 
-  it("The Professor: the class holds 2 Pickpockets at most", () => {
+  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
+  it("The Professor: the class holds 1 Pickpocket at most", () => {
     const { log } = watch(begin("t_class_full"), 6);
-    expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(col(log, "enemies").map((e) => e.length)).toEqual([2, 2, 2, 2, 2, 2]);
     // Rule 155: a full class makes Class Is in Session do nothing, so it shows with 0, as written.
-    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)"]);
+    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket (does nothing now)"]);
   });
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Batch B3 (2026-12-04): Call in a Debt also gains him 1 Grit, so his first pattern grows (lint 17), and Open the Ledger
-  // brings a Debtor only while fewer than 3 stand.
-  it("the Ragman: 140 HP; Open the Ledger (a Debtor, up to 3), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
-    const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
-    // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow.
+  // brings a Debtor only while fewer than 3 stand (2 since tune-summons, 2026-12-06, the owner's BRIEF 5.13).
+  // teeth (2026-12-06, BRIEF 5.10: the danger a player could decline by leaving the debts unread): one round behind his
+  // Debtors, then he fights whatever the player does, and the loft charges interest after a five-turn countdown.
+  it("the Ragman: 180 HP; one round behind his Debtors (Open the Ledger, Hooked Pole 10, Foreclose 4 for each Debtor, Call in a Debt), then Hooked Pole, Hooked Pole, Count It Twice, repeating; the loft counts down 5 turns, then he gains 1 Grit every turn", () => {
+    const { log } = watch(begin(THE_LEDGER_CAGE, { hp: 200 }), 7);
+    // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow; the
+    // debts are never read here, and from his fifth action he fights all the same.
     expect(log.map((l) => l.intents)).toEqual([
       ["Shove 3", "Open the Ledger: 1 Debtor arrives"],
       ["Shove 3", "Hooked Pole 10", "Shove 3"],
       ["Shove 3", "Foreclose 4x2", "Shove 3"],
       ["Shove 3", "Call in a Debt: no Debtors arrive and gains 1 Grit", "Shove 3"],
       ["Shove 3", "Hooked Pole 11", "Shove 3"],
-      ["Shove 3", "Foreclose 5x2", "Shove 3"],
+      ["Shove 3", "Hooked Pole 11", "Shove 3"],
+      ["Shove 3", "Count It Twice: 9 damage twice and gains 1 Grit", "Shove 3"],
     ]);
-    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 17, 16]);
-    // A player who does nothing falls on the enemy turn 6 (70 HP against 72).
-    expect(s.screen.screen).toBe("over");
+    // Rule 49: the room's countdown shows by name, then the interest lands on him every enemy turn.
+    expect(col(log, "scene")).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1", "Interest: the Ragman gains 1 Grit", "Interest: the Ragman gains 1 Grit"]);
+    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 17, 17, 24]);
+    // A player who does nothing from 70 HP falls on the enemy turn 6 (70 HP against 73).
+    const idle = watch(begin(THE_LEDGER_CAGE), 6);
+    expect([idle.log.length, idle.s.screen.screen]).toEqual([6, "over"]);
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
-    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 140], [DEBTOR, 8]]);
+    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 180], [DEBTOR, 8]]);
+  });
+
+  // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
+  it("warned (the Roofs), he swings from his first turn and fights as after the read, with both Debtors on the roof; with the cufflink he still hesitates first", () => {
+    const { log } = watch(begin(THE_ROOFS, { flags: [RAGMAN_WARNED] }), 4);
+    expect(log.map((l) => l.intents)).toEqual([
+      ["Shove 3", "Shove 3", "Hooked Pole 10"],
+      ["Shove 3", "Shove 3", "Hooked Pole 10"],
+      ["Shove 3", "Shove 3", "Hooked Pole 10"],
+      ["Shove 3", "Shove 3", "Count It Twice: 7 damage twice and gains 1 Grit"],
+    ]);
+    const both = watch(begin(THE_ROOFS, { flags: [RAGMAN_WARNED, CUFFLINK] }), 2).log;
+    expect(both.map((l) => l.intents[2])).toEqual(["Hesitate", "Hooked Pole 10"]);
   });
 
   it("Call in a Debt replaces a Debtor that fell, up to 2", () => {
@@ -314,6 +338,23 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(col(log, "incoming")).toEqual([11, 11, 16]);
   });
 
+  // teeth (2026-12-07): text is the mechanic. Once his first round is over, Call in a Debt and Foreclose never come again,
+  // so reading the debts only sends the Debtors out, and the step says only that.
+  it("Read the debts says it ends his hiding only while his first round lasts", () => {
+    const onFill = (s: GameState) => {
+      const o = observe(g, s);
+      if (o.screen.view !== "encounter") throw new Error("not in the fight");
+      return o.screen.beats[0]!.steps[0]!.onFill;
+    };
+    let s = begin(THE_LEDGER_CAGE, { hp: 200 });
+    expect(onFill(s)).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
+    for (let t = 1; t <= 3; t++) s = endTurn(s);
+    // Turn 4 shows Call in a Debt, his last hiding action: the swap still changes it.
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.");
+    s = endTurn(s);
+    expect(onFill(s)).toBe("When it fills, every Debtor flees.");
+  });
+
   it("with cufflink the Ragman's first intent is Hesitate, and no Debtor arrives on turn 1", () => {
     const { log } = watch(begin(THE_LEDGER_CAGE, { flags: [CUFFLINK] }), 3);
     expect(log[0]!.intents).toEqual(["Shove 3", "Hesitate"]);
@@ -341,6 +382,26 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     // A person is one person (rule 146; screen M3, 2026-12-04): with only Stanley met, the second Debtor, brought while
     // he stands, is a yard man, not a second Stanley.
     expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 20, "a yard man": 20 });
+  });
+
+  // Regression (tune-midcheck, 2026-12-06): rule 146 checked only the Debtors standing, so Leon Hatch, beaten twice in
+  // Sorkin's Vault, came in a third time. A name the encounter has shown, defeated or fled, is not rolled again.
+  it("a Debtor defeated in this encounter does not come back under the same name", () => {
+    let repeats = 0;
+    let rolled = 0;
+    for (let n = 1; n <= 60; n++) {
+      const s = begin(THE_LEDGER_CAGE, { seed: n * 7919 + 13, closed: [NIGHT_COURT] });
+      const e = enc(s);
+      const first = e.enemies.find((x) => x.enemy === DEBTOR)!;
+      e.enemies.splice(e.enemies.indexOf(first), 1);
+      e.defeated.push({ enemy: first.enemy, cast: first.cast });
+      for (const later of enc(endTurn(s)).enemies.filter((x) => x.enemy === DEBTOR)) {
+        rolled++;
+        if (later.cast === first.cast) repeats++;
+      }
+    }
+    expect(rolled).toBeGreaterThan(30);
+    expect(repeats).toBe(0);
   });
 
   it("rule 107: the boss case is the Roofs with ragman_warned, else Sorkin's Vault with sorkin_tickets, else the Ledger Cage", () => {
@@ -450,9 +511,10 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 5 of lips or key"]],
     // Encounter v2 6.6, staged by hand (batch B3): the vault is a heist, the tickets bring him down; on the roofs the climb
     // is his opening line, and the page and the way down are read together.
-    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 4 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 3 of boot or lips"]],
-    ["The Roofs", THE_ROOFS, ["Across the pigeon lofts: 4 of boot or key", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The ledger's last page: 3 of lens or book + Down the fire escape: 2 of boot or key"]],
-    ["The Ledger Cage", THE_LEDGER_CAGE, ["Read the debts: 3 of lips or book", "The wire cage: 3 of boot or key", "Dot's page: 3 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 3 of boot or key"]],
+    // tune-fights (2026-12-06): each case's step beside his Defeat grew, so the case moves while he swings.
+    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 4 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 3 of boot or lips"]],
+    ["The Roofs", THE_ROOFS, ["Across the pigeon lofts: 3 of boot or key", "Read the debts: 5 of lips or book + Defeat the Ragman: Defeat the Ragman", "The ledger's last page: 2 of lens or book + Down the fire escape: 2 of boot or key"]],
+    ["The Ledger Cage", THE_LEDGER_CAGE, ["Read the debts: 3 of lips or book", "The wire cage: 2 of boot or key", "Dot's page: 5 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 2 of boot or key"]],
   ])("%s", (_, id, texts) => {
     expect(stepTexts(id)).toEqual(texts);
   });
@@ -541,12 +603,16 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
   it("the optional step Learn the marks (1 of book) sets tuesday_taught", () => {
     const o = observe(g, begin(THE_JUNGLE_UNDER_THE_VIADUCT));
     if (o.screen.view !== "encounter") throw new Error("not in the case");
-    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "sets *tuesday_taught*"]);
+    expect([o.screen.optional?.name, o.screen.optional?.text, o.screen.optional?.reward]).toEqual(["Learn the marks", "1 of book", "gives a card and sets *tuesday_taught*"]);
     const deck = ["case_file", ...Array<string>(9).fill("duck")];
     const s = start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck });
     const r = step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: true });
     if (!r.ok) throw new Error("rejected");
     expect(r.state.run.flags).toContain(TUESDAY_TAUGHT);
+    // Rule 43 (act1-tuned, 2026-12-07; the rule read "happens at once", break-multi measured otherwise): the flag is set
+    // at once, but the card it gives waits for the case to close, after the case's own card (rule 96).
+    if (r.state.screen.screen !== "encounter") throw new Error("the case should still be open");
+    expect(r.state.screen.enc.bonusRewards).toEqual([{ grant: "card", tier: "normal" }]);
   });
 });
 
@@ -572,7 +638,7 @@ describe("Somebody's Been in Her Room and Fulton Street at Dawn", () => {
 // averages at least its bottom (part 1 section 3.3, Act 1).
 
 // The re-derived bands (incoming.ts, tune-attrition 2026-12-05).
-const BAND = { normal: [5, 12], elite: [9, 20], boss: [10, 16] } as const;
+const BAND = { normal: [5, 12], elite: [9, 22], boss: [10, 16] } as const;
 
 const lint8: [string, CaseId | string, FlagId[], number[]][] = [
   ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, [], [6, 6, 6]],
@@ -582,7 +648,8 @@ const lint8: [string, CaseId | string, FlagId[], number[]][] = [
   ["The Jungle Under the Viaduct, fire_unanswered", THE_JUNGLE_UNDER_THE_VIADUCT, [FIRE_UNANSWERED], [5, 8, 5]],
   // Three Debtors and a rat mind the vault; the Ragman is out of sight until the tickets are read (batch B3).
   ["Sorkin's Vault", SORKINS_VAULT, [], [11, 11, 11]],
-  ["The Roofs", THE_ROOFS, [], [3, 16, 14]],
+  // Met only warned (rule 107): he swings from turn 1 with both Debtors on the roof (tune-fights, 2026-12-06).
+  ["The Roofs", THE_ROOFS, [RAGMAN_WARNED], [16, 16, 16]],
   ["The Ledger Cage", THE_LEDGER_CAGE, [], [3, 16, 14]],
 ];
 
@@ -646,13 +713,17 @@ describe("lint 1: a deck of one symbol closes every spine case", () => {
   // A boss case is played with the deck upgraded, as Act 1's Study has upgraded about eight cards by day 12
   // (act1-diagnosis.md): since the maintainer's ruling 1 (2026-12-04) the Ragman fights after Read the debts, and at
   // the starter's own strength a one-symbol deck loses the Ledger Cage on every seed, by HP, not by its symbols.
+  // teeth (2026-12-07): and from 999 HP. The loft's interest is built to beat a deck that never built (BRIEF 5.10: "a
+  // deck that never built falls behind"), which a one-symbol deck is; this lint asks whether the symbols can close the
+  // case, so the boss's HP question is left to the fights that measure it (notes/teeth.notes.md). From 70 HP the
+  // upgraded one-symbol decks won Sorkin's Vault on 1 to 4 seeds of 20, and on 11 to 19 without the interest.
   it.each(spine)("%s", (_, id, boss) => {
     const results: Record<string, Mono> = {};
     for (const sy of SYMS) {
       const r: Mono = { won: 0, tried: 0 };
       for (let n = 1; n <= SEEDS; n++) {
         r.tried++;
-        if (playMono(begin(id, { seed: n * 104729 + 7, deck: monoDeck(sy), upgraded: boss })) === "victory") r.won++;
+        if (playMono(begin(id, { seed: n * 104729 + 7, deck: monoDeck(sy), upgraded: boss, ...(boss ? { hp: 999 } : {}) })) === "victory") r.won++;
       }
       results[sy] = r;
     }

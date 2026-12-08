@@ -1,0 +1,8 @@
+{
+  "name": "@yard/content-anchor",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./*": "./*" },
+  "dependencies": { "@yard/core": "workspace:*", "@yard/mechanics": "workspace:*" },
+  "devDependencies": { "@yard/sim": "workspace:*" }
+}

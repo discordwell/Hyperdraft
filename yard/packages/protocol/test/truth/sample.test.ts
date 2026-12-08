@@ -41,16 +41,17 @@ describe("publicSample redraws every pick the screen does not show", () => {
     }
   });
 
-  it("the wine cellar's Scene with 6 rats standing shows its pick with 0 (rule 155, decision 1 of 2026-12-04), so a sample keeps that pick", () => {
+  // The drain keeps up to 4 rats since tune-summons (2026-12-06; the owner, BRIEF 5.13), was 6.
+  it("the wine cellar's Scene with 4 rats standing shows its pick with 0 (rule 155, decision 1 of 2026-12-04), so a sample keeps that pick", () => {
     let checked = 0;
     for (let i = 0; i < 20; i++) {
       let s = encounterOf(noir, { ...starter(noir, caseId("wine_cellar")), hp: 80 }, 43_000_000 + i);
-      for (let t = 0; t < 8 && s.screen.screen === "encounter" && enc(s).enemies.filter((e) => e.enemy === "sewer_rat").length < 6; t++) {
+      for (let t = 0; t < 8 && s.screen.screen === "encounter" && enc(s).enemies.filter((e) => e.enemy === "sewer_rat").length < 4; t++) {
         const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
         if (!r.ok) throw new Error("rejected");
         s = r.state;
       }
-      if (s.screen.screen !== "encounter" || enc(s).enemies.length !== 6 || enc(s).scene.intent === null) continue;
+      if (s.screen.screen !== "encounter" || enc(s).enemies.length !== 4 || enc(s).scene.intent === null) continue;
       const pick = enc(s).scene.intent!.action;
       const other = (pick === "one_rat" ? "two_rats" : "one_rat") as ActionId;
       const v = observe(noir, s).screen;

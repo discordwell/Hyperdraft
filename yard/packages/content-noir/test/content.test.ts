@@ -4,11 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
+import type { FlagRuns } from "./flag-runs.ts";
 
 // ---------------------------------------------------------------------------
 // Walking the content
@@ -66,7 +67,7 @@ function allEffects(): Located[] {
   for (let i = 0; i < out.length; i++) {
     const { where, effect } = out[i]!;
     for (const op of opsIn(effect)) {
-      if (op.op === "rewriteStep") out.push(...stepEffects(`${where} rewrite`, op.to));
+      if (op.op === "rewriteStep" && "goals" in op.to) out.push(...stepEffects(`${where} rewrite`, op.to));
       if (op.op === "delay") out.push({ where: `${where} delay`, slot: "spent", effect: op.effect });
     }
   }
@@ -124,10 +125,11 @@ function flagReads(): { flag: FlagId; where: string }[] {
   for (const c of cases) {
     swaps(`case ${c.id} scene`, c.scene.pattern);
     for (const s of caseSlots(c)) if (s.ifFlag !== undefined) out.push({ flag: s.ifFlag, where: `case ${c.id} enemies` });
-    const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).map((r) => r.op.to)];
+    const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).flatMap((r) => ("goals" in r.op.to ? [r.op.to] : []))];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
+  for (const act of content.acts) for (const slot of act.ending ?? []) for (const c of slot) conds(`act ${act.act} ending`, c.when);
   return out;
 }
 
@@ -419,7 +421,7 @@ describe("authoring lints (part 1 section 5)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
-      const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => r.op.to.goals)]);
+      const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => ("goals" in r.op.to ? r.op.to.goals : grownStep(s, r.op.to, null).goals))]);
       return ways.reduce<StepGoals[][]>((acc, w) => acc.flatMap((a) => w.map((g) => [...a, g])), [[]]);
     };
     const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
@@ -473,16 +475,17 @@ describe("authoring lints (part 1 section 5)", () => {
    * it) or by `flag @ site` (one write). Each names the story's reader; the
    * list must shrink to nothing as Acts 2 and 3 land.
    */
-  const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {
-    letter_found: "story part 2 A2-4, The Hill Account: step 2 starts with 1",
-    tuesday_taught: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
-    mark_copied: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
-    joe_named: "story part 2 A3-1, The Man in the Rain: step 3 starts with 2",
-    // Once A1-2 has gone cold its two routes can no longer be played (rule 118), so the study's on-close never reads it.
-    "letter_burned @ lead a1_2_employers_letter cold": "story part 2 section 9, Act 3's Ashworth case: Ashworth starts with 2 Grit",
-  };
+  // Emptied as Acts 2 and 3 landed (run-whole.md section 10 item 11, 2026-12-06): every Act 1 write it listed now has its
+  // reader (letter_found: the Hill Account and Ashworth's Mirrors; tuesday_taught and mark_copied: the Reading Room;
+  // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
+  const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
-  const runs = flagRuns(content);
+  // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
+  // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
+  // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
+  // 2026-12-08).
+  let model: ReturnType<typeof flagRuns> | undefined;
+  const runs = () => (model ??= flagRuns(content));
   const dead = (m: ReadonlyMap<string, boolean>) => [...m].filter(([, live]) => !live).map(([k]) => k);
 
   it("lint 6: every flag read has a writer", () => {
@@ -490,24 +493,52 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(flagReads().map((f) => f.flag as string).filter((f) => !writes.has(f))).toEqual([]);
   });
 
-  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", () => {
-    expect(dead(runs.writes).filter((w) => !laterAct(w))).toEqual([]);
+  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", { tags: ["sweep"], timeout: 300_000 }, () => {
+    expect(dead(runs().writes).filter((w) => !laterAct(w))).toEqual([]);
     // The exemptions are still needed: each matches a write no run reads.
-    for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs.writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
+    for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs().writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
   });
 
-  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", () => {
-    expect(dead(runs.reads)).toEqual([]);
-    expect(dead(runs.bosses)).toEqual([]);
+  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", { tags: ["sweep"], timeout: 300_000 }, () => {
+    expect(dead(runs().reads)).toEqual([]);
+    expect(dead(runs().bosses)).toEqual([]);
   });
 
   it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
-    const old = flagRuns({ ...content, acts: [vaultFirst] });
+    // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
+    const only1 = <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === 1));
+    const old = flagRuns({ ...content, acts: [vaultFirst], cases: only1(content.cases) as typeof content.cases, leads: only1(content.leads) as typeof content.leads });
     expect(dead(old.reads)).toEqual(["ragman_warned @ act 1 boss variant the_roofs"]);
-    expect(dead(old.writes)).toContain("ragman_warned @ case sorkin_writes_everything_down rival");
+    // Since tune-fights (2026-12-06) the Ragman's own swaps read ragman_warned (warned, he fights from his first turn), so
+    // the flag's writes are read in whichever of his cases is met; the finding is the dead variant and the dead case.
+    expect(dead(old.writes).filter((w) => w.startsWith("ragman_warned"))).toEqual([]);
     expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
+  });
+
+  // `pnpm game`'s sample of the two sweeps above for the content itself (L2's check, 2026-12-08: a write of cufflink as
+  // an Act 3 case closed passed every fast test). Each act's model alone takes milliseconds. A run never goes back an
+  // act, so a write whose flag nothing in its act or a later one reads is dead in every run, and a read whose flag
+  // nothing in its act or an earlier one writes is never reached with it set: the sweeps fail on both. A site in more
+  // than one act (an enemy's) passes when one of its acts has what it needs.
+  it("lint 6, act by act (pnpm game's sample): every write of a flag has a reader in its act or a later one, and every read a writer in its act or an earlier one", () => {
+    const actOnly = (n: number) => <T extends { readonly act: number }>(table: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(table).filter(([, v]) => v.act === n));
+    const models = content.acts.map((a) => ({ act: a.act, model: flagRuns({ ...content, acts: [a], cases: actOnly(a.act)(content.cases) as typeof content.cases, leads: actOnly(a.act)(content.leads) as typeof content.leads }) }));
+    expect(models.length).toBe(3);
+    type Pick = (m: FlagRuns) => ReadonlyMap<string, boolean>;
+    const flagOf = (site: string) => site.split(" @ ")[0]!;
+    const flagsIn = (pick: Pick, keep: (act: number) => boolean) => new Set(models.filter((x) => keep(x.act)).flatMap((x) => [...pick(x.model).keys()].map(flagOf)));
+    /** Each site, with the acts it is in. */
+    const sites = (pick: Pick) => {
+      const acts = new Map<string, number[]>();
+      for (const { act, model } of models) for (const site of pick(model).keys()) acts.set(site, [...(acts.get(site) ?? []), act]);
+      return [...acts];
+    };
+    const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
+    const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
+    expect(unread.map(([site]) => site)).toEqual([]);
+    expect(unwritten.map(([site]) => site)).toEqual([]);
   });
 
   it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
@@ -564,12 +595,12 @@ describe("section 6.1 to 6.3 tables", () => {
     ["bar_brawl", "attack", 2, ["boot", "lips"], "uncommon", "bridge"],
     ["dutch_courage", "skill", 0, ["boot"], "rare", "bruiser"],
     ["canvass", "skill", 1, ["lens", "lips"], "common", "legwork"],
-    ["paper_trail", "attack", 2, ["lens", "book"], "uncommon", "legwork"],
+    ["paper_trail", "attack", 1, ["lens", "book"], "uncommon", "legwork"],
     ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
     ["bluff", "skill", 1, ["lips", "lips"], "common", "grifter"],
     ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
     ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
-    ["con_artist", "habit", 2, ["lips"], "rare", "grifter"],
+    ["con_artist", "habit", 1, ["lips"], "rare", "grifter"],
     ["every_angle", "attack", 1, ["lens", "lips"], "uncommon", "grifter"],
     ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],
     ["inside_man", "skill", 1, ["lens", "key"], "common", "fixer"],
@@ -624,7 +655,7 @@ describe("section 6.1 to 6.3 tables", () => {
     const t = content.tuning;
     expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
-    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
+    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 10000, hard: 9000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
     ]);
@@ -638,7 +669,8 @@ describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 34 });
+    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40. Tune-cards (2026-12-06): Big Sal 50.
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 50, butler: 18, chorister: 40 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -671,11 +703,12 @@ describe("section 6.4: seven enemies", () => {
     expect(sequence("goon", 2, ["punch", "punch"])).toEqual(["Punch", "Punch"]);
   });
 
-  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 1), Count the Money (10 Block, 2 Grit since tune-cards, 2026-12-06), Shakedown", () => {
     expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
     expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
-    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 2 }]);
-    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
+    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 1 }]);
+    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }]);
   });
 
   // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
@@ -686,13 +719,13 @@ describe("section 6.4: seven enemies", () => {
     expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
     const rw = lamps!.effect[1]!;
     expect(rw.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "search_the_study" });
-    expect(rw.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("4 of lens");
+    expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
-  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6) and Hold the Note", () => {
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (9) and Hold the Note (act3-staged.md section 2.1)", () => {
     expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
     expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
-    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 6, times: 1 }]);
+    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 9, times: 1 }]);
   });
 });
 
@@ -730,11 +763,12 @@ describe("section 6.5: four encounters", () => {
     expect(c.scene.pattern?.swaps).toEqual([{ when: { swap: "stepFilled", step: "the_jammed_door" }, from: "fire", to: "fire_through_the_door" }]);
   });
 
-  it("Big Sal's Back Office: two Goons (36 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
+  // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest.
+  it("Big Sal's Back Office: a Goon (18 HP), Big Sal (36) waiting behind his desk until turn 2, the talk or his boy's fall, his collectors last, elite", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 36]);
-    // Wave 2 is Sal: no turn of his own, he comes when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], null], [["goon", "mugger"], [5, 6]]]);
+    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon"], 18]);
+    // Wave 2 is Sal: on turn 2, or sooner when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], 2], [["goon", "mugger"], [5, 6]]]);
     expect(c.waves[0]!.waits).toBeDefined();
     expect(c.scene.pattern).toBe(null);
     // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down."
@@ -748,7 +782,7 @@ describe("section 6.5: four encounters", () => {
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
     expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
-    expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
+    expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 
   it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 3 of book and sets letter_burned", () => {
@@ -757,7 +791,7 @@ describe("section 6.5: four encounters", () => {
     expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
     expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_locked_cabinet" });
-    expect(rw?.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("3 of book");
+    expect(rw?.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("3 of book");
     expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
   });
 
@@ -791,16 +825,15 @@ describe("section 6.5: four encounters", () => {
       expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([5, 5, 5]);
     });
 
-    it("Big Sal's Back Office: 14, 14, 14 with the Goons punching; Sal stays behind his desk while nobody talks terms", () => {
-      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "punch", "2/2": "punch", "2/3": "punch" });
-      expect(run.incoming).toEqual([14, 14, 14]);
-      expect(run.enemies).toEqual(["goon", "goon"]);
+    it("Big Sal's Back Office: 7, 15, 7 with the Goon punching; Sal gets up on turn 2 and shakes Augie down, and calls no boy while one stands", () => {
+      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch" });
+      expect(run.incoming).toEqual([7, 15, 7]);
     });
 
     it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
-      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "grab", "2/2": "punch", "2/3": "punch" });
-      // Turn 1: 7 + 3. Turn 2: two punches, 7 × 1.5 = 10.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
-      expect(grab.incoming).toEqual([10, 20, 14]);
+      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "grab", "1/2": "punch", "1/3": "punch" });
+      // Turn 1: the grab's 3. Turn 2: (7 + 8) × 1.5 = 22.5, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([3, 22, 7]);
     });
   });
 });

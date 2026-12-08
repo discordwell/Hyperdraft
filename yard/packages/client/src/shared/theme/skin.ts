@@ -103,6 +103,12 @@ export type Skin = {
       readonly back: Fill;
       /** The name bar of each card type (B), and the text on it. */
       readonly bar: { readonly attack: Fill; readonly skill: Fill; readonly habit: Fill; readonly junk: Fill };
+      /**
+       * A marked rarity's inks (card/rarity.tsx): its corner (`fill`), the corner's glyph (`text`) and its frame. A
+       * common or a starter keeps the card's own frame. The owner, 2026-12-06 (BRIEF 5.14): "card rarity should have a
+       * visual indication".
+       */
+      readonly rarity: { readonly uncommon: Fill & { readonly frame: string }; readonly rare: Fill & { readonly frame: string } };
     };
     /**
      * The case band (ui-v2 D9): a tile done, open (cream in its ring with the halo) or waiting; the panel the tiles
@@ -191,6 +197,11 @@ export type Skin = {
     readonly waiting: number;
     readonly rim: string;
     readonly dip: string;
+    /**
+     * Acts 2 and 3 drawn in code (stage/look-layer.ts; run-whole R12): Hale's Shadow's flat plum-black, the flood's
+     * water and its edge, the pour's concrete and its edge, and a lit lamp's glow.
+     */
+    readonly later: { readonly shadow: string; readonly water: string; readonly waterEdge: string; readonly concrete: string; readonly concreteEdge: string; readonly lamp: string };
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {
@@ -241,6 +252,11 @@ export type Skin = {
     readonly flight: number;
     readonly inspect: number;
     readonly dialog: number;
+    /**
+     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog and a card's peek above it.
+     * Regression (scry look, defect 2, 2026-12-06): at `inspect` the scry panel's own tooltips drew under the panel.
+     */
+    readonly tip: number;
     readonly announce: number;
   };
   readonly audio: {

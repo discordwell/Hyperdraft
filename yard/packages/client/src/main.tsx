@@ -8,17 +8,21 @@ import "@fontsource/source-serif-4/600.css";
 import "@fontsource/courier-prime/400.css";
 import { createRoot } from "react-dom/client";
 import { noir } from "@yard/content-noir";
+import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
 import { installHooks } from "./shared/hooks/test-hooks.ts";
-import { browserStore } from "./shared/session/save.ts";
+import { browserStore, readSettings } from "./shared/session/save.ts";
+import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
+import { trackWikiLinks } from "./shared/app/looks.ts";
 import { installSkin } from "./shared/theme/css.ts";
 import { trackInput } from "./shared/app/input.ts";
 import { skin } from "./shared/theme/skin.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
+import { loadFaces } from "./shared/ui/fonts.ts";
 
 installSkin(skin);
 trackInput();
@@ -30,17 +34,60 @@ if (params.has("hooks") && params.has("frozen")) {
   clock.freeze();
   document.documentElement.dataset["frozen"] = "";
 }
+const storage = browserStore();
+// Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
+// `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
+// history). A page under test hooks records nothing, unless the address also says `record` (the site's browser check:
+// docs/yard/site/DESIGN.md 7.3).
+const runlogUrl = ((): string | null => {
+  const v = import.meta.env["VITE_YARD_RUNLOG"] as string | undefined;
+  const at = v === undefined ? "runlog" : v;
+  return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
+})();
+const runlog = params.has("hooks") && !params.has("record")
+  ? null
+  : new RunLogBox({
+      storage,
+      url: runlogUrl,
+      transport: browserTransport,
+      commit: (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null,
+      now: () => Date.now(),
+      randomId: () => crypto.randomUUID(),
+      enabled: readSettings(storage).record,
+    });
+// The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=extra-loose` in the address, else
+// the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
+// name the game does not have is ignored. A new run under another variant moves the address with it.
+const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
 const store = new Store({
   game: noir,
+  variant,
+  onVariant: (name) => {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", name);
+    history.replaceState(history.state, "", url);
+  },
   clock,
-  storage: browserStore(),
+  storage,
   strict: import.meta.env.DEV,
   randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
+  runlog,
 });
+trackWikiLinks(document);
+if (runlog !== null) {
+  // Hidden (a tab switched, the page closed): what is settled goes now, by beacon. Online again: the queue goes.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") store.pageHidden();
+  });
+  addEventListener("pagehide", () => store.pageHidden());
+  addEventListener("online", () => void runlog.flush());
+  void runlog.flush();
+}
 
 installAudio(store, { hooks: params.has("hooks") });
 
-const ready = Promise.all([initAssets(noir.content), document.fonts.ready]).then(() => undefined);
+// Every face loaded before the first layout (fonts.ts loadFaces): a layout measured on a fallback face moved chips.
+const ready = Promise.all([initAssets(noir.content), loadFaces(document.fonts)]).then(() => undefined);
 if (params.has("hooks")) installHooks(store, clock, ready);
 
 const root = document.getElementById("root");

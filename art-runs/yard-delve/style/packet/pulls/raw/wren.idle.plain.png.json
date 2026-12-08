@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-delve/style/packet/pulls/raw/wren.idle.plain.png",
+ "prompt": "A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing right. Standing at ease, weight on her back foot, the pick held loosely low in her right hand, her left hand near the caged splinter at her chest, looking ahead, calm and watchful. Wren, a girl of seventeen, a digger's daughter: slim and quick, with a round face, straight dark brows, a small determined mouth and dark brown hair cut short at the jaw under a close-fitting knitted cap of Prussian blue with a pale sky-blue band. She wears a hip-length padded wool jacket of faded, chalky azure with a high collar and a row of bone toggles, a long frost-white scarf wound once round her neck with its end thrown over her LEFT shoulder, dark slate-blue breeches, thick lilac-grey stockings and laced boots. A belt with a small pale grey canvas pouch on her RIGHT hip. In her RIGHT hand a short digging pick with a pale ash handle and a steel-blue head. On a cord round her neck hangs a little iron cage the size of a walnut holding the splinter of the sun, a white sliver of light. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4). Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. One strong ink on each large part, small parts plain: few cut-lines, no hatching and no small marks inside a shape. The splinter of the sun is pure white with a tiny touch of soft gold (#E8C35A) at its heart, kept small, with no rays and no glow around it. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "749a29a88a274d8908a9d4fb6fd7045e7580a3d8c270e0f4513c2a07f8b287f1",
+ "generation_id": "b8342e7c-24ce-492a-9f87-1366ffec6cf8",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T11-01-42-01a2569a-9a12-73e0-a7d1-715cf74ca457.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2569a-9a12-73e0-a7d1-715cf74ca457/exec-a475c1cb-e873-4c6b-852e-750fcedcc123.png",
+ "wall_seconds": 50.7,
+ "tool_seconds": 23.9
+}

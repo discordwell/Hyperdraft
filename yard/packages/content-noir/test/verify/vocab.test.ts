@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Op } from "@yard/core";
 import { cardUid, createLog, economyValue, giveRelic, legalActions, newRun, observe, relicId, seed, triggerFeedsItself } from "@yard/core";
 import { A1_6, A1_MIDPOINT } from "../../src/index.ts";
-import { act, caseShape, edit, enc, end, flatEvents, play, POST, scryAt, setHand, start } from "./helpers.ts";
+import { act, caseShape, edit, enc, end, flatEvents, play, POST, scryKeep, setHand, start } from "./helpers.ts";
 import { on, V_FLAG, vocabGame } from "./vocab-content.ts";
 
 const G = vocabGame;
@@ -290,10 +290,9 @@ describe("hooks V20-V28", () => {
 
   it("V24 (order): scried fires once after the last card is placed, the bonus included, so its draw takes the front card", () => {
     let s = play(G, begin("x_post", ["x_scry2", "x_boot", "x_boot", "x_boot", "x_boot", "x_lens", "x_lips", "x_key"], ["x_longway", "pocket_loupe"]), 1);
-    s = scryAt(G, s, 0);
-    s = scryAt(G, s, 0);
+    // The scry and its bonus show 3 cards at once; nothing is drawn until the one answer.
     expect(handUids(s)).toEqual([2, 3, 4, 5]);
-    s = scryAt(G, s, 0);
+    s = scryKeep(G, s, [8, 7, 6]);
     expect(handUids(s)).toEqual([2, 3, 4, 5, 8]);
     expect(enc(s).piles.window).toEqual([7, 6]);
   });
@@ -468,8 +467,11 @@ describe("statics V29-V34", () => {
   it("V34b: Exposed and Shaken on enemies do not drop", () => {
     const stays = end(G, play(G, begin("x_post", ["x_exposed"], ["x_longcon"]), 1, 1));
     expect(enc(stays).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, stays)).enemies[0]!.statuses.exposed).toBe(1);
+    // Without it, the first drop keeps the Exposed you put on (rule 76) and the second takes it.
     const drops = end(G, play(G, begin("x_post", ["x_exposed"]), 1, 1));
-    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(0);
+    expect(enc(drops).enemies[0]!.statuses.exposed).toBe(1);
+    expect(enc(end(G, drops)).enemies[0]!.statuses.exposed).toBe(0);
   });
 
   // 2026-12-04: V34c and V34d were rewritten for drinking's third design (Rosa's Tab and Iron Liver).

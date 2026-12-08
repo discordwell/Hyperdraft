@@ -1,0 +1,600 @@
+[
+ {
+  "label": "title",
+  "shot": "sw-1512x982-00-title",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "title",
+  "view": "none",
+  "controls": [
+   {
+    "key": "(unmarked)",
+    "text": "NEW RUN",
+    "x": 50,
+    "y": 739,
+    "w": 420,
+    "h": 49,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "difficulty",
+  "shot": "sw-1512x982-01-difficulty",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "newRun",
+  "view": "none",
+  "controls": [
+   {
+    "key": "(unmarked)",
+    "text": "BACK",
+    "x": 50,
+    "y": 858,
+    "w": 57,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "story",
+  "shot": "sw-1512x982-02-story",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1277,
+    "y": 888,
+    "w": 210,
+    "h": 59,
+    "whole": true,
+    "hits": 0,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fight0",
+  "shot": "sw-1512x982-03-fight0",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1277,
+    "y": 888,
+    "w": 210,
+    "h": 59,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "reward",
+  "shot": "sw-1512x982-04-reward",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "reward",
+  "view": "reward",
+  "controls": [
+   {
+    "key": "take",
+    "text": "2Paper TrailattackDeal 3 damag",
+    "x": 485,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "1JimmyskillGain 4 Block, plus ",
+    "x": 785,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "1Cross-ReferenceskillDraw 2 ca",
+    "x": 1084,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "skip",
+    "text": "SKIP",
+    "x": 1434,
+    "y": 891,
+    "w": 61,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "passage",
+  "shot": "sw-1512x982-05-passage",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": []
+ },
+ {
+  "label": "office-page",
+  "shot": "sw-1512x982-06-office-page",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 12,
+    "y": 99,
+    "w": 233,
+    "h": 744,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "next-page",
+    "text": "The telephone. A voice that ga",
+    "x": 312,
+    "y": 359,
+    "w": 651,
+    "h": 157,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "office",
+  "shot": "sw-1512x982-07-office",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 12,
+    "y": 99,
+    "w": 233,
+    "h": 744,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "map",
+  "shot": "sw-1512x982-08-map",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 416,
+    "y": 515,
+    "w": 75,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 17,
+    "y": 900,
+    "w": 111,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "lead",
+  "shot": "sw-1512x982-09-lead",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 416,
+    "y": 515,
+    "w": 75,
+    "h": 46,
+    "whole": true,
+    "hits": 0,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "follow",
+    "text": "FOLLOW",
+    "x": 990,
+    "y": 436,
+    "w": 242,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 17,
+    "y": 900,
+    "w": 111,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fight1",
+  "shot": "sw-1512x982-10-fight1",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "encounter",
+  "view": "encounter",
+  "controls": [
+   {
+    "key": "end-turn",
+    "text": "END TURNE",
+    "x": 1277,
+    "y": 888,
+    "w": 210,
+    "h": 59,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "reward",
+  "shot": "sw-1512x982-11-reward",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "reward",
+  "view": "reward",
+  "controls": [
+   {
+    "key": "take",
+    "text": "1Cheap ShotattackDeal 5 damage",
+    "x": 485,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "0ApplejackskillGain 7 Block. D",
+    "x": 785,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "take",
+    "text": "1Eyes OpenskillScry 3. If your",
+    "x": 1084,
+    "y": 288,
+    "w": 270,
+    "h": 371,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "skip",
+    "text": "SKIP",
+    "x": 1434,
+    "y": 891,
+    "w": 61,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "passage",
+  "shot": "sw-1512x982-12-passage",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": []
+ },
+ {
+  "label": "office",
+  "shot": "sw-1512x982-13-office",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 12,
+    "y": 99,
+    "w": 233,
+    "h": 744,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1089,
+    "y": 609,
+    "w": 423,
+    "h": 284,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "study-look",
+  "shot": "sw-1512x982-14-study-look",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 12,
+    "y": 99,
+    "w": 233,
+    "h": 744,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 1428,
+    "y": 69,
+    "w": 67,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1089,
+    "y": 609,
+    "w": 423,
+    "h": 284,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "rest-look",
+  "shot": "sw-1512x982-15-rest-look",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "go-out",
+    "text": "GO OUT",
+    "x": 12,
+    "y": 99,
+    "w": 233,
+    "h": 744,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 854,
+    "y": 800,
+    "w": 67,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "rest",
+    "text": "REST",
+    "x": 931,
+    "y": 800,
+    "w": 63,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "(unmarked)",
+    "text": "REST +21",
+    "x": 1089,
+    "y": 609,
+    "w": 423,
+    "h": 284,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "map",
+  "shot": "sw-1512x982-16-map",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 416,
+    "y": 515,
+    "w": 75,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 17,
+    "y": 900,
+    "w": 111,
+    "h": 46,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ },
+ {
+  "label": "fence-look",
+  "shot": "sw-1512x982-17-fence-look",
+  "vw": 1512,
+  "vh": 982,
+  "screen": "board",
+  "view": "board",
+  "controls": [
+   {
+    "key": "home",
+    "text": "OFFICE",
+    "x": 416,
+    "y": 515,
+    "w": 75,
+    "h": 46,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "THE OFFICE",
+    "x": 17,
+    "y": 900,
+    "w": 111,
+    "h": 46,
+    "whole": true,
+    "hits": 0,
+    "inert": true,
+    "disabled": false
+   },
+   {
+    "key": "back",
+    "text": "BACK",
+    "x": 17,
+    "y": 891,
+    "w": 231,
+    "h": 55,
+    "whole": true,
+    "hits": 5,
+    "inert": false,
+    "disabled": false
+   }
+  ]
+ }
+]

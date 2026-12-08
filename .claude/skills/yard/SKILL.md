@@ -1,0 +1,70 @@
+---
+name: yard
+description: Start and run a YARD game, a roguelike deckbuilder the harness builds from a theme in a sentence. Use when the owner says "Build a YARD game: <theme>" or "Build a YARD game with no stops: <theme>", or asks to carry a YARD run on.
+---
+
+# Building a YARD game
+
+The owner starts a game with one of two sentences:
+
+- `Build a YARD game: <the theme in a sentence>.` Three stops: the theme, Act 1, the finished game.
+- `Build a YARD game with no stops: <the theme in a sentence>.` No stops; the same three pages are written.
+
+You turn that into one command, then run the harness's loop. Work from `yard/` in the trunk's checkout; when the
+trunk's branch is not `main`, give `yard new` its name with `--trunk <branch>`. Everything the run knows is on disk
+in `yard/runs/<id>/`; nothing is kept only in your memory.
+
+## Start the game
+
+1. Choose an id: lower-case words joined by dashes, not one in `yard/games/`.
+2. If the owner said more than the sentence, save the whole message to a file outside the repository.
+3. Run `pnpm yard new "<the theme>" --game <id>`: the theme is the owner's words after the colon. Add
+   `--stops none` (or `--stops done`) when asked, `--message <file>` from step 2, and `--pictures N` when the owner
+   sized the game in pictures (the disk plan otherwise counts the first game's). Its first line after pnpm's banner
+   says where the player stands: tell the owner when you report the start; it never stops the run. This first call
+   exits 2 and writes nothing: intake needs your reading of the message, and it says where the judge's instructions
+   are.
+4. Read those instructions, write the JSON reading they ask for to a file outside the repository, and run the same
+   command again with `--reading <file>`. Give it a timeout of 15 minutes: it runs `pnpm game` on the new game.
+5. It makes the game's folder, its run, intake's rows, the art lines, the proofs and T0's result, commits them on
+   the trunk, and makes the four lanes beside the checkout (`--lanes <folder>` puts them elsewhere) if this machine
+   has none. Run again, it changes nothing. A refusal (disk, a proof, not on the trunk) says why: fix that and run
+   it again.
+
+## The loop: advance, launch, record, advance
+
+Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line it prints says, then run it again.
+
+| It prints | You do |
+|---|---|
+| `launch <stage> ... {"workflow": {"scriptPath": ..., "args": ...}}` | Start that script with the Workflow tool, `args` exactly as given. Then `pnpm yard advance --game <id> --launched <stage>=<run id>`. |
+| `launch <stage> ... pnpm yard job ...` | Run the command in the background. Then `--launched <stage>=job`. |
+| `launch <stage> ... the session: ...` | Do that work yourself and write the result file it names. |
+| `judge <stage> rN: ...` | No check is registered for that gate. Read the stage's result against the gate's words it quotes, then `--judged <stage>=pass --why "<what you read>"`, or `=fail` for a fix round. Judge honestly: a pass is a `by hand` row on every page. |
+| `revive <stage> ...` | Confirm the daemon and the network answer, then follow the `revive-workflow-agents` skill. Never start it fresh. |
+| `message to the owner: ...` | Send it, then `--sent '<key>'`. |
+| `at stop N` | Publish the stop page it names and wait. The owner plays first and reads second. `pnpm yard go --game <id>` leaves the stop. |
+| `halted: ...` | Tell the owner what halted. Their answer goes in with `--resume "<what they said>"`. |
+| `advance: waiting` | A `judge` line above waits on you, or something is out: run advance again when it returns. |
+| `advance: finished` | The third page is written. It is the one thing the owner must read. |
+
+When anything returns, run advance again. Between stops, that and note intake are your whole job. Advance keeps
+`yard/runs/<id>/` up to date; leave the files it writes as it leaves them.
+
+## What the owner says during a run
+
+Every message goes through intake: save it outside the repository, write your reading, then
+`pnpm yard note apply --game <id> --message <file> --reading <file>`. Restate what you understood in two or three
+lines; do not wait for a reply. Running stages read `yard/runs/<id>/late-notes.md`, so a note reaches them without
+a restart.
+
+## Never asked, always confirmed
+
+Never ask whether to fan out, whether an example's number may change, whether to fix a defect the harness found, or
+anything about token cost. Always wait for the owner's yes before: a deploy, DNS or host changes, deleting data, a
+force-push to a shared branch, system configuration, hosted CI, spending outside the ChatGPT plan, a message to
+anyone outside the run. Never run `git stash`, `reset`, `clean` or `rebase`.
+
+## A new session
+
+Read `yard/runs/<id>/STATUS.md`, then run `pnpm yard advance --game <id>` and carry on from what it prints.

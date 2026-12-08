@@ -52,7 +52,7 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
     expect(targets(s)).toEqual(uids(s));
     // Standing and reading the crowd (screen A4, 2026-12-05: `look`).
     expect(augie(s)).toMatchObject({ at: 0.24, pose: "look" });
-    expect(beats(s)).toEqual([["open", ["Through the payday crowd: 3 of lens or key"]], ["locked", ["Who paid him: 3 of boot or lips", "Defeat the Peacoat: Defeat the Peacoat"]]]);
+    expect(beats(s)).toEqual([["open", ["Through the payday crowd: 3 of lens or key"]], ["locked", ["Who paid him: 4 of boot or lips", "Defeat the Peacoat: Defeat the Peacoat"]]]);
   });
 
   it("he comes down the steps on turn 2, told on turn 1, and swings twice while the dips duck away", () => {
@@ -61,7 +61,8 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
     s = end(noir, s, []);
     expect(onBoard(s)).toEqual(["pickpocket", "pickpocket", "peacoat"]);
     expect(screen(s).stage.waiting).toEqual([]);
-    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Two Swings 7x2"]);
+    // Two Swings 5 twice since tune-fights (2026-12-06).
+    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Two Swings 5x2"]);
   });
 
   it("through the crowd, who paid him and the Peacoat are open together; Augie works who paid him on the man (the jab)", () => {
@@ -161,13 +162,14 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "key" });
     expect(beats(s)).toEqual([
       ["open", ["The vault door: 2 of key"]],
-      ["locked", ["The tickets: 4 of lens or book"]],
-      ["locked", ["Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
+      // tune-fights (2026-12-06): the tickets 3 and the debts 4 (were 4 and 3).
+      ["locked", ["The tickets: 3 of lens or book"]],
+      ["locked", ["Read the debts: 4 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
       ["locked", ["The loft stairs: 3 of boot or lips"]],
     ]);
   });
 
-  it("reading the tickets brings him down the ladder to his three shields, and he says so; his Open the Ledger brings no fourth", () => {
+  it("reading the tickets brings him down the ladder to his three shields, and he says so; just in, he shows his Open the Ledger for the turn after", () => {
     // Gumshoe [lens, key] twice: the door's 2 of key, and 2 lens held for the tickets; then two Case Files [lens, book].
     let s = vault(["gumshoe", "gumshoe", ...ducks(3), "case_file", "case_file", ...ducks(13)]);
     s = end(noir, s, [1, 2]);
@@ -181,9 +183,12 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     // Rule 138: with him in the room, the read says what it does to him.
     expect(screen(s).beats[2]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
     expect(screen(s).stage.line).toMatchObject({ name: "The Ragman", says: "Reading my tickets, Mr. Sloane? Every one's a debt." });
-    // He came in during the end of the turn, so his Open the Ledger acted that enemy turn and, with three standing, brought no fourth.
+    // Rule 54 (2026-12-06, BRIEF 5.8): he came in during the end of the turn, so he sat that enemy turn out, and the
+    // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);
-    expect(intents(s).at(-1)).toBe("Hooked Pole 10");
+    expect(enc(s).enemies.at(-1)!.cursor.taken).toBe(1);
+    // Up to 2 since tune-summons (2026-12-06; the owner's BRIEF 5.13): with his three guards up it brings none.
+    expect(intents(s).at(-1)).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
   });
 
   it("put the guards down first and he comes down at once to no shields, and his Open the Ledger brings one", () => {
@@ -195,16 +200,17 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
 });
 
 describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
-  it("the warned Ragman says the opening line on the roofs in the rain, a Debtor in front of him; the chase comes first, at the pigeon loft", () => {
+  // tune-fights (2026-12-06): both Debtors on the roof with him, and the steps resized (the maintainer's ruling 29).
+  it("the warned Ragman says the opening line on the roofs in the rain, his two Debtors in front of him; the chase comes first, at the pigeon loft", () => {
     const s = start(noir, { case: "the_roofs", deck: ducks(10) });
     expect(screen(s).stage.line).toMatchObject({ name: "The Ragman", says: "Heard you were coming, Mr. Sloane." });
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_roofs", mirror: false });
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "ragman"]);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "ragman"]);
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "force" });
     expect(beats(s)).toEqual([
-      ["open", ["Across the pigeon lofts: 4 of boot or key"]],
-      ["locked", ["Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
-      ["locked", ["The ledger's last page: 3 of lens or book", "Down the fire escape: 2 of boot or key"]],
+      ["open", ["Across the pigeon lofts: 3 of boot or key"]],
+      ["locked", ["Read the debts: 5 of lips or book", "Defeat the Ragman: Defeat the Ragman"]],
+      ["locked", ["The ledger's last page: 2 of lens or book", "Down the fire escape: 2 of boot or key"]],
     ]);
   });
 
@@ -241,8 +247,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     // Four Ducks [key] fill the chute's 4 of boot or key.
     s = spendAll(s, [1, 2, 3, 4]);
     expect(open(s)).toEqual(["The furnace"]);
-    // Rule 139: the shown intent of the old action changes at once; the new one does nothing.
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 139: the shown intent of the old action changes at once; the new one does nothing, and rule 49 shows it by
+    // name (teeth, 2026-12-07: a Scene shows an intent every turn).
+    expect(screen(s).scene.intent).toMatchObject({ text: "Scratching", parts: [], nothing: null });
     const rats = enc(s).enemies.length;
     s = end(noir, s, []);
     expect(enc(s).enemies.length).toBe(rats);
@@ -275,7 +282,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent?.text).toBe("A Round: adds a temporary Sneaky Pete to your hand");
     s = end(noir, s, []);
     expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card)).toContain("sneaky_pete");
-    expect(screen(s).scene.intent).toBeNull();
+    // Rule 49 (teeth, 2026-12-07): the crowd's turn of bets does nothing and shows by name.
+    expect(screen(s).scene.intent).toMatchObject({ text: "Bets", parts: [], nothing: null });
   });
 
   it("The Paddy Wagon: the drifter's line, the drifter out of the fight at Augie's left, Augie turned to him; the wagon's men climb down by its back door", () => {

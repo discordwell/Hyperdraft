@@ -120,6 +120,13 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
     }
     case "debuff":
       return differs(`debuff ${seen!.drinking.debuff ?? "none"}`, `debuff ${check.is ?? "none"}`);
+    case "scry": {
+      const p = seen!.pending;
+      if (p?.choice !== "scryPlace") return "no scry is pending";
+      const at = (x: number | null | undefined) => (x === undefined ? "" : ` shuffled at ${x ?? "none"}`);
+      const found = `scry [${cardNames(p.window.map((c) => c.uid))}] + [${cardNames(p.revealed.map((c) => c.uid))}]${at(check.shuffledAt === undefined ? undefined : p.shuffledAt)}`;
+      return differs(found, `scry [${cardNames(check.window.map((l) => cardLabel(labels, l)))}] + [${cardNames(check.revealed.map((l) => cardLabel(labels, l)))}]${at(check.shuffledAt)}`);
+    }
     case "nextDrunk":
       return differs(`nextDrunk ${seen!.drinking.next?.text ?? "none"}`, `nextDrunk ${check.is ?? "none"}`);
     case "tell":

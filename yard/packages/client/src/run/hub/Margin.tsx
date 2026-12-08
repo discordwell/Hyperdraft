@@ -1,0 +1,147 @@
+// First-time teaching (office-and-city.md §8): the first time a player meets each new thing, one pencil note in the
+// margin with a pencil arrow to it, at most 8 words, once a profile (`ClientProfile.taught`). It goes once the player
+// acts on that thing or after 6 s. The guided cellar teaches the fight itself, so the notes are off while it runs; a
+// returning player sees none. The layer finds each thing on the page by its mark, so no screen carries teaching code.
+// A note stands where it is read (tidy, 2026-12-06, from the earlier looks): inside the window, its size measured
+// ("Spend a card for its symbols instead." ran off the right edge at 1024), beside its thing and over none of the
+// screen's own words, faces and numbers (note-place.ts), and only over a thing the player can reach: a thing under a
+// look or a dialog is inert, or mostly under a page or a panel, so its note waits (the office's and the map's notes
+// stood over the day off's look drawn over them).
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Snapshot } from "../../shared/app/store.ts";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { useHold } from "./parts.tsx";
+import type { Box, Point } from "./note-place.ts";
+import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place.ts";
+
+export type Note = {
+  readonly id: string;
+  /** At most 8 words (§8). */
+  readonly line: string;
+  readonly on: (s: Snapshot) => boolean;
+  /** The thing it points at: the first element matching, its closest button if it is inside one. */
+  readonly at: string;
+};
+
+const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "board" && s.hub.at === at && !s.resting;
+const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy;
+
+/** §8's table, in the order a run meets them. */
+export const NOTES: readonly Note[] = [
+  { id: "office", line: "The map is the way out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
+  { id: "beat", line: "No lead open: walk the beat.", on: onHub("office"), at: "[data-walk-door]" },
+  { id: "map", line: "Each pin is a lead. One a day.", on: onHub("map"), at: "[data-pin]" },
+  { id: "last-day", line: "Last day. Tomorrow it goes cold.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
+  { id: "red-pencil", line: "Red pencil: a hard case. Pays a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
+  { id: "soured", line: "Gone sour: harder, and no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
+  { id: "red-string", line: "One case, two ways in. Follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
+  { id: "day-off", line: "A day off: rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
+  // Its words say only what is true whatever closed it, and where the reason is (its tooltip, the observation's own):
+  // "Days off are earned: close a case first." showed right after the first case closed, while the day off waited on
+  // a lead followed this act (the tidy look, 2026-12-06).
+  { id: "day-off-closed", line: "Closed today. Point at it for why.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-dayoff][data-closed], [data-thing][data-closed="true"]' },
+  { id: "step", line: "Fill the lit step with these symbols.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
+  { id: "spend", line: "Spend a card for its symbols instead.", on: inFight, at: '[data-region="clip"]' },
+  { id: "wave", line: "More are coming. Here, next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },
+  { id: "rival", line: "If this fills first, it costs you.", on: inFight, at: '[data-region="rival"]' },
+  { id: "optional", line: "Optional. Fill it for a bonus.", on: inFight, at: '[data-optional="true"]' },
+  { id: "choice", line: "Choose where this card goes.", on: (s) => s.screen === "encounter", at: '[data-region="choice-banner"], [data-region="scry-tray"]' },
+];
+
+/** How long a note stands if the player does not act on its thing (§8). */
+export const NOTE_MS = 6000;
+
+/** Whether the page asks for the notes on a frozen picture (`?teach=1`); a frozen page shows none otherwise. */
+function notesWanted(): boolean {
+  const q = new URLSearchParams(globalThis.location?.search ?? "");
+  return q.get("teach") === "1" || !q.has("frozen");
+}
+
+/** The thing a note points at, or null when it is not on the page or a look or dialog covers it (it is inert). */
+function find(sel: string): HTMLElement | null {
+  const el = document.querySelector<HTMLElement>(sel);
+  if (el === null || el.closest("[inert]") !== null) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return el.closest<HTMLElement>("button") ?? el.parentElement;
+  return el;
+}
+
+/** The margin a note keeps from the window's edges. */
+const EDGE = 12;
+
+type Placed = { readonly n: Note; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
+
+const same = (a: Placed, b: Placed) =>
+  a.n.id === b.n.id && a.el === b.el && [a.note.x - b.note.x, a.note.y - b.note.y, a.note.w - b.note.w, a.from.x - b.from.x, a.from.y - b.from.y, a.to.x - b.to.x, a.to.y - b.to.y].every((d) => Math.abs(d) < 0.5);
+
+export function Margin() {
+  const store = useStore();
+  const snap = useSnap();
+  const [placed, setPlaced] = useState<Placed | null>(null);
+  // The note's own size, measured once it is drawn, so it is placed whole.
+  const box = useRef<HTMLDivElement>(null);
+  const off = snap.mode !== "run" || snap.prologue !== null || snap.intro !== null || snap.drawer !== null || !notesWanted();
+  const taught = snap.profile.taught;
+  useLayoutEffect(() => {
+    if (off) {
+      setPlaced(null);
+      return;
+    }
+    const app = document.querySelector<HTMLElement>('[data-region="app"]');
+    const base = app?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const scale = app === null ? 1 : app.getBoundingClientRect().width / (app.offsetWidth || 1);
+    const appW = app?.offsetWidth ?? globalThis.innerWidth;
+    const appH = app?.offsetHeight ?? globalThis.innerHeight;
+    const boxOf = (e: Element): Box => {
+      const r = e.getBoundingClientRect();
+      return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
+    };
+    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0;
+    for (const n of NOTES) {
+      if (taught.includes(n.id) || !n.on(snap)) continue;
+      const el = find(n.at);
+      if (el === null) continue;
+      const apart = (e: Element) => !e.contains(el) && !el.contains(e) && e !== box.current;
+      // A thing with its own label hanging off it (an office plaque, a pin's tag) is read with the label.
+      const thing = [...el.querySelectorAll(".hot-label, [data-pin-tag]")].filter(shown).map(boxOf).reduce(union, boxOf(el));
+      const covers = [...document.querySelectorAll(COVERS)].filter((e) => apart(e) && shown(e)).map(boxOf);
+      if (coveredShare(thing, covers) > 0.5) continue;
+      const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
+      const size = { w: box.current?.offsetWidth || n.line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
+      const at = placeNote(thing, size, [...keep, ...covers], { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE });
+      const next: Placed = { n, el, ...at };
+      setPlaced((was) => (was !== null && same(was, next) ? was : next));
+      return;
+    }
+    setPlaced(null);
+  });
+  // Acting on the thing teaches it.
+  useEffect(() => {
+    if (placed === null) return;
+    const el = placed.el;
+    const id = placed.n.id;
+    const done = () => store.markTaught(id);
+    el.addEventListener("pointerdown", done);
+    return () => el.removeEventListener("pointerdown", done);
+  }, [placed?.el, placed?.n.id, store]);
+  useHold(NOTE_MS, () => placed !== null && store.markTaught(placed.n.id), placed?.n.id ?? null);
+  if (placed === null) return null;
+  const { from, to } = placed;
+  // A pencil arrow, bowed a little, with its head on the thing's edge.
+  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const ux = (to.x - from.x) / len;
+  const uy = (to.y - from.y) / len;
+  const bow = { x: (from.x + to.x) / 2 - uy * 10, y: (from.y + to.y) / 2 + ux * 10 };
+  const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
+  return (
+    <>
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} style={{ left: placed.note.x, top: placed.note.y }}>
+        {placed.n.line}
+      </div>
+      <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
+        <path d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />
+      </svg>
+    </>
+  );
+}

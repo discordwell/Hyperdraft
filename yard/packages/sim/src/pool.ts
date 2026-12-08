@@ -4,30 +4,16 @@
 // returns results in job order.
 
 import { Worker } from "node:worker_threads";
-import { availableParallelism } from "node:os";
-import { execFileSync } from "node:child_process";
+import { lease, machineSlots } from "../../lock/src/index.ts";
+import type { Lease } from "../../lock/src/index.ts";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
 import type { Task, TaskResult } from "./task.ts";
 
 type Envelope = { readonly index: number; readonly job: Job };
 type Reply = { readonly index: number; readonly ok: true; readonly result: unknown } | { readonly index: number; readonly ok: false; readonly error: string };
 
-let fast: number | null = null;
-
-/** The machine's fast cores: on Apple silicon its performance cores (sysctl hw.perflevel0), elsewhere every core. */
-export function fastCores(): number {
-  if (fast !== null) return fast;
-  let n = 0;
-  if (process.platform === "darwin") {
-    try {
-      n = Number(execFileSync("sysctl", ["-n", "hw.perflevel0.physicalcpu"], { encoding: "utf8" }).trim());
-    } catch {
-      n = 0;
-    }
-  }
-  fast = Number.isInteger(n) && n > 0 ? n : availableParallelism();
-  return fast;
-}
+/** The machine's fast cores (the worker lock owns the count). */
+export { fastCores } from "../../lock/src/index.ts";
 
 /**
  * Workers every sim tool, `pnpm game` and `pnpm game:soak` use by default (loops-game, 2026-12-05): the fast cores
@@ -35,7 +21,7 @@ export function fastCores(): number {
  * past 100), at least 1. On this machine's 12 performance cores, 8. `--workers N` sets another.
  */
 export function defaultWorkers(): number {
-  return Math.max(1, fastCores() - 4);
+  return machineSlots();
 }
 
 /**
@@ -44,6 +30,11 @@ export function defaultWorkers(): number {
  * more jobs start, jobs still running are dropped, and their slots stay
  * undefined. The promise resolves with the results in job order. A job that
  * throws rejects the whole run.
+ *
+ * Each thread holds a slot of the machine's worker lock (packages/lock): the
+ * pool starts a thread for each slot it is granted, up to `workers`, and
+ * ends a thread when no job is left for it or another job waits for its
+ * share, giving the slot back.
  */
 export async function runJobs<K extends JobKind>(
   kind: K,
@@ -57,17 +48,22 @@ export async function runJobs<K extends JobKind>(
   const queue: Envelope[] = inputs.map((input, index) => ({ index, job: { kind, input } as Job }));
   const url = new URL("./worker.ts", import.meta.url);
   const threads: Worker[] = [];
+  let slots: Lease | null = null;
   try {
     await new Promise<void>((resolve, reject) => {
       let pending = inputs.length;
       let stopped = false;
+      let alive = 0;
+      // Threads told to end that have not yet: each still holds its slot.
+      let ending = 0;
       const feed = (w: Worker) => {
         const env = queue.shift();
         if (env !== undefined) w.postMessage(env);
       };
-      for (let i = 0; i < n; i++) {
+      const start = () => {
         const w = new Worker(url);
         threads.push(w);
+        alive++;
         w.on("message", (reply: Reply) => {
           if (stopped) return;
           if (!reply.ok) {
@@ -81,14 +77,34 @@ export async function runJobs<K extends JobKind>(
           if (pending === 0 || stop) {
             stopped = true;
             resolve();
+          } else if (queue.length === 0 || slots!.excess > ending) {
+            // No job left for this thread, or another job waits for its share: the thread ends, and once it has, its
+            // slot goes back (with no job left, the pool stops asking for it).
+            const done = queue.length === 0;
+            alive--;
+            ending++;
+            void w.terminate().then(() => {
+              ending--;
+              if (done) slots!.setWant(slots!.held - 1);
+              else slots!.give(1);
+            });
           } else feed(w);
         });
         w.on("error", reject);
         feed(w);
-      }
+      };
+      slots = lease(n, {
+        what: `sim ${kind}`,
+        onGrant: (added) => {
+          if (stopped) return;
+          for (let i = 0; i < added && queue.length > 0; i++) start();
+          if (alive + ending < slots!.held) slots!.setWant(alive + ending);
+        },
+      });
     });
   } finally {
     await Promise.all(threads.map((w) => w.terminate()));
+    (slots as Lease | null)?.release();
   }
   return results;
 }

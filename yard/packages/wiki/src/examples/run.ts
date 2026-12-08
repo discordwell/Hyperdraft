@@ -122,7 +122,7 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold, a relic and a rare card", cold: "vanishes", redPencil: true, hints: ["boot"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
@@ -267,14 +267,14 @@ export const betweenCases: RunExample = {
 
 
 /**
- * The boss case: closing it heals more and offers boss relics and rares; the last act's boss wins the run once its
- * rewards are taken. The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
+ * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins with
+ * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
  * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
  */
 export const boss: RunExample = {
   kind: "run",
   id: "the-boss",
-  title: "The boss case, and the end of the run",
+  title: "The boss case, and the end of the act",
   teaches: [101, 102, 146],
   setup: inCase("the_ledger_cage", {
     day: 12,
@@ -291,32 +291,62 @@ export const boss: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 140 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 180 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 88 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 128 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
-    after({ check: "case", steps: ["done", "done", [2, 3], "open", [0, 3]] }),
+    after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
     play("DC3", "Debtor2"),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 36 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 76 }),
     endTurn("CrossRef2"),
-    after({ check: "case", steps: ["done", "done", "done", "open", [0, 3]] }),
+    after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
     play("DC1", "Ragman"),
-    // He falls: his step fills, the chute's beat opens, and his room is cleared, so his pickers come up at once (rule 180).
-    // The key Cross-Reference left on turn 2 was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
-    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 3]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then 75% of the 45 missing, 33 (rule 101).
+    // He falls (180 HP since tune-cards, 2026-12-06): his step fills, the chute's beat opens, and his room is cleared, so
+    // his pickers come up at once (rule 180). The key Cross-Reference left on turn 2 was lost: Dot's page still took
+    // symbols as that spend began (rule 28).
+    play("DC3", "Ragman"),
+    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
+    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then all of the 45 missing (rule 101; 2026-12-06,
+    // BRIEF 5.14: a full heal between acts).
     endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 58 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 70 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "screen", is: "won" }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "screen", is: "encounter" }, { check: "playing", case: caseId("last_call_at_the_gilded_bell") }, { check: "card", card: "Rare", inDeck: true }),
+  ],
+};
+
+/**
+ * The loft charges interest (teeth, 2026-12-06; the owner, BRIEF 5.10: a fight that can be outlasted for ever is the
+ * conservative play winning). The Ragman hides behind his Debtors for one round, then fights whether or not the debts are
+ * read; the loft's Scene counts down five turns by name (rule 49), then gives him 1 Grit every enemy turn.
+ */
+export const loftInterest: RunExample = {
+  kind: "run",
+  id: "the-loft-charges-interest",
+  title: "The Ragman's loft charges interest",
+  teaches: [48, 49],
+  setup: inCase("the_ledger_cage", {
+    day: 12,
+    deck: [card("D1", "duck"), card("D2", "duck"), card("D3", "duck"), card("D4", "duck"), card("D5", "duck")],
+    shuffles: Array.from({ length: 8 }, () => ["D1", "D2", "D3", "D4", "D5"]),
+    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
+  }),
+  script: [
+    expect({ check: "intent", actor: "scene", is: "Interest due in 5" }, { check: "intent", actor: "Ragman", is: "Open the Ledger: 1 Debtor arrives" }),
+    ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
+    // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
+    play("D1"), play("D2"), play("D3"), endTurn(),
+    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 11" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 1 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 1 }),
+    play("D1"), play("D2"), play("D3"), endTurn(),
+    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 2 }, { check: "intent", actor: "Ragman", is: "Count It Twice: 9 damage twice and gains 1 Grit" }),
   ],
 };
 
@@ -340,4 +370,4 @@ export const coldOpenProfile: RunExample = {
   script: [expect({ check: "playing", case: caseId("night_court") })],
 };
 
-export const runExamples: readonly RunExample[] = [boss, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];
+export const runExamples: readonly RunExample[] = [boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];

@@ -646,10 +646,12 @@
     {
       "n": 43,
       "section": "2.4",
-      "text": "When an optional step fills, its printed reward happens at once.",
+      "text": "When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        96
+      ]
     },
     {
       "n": 44,
@@ -730,17 +732,21 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        76
+      ]
     },
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.",
       "order": false,
-      "terms": [],
+      "terms": [
+        "just in"
+      ],
       "cites": [
         53
       ]
@@ -832,7 +838,7 @@
     {
       "n": 65,
       "section": "2.6",
-      "text": "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 0.75 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.",
+      "text": "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.",
       "order": true,
       "terms": [],
       "cites": []
@@ -922,7 +928,7 @@
     {
       "n": 75,
       "section": "2.6",
-      "text": "**Shaken** makes its owner deal 25% less attack damage.",
+      "text": "**Shaken** makes its owner deal a third less attack damage.",
       "order": false,
       "terms": [
         "Shaken"
@@ -932,7 +938,7 @@
     {
       "n": 76,
       "section": "2.6",
-      "text": "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.",
+      "text": "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts, though an enemy keeps its Exposed the first time after you put Exposed on it.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1024,7 +1030,7 @@
     {
       "n": 85,
       "section": "2.8",
-      "text": "Your **window** is the cards on top of your draw pile that you have seen, in order, and you can look at it at any time.",
+      "text": "Your **window** is the seen cards on top of your draw pile, in order, open to look at any time; a card counts it after its own scry.",
       "order": false,
       "terms": [
         "window"
@@ -1034,7 +1040,7 @@
     {
       "n": 86,
       "section": "2.8",
-      "text": "**Scry N:** reveal the next N unseen cards of your draw pile one at a time, and put each one anywhere in your window or into your discard pile.",
+      "text": "**Scry N:** reveal the next N unseen cards of your draw pile at once, then order them and your window's cards as your window, discarding any for good.",
       "order": false,
       "terms": [
         "Scry N"
@@ -1044,7 +1050,7 @@
     {
       "n": 87,
       "section": "2.8",
-      "text": "Scry stacks: scry 3 then scry 1 lets you order three cards and then place the fourth anywhere among them.",
+      "text": "Scry stacks: a scry can move or discard cards an earlier scry kept, and its new cards start after your window.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1068,7 +1074,7 @@
     {
       "n": 90,
       "section": "2.8",
-      "text": "If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.",
+      "text": "A scry that runs out of unseen cards shuffles your discard pile, less its own discards, in below its cards and reveals on; a scry that reveals no card still counts as a scry.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1150,7 +1156,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "text": "A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, a second card reward of 3 rares (soured or not), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1158,7 +1164,7 @@
     {
       "n": 101,
       "section": "2.10",
-      "text": "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "text": "After the Act 1 and Act 2 bosses you also heal all your missing HP, choose 1 of 3 boss relics, and choose your card from 3 rares.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1166,12 +1172,10 @@
     {
       "n": 102,
       "section": "2.10",
-      "text": "Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).",
+      "text": "Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.",
       "order": false,
       "terms": [],
-      "cites": [
-        96
-      ]
+      "cites": []
     },
     {
       "n": 103,
@@ -1238,7 +1242,7 @@
     {
       "n": 110,
       "section": "2.11",
-      "text": "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).",
+      "text": "The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.",
       "order": false,
       "terms": [
         "Rest",
@@ -1440,7 +1444,7 @@
     {
       "n": 133,
       "section": "2.14",
-      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
+      "text": "On Hard, you heal 3 HP after a case and 90% of your missing HP after a boss, rounded down.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1501,7 +1505,7 @@
     {
       "n": 140,
       "section": "2.15",
-      "text": "An enemy whose text says \"when any step fills\" does that after each step's own on-fill effect.",
+      "text": "An enemy whose text says \"when any step fills\" does that after each step's own on-fill effect, if present as it filled.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1517,7 +1521,7 @@
     {
       "n": 142,
       "section": "2.15",
-      "text": "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
+      "text": "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and may only ask more, perhaps adding its enemy's defeat; an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1545,7 +1549,7 @@
     {
       "n": 145,
       "section": "2.15",
-      "text": "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.",
+      "text": "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes; an encounter's second and later are temporary.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1553,7 +1557,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy of the encounter shows or has shown, defeated or fled: a person is one person.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1591,7 +1595,7 @@
     {
       "n": 150,
       "section": "2.15",
-      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene and Act 1's cold-open variant (an unseen one first), and a seeded replay names that variant, so the profile never changes what a seed deals.",
+      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant, so the profile never changes what a seed deals.",
       "order": false,
       "terms": [
         "profile"
@@ -1801,7 +1805,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hits take no Grit from Mean Drunk.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1909,7 +1913,7 @@
     {
       "n": 185,
       "section": "2.11",
-      "text": "Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.",
+      "text": "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
       "order": false,
       "terms": [],
       "cites": []

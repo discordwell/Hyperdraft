@@ -5,7 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { randomPolicy, rand } from "@yard/sim";
+import { noir } from "@yard/content-noir";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { frameSessions } from "../shared/frames.ts";
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { beat } from "../../src/stage/director.ts";
 import { endTurnEmpty, firstEncounter, mount } from "./stage-harness.ts";
@@ -23,10 +25,20 @@ describe("the stage", () => {
     const hit = m.cues.find((c) => isHit(c.d));
     expect(hit, "the Ragpicker's hit").toBeDefined();
     const t = hit!.t;
-    // Wind-up: in the 100 ms before the hit the Ragpicker pulls back, away from Augie, still in its idle pose.
-    const windUp = m.look(1, t - 10)!;
-    expect(windUp.x).toBeGreaterThan(slot);
+    // Out of the row: the Ragpicker cannot reach Augie from its slot, so in the act's lead it steps out toward him (the
+    // owner, BRIEF 5.4: a blow reaches the man it hits), then winds up from there, pulled back, still in its idle pose,
+    // and in the lead's last 40 ms travels in (notes/motion-design.md 4.6).
+    const act = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "start")!.t;
+    expect(m.look(1, act)!.x).toBeCloseTo(slot, 3);
+    let out = slot;
+    for (let u = act; u < t - 45; u += 8) out = Math.min(out, m.look(1, u)!.x);
+    expect(out).toBeLessThan(slot - 40);
+    const windUp = m.look(1, t - 45)!;
+    expect(windUp.x).toBeGreaterThan(out + 10);
+    expect(windUp.x).toBeLessThan(slot);
     expect(windUp.pose).toBe("idle");
+    // The travel in ends on the blow the timeline lays, wherever it lands in the act (stage/driver.ts `firstBlow`).
+    expect(m.look(1, t - 5)!.x).toBeLessThan(windUp.x - 20);
     // S12, 40 ms after the hit starts: the attack pose at full lunge; Augie in his hurt pose, flashing paper, knocked back.
     const enemy = m.look(1, t + 40)!;
     const augie = m.look("augie", t + 40)!;
@@ -37,9 +49,10 @@ describe("the stage", () => {
     expect(augieAt - augie.x).toBeGreaterThan(10);
     // Hit-stop: the attacker holds its lunge until the stop ends.
     expect(m.look(1, t + beat.strike + 60)!.x).toBe(enemy.x);
-    // Return: back in its slot, idle, by the end of its act; Augie stands where he stood.
+    // Return: back in its slot, idle, once it has walked home (at most ui-v2's longest walk after the hit's window); Augie
+    // stands where he stood.
     const end = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "end")!.t;
-    const after = m.look(1, end + beat.ret + 10)!;
+    const after = m.look(1, Math.max(end + beat.ret, t + hit!.d.dur + beat.walkMax) + 10)!;
     expect(after.pose).toBe("idle");
     expect(Math.abs(after.x - slot)).toBeLessThan(1);
     expect(Math.abs(m.look("augie", end + 400)!.x - augieAt)).toBeLessThan(1);
@@ -117,44 +130,39 @@ describe("the stage", () => {
     expect(augie.rotation).toBe(0);
   });
 
-  it("ends every replay of random runs with each figure at rest and the lamp on Augie", () => {
+  it("ends every replay from the recorded fight states with each figure at rest and the lamp on Augie", () => {
     let checked = 0;
-    for (const seed of [2, 5, 8, 11, 14]) {
+    // Every fight state real play recorded (loops/frames.jsonl): from each, the turn ended (most) or a card played.
+    let n = 0;
+    for (const { frame, obs } of frameSessions((o) => o.screen.view === "encounter" && o.legal.length > 0)) {
       const m = mount({ prune: true });
-      m.store.newRun("regular", { seed, mode: "fixture" });
+      m.store.load(saveSession(noir, structuredClone(frame.save)));
       m.settle();
       m.run(400);
-      const r = rand(seed * 977);
-      for (let i = 0; i < 90; i++) {
-        const snap = m.store.getSnapshot();
-        if (snap.screen === "room9") m.store.dismissRoom9();
-        const obs = m.store.getSnapshot().obs;
-        if (obs === null || obs.screen.view === "over") break;
-        // Mostly end the turn, so enemy turns come often.
-        const ends = legalOf(obs, "endTurn");
-        const key = ends.length > 0 && r.below(2) === 0 ? ends[ends.length - 1]!.key : randomPolicy(r, obs.legal).key;
-        expect(m.store.press(key)).toBeNull();
-        m.settle();
-        m.run(1200);
-        const d = m.driver();
-        if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
-        const t = m.now();
-        expect(d.director.lampHolder(), `seed ${seed} step ${i}`).toBe("augie");
-        for (const [who, rig] of d.director.rigs) {
-          const s = m.look(who, t)!;
-          const at = `seed ${seed} step ${i} ${String(who)}`;
-          expect(rig.leaveAt, at).toBeNull();
-          expect(s.pose, at).toBe(rig.rest);
-          expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
-          expect(s.y, at).toBeCloseTo(rig.feetY, 3);
-          expect(s.ink, at).toBe(false);
-          expect(s.drain, at).toBe(0);
-          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : rig.kind === "fighter" ? 0.55 : 0, 3);
-        }
-        expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
-        checked++;
-        m.run(400);
+      const ends = legalOf(obs, "endTurn");
+      const plays = legalOf(obs, "play");
+      const key = n++ % 3 === 2 && plays.length > 0 ? plays[0]!.key : ends.length > 0 ? ends[ends.length - 1]!.key : obs.legal[0]!.key;
+      expect(m.store.press(key)).toBeNull();
+      m.settle();
+      m.run(1200);
+      const d = m.driver();
+      if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
+      const t = m.now();
+      expect(d.director.lampHolder(), frame.id).toBe("augie");
+      for (const [who, rig] of d.director.rigs) {
+        const s = m.look(who, t)!;
+        const at = `${frame.id} ${String(who)}`;
+        expect(rig.leaveAt, at).toBeNull();
+        expect(s.pose, at).toBe(rig.rest);
+        expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
+        expect(s.y, at).toBeCloseTo(rig.feetY, 3);
+        expect(s.ink, at).toBe(false);
+        expect(s.drain, at).toBe(0);
+        expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : rig.kind === "fighter" ? 0.55 : 0, 3);
       }
+      expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
+      checked++;
+      m.run(400);
     }
     expect(checked).toBeGreaterThan(60);
   });

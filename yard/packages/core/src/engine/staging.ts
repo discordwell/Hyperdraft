@@ -60,7 +60,7 @@ export function openNextBeat(es: EncSim, was: number): void {
   enc.stage.augie = beatStart(def, open);
   const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
-  es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line });
+  es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
 }
 
 /** Rule 175 and a beat's line show until your next action. */

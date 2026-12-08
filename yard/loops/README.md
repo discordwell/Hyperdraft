@@ -6,12 +6,12 @@ enough to run after every change, and neither needs the other.
 
 | Command | Loop | What it does | When |
 |---|---|---|---|
-| `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. About 20 s. | After every change |
-| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate and a small fire census. About 70 s. | Before a step is called done |
+| `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
+| `pnpm game:soak` | gameplay | The slow tests that play whole runs, the trace gate, the behaviour digest under a planted move, the sweeps whose samples `pnpm game` runs, a small fire census, the harness runner's dry run through real lanes, the lanes' tests and the machine's. Its budget is 6 minutes. On 4 workers its own work is more than 6 minutes can hold (12 to 13 minutes on a loaded machine, 2026-12-07; 48 before L1); on 8, the same files' times give about 5 minutes (an estimate; not yet run on 8). `--lab` adds the strategy lab's acceptance, 20 to 40 minutes. | Before a step is called done; `--lab` after a change to the lab, the pilots or the sim's search, and before a review stop |
 | `pnpm game:frames` | gameplay | Plays the game headless and records the frames the graphics loop draws (`loops/frames.jsonl`). About 30 s; under a second when the game has not changed. | After a change to the game, before the graphics loop runs |
-| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes. | After every change |
-| `pnpm gfx:input` | graphics | Builds the client and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 1 minute. | After a change to input |
-| `pnpm full` | neither | Integration: whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
+| `pnpm gfx` | graphics | Typechecks the client, then side by side runs its unit tests (all but `*.soak.test.ts`) and builds it, loads every recorded frame with motion frozen, checks what each draws and photographs it, writes each frame's facts at five sizes, then draws what a hook draws with no save behind it (card and lead galleries, the symbol sheet, the title). Never plays the game. About 2 minutes, plus about 4 for the facts after a change to the client. | After every change |
+| `pnpm gfx:input` | graphics | Builds the client, runs the resize sweep, and checks drag, aim, keys, touch, tooltips, drawers and motion on loaded states, each a frame or a fixture, never a whole game. About 3 minutes. | After a change to input |
+| `pnpm full` | neither | Integration: the client's slow unit tests (`packages/client/test/**/*.soak.test.ts`), whole runs clicked through a real browser, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). Tens of minutes. | Once, before a review stop |
 
 How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 [the graphics loop](#the-graphics-loop). [What neither loop covers](#what-neither-loop-covers) is `pnpm full`'s.
@@ -23,10 +23,19 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
   the art: set `YARD_ART_OUT` to the frozen art folder, for example
   `export YARD_ART_OUT=<main checkout>/art-runs/yard-noir/final/B-frozen-1205c`. Without it the build draws its
   stand-ins and the checks hold those instead.
+- Every loop, sim command, wiki and players command and the text game takes `--game <id>`: the game by its manifest,
+  `yard/games/<id>/game.json` (`packages/core/src/manifest.ts`), four-dollars when none is given. A step or command
+  that needs a part the game lacks (a wiki, a client, a recorded trace, the STAND-IN bench's cases) says which part:
+  `pnpm game` lists such a step as not run, and a command that needs it refuses. The graphics loops draw four-dollars
+  alone until the client takes a game's skin (BUILD.md X5).
 - The graphics loop draws only what the gameplay loop recorded: run `pnpm game:frames` once first. `pnpm gfx` and
   `pnpm gfx:input` stop with "run `pnpm game:frames` first" when `loops/frames.jsonl` is missing.
 - The machine is shared. Each sim and gameplay command takes `--workers N`; its default is the fast cores less 4.
-  `pnpm gfx` uses four browser pages, `pnpm gfx:input` four Playwright workers, both on port 4831.
+  Every sim pool, lab pool and loop test step takes its threads from one worker lock for the machine
+  (`packages/lock`, 8 slots here): a job waits for its share and runs on what it is granted, and `--workers` narrows
+  a job but never widens the machine. `pnpm lock` prints who holds the slots.
+  `pnpm gfx` uses four browser pages, `pnpm gfx:input` four Playwright workers, both on port 4831 (`YARD_GFX_PORT`
+  moves it when another worktree's loop holds it).
 
 ## The contract between the loops
 
@@ -45,7 +54,8 @@ The gameplay side owns both halves of the contract. The graphics side reads them
 
   A frame's id says where its state came from: `run/<skill>/<difficulty>/<seed>/<n>` is the state after `n` actions of
   that skill's whole run on that seed, `encounter/<skill>/<seed>/<n>` the same in a sampled encounter (a random deck,
-  as the fire census draws them). `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
+  as the fire census draws them), and `encounter/<skill>/<case>/<seed>/<n>` one of that case alone, played when an Act 1
+  case's beat has no frame after a round. `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
   Hard run) records that whole run state by state, to look at what led to a frame.
 
   Tags come from this vocabulary and no other, as `packages/sim/src/frames.ts` (`frameTags`) settles them:
@@ -58,14 +68,19 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `turn-start` | A player turn has just started: the step into this state started it and nothing is played yet (a run's cold open counts). |
   | `tell` | A wave's tell shows: the Scene's, or a waiting enemy due next turn. |
   | `wave-in` | A wave came in at the end of the enemy turn just played; the new turn has just started. |
+  | `just-in` | An enemy came in during this turn (a cleared room, a step's call, a last wave again): it will not act in the coming enemy turn, and its intent is for the turn after (rule 54, the observation's `justIn`). |
   | `choice:<kind>` | A choice is pending: a card's (`scryPlace`, `topdeck`, `exhaustFromHand`) or a reward's (`card`, `eliteRelic`, `bossRelic`). |
   | `drunk:<n>` | Augie's Drunk. |
   | `hand:<n>` | Cards in hand. |
   | `enemies:<n>` | Enemies standing. |
   | `dying` | The coming enemy turn, after Block, takes all of Augie's HP (the observation's `incoming.afterBlock` >= HP). |
-  | `screen:board`, `screen:study`, `screen:fence`, `screen:reward`, `screen:relic`, `screen:won`, `screen:lost` | A screen between fights: the observation's view (`reward` is a card reward, `relic` an elite's or the boss's relic). |
+  | `screen:office`, `screen:study`, `screen:shop`, `screen:reward`, `screen:relic`, `screen:won`, `screen:lost` | A screen between fights: the observation's view (`office` is the board, drawn as Augie's office; `shop` the Fence; `reward` is a card reward, `relic` an elite's or the boss's relic). |
   | `screen:rest` | The board just after a rest healed: the save is that board, and the client plays its rest beat over it (Rest has no view). |
+  | `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file` | A place between cases drawn from an office frame (office-and-city.md §1.1): the same save, opened on the city map, a district, the day's close scene or the case file (`__yard.place`). Of each act, the office with the most leads gives them; its id is the office's with `#` and the place. |
+  | `screen:card`, `screen:prologue` with `prologue:<phase>` | The card before a case (each act's first case's first turn) and the run's opening (`freeze`, `black`, `panel0`, `panel3`; the first run's cold open), drawn over that frame's save. |
   | `day:<n>` | The day of the act. On every frame. |
+  | `act:<n>` | The act (1 to 3). On every frame. |
+  | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |
   | `leads:<n>` | Leads open on the board (with `screen:board` or `screen:rest`). |
 
 Beside the frame file the graphics loop draws the client's own frames (`packages/client/gfx/client-frames.ts`, written
@@ -88,10 +103,10 @@ neither loop's; change it only when a task says so.
 | `packages/sim` | gameplay |
 | `packages/players` | gameplay |
 | `packages/wiki` | gameplay |
-| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/.gitignore` | gameplay |
+| `loops/game.ts`, `loops/soak.ts`, `loops/frames.ts`, `loops/steps.ts`, `loops/shared-worker.ts`, `loops/.gitignore` | gameplay |
 | `vitest.config.ts` | gameplay |
 | `packages/client` | graphics |
-| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/full.ts` | graphics |
+| `loops/gfx.ts`, `loops/gfx-input.ts`, `loops/facts.ts`, `loops/full.ts` | graphics |
 
 In `package.json`, each loop's own script lines (`game`, `game:soak`, `game:frames`; `gfx`, `gfx:input`, `full`)
 belong to its owner.
@@ -99,33 +114,76 @@ belong to its owner.
 ## The gameplay loop
 
 - **`pnpm game`** runs side by side: `tsc` on each gameplay package, their tests and bins (`tsconfig.test.json`), the
-  loops, and the client (the contract: compiled, never built or tested); vitest's `game` project (every gameplay
-  package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules' examples, the
-  text game, the players' and the sims' unit tests); and `wiki:check`. It prints one line a step and the output of a
-  step that failed.
-- **`pnpm game:soak`** runs vitest's `soak` project, the `*.soak.test.ts` files, which play whole runs or thousands of
-  encounters and searches, and the trace gate; beside it the fire census at a small size
-  (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant or a run that never ends.
-  Every soak test carries its own timeout, long enough for a loaded machine.
+  loops, and the client (the contract: compiled, never built or tested); vitest's `game` and `game-isolated` projects
+  (every gameplay package's `*.test.ts` but the slow ones: the engine, the content and every content lint, the rules'
+  examples, the text game, the players' and the sims' unit tests, the worker lock's, the loops' own
+  `loops/*.test.ts`, and the wiki built with every check `pnpm wiki:check` runs, in `packages/wiki/test/build.test.ts`),
+  less the tests tagged `sweep`; and the harness's own steps (`yard ledger check`, the harness's tests, `tsc -p
+  harness`, the shapes' and briefs' tests, intake's, the stop page's and the restart job's tests, the screen checks'
+  and readers' tests, the story checks' tests and `tsc -p packages/lint`, the art check's tests and `tsc -p
+  tools/art/check`). It prints one line a step and the output of a step that failed. The vitest projects' steps hold the worker lock's slots while they run.
+- **`pnpm game:soak`** runs, side by side: vitest's `soak` project (the `*.soak.test.ts` files, which play whole runs
+  or thousands of encounters and searches); `soak-trace`, the trace gate and the behaviour digest over its items, on the trace gate's own threads; the
+  fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
+  or a run that never ends, and after it the sweeps (`sweeps`); the harness runner's dry run (`harness/test/dryrun`,
+  about 4 minutes): the stage graph walked on stubs through every failure path, each lane stage through a real lane of
+  a scratch repository with a bare remote; the lanes' tests (`harness/test/stage`, about 50 s): `stage start`,
+  checkpoints and `stage end` on scratch repositories; and `advance` in its lanes (`harness/test/lanes-run`, about 35
+  s): a check file refused at `run.stage-end`, a session killed mid-lane, a late row, a stage parked and resumed; and
+  the machine's tests (`harness/test/machine`, about 40 s): the reaper, the disk plan, jobs, the bench and the browser
+  guard, on processes and scratch folders of their own. Every soak test carries its own timeout, long enough for a
+  loaded machine. `--lab` adds `lab-soak`, the strategy lab's acceptance (`packages/discover/test/*.soak.test.ts`: lab
+  passes on the planted and probe games at 2 workers each, 20 to 40 minutes, more than any soak's budget): run it after
+  a change to the lab, the pilots or the sim's search, and before a review stop.
+- **A loop's budget at a stage end** (DESIGN 2.5, L86): `stage end` reads the bench (`pnpm yard bench`) just before
+  each loop and scales the budget only for load from outside the harness's own process tree, by at most 2. The bench's
+  work is fixed, so a loop slowed by its own tests earns nothing. `pnpm game` itself prints its time and does not stop
+  at its budget.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
   change to the game or the bots does: `node packages/sim/bin/trace.ts --write`.
-- **The tiers** are vitest projects in `vitest.config.ts`: a test file is slow (`*.soak.test.ts`) when it plays
-  whole runs or many searches. Split a file whose cheap part should stay in `pnpm game` (search.test.ts' spend
-  scoring is spend.test.ts; its tree against brute force is search.soak.test.ts).
+- **Proving a refactor that moves state** (BUILD.md X2). The trace gate hashes the state, so a move of one field
+  changes it. These hold behaviour instead. Before the refactor: `pnpm sim:digest --out <file>` (the legal actions
+  offered, the action taken, the health and each result, over the trace gate's items, 2 threads), `pnpm gfx:pictures
+  record loops/frames.jsonl --out <records>` (each frame as its start and the actions that reach it) and `pnpm
+  gfx:pictures take A`. After it: `pnpm sim:digest --against <file>` (exit 1 on any change), `pnpm gfx:pictures
+  convert <records> --out <frames>` (the frames made again in the new build; a frame whose path now plays to another
+  moment is refused), `pnpm gfx:pictures take B --frames <frames>` and `pnpm gfx:pictures diff A B`, which names each
+  changed picture's box and any shift of up to 4 px. A take draws in software and in two browsers, and lists a frame
+  the two drew differently as unsteady instead of judging it. About 1 s a frame.
+- **The tiers** are vitest projects in `vitest.config.ts`, which reads each file to place it, so a new file needs no
+  line there. A test file is slow (`*.soak.test.ts`) when it plays whole runs or many searches. Split a file whose
+  cheap part should stay in `pnpm game` (search.test.ts' spend scoring is spend.test.ts; its tree against brute force
+  is search.soak.test.ts), or run the same checks on a sample: `fork-meter.suite.ts` holds the fork meter's checks,
+  which `fork-meter.test.ts` runs on 3 greedy runs and `fork-meter.soak.test.ts` on whole T2 runs (`lead-board` the
+  same). One test over the whole content whose file's other tests are its sample carries the `sweep` tag (`it(name, {
+  tags: ["sweep"] }, fn)`, its work inside the test): `pnpm game` skips it and `pnpm game:soak` runs it. A test that
+  plays many runs or fights can run twice in its file, on the whole input tagged `sweep` and on a small one untagged as
+  `pnpm game`'s sample, each played in the first test that reads it (L2, 2026-12-08: the census's T2 runs, the behaviour
+  digest's share, sim:spread's three runs, lint 6's model over the whole content, and extra loose's elite takes).
+- **Shared workers.** The `game` project's files share a worker, which evaluates the engine, the content and the sim
+  once instead of once a file (L1, 2026-12-07). A file that mocks a module (`vi.mock`) runs isolated in
+  `game-isolated`, found by reading the files. `loops/shared-worker.ts` fails a shared file that leaves `process.env`
+  or the working folder changed: put it back in `afterEach`, as `loops/steps.test.ts` does.
 - **`pnpm game:frames`** writes `loops/frames.jsonl` (and keeps it in `loops/.cache`, keyed by a hash of the engine,
   content and bots, so an unchanged game costs nothing; `--force` plays again). Its states are real play by the named
   skills, in rounds until every needed item has one, and a small set of them is kept that covers: every value of the
-  vocabulary above (each Act 1 case, beat, tier, choice, Drunk 0, 3, 5 and 10, hands of 3 to 10, 1 to 6 enemies,
-  every screen, the board with 2 to 5 leads; rows of 7 to 9 where real play shows them); every Act 1 case's every
-  beat (its first turn and a later one, a tell, a wave in, where real play shows them); each screen between fights on
+  vocabulary above (each case of all three acts, each act and each later act's card, beat, tier, choice, Drunk 0, 3,
+  5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the won run's ending among them, the office with 2 to 5
+  leads; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a
+  tell, a wave in, where real play shows them), and Acts 2 and 3's cases' beats and tells where real play shows them; each screen between fights on
   an early, a middle and a late day; and every state of one whole fight of the first case, the wine cellar and Big
   Sal's office (cards played, energy spent, a choice open: what no tag tells apart). The report
   (`loops/.cache/frames-<hash>.report.txt`) names the frame each item got; the command fails when a vocabulary value,
   a case's beat or a whole fight has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one
   whole run instead, every K-th state and the last, to `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or
   `--out PATH`.
+- **Tunings** (BRIEF 5.11): the game has two named tunings, loose (the default) and extra loose. `pnpm game` checks
+  the default; `pnpm game:soak --tuning extra-loose` plays the slow tests under extra loose (YARD_TUNING), the census
+  under it, and the trace gate against `test/trace/digest.extra-loose.txt` (`node packages/sim/bin/trace.ts --tuning
+  extra-loose [--write]`); `pnpm game:frames --tuning extra-loose` writes `loops/frames.extra-loose.jsonl`, so the
+  graphics loop can draw either.
 - **After a change**: `pnpm game`; before calling a step done, `pnpm game:soak`, and `pnpm game:frames` when the game
   changed, so the graphics side draws the game as it now is. A change to the game changes which states the frames
   hold and their ids; the graphics side reads the new ones on its next run.
@@ -141,8 +199,9 @@ name every legal action, and take a number from the list or the action's name.
 - **`pnpm play:session <verb> --dir D`**: a run folder, one process a batch, which a model player uses one shell
   call at a time: `new --dir D --seed N` starts the run; `act --dir D "c1; c2; ..."` applies commands in order (a
   batch stops when the screen changes under it, a fight ending or a choice opening, and says which commands it did
-  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON) and `check` (the player's
-  report) read it.
+  not apply); `show`, `replay` (every logged hash checked), `summary` (the result as JSON), `check` (the player's
+  report) and `turns` (the run as game state, a block a turn: the status, the options, what was done, what followed;
+  `--fights elite,boss` keeps those fights' turns) read it.
 
 `packages/players/test/text-game.soak.test.ts` plays a whole Act 1 run to its end through each door with the
 expert's choices (in the slow tier).
@@ -163,6 +222,20 @@ expert's choices (in the slow tier).
    id the loop builds and draws only (no typecheck, unit tests or drawn suite). `--frames <file>` (or
    `YARD_FRAMES=<file>`) draws another frame file alone, such as one whole run from `pnpm game:frames --every 1`.
 4. After a change to input, run `pnpm gfx:input` (a file or `-g "a title"` narrows it).
+5. Resizing (BRIEF 5.13) is gfx:input's `resize.spec.ts`: each kind of screen dragged, flung, snapped, taken full
+   screen and zoomed a frame at a time, every frame read after layout and before paint (`gfx/resize.ts`). To film it
+   for a look, `node packages/client/gfx/resize-capture.ts --label NAME [--dist DIR] [--screens fight,fence]` writes
+   a film, a strip and the findings per screen to `packages/client/shots/resize/NAME/`. Before the input tests,
+   gfx:input runs the resize sweep (`loops/resize.ts`, `pnpm gfx:resize` alone, about 2 minutes on 2 pages): every
+   kind of screen walked through the grid's five sizes and back a frame at a time and held to three tests (no blank
+   frame, the layout after a resize equals a fresh page's, nothing moves farther than the window's edge moved), plus
+   three planted faults that must fail. It writes `loops/.cache/resize/record.json`, which `screen.resize-sweep` reads.
+6. Frame facts (`loops/facts.ts`, `pnpm gfx:facts` alone) run after the frames pass: one JSON file of facts for every
+   frame at each of the five sizes of `harness/targets.ts` `SIZE_GRID`, in `loops/.cache/facts/` (not in git), with
+   `index.json` (which file holds which frame at which size) and `report.json`. While it reads a page it holds the
+   facts to the live checks (words at rest, a control inside the window, the move-on control, an overlay over the
+   hand) and fails on any difference, then lays three planted faults that must show. Cached by the frame, the build
+   and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed.
 
 ### How the frames pass works
 
@@ -195,6 +268,14 @@ gameplay loop's to hold (`packages/protocol/test/truth`).
 ## What neither loop covers
 
 `pnpm full` runs these once, before a review stop, because each needs a game played through the page:
+
+- The client's session over many played actions, with the sim's random or search player
+  (`packages/client/test/**/*.soak.test.ts`, run first): a save restored after every step of random runs (`save`), undo
+  and redo over random play (`undo`), the event player landing on `observe()` after every step of whole runs
+  (`replay`), the guided cellar left at each action of its script (`guided`), the run's account and the profile over
+  whole runs (`account`), and the cue table over four runs' events (`cues`). The client's other unit tests read the
+  recorded frames (`test/shared/frames.ts`) and never play: the screen truth, the band's ghosts, the stage at rest
+  after a replay, the previews and every control's key (`truth`, `band`, `stage`, `preview`, `controls`).
 
 - A whole run clicked through the real controls, the page's observation equal to a Node copy after every action, and
   every executable example clicked (`e2e/act1.spec.ts`): the joint between the client's session and the engine on

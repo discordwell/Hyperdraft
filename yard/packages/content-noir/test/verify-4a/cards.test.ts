@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardUid } from "@yard/core";
-import { begin, block, choose, done, drunk, edit, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, spendLimit, st, up, view, windowOf } from "./fixture.ts";
+import { begin, block, choose, done, drunk, edit, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, scryDrop, spendLimit, st, up, view, windowOf } from "./fixture.ts";
 
 const exhausted = (s: Parameters<typeof enc>[0]) => enc(s).piles.exhausted.map((u) => u as number);
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
@@ -111,10 +111,15 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(3);
   });
 
-  // "Scry 3. If your window holds 4 or more cards, gain 1 energy."
-  it("Eyes Open from an empty window: window 3, no energy", () => {
+  // "Scry 3. If your window holds 3 or more cards, gain 1 energy." (2026-12-06: 3, not 4)
+  it("Eyes Open from an empty window: its own Scry 3 makes the window 3, so 1 energy back", () => {
     const s = scryAllBack(play(begin("v4_post", ["eyes_open"], { pad: PAD12 }), 1));
-    expect([windowOf(s).length, energy(s)]).toEqual([3, 2]);
+    expect([windowOf(s).length, energy(s)]).toEqual([3, 3]);
+  });
+  it("Eyes Open with a scried card put in the discard pile: window 2, no energy", () => {
+    let s = play(begin("v4_post", ["eyes_open"], { pad: PAD12 }), 1);
+    s = scryDrop(s, 1);
+    expect([windowOf(s).length, energy(s)]).toEqual([2, 2]);
   });
   it("Eyes Open after Canvass: window 7, 1 energy back", () => {
     let s = scryAllBack(play(begin("v4_post", ["canvass", "eyes_open"], { pad: PAD12 }), 1));
@@ -132,40 +137,26 @@ describe("cards with part 4 vocabulary", () => {
     expect([st(s, 1, "shaken"), block(s)]).toEqual([3, 8]);
   });
 
-  // "Take 2 boxes off the rival's meter. Apply 2 Shaken to all enemies."
-  it("Cold Feet: meter 2 to 0, and 2 Shaken", () => {
-    let s = end(end(begin("v4_rival", Array(10).fill("f_none"), { pad: ["cold_feet", ...PAD12] })));
-    expect(meter(s)).toBe(2);
-    s = play(s, 11);
-    expect([meter(s), st(s, 1, "shaken")]).toEqual([0, 2]);
+  // "Apply 2 Bleeding. Deal 4 damage, plus 2 for each Bleeding on the target." (2026-12-06)
+  it("Twist the Knife on a fresh target: 2 Bleeding, then 4 + 2 x 2 = 8", () => {
+    const s = play(begin("v4_post", ["twist_the_knife"]), 1, 1);
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([2, 192]);
   });
-  it("Cold Feet: the meter never goes below 0; with no rival it is just Shaken", () => {
-    const s = play(begin("v4_rival", ["cold_feet"]), 1);
-    expect(meter(s)).toBe(0);
-    const t = play(begin("v4_two", ["cold_feet"]), 1);
-    expect([st(t, 1, "shaken"), st(t, 2, "shaken")]).toEqual([2, 2]);
+  it("Twist the Knife after Mark: 6 Bleeding, 16, and the Bleeding stays", () => {
+    const s = play(play(begin("v4_post", ["mark", "twist_the_knife"]), 1, 1), 2, 1);
+    expect([st(s, 1, "bleeding"), hp(s, 1)]).toEqual([6, 184]);
   });
 
-  // "Apply 2 Shaken. If the target has 4 or more Shaken, Fill 1."
-  it("Twist the Knife on a fresh target: 2 Shaken, no Fill", () => {
-    const s = play(begin("v4_steps", ["twist_the_knife"]), 1, 1);
-    expect([st(s, 1, "shaken"), ...placed(s)]).toEqual([2, 0, 0, 0]);
-  });
-  it("Twist the Knife after Sweet Talk: 4 Shaken, Fill 1", () => {
-    const s = play(play(begin("v4_steps", ["sweet_talk", "twist_the_knife"]), 1, 1), 2, 1);
-    expect(placed(s)).toEqual(["done", 0, 0]);
-  });
-
-  // "Gain 4 Block, plus 2 for each Paired card in your hand."
-  it("Jimmy first in a hand of four Paired cards: 4 + 8", () => {
+  // "Deal 3 damage twice, plus once for each Paired card in your hand." (2026-12-06)
+  it("Jimmy first in a hand of four Paired cards: 2 + 4 hits of 3", () => {
     const s = begin("v4_post", ["jimmy", "f_lips", "f_lips", "f_key", "f_key"]);
     expect(paired(s)).toEqual([1, 2, 3, 4, 5]);
-    expect(block(play(s, 1))).toBe(12);
+    expect(hp(play(s, 1, 1), 1)).toBe(182);
   });
-  it("Jimmy last, Paired with the key before it: its own pairing does not count, 4 + 2", () => {
+  it("Jimmy last, Paired with the key before it: its own pairing does not count, 2 + 1 hits", () => {
     const s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "jimmy"]);
     expect(paired(s)).toEqual([4, 5]);
-    expect(block(play(s, 5))).toBe(6);
+    expect(hp(play(s, 5, 1), 1)).toBe(191);
   });
 
   // "The next card you play this turn has Both. Draw 1 card."
@@ -265,27 +256,6 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(end(begin("v4_post", ["loose_thread"], { pad: PAD12 }), [1])).length).toBe(7);
   });
 
-  // "Fill 1 on the optional step. Draw 1 card."
-  it("Second Opinion puts 1 on a 3-book optional step and draws 1", () => {
-    const s = play(begin("v4_opt", ["second_opinion"], { pad: PAD12 }), 1);
-    expect(opt(s)?.placed).toBe(1);
-    expect(hand(s).length).toBe(5);
-  });
-  it("Second Opinion with no optional step only draws", () => {
-    const s = play(begin("v4_post", ["second_opinion"], { pad: PAD12 }), 1);
-    expect([placed(s)[0], hand(s).length]).toEqual([0, 5]);
-  });
-
-  // "Deal 3 damage for each different symbol in your window."
-  it("Elementary after Canvass shows boot, lens, lips (lips twice): 9", () => {
-    let s = scryAllBack(play(begin("v4_post", ["canvass", "elementary", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", "f_lips", ...PAD12] }), 1));
-    s = play(s, 2, 1);
-    expect(hp(s, 1)).toBe(191);
-  });
-  it("Elementary with no window: 0", () => {
-    expect(hp(play(begin("v4_post", ["elementary"]), 1, 1), 1)).toBe(200);
-  });
-
   // "Deal 4 damage twice. If your window holds 4 or more cards, deal 4 damage twice."
   it("Telegraphed with no window: 8", () => {
     expect(hp(play(begin("v4_post", ["telegraphed"]), 1, 1), 1)).toBe(192);
@@ -295,12 +265,12 @@ describe("cards with part 4 vocabulary", () => {
     expect(hp(s, 1)).toBe(184);
   });
 
-  // "Deal 3 damage for each different symbol among the other cards in your hand."
-  it("Theory with boot, lens, lips, key in hand: 12", () => {
-    expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(188);
+  // "Deal 3 damage once, plus once for each different symbol among the other cards in your hand." (2026-12-06)
+  it("Theory with boot, lens, lips, key in hand: 5 hits of 3", () => {
+    expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(185);
   });
-  it("Theory with a wild, a blank and its own boot only: 0", () => {
-    expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(200);
+  it("Theory with a wild, a blank and its own boot only: 1 hit of 3", () => {
+    expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(197);
   });
 
   // "Scry 3. Put a card from your hand on top of your draw pile."
@@ -315,10 +285,14 @@ describe("cards with part 4 vocabulary", () => {
     expect(enc(s).pending).toBeNull();
   });
 
-  // "Scry 3. If your window shows 4 or more different symbols, draw 2 cards."
-  it("Cross-Check with three kinds in the window draws nothing", () => {
-    const s = scryAllBack(play(begin("v4_post", ["cross_check", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", ...PAD12] }), 1));
+  // "Scry 3. If your window shows 3 or more different symbols, draw 2 cards." (2026-12-06: 3, not 4)
+  it("Cross-Check with two kinds in the window draws nothing", () => {
+    const s = scryAllBack(play(begin("v4_post", ["cross_check", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lens", ...PAD12] }), 1));
     expect(hand(s).length).toBe(4);
+  });
+  it("Cross-Check with three kinds in the window draws 2", () => {
+    const s = scryAllBack(play(begin("v4_post", ["cross_check", "f_none", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", ...PAD12] }), 1));
+    expect(hand(s).length).toBe(6);
   });
   it("Cross-Check after Canvass with four kinds draws 2", () => {
     let s = scryAllBack(play(begin("v4_post", ["canvass", "cross_check", "f_none", "f_none", "f_none"], { pad: ["f_boot", "f_lens", "f_lips", "f_key", ...PAD12] }), 1));
@@ -432,10 +406,10 @@ describe("cards with part 4 vocabulary", () => {
     expect(spendLimit(end(play(begin("v4_post", ["under_the_table"], { pad: PAD12 }), 1)))).toBe(2);
   });
 
-  // "Your Drunk becomes 0. Draw 1 card. Exhaust." (the bill, 2026-12-03)
-  it("Black Coffee after Bathtub Gin: Drunk 0, and it replaces itself", () => {
-    const s = play(play(begin("v4_post", ["bathtub_gin", "bathtub_gin", "black_coffee"], { pad: PAD12 }), 1), 3);
-    expect([drunk(s), spendLimit(s), hand(s).length]).toEqual([0, 2, 4]);
+  // "Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust." (its new job, 2026-12-06)
+  it("Black Coffee after two Bathtub Gins: draws 1 + 4, then Drunk 0", () => {
+    const s = play(play(play(begin("v4_post", ["bathtub_gin", "bathtub_gin", "black_coffee"], { pad: PAD12 }), 1), 2), 3);
+    expect([drunk(s), spendLimit(s), hand(s).length, energy(s)]).toEqual([0, 2, 7, 8]);
   });
   it("Black Coffee at Drunk 0 just replaces itself", () => {
     const s = play(begin("v4_post", ["black_coffee"], { pad: PAD12 }), 1);
@@ -532,10 +506,11 @@ describe("cards from the random third", () => {
     expect([my(s, "grit"), exhausted(s)]).toEqual([2, [1]]);
     expect(my(play(begin("v4_post", [up("knuckle_up")]), 1), "grit")).toBe(3);
   });
-  it("Paper Trail after Canvass (window 4): 12; with no window 0", () => {
+  // "Deal 3 damage, plus 1 for each card you have scried this encounter." (2026-12-06)
+  it("Paper Trail after Canvass (4 scried): 3 + 4; with nothing scried 3", () => {
     const s = play(scryAllBack(play(begin("v4_post", ["canvass", "paper_trail"], { pad: PAD12 }), 1)), 2, 1);
-    expect(hp(s, 1)).toBe(188);
-    expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(200);
+    expect(hp(s, 1)).toBe(193);
+    expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(197);
   });
   // The maintainer's ruling 21 (2026-12-04): Drink 1.
   it("Sacramental Wine: 1 energy, Fill 2, Drunk 1, Exhausted", () => {

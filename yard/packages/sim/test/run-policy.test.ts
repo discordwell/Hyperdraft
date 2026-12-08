@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actionKey, newRun, observe, seed, step } from "@yard/core";
+import { actionKey, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
@@ -28,7 +28,7 @@ function statesWhere(s: number, want: (obs: Observation) => boolean, game: Game 
     const obs = observe(game, state);
     if (want(obs)) out.push(state);
     const d = bot.decide(obs, publicModel(game, state));
-    const r = step(game, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+    const r = step(game, state, legalAction(game, state, d.key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     state = r.state;
   }
@@ -82,7 +82,7 @@ describe("the run policy reads what things do", () => {
     const obs = observe(noir, reward);
     const offer = (cards: readonly string[]): Observation => ({
       ...obs,
-      screen: { view: "reward", choice: { choice: "card", options: cards.map((c) => ({ card: c as never, name: c, type: "attack", cost: 1, symbols: [], upgraded: false, text: "" })) } },
+      screen: { view: "reward", choice: { choice: "card", take: null, options: cards.map((c) => ({ card: c as never, name: c, type: "attack", rarity: "common", cost: 1, symbols: [], upgraded: false, text: "", upgrade: null })) } },
       legal: cards.map((c) => ({ t: "takeCard", card: c }) as Action).map((action) => ({ key: actionKey(action), action })),
     });
     const hard = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", "jab", "base", "effect", "0", "amount"], value: 18 }] });
@@ -140,6 +140,14 @@ describe("the run policy reads what things do", () => {
       // Every relic an elite can pay blocks twice as much at the start of each encounter as Umbrella does.
       const better = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "umbrella", "passives", "triggers", "0", "effect", "0", "amount"], value: 40 }] });
       expect(at(70, p, better)).toBeGreaterThan(at(70));
+    });
+
+    // tune-fights (2026-12-06): a route is measured by naming its leads (the safe route, one elite, every elite), so
+    // --omit and --prefer name leads as they name cards and relics.
+    it("never follows a lead it omits, and follows one it prefers", () => {
+      const pick = (v: { omit?: string[]; prefer?: string[] }) => runChoice(noir, obs, p, { archetype: null, omit: new Set(v.omit ?? []), prefer: new Set(v.prefer ?? []) })[0]!.legal.action;
+      expect(pick({ prefer: [lead!.lead] })).toEqual(follow);
+      expect(pick({ omit: [lead!.lead] })).not.toEqual(follow);
     });
 
     // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two ... not one at random." The lead is
@@ -293,14 +301,15 @@ describe("sim:fit", () => {
   });
 
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {
-    const game = noir;
+    // Act 1 as the run's one act, so the run's fights are the rollout's act (with three acts the run goes on past it).
+    const game = { ...noir, content: { ...noir.content, acts: [noir.content.acts[0]] as typeof noir.content.acts } };
     const s = seedsOf("dev", 1, 4200)[0]!;
     const spec = parseFlags(splitFlags("--bot greedy")).spec;
     const start = newRun(game, { seed: seed(s), difficulty: "regular" });
     const bot = makeBot(game, spec);
     const first = observe(game, start);
     const firstKey = bot.decide(first, publicModel(game, start)).key;
-    const r = rollout(game, start, first.legal.find((l) => l.key === firstKey)!.action, makeBot(game, spec));
+    const r = rollout(game, start, legalAction(game, start, firstKey)!.action, makeBot(game, spec));
     const log = new FightLog(game);
     log.begin();
     const row = log.finish(playMeasuredRun(game, s, makeBot(game, spec), newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep }));
@@ -326,4 +335,33 @@ describe("sim:fit", () => {
     });
     expect(takes).toBe(0);
   }, 30_000);
+});
+
+// tune-cards (2026-12-06): a count no census has seen a card read was priced at 1 (policy.ts countMean). Paper Trail's
+// scriedThisEncounter is read at every play, as the others are, so the census prices it by what it is.
+describe("the census reads every count a card can read", () => {
+  it("scriedThisEncounter: the cards scried so far this encounter, at the play", async () => {
+    const { start, enc: encOf, edit } = await import("../../content-noir/test/verify/helpers.ts");
+    const { newSums, playCounts } = await import("../src/index.ts");
+    let s = start(noir, { case: "ashworth_study", deck: ["paper_trail", "jab", "duck", "snoop", "jab"] });
+    s = edit(s, (c) => void (encOf(c).scried = 7));
+    const sums = newSums();
+    playCounts(noir, s, encOf(s).piles.hand[0]!.uid, encOf(s).enemies[0]!.uid, sums);
+    expect(sums.counts["scriedThisEncounter"]).toEqual([7, 1]);
+  });
+});
+
+// tune-cards (2026-12-06): Bleeding on an enemy is damage (rule 77: n stacks tick n, n-1, ... 1). Read as a "debuff" its
+// weight fitted to 0 and the refit expert took The Long Con on 0 of 57 offers.
+describe("the run policy prices Bleeding as damage", () => {
+  it("4 Bleeding on the target is 10 damage, and on every enemy times the enemies", async () => {
+    const { effectFeatures } = await import("../src/index.ts");
+    const rates = { turns: 5, plays: 14, hooks: {}, counts: { enemies: 2 }, cond: {}, reach: [] };
+    const one: Record<string, number> = {};
+    effectFeatures([{ op: "applyStatus", status: "bleeding", stacks: 4, target: { sel: "chosen" } }], 1, rates, one);
+    expect(one).toEqual({ dmg: 10 });
+    const all: Record<string, number> = {};
+    effectFeatures([{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }], 1, rates, all);
+    expect(all).toEqual({ dmg: 12 });
+  });
 });

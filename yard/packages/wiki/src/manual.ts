@@ -25,7 +25,8 @@
 // those four glossary entries point there too; retired rules, kept only for
 // their numbers, are not printed. For the maintainer's rulings 9 to 15
 // (2026-12-04): a glossary term whose rule runs past 40 words points to the
-// section that quotes it.
+// section that quotes it. For rule 54's just in (2026-12-06): the opening no longer says that the wiki plays the
+// rules through as worked examples.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -138,7 +139,7 @@ export function buildManual(model: Model): Manual {
   // Twelve of fifteen newcomers read rule 102's three acts and played on for acts the build does not have (tier 2 pilot 1, missing information 1).
   const lastAct = Math.max(...acts);
   const buildActs: [string, string][] =
-    acts.length === 3 ? [] : [["This build", `${acts.length === 1 ? `Act ${lastAct} only` : `Acts ${acts.join(" and ")} only`}: the run is won when you close the Act ${lastAct} boss's case and take its rewards. The rules are written for all three acts (rule 102).`]];
+    acts.length === 3 ? [] : [["This build", `${acts.length === 1 ? `Act ${lastAct} only` : `Acts ${acts.join(" and ")} only`}: the run is won when you close the Act ${lastAct} boss's case. The rules are written for all three acts (rule 102).`]];
 
   const sections: ManualSection[] = [
     {
@@ -147,19 +148,18 @@ export function buildManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own; the wiki plays them through as worked examples.`,
+          text: `You play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the whole game.`,
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). Play cards for their text, paying their cost (rule 15). As your turn ends you may spend up to ${tuning.spendLimit} cards left in your hand: a spent card puts its symbols on the case instead (rules 10, 22). Every encounter has a case, steps in beats filled one after another; it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do, then act after your turn (rules 46, 49, 51). Your HP carries from case to case; at 0 the run is lost (rules 98, 99).`,
         },
         {
           kind: "terms",
           items: [
             ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
-            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words).
-            ["Your hand", `At most ${eco.handCap} cards (rule 18).`],
-            ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
+            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words); the hand's
+            // cap and the act's days are rules 18, 106 and 109, quoted in their sections (the join, 2026-12-07, likewise).
             ...buildActs,
           ],
         },
@@ -192,11 +192,6 @@ export function buildManual(model: Model): Manual {
         { kind: "h3", text: "Randomness and your profile" },
         rules("random"),
       ],
-    },
-    {
-      id: "order-of-play",
-      title: "Order of play",
-      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: rulesInForce(model).filter((r) => r.order), unmarked: true }],
     },
   ];
 
@@ -234,11 +229,19 @@ export function buildManual(model: Model): Manual {
   });
 
   // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2 pilot 1, missing information 12).
-  const scenes = model.cases
+  const rows = model.cases
     .filter((c) => c.def.act === 1)
     .map(sceneRow)
     .filter((r): r is string[] => r !== null)
     .sort((a, b) => a[0]!.localeCompare(b[0]!) || a[1]!.localeCompare(b[1]!));
+  // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft in
+  // his three cases), so the manual stays under 12,000 words.
+  const scenes: string[][] = [];
+  for (const r of rows) {
+    const same = scenes.find((x) => x[0] === r[0] && x[2] === r[2]);
+    if (same === undefined) scenes.push([...r]);
+    else same[1] = `${same[1]}, ${r[1]}`;
+  }
   sections.push({
     id: "scenes-act-1",
     title: "Act 1 Scenes",
@@ -255,20 +258,10 @@ export function buildManual(model: Model): Manual {
     blocks: [
       {
         kind: "terms",
-        // Terms one rule defines together ("Rest", "Study", "Fence") share one entry, so the rule is quoted once (2026-12-03, to stay under 12,000 words).
-        items: glossaryGroups(model.terms, book.rules).map(({ names, bold, def }) => {
-          if (def === undefined) return [names.join(", "), ""] as const;
-          // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
-          const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
-          // A rule of more than 40 words is quoted once, in its section, and its term points there (2026-12-04, game2-rules:
-          // the held symbols and the Floor's spend limit, to stay under 12,000 words).
-          const quoted = sections.find((s) => s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
-          if (quoted !== undefined && wordCount(plain(def.text)) > 40) return [names.join(", "), `Rule ${def.n}, under ${quoted.title}.`] as const;
-          // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
-          const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
-          return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;
-        }),
+        items: [...model.terms]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          // A term familiar under its own name (Block, Draw) says nothing more (the join, 2026-12-07: under 12,000 words).
+          .map((t) => [t.name, `${t.short}${t.familiar === null || t.familiar.name === t.name ? "" : ` Familiar as ${t.familiar.name}.`}`] as const),
       },
     ],
   });
@@ -278,18 +271,6 @@ export function buildManual(model: Model): Manual {
     lede: "How to play, every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
     sections,
   };
-}
-
-/** The glossary's entries: terms with the same defining rule joined, in the order of their first term. */
-function glossaryGroups(terms: Model["terms"], rules: readonly Rule[]): { names: string[]; bold: string; def: Rule | undefined }[] {
-  const out: { names: string[]; bold: string; def: Rule | undefined }[] = [];
-  for (const t of terms) {
-    const def = rules.find((r) => r.n === t.definedBy[0]);
-    const same = def === undefined ? undefined : out.find((g) => g.def === def);
-    if (same !== undefined) same.names.push(t.name);
-    else out.push({ names: [t.name], bold: t.bold, def });
-  }
-  return out;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */
@@ -308,10 +289,18 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
 }
 
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
+/** The names laterActNames gives that the manual mentions; a card's or relic's name may hold one (Bootlegger's Truck holds Act 2's Bootlegger), which is no mention. */
+export function laterActMentions(model: Model, md: string): string[] {
+  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md);
+  return laterActNames(model).filter((n) => plain.includes(n));
+}
+
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
   for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
-  for (const c of Object.values(model.game.content.cases)) if (c.act !== 1) names.add(c.name);
+  // A later act's street case keeps its Act 1 shape's name (Rats in the Coal Cellar is both acts'), which is no spoiler.
+  const act1 = new Set(Object.values(model.game.content.cases).filter((c) => c.act === 1).map((c) => c.name));
+  for (const c of Object.values(model.game.content.cases)) if (c.act !== 1 && !act1.has(c.name)) names.add(c.name);
   return [...names];
 }
 

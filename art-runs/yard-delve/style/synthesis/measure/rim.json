@@ -1,0 +1,34 @@
+{
+ "fight_fell.as-drawn.1440x900.png": {
+  "ground_L": 66.9,
+  "key_L": 35.0,
+  "dE_key": 22.9,
+  "body_L": 35.2,
+  "dE_body": 35.9,
+  "lost_share": 0.332
+ },
+ "fight_fell.rim.1440x900.png": {
+  "ground_L": 66.9,
+  "key_L": 78.9,
+  "dE_key": 18.7,
+  "body_L": 35.6,
+  "dE_body": 35.1,
+  "lost_share": 0.0317
+ },
+ "fight_fell.as-drawn.1024x768.png": {
+  "ground_L": 66.9,
+  "key_L": 39.2,
+  "dE_key": 24.7,
+  "body_L": 35.2,
+  "dE_body": 36.2,
+  "lost_share": 0.3035
+ },
+ "fight_fell.rim.1024x768.png": {
+  "ground_L": 66.9,
+  "key_L": 85.2,
+  "dE_key": 19.5,
+  "body_L": 35.9,
+  "dE_body": 35.5,
+  "lost_share": 0.0
+ }
+}

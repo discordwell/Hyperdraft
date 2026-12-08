@@ -7,7 +7,8 @@
 import { defineConfig } from "@playwright/test";
 import { LAUNCH } from "./browser.ts";
 
-const PORT = 4831;
+/** YARD_GFX_PORT moves it, so two worktrees on one machine can run the loop side by side. */
+const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 
 export default defineConfig({
   testMatch: "*.spec.ts",

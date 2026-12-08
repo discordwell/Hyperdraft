@@ -217,6 +217,8 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       statuses: { ...noStatuses(), ...spec.statuses },
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
+      justIn: false,
+      exposedFresh: false,
     };
   });
   const enc: EncounterState = {
@@ -243,13 +245,13 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
-    shuffles: 1,
+    shuffles: 1, scried: 0,
     bonusRewards: [],
     delayed: [],
     pending: null,
   };
   const state: GameState = {
-    schema: 9,
+    schema: 12,
     contentHash: "test",
     run: {
       seed: seed(1),

@@ -8,15 +8,21 @@
 // marks the plate alone, the one element per enemy. The plate comes before its
 // chips, so Tab reaches an enemy and then what it will do (ui-v2 section 8).
 
-import type { IfClearedView, Statuses } from "@yard/core";
+import type { EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
-import { aimChip } from "./chips.ts";
+import type { IntentContext } from "./chips.ts";
+import { aimChip, clearedFlags } from "./chips.ts";
+import { Sym } from "../shared/ui/Sym.tsx";
+import { stepsOf } from "./beats.ts";
+import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -50,6 +56,12 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   return (
     <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
       <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
+      {/* act1-tuned: the blow passes the case and sets a flag (IfClearedView.text); the clue beside it, the chip's tooltip says it. */}
+      {clearedFlags(props.then).length > 0 && (
+        <span data-clear-flag="true" style={{ display: "inline-flex", alignSelf: "center", color: "var(--on-plate)" }}>
+          <Sym name="clue" size={20 * u} />
+        </span>
+      )}
     </span>
   );
 }
@@ -91,7 +103,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
   const figure = snap.knownEnemies.get(uid)?.figure ?? null;
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
-  const tip = useTip({ title, line: `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}. Click: what it does now, and its pattern.` }, { reduced: props.reduced, focusable: aim === undefined });
+  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined });
   if (r === undefined) return null;
   const inspect = () => store.inspect({ kind: "enemy", uid });
   const body = (
@@ -122,7 +134,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         </HpNumbers>
         <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
       </span>
-      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} />
+      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} />
     </span>
   );
   const clears = props.clears.get(uid);
@@ -184,30 +196,55 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
  * the button that carries the action's key, so these areas carry none. Regression (2026-12-03, VERIFY-client
  * defect 9): a click or right-click on a sprite did nothing.
  */
-export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim }) {
-  const store = useStore();
+export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim; readonly reduced: boolean }) {
   const { pv, layout } = props.m;
   return (
     <>
       {pv.enemies.map((e, i) => {
         const r = layout.enemySlots[i];
-        if (r === undefined) return null;
-        const key = props.aim.keys.get(e.uid);
-        return (
-          <div
-            key={e.uid}
-            data-enemy-hit={e.uid}
-            aria-hidden="true"
-            onPointerEnter={() => key !== undefined && store.setAimAt(e.uid)}
-            onClick={() => key !== undefined && store.press(key)}
-            onContextMenu={(ev) => {
-              ev.preventDefault();
-              store.inspect({ kind: "enemy", uid: e.uid });
-            }}
-            style={at(r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : undefined })}
-          />
-        );
+        return r === undefined ? null : <EnemyHit key={e.uid} m={props.m} aim={props.aim} uid={e.uid} hp={e.hp} r={r} reduced={props.reduced} />;
       })}
     </>
   );
+}
+
+/**
+ * One enemy's figure: pointing at it opens the tooltip its plate opens, by the plate, and a click its panel, as the
+ * plate's do (the owner's late notes, 2026-12-06, item 10: "only some enemies have the Wiki and the mouseover showing
+ * their attack patterns": a figure answered neither). While aiming it plays the card instead and shows no tooltip.
+ */
+function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly hp: number; readonly r: Rect; readonly reduced: boolean }) {
+  const store = useStore();
+  const { m, uid } = props;
+  const key = props.aim.keys.get(uid);
+  const max = m.maxHpOf(uid) ?? props.hp;
+  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
+  const pointing = key === undefined ? tip : {};
+  return (
+    <div
+      {...pointing}
+      tabIndex={undefined}
+      data-enemy-hit={uid}
+      aria-hidden="true"
+      onPointerEnter={(ev) => {
+        if (key !== undefined) store.setAimAt(uid);
+        else tip.onPointerEnter(ev);
+      }}
+      onClick={() => (key !== undefined ? store.press(key) : store.inspect({ kind: "enemy", uid }))}
+      onContextMenu={(ev) => {
+        ev.preventDefault();
+        store.inspect({ kind: "enemy", uid });
+      }}
+      style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
+    />
+  );
+}
+
+/** An enemy's tooltip: who, its HP line and a click's promise, and its pattern under the words (Pattern.tsx). */
+function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string): TipWords {
+  const store = useStore();
+  const e = m.enc.enemies.find((x) => x.uid === uid);
+  const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
+  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  return { title, line: `${hp} Click: what it does now, and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

@@ -126,7 +126,7 @@ const boss: RunExample = {
   script: [],
 };
 
-/** The wine cellar after two ends of turn with nothing spent: six rats stand, so the drain's pick does nothing (rule 155). */
+/** The wine cellar after two ends of turn with nothing spent: four rats stand, its cap, so the drain's pick does nothing (rule 155). */
 const cellar: Example = {
   ...wineCellarExample,
   id: "v2-cellar",

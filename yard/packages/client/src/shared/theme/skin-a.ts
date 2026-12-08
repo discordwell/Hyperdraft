@@ -2,6 +2,7 @@
 // value skin A draws with. The type and the binding are in skin.ts.
 
 import type { Skin } from "./skin.ts";
+import { LATER } from "./later.ts";
 
 const INK = "#0F0D0C";
 const PAPER = "#EFE4CB";
@@ -48,6 +49,9 @@ export const skinA: Skin = {
       back: { fill: INK, text: PAPER },
       // Skin A says a card's type by its frame's shape; the bars are not drawn.
       bar: { attack: { fill: PAPER, text: INK }, skill: { fill: PAPER, text: INK }, habit: { fill: PAPER, text: INK }, junk: { fill: PAPER, text: INK } },
+      // A marked rarity's frame and corner (card/rarity.tsx): steel for an uncommon, the act's spot for a rare, so the
+      // interface stays one hue (the amber in Acts 2 and 3 made it two; tidy, 2026-12-06).
+      rarity: { uncommon: { fill: "#8E9AA6", text: INK, frame: "#8E9AA6" }, rare: { fill: "var(--spot)", text: "var(--on-spot)", frame: "var(--spot)" } },
     },
     step: {
       done: { fill: PAPER, text: INK },
@@ -94,6 +98,7 @@ export const skinA: Skin = {
     // A's one spot colour stands where B's yellow does; the cut dips to A's ink.
     rim: AMBER,
     dip: INK,
+    later: LATER,
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,
@@ -133,7 +138,7 @@ export const skinA: Skin = {
   gutter: 16,
   card: { wide: { w: 152, h: 212 }, narrow: { w: 120, h: 180 } },
   tapMin: 44,
-  layer: { stage: 0, live: 10, preview: 20, flight: 30, inspect: 40, dialog: 50, announce: 60 },
+  layer: { stage: 0, live: 10, preview: 20, flight: 30, inspect: 40, dialog: 50, tip: 55, announce: 60 },
   audio: {
     musicLufs: -18,
     ambienceLufs: -18,

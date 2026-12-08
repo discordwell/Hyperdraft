@@ -2,7 +2,8 @@
 
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
-import type { ActionDef, PatternDef } from "../content.ts";
+import type { ActionDef, PatternDef, PatternSwap } from "../content.ts";
+import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -84,6 +85,48 @@ export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId
   return action;
 }
 
+/**
+ * Rule 139: whether a pattern's step swap changes what its actor does once the step fills, given the swaps in force
+ * now. A flag swap can already make the same change: the warned Ragman on the Roofs swings Count It Twice from turn 1,
+ * so reading the debts changes nothing of his (tune-midcheck T1, 2026-12-06).
+ */
+export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef, swap: PatternSwap): boolean {
+  const mine = (s: ActiveSwap) => (actor.actor === "scene" ? s.actor.actor === "scene" : s.actor.actor === "enemy" && s.actor.enemy === actor.enemy);
+  const flagged = es.enc.swaps.filter(mine);
+  // The step's own swaps count as not yet made, so a filled step still says what filling it did.
+  const own = swap.when.swap === "stepFilled" ? swap.when.step : null;
+  const steps = (withIt: boolean) =>
+    pattern.swaps.filter((s) => s.when.swap === "stepFilled" && (withIt ? s === swap || (s.when.step !== own && stepFilled(es, s.when.step)) : s.when.step !== own && stepFilled(es, s.when.step)));
+  // effectiveAction's order: the pattern's filled step swaps, then the swaps in force.
+  const chain = (list: readonly { readonly from: ActionId; readonly to: ActionId }[]): ActionId => {
+    let action = swap.from;
+    for (let pass = 0; pass <= list.length; pass++) {
+      const s = list.find((x) => x.from === action);
+      if (s === undefined) break;
+      action = s.to;
+    }
+    return action;
+  };
+  return chain([...steps(true), ...flagged]) !== chain([...steps(false), ...flagged]);
+}
+
+/**
+ * Whether `from` can still be one of the actor's actions: the intent it shows now or one its pattern has still to choose
+ * (the rest of its opener, or its cycle or pick), for the Scene or any enemy of the type on the board; an enemy of the
+ * type still to come starts its pattern anew. A step's swap of an action that can never come again changes nothing, so
+ * the step does not say it does (teeth, 2026-12-07: the Ragman's Call in a Debt and Foreclose are in his first round
+ * only).
+ */
+export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, from: ActionId): boolean {
+  const then = pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action);
+  // The rest of the opener from the action shown now (chosen at taken - 1), then the cycle or pick, which repeats.
+  const ahead = (cursor: PatternCursor): boolean => then.includes(from) || pattern.opener.slice(Math.max(0, cursor.taken - 1)).includes(from);
+  if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
+  const coming = caseDef(es.game.content, es.enc.caseId).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
+  const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
+  return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
+}
+
 function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
   const picked = nextAction(es, actor, pattern, cursor, turn);
   const intent: ShownIntent = { action: effectiveAction(es, actor, picked), hesitate: false };
@@ -98,7 +141,11 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
-  for (const e of es.enc.enemies) showEnemyIntent(es, e.uid, turn);
+  for (const e of es.enc.enemies) {
+    // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
+    if (e.justIn) e.justIn = false;
+    else showEnemyIntent(es, e.uid, turn);
+  }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
   es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
@@ -106,7 +153,7 @@ export function showIntents(es: EncSim, turn: number): void {
   fixTold(es, turn);
 }
 
-/** Shows one enemy's intent for `turn` (an arrival during the player's turn). */
+/** Shows one enemy's intent for `turn` (an arrival during the player's turn shows the next turn's, rule 54). */
 export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   const e = enemyByUid(es, uid);
   if (e === null) throw new Error(`enemy ${uid} is not on the board`);

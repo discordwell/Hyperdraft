@@ -1,0 +1,51 @@
+// The run's opening (office-and-city.md §1.2): the cold open frozen and graded grey with its opening line, the shock;
+// then on black Augie's line to Strand, "Start with the four dollars."; then the four painted panels, once a profile;
+// then the case card, and the freeze thaws into turn 1. A click moves to the next beat; Esc goes to the card.
+
+import { noirStory } from "@yard/content-noir";
+import type { Prologue as PrologueState } from "../../shared/app/store.ts";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { Art } from "../../shared/ui/Art.tsx";
+import { StoryLine, useHold } from "./parts.tsx";
+
+/** How long each beat of the opening holds (§1.4). */
+export const PROLOGUE_MS = { freeze: 1600, black: 1400, panel: 3000 } as const;
+
+export function Prologue(props: { readonly p: PrologueState }) {
+  const store = useStore();
+  const snap = useSnap();
+  const p = props.p;
+  useHold(PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
+  const enc = snap.encounter;
+  const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
+  // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does
+  // (hub look, defect 14: the line showed twice).
+  const bubble = (snap.stage !== null ? snap.stage.line : (enc?.stage.line ?? null))?.says ?? null;
+  const caption = opening !== null && bubble !== opening.says ? opening : null;
+  const act = snap.obs?.run.act ?? 1;
+  const panel = p.phase === "panel" ? noirStory.intro[p.panel] : undefined;
+  return (
+    <div className="prologue" data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
+      {p.phase === "freeze" && caption !== null && (
+        <div className="freeze-line" data-words="story">
+          {caption.says}
+        </div>
+      )}
+      {p.phase === "black" && (
+        <div className="black-line" data-words="story">
+          <StoryLine text={noirStory.black} />
+        </div>
+      )}
+      {panel !== undefined && (
+        <>
+          <div className="panel-pic" style={{ width: "min(1100px, 80%)", aspectRatio: "1672 / 941" }}>
+            <Art assetKey={panel.panel} act={act} fit="cover" />
+          </div>
+          <div className="panel-line" data-words="story">
+            {panel.line}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

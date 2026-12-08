@@ -3,7 +3,8 @@
 
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
-import type { StatusId } from "../statuses.ts";
+import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
+import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
@@ -85,12 +86,12 @@ function subjectOf(event: HookEvent): Subject | null {
  * frame starts, so it sees what the triggers before it did (Union Card's draw
  * completes the hand Index Box looks at).
  */
-export function fireHook(es: EncSim, event: HookEvent): void {
+export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSource) => boolean): void {
   if (es.enc.outcome !== null) return;
   const subject = subjectOf(event);
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   for (const { trigger, source } of activeTriggers(es)) {
-    if (!matches(trigger, source, event)) continue;
+    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) continue;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
     firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
   }
@@ -224,13 +225,13 @@ export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonl
  * trigger whose effect applies a status it listens for, from the player (so
  * `by: "enemy"` stops it), to the side it watches. Content lints call this.
  */
-export function triggerFeedsItself(trigger: Trigger): boolean {
+export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
   if (trigger.on !== "statusApplied" || trigger.by === "enemy") return false;
   return opsIn(trigger.effect).some((op) => {
-    let status: StatusId;
+    let status: StatusKey;
     let side: "player" | "enemy" | "both";
     if (op.op === "gainGrit") {
-      status = "grit";
+      status = hitBonusStatus(table);
       side = "player";
     } else if (op.op === "applyStatus") {
       status = op.status;

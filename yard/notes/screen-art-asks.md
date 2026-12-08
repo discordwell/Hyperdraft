@@ -67,6 +67,21 @@ Asked first in `screen-core-asks.md` item 5 and restated here so the art run has
 
 **Asked.** `card.sneaky_pete.webp` in the card set's frame and light: a cheap pour of grain alcohol cut with wine, a jelly jar or a chipped tumbler handed across, the bottle unlabelled (story: what a jungle or a dock crowd passes round).
 
+## 7. A second and third figure for the kinds that stand side by side as different people (2026-12-05, screen fix 5, for screen look 5's defect 5)
+
+**Draws.** People the story keeps apart are drawn apart. A named person with his own painting is now drawn as it whatever enemy shows him (`resolve.ts castFigure`: Stanley Kowalczyk as the School's Pickpocket, Fritz Haller as the Anchor's Mugger). The rest have no second figure to be drawn as.
+
+**Today.** One figure a kind, so these stand as twins side by side (frames from `pnpm game:frames` at 55512e2c):
+- Somebody's Been in Her Room, beat 2: the two cousins, both `ragpicker` (`run/expert/regular/1056059/7`).
+- Dips on the Trolley: "the jostler" and "the lifter", both `pickpocket` (cast names in `content-noir/src/act1/street.ts`), and with the car barn's wave in, four identical green-coat Pickpockets in a row of six (`run/expert/regular/1056003/98`).
+- The School on Cable Street, beat 1: Stanley's two lookouts, both `pickpocket` (`run/newcomer/hard/1056024/142`).
+- Closing Time at the Anchor: Haller's two friends, both `pickpocket` (`run/expert/regular/1056003/38`).
+- Twelve Dollars and a Watch: the two payday pickpockets.
+
+**Asked.**
+- Figures `pickpocket_2` and `pickpocket_3` (a dip in a different coat, cap and build from the green-coat one, the same frame and light as `characters.pickpocket`, poses idle, attack, hit) and `ragpicker_2` (a second picker, different coat and sack).
+- In the manifest, `casts.pickpocket["the jostler"] = ["pickpocket"]` and `casts.pickpocket["the lifter"] = ["pickpocket_2"]`, and a new `variants` map: `variants.pickpocket = ["pickpocket", "pickpocket_2", "pickpocket_3"]`, `variants.ragpicker = ["ragpicker", "ragpicker_2"]`: the figures an uncast enemy of that kind is drawn as, the nth standing one as the first not already drawn. The client reads `casts` today; `variants` is a few lines in `castFigure` and `parseManifest` when the figures land.
+
 ## Answered (art top-ups 2 and 3; on the screen since screen A4, 2026-12-05)
 
 - Items 1 and 2: the manifest's `ways` and `occluders` (14 plates). The screen stands a wave told at a way, and who the room brings in, in the opening, clipped to it (`layout/stand.ts standInOpening`), and the driver in the cab's window (`cab_window`, not a content way); Big Sal, Bridget, the landlady's bed, the torn blind and the lamp posts cut the figures upstage of them.

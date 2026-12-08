@@ -45,7 +45,7 @@ import {
   step,
   stepKey,
 } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir, noirStatuses, noirWords } from "@yard/content-noir";
 
 export { noir };
 
@@ -107,7 +107,8 @@ export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards
     enemies: withExtra(noir.content.enemies, [...testEnemies, ...(extra.enemies ?? [])]),
     cases: withExtra(noir.content.cases, extra.cases ?? []),
   };
-  return { content, rules: noir.rules };
+  // The first game is its content, its rules, and its words and statuses (words.ts).
+  return { content, rules: noir.rules, statuses: noirStatuses, words: noirWords };
 }
 
 /** Starts the case with the deck drawn in the listed order (card 1 on top); card uids are 1..n in deck order, enemy uids 1..n in slot order. */

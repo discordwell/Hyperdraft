@@ -36,21 +36,22 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     return edit(s, (c) => void (progressSteps(enc(c).progress).find((x) => x.key === stepKey("block_the_chute"))!.placed = 3));
   }
 
-  it("the coal cellar: the tell says three rats, up to six, and blocking the chute in the spend changes nothing about who comes", () => {
+  // The coal's backup keeps up to 4 rats since tune-summons (2026-12-06; the owner, BRIEF 5.13), was 6.
+  it("the coal cellar: the tell says three rats, up to four, and the cap cuts them as they come, the chute blocked in the spend or not", () => {
     const s = cellar();
     expect(enc(s).enemies).toHaveLength(3);
     const tell = screen(noir, s).scene.tell!;
     expect(tell.arrivals).toEqual([{ enemy: "sewer_rat", name: "Sewer Rat", count: 3 }]);
-    // Three standing and the Scene's rat leave room for two if you end your turn now, so the cap can cut it.
-    expect(tell.upTo).toBe(6);
-    expect(tell.text).toBe("3 Sewer Rats come in, up to 6 Sewer Rats on the board");
-    // Block the chute with the last boot: the Scene's rat does not come, and the wave brings the three it named.
+    // Three standing leave room for one, so the cap can cut it.
+    expect(tell.upTo).toBe(4);
+    expect(tell.text).toBe("3 Sewer Rats come in, up to 4 Sewer Rats on the board");
+    // Block the chute with the last boot: the Scene's rat does not come, and the wave brings one of the three it named.
     const blocked = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
-    expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
-    // Spend nothing: the Scene's rat comes first and the cap stops the wave at six on the board.
+    expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat"]);
+    // Spend nothing: the Scene's rat comes first and the cap stops the wave at four on the board.
     const open = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(arrivedAfterWave(open.events, 1)).toEqual(["sewer_rat", "sewer_rat"]);
-    expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(6);
+    expect(arrivedAfterWave(open.events, 1)).toEqual([]);
+    expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(4);
   });
 
   it("Cable Street: the class's tell shows two Pickpockets up to three though three stand, and talking Stanley out lets one in", () => {

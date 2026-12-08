@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryOptions, step } from "@yard/core";
+import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Started, Tagged } from "./instrument.ts";
@@ -72,6 +72,11 @@ function promises(sentence: string): Expect[] | "none" | null {
     return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
   }
   if (s === "Miss.") return [{ kind: "miss", n: 0 }];
+  // Throw Him Out's kill (2026-12-06): a splash and a Fill in one sentence.
+  if ((m = /^Deal (\d+) damage( to all enemies)? and Fill (\d+)\.$/.exec(s))) {
+    return [{ kind: "hit", ns: [Number(m[1])], all: m[2] !== undefined, listed: false }, { kind: "fill", n: Number(m[3]) }];
+  }
+  if ((m = /^Miss and Fill (\d+)\.$/.exec(s))) return [{ kind: "miss", n: 0 }, { kind: "fill", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
@@ -90,7 +95,7 @@ function promises(sentence: string): Expect[] | "none" | null {
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Change |^The next card|^Next turn|^Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each /.test(s)) return "none";
   return null;
 }
 
@@ -112,6 +117,9 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
     const cond = /^If [^,]+, (.*)$/.exec(sentence) ?? /^Otherwise, (.*)$/.exec(sentence);
     const body = paired?.[1] ?? cond?.[1] ?? sentence;
     const p = promises(body.charAt(0).toUpperCase() + body.slice(1));
+    // "Double your Grit." and "Double the target's Bleeding." (2026-12-06): a rule, so the card's status numbers are not
+    // all shown and its statuses go unchecked.
+    if (/^Double /.test(body)) unchecked.add("status");
     if (p === null) {
       unread.push(sentence);
       continue;
@@ -149,7 +157,7 @@ function playTagged(state: GameState, uid: CardUid, target: EnemyUid | null, r: 
   playCard(es, uid, target);
   for (let k = 0; k < 30 && es.enc.pending !== null && es.enc.outcome === null; k++) {
     if (es.enc.pending.choice.choice === "scryPlace") {
-      const options = scryOptions(es.enc);
+      const options = scryMenu(es.enc);
       placeScried(es, options[r.below(options.length)]!);
     } else {
       const options = handChoiceOptions(es.enc);
@@ -220,9 +228,9 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       }
       case "scry": {
         const revealed = of("cardMoved").filter((t) => t.e.to === "revealed").length;
-        // Rule 90: a scry reveals no more cards than the unseen pile holds as it starts.
-        const unseen = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at.unseen ?? total;
-        if (revealed !== Math.min(total, unseen)) say(`revealed ${revealed}, shown scry ${total}`);
+        // Rule 90: a scry reveals the unseen cards and then, shuffled in, the discard pile's, as many as it holds as it starts.
+        const reach = started.find((x) => x.op.op === "scry" && x.by.src === "card" && x.by.card === card.uid)?.at?.revealable ?? total;
+        if (revealed !== Math.min(total, reach)) say(`revealed ${revealed}, shown scry ${total}`);
         break;
       }
       case "fill": {
@@ -240,7 +248,9 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
       }
       case "drunk": {
         const got = of("drunk").reduce((n, t) => n + t.e.delta, 0);
-        if (got !== total) say(`Drunk changed by ${got}, shown Drink ${total}`);
+        // Rule 81: nothing takes Drunk above the cap, so a drink at 9 drinks 1 (Act 2's Bootleggers pour random encounters there).
+        const capped = of("drunk").some((t) => t.e.after === noir.content.tuning.drunkCap);
+        if (got !== total && !(capped && got < total)) say(`Drunk changed by ${got}, shown Drink ${total}`);
         break;
       }
       case "spendLimit": {
@@ -288,7 +298,10 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const parts = intent.parts;
   const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
   if (intent.nothing !== null) {
-    if (by.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${by.map((t) => t.e.e).join(", ")}`);
+    // One that falls before it acts may go by its own reaction (Act 3's Guest from Below flees as a step fills at the end
+    // of your turn, rule 140): its going is the falling, not its intent.
+    const did = intent.nothing === "falls" ? by.filter((t) => t.e.e !== "defeated") : by;
+    if (did.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${did.map((t) => t.e.e).join(", ")}`);
     if (!zeroes) bad.push(`${who} showed "${intent.text}" doing nothing with numbers ${JSON.stringify(parts)}`);
     return bad;
   }
@@ -308,7 +321,8 @@ function intentLanded(who: string, intent: IntentView | null, by: readonly Tagge
   const blocks = (to: "self" | "left") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
   for (const to of ["self", "left"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && p.to === to ? [p.amount] : []))), blocks(to));
   for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
-    const shown = sum(parts.flatMap((p) => (p.part === "status" && p.on === on && p.status === status ? [p.stacks] : [])));
+    // "Every enemy" includes the one acting (Act 2's Picket Captain's Rally, the first such intent the content's cases hold).
+    const shown = sum(parts.flatMap((p) => (p.part === "status" && (p.on === on || (on === "self" && self !== null && p.on === "enemies")) && p.status === status ? [p.stacks] : [])));
     const landed = sum(of("applyStatus").flatMap((t) => (t.e.e === "status" && t.e.status === status && (on === "you" ? t.e.unit.unit === "player" : t.e.unit.unit === "enemy" && t.e.unit.uid === self) ? [t.e.delta] : [])));
     say(`${status} on ${on}`, shown, landed);
   }
@@ -347,6 +361,12 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
     const by = acting.filter((t) => t.by?.src === "enemy" && t.by.enemy === e.uid);
     if (v.intentsHidden) {
       if (e.intent !== null) bad.push(`${where}: ${e.name} ${e.uid} shows an intent under Smoked Glasses`);
+      continue;
+    }
+    if (e.justIn) {
+      // Rule 54: one just in sits this enemy turn out, and its intent is its move in the turn after (just-in.test.ts).
+      const did = by.filter((t) => t.e.e !== "defeated");
+      if (did.length > 0) bad.push(`${where}: ${e.name} ${e.uid} is just in and did ${did.map((t) => t.e.e).join(", ")}`);
       continue;
     }
     bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));

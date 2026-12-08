@@ -8,15 +8,16 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
-import { CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
+import { HUB_ART } from "./draw/hub.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
  * off-duty tile's picture on the board (art top-up 3: Study's desk, as Rest and the Fence show a bust).
  */
-export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty";
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty" | "fx" | "hub";
 
 export type Facing = "left" | "right";
 
@@ -57,7 +58,44 @@ export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
-export const PANELS = ["room9", "ball", "ending"] as const;
+export const PANELS = ["room9", "ball", "ending", "ledger", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone"] as const;
+/** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
+export const OVERLAYS = [
+  { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },
+  { key: "scene/landlord", kind: "scene", id: "landlord" },
+] as const;
+
+/**
+ * An enemy whose art is painted under another id. None since art top-up 4 (the maintainer's late notes, 2026-12-07
+ * 22:55): Benny Lusk has `char.benny_lusk.*` and Hale's Shadow its own figure, painted plum-dark.
+ */
+export const ART_OF: Readonly<Record<string, string>> = {};
+
+/** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
+export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+
+/** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
+const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
+/** Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on Ninth). */
+export const HUB_BUSTS = ["vendor"] as const;
+/**
+ * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
+ * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
+ */
+// The voices painted whole as well (the brakeman, the desk sergeant, the housekeeper, the motorman, the super) stand
+// beside their leads' doorways too. Regression (hub look, defect 11): their figures were painted but had no row here,
+// so the brakeman stood as a coin-sized bust in the doorway's corner.
+export const HUB_FIGURES: Readonly<Record<"doc" | "ida" | "vendor" | "brakeman" | "desk_sergeant" | "housekeeper" | "motorman" | "super", Facing>> = {
+  doc: "left",
+  ida: "left",
+  vendor: "left",
+  brakeman: "left",
+  desk_sergeant: "left",
+  housekeeper: "right",
+  motorman: "left",
+  super: "right",
+};
+
 /** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
 export const DUTIES = ["study"] as const;
 
@@ -98,8 +136,13 @@ function enemyStandin(def: EnemyDef, pose: string): string | null {
   return null;
 }
 
-/** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger; encounter v2: the runner wears the Pickpocket's). */
-const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
+/**
+ * The enemy whose art a derived enemy falls back to where its own is not on disk (story §10: the Debtor on the Mugger,
+ * "a yard man"; encounter v2: the runner on the Pickpocket). Since art top-up 4 (the late notes, 2026-12-07 22:55) both
+ * have their own figures (`char.runner.*`, `char.debtor.*`), which a row shows first (its own file before its parent's,
+ * resolve.ts), so these stand only for an art set without them; the art tools here make no job for them.
+ */
+export const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
 
 const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readonly standinFacing?: Facing; readonly pose?: string; readonly parent?: string | null }): CatalogRow => ({
   ...r,
@@ -110,7 +153,24 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
 });
 
 /** Which way each bystander's figure faces, as painted (the finals' manifest `people[<id>].facing`; tools/art/people.ts). */
-const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "right", driver: "left" };
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGURES)[number]]: Facing } = {
+  bridget: "right",
+  landlady: "right",
+  lottie: "left",
+  june: "left",
+  tuesday: "right",
+  sorkin: "left",
+  drifter: "right",
+  driver: "left",
+  dot: "right",
+  rosa: "right",
+  chairman: "left",
+  inspector: "right",
+  men_in_the_forms: "right",
+  hale: "left",
+  dot_league: "left",
+  foreman: "right",
+};
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
@@ -128,28 +188,50 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
-      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
+      const art = ART_OF[def.id];
+      const file = `char.${art ?? def.id}.${pose}`;
+      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
     // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
-  for (const b of [...BUSTS, ...SPEAKERS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
+  // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
+  // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
+  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const own = new Set(cases.map((c) => `bg/case/${c.id}`));
   for (const c of cases) {
     const s = settingOf(c.id, c.act);
-    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent: s.place === "district" ? `bg/district/${s.district}` : null, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+    // Acts 2 and 3 stage a case on the plate content names (a district, an Act 1 picture reused, the Bell for Benny's
+    // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
+    const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
+    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : null;
+    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+  }
+  // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
+  const named = [...new Set(cases.filter((c) => c.act > 1 && !own.has(c.place.plate) && c.place.plate.startsWith("bg/case/")).map((c) => [c.place.plate, c.act] as const).map(([k, a]) => `${k}@${a}`))].sort();
+  for (const n of named) {
+    const [key, act] = n.split("@") as [string, string];
+    const id = key.slice("bg/case/".length);
+    rows.push(row({ key, kind: "bgCase", contentId: id, file: `bg.case.${id}`, parent: PLATE_ALIAS[key] ?? null, standin: null, facing: "right", poseScale: 1, role: null, act: Number(act) }));
   }
   for (const a of [1, 2, 3]) rows.push(row({ key: `bg/act/${a}`, kind: "bgAct", contentId: String(a), file: `bg.act.${a}`, standin: ACT_PLATE[a] ?? null, facing: "right", poseScale: 1, role: null, act: a }));
   for (const c of cases) rows.push(row({ key: `scene/${c.id}`, kind: "scene", contentId: c.id, file: `scene.${c.id}`, standin: null, facing: "left", poseScale: 1, role: null, act: c.act }));
+  for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // The pictures between cases (office-and-city.md §10.1): drawn in code (draw/hub.ts) until the art run paints them.
+  for (const k of HUB_ART) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   return rows;
 }
 
@@ -222,6 +304,53 @@ export type ArtManifest = {
    * takes them (resolve.ts `castFigure`).
    */
   readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** The pictures between cases as the art measured them (tools/art/hubspots.ts); empty before they were painted. */
+  readonly hub: HubManifest;
+};
+
+/** A box as shares of a picture: left, top, width, height. */
+export type ShareBox = readonly [x: number, y: number, w: number, h: number];
+
+/** The painted map's measurements (`hub["map/harrow"]`): every polygon a share of the map picture. */
+export type HubMap = {
+  readonly districts: Readonly<Record<string, Polygon>>;
+  /** A closed district's open corner by name (`act1_crown_hill_gate`). */
+  readonly partial: Readonly<Record<string, Polygon>>;
+  /** The days off's buildings, each its painted sign or front. */
+  readonly buildings: Readonly<Record<string, Polygon>>;
+  /** Cases' pins the art moved onto their painted landmarks. */
+  readonly where: Readonly<Record<string, { readonly district: string; readonly spot: readonly [number, number] }>>;
+};
+
+/** The painted office's measurements (`hub["office/base"]`): shares of the office picture. */
+export type HubOffice = {
+  readonly hotspots: Readonly<Record<string, Polygon>>;
+  /** The box the act's window view is drawn in, behind the painting (its panes are clear). */
+  readonly window: ShareBox;
+  /** The door's frosted pane, where visitors' silhouettes stand and the lettering is drawn. */
+  readonly doorGlass: ShareBox;
+  /** The wall map's paper, where the day's pins are drawn in miniature. */
+  readonly wallMap: Polygon;
+  /** Where each arrival prop lands (its middle) and how tall it is drawn. */
+  readonly props: Readonly<Record<string, { readonly at: readonly [number, number]; readonly height: number }>>;
+};
+
+/** A shop's measurements (`hub["shop/pawnshop"]`, `hub["shop/gilded_bell"]`): shares of the shop's picture. */
+export type HubShop = {
+  /** The counter's front, drawn again over the host. */
+  readonly counter: Polygon;
+  /** Where the wares lie. */
+  readonly top: Polygon;
+  /** The removal's place: Sorkin's ticket spike, Rosa's slate. */
+  readonly removal: Polygon;
+  /** The host's figure: the middle of the feet at x, the baseline at `feet`, `height` the figure's height. */
+  readonly host: { readonly person: string; readonly x: number; readonly feet: number; readonly height: number };
+};
+
+export type HubManifest = {
+  readonly map: HubMap | null;
+  readonly office: HubOffice | null;
+  readonly shops: Readonly<Record<string, HubShop>>;
 };
 
 /** A polygon on a plate: [x, y] shares of the unmirrored picture. */
@@ -277,7 +406,55 @@ export function parseManifest(data: unknown): ArtManifest | null {
       if (names !== null && typeof names === "object")
         for (const [name, figs] of Object.entries(names as Record<string, unknown>))
           if (Array.isArray(figs) && figs.every((f) => typeof f === "string" && f in characters)) (casts[enemy] ??= {})[name] = figs as string[];
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts };
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts, hub: hubOf(d["hub"]) };
+}
+
+const polys = (v: unknown): Record<string, Polygon> => {
+  const out: Record<string, Polygon> = {};
+  if (v !== null && typeof v === "object") for (const [k, p] of Object.entries(v as Record<string, unknown>)) { const q = polygonOf(p); if (q !== null) out[k] = q; }
+  return out;
+};
+const pt = (v: unknown): readonly [number, number] | null => (Array.isArray(v) && num(v[0]) && num(v[1]) ? [v[0], v[1]] : null);
+const shareBox = (v: unknown): ShareBox | null => {
+  if (!Array.isArray(v) || v.length !== 4) return null;
+  const [x, y, w, h] = v as unknown[];
+  return num(x) && num(y) && num(w) && num(h) ? [x, y, w, h] : null;
+};
+const obj = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+
+/** The manifest's `hub`, each picture's part read only when it is whole (a part with a field missing is left out). */
+function hubOf(v: unknown): HubManifest {
+  const h = obj(v) ?? {};
+  const m = obj(h["map/harrow"]);
+  const where: Record<string, { district: string; spot: readonly [number, number] }> = {};
+  for (const [c, w] of Object.entries(obj(m?.["where"]) ?? {})) {
+    const e = obj(w);
+    const spot = pt(e?.["spot"]);
+    if (e !== null && typeof e["district"] === "string" && spot !== null) where[c] = { district: e["district"], spot };
+  }
+  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), partial: polys(m["partial"]), buildings: polys(m["buildings"]), where };
+  const o = obj(h["office/base"]);
+  const win = shareBox(o?.["window"]);
+  const glass = shareBox(o?.["doorGlass"]);
+  const wall = polygonOf(o?.["wallMap"]);
+  const props: Record<string, { at: readonly [number, number]; height: number }> = {};
+  for (const [k, p] of Object.entries(obj(o?.["props"]) ?? {})) {
+    const e = obj(p);
+    const at = pt(e?.["at"]);
+    if (at !== null && num(e?.["height"])) props[k] = { at, height: e["height"] };
+  }
+  const office: HubOffice | null = o === null || win === null || glass === null || wall === null ? null : { hotspots: polys(o["hotspots"]), window: win, doorGlass: glass, wallMap: wall, props };
+  const shops: Record<string, HubShop> = {};
+  for (const k of ["shop/pawnshop", "shop/gilded_bell"]) {
+    const s = obj(h[k]);
+    const host = obj(s?.["host"]);
+    const counter = polygonOf(s?.["counter"]);
+    const top = polygonOf(s?.["top"]);
+    const removal = polygonOf(s?.["removal"]);
+    if (s === null || host === null || counter === null || top === null || removal === null || typeof host["person"] !== "string" || !num(host["x"]) || !num(host["feet"]) || !num(host["height"])) continue;
+    shops[k] = { counter, top, removal, host: { person: host["person"], x: host["x"], feet: host["feet"], height: host["height"] } };
+  }
+  return { map, office, shops };
 }
 
 /** A polygon of three or more [x, y] points, or null. */

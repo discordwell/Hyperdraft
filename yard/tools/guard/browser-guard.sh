@@ -10,12 +10,30 @@
 # not reach an agent that died, so this checks the process list instead.
 #
 # What counts: a headless test browser, a browser driver, a test server, or a node process run from a
-# look's tools folder (yard/notes/*-tools), whose working directory is under this project's worktrees
-# (other projects' processes are never touched).
+# look's tools folder (yard/notes/*-tools), whose working directory is in one of this repository's worktrees
+# (other projects' processes are never touched). The worktrees are read from git (`git worktree list`, from
+# this script's own folder), so no machine's paths are written here; YARD_GUARD_ROOT names one folder instead.
+# A copy run from outside the repository (an hourly job's copy in a bin folder) finds no worktree: give its job
+# YARD_GUARD_ROOT, the folder that holds the worktrees, or it exits 2 every hour and closes nothing.
 # Limits: a detached one (its launcher is gone, parent pid 1) older than DETACHED_MIN minutes (default 60),
 # or any one older than MAX_MIN minutes (default 120). A graphics-loop run takes minutes, so both are generous.
 set -u
-ROOT="${YARD_GUARD_ROOT:-/Users/discordwell/.paradev/worktrees/HYPERDRAFT}"
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+if [ -n "${YARD_GUARD_ROOT:-}" ]; then
+  ROOTS="$YARD_GUARD_ROOT"
+else
+  ROOTS="$(git -C "$HERE" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')"
+fi
+if [ -z "$ROOTS" ]; then echo "browser-guard: no worktree of this repository found (run it from inside one, or set YARD_GUARD_ROOT)" >&2; exit 2; fi
+# Whether a folder is one of the roots or inside one.
+under() {
+  local d="$1" r
+  while IFS= read -r r; do
+    [ -z "$r" ] && continue
+    case "$d" in "$r"|"$r"/*) return 0;; esac
+  done <<<"$ROOTS"
+  return 1
+}
 DETACHED_MIN="${DETACHED_MIN:-60}"
 MAX_MIN="${MAX_MIN:-120}"
 mode="${1:-report}"
@@ -40,7 +58,7 @@ scan() {
       *) continue;;
     esac
     local cwd; cwd="$(lsof -a -d cwd -p "$pid" -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
-    case "$cwd" in "$ROOT"/*) ;; *) continue;; esac
+    under "$cwd" || continue
     # A plain node process counts only when it runs from a look's tools folder (yard/notes/*-tools):
     # a stopped look left its brain.ts running for 7 hours (2026-12-05).
     case "$cmd" in node\ *) case "$cwd" in */notes/*-tools*) ;; *) continue;; esac;; esac

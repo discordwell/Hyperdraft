@@ -43,9 +43,17 @@ const saysIt = (m: EncounterModel, line: Line, uid: number): boolean => line.who
 const extraSays = (line: Line, e: EncounterModel["extras"][number]): boolean =>
   line.who.by === "person" ? e.kind === "person" && e.id === line.who.person : line.who.by === "enemy" && e.kind === "waiting" && e.id === line.who.enemy && (line.who.cast === undefined || e.cast === line.who.cast);
 
+/** How tall each of Augie's poses stands against his idle (style B's finals, alpha box on the shared canvas). */
+const POSE_TOP: Readonly<Record<string, number>> = { lens: 0.6, force: 0.82, hurt: 0.93 };
+
 export function speakerHead(m: EncounterModel, line: Line): { readonly x: number; readonly top: number; readonly h: number } | null {
   const l = m.layout;
-  if (line.who.by === "augie") return { x: l.augie.feet.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height };
+  if (line.who.by === "augie") {
+    // His head where his pose puts it: the crouch is lower than his idle (Act 2's The Hill Account, beat 3: the tail
+    // stopped a head over his crouch, at his idle's face).
+    const h = l.augie.height * (POSE_TOP[m.augie.pose] ?? 1);
+    return { x: l.augie.feet.x, top: l.augie.feet.y - h, h };
+  }
   const i = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
   if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
   const x = m.extras.find((e) => extraSays(line, e));
@@ -196,10 +204,23 @@ function measuredBlocks(): Rect[] {
 /** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
 const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
+/**
+ * A line the profile changes (rule 150, run-whole R2): after a death in Act 2, Strand's warning at the Bell names the Cut.
+ * The engine says the first; the second is the profile's.
+ */
+const PROFILE_LINES: readonly { readonly by: string; readonly says: string; readonly act: number; readonly then: string }[] = [
+  { by: "strand", says: "Raid at midnight, Sloane. Be somewhere else.", act: 2, then: "Raid at midnight. And stay out of the Cut." },
+];
+export function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
+  const swap = PROFILE_LINES.find((p) => line.who.by === "person" && line.who.person === p.by && line.says === p.says && deaths.some((d) => d.act === p.act));
+  return swap?.then ?? line.says;
+}
+
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
   const { m } = props;
-  const line = snap.stage !== null ? snap.stage.line : m.enc.stage.line;
+  const said = snap.stage !== null ? snap.stage.line : m.enc.stage.line;
+  const line = said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) };
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
   const key = `${line?.says ?? ""}@${u}`;

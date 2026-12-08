@@ -3,31 +3,55 @@
 
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EnemyState, RunState } from "../state.ts";
-import type { Statuses } from "../statuses.ts";
+import type { StatusStacks, StatusTable } from "../statuses.ts";
+import { CLASSIC_STATUSES, statusKit, statusTableOf } from "../statuses.ts";
+import type { Tuning } from "../content.ts";
 import type { UnitRef } from "../events.ts";
+import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 
-/** Rule 65's factors in basis points. */
+/**
+ * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
+ * status effect, should probably do a little bit more"): 6667, which with the one rounding at the end gives exactly
+ * two thirds of every hit this game can deal, and an Exposed and Shaken hit exactly its number (15000 x 6667 rounds to
+ * 10000).
+ */
 const EXPOSED_BPS = 15000;
-const SHAKEN_BPS = 7500;
+const SHAKEN_BPS = 6667;
 const ONE_BPS = 10000;
+
+/** Rules 74 and 75's factors in basis points: a takes-more status's (Exposed's) and a deals-less status's (Shaken's). */
+export type HitFactors = { readonly exposed: Bps; readonly shaken: Bps };
+
+export const RULE_FACTORS: HitFactors = { exposed: EXPOSED_BPS, shaken: SHAKEN_BPS };
+
+/** The factors a game plays: the rules' unless its tuning states a probe (Tuning.exposedBps, shakenBps). */
+export function hitFactors(tuning: Tuning): HitFactors {
+  if (tuning.exposedBps === undefined && tuning.shakenBps === undefined) return RULE_FACTORS;
+  return { exposed: tuning.exposedBps ?? EXPOSED_BPS, shaken: tuning.shakenBps ?? SHAKEN_BPS };
+}
 
 /**
  * Rule 65 (attacks) / 66 (anything else), before Block: base, plus the
- * attacker's Grit, times 3/2 if the target is Exposed, times 3/4 if the
- * attacker is Shaken, rounded down ONCE at the end (math.ts mulBps on the
- * product of both factors, not twice). Not an attack: base unchanged.
- * Never below 0. Pure, so intents (rule 47) and text use it too.
+ * attacker's stacks of each status that adds to hits (Grit), times the
+ * takes-more factor (3/2) for each takes-more status on the target (Exposed),
+ * times the deals-less factor (2/3) for each deals-less status on the
+ * attacker (Shaken), rounded down ONCE at the end (math.ts mulBps on the
+ * product of the factors, not each). Not an attack: base unchanged. Never
+ * below 0. Pure, so intents (rule 47) and text use it too. `table` is the
+ * game's statuses (statuses.ts); a caller without a game reads the classic four.
  */
-export function computeHit(base: number, attacker: Statuses | null, target: Statuses, attack: boolean): number {
+export function computeHit(base: number, attacker: StatusStacks | null, target: StatusStacks, attack: boolean, f: HitFactors = RULE_FACTORS, table: StatusTable = CLASSIC_STATUSES): number {
   if (!attack) return Math.max(0, base);
-  const withGrit = base + (attacker === null ? 0 : attacker.grit);
-  // 15000 x 7500 / 10000 = 11250 exactly, so combining the factors rounds nothing.
+  const by = statusKit(table).byBehaviour;
+  let withGrit = base;
+  if (attacker !== null) for (const id of by.hitBonus) withGrit += attacker[id] ?? 0;
+  // 15000 x 6667 / 10000 = 10000.5, floored to 10000: the two factors cancel, and the one rounding is at the end.
   let factor = ONE_BPS;
-  if (target.exposed > 0) factor = mulBps(factor, EXPOSED_BPS);
-  if (attacker !== null && attacker.shaken > 0) factor = mulBps(factor, SHAKEN_BPS);
+  for (const id of by.takesMore) if ((target[id] ?? 0) > 0) factor = mulBps(factor, f.exposed);
+  if (attacker !== null) for (const id of by.dealsLess) if ((attacker[id] ?? 0) > 0) factor = mulBps(factor, f.shaken);
   return Math.max(0, mulBps(withGrit, factor));
 }
 
@@ -49,7 +73,7 @@ function isGone(es: EncSim, unit: UnitRef): boolean {
   return unit.unit === "enemy" && enemyByUid(es, unit.uid) === null;
 }
 
-function statusesOfUnit(es: EncSim, unit: UnitRef): Statuses {
+function statusesOfUnit(es: EncSim, unit: UnitRef): StatusStacks {
   const e = enemyOrNull(es, unit);
   return e === null ? es.enc.player.statuses : e.statuses;
 }
@@ -76,7 +100,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
-  const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack);
+  const amount = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = Math.min(block, amount);
