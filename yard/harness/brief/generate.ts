@@ -94,7 +94,7 @@ const sayRule = (text: string) => (numbersIn(text).length ? "its rule names a nu
 const LOOP = (game: string): Readonly<Record<Lane, string>> => ({
   gameplay: `\`pnpm game --game ${game}\` is the gameplay lane's loop.`,
   graphics: `\`pnpm gfx\` is the graphics lane's loop, with \`pnpm game --game ${game}\` for what the client imports.`,
-  words: `\`pnpm game --game ${game}\` is the words lane's loop; it runs \`wiki:check\` once the game names a wiki.`,
+  words: `\`pnpm game --game ${game}\` is the words lane's loop. Its wiki checks (packages/wiki/test) build the first game's wiki until the wiki takes a game's data (BUILD.md X5); once \`game.json\` names a wiki, \`pnpm wiki:check --game ${game}\` checks this game's.`,
   harness: `\`pnpm game --game ${game}\` is the harness lane's loop; it runs the ledger check and the harness's own tests.`,
 });
 

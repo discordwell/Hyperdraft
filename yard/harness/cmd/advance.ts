@@ -244,7 +244,7 @@ function withJudgment(file: VerdictFile, j: Judged, evidence: string): VerdictFi
 }
 
 function judgeLine(game: string, id: StageId, round: number): string {
-  return `judge ${id} r${round}: no check is registered for its gate. Read its result (run/results/${id}/r${round}/) against the stage graph's words for the gate: "${stageOf(id).gate}". Then: pnpm yard advance --game ${game} --judged ${id}=pass --why "<what you read>", or =fail for a fix round.`;
+  return `judge ${id} r${round}: no check is registered for its gate. Read its result (yard/runs/${game}/results/${id}/r${round}/) against the stage graph's words for the gate: "${stageOf(id).gate}". Then: pnpm yard advance --game ${game} --judged ${id}=pass --why "<what you read>", or =fail for a fix round.`;
 }
 
 // ---- running a check in process -----------------------------------------------------------------------------------
