@@ -253,6 +253,8 @@ describe("Augie's guard", () => {
     expect(look(d, "augie", 0).pose).toBe("guard");
     expect(look(d, "augie", 499).pose).toBe("guard");
     expect(look(d, "augie", 500).pose).toBe("idle");
+    // Settling into his guard the whole play, not standing frozen in it.
+    for (let u = 17; u < 500; u += 17) expect(Math.abs(look(d, "augie", u).x - look(d, "augie", u - 17).x) + Math.abs(look(d, "augie", u).y - look(d, "augie", u - 17).y), String(u)).toBeGreaterThan(0.05);
     // Another skill keeps its own painting.
     const other = stage([{ uid: 9, id: "goon" }], { painted: true, guards: false });
     other.playCard(3, 0);
@@ -286,6 +288,14 @@ describe("Augie's stagger", () => {
     expect(look(d, "augie", end + FALL_MS / 2).from!.left).toBeGreaterThan(0.5);
     expect(look(d, "augie", end + FALL_MS).from).toBeNull();
     expect(look(d, "augie", end + 1500).pose).toBe("stagger");
+    // As drawn: his stagger's head is 507 px up his 815 px canvas and his hurt's 737 (final/B); the fall starts the
+    // stagger stretched to the hurt painting's height, within half again.
+    const v = new ActorView();
+    const inner = v as unknown as { arts: Map<string, PoseArt> };
+    const hurt: PoseArt = { texture: Texture.WHITE, top: 811 - 737, bottom: 811, left: 200, right: 600, feetX: 360, headLeft: 420, headRight: 500, ends: { left: 400, right: 400 }, width: 737, height: 815, mask: null, placed: null, poseScale: 1, status: "real" };
+    const stagger: PoseArt = { ...hurt, top: 811 - 507, headLeft: 440, headRight: 520 };
+    inner.arts.set("hurt", hurt).set("stagger", stagger);
+    expect(v.returning(look(d, "augie", end), stagger, 1).sy).toBeCloseTo(737 / 507, 3);
     expect(d.fx.some((f) => f.kind === "dust" && f.who === "augie" && f.t0 === end + FALL_MS)).toBe(true);
     expect(d.fx.some((f) => f.kind === "iris")).toBe(true);
     // A blow of 15 or more that kills him keeps him on his knee into the loss.
@@ -293,6 +303,23 @@ describe("Augie's stagger", () => {
     const k = blow(big, 9, 18);
     big.hp("augie", "damage", 0, k.t);
     expect(look(big, "augie", k.t + k.dur - 1).pose).toBe("stagger");
+  });
+
+  it("gets up from one knee into his rest painting from where his head was, with no jump", async () => {
+    await art();
+    const d = stage([{ uid: 9, id: "goon" }], { painted: true, how: "fist" });
+    const h = blow(d, 9, 16);
+    const back = h.t + windowPause(16, "medium") + CLASS.medium.hold;
+    expect(look(d, "augie", back - 1).pose).toBe("stagger");
+    const s = look(d, "augie", back);
+    expect(s).toMatchObject({ pose: "idle", from: { pose: "stagger", left: 1, fall: false } });
+    const v = new ActorView();
+    const inner = v as unknown as { arts: Map<string, PoseArt> };
+    const idle: PoseArt = { texture: Texture.WHITE, top: 811 - 790, bottom: 811, left: 200, right: 540, feetX: 360, headLeft: 360, headRight: 430, ends: { left: 400, right: 400 }, width: 737, height: 815, mask: null, placed: null, poseScale: 1, status: "real" };
+    const stagger: PoseArt = { ...idle, top: 811 - 507, headLeft: 440, headRight: 520 };
+    inner.arts.set("idle", idle).set("stagger", stagger);
+    // Starting at two thirds of his height (his knee is at 64%), not a fifth short, which jumped 16% of him in a frame.
+    expect(v.returning(s, idle, 1).sy).toBeCloseTo(1 / 1.5, 3);
   });
 });
 
@@ -453,7 +480,11 @@ describe("a figure whose manifest lacks a new pose", () => {
     await art();
   });
 
-  it("draws a shadow stretched the way a figure leans, toward a blow, and as before standing straight", () => {
+});
+
+describe("the shadow", () => {
+  // The fix stage's "left" (notes/motion.notes.md): the shadow's widening toward a lunge was never built.
+  it("stretches the way a figure leans, toward a blow, and lies as before under one standing straight", () => {
     const idle: PoseArt = { texture: Texture.WHITE, top: 0, bottom: 340, left: 0, right: 180, feetX: 90, headLeft: 60, headRight: 120, ends: { left: 170, right: 170 }, width: 180, height: 340, mask: null, placed: null, poseScale: 1, status: "real" };
     const v = new ActorView();
     const inner = v as unknown as { arts: Map<string, PoseArt>; idle: PoseArt | null; shadow: { position: { x: number }; scale: { x: number } } };

@@ -56,9 +56,10 @@ export type Mounted = {
 
 /**
  * `prune`: forget what has ended after every frame, as the page's draw loop does.
- * Leave it off to read the rigs at past times.
+ * Leave it off to read the rigs at past times. `painted`: which of art top-up 4's paintings a figure (by its id) has
+ * loaded, as app.ts reads them off its views; none without it.
  */
-export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean } = {}): Mounted {
+export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean; readonly painted?: (id: string, pose: string) => boolean } = {}): Mounted {
   const { store, clock } = testStore();
   store.setSettings({ speed: opts.speed ?? "normal" });
   let driver: StageDriver | null = null;
@@ -75,7 +76,12 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       return;
     }
     if (driver === null) {
-      const d = new StageDriver(clock, store.timeline, { ...stageEnv(store), hasArt: () => false });
+      const painted = opts.painted;
+      const d: StageDriver = new StageDriver(clock, store.timeline, {
+        ...stageEnv(store),
+        hasArt: () => false,
+        ...(painted === undefined ? {} : { painted: (who: Who, pose: string) => painted(d.director.rigs.get(who)?.id ?? "", pose) }),
+      });
       driver = d;
       unsubscribe = store.timeline.subscribe((cue) => {
         d.onCue(cue);

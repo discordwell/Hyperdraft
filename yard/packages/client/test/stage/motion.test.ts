@@ -431,14 +431,15 @@ describe("an attack", () => {
     expect(knocks[2]! / knocks[0]!).toBeCloseTo(2, 5);
     const highs = d.fx.filter((f) => f.kind === "impact").map((f) => (f as { high: number }).high);
     expect(highs[1]).not.toBe(highs[2]);
-    // Between blows the Peacoat never goes back to its slot, and Augie holds his hurt painting and his knock: one
-    // recovery, after the last.
+    // Between blows the Peacoat never goes back to its slot, and Augie holds his hurt painting and gives ground, never
+    // back toward his slot and never still (the paintings stage): one recovery, after the last.
     const slot = rig(d, 1).slot.final();
     for (let u = lead; u < lead + 2 * dur; u += 8) {
       expect(slot - look(d, 1, u).x).toBeGreaterThan(20);
       expect(look(d, "augie", u).pose, String(u)).toBe("hurt");
     }
-    expect(a.knock.at(lead + dur - 1)).toBeCloseTo(knocks[0]!, 5);
+    expect(a.knock.at(lead + dur - 1)).toBeGreaterThan(knocks[0]! * 1.15);
+    for (let u = lead + windowPause(6, "heavy") + 17; u < lead + dur - 60; u += 17) expect(a.knock.at(u), String(u)).toBeGreaterThan(a.knock.at(u - 17) + 0.05);
     expect(a.knock.at(lead + 2 * dur + windowPause(6, "heavy") + CLASS.medium.recover + 20)).toBeLessThan(1);
   });
 
@@ -805,6 +806,29 @@ describe("defects", () => {
       expect(Math.abs(a.x - b.x) + Math.abs(a.skew - b.skew) * 340, String(u - t0)).toBeGreaterThan(0.3);
     }
     expect(m.look("augie", t1)!.pose).toBe("boot");
+  });
+
+  // Regression (the paintings stage's captures, notes/motion-tools/anim/flow.py): a Goon whose blow Block stopped stood
+  // 200 ms at the end of its recoil before going home, Augie stood 100 ms at the enemy after a Haymaker, and Augie stood
+  // 200 ms still in his hurt painting between the boss's men's blows. Each now moves on every frame until it goes on.
+  it("never stands an attacker at the end of its recoil, nor a victim held for the next blow", () => {
+    const moving = (d: Director, who: Who, from: number, to: number) => {
+      for (let u = from + 17; u < to; u += 17) expect(Math.abs(look(d, who, u).x - look(d, who, u - 17).x), `${String(who)} ${u}`).toBeGreaterThan(0.1);
+    };
+    const blocked = stage([{ uid: 9, id: "goon" }]);
+    blocked.actStart(9, 0);
+    const hs = 0.7 * windowPause(7, "medium");
+    blocked.hit("augie", 7, 7, 9, 100, 220 + windowPause(7, "medium"));
+    moving(blocked, 9, 100 + hs, 100 + 220 + windowPause(7, "medium") - 20);
+    const open = stage([{ uid: 9, id: "goon" }]);
+    open.actStart(9, 0);
+    open.hit("augie", 7, 0, 9, 100, 302);
+    moving(open, 9, 100 + windowPause(7, "medium") + 40, 100 + 302 - 20);
+    const held = stage([{ uid: 9, id: "goon" }, { uid: 8, id: "goon", x: 1200 }]);
+    held.nextOn = 100 + 530;
+    held.hit("augie", 6, 0, 9, 100, 300);
+    expect(look(held, "augie", 100 + 529).pose).toBe("hurt");
+    moving(held, "augie", 100 + windowPause(6, "medium"), 100 + 530 - 60);
   });
 
   it("clears every move, mark, punch and pause on a skip, and the idle carries on without a jump", () => {

@@ -235,7 +235,10 @@ const UNIT = 200;
 /** A lean this far (radians: a man's blow as it lands at light) stretches the shadow by its whole `SHADOW_WIDEN` toward it. */
 const SHADOW_LEAN = (6 * Math.PI) / 180;
 const SHADOW_WIDEN = 0.25;
-/** A fall into a painting (a `defeat`, Augie's stagger at a loss) starts the new painting this much taller at most, a return to rest a fifth. */
+/**
+ * A fall into a painting (a `defeat`, Augie's stagger at a loss) starts the new painting up to this much taller, and a
+ * return to rest from his stagger (one knee down) up to this much shorter; any other return to rest within a fifth.
+ */
 const FALL_STRETCH = 1.5;
 
 export class ActorView {
@@ -434,7 +437,8 @@ export class ActorView {
     const from = head(was);
     const h = Math.max(1, to.h);
     const lean = Math.max(-0.21, Math.min(0.21, Math.atan2(from.x - to.x, h)));
-    const sy = Math.max(0.8, Math.min(s.from.fall ? FALL_STRETCH : 1.2, from.h / h));
+    const far = s.from.fall || s.from.pose === "stagger";
+    const sy = Math.max(far ? 1 / FALL_STRETCH : 0.8, Math.min(far ? FALL_STRETCH : 1.2, from.h / h));
     return { lean: lean * s.from.left, sy: 1 + (sy - 1) * s.from.left };
   }
 

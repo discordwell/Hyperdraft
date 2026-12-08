@@ -11,6 +11,8 @@ export const ease = {
   linear: (u: number) => u,
   /** Fast start, soft landing: pull-backs, returns, slides. */
   out: (u: number) => 1 - (1 - u) ** 3,
+  /** Fast start, a long gentle landing that keeps moving to its end: a recovery drawn out to the next blow. */
+  soft: (u: number) => 1 - (1 - u) ** 2,
   /** Slow start, hard landing: the lunge that ends in a hit. */
   in: (u: number) => u ** 3,
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),

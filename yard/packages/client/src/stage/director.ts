@@ -799,9 +799,10 @@ export class Director {
     if (pose !== "boot" && this.env.guards?.(card) === true && this.has(a, "guard")) {
       a.pose.cut(t, "guard");
       if (this.reduced) return;
+      // Settling into it while the play lasts, never standing frozen in it.
       a.squash.to(t, 90, 0.035, ease.out);
-      a.tilt.to(t, 90, -2.5 * DEG, ease.out);
-      a.lunge.to(t, 90, -8 * s, ease.out);
+      a.tilt.to(t, 90, -2.5 * DEG, ease.out).to(t + 90, 420, -1 * DEG, ease.linear);
+      a.lunge.to(t, 90, -10 * s, ease.out).to(t + 90, 420, -4 * s, ease.linear);
       return;
     }
     if (pose === "boot") {
@@ -1246,8 +1247,10 @@ export class Director {
       back = reach * (whole ? 0.44 : 0.6);
     }
     a.lunge.set(t, reach);
-    if (whole) a.lunge.to(recoilAt, 120, back, ease.out);
-    else a.lunge.to(t + hs, 40, reach + 6 * s, ease.out).to(t + hs + 40, 120, back, ease.out);
+    // The recoil runs on, fast then slow, until the hit's window ends and it goes home: it never stands at the end of its
+    // blow (the paintings stage: a Goon whose blow Block stopped stood 200 ms at the end of its recoil).
+    if (whole) a.lunge.to(recoilAt, Math.max(120, t + dur - recoilAt), back, ease.out);
+    else a.lunge.to(t + hs, 40, reach + 6 * s, ease.out).to(t + hs + 40, Math.max(120, dur - hs - 40), back, ease.out);
     if (kind === "raise" && a.pose.at(t) !== "contact") {
       // The chop: the raised weapon comes down, the whole figure dropping over it. A contact painting shows the blow
       // landed itself, so it strikes as a blow does.
@@ -1316,8 +1319,21 @@ export class Director {
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
     const k = dmg * (h.kill ? 1.5 : 1) * build * part;
     const end = h.until ?? t + h.hs;
-    v.knock.set(t, this.lv(c.knock * k) * s).to(end, c.recover, 0, ease.out);
-    v.tilt.set(t, -this.lv(c.lean * Math.min(k, 2))).to(end, c.recover, 0, ease.out);
+    const knock = this.lv(c.knock * k) * s;
+    const lean = -this.lv(c.lean * Math.min(k, 2));
+    if (h.until != null) {
+      // Another blow of this act to come: it keeps giving ground, a fifth further, until that one lands, never frozen
+      // in its painting between them (the paintings stage: Augie stood 200 ms still between a burst's shots).
+      v.knock.set(t, knock).to(t + h.hs, h.until - t - h.hs, knock * 1.2, ease.out).to(end, c.recover, 0, ease.out);
+      v.tilt.set(t, lean).to(t + h.hs, h.until - t - h.hs, lean * 1.2, ease.out).to(end, c.recover, 0, ease.out);
+    } else {
+      // A painting held to the next blow on it recovers more slowly, still straightening when that lands (the cellar's
+      // rats, the boss's men one after another: Augie stood 200 ms still in his hurt painting between them).
+      const recover = Math.max(c.recover, back - end);
+      const e = recover > c.recover ? ease.soft : ease.out;
+      v.knock.set(t, knock).to(end, recover, 0, e);
+      v.tilt.set(t, lean).to(end, recover, 0, e);
+    }
     v.squash.set(t, 0.06).to(end, c.hold, 0, ease.out);
     v.shake = { t0: t, ms: h.hs, amp: c.shake * (this.level === "lively" ? 1.3 : 1) * s, every: c.every };
     if (v.weight === "small") {
