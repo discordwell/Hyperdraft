@@ -145,16 +145,17 @@ export type ClientPart =
   | { readonly kind: "app"; readonly dir: string; readonly dist: string }
   | { readonly kind: "shell"; readonly module: string; readonly dist: string };
 
-const MODULE = /\.tsx?$/;
+/** A TypeScript module: a client the shell draws. */
+const isModule = (p: string): boolean => p.endsWith(".ts") || p.endsWith(".tsx");
 
 /** A folder (no extension on its last segment) or a TypeScript module. */
-const isClientPath = (p: string): boolean => MODULE.test(p) || !(p.split("/").at(-1) ?? "").includes(".");
+const isClientPath = (p: string): boolean => isModule(p) || !(p.split("/").at(-1) ?? "").includes(".");
 
 /** The game's client, or null for a game with none. */
 export function clientOf(m: Manifest): ClientPart | null {
   const c = m.client;
   if (c === undefined) return null;
-  return MODULE.test(c) ? { kind: "shell", module: c, dist: `${SHELL}/dist/${m.id}` } : { kind: "app", dir: c, dist: `${c}/dist` };
+  return isModule(c) ? { kind: "shell", module: c, dist: `${SHELL}/dist/${m.id}` } : { kind: "app", dir: c, dist: `${c}/dist` };
 }
 
 /** Whether a part is there; a command that can run without it says what it left out. */
