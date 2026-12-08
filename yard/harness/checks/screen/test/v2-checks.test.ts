@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import clipping from "../clipping.check.ts";
+import covered from "../covered.check.ts";
 import glyphs from "../glyphs.check.ts";
 import pendingChoice from "../pending-choice.check.ts";
 import resizeSweep from "../resize-sweep.check.ts";
@@ -14,6 +15,7 @@ import { SWEEP_BASE_V2_FILE, baseFrameV2, plantRecord, sweepBase } from "../../.
 import v2Clipped from "../../../plants/screen/v2-clipped-move-on.plant.ts";
 import v2LabelCut from "../../../plants/screen/v2-label-cut.plant.ts";
 import v2Covered from "../../../plants/screen/v2-cards-covered.plant.ts";
+import v2ControlCovered from "../../../plants/screen/v2-control-covered.plant.ts";
 import v2Intent from "../../../plants/screen/v2-intent-as-words.plant.ts";
 import v2Jump from "../../../plants/screen/v2-resize-jump.plant.ts";
 import v2Page from "../../../plants/screen/v2-words-page.plant.ts";
@@ -41,7 +43,7 @@ describe("the adapter on a shell page", () => {
 
 describe("each check passes the contract page as drawn", () => {
   it("at every size of the grid", async () => {
-    for (const check of [clipping, glyphs, pendingChoice, wordsFight, wordsOther]) {
+    for (const check of [clipping, covered, glyphs, pendingChoice, wordsFight, wordsOther]) {
       const v = await onFrames(check, t.ctx, all(), `v2-${check.id}`);
       expect(v.state, `${check.id}: ${v.evidence}`).toBe("pass");
       expect(v.examined, check.id).toBe(15);
@@ -80,6 +82,33 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     const v = await onPlant(wordsFight, v2Wall, t.ctx);
     expect(faultsOf(v)).toEqual(["screen.words-at-rest contract/fight @1440x900", "screen.words-at-rest contract/fight @1440x900"]);
     expect(v.faults![1]!.message).toMatch(/^a block of 40 words/);
+  });
+
+  // The X5 check, 2026-12-08: a scratch game's choice buttons ran under UNDO and every check passed it.
+  it("screen.covered: the button that ends the turn partly under UNDO", async () => {
+    const v = await onPlant(covered, v2ControlCovered, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.entries!.map((e) => e.path)).toEqual([expect.stringMatching(/^contract\/fight @1440x900: "END" \(.*\) is partly under "↶" \(.*\): a press there lands on it$/)]);
+  });
+
+  it("screen.covered: not a row of like controls each laid over the next (a fan), nor a page under a drawer", async () => {
+    const f = baseFrameV2("fight");
+    const page = f.pages["1440x900"] as unknown as { controls: { i: number; box: { x: number }; coveredBy: unknown[] }[]; page: { over: string | null } };
+    const end = page.controls[0]!;
+    const next = { ...structuredClone(end), i: 99, box: { ...end.box, x: end.box.x + 20 } };
+    end.coveredBy = [{ tag: "button", region: null, label: "END", control: 99, veil: false, overlay: null }];
+    page.controls.push(next as never);
+    expect((await onFrames(covered, t.ctx, [f], "v2-fan")).state).toBe("pass");
+    // END under UNDO, as the plant lays it, on a page with a drawer over it.
+    const g = baseFrameV2("fight");
+    const p = g.pages["1440x900"] as unknown as { controls: { i: number; attrs: Record<string, string>; box: { x: number; y: number; w: number }; coveredBy: unknown[] }[]; page: { over: string | null } };
+    const undo = p.controls.find((c) => c.attrs["control"] === "undo")!;
+    const e = p.controls.find((c) => c !== undo)!;
+    e.box = { ...e.box, x: undo.box.x - e.box.w / 2, y: undo.box.y };
+    e.coveredBy = [{ tag: "button", region: null, label: "UNDO", control: undo.i, veil: false, overlay: null }];
+    expect((await onFrames(covered, t.ctx, [g], "v2-covered-open")).state).toBe("fail");
+    p.page.over = "drawer:deck";
+    expect((await onFrames(covered, t.ctx, [g], "v2-covered-drawer")).state).toBe("pass");
   });
 
   it("screen.words-at-rest: a page between fights over its game's budget", async () => {
