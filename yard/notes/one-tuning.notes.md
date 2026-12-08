@@ -138,3 +138,19 @@ Stage: measure and design only; no game code changes. Deliverable: yard/notes/on
   Talk+ 3, Rough Up+ 14 and 2 Exposed, Case File+ as extra loose). v5 = nodouble + Dutch both + Jimmy 3, with five shown.
 - 14:27 started: v5 / wider / expert on Hard (dev[0..60)) and Regular (dev[0..60)); nodouble on the Act 1 decks.
   Stopped: v3 with upgrade-first (8 Hard, 9 Regular runs kept), dials-g2 (its Act 3 owner deck not reached).
+- 14:48 nodouble on the expert's four Act 1 decks (T2, 16 fights a deck): -2.0 [-5.4, 1.4], +2.2, -1.4, -6.6 [-14.0,
+  0.7] HP a fight (mean -2.0; the plain step's mean -8.1, the middle step's -5.3). The least move that stops the
+  doubling costs Act 1 about 2 HP a fight: slight. Chosen as item 1.
+- 14:47 stopped the two baselines: the Hard one sat on one run for 75 minutes (an Act 3 boss of 30+ turns, inferred),
+  holding a slot; 33 Hard baseline runs kept (dev[0..22) and dev[150..161)), 9 Regular.
+- 14:50 Act 3 card sweep (greedy, 45 cards: the first twenty by name and every candidate; shells 38-39 cards): Dutch
+  Courage +3.1 / +3.8 (top rare on HP), Jimmy inside the spread (-0.5 / +0.1), Airtight Case damage z +6.7 but HP z
+  -3.2, The Long Con damage z +4.3, Dead to Rights -1.1. Dutch Courage both: -0.1 / +0.7 (gain 1 +2.1 / +4.1; cost 1
+  +0.8 / +1.9).
+- Elite forms replay with each act's own sweep: two +2.6 HP a fight (Act 1 +10.3, Act 2 +1.4, Act 3 -1.4), take alone
+  +2.8, five shown +1.8 to +2.7 (about +2.25), own + upgrade +0.6, own alone -0.2. Chosen: five shown.
+- 14:55 v5 (nodouble + Dutch both + Jimmy 3, five shown), the expert, Hard, first 16 seeds: 6 won (37.5% [18.5,
+  61.4]); paired with the baseline on the same 16 seeds -6.2 [-34.4, +21.9]. Act 1 boss: 3 deaths (baseline 0 of 33),
+  8.4 turns and 16.9 HP (baseline 7.1, 11.9). Biggest turn at the bosses (median) 51 / 82 / 144 against 79 / 110 /
+  183. Its Study is the baseline's (Case File, both Ducks, Gumshoe, Rough Up) on every seed.
+- The design doc is written through section 4.1; 4.2 and 4.4 wait on the v5 runs.
