@@ -64,8 +64,12 @@ export function castReference(cast: readonly PanelCast[] | undefined, again: Rep
       : places
         ? `The reference images show who and what is in this picture: ${named}. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise.`
         : `The reference images show the people in this picture: ${named}. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise.`;
-  const earlier = again === undefined ? "" : ` The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: ${sentence(again.change)}`;
-  return `${people}${earlier} This is a new image, not an edit of the references.`.trim();
+  // Story v3 (2026-12-08): a panel painted again that passes no people has the earlier picture as its one reference.
+  const earlier =
+    again === undefined
+      ? ""
+      : ` ${cast === undefined ? "The reference image" : "The last reference image"} is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: ${sentence(again.change)}`;
+  return `${people}${earlier} This is a new image, not an edit of the ${cast === undefined ? "reference" : "references"}.`.trim();
 }
 
 /** A story panel: its cast's reference, the panel frame, the scene, the style in the act's core. */

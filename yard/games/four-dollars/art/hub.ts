@@ -168,21 +168,49 @@ const WINDOW = (view: string): readonly string[] => [
   `Scene: ${view}`,
 ];
 
-/** The run's intro panels (§1.2, §12.2): their pictures; the line under each is the client's. */
-const INTRO_SCENES: Readonly<Record<string, { readonly scene: string; readonly refs?: readonly string[]; readonly ref?: string }>> = {
+/**
+ * An intro panel: its scene, the references it passes by path (relative to the raw folder) with the sentence that names
+ * them, and (story v3, 2026-12-08) an earlier picture it is painted again from, as scenes.ts PanelScene's `repaint`:
+ * `from` is that picture's raw file, passed last, and `change` the one thing that changes. The earlier picture of a
+ * renamed key is the retired key's raw, which stays in the raw folder.
+ */
+type IntroScene = { readonly scene: string; readonly refs?: readonly string[]; readonly ref?: string; readonly repaint?: { readonly from: string; readonly change: string } };
+
+/** The repaint's sentence, after the reference sentence of the panel's other references. */
+const REPAINT_LAST = (change: string): string =>
+  `The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everything in it where it is, and change only this: ${change}.`;
+
+/** The reference lines an intro panel opens with: its own sentence, and the repaint's after it. */
+const introReference = (p: IntroScene): readonly string[] =>
+  p.repaint === undefined ? (p.ref === undefined ? [] : [p.ref]) : [`${p.ref === undefined ? "" : `${p.ref} `}${REPAINT_LAST(p.repaint.change)} This is a new painting, not an edit of the references.`];
+
+/**
+ * The run's intro panels (§1.2, §12.2): their pictures; the line under each is the client's. Story v3 (Her Mark,
+ * docs/yard/noir/story-v3/art-list.md, 2026-12-08): the four dollars become Ida's carbon (`four_dollars` is painted again
+ * as `desk`), the 1921 stove takes the stairs' place in the four (`stairs` leaves the list; its picture stays in the
+ * finals, unused), and the villain's gray glove is on screen in the intro.
+ */
+const INTRO_SCENES: Readonly<Record<string, IntroScene>> = {
   city: {
     scene:
       "Scene: Harrow, a grey port city on a lake, seen from out on the water at dusk in 1931. The long black iron Kessler Viaduct crosses the picture against a clear pale green dusk sky; a train of boxcars stands on it, men sitting in their open doors with their legs hanging out. Over the rail yards below stands a huge painted billboard of the mayor's face, smiling, silver-haired, in a black evening coat with a red sash, the board blank where its words would be; it is the focal point. The one light is the low dusk light from the upper left, pale and cool. The ground is the pale green sky, the viaduct and the rail yards a deep Prussian blue in the shade.",
     refs: ["bust.hale.png"],
     ref: "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face on the billboard is his face, painted large, smiling. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference.",
   },
-  four_dollars: {
+  // Story v3 (2026-12-08): painted again from the four dollars' picture, the bills now Ida's carbon; the client sets
+  // IDA PRUITT, HER X MARK · WITNESS A. SLOANE, FOURTH PCT. in the carbon's empty band.
+  desk: {
     scene:
       // Art-hub look (2026-12-06, try 1): "cracked red hands" came back with red stitch-like cuts across the knuckles, which
       // read as wounds seen this close; the hands are now chapped and reddened, with no cuts.
-      "Scene: close on a scarred oak desk under a green-shaded lamp in 1931. A worn laundress's hands, chapped, rough and reddened by lye and hot water, with no cuts, scabs, wounds or stitches, the cuffs of a man's grey cardigan at her wrists, untie a small knotted white handkerchief on a green felt blotter; inside it lie four worn, creased dollar bills, their printing soft and unreadable. The hands and the handkerchief are the focal point. The lamp at the upper left is the one light source, its light a clear white and pale cream on the hands and the bills. The ground is the desk's deep green blotter, going to a rich bottle green in the shade.",
+      "Scene: close on a scarred oak desk under a green-shaded lamp in 1931. A worn laundress's hands, chapped, rough and reddened by lye and hot water, with no cuts, scabs, wounds or stitches, the cuffs of a man's grey cardigan at her wrists, untie a small knotted white handkerchief on a green felt blotter; inside it lies a thin lilac-grey carbon copy of a printed form, folded in thirds and opened flat, a broad plain empty band across its middle third, with no letters, words, numbers or marks anywhere on it. The hands and the handkerchief are the focal point. The lamp at the upper left is the one light source, its light a clear white and pale cream on the hands and the paper. The ground is the desk's deep green blotter, going to a rich bottle green in the shade.",
     refs: ["bust.ida.png"],
-    ref: "The reference image is a head-and-shoulders portrait of the woman whose hands these are; only her hands and her cardigan's cuffs are in the picture. This is a new painting, not an edit of the reference.",
+    ref: "The reference images are two. The first is a head-and-shoulders portrait of the woman whose hands these are; only her hands and her cardigan's cuffs are in the picture.",
+    repaint: {
+      from: "panel.intro.four_dollars.png",
+      change:
+        "the dollar bills in the open handkerchief are gone, and in their place lies a thin lilac-grey carbon copy of a printed form, folded in thirds and opened flat, a broad plain empty band across its middle third, with no letters, words, numbers or marks anywhere on it; the same chapped, reddened hands with no cuts, the grey cardigan cuffs, the knotted white handkerchief being untied, the brass lamp with its green shade and the green felt blotter stay exactly as painted",
+    },
   },
   dot: {
     scene:
@@ -190,11 +218,13 @@ const INTRO_SCENES: Readonly<Record<string, { readonly scene: string; readonly r
     refs: ["bust.dot.png"],
     ref: "The reference image is a head-and-shoulders portrait of the young woman in the photograph. Paint her face, hair and coat exactly as in the portrait, as a hand-tinted studio photograph. This is a new painting, not an edit of the reference.",
   },
-  stairs: {
+  // Story v3 (2026-12-08): the 1921 witnessing, hands only, the villain's gray glove on screen before he is named; the
+  // client sets an X in black ink and the printed word WITNESS, with nothing after it, in the form's empty band.
+  stove: {
     scene:
-      "Scene: a tall, badly stooped man of forty-one going down a narrow wooden stair toward the open street door at its foot, seen from the landing above and behind, in 1931 at dusk: a dusty golden-tan overcoat a size too big, worn open, a crushed dark brown fedora, a loosened tie of dried-blood red, his taped left hand on the rail. Through the open door at the foot of the stair, a dry street in the last light, and over the door outside a cobbler's iron hanging sign shaped like a big boot. He is the focal point. The one light is the clear dusk light through the street door below and from the upper left, pale and cool. The ground is the stairwell's walls, a strong muted sage green, going to a deep bottle green in the shade.",
-    refs: ["sheet.augie.png"],
-    ref: "The reference image is a character model sheet of the man on the stairs. Paint that same man, matching his face, hat, coat, clothes and proportions exactly. This is a new painting, not an edit of the reference.",
+      "Scene: close on the flat iron top of a squat pot-bellied stove in a moneylender's loft in the Flats, on an October day in 1921, seen from a little above. A printed form lies flat on a board across the stove's top, its thin lilac-grey carbon copy showing at one edge beneath it, a broad plain empty band across the form's middle where its words go, and no letters, words, numbers or marks anywhere. From the right, a gentleman's hand in a fine dove-grey kid glove holds a black fountain pen out across the form, its cap off, the nib toward the left; from the left, a big bare man's hand, unscarred and untaped, in the cuff of a patrolman's dark blue wool tunic with one brass button, reaches to take it, the cuff and its button lying across the cream form so they read against it, not against the iron; the pen and the two hands are the focal point. At the top right edge, held low in the gentleman's other hand, the brim of a grey homburg. No face is in the picture. The one light is a dusty window light from the upper left, a clear pale cream, never orange or amber; the stove is cold and shows no glow. The ground is the loft's plank wall behind, a strong muted plum, going to a deep Prussian blue in the shade; the stove's iron is a deep Prussian blue, never black.",
+    refs: ["char.ashworth.idle.png"],
+    ref: "The reference image is the gentleman whose gloved hand and hat these are; only his hand, its glove and his hat's brim are in the picture. This is a new painting, not an edit of the reference.",
   },
 };
 
@@ -209,13 +239,17 @@ const GLASS: Readonly<Record<string, { readonly who: string; readonly ref?: stri
 };
 const GLASS_REF = "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the hair, hat, clothes and colours, now as described below. This is a new image, not an edit of the reference.";
 
-/** The arrival props (§10.1) and the four dollars, which Act 1's blotter carries (§2) and the office painting leaves bare for Act 2. */
+/**
+ * The arrival props (§10.1) and what lies on the blotter, which the office painting leaves bare: since story v3
+ * (2026-12-08) Ida's carbon in her half-open handkerchief, in Acts 1 and 2 (the four dollars' three bills before it).
+ */
 const PROPS: Readonly<Record<string, string>> = {
   note: "A small folded scrap of cheap off-white ruled notepaper, folded twice and a little crumpled, a few faint grey pencil strokes showing on its outside, no readable writing.",
   tag: "A manila toe tag with a reinforced round eyelet and a loop of white string through it, a few faint pencil strokes on it, no readable writing.",
   paper: "A folded evening newspaper, folded in half and in half again, its front page showing soft grey bars where the columns are and a plain pale band where the headline goes, with no letters, words or numbers.",
   chalk: "A hobo sign drawn in thick, rough strokes of lemon-yellow chalk: a circle with a cross through it, the chalk dusty and broken where it skipped, on nothing at all.",
-  dollars: "Four worn, creased one-dollar bills of 1931, fanned a little and lying flat, their grey-green printing soft and unreadable.",
+  blotter:
+    "A small white cotton handkerchief lying open with its knotted corners half undone, and in it a thin lilac-grey carbon copy of a printed form folded in thirds, one fold lifted a little; no letters, words, numbers or marks anywhere.",
 };
 
 /** The two shops (§5.2), each with its counter painted empty for the wares the client lays on it. */
@@ -358,7 +392,7 @@ export const HUB: Readonly<Record<string, HubPicture>> = {
         closing: { layer: "icon" },
         last: "object",
         final: { kind: "crop", max: 512 },
-        asks: id === "dollars" ? "the four dollars on Act 1's blotter (§2), a prop because office/base serves every act and Act 2's blotter is bare" : `office/prop/${id}: an arrival prop (§10.1)`,
+        asks: id === "blotter" ? "Ida's carbon on the blotter in Acts 1 and 2 (story v3), a prop because office/base serves every act and Act 3's blotter is bare" : `office/prop/${id}: an arrival prop (§10.1)`,
       } satisfies HubPicture,
     ]),
   ),
@@ -404,10 +438,10 @@ export const HUB: Readonly<Record<string, HubPicture>> = {
         act: 1,
         canvas: "landscape",
         transparent: false,
-        lines: [...(p.ref === undefined ? [] : [p.ref]), PANEL_FRAME, p.scene],
+        lines: [...introReference(p), PANEL_FRAME, p.scene],
         closing: { layer: "card" },
         last: "noText",
-        ...(p.refs === undefined ? {} : { refs: p.refs }),
+        ...(p.refs === undefined && p.repaint === undefined ? {} : { refs: [...(p.refs ?? []), ...(p.repaint === undefined ? [] : [p.repaint.from])] }),
         final: { kind: "flat", size: PLATE },
         asks: `panel/intro/${id}, 1672 x 941 (§10.1, §12.2)`,
       } satisfies HubPicture,
