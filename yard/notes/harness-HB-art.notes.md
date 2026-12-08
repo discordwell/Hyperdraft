@@ -76,7 +76,7 @@ Builder's progress log. The record for the graphics lane is harness-HB-art.md.
 ## End (2026-12-08)
 
 - Green at this head: tsc (tools/art, tools/art/check, harness, games/four-dollars/art, tools/audio, loops,
-  packages/client, tsconfig.test.json); art check tests 58/58 with the trunk-state first-game art (45 + 13 skipped
+  packages/client, tsconfig.test.json); art check tests 58/58 with the trunk-state first-game art (44 + 14 skipped
   without); art tool tests 57/57; python unittest 3/3; harness tests 111/111; brief 64/64; story 41 (+1 skipped);
   intake 67/67; yard ledger check ok. origin/yard-trunk is contained in the branch; pushed.
 - Not run: pnpm game as one loop, the harness dry run, pnpm gfx; no picture generated; the finals on the second
