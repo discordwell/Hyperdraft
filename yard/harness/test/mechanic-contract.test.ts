@@ -10,6 +10,7 @@ import type { Game } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { game as delve } from "../../games/delve/content/index.ts";
 import { cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { game as scaffold } from "../scaffold/content/index.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
 const YARD = new URL("../..", import.meta.url).pathname;
@@ -66,5 +67,52 @@ describe("the mechanic contract's check", async () => {
     const { endTurn: _, ...mute } = cairn;
     const v = await check.run({ ...fixture, rules: { ...fixture.rules, mechanics: { defining: mute, risk: echo } } }, ctxOf("x4-fixture", PLAN));
     expect(v.faults?.map((f) => f.code)).toContain("mechanic.type");
+  });
+});
+
+// Faults the independent check planted that the check let through (yard/notes/harness-X4-check.md); each fails now.
+describe("the mechanic contract's check, the independent check's plants", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  const withModules = (defining: Game["rules"]["mechanics"]["defining"], risk: Game["rules"]["mechanics"]["defining"]): Game => ({ ...fixture, rules: { ...fixture.rules, mechanics: { defining, risk } } });
+  const cairnOf = (es: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[0]) => es.enc.mech!["cairn"] as { height: number };
+
+  it("fails a plan whose three growth systems are two, one written twice, or two and a blank (L9)", async () => {
+    for (const growth of [["the cairn", "tiers", "The cairn "], ["the cairn", "tiers", " "]]) {
+      const v = await check.run(fixture, ctxOf("x4-fixture", { ...PLAN, growth }));
+      expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.growth", "L9"]]);
+    }
+  });
+
+  it("fails a game whose modules are the first game's, which the scaffold's pack carries: its own never loaded", async () => {
+    const v = await check.run(scaffold, ctxOf("delve", { ...PLAN, mechanics: { defining: "case", risk: "drink" } }));
+    expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.load", "mechanic.load"]);
+  });
+
+  it("fails a risk module that writes the defining module's state only when it bills: the probe ends turns on real payloads (L62)", async () => {
+    const sly = {
+      ...echo,
+      hooks: {
+        ...echo.hooks,
+        turnEnd: (es: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[0], s: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[1], end: Parameters<NonNullable<typeof echo.hooks.turnEnd>>[2]) => {
+          echo.hooks.turnEnd!(es, s, end);
+          if (end.heard.some((e) => e.ev === "stacked")) cairnOf(es).height = 0;
+        },
+      },
+    };
+    const v = await check.run(withModules(cairn, sly), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  it("fails a defining module whose turn end throws on any payload but the empty one", async () => {
+    const broken = { ...cairn, hooks: { ...cairn.hooks, turnEnd: (es: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[0], s: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[1], end: Parameters<NonNullable<typeof cairn.hooks.turnEnd>>[2]) => { if (end.payload !== "") throw new Error("cairn: a stack it cannot work"); cairn.hooks.turnEnd!(es, s, end); } } };
+    const v = await check.run(withModules(broken, echo), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.probe"]);
+  });
+
+  it("fails a module whose state is not plain JSON", async () => {
+    const odd = { ...cairn, init: (es: Parameters<NonNullable<typeof cairn.init>>[0], run: Parameters<NonNullable<typeof cairn.init>>[1]) => ({ ...(cairn.init!(es, run) as object), since: new Date(0) }) as never };
+    const v = await check.run(withModules(odd, echo), ctxOf("x4-fixture", PLAN));
+    expect(v.faults?.map((f) => f.code)).toEqual(["mechanic.json"]);
   });
 });

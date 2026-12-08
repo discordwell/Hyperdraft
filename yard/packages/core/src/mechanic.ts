@@ -127,13 +127,18 @@ export function initRunMech(game: Game, run: RunState): Record<string, Json> | u
   return Object.keys(out).length === 0 ? undefined : out;
 }
 
-/** The fight's module state as a fight starts, defining then risk, or undefined when no module keeps any. */
+/**
+ * The fight's module state as a fight starts, defining then risk, or undefined when no module keeps any. The risk
+ * module's `init` runs after the defining module's state is made, so it runs under the L62 comparison too.
+ */
 export function initEncMech(es: EncSim): Record<string, Json> | undefined {
   let any = false;
   for (const m of modulesOf(es.game)) {
-    if (m.init === undefined) continue;
+    const init = m.init;
+    if (init === undefined) continue;
+    const s = guarded(es, m, "init", () => init(es, mechRunState(es.run, m)));
     es.enc.mech ??= {};
-    es.enc.mech[m.id] = m.init(es, mechRunState(es.run, m));
+    es.enc.mech[m.id] = s;
     any = true;
   }
   return any ? es.enc.mech : undefined;
@@ -176,7 +181,11 @@ export function runTurnStart(es: EncSim): void {
 /** The defining module's public events of the turn end running now; null outside one. */
 let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
 
-/** Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. */
+/**
+ * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
+ * it tells then never comes, as the fight is over before the next turn's start.
+ */
 export function runTurnEnd(es: EncSim, payload: string): void {
   const { defining, risk } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
@@ -188,7 +197,7 @@ export function runTurnEnd(es: EncSim, payload: string): void {
     hearing = outer;
   }
   const hook = risk?.hooks.turnEnd;
-  if (risk !== undefined && hook !== undefined && es.enc.outcome === null) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
+  if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
 
 /** A module's public event: logged, and heard by the risk module when the defining module emits it in a turn end. */
@@ -259,13 +268,18 @@ export function payloadsOf(game: Game): EndTurnPayloads {
   return p;
 }
 
-/** What each module shows of its state, or undefined when none shows anything (so an observation without it is unchanged). */
+/**
+ * What each module shows of its state, or undefined when none shows anything (so an observation without it is
+ * unchanged). The observation reads the state it is given, so the risk module's `observe` runs under the L62
+ * comparison as its hooks do.
+ */
 export function observeMech(es: EncSim): Record<string, Json> | undefined {
   let out: Record<string, Json> | undefined;
   for (const m of modulesOf(es.game)) {
-    if (m.observe === undefined) continue;
+    const observe = m.observe;
+    if (observe === undefined) continue;
     out ??= {};
-    out[m.id] = m.observe(es, mechState(es, m));
+    out[m.id] = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
   }
   return out;
 }

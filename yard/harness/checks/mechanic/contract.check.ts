@@ -5,9 +5,12 @@
 // It reads the game's plan (`yard/games/<id>/bible/plan.ts`) and the game's rules: the plan names a defining module
 // and a risk module; each is the game's, with its role; each fits the contract's types (the members its role needs,
 // each a function where given); the risk module's declared writes name nothing of the defining module's; the plan
-// names three or more growth systems (L9). Then a short probe plays the game's first turns with the engine's guard on,
-// which stops a risk hook that writes the defining module's state (L62). A game with no plan has not reached T4: the
-// check is blind and says so.
+// names three or more distinct growth systems (L9); neither module is one the chassis lends every new game (the first
+// game's, which the scaffold's pack carries), so the game's own modules are the ones loaded. Then a probe plays three
+// runs' first turns with the engine's guard on, each turn ending on a payload the module lists or grows, chosen at
+// random, so the risk module hears real turn ends and bills: the guard stops a risk hook that writes the defining
+// module's state (L62), and the modules' state must stay plain JSON. A game with no plan has not reached T4: the check
+// is blind and says so.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
 
@@ -34,8 +37,11 @@ function notFunctions(m: Mod, path: string): Fault[] {
   return out;
 }
 
-/** The faults of the plan's modules against the game's rules and the contract's types. */
-export function contractFaults(game: Game, plan: Plan): Fault[] {
+/**
+ * The faults of the plan's modules against the game's rules and the contract's types. `lent` are the modules the
+ * chassis lends a game that has not written its own (the first game's, in the scaffold's pack): none for the first game.
+ */
+export function contractFaults(game: Game, plan: Plan, lent: readonly Mod[] = []): Fault[] {
   const out: Fault[] = [];
   const named = plan.mechanics;
   if (named === undefined) return [fault("mechanic.plan", plan.source, "the plan names no mechanic: it names its defining module and its risk module (`mechanics`)")];
@@ -43,6 +49,8 @@ export function contractFaults(game: Game, plan: Plan): Fault[] {
   if (named.risk === undefined) out.push(fault("mechanic.plan", `${plan.source}.mechanics.risk`, "the plan names no risk module"));
   if (defining?.id !== named.defining) out.push(fault("mechanic.load", "rules.mechanics.defining", `the plan's defining module is ${named.defining}; the game's rules give ${defining?.id ?? "none"}`));
   if (named.risk !== undefined && risk?.id !== named.risk) out.push(fault("mechanic.load", "rules.mechanics.risk", `the plan's risk module is ${named.risk}; the game's rules give ${risk?.id ?? "none"}`));
+  for (const [role, m] of [["defining", defining], ["risk", risk]] as const)
+    if (m !== undefined && lent.includes(m)) out.push(fault("mechanic.load", `rules.mechanics.${role}`, `the game's ${role} module is the first game's ${m.id}, which the scaffold's pack carries: the game's own module is not loaded (content/index.ts, rules.mechanics)`));
   if (defining !== undefined) {
     if (defining.role !== "defining") out.push(fault("mechanic.type", "rules.mechanics.defining.role", `the defining module's role is ${defining.role}`));
     if (defining.endTurn === undefined) out.push(fault("mechanic.type", "rules.mechanics.defining.endTurn", "the defining module offers no end-turn payload, so no turn could end"));
@@ -57,24 +65,71 @@ export function contractFaults(game: Game, plan: Plan): Fault[] {
     if (defining !== undefined && (risk.writes ?? []).some((w) => w === defining.id || w.startsWith(`${defining.id}.`)))
       out.push(fault("mechanic.risk-writes", "rules.mechanics.risk.writes", `the risk module ${risk.id} declares a write of the defining module ${defining.id}'s state`, "L62"));
   }
-  const growth = plan.growth ?? [];
-  if (growth.length < 3) out.push(fault("mechanic.growth", `${plan.source}.growth`, `the plan names ${growth.length} growth systems; three or more multiply (L9)`, "L9"));
+  // Distinct names: a system written twice, or a blank name, is not another system.
+  const growth = new Set((plan.growth ?? []).map((g) => g.trim().toLowerCase()).filter((g) => g !== ""));
+  if (growth.size < 3) out.push(fault("mechanic.growth", `${plan.source}.growth`, `the plan names ${growth.size} distinct growth systems; three or more multiply (L9)`, "L9"));
   return out;
 }
 
-/** The game's first fight, ended turn after turn with the defining module's empty payload, under the engine's L62 guard. */
+/** Whether a value is plain JSON: what a save keeps and the engine's clone copies as it is. */
+function plainJson(v: unknown): boolean {
+  if (v === null || typeof v === "boolean" || typeof v === "string") return true;
+  if (typeof v === "number") return Number.isFinite(v);
+  if (Array.isArray(v)) return v.every(plainJson);
+  if (typeof v !== "object") return false;
+  const proto = Object.getPrototypeOf(v) as unknown;
+  return (proto === Object.prototype || proto === null) && Object.values(v).every(plainJson);
+}
+
+/** A small seeded generator, so the probe plays the same turns each time. */
+function seeded(n: number): () => number {
+  let a = n >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Three runs' first turns under the engine's L62 guard. On a fight's turn it plays a listed card half the time, and
+ * otherwise ends the turn on a payload the module lists, grown at random while the module grows it, so the defining
+ * module emits what it emits in play and the risk module hears it and bills. After each step the modules' state must be
+ * plain JSON.
+ */
 async function probe(game: Game): Promise<Fault[]> {
   const core = await import("../../../packages/core/src/index.ts");
-  let s = core.newRun(game, { seed: core.seed(1), difficulty: "regular" });
+  const payloads = core.payloadsOf(game);
   try {
-    for (let i = 0; i < 60 && s.screen.screen !== "over"; i++) {
-      const legal = core.legalActions(game, s);
-      const end = legal.find((l) => l.action.t === "endTurn");
-      const pick = end ?? legal.find((l) => l.action.t === "follow") ?? legal[0];
-      if (pick === undefined) break;
-      const r = core.step(game, s, pick.action);
-      if (!r.ok) return [fault("mechanic.probe", "rules.mechanics", `the engine refused ${pick.key} in the probe`)];
-      s = r.state;
+    for (const runSeed of [1, 2, 3]) {
+      const next = seeded(runSeed);
+      const pickOf = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+      let s = core.newRun(game, { seed: core.seed(runSeed), difficulty: "regular" });
+      for (let i = 0; i < 80 && s.screen.screen !== "over"; i++) {
+        const legal = core.legalActions(game, s);
+        const ends = legal.filter((l) => l.action.t === "endTurn");
+        const plays = legal.filter((l) => l.action.t === "play");
+        let action = (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+        if (plays.length > 0 && next() < 0.5) action = pickOf(plays).action;
+        else if (ends.length > 0) {
+          const es = core.encSim({ game, state: s, log: core.createLog(false) });
+          let payload = (pickOf(ends).action as { readonly payload: string }).payload;
+          for (let g = 0; g < 8 && payloads.search.grow !== undefined && next() < 0.7; g++) {
+            const more = payloads.search.grow(es, payload).filter((p) => payloads.problem(es, p) === null);
+            if (more.length === 0) break;
+            payload = pickOf(more);
+          }
+          action = { t: "endTurn", payload };
+        }
+        if (action === undefined) break;
+        const r = core.step(game, s, action);
+        if (!r.ok) return [fault("mechanic.probe", "rules.mechanics", `the engine refused ${core.actionKey(action)} in the probe`)];
+        s = r.state;
+        const mech = { run: s.run.mech, fight: s.screen.screen === "encounter" ? s.screen.enc.mech : undefined };
+        if (!plainJson(mech.run ?? null) || !plainJson(mech.fight ?? null))
+          return [fault("mechanic.json", "rules.mechanics", "a module's state is not plain JSON (a save keeps only that, and the engine's clone copies only that)")];
+      }
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
@@ -97,7 +152,9 @@ const check: Check = {
     if (ctx.plan.mechanics === undefined && !existsSync(planFile(ctx.root, ctx.gameId))) {
       return { ...base, state: "blind", examined: 0, evidence: `${ctx.gameId} has not reached T4: it has no plan (yard/games/${ctx.gameId}/bible/plan.ts, which T4 writes before its modules), so there is no module to read against the contract` };
     }
-    const faults = contractFaults(game, ctx.plan);
+    const { DEFAULT_GAME } = await import("../../../packages/core/src/index.ts");
+    const { caseModule, drinkModule } = await import("../../../packages/mechanics/src/index.ts");
+    const faults = contractFaults(game, ctx.plan, ctx.gameId === DEFAULT_GAME ? [] : [caseModule, drinkModule]);
     if (faults.length === 0) faults.push(...(await probe(game)));
     const { defining, risk } = game.rules.mechanics;
     const examined = 2 + (ctx.plan.growth?.length ?? 0);

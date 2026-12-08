@@ -32,6 +32,7 @@ import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
+import type { MechEvent } from "./mechanic.ts";
 import { payloadsOf } from "./mechanic.ts";
 import { actionText, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
@@ -126,6 +127,12 @@ export type EndTurnPlan = {
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
   readonly bleedNext: number;
+  /**
+   * The modules' public events of this end of the turn, before the enemy turn (mechanic.ts emitMech), in order: what the
+   * payload would do that the modules say, a price shown before it is paid (delve's noise telling an arrival) among
+   * them. Absent when the modules say nothing.
+   */
+  readonly mech?: readonly MechEvent[];
 };
 
 /**
@@ -271,11 +278,13 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let lostWilds = 0;
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
+  const mech: MechEvent[] = [];
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
-      if (e.e === "placed") {
+      if (e.e === "mech") mech.push({ by: e.by, ev: e.ev, n: e.n });
+      else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
         if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
@@ -298,7 +307,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

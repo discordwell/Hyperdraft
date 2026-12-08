@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, legalAction, legalActions, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step } from "@yard/core";
 import { actionNames, narrate, parseCommand, renderObservation } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel } from "../../src/index.ts";
@@ -414,5 +414,49 @@ describe("an observation and a step leave the state they read as it was, the mod
     observe(fixture, s0);
     act(s0, "endTurn:");
     expect(JSON.stringify(s0)).toBe(before);
+  });
+});
+
+// Regressions found by X4's independent check (yard/notes/harness-X4-check.md).
+describe("the independent check's regressions", () => {
+  it("L62: a risk module's init runs under the comparison: one that writes the defining module's fresh state stops the fight's start", () => {
+    const sly: Mechanic = { ...echo, init: (es, run) => (((es.enc.mech!["cairn"] as unknown as CairnState).height = 7), echo.init!(es, run)) };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: sly } } };
+    expect(() => fight("first", undefined, 7, game)).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in init/);
+  });
+
+  it("L62: a risk module's observe runs under the comparison: one that writes the defining module's state as the screen is read is stopped", () => {
+    const sly: Mechanic = { ...echo, observe: (es, s) => (((es.enc.mech!["cairn"] as unknown as CairnState).height = 9), echo.observe!(es, s)) };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: sly } } };
+    expect(() => observe(game, fight("first", undefined, 7, game))).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in observe/);
+  });
+
+  it("the risk module hears the turn end that wins the fight, so what it carries in the run counts that turn too", () => {
+    // A risk module that carries every stone it hears in the run.
+    const tally: Mechanic = {
+      ...echo,
+      init: () => ({ heard: 0 }),
+      run: { init: () => ({ heard: 0 }), close: (_es, s, r) => ({ heard: (r as { heard: number }).heard + (s as { heard: number }).heard }) },
+      hooks: { turnEnd: (_es, s, end) => void ((s as { heard: number }).heard += end.heard.filter((e) => e.ev === "stacked").reduce((n, e) => n + e.n, 0)) },
+    };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: cairn, risk: tally } } };
+    const s0 = edit(fight("first", undefined, 7, game), (es) => void (es.enc.enemies[0]!.hp = 1));
+    const strike = hand(s0).find((u) => cardOf(s0, u) === STRIKE)!;
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    // The guard stacks 1, then the strike wins the fight in the same Work.
+    const { state } = act(s0, `endTurn:${guard},${strike}`, game);
+    expect(state.run.lastEncounter?.result).toBe("victory");
+    expect(state.run.mech!["echo"]).toEqual({ heard: 1 });
+  });
+
+  it("the plan of an end of the turn names what the modules say it does, before it is done: the stone stacked and the arrival told", () => {
+    const s0 = edit(fight("first"), (es) => void (stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1));
+    const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    expect(endTurnPlan(fixture, s0, `${guard}`)?.mech).toEqual([
+      { by: "cairn", ev: "stacked", n: 1 },
+      { by: "echo", ev: "told", n: 1 },
+    ]);
+    // An empty stack says nothing, and the plan has no module part: the first game's plans are as they were.
+    expect(endTurnPlan(fixture, s0, "")?.mech).toBeUndefined();
   });
 });
