@@ -225,3 +225,8 @@ Progress:
 - f8239cd8: dial.test.ts holds the four items, each against extra loose's number.
 - Background: the expert Hard dev[0..100) (sim:runs) and pnpm game:frames wait on the worker lock (8 of 8 held by
   other runs since 16:54).
+- The wiki, built (`pnpm wiki:build`: 360 pages, every check ok): Jab+ "Deal 11 damage", Duck+ "Gain 9 Block", Dutch
+  Courage cost 1 "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit.", Jimmy "Deal 3 damage twice ...",
+  Bad Temper uncommon "gain 3 Grit", Big Sal 72, the Retainer "Card rewards offer 1 fewer card.", Big Sal's Back
+  Office "its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip", rule 100 the same in the rules and
+  the manual; no page holds "loose", "extra-loose" or "variant=".
