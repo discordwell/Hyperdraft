@@ -1,0 +1,686 @@
+[
+ {
+  "key": "bg/case/down_number_nine",
+  "file": "art-runs/yard-noir/raw/B/bg.case.down_number_nine.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: the set's hard band edge at 0.40; the chalked doors on the timbers too small to see.",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bg/district/crown_hill",
+  "file": "art-runs/yard-noir/raw/B/bg.district.crown_hill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second painting from a1. a2: balustrade and flagstones at 0.70 to 1.0, but the old flat plum band kept from 0.44 to 0.70 under the hard seam; the band now holds the buildings' feet (scenes.ts). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bg/district/cut",
+  "file": "art-runs/yard-noir/raw/B/bg.district.cut.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bg/district/flats",
+  "file": "art-runs/yard-noir/raw/B/bg.district.flats.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bg/district/lantern_row",
+  "file": "art-runs/yard-noir/raw/B/bg.district.lantern_row.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bg/district/narrows",
+  "file": "art-runs/yard-noir/raw/B/bg.district.narrows.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "bust/nell",
+  "file": "art-runs/yard-noir/raw/B/bust.nell.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Her pit coat came navy-black (as the housekeeper's dress did).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/airtight_case",
+  "file": "art-runs/yard-noir/raw/B/card.airtight_case.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/dead_to_rights",
+  "file": "art-runs/yard-noir/raw/B/card.dead_to_rights.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/method",
+  "file": "art-runs/yard-noir/raw/B/card.method.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second try. a1: at hand size the row of four things was a few pixels each in a violet field; the brief now asks them large. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/on_the_payroll",
+  "file": "art-runs/yard-noir/raw/B/card.on_the_payroll.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/rub_salt_in",
+  "file": "art-runs/yard-noir/raw/B/card.rub_salt_in.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "card/throw_the_book",
+  "file": "art-runs/yard-noir/raw/B/card.throw_the_book.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/ashworth/attack2",
+  "file": "art-runs/yard-noir/raw/B/char.ashworth.attack2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/ashworth/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.ashworth.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/augie/guard",
+  "file": "art-runs/yard-noir/raw/B/char.augie.guard.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/augie/stagger",
+  "file": "art-runs/yard-noir/raw/B/char.augie.stagger.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/benny/contact",
+  "file": "art-runs/yard-noir/raw/B/char.benny.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/big_sal/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.big_sal.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/bootlegger/contact",
+  "file": "art-runs/yard-noir/raw/B/char.bootlegger.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/debtor/attack",
+  "file": "art-runs/yard-noir/raw/B/char.debtor.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/debtor/hit",
+  "file": "art-runs/yard-noir/raw/B/char.debtor.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/debtor/idle",
+  "file": "art-runs/yard-noir/raw/B/char.debtor.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/deep_shift/attack",
+  "file": "art-runs/yard-noir/raw/B/char.deep_shift.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/deep_shift/contact",
+  "file": "art-runs/yard-noir/raw/B/char.deep_shift.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/deep_shift/hit",
+  "file": "art-runs/yard-noir/raw/B/char.deep_shift.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/deep_shift/idle",
+  "file": "art-runs/yard-noir/raw/B/char.deep_shift.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/diver/attack",
+  "file": "art-runs/yard-noir/raw/B/char.diver.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/diver/hit",
+  "file": "art-runs/yard-noir/raw/B/char.diver.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/diver/idle",
+  "file": "art-runs/yard-noir/raw/B/char.diver.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/flatfoot/contact",
+  "file": "art-runs/yard-noir/raw/B/char.flatfoot.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hale/contact",
+  "file": "art-runs/yard-noir/raw/B/char.hale.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hales_shadow/attack1",
+  "file": "art-runs/yard-noir/raw/B/char.hales_shadow.attack1.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hales_shadow/attack2",
+  "file": "art-runs/yard-noir/raw/B/char.hales_shadow.attack2.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hales_shadow/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.hales_shadow.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hales_shadow/hit",
+  "file": "art-runs/yard-noir/raw/B/char.hales_shadow.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/hales_shadow/idle",
+  "file": "art-runs/yard-noir/raw/B/char.hales_shadow.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/peacoat/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.peacoat.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/picket_captain/contact",
+  "file": "art-runs/yard-noir/raw/B/char.picket_captain.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/runner/attack",
+  "file": "art-runs/yard-noir/raw/B/char.runner.attack.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/runner/hit",
+  "file": "art-runs/yard-noir/raw/B/char.runner.hit.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/runner/idle",
+  "file": "art-runs/yard-noir/raw/B/char.runner.idle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/sandhog/contact",
+  "file": "art-runs/yard-noir/raw/B/char.sandhog.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "char/yard_bull/contact",
+  "file": "art-runs/yard-noir/raw/B/char.yard_bull.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a1.book",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.book.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a1.hill",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.hill.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a1.lighter",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.lighter.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a1.pages",
+  "file": "art-runs/yard-noir/raw/B/panel.a1.pages.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.dawn",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.dawn.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.dawn_walt",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.dawn_walt.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.home",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.home.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: Dot looks off to the right, not back at the man.",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.office",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.office.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.pithead",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.pithead.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a2.under",
+  "file": "art-runs/yard-noir/raw/B/panel.a2.under.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a3.carbon",
+  "file": "art-runs/yard-noir/raw/B/panel.a3.carbon.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: the hand on the carbon is not plainly a young woman's.",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a3.clerk",
+  "file": "art-runs/yard-noir/raw/B/panel.a3.clerk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second try. a1: the young woman's hand came with a whole brown-haired young woman in a green cloche who is not Dot; hands and forearms only (amendments.json). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a3.office",
+  "file": "art-runs/yard-noir/raw/B/panel.a3.office.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second try. a1: the detective's tie came dried-blood red in an Act 3 picture; lamp gold (amendments.json). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/a3.road",
+  "file": "art-runs/yard-noir/raw/B/panel.a3.road.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/doorstep_home",
+  "file": "art-runs/yard-noir/raw/B/panel.doorstep_home.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/end.court",
+  "file": "art-runs/yard-noir/raw/B/panel.end.court.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/end.windows",
+  "file": "art-runs/yard-noir/raw/B/panel.end.windows.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "panel/mirror_open",
+  "file": "art-runs/yard-noir/raw/B/panel.mirror_open.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/ashworth",
+  "file": "art-runs/yard-noir/raw/B/person.ashworth.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/dot",
+  "file": "art-runs/yard-noir/raw/B/person.dot.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/dunne",
+  "file": "art-runs/yard-noir/raw/B/person.dunne.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/laundry_driver",
+  "file": "art-runs/yard-noir/raw/B/person.laundry_driver.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as made on its second call: the first call failed (code 3, the Codex session reworded the frame line). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/nell",
+  "file": "art-runs/yard-noir/raw/B/person.nell.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/old_miner",
+  "file": "art-runs/yard-noir/raw/B/person.old_miner.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/old_sandhog",
+  "file": "art-runs/yard-noir/raw/B/person.old_sandhog.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/strikers",
+  "file": "art-runs/yard-noir/raw/B/person.strikers.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "person/trapped_sandhog",
+  "file": "art-runs/yard-noir/raw/B/person.trapped_sandhog.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its third try. a1: his head at the right end and his face up to screen-right, though at 0.72 he faces the detective at 0.52 (amendments.json pose). a2: facing left, but the clay gold-ochre (hue.py red+orange 51%, the Section Four plate's own clay 7%); the clay named as the plate's (people.ts). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "piece/bell",
+  "file": "art-runs/yard-noir/raw/B/piece.bell.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "piece/book",
+  "file": "art-runs/yard-noir/raw/B/piece.book.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "piece/candle",
+  "file": "art-runs/yard-noir/raw/B/piece.candle.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "piece/chalk",
+  "file": "art-runs/yard-noir/raw/B/piece.chalk.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ },
+ {
+  "key": "piece/chant",
+  "file": "art-runs/yard-noir/raw/B/piece.chant.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "amend": "",
+  "judged_by": "top-up 4"
+ }
+]
