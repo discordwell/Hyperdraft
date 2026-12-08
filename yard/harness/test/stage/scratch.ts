@@ -129,7 +129,7 @@ export function scratch(): Scratch {
   // The bench before each loop: a small workload, its best speed kept here, and no load on the machine, so the budget
   // is the loop's own (a test of the bench gives its own load split).
   const bench = { threads: 1, units: 200_000, file: join(root, "bench.json"), load: { total: 0, own: 0, outside: 0, ownProcs: 0 } };
-  s.config({ loops, push: { limit: 20, tries: 3 }, private: ["n2secretword"], standing: [], bench });
+  s.config({ loops, push: { limit: 20, tries: 3 }, standing: [], bench });
   s.loop("pass");
   return s;
 }

@@ -172,32 +172,23 @@ describe("stage end refuses", () => {
     expect((await end(s, "A3")).state).toBe("merged");
   });
 
-  it("a diff that adds a key, an address or this machine's names, and never repeats what it found", async () => {
+  it("a diff that adds a key or a token, and never repeats what it found", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
     const token = `ghp_${"a1B2".repeat(9)}`;
-    write(
-      s.lanes["gameplay"]!,
-      "yard/packages/sim/src/conf.ts",
-      ['export const server = "203.0.114.9";', 'export const notes = "/Users/someone/notes";', 'export const who = "n2secretword";', `export const key = "${token}";`, ""].join("\n"),
-    );
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/conf.ts", ['export const server = "203.0.114.9";', `export const key = "${token}";`, ""].join("\n"));
     unit(s, "A3", "conf", ["yard/packages/sim/src/conf.ts"]);
     const r = await end(s, "A3");
-    expect(r.faults.map((f) => [f.code, f.path]).sort()).toEqual(
-      [
-        ["secret.address", "yard/packages/sim/src/conf.ts:1"],
-        ["secret.address", "yard/packages/sim/src/conf.ts:2"],
-        ["secret.private-word", "yard/packages/sim/src/conf.ts:3"],
-        ["secret.token", "yard/packages/sim/src/conf.ts:4"],
-      ].sort(),
-    );
-    const said = JSON.stringify(r);
-    for (const secret of ["203.0.114.9", "someone", "n2secretword", token]) expect(said).not.toContain(secret);
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["secret.token", "yard/packages/sim/src/conf.ts:2"]]);
+    expect(JSON.stringify(r)).not.toContain(token);
   });
 
-  it("finds no secret in what is harmless", () => {
-    for (const line of ['fetch("http://127.0.0.1:4874/")', 'const v = "1.2.3";', "mail test@example.com", "icon@2x.png", '"react": "18.3.1"', "see 192.0.2.4", "pnpm@9.15.0", "/Users/Shared/x"])
-      expect(secretsIn(line, ["n2secretword"]), line).toEqual([]);
+  // The owner, 2026-12-08: the scan for addresses, mail addresses, home folders and machine names is unneeded. It had
+  // failed delve's research stage on a picture's title (a clock time read as an IP address). Keys and tokens stay.
+  it("reads only keys and tokens: an address, a mail address, a home folder or a file's dotted time is no fault", () => {
+    for (const line of ['"title": "File:Screenshot 2023.02.09 - 16.11.00.50.png"', 'export const server = "203.0.114.9";', "mail someone@somewhere.io", 'const notes = "/Users/someone/notes";', 'const v = "1.2.3";'])
+      expect(secretsIn(line), line).toEqual([]);
+    expect(secretsIn("-----BEGIN OPENSSH PRIVATE KEY-----").map((x) => x.code)).toEqual(["secret.private-key"]);
   });
 
   it("while a late-note row is unlisted by a round launched after it was written (1.4)", async () => {

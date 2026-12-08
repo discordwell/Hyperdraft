@@ -24,7 +24,7 @@
 // Nothing here stashes, resets, cleans or rebases: lanes.ts refuses those for every git call.
 
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
-import { homedir, hostname, platform, userInfo } from "node:os";
+import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawnSync } from "node:child_process";
@@ -61,13 +61,6 @@ const currentBranch = (wt: string): string | null => {
 const mergeBase = (repo: string, a: string, b: string): string => L.git(repo, ["merge-base", a, b]).trim();
 
 const holds = (r: L.LaneRecord, a: StageArgs): r is L.Held => r.state === "held" && r.stage === a.stage && r.game === a.game;
-
-/** This machine's host and account names, and the config's own list: no diff may add them. */
-export function privateWords(c: L.LaneConfig): readonly string[] {
-  const host = hostname();
-  const words = [...(c.private ?? []), userInfo().username, host, host.split(".")[0] ?? ""];
-  return [...new Set(words.filter((w) => w.length >= 4 && !/^(localhost|local|mac|macbook)$/i.test(w)))];
-}
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
 
@@ -489,7 +482,7 @@ function refusals(a: StageArgs, c: L.LaneConfig, held: L.Held, lanes: readonly L
     faults.push({ code: "branch.missing", path: held.branch, message: "the stage's branch is gone" });
     return { faults, checkFiles: [] };
   }
-  const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes, privateWords: privateWords(c) });
+  const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes });
   faults.push(...g.faults, ...unlistedFaults(runDir, a.stage));
   return { faults, checkFiles: g.checkFiles };
 }
