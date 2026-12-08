@@ -9340,20 +9340,20 @@
  "char/yard_bull/contact": {
   "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.yard_bull.contact.png",
   "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/char.yard_bull.contact.png",
-  "raw_sha256": "5214b3dba87f00f23e26c6457a8f0242a930459d73693503212c1bd9b81c8f2a",
+  "raw_sha256": "94ce843ec3a03e964715a763da14497c64a6c77c39f69ebdee0b4b89f9e68380",
   "mode": "RGBA",
   "report": {
    "alpha": "real",
    "alpha_floor": 16,
-   "background_share": 0.5978,
+   "background_share": 0.6679,
    "components": 1,
    "largest_share": 1.0,
-   "specks_dropped_px": 0,
+   "specks_dropped_px": 4,
    "fringe_px": 3,
    "edge_ring_shares": [
     1.0,
-    0.667,
-    0.569
+    0.65,
+    0.539
    ],
    "edge_px": 1
   },
@@ -9400,20 +9400,20 @@
  "char/benny/contact": {
   "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.benny.contact.png",
   "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/char.benny.contact.png",
-  "raw_sha256": "a2c2b117939e0d2ed55a3de77517c782d229506382adb19089eb6d8dec3953bf",
+  "raw_sha256": "c263c6724beb12b362cba82fc51cc2eb327d5d210599dc242f2aafe6b136d2a6",
   "mode": "RGBA",
   "report": {
    "alpha": "real",
    "alpha_floor": 16,
-   "background_share": 0.6636,
+   "background_share": 0.6569,
    "components": 1,
    "largest_share": 1.0,
    "specks_dropped_px": 0,
-   "fringe_px": 2,
+   "fringe_px": 1,
    "edge_ring_shares": [
-    1.0,
-    0.752,
-    0.39
+    0.999,
+    0.499,
+    0.24
    ],
    "edge_px": 1
   },
@@ -9458,20 +9458,20 @@
  "char/sandhog/contact": {
   "raw": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/char.sandhog.contact.png",
   "matte": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/matte/B/char.sandhog.contact.png",
-  "raw_sha256": "2956ae7d6a68bd5c11600504f4a901cc0f8360db6def64a3c7796af1bc977490",
+  "raw_sha256": "f692b8fca58a08cdb13d7087d563525d4294915cf8293dc91ffd95654ccefad7",
   "mode": "RGBA",
   "report": {
    "alpha": "real",
    "alpha_floor": 16,
-   "background_share": 0.704,
+   "background_share": 0.7189,
    "components": 1,
    "largest_share": 1.0,
    "specks_dropped_px": 0,
    "fringe_px": 2,
    "edge_ring_shares": [
-    1.0,
-    0.742,
-    0.465
+    0.999,
+    0.639,
+    0.354
    ],
    "edge_px": 1
   },

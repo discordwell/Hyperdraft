@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.carbon.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a small, thin young woman's hand, its nails bitten short and ragged, the cuff of a grey tweed sleeve at the wrist, holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "15b9cb73b252d7785735dd11e7a5a2ecec6f567925add878e3cb26c595918eec",
+ "generation_id": "aabf92bb-fa9e-46d9-8aaa-fc77efc990fd",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T20-14-03-01a2536d-f13a-7fc0-b319-96726c04a62f.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2536d-f13a-7fc0-b319-96726c04a62f/exec-1364edf3-8a6d-457b-a4c4-a981e14d1a6d.png",
+ "wall_seconds": 45.3,
+ "tool_seconds": 23.5
+}

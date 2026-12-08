@@ -4,18 +4,18 @@
   "file": "art-runs/yard-noir/raw/B/bg.case.down_number_nine.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: the set's hard band edge at 0.40; the chalked doors on the timbers too small to see.",
+  "why": "Passed on its second painting, from a1. The independent look failed a1: the chalked doors on the timbers could not be seen. a2: a pale yellow chalk door with a stick man on each of four posts at 0.30 to 0.38, plainly seen at game size; the glass face, cage, lamps and track kept (band edge share 0.95%). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b).",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "bg/district/crown_hill",
   "file": "art-runs/yard-noir/raw/B/bg.district.crown_hill.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed on its second painting from a1. a2: balustrade and flagstones at 0.70 to 1.0, but the old flat plum band kept from 0.44 to 0.70 under the hard seam; the band now holds the buildings' feet (scenes.ts). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "why": "Passed on its third painting from a1 (a4). The independent look failed a3 on busyness (band edge share 10.4%: railings, gate piers, lit doors and balusters behind the hub's station figures); a4 keeps the top and paints one plain unlit garden wall of big dressed blocks from the buildings' feet to 0.83, flagstones below, no balustrade: band edge share 2.35% (the trunk's measure.py; gate under 6.6). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b). Six figures stood at the hub's stations read on the wall.",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "bg/district/cut",
@@ -157,9 +157,9 @@
   "file": "art-runs/yard-noir/raw/B/char.benny.contact.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "why": "Passed on its second painting. The independent look failed a1: the revolver gripped normally at hip height, aiming at a leg. a2: held by its cylinder like a club, butt foremost at 0.70 of the idle, the muzzle back past his wrist; his face, cap and teeth as his idle and attack. Also written as char.benny_lusk.contact (skins.ts ENEMY_NAMES). Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b).",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "char/big_sal/defeat",
@@ -382,18 +382,18 @@
   "file": "art-runs/yard-noir/raw/B/char.sandhog.contact.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "why": "Passed on its third painting. The independent look failed a1: the pick's point at hip height. a2: the handle level at his chest, the head upright at its end, middle 0.543 (reach.py), under 0.55. a3: hands at his shoulders, the head spanning 0.43 to 0.66 of the idle, its middle 0.53 to 0.545 by reach.py; reach.py reads Hale's contact at 0.546 where the look read 57% and passed it, so a3 is over the look's gate on the look's measure. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b). Against the detective's hurt pose the pick lands at his chest.",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "char/yard_bull/contact",
   "file": "art-runs/yard-noir/raw/B/char.yard_bull.contact.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "why": "Passed on its second painting. The independent look failed a1: the club's end at 35% of the idle's height, at the other man's thigh. a2: the club thrust level at shoulder height, its end at 0.74 of the idle on the final (reach.py; gate 0.55); drawn a fifth smaller than the idle (finals.py drawn 0.814, head crops agree), so DRAWN_SCALE 0.81. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b). Against the detective's hurt pose the club lands at his head and shoulders.",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "panel/a1.book",
@@ -409,9 +409,9 @@
   "file": "art-runs/yard-noir/raw/B/panel.a1.hill.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4).",
+  "why": "Passed on its second painting. The independent look failed a1: Ashworth beside the mirror facing the wall. a2: close in front of the mirror's middle, his back to us, shoulders and homburg across its lower half; the glass shows only the corridor and the small burning book. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b).",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "panel/a1.lighter",
@@ -454,9 +454,9 @@
   "file": "art-runs/yard-noir/raw/B/panel.a2.home.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: Dot looks off to the right, not back at the man.",
+  "why": "Passed on its third painting. The independent look failed a1: Dot at the right of the door glaring off to screen-right. a2: Dot right (left of the doorway, head turned back down to him), but the man wore his fedora and held a second one: two hats. a3: Dot at the left of the doorway, nearer him than her mother, her head turned back toward screen-left and down, her eyes on him; the man bare-headed, the one fedora in his hand, the handkerchief in his palm. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b).",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "panel/a2.office",
@@ -490,9 +490,9 @@
   "file": "art-runs/yard-noir/raw/B/panel.a3.carbon.png",
   "verdict": "pass",
   "faults": [],
-  "why": "Passed as first made. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4). Weakest: the hand on the carbon is not plainly a young woman's.",
+  "why": "Passed on its third painting. The independent look failed a1: a long adult hand with whole, shaped nails. a2: the grey tweed cuff right, the hand still big and bony with whole nails. a3: a slender, smooth young woman's hand, nails bitten short and ragged, a grey herringbone tweed cuff at the wrist. Looked at alone and in place at game size (art-runs/yard-noir/looks/topup4b).",
   "amend": "",
-  "judged_by": "top-up 4"
+  "judged_by": "top-up 4, the look's redos"
  },
  {
   "key": "panel/a3.clerk",

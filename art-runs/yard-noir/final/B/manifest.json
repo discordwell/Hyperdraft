@@ -76,6 +76,22 @@
     "contact"
    ]
   },
+  "benny_lusk": {
+   "height": 0.42,
+   "canvas": [
+    647,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 186,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "contact"
+   ]
+  },
   "big_sal": {
    "height": 0.504,
    "canvas": [
@@ -709,7 +725,7 @@
   "sandhog": {
    "height": 0.441,
    "canvas": [
-    607,
+    603,
     838
    ],
    "baseline": 834,
@@ -785,7 +801,7 @@
   "yard_bull": {
    "height": 0.42,
    "canvas": [
-    780,
+    747,
     798
    ],
    "baseline": 794,

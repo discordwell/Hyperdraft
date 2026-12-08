@@ -1,4 +1,4 @@
-{"matted_now": 35, "total": 318, "gate_fail": 203, "gate_edge_fail": 15}
+{"matted_now": 3, "total": 318, "gate_fail": 203, "gate_edge_fail": 15}
 FAIL char/augie/boot: fringe 3 px (edge_px 1; edge gate pass)
 FAIL char/augie/lens: fringe 3 px (edge_px 1; edge gate pass)
 FAIL char/augie/key: fringe 3 px (edge_px 1; edge gate pass)

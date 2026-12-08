@@ -131,3 +131,21 @@ for k in ("book", "bell", "candle", "chant", "chalk"):
     c = Image.new("RGBA", (210, 210), GREY); c.alpha_composite(im, ((210 - im.width) // 2, (210 - im.height) // 2)); pieces.append(label(c, f"piece/{k}"))
 plate = label(load("bg.case.down_number_nine").resize((700, 394)), "bg/case/down_number_nine")
 save(column(prow + [row(people), row(figs), row(runner), row([plate] + pieces)], title="Top-up 4, item 5: story v2's pictures (art-list.md A1 to A7)"), "item5_story_v2.png")
+
+# 6. the independent look's redos (art-topup-4-look.md): each failed picture beside the one that passed
+LOOK = [("bg.district.crown_hill", "a3"), ("bg.case.down_number_nine", "a1"), ("panel.a2.home", "a1"), ("panel.a1.hill", "a1"), ("panel.a3.carbon", "a1")]
+lrows = []
+for stem, a in LOOK:
+    before = Image.open(REJ / f"{stem}.{a}.png").convert("RGBA").resize((600, 338))
+    lrows.append(row([label(before, f"{stem}: failed the look ({a})"), label(load(stem).resize((600, 338)), f"{stem}: now")]))
+cells = []
+for cid in ("yard_bull", "benny", "sandhog"):
+    c = man["characters"][cid]; s = 320 / c["canvas"][1]
+    old = Image.open(REJ / f"char.{cid}.contact.a1.png").convert("RGBA")
+    old = old.crop(old.getchannel("A").point(lambda v: 255 if v > 128 else 0).getbbox())
+    os_ = 320 * 0.8 / old.height; old = old.resize((max(1, int(old.width * os_)), int(old.height * os_)))
+    oc = Image.new("RGBA", (old.width + 20, 320), GREY); oc.alpha_composite(old, (10, 320 - old.height - 10))
+    cells += [label(oc, f"{cid}/contact: failed (a1)"), ghost_cell(cid, "contact", 320)]
+lrows.append(row(cells))
+lrows.append(row([char_cell("benny_lusk", p, 280) for p in man["characters"]["benny_lusk"]["poses"]]))
+save(column(lrows, title="Top-up 4: the independent look's redos (the failed picture, then the one in final/B; benny_lusk's own files last)"), "look_redos.png")
