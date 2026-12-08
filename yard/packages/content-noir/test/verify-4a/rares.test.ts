@@ -14,22 +14,23 @@ describe("rare cards", () => {
     expect(my(s, "grit")).toBe(6);
     expect(enc(s).piles.exhausted).toContain(cardUid(3));
   });
-  it("Dutch Courage at Drunk 0 gives 2 Grit; upgraded it also gives 1 energy", () => {
+  // The one tuning's dial (2026-12-08, BRIEF 5.19): it costs 1, and the upgrade's energy pays it back.
+  it("Dutch Courage at Drunk 0 gives 2 Grit; upgraded it also gives 1 energy, which pays its cost of 1", () => {
     let s = begin("v4_post", [up("dutch_courage")]);
     s = play(s, 1);
     expect(my(s, "grit")).toBe(2);
-    expect(energy(s)).toBe(4);
+    expect(energy(s)).toBe(3);
   });
 
-  // "At the start of your turn, gain 2 Grit." (2026-12-06)
-  it("Bad Temper: 2 Grit at the start of each turn after it is played, 4 by the second", () => {
+  // "At the start of your turn, gain 3 Grit." (2026-12-06)
+  it("Bad Temper: 3 Grit at the start of each turn after it is played, 6 by the second", () => {
     let s = end(play(begin("v4_post", ["bad_temper"]), 1));
-    expect(my(s, "grit")).toBe(2);
-    expect(my(end(s), "grit")).toBe(4);
-  });
-  it("Bad Temper+: 3 a turn, and an enemy's status gives it nothing", () => {
-    const s = end(play(begin("v4_grab", [up("bad_temper")]), 1));
     expect(my(s, "grit")).toBe(3);
+    expect(my(end(s), "grit")).toBe(6);
+  });
+  it("Bad Temper+: 4 a turn, and an enemy's status gives it nothing", () => {
+    const s = end(play(begin("v4_grab", [up("bad_temper")]), 1));
+    expect(my(s, "grit")).toBe(4);
   });
 
   // "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card."
@@ -47,19 +48,19 @@ describe("rare cards", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "Whenever you scry, gain 1 Grit." (2026-12-06)
-  it("Dead to Rights: Canvass gives 1 Grit, a Peephole after it 1 more", () => {
+  // "Whenever you scry, gain 2 Grit." (2026-12-06)
+  it("Dead to Rights: Canvass gives 2 Grit, a Peephole after it 2 more", () => {
     let s = begin("v4_post", ["dead_to_rights", "canvass", "peephole", "f_none", "f_none"]);
     s = scryAllBack(play(play(s, 1), 2));
-    expect(my(s, "grit")).toBe(1);
-    s = scryAllBack(play(s, 3));
     expect(my(s, "grit")).toBe(2);
+    s = scryAllBack(play(s, 3));
+    expect(my(s, "grit")).toBe(4);
   });
   // teeth (2026-12-07; two players expected the Grit, break-spike and break-unlucky): rule 90 in the player's favour, a
   // scry of an empty draw pile reveals nothing and still counts for "whenever you scry".
   it("Dead to Rights: a scry of an empty draw pile reveals nothing and still gives its Grit (rule 90)", () => {
     const s = play(play(begin("v4_post", ["dead_to_rights", "peephole", "f_none", "f_none", "f_none"], { pad: [] }), 1), 2);
-    expect([windowOf(s), my(s, "grit")]).toEqual([[], 1]);
+    expect([windowOf(s), my(s, "grit")]).toEqual([[], 2]);
   });
 
   // "Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."
@@ -94,33 +95,33 @@ describe("rare cards", () => {
     expect(windowOf(s).length).toBe(3);
     expect(spendLimit(s)).toBe(3);
   });
-  it("Case Board: a window of 2 leaves the spend limit at 2", () => {
+  it("Case Board: a window of 1 leaves the spend limit at 2", () => {
     let s = begin("v4_post", ["case_board", "canvass", "f_lens", "f_lips", "f_key"]);
     s = play(play(s, 1), 2);
-    s = scryDrop(s, 2);
-    expect(windowOf(s).length).toBe(2);
+    s = scryDrop(s, 3);
+    expect(windowOf(s).length).toBe(1);
     expect(spendLimit(s)).toBe(2);
   });
 
-  // "Whenever you apply a status to an enemy, deal 4 damage to it." (2026-12-06: 4, cost 1)
-  it("Con Artist: Get Under His Skin applies two statuses, so 8 damage (not an attack, so Exposed adds nothing)", () => {
+  // "Whenever you apply a status to an enemy, deal 5 damage to it." (2026-12-06: 4, cost 1; extra loose 5)
+  it("Con Artist: Get Under His Skin applies two statuses, so 10 damage (not an attack, so Exposed adds nothing)", () => {
     let s = begin("v4_two", ["con_artist", "get_under_his_skin"]);
     s = play(play(s, 1), 2, 1);
-    expect(hp(s, 1)).toBe(192);
+    expect(hp(s, 1)).toBe(190);
     expect(hp(s, 2)).toBe(200);
   });
-  it("Con Artist+: Rumor Mill's two statuses on all enemies deal 8 to each", () => {
+  it("Con Artist+: Rumor Mill's two statuses on all enemies deal 10 to each", () => {
     let s = begin("v4_two", [up("con_artist"), "rumor_mill"]);
     s = play(play(s, 1), 2);
-    expect([hp(s, 1), hp(s, 2)]).toEqual([192, 192]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([190, 190]);
   });
 
-  // "At the start of your turn, apply 3 Bleeding to all enemies." (2026-12-06)
-  it("The Long Con: 3 Bleeding on every enemy as turn 2 starts; it ticks 3 and drops to 2, then 3 more make 5", () => {
+  // "At the start of your turn, apply 4 Bleeding to all enemies." (2026-12-06)
+  it("The Long Con: 4 Bleeding on every enemy as turn 2 starts; it ticks 4 and drops to 3, then 4 more make 7", () => {
     let s = end(play(begin("v4_two", ["the_long_con"]), 1));
-    expect([st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([3, 3]);
+    expect([st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([4, 4]);
     s = end(s);
-    expect([hp(s, 1), hp(s, 2), st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([197, 197, 5, 5]);
+    expect([hp(s, 1), hp(s, 2), st(s, 1, "bleeding"), st(s, 2, "bleeding")]).toEqual([196, 196, 7, 7]);
   });
   it("The Long Con: Bleeding on you is untouched (it applies to enemies only)", () => {
     const s = end(play(begin("v4_grab", ["the_long_con"]), 1));
@@ -195,14 +196,14 @@ describe("rare cards", () => {
     expect(placed(s)).toEqual([6 + 3]);
   });
 
-  // "At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step." (2026-12-06)
-  it("Airtight Case: with no step filled, 2 to every enemy as turn 2 starts", () => {
+  // "At the start of your turn, deal 3 damage to all enemies, plus 3 for each filled step." (2026-12-06)
+  it("Airtight Case: with no step filled, 3 to every enemy as turn 2 starts", () => {
     const s = end(play(begin("v4_two", ["airtight_case"]), 1));
-    expect([hp(s, 1), hp(s, 2)]).toEqual([198, 198]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([197, 197]);
   });
-  it("Airtight Case: the lips step filled by a spend makes it 2 + 2", () => {
+  it("Airtight Case: the lips step filled by a spend makes it 3 + 3", () => {
     const s = end(play(begin("v4_steps", ["airtight_case", "f_lips", "f_none", "f_none", "f_none"]), 1), [2]);
-    expect([placed(s)[0], hp(s, 1)]).toEqual(["done", 196]);
+    expect([placed(s)[0], hp(s, 1)]).toEqual(["done", 194]);
   });
 
   // "Hunch needs 3 different symbols, not 4."

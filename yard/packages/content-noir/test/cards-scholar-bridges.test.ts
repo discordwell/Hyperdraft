@@ -90,20 +90,20 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
     ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
-    ["Method", "uncommon", 1, "habit", ["wild"], "Whenever you get a Hunch, gain 2 Grit.", "Costs 0. Whenever you get a Hunch, gain 2 Grit."],
+    ["Method", "uncommon", 1, "habit", ["wild"], "Whenever you get a Hunch, gain 3 Grit.", "Costs 0. Whenever you get a Hunch, gain 3 Grit."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
-      "Exhaust up to 3 cards from your hand. Deal 5 damage once, plus once for each card Exhausted this encounter. Exhaust.",
-      "Exhaust up to 3 cards from your hand. Deal 7 damage once, plus once for each card Exhausted this encounter. Exhaust.",
+      "Exhaust up to 4 cards from your hand. Deal 6 damage once, plus once for each card Exhausted this encounter. Exhaust.",
+      "Exhaust up to 4 cards from your hand. Deal 8 damage once, plus once for each card Exhausted this encounter.",
     ],
     [
-      "Airtight Case", "rare", 2, "habit", ["book"],
-      "At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step.", "Costs 1. At the start of your turn, deal 2 damage to all enemies, plus 2 for each filled step.",
+      "Airtight Case", "uncommon", 2, "habit", ["book"],
+      "At the start of your turn, deal 3 damage to all enemies, plus 3 for each filled step.", "Costs 1. At the start of your turn, deal 3 damage to all enemies, plus 3 for each filled step.",
     ],
     ["Mind Palace", "rare", 2, "habit", ["book", "wild"], "Hunch needs 3 different symbols, not 4.", "Costs 1. Hunch needs 3 different symbols, not 4."],
     [
       "Telegraphed", "uncommon", 2, "attack", ["boot", "lens"],
-      "Deal 4 damage twice. If your window holds 3 or more cards, deal 4 damage twice.", "Deal 5 damage twice. If your window holds 3 or more cards, deal 5 damage twice.",
+      "Deal 5 damage twice. If your window holds 2 or more cards, deal 5 damage twice.", "Deal 6 damage twice. If your window holds 2 or more cards, deal 6 damage twice.",
     ],
     [
       "Dig Up Dirt", "uncommon", 1, "skill", ["lens", "lips"],
@@ -249,24 +249,26 @@ describe("Scholar (book)", () => {
   });
 
   // 2026-12-06, BRIEF 5.10: the Hunch grows Grit for the fight.
-  it.each([[false, 2], [true, 3]])("Method (upgraded %s): in play, a Hunch gains 2 Grit; out of play it does not", (up, after) => {
+  it.each([[false, 2], [true, 3]])("Method (upgraded %s): in play, a Hunch gains 3 Grit; out of play it does not", (up, after) => {
     const deck = ["method", "s_bootlens", "s_lipskey", "s_book", "s_book"];
     const s = play(G, begin(deck, { up }), 1);
     expect([enc(s).piles.habits, energy(s)]).toEqual([[1], after]);
     const r = endTurn(s, [2, 3]);
     expect(hunchWilds(r.events)).toBe(1);
-    expect(enc(r.state).player.statuses.grit).toBe(2);
+    expect(enc(r.state).player.statuses.grit).toBe(3);
     expect(enc(endTurn(begin(deck, { up }), [2, 3]).state).player.statuses.grit).toBe(0);
     // No Hunch, no Grit.
     expect(enc(endTurn(s, [4]).state).player.statuses.grit).toBe(0);
   });
 
   // 2026-12-06, BRIEF 5.8: Fiend Fire in the scholar's voice.
-  it.each([[false, 5], [true, 7]])("Throw the Book at Him (upgraded %s): Exhaust up to 3 chosen cards, then %i once plus once per card Exhausted this encounter; it Exhausts itself", (up, n) => {
-    let s = play(G, begin(["throw_the_book", "s_boot", "s_lens", "s_lips", "s_key"], { up }), 1, 1);
-    expect(enc(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 3 });
+  // Extra loose (the one tuning): up to 4, and the upgrade no longer Exhausts itself.
+  it.each([[false, 6], [true, 8]])("Throw the Book at Him (upgraded %s): Exhaust up to 4 chosen cards, then %i once plus once per card Exhausted this encounter; the base Exhausts itself", (up, n) => {
+    let s = play(G, begin(["throw_the_book", "s_boot", "s_lens", "s_lips", "s_key", "s_book"], { up }), 1, 1);
+    expect(enc(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 4 });
     for (const uid of [2, 3, 4]) s = act(G, s, { t: "chooseCard", card: cardUid(uid) }).state;
-    expect([hp(s, 1), enc(s).piles.exhausted, hand(s)]).toEqual([200 - 4 * n, [2, 3, 4, 1], [5]]);
+    s = act(G, s, { t: "doneChoosing" }).state;
+    expect([hp(s, 1), enc(s).piles.exhausted, hand(s)]).toEqual([200 - 4 * n, up ? [2, 3, 4] : [2, 3, 4, 1], [5]]);
     // Nothing chosen: one hit.
     let none = play(G, begin(["throw_the_book"], { up }), 1, 1);
     none = act(G, none, { t: "doneChoosing" }).state;
@@ -274,13 +276,13 @@ describe("Scholar (book)", () => {
   });
 
   // 2026-12-06, BRIEF 5.10: the Scholar's Demon Form; not an attack (rule 64), so no Grit and no Exposed.
-  it.each([[false, 2], [true, 1]])("Airtight Case (upgraded %s, costs %i): every later turn deals 2, plus 2 a filled step, to every enemy", (up, c) => {
+  it.each([[false, 2], [true, 1]])("Airtight Case (upgraded %s, costs %i): every later turn deals 3, plus 3 a filled step, to every enemy", (up, c) => {
     let s = play(G, begin(["airtight_case", "s_lips", "s_key", "s_book", "s_book"], { case: "sb_steps", up }), 1);
     expect([enc(s).piles.habits, energy(s)]).toEqual([[1], 3 - c]);
     s = edit(s, (x) => { enc(x).player.statuses.grit = 5; enc(x).enemies[0]!.statuses.exposed = 2; });
-    // Spend lips and key: steps a and b fill; the next turn deals 2 + 2 x 2.
+    // Spend lips and key: steps a and b fill; the next turn deals 3 + 3 x 2.
     s = endTurn(s, [2, 3]).state;
-    expect([enc(s).turn, hp(s, 1)]).toEqual([2, 200 - 6]);
+    expect([enc(s).turn, hp(s, 1)]).toEqual([2, 200 - 9]);
   });
 
   it.each([[false, 1], [true, 2]])("Mind Palace (upgraded %s): in play, 3 different spent symbols make a Hunch; out of play they do not", (up, after) => {
@@ -299,19 +301,19 @@ describe("Scholar (book)", () => {
 // ---------------------------------------------------------------------------
 
 describe("bridges", () => {
-  it.each([[false, 4], [true, 5]])("Telegraphed (upgraded %s): %i twice; with 3 or more cards in the window, twice more", (up, n) => {
+  it.each([[false, 5], [true, 6]])("Telegraphed (upgraded %s): %i twice; with 2 or more cards in the window, twice more", (up, n) => {
     const s = begin(["telegraphed"], { up });
-    const short = act(G, withWindow(s, [6, 7]), { t: "play", card: cardUid(1), target: 1 as never });
+    const short = act(G, withWindow(s, [6]), { t: "play", card: cardUid(1), target: 1 as never });
     expect(hits(short.events)).toEqual([n, n]);
     expect([hp(short.state, 1), energy(short.state)]).toEqual([200 - 2 * n, 1]);
-    const long = act(G, withWindow(s, [6, 7, 8]), { t: "play", card: cardUid(1), target: 1 as never });
+    const long = act(G, withWindow(s, [6, 7]), { t: "play", card: cardUid(1), target: 1 as never });
     expect(hits(long.events)).toEqual([n, n, n, n]);
     expect(hp(long.state, 2)).toBe(200);
   });
 
-  it("Telegraphed: Grit adds to every hit (part 4's 24 damage with a window of 3 and 2 Grit)", () => {
+  it("Telegraphed: Grit adds to every hit (28 damage with a window of 3 and 2 Grit)", () => {
     const s = edit(withWindow(begin(["telegraphed"]), [6, 7, 8]), (c) => void (enc(c).player.statuses.grit = 2));
-    expect(hp(play(G, s, 1, 1), 1)).toBe(200 - 24);
+    expect(hp(play(G, s, 1, 1), 1)).toBe(200 - 28);
   });
 
   it.each([[false, 2], [true, 3]])("Dig Up Dirt (upgraded %s) scries %i, then applies Shaken equal to the window to the chosen enemy", (up, n) => {

@@ -57,13 +57,13 @@ const withWindow = (s: GameState, uids: number[]) =>
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
-    lead_pipe: "Whenever an enemy is defeated on your turn, gain 1 Grit.",
+    lead_pipe: "Whenever an enemy is defeated on your turn, gain 2 Grit.",
     prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
-    field_glasses: "Whenever you scry, deal 2 damage to all enemies.",
-    flashlight: "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy.",
+    field_glasses: "Whenever you scry, deal 3 damage to all enemies.",
+    flashlight: "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
     bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",
-    calling_card: "At the start of each encounter, apply 1 Exposed to all enemies.",
-    switchblade: "Whenever you apply Bleeding to an enemy, deal 2 damage to it.",
+    calling_card: "At the start of each encounter, apply 2 Exposed to all enemies.",
+    switchblade: "Whenever you apply Bleeding to an enemy, deal 3 damage to it.",
     forged_warrant: "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate.",
     skeleton_key: "At the start of your turn, if it is turn 1, your spend limit is 2 higher this turn.",
     marked_deck: "Whenever you spend a Paired card, next turn, draw 1 card.",
@@ -122,17 +122,17 @@ describe("Bruiser", () => {
     expect(blockGained(endTurn(s).events)).toEqual([3]);
   });
 
-  it("Lead Pipe: 1 Grit for each enemy defeated on your turn", () => {
+  it("Lead Pipe: 2 Grit for each enemy defeated on your turn", () => {
     const s = play(G, begin("x_three", ["x_sweep"], ["lead_pipe"]), 1);
     expect(enc(s).enemies).toHaveLength(1);
-    expect(enc(s).player.statuses.grit).toBe(2);
+    expect(enc(s).player.statuses.grit).toBe(4);
   });
 
   // 2026-12-06, BRIEF 5.10: ruling 13's stop at 4 Grit is gone (no cap kept only for safety; Grit dies with the fight).
-  it("Lead Pipe has no top: two kills from 3 Grit make 5", () => {
+  it("Lead Pipe has no top: two kills from 3 Grit make 7", () => {
     const s = play(G, edit(begin("x_three", ["x_sweep"], ["lead_pipe"]), (c) => void (enc(c).player.statuses.grit = 3)), 1);
     expect(enc(s).enemies).toHaveLength(1);
-    expect(enc(s).player.statuses.grit).toBe(5);
+    expect(enc(s).player.statuses.grit).toBe(7);
   });
 
   it("Lead Pipe: an enemy defeated in the enemy turn gives nothing", () => {
@@ -157,35 +157,36 @@ describe("Bruiser", () => {
 });
 
 describe("Legwork", () => {
-  it("Field Glasses: a scry deals 2 damage to every enemy, once per scry, the Loupe's bonus included", () => {
+  it("Field Glasses: a scry deals 3 damage to every enemy, once per scry, the Loupe's bonus included", () => {
     let s = play(G, begin("x_three", ["x_scry2"], ["field_glasses", "pocket_loupe"]), 1);
     expect(hp(s)).toEqual([5, 5, 200]);
     const p = enc(s).pending?.choice;
     expect(p?.choice === "scryPlace" ? p.revealed : []).toHaveLength(3);
     s = scryKeepAll(G, s);
-    expect(hp(s)).toEqual([3, 3, 198]);
+    expect(hp(s)).toEqual([2, 2, 197]);
   });
 
   it("Field Glasses: not an attack, so Exposed does not raise it (rule 64)", () => {
     let s = play(G, begin("x_post", ["x_exposed", "x_scry2"], ["field_glasses"]), 1, 1);
     expect(enc(s).enemies[0]!.statuses.exposed).toBe(1);
     s = scryKeepAll(G, play(G, s, 2));
-    expect(hp(s)).toEqual([198]);
+    expect(hp(s)).toEqual([197]);
   });
 
   // teeth (2026-12-07): rule 90 in the player's favour, a scry that reveals no card still counts as a scry.
   it("Field Glasses: a scry that reveals nothing still counts, once (rule 90)", () => {
     const s = play(G, edit(begin("x_post", ["x_scry2"], ["field_glasses"]), (c) => void (enc(c).piles.unseen = [])), 1);
-    expect(hp(s)).toEqual([198]);
+    expect(hp(s)).toEqual([197]);
   });
 
-  it("Flashlight: a window of 3 at the end of your turn gives 1 energy next turn", () => {
-    const s = end(G, withWindow(begin("x_post", ["x_boot"], ["flashlight"]), [6, 7, 8]));
+  // Extra loose (the one tuning): a window of 2, not 3.
+  it("Flashlight: a window of 2 at the end of your turn gives 1 energy next turn", () => {
+    const s = end(G, withWindow(begin("x_post", ["x_boot"], ["flashlight"]), [6, 7]));
     expect([enc(s).turn, enc(s).player.energy]).toEqual([2, 4]);
   });
 
-  it("Flashlight: a window of 2 gives nothing", () => {
-    const s = end(G, withWindow(begin("x_post", ["x_boot"], ["flashlight"]), [6, 7]));
+  it("Flashlight: a window of 1 gives nothing", () => {
+    const s = end(G, withWindow(begin("x_post", ["x_boot"], ["flashlight"]), [6]));
     expect(enc(s).player.energy).toBe(3);
   });
 
@@ -201,9 +202,11 @@ describe("Legwork", () => {
 });
 
 describe("Grifter", () => {
-  it("Calling Card: every enemy starts with 1 Exposed, which lasts your turns 1 and 2 (rule 76: kept the first time)", () => {
+  it("Calling Card: every enemy starts with 2 Exposed, which lasts your turns 1 to 3 (rule 76: kept the first time)", () => {
     let s = begin("x_three", ["x_boot"], ["calling_card"]);
-    expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
+    expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([2, 2, 2]);
+    s = end(G, s);
+    expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([2, 2, 2]);
     s = end(G, s);
     expect(enc(s).enemies.map((e) => e.statuses.exposed)).toEqual([1, 1, 1]);
     s = end(G, s);
@@ -215,9 +218,9 @@ describe("Grifter", () => {
     expect(hp(play(G, begin("x_post", ["x_throw"]), 1, 1))).toEqual([200 - 12]);
   });
 
-  it("Switchblade: applying Bleeding deals 2 damage to that enemy only", () => {
+  it("Switchblade: applying Bleeding deals 3 damage to that enemy only", () => {
     const s = play(G, begin("x_three", ["x_bleed"], ["switchblade"]), 1, 1);
-    expect(hp(s)).toEqual([3, 5, 200]);
+    expect(hp(s)).toEqual([2, 5, 200]);
   });
 
   it("Switchblade: another status deals nothing", () => {

@@ -87,8 +87,8 @@ function md(file: string, src: string): string {
 const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
 function ts(file: string, src: string): string {
   // ["id", "base", "upgraded"] and ["id", "text"].
-  src = src.replace(new RegExp(String.raw`\[\s*"(\w+)",\s*${STR}(?:,\s*${STR})?\s*\]`, "g"), (all, id: string, a: string, b: string | undefined) => {
-    const now = byId.get(id);
+  src = src.replace(new RegExp(String.raw`\[\s*"([\w' -]+)",\s*${STR}(?:,\s*${STR})?\s*\]`, "g"), (all, id: string, a: string, b: string | undefined) => {
+    const now = byId.get(id) ?? byName.get(id.toLowerCase());
     if (now === undefined) return all;
     const na = fix(`${file} ${id}`, a, now.base);
     const nb = b === undefined || now.up === null ? b : fix(`${file} ${id} upgraded`, b, now.up);
@@ -100,6 +100,12 @@ function ts(file: string, src: string): string {
     if (now === undefined || now.up === null) return all;
     const head = all.slice(0, all.indexOf("["));
     return `${head}["${fix(`${file} ${id}`, a, now.base)}", "${fix(`${file} ${id} upgraded`, b, now.up)}"]`;
+  });
+  // id: "text", a record's row (a relic's text, or a card's base face).
+  src = src.replace(new RegExp(String.raw`(\n\s+)(\w+): ${STR}(,?)(?=\n)`, "g"), (all, lead: string, id: string, a: string, comma: string) => {
+    const now = byId.get(id);
+    if (now === undefined) return all;
+    return `${lead}${id}: "${fix(`${file} ${id}`, a, now.base)}"${comma}`;
   });
   // { id: "x", rarity: "...", cost: N, ..., text: "...", upgraded: "..." }
   src = src.replace(/\{\s*id: "(\w+)",[^{}]*?\}/g, (row, id: string) => {
