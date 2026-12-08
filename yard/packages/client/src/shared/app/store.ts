@@ -214,6 +214,11 @@ export const PROLOGUE_PANELS = 4;
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
 
+/** Whether a step's events start a fight (core's `encounterStarted`). */
+function startsFight(entries: readonly LogEntry[]): boolean {
+  return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
+}
+
 function screenOf(s: ScreenView): ScreenKind {
   return s.view;
 }
@@ -761,7 +766,14 @@ export class Store {
   }
 
   private afterCommit(r: Committed): void {
-    this.learnEnemies(r.before, r.after);
+    // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
+    // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
+    // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
+    if (startsFight(r.replay.events)) {
+      this.enemies.clear();
+      this.known = new Map();
+      this.learnEnemies(r.after);
+    } else this.learnEnemies(r.before, r.after);
     this.learnArrivals(r.replay.events, r.after);
     this.before = r.before;
     this.shownObs = r.before;
