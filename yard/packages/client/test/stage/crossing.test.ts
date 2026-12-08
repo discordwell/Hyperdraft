@@ -62,4 +62,24 @@ describe("two blows in a row", () => {
       expect(passed, level).toBeGreaterThan(5);
     }
   });
+
+  // Found while building the step out: a striker killed on its way home (a blow back in its own act) slid on home while it
+  // drained. It falls where it stands.
+  it("drops a striker killed out of the row where it stands", () => {
+    const m = mount();
+    m.store.setSettings({ motion: "full" });
+    m.store.load(referenceSession("v2-crowd5"));
+    m.run(400);
+    const d = m.driver()!.director;
+    endTurnEmpty(m);
+    for (let f = 0; f < 600 && !(d.rigs.get(5)!.homing > m.now()); f++) m.run(16);
+    const r = d.rigs.get(5)!;
+    const t = m.now();
+    expect(r.homing, "the Mugger walking home").toBeGreaterThan(t);
+    const out = r.lunge.at(t);
+    expect(out).toBeGreaterThan(50);
+    d.defeat(5, "killed", t);
+    for (let u = t; u < t + 400; u += 16) expect(r.lunge.at(u), String(u - t)).toBeCloseTo(out, 6);
+    expect(r.homing).toBe(Number.NEGATIVE_INFINITY);
+  });
 });

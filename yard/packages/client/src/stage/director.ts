@@ -192,7 +192,7 @@ const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman"
 export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
 
 /** A blow struck hand to hand: its figure goes to its victim. A shot, a thrown bottle and a call stay where they stand. */
-export function melee(t: Throw | null): boolean {
+function melee(t: Throw | null): boolean {
   return t === "blow" || t === "raise" || t === "bite";
 }
 
@@ -1810,6 +1810,13 @@ export class Director {
     r.pool.to(t, beat.lampOff, 0, ease.in);
     if (this.lamp === uid) this.lamp = null;
     const boss = r.role === "boss";
+    // Killed out of the row (its own blow's step out, its walk home): it falls where it stands, never sliding home as it
+    // drains.
+    if (how === "killed" && !this.reduced) {
+      r.lunge.set(t, r.lunge.at(t));
+      if (r.walk !== null && t >= r.walk.t0) r.walk = null;
+      r.homing = Number.NEGATIVE_INFINITY;
+    }
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
     // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
     const falls = boss || this.has(r, "defeat");
