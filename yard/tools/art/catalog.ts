@@ -25,7 +25,7 @@
 //   python3 yard/tools/art/codex_image.py batch <art run>/catalog/<style>/jobs.json
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -66,17 +66,21 @@ export function artPaths(m: Manifest, style: string, jobsDir?: string): ArtPaths
   };
 }
 
+/** Where the style stage writes a style's packet: `<docs>/style/packet-<style>.md`, or null when the game has no documents folder. */
+export const packetPath = (m: Manifest, style: string): string | null => (m.docs === undefined ? null : join(m.root, m.docs, "style", `packet-${style}.md`));
+
 /**
- * Where a style's packet may be, in order: `yard/games/<id>/style/packet-<style>.md` (the graphics lane's: an art stage
- * after the theme cannot write the game's documents, so it amends the packet here), the style stage's
- * `<docs>/style/packet-<style>.md`, and its one packet `<docs>/style/packet.md`.
+ * Where the catalog looks for a style's packet, in order: `yard/games/<id>/style/packet-<style>.md` (the graphics
+ * lane's: an art stage after the theme cannot write the game's documents, so it amends the packet there), the style
+ * stage's (`packetPath`), and a style stage's one packet, `<docs>/style/packet.md`.
  */
 export function packetPaths(m: Manifest, style: string): readonly string[] {
-  return [join(m.root, "yard", "games", m.id, "style", `packet-${style}.md`), ...(m.docs === undefined ? [] : [join(m.root, m.docs, "style", `packet-${style}.md`), join(m.root, m.docs, "style", "packet.md")])];
+  const docs = packetPath(m, style);
+  return [join(m.root, "yard", "games", m.id, "style", `packet-${style}.md`), ...(docs === null ? [] : [docs, join(dirname(docs), "packet.md")])];
 }
 
-/** A style's packet: the first of `packetPaths` on disk, or null when there is none. */
-export const packetPath = (m: Manifest, style: string): string | null => packetPaths(m, style).find((f) => existsSync(f)) ?? null;
+/** The packet the catalog reads: the first of `packetPaths` on disk, or null when there is none. */
+export const packetFile = (m: Manifest, style: string): string | null => packetPaths(m, style).find((f) => existsSync(f)) ?? null;
 
 /** One briefs file: a JSON object of content id to brief, or nothing while the file does not exist yet. */
 function readBriefs(path: string): Readonly<Record<string, string>> {
@@ -481,7 +485,7 @@ export function diskAt(m: Manifest, figure: DiskFigure, volume: Volume = volumeA
 export function catalogFor(l: Loaded, style: string, paths: ArtPaths): { readonly cat: ArtCatalog; readonly tables: ArtTables; readonly recipe: Recipe } {
   const m = l.manifest;
   const shown = (f: string): string => relative(m.root, f);
-  const pp = packetPath(m, style);
+  const pp = packetFile(m, style);
   if (pp === null) throw new ManifestError(`${m.id} has no style packet for ${style}: none of ${packetPaths(m, style).map(shown).join(", ")} exists`);
   let recipe: Recipe;
   try {
@@ -506,7 +510,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const style = positional[0] ?? m.art?.style ?? null;
   const l = await loadGame(m);
   if (args.includes("--plan")) {
-    const pp = style === null ? null : packetPath(m, style);
+    const pp = style === null ? null : packetFile(m, style);
     let recipe: Recipe | null = null;
     try {
       recipe = pp === null ? null : l.packet(style!, pp);

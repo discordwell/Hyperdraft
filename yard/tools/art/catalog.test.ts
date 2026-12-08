@@ -16,7 +16,7 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { fixtureManifest } from "../../harness/test/fixtures/games.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
-import { artPlan, catalogFor, contextFor, diskAt, diskFigure, formatPlan, loadGame, packetPath, tablesFromData } from "./catalog.ts";
+import { artPlan, catalogFor, contextFor, diskAt, diskFigure, formatPlan, loadGame, packetFile, packetPath, tablesFromData } from "./catalog.ts";
 import { GiB, testVolume } from "../../harness/run/disk.ts";
 import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
@@ -335,7 +335,8 @@ describe("where a style's packet is", () => {
     expect(() => catalogFor(l, "L", tempPaths(root))).toThrow(/in the one format \(tools\/art\/packets\.ts\): docs\/yard\/lantern-river\/style\/packet\.md: .*An art stage writes the style's packet in that format to yard\/games\/lantern-river\/style\/packet-L\.md/);
     mkdirSync(join(root, "yard/games/lantern-river/style"), { recursive: true });
     writeFileSync(join(root, "yard/games/lantern-river/style/packet-L.md"), PACKET);
-    expect(packetPath(m, "L")).toBe(join(root, "yard/games/lantern-river/style/packet-L.md"));
+    expect(packetFile(m, "L")).toBe(join(root, "yard/games/lantern-river/style/packet-L.md"));
+    expect(packetPath(m, "L")).toBe(join(root, "docs/yard/lantern-river/style/packet-L.md"));
     expect(catalogFor(l, "L", tempPaths(root)).cat.jobs.length).toBeGreaterThan(0);
   });
 });
