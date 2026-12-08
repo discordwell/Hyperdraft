@@ -13,3 +13,4 @@ Copied from the run's scratch folder so the design's numbers can be checked. Eac
 | dials-a1.md | lab-dials.ts, T2 | the expert's four Act 1 decks under extra loose, loose's starter step, the middle step and no doubling |
 | dials-g1.md | lab-dials.ts, greedy | every early candidate dial; its two owner decks lack the last boss reward's card (read-runs.ts read the deck before that step; fixed), so g2 and g3 supersede them |
 | dials-g2.md, dials-g3.md | lab-dials.ts, greedy | the owner's decks leaving Acts 1 and 2 under each candidate, and under no doubling and v5 |
+| runs-summary.md | summarize.py, grit.py, elite_forms.py | every whole-run line (extra loose and the dial), the pairs, Grit by act, the elites' forms |

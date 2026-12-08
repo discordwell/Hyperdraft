@@ -158,3 +158,10 @@ Stage: measure and design only; no game code changes. Deliverable: yard/notes/on
   boss HP +1.5 (v3's plain step had cost it 6.0 points and 30 more Act 1 deaths). The owner's decks under v5 (greedy,
   32 fights each): leaving Act 1 -2.3 HP a fight [-4.7, 0.1], biggest turn 74 against 81; leaving Act 2 -6.0
   [-11.8, -0.1], biggest turn 127 against 143, still 94% of fights won. Started: mid under v5 (Hard, dev[0..60)).
+- 15:50 final readings: v5, the expert, Hard, n 38: 52.6% [37.3, 67.5] (paired with extra loose on 22 seeds -4.5
+  [-24.8, +15.8]); Act 1 deaths 4 of 38 (3 at the boss); boss biggest turn P90 166 (198), largest 319 (385); decks 36
+  (42). Regular n 20: 65.0% [43.3, 81.9]; Regular − Hard on 20 seeds +20.0 [+2.0, +38.0]. mid 13.3% [6.9, 24.2] (n
+  60; paired -3.3 [-11.4, +4.7]). The owner's first play of each turn against the expert's (owner-turns.ts, 89
+  turns): the same card 34 times; he opens with the engine, it with an attack or a guard. sim:runlog's full compare
+  stopped after 80 minutes unfinished.
+- The design (one-tuning-design.md) is complete. Jobs still running at the end were stopped.

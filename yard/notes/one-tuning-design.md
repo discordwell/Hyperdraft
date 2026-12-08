@@ -24,10 +24,10 @@ Four changes, each from extra loose, each the least move that fixes the fault na
 Not dialled: the enemies (the owner: a run short of Block was punished, and that is right; nothing here says a fight
 is wrong), Dead to Rights' 2 Grit a scry, and the powers' numbers (section 4.3 gives why and the next lever for each).
 
-What the dial does (section 4.2): the expert on Hard 54.5% to 51.7% (paired -4.5 [-24.8, +15.8] points; n 33 and
-29), its biggest boss turn's P90 198 to 165 and its largest 385 to 215, its decks 42 cards to 36; the owner's own decks
+What the dial does (section 4.2): the expert on Hard 54.5% to 52.6% (paired -4.5 [-24.8, +15.8] points; n 33 and
+38), its biggest boss turn's P90 198 to 166 and its largest 385 to 319, its decks 42 cards to 36; the owner's own decks
 lose 2.3 and 6.0 HP a fight and about a tenth of their biggest turn and still win; mid 16.7% to 13.3%, greedy 10.0% to
-9.0%. Watch item: the expert's Act 1 boss deaths, 0 of 33 to 3 of 29 (section 4.4).
+9.0%. Watch item: the expert's Act 1 deaths, 0 of 33 to 4 of 38 (section 4.4).
 
 ## 1. The owner's run, read
 
@@ -127,8 +127,11 @@ Between fights, the expert's run policy agrees with him on 24 of 97 choices. Whe
 - **Powers**: the policy takes every power but Dead to Rights (The Long Con 348-397, Bad Temper 388, Airtight Case
   218-225); he passed two Long Cons and a Bad Temper for rares.
 
-In fights: PENDING (`pnpm sim:runlog --bot expert`, its agreement by kind; with rollouts it did not finish in 2 h 20
-min on this machine, so it runs without them).
+In fights (measured, `owner-turns.ts`; sim:runlog's full compare of all 1,092 decisions did not finish in 80
+minutes on this machine, so the first play of each turn stands for the plan): on 89 turns the expert, deciding on the
+observation he saw, opens with the same card 34 times (38%). Where they part he opens with the engine (Long Way Round
+9, Case File 9, Coffee Royale 4, Con Artist 4, Dead to Rights 3, The Long Con 3); it opens with an attack or a guard
+(Rough Up 7, Sweet Talk 6, Duck 4, Gumshoe 4, Jab 4). Every turn, `one-tuning-lab/out/owner-turns.txt`.
 
 ## 2. How the harness plays extra loose
 
@@ -353,26 +356,28 @@ than he did, 4.6 to 5.2 turns a fight against his 2 to 4, so these read the dial
 
 | player | extra loose | the dial | paired |
 |---|---|---|---|
-| expert, Hard | 54.5% [38.0, 70.2] (n 33) | 51.7% [34.4, 68.6] (n 29) | -4.5 [-24.8, +15.8] points (22 seeds) |
-| expert, Regular | 44% (4 of 9) | 58.8% [36.0, 78.4] (n 17) | +11.1 [-28.1, +50.4] (9) |
+| expert, Hard | 54.5% [38.0, 70.2] (n 33) | 52.6% [37.3, 67.5] (n 38) | -4.5 [-24.8, +15.8] points (22 seeds) |
+| expert, Regular | 44% (4 of 9) | 65.0% [43.3, 81.9] (n 20) | +11.1 [-28.1, +50.4] (9) |
 | mid, Hard | 16.7% [9.3, 28.0] (n 60) | 13.3% [6.9, 24.2] (n 60) | -3.3 [-11.4, +4.7] (60) |
 | greedy, Hard | 10.0% [5.5, 17.4] (n 100) | 9.0% [4.8, 16.2] (n 100) | -1.0 [-6.9, +4.9] (100) |
 
 The expert on Hard under the dial, against extra loose:
 
-- **Biggest turns**: at the Act 1 / 2 / 3 boss (median) 79 / 110 / 183 to 64 / 111 / 144; over every boss fight P90 198
-  to 165 and the largest 385 to 215; elites P90 124 to 116, largest 215 to 160; ordinary fights P90 93 to 101. The top
-  of the range comes down by a fifth to a half; the middle barely moves.
-- **Grit**: at the Act 3 boss, median of each fight's highest 52.5 to 39. Dutch Courage played in 15 of 33 runs to 5
-  of 29 (it costs a card's energy now, and the run policy plays it less).
-- **Decks**: 42 cards at the end to 36 (one card an elite, not two). Every run still holds a power at the end (26 of
-  29): Bad Temper 23, The Long Con 24, Airtight Case 19. Act 3's boss: 24 turns to kill against 34.
-- **Where it is hurt**: the Act 1 boss killed 3 runs of 29 (extra loose: 0 of 33), at 8.0 turns and 16.3 HP against
-  7.1 and 11.9. The lab on the expert's own Act 1 decks puts item 1 at -2.0 HP a fight, the greedy line's Act 1 boss HP
-  rose (+1.5 on 36 seeds) and mid's (+1.7 on 23), so it is read as a small sample until more seeds say otherwise
-  (inferred); section 4.4 says what is checked before the dial ships, and what moves if it holds.
-- **Regular's step under the dial**: Regular against Hard on the same 17 seeds, +23.5 [+2.7, +44.3] points (Act 1 boss
-  HP +22): a larger step than the owner's "small step" (section 4.4). Regular is derived by the rules (its heals, two
+- **Biggest turns**: at the Act 1 / 2 / 3 boss (median) 79 / 110 / 183 to 64 / 106 / 144; over every boss fight P90 198
+  to 166 and the largest 385 to 319; elites P90 124 to 120, largest 215 to 160; ordinary fights P90 93 to 99, largest
+  206 to 174. The top of the range comes down by a sixth to a half; the middle barely moves.
+- **Grit**: Dutch Courage played in 15 of 33 runs to 5 of 38 (it costs a card's energy now, and the run policy plays
+  it less). Grit at the Act 3 boss is not lower (each fight's highest, median 52.5 to 84 over 20 and 23 fights; noisy):
+  the expert's Grit is stacked Bad Tempers, which the dial leaves alone (section 4.3).
+- **Decks**: 42 cards at the end to 36 (one card an elite, not two). Every run but four still holds a power at the end
+  (34 of 38): Bad Temper 31, The Long Con 32, Airtight Case 25. Act 3's boss: 22 turns to kill against 34.
+- **Where it is hurt**: 4 runs of 38 died in Act 1, 3 of them at its boss (extra loose: 0 of 33), the boss at 7.8 turns
+  and 14.8 HP against 7.1 and 11.9. The lab on the expert's own Act 1 decks puts item 1 at -2.0 HP a fight, and the
+  greedy line's Act 1 boss HP rose (+1.5 on 36 seeds) and mid's (+1.7 on 23), so it is read as a small sample until
+  more seeds say otherwise (inferred); section 4.4 says what is checked before the dial ships, and what moves if it
+  holds.
+- **Regular's step under the dial**: Regular against Hard on the same 20 seeds, +20.0 [+2.0, +38.0] points (Act 1 boss
+  HP +21): a larger step than the owner's "small step" (section 4.4). Regular is derived by the rules (its heals, two
   elites an act, Hard's later waves and larger steps), not by this dial; extra loose's own Regular step was not
   measured well enough here to compare (9 runs).
 
@@ -402,12 +407,12 @@ and on the owner's decks as the reading of "slightly":
 
 | target | number | measured under the dial |
 |---|---|---|
-| The expert on Hard, whole runs | 45-55% (extra loose 54.5% [38, 70]): a slight step down, not a cliff | 51.7% [34.4, 68.6] (n 29); paired -4.5 [-24.8, +15.8] |
-| The expert's Act 1 | Act 1 deaths in at most 5% of runs (extra loose 0 of 33) | 3 of 29 (10%): read again on 100 seeds before the dial ships; if it holds, Duck+ goes back to 10 first (the Block face the slow decks lean on, deck 4 in section 3.3) |
-| The spread between rungs | expert − mid ≥ 25 points; mid and greedy at or above 5% | 51.7 − 13.3 = 38 points (extra loose 38); mid 13.3%, greedy 9.0% |
-| Regular's step | Regular − Hard for the expert, paired: +5 to +15 points (BRIEF 5.11: a small step) | +23.5 [+2.7, +44.3] (17 seeds): above the band on a small sample; the rules' derived Regular is its own question (Open) |
+| The expert on Hard, whole runs | 45-55% (extra loose 54.5% [38, 70]): a slight step down, not a cliff | 52.6% [37.3, 67.5] (n 38); paired -4.5 [-24.8, +15.8] |
+| The expert's Act 1 | Act 1 deaths in at most 5% of runs (extra loose 0 of 33) | 4 of 38 (11%): read again on 100 seeds before the dial ships; if it holds, Duck+ goes back to 10 first (the Block face the slow decks lean on, deck 4 in section 3.3; it doubles, and the report says so) |
+| The spread between rungs | expert − mid ≥ 25 points; mid and greedy at or above 5% | 52.6 − 13.3 = 39 points (extra loose 38); mid 13.3%, greedy 9.0% |
+| Regular's step | Regular − Hard for the expert, paired: +5 to +15 points (BRIEF 5.11: a small step) | +20.0 [+2.0, +38.0] (20 seeds): above the band on a small sample; the rules' derived Regular is its own question (Open) |
 | The owner's decks | lose 2-6 HP a fight and about a tenth of their biggest turn; still win | -2.3 / -6.0 HP, biggest turn -9% / -11%, 100% / 94% of fights won |
-| Biggest turns | a built deck still breaks the game a little (BRIEF 5.10): over every boss fight, P90 ≥ 150 | 165 (extra loose 198) |
+| Biggest turns | a built deck still breaks the game a little (BRIEF 5.10): over every boss fight, P90 ≥ 150 | 166 (extra loose 198) |
 
 Before the dial ships, the implementing stage plays the expert on Hard and Regular on 100 dev seeds each with the dial
 in the content (not the lab's run loop), and the confirm seeds once.
@@ -421,7 +426,7 @@ tuning choice when a game has one; extra-loose.ts and loose.ts as named choices 
 extra loose stays readable on the build that wrote it (`yard owner-runs` reads a run on its own build).
 
 - **The wiki** states the content as written, so every number extra loose changed now shows in it: about 50 card
-  faces, five relics (Brass Knuckles 2, Lead Pipe 2, Calling Card 2, Switchblade 3, Field Glasses 3, Flashlight's 2),
+  faces, six relics (Brass Knuckles 2, Lead Pipe 2, Calling Card 2, Switchblade 3, Field Glasses 3, Flashlight's 2),
   four enemies (Big Sal 72 HP and 4 Grit, the Peacoat 70 and 3, the Professor 90 and 4, the Ragman 220 and 2 and 2),
   the loft's interest 2, and the four items above. Rule 100 ("its take, a second card reward of 3 rares") and the
   reward op's text become the one screen of five. The worked examples that check loose's numbers are re-derived
@@ -440,15 +445,17 @@ extra loose stays readable on the build that wrote it (`yard owner-runs` reads a
 
 ## 5. Open
 
-1. **The expert's Act 1 boss under the dial**: 3 deaths in 29 runs against 0 in 33. Read again on 100 dev seeds with
-   the dial in the content; if it holds, Duck+ goes back to 10 first.
-2. **Regular's step**: +23.5 points on 17 seeds under the dial, above a small step. Regular is derived by the rules;
+1. **The expert's Act 1 under the dial**: 4 deaths in 38 runs (3 at the boss) against 0 in 33. Read again on 100 dev
+   seeds with the dial in the content; if it holds, Duck+ goes back to 10 first, and the report says that this one face
+   doubles again.
+2. **Regular's step**: +20.0 points on 20 seeds under the dial, above a small step. Regular is derived by the rules;
    measuring it on 100 seeds, and extra loose's own step beside it, comes first.
 3. **The run policy** was fitted on loose: it never takes Dead to Rights, avoids optional elites, never rests, and
    misreads the starters' faces under loose's step. Its numbers here are a floor; a refit on the one tuning is the way
    to a stronger reference.
 4. **Not reached under this machine's load**: the powers' second copies in Act 3 (T2 ran about 30 s a fight there),
-   55 of the 100 reward cards in Act 3's sweep, and the expert's in-fight agreement with the owner with rollouts.
+   55 of the 100 reward cards in Act 3's sweep, and the expert's agreement with every one of the owner's in-fight
+   decisions (only each turn's first play was compared).
 5. **The five-shown screen in the engine**: the lab played it in its own run loop (the take's power and one of its
    rares beside the elite's own three, ranked by the run policy). The engine's version rolls the five in one offer;
    the implementing stage checks that its numbers match the loop's (elites' cards taken, powers a run).
