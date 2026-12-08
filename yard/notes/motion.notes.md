@@ -138,3 +138,22 @@ Deliverable: yard/notes/motion-design.md.
     search keeping ten figures' breaths under 0.36 correlation over 30 s.
   - The lively rat hop (6 px) is kept though it lifts a rat 7% of its height; only the breath is held to 3%.
   - A blocked-whole hit with no damage (amount 0) braces like a blocked one (it used to show a 6 px knock).
+- Seen on screen (capture at light, sal-hit, sal-jab): the Goon's punch lands its painting, its 90 px reach, Augie's hurt
+  painting, his 18 px knock and the paper flash on the frame the -7 shows; the overshoot and the recoil to 60% read;
+  home by +430 ms. Augie's Jab: two steps in (191 px in the first 33 ms, eased out), a plant, drawn back 14 px until the
+  cue, contact on the -6, back home 230 ms after the hit's window with no standing at the Goon (the whole play 800 ms
+  against 933). Big Sal's walk-in no longer shrinks the row. The impact star at the design's 14 px read as a speck on a
+  340 px figure: 18 px at light, 24 at lively.
+- Defect 2 at the root: the stage now ticks at the end of every frame (a microtask after the clock's loops), so the
+  canvas never draws a replay a frame behind the page; ticking again only on a cue frame left a held frame after each
+  cue.
+- The hooks' idle() reads a snapshot rebuilt only on a change, and the 300 ms after another's replay ends on a timer of
+  real time: on a held clock stepped a frame at a time it never turned true. The tools and the spec rebuild it with an
+  empty select (`__yard.select(null)`) before reading it.
+- Time to the next accepted press (notes/motion-tools/latency.ts, held clock, 1000/60 steps), start -> now:
+  v2-sal end turn 2583 -> 2583; v2-sal Jab 767 -> 767; v2-aim Haymaker+ kill (20) 1700 -> 1733 (the named +40 pause);
+  v2-elite end turn 4517 -> 4517 (the enemy turn's cap holds the Peacoat's longer wind-up inside it); v2-boss end turn
+  3200 -> 3317 (the Ragman's named 220 lead); v2-cellar 4150 -> 4150; v2-crowd5 4517 -> 4517. Nothing else longer.
+  Nothing the stage draws outlasts the 300 ms after a replay, so input never waits on motion.
+- Frame time, five enemies (v2-crowd5, gfx:input, live clock, GPU, real art): light tick p95 0.70 ms (median 0.40);
+  lively p95 0.60 ms (median 0.40). The budget is 2 ms; no fallback by class was needed.

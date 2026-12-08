@@ -43,6 +43,9 @@ const SCENES: readonly Scene[] = [
   // A gunman's burst and a thrown bottle, from fights real play recorded (motion-tools/saves/, picked by pick-saves.ts).
   { name: "gun", savePath: "notes/motion-tools/saves/gun.json", acts: [{ t: "end" }] },
   { name: "bottle", savePath: "notes/motion-tools/saves/bottle.json", acts: [{ t: "end" }] },
+  // A boss's blow, and a regular whose attack painting is a raise (the club up).
+  { name: "boss-blow", savePath: "notes/motion-tools/saves/boss-blow.json", acts: [{ t: "end" }] },
+  { name: "raise", savePath: "notes/motion-tools/saves/raise.json", acts: [{ t: "end" }] },
 ];
 
 type Probe = {

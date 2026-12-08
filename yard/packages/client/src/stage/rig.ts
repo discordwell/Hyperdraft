@@ -214,7 +214,8 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const idle = still ? null : idleAt(r, o.now, lively);
   // A waiting figure breathes and sways as before the classes: a scale at half depth, a drift at half a bystander's.
   const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;
-  const waitBreath = idles && r.kind === "waiting" ? 1 + (breath(o.now, r.seed.phase) - 1) * IDLE.waitingShare : 1;
+  // One seen through an opening breathes by its scale (its clip is drawn in its frame, so no mesh and no lean).
+  const waitBreath = idles && r.kind === "waiting" ? 1 + (breath(o.now, r.seed.phase) - 1) * IDLE.waitingShare : r.clip !== null && idle !== null ? 1 + idle.body.rise : 1;
   const extra = { rise: r.rise.at(t), nod: r.nod.at(t) };
   // A coat's hem lags a lean by 70 ms at lively; a figure with a long rigid prop keeps its painting straight.
   const hem = lively && !r.rigid && !still ? lean - r.side * r.tilt.at(t - 70) : 0;

@@ -66,8 +66,10 @@ export class StageClock {
 export class StageDriver {
   readonly director: Director;
   readonly time: StageClock;
+  private readonly timeline: Timeline;
 
   constructor(clock: Clock, timeline: Timeline, env: DirectorEnv) {
+    this.timeline = timeline;
     this.time = new StageClock(clock, timeline);
     this.director = new Director(env);
   }
@@ -81,7 +83,20 @@ export class StageDriver {
     const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
     if (cue === null) return;
     const { t, dur } = this.time.of(d);
+    if (d.cue.t === "block" && d.cue.block === "enemyAct" && d.cue.edge === "start") this.director.blowAt = this.firstBlow(d);
     cue(this.director, t, dur);
+  }
+
+  /**
+   * When an enemy act's first blow lands, in stage time, or null for an act with none: its wind-up ends on it (notes/
+   * motion-design.md 4.6), though a status or a word before it, or the enemy turn's cap, moves it from the act's lead.
+   */
+  private firstBlow(d: Delivered): number | null {
+    for (const c of this.timeline.pending()) {
+      if (c.cue.t === "block" && c.cue.block === "enemyAct" && c.cue.edge === "end") return null;
+      if (c.cue.t === "event" && c.cue.event.e === "hit") return this.time.of({ ...c, snap: false, replay: d.replay }).t;
+    }
+    return null;
   }
 
   /** The scene from the screen's latest render. */

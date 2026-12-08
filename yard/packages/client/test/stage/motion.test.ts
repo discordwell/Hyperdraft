@@ -289,6 +289,20 @@ describe("an attack", () => {
     expect(blockTiming("enemyAct", "boss").lead).toBe(220);
   });
 
+  it("holds its wind-up until a blow that lands later than the act's lead, and travels in on it", () => {
+    const d = stage([CLASSES[2]!]);
+    const slot = rig(d, 3).slot.final();
+    // The Peacoat's case: a word before the swing puts the blow 274 ms into the act, not 180.
+    d.blowAt = 274;
+    d.actStart(3, 0);
+    d.hit("augie", 4, 0, 3, 274, 300);
+    expect(look(d, 3, 200).x - slot).toBeCloseTo(30, 0);
+    expect(look(d, 3, 200).pose).toBe("idle");
+    expect(look(d, 3, 274 - 41).x - slot).toBeCloseTo(30, 0);
+    expect(slot - look(d, 3, 273).x).toBeGreaterThan(20);
+    expect(slot - look(d, 3, 274).x).toBeCloseTo(60, 0);
+  });
+
   it("shoots from its slot: no lunge, a kick back and a flash at the gun's mouth", () => {
     const { d, t, slot } = blow({ uid: 1, id: "torpedo" }, { how: "gun" });
     for (let u = 0; u < 400; u += 10) expect(look(d, 1, u).x).toBeGreaterThanOrEqual(slot - 0.01);

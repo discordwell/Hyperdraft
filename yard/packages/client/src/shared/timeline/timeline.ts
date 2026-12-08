@@ -222,6 +222,11 @@ export class Timeline {
     return { t: this.t, total: this.total };
   }
 
+  /** The running replay's cues still to come, in order: the stage times a wind-up to land on its blow (stage/driver.ts). */
+  pending(): readonly TimedCue[] {
+    return this.running ? this.cues.slice(this.next) : [];
+  }
+
   subscribe(fn: (d: Delivered) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

@@ -368,6 +368,8 @@ export class Director {
   private pauses: { readonly t0: number; readonly t1: number }[] = [];
   /** How many figures it has placed: each takes the next breath (rig.ts `idleSeed`). */
   private named = 0;
+  /** When the act about to start lands its first blow (stage/driver.ts reads it off the timeline), or null for its class's lead. */
+  blowAt: number | null = null;
 
   constructor(env: DirectorEnv) {
     this.env = env;
@@ -767,7 +769,9 @@ export class Director {
     r.hits = 0;
     const attack = this.env.attackOf(uid);
     r.throws = attack === null ? null : this.throwOf(r, attack.how);
-    if (r.throws !== null) this.windUp(r, t, ACT_LEAD[r.weight]);
+    const lead = this.blowAt !== null && this.blowAt > t ? this.blowAt - t : ACT_LEAD[r.weight];
+    this.blowAt = null;
+    if (r.throws !== null) this.windUp(r, t, lead);
     else if (!this.reduced) {
       // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
@@ -846,7 +850,8 @@ export class Director {
       default: {
         if (r.throws === "raise") r.pose.cut(t, this.raisePose(r));
         const big = r.weight === "heavy" || r.weight === "boss";
-        const back = big ? lead - 40 : 60;
+        // Drawn back over the class's wind-up (a heavy figure's slower), then held until the travel.
+        const back = Math.max(20, Math.min(lead - 40, big ? ACT_LEAD[r.weight] - 40 : 60));
         // A heavy figure rises up as it draws back; anyone else crouches.
         r.lunge.to(t, back, -(big ? 30 : 24) * s, ease.out).to(travel, 40, 0.85 * reach, ease.in);
         r.squash.to(t, back, big ? -0.05 : 0.05, ease.out).to(travel, 40, 0, ease.in);

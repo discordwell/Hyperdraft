@@ -30,6 +30,8 @@ describe("the stage", () => {
     const windUp = m.look(1, t - 45)!;
     expect(windUp.x).toBeGreaterThan(slot);
     expect(windUp.pose).toBe("idle");
+    // The travel in ends on the blow the timeline lays, wherever it lands in the act (stage/driver.ts `firstBlow`).
+    expect(m.look(1, t - 5)!.x).toBeLessThan(slot - 20);
     // S12, 40 ms after the hit starts: the attack pose at full lunge; Augie in his hurt pose, flashing paper, knocked back.
     const enemy = m.look(1, t + 40)!;
     const augie = m.look("augie", t + 40)!;
