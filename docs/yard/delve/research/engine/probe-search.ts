@@ -108,10 +108,10 @@ export function parseSeeds(spec: string): { readonly pool: Pool; readonly seeds:
 
 /**
  * The nodes a search expanded, read from its plans. Every node valued at depth d is a plan that ends the turn after d
- * plays; the search expands the beam's best of each depth in turn and stops at the cap. `capHit` is what that walk
- * says about the cap, so a caller can hold it against the search's own flag.
+ * plays; the search expands the beam's best of each depth in turn and stops at the cap. It throws, naming `at`, when
+ * that walk and the search's own cap flag disagree: the count would then be wrong without a sound.
  */
-export function expansionsOf(r: SearchResult, p: Pick<T2Params, "beam" | "maxNodes">): { readonly expansions: number; readonly leaves: number; readonly depth: number; readonly capHit: boolean } {
+export function expansionsOf(r: SearchResult, p: Pick<T2Params, "beam" | "maxNodes">, at = "expansionsOf"): { readonly expansions: number; readonly leaves: number; readonly depth: number } {
   const perDepth: number[] = [];
   for (const plan of r.plans) if (plan.end !== null) perDepth[plan.plays.length] = (perDepth[plan.plays.length] ?? 0) + 1;
   let expansions = 0;
@@ -125,8 +125,9 @@ export function expansionsOf(r: SearchResult, p: Pick<T2Params, "beam" | "maxNod
     }
     expansions += k;
   }
+  if (capHit !== r.capHit) throw new Error(`${at}: the plans give ${expansions} expansions and cap ${capHit}, the search says cap ${r.capHit}`);
   const leaves = perDepth.reduce((a, n) => a + (n ?? 0), 0);
-  return { expansions, leaves, depth: perDepth.length - 1, capHit };
+  return { expansions, leaves, depth: perDepth.length - 1 };
 }
 
 /** `sample` searched with beam `beam` and the cap raised by the same factor, against the default search's best value. */
@@ -153,8 +154,7 @@ export function measure(game: Game, runSeed: number, sample: GameState, decision
   const ms = performance.now() - t0;
   if (r.plans.length !== seen.plans || r.plans[0]!.value !== seen.best || r.capHit !== seen.capHit)
     throw new Error(`seed ${runSeed} turn ${turn}: the re-run found ${r.plans.length} plans (best ${r.plans[0]!.value}, cap ${r.capHit}); the bot's search found ${seen.plans} (best ${seen.best}, cap ${seen.capHit})`);
-  const x = expansionsOf(r, params);
-  if (x.capHit !== r.capHit) throw new Error(`seed ${runSeed} turn ${turn}: the plans give ${x.expansions} expansions and cap ${x.capHit}, the search says cap ${r.capHit}`);
+  const x = expansionsOf(r, params, `seed ${runSeed} turn ${turn}`);
   const round = (v: number): number => Math.round(v * 100) / 100;
   const base: ProbeDecision = { seed: runSeed, turn, plays, expansions: x.expansions, leaves: x.leaves, ms: round(ms), tier, depth: x.depth, chance: r.plans.filter((p) => p.chance).length, capHit: r.capHit, steps: counter.steps, botMs: round(botMs) };
   return wide === null ? base : { ...base, wide: widen(game, sample, params, wide, r.plans[0]!.value) };

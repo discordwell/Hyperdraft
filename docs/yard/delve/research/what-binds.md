@@ -777,53 +777,53 @@ What this file left unread or unrun [read: this unit's notes,
 
 ## References
 
-Paths under `yard-trunk/` are in the harness trunk worktree; the rest are in
-this worktree.
+Paths are from the repository's root. A path marked (yard-trunk) was read on
+the harness trunk; the rest were read in this worktree.
 
 | # | Code | Title | Where | Used for |
 |---|---|---|---|---|
 | 1 | B | The YARD brief | `docs/yard/BRIEF.md`, 1.1 to 6 | Every owner ruling, the maintainer's readings, B 5.16 |
-| 2 | D | The harness design | `yard-trunk/docs/yard/harness/DESIGN.md`, 0.3, 0.4, 1.1 to 1.5, 2.2, 4.4, 5.2, 5.5, 5.6, 6.1 to 6.7, 7.1 to 7.6, 10, 11 | Marks and scope, stage gates, bold, chassis defaults, story rules, art and screen checks, tripwires |
-| 3 | BU | The build plan | `yard-trunk/docs/yard/harness/BUILD.md`, 0 to 6 | Units, waves, the rehearsal, X4 |
-| 4 | DG | The generic design | `yard-trunk/docs/yard/harness/design-generic.md`, A.1, A.2, A.6 | The mechanic contract, what stays tied to the first game |
-| 5 | CL | The design checked against the ledger | `yard-trunk/docs/yard/harness/DESIGN-check-ledger.md`, findings 6 and 7, section 4 and 5 tables | The first game's shape gated on every game; the 30-word anchor |
-| 6 | OL | The owner's ledger | `yard-trunk/docs/yard/harness/owner-ledger.md` | Source marks of each row; each row's words and holder, read row by row |
-| 7 | G | The stage graph | `yard-trunk/yard/harness/graph.ts` | Stage order, gates, edges, fail paths |
-| 8 | R | The ledger as data | `yard-trunk/yard/harness/ledger/rows.json` | Every row's mark, binding, scope, holder |
-| 9 | SC | The row type | `yard-trunk/yard/harness/ledger/schema.ts` | Holder kinds, marks |
-| 10 | LC | The ledger check | `yard-trunk/yard/harness/ledger/check.ts` | How pending rows are read |
-| 11 | H2 | H2's notes | `yard-trunk/yard/harness/ledger/H2.notes.md` | The growth-systems refusal, the hard-centre split |
-| 12 | T | Targets | `yard-trunk/yard/harness/targets.ts` | Source class of each target; growth systems, reward size, word budget |
-| 13 | REG | The check registry | `yard-trunk/yard/harness/checks/registry.ts` | What a gate may rest on |
-| 14 | CF | The guarded list | `yard-trunk/yard/harness/check-files.txt` | Which files hold checks |
-| 15 | SR | The story check runner | `yard-trunk/yard/harness/checks/story/run.ts` | Gate or advisory by rule kind |
-| 16 | SM | The spine check | `yard-trunk/yard/harness/checks/story/spine-must.check.ts` | Rule 2's row and stages |
-| 17 | WF | The fight-screen word check | `yard-trunk/yard/harness/checks/screen/words-at-rest-fight.check.ts` | The 30-word gate on any game |
-| 18 | VB | The vibrancy and busyness check | `yard-trunk/yard/harness/checks/art/vibrancy-and-busyness.check.ts` | The T6 band and its anchors |
-| 19 | CK | All check files | `yard-trunk/yard/harness/checks/**` (29 files) | Ids, classes, stages, rows |
-| 20 | PL | All plant files | `yard-trunk/yard/harness/plants/**` | Which checks have plants |
-| 21 | AR | Art check rules | `yard-trunk/yard/tools/art/check/rules.ts` | The fields of a game's references file |
-| 22 | RF | Art references folder | `yard-trunk/yard/tools/art/check/references/` | Only Four Dollars has a file |
-| 23 | PJ | The parity data | `yard-trunk/yard/harness/reference/parity.json` | 15 screens to mark at T2 |
+| 2 | D | The harness design | `docs/yard/harness/DESIGN.md` (yard-trunk), 0.3, 0.4, 1.1 to 1.5, 2.2, 4.4, 5.2, 5.5, 5.6, 6.1 to 6.7, 7.1 to 7.6, 10, 11 | Marks and scope, stage gates, bold, chassis defaults, story rules, art and screen checks, tripwires |
+| 3 | BU | The build plan | `docs/yard/harness/BUILD.md` (yard-trunk), 0 to 6 | Units, waves, the rehearsal, X4 |
+| 4 | DG | The generic design | `docs/yard/harness/design-generic.md` (yard-trunk), A.1, A.2, A.6 | The mechanic contract, what stays tied to the first game |
+| 5 | CL | The design checked against the ledger | `docs/yard/harness/DESIGN-check-ledger.md` (yard-trunk), findings 6 and 7, section 4 and 5 tables | The first game's shape gated on every game; the 30-word anchor |
+| 6 | OL | The owner's ledger | `docs/yard/harness/owner-ledger.md` (yard-trunk) | Source marks of each row; each row's words and holder, read row by row |
+| 7 | G | The stage graph | `yard/harness/graph.ts` (yard-trunk) | Stage order, gates, edges, fail paths |
+| 8 | R | The ledger as data | `yard/harness/ledger/rows.json` (yard-trunk) | Every row's mark, binding, scope, holder |
+| 9 | SC | The row type | `yard/harness/ledger/schema.ts` (yard-trunk) | Holder kinds, marks |
+| 10 | LC | The ledger check | `yard/harness/ledger/check.ts` (yard-trunk) | How pending rows are read |
+| 11 | H2 | H2's notes | `yard/harness/ledger/H2.notes.md` (yard-trunk) | The growth-systems refusal, the hard-centre split |
+| 12 | T | Targets | `yard/harness/targets.ts` (yard-trunk) | Source class of each target; growth systems, reward size, word budget |
+| 13 | REG | The check registry | `yard/harness/checks/registry.ts` (yard-trunk) | What a gate may rest on |
+| 14 | CF | The guarded list | `yard/harness/check-files.txt` (yard-trunk) | Which files hold checks |
+| 15 | SR | The story check runner | `yard/harness/checks/story/run.ts` (yard-trunk) | Gate or advisory by rule kind |
+| 16 | SM | The spine check | `yard/harness/checks/story/spine-must.check.ts` (yard-trunk) | Rule 2's row and stages |
+| 17 | WF | The fight-screen word check | `yard/harness/checks/screen/words-at-rest-fight.check.ts` (yard-trunk) | The 30-word gate on any game |
+| 18 | VB | The vibrancy and busyness check | `yard/harness/checks/art/vibrancy-and-busyness.check.ts` (yard-trunk) | The T6 band and its anchors |
+| 19 | CK | All check files | `yard/harness/checks/**` (yard-trunk) (29 files) | Ids, classes, stages, rows |
+| 20 | PL | All plant files | `yard/harness/plants/**` (yard-trunk) | Which checks have plants |
+| 21 | AR | Art check rules | `yard/tools/art/check/rules.ts` (yard-trunk) | The fields of a game's references file |
+| 22 | RF | Art references folder | `yard/tools/art/check/references/` (yard-trunk) | Only Four Dollars has a file |
+| 23 | PJ | The parity data | `yard/harness/reference/parity.json` (yard-trunk) | 15 screens to mark at T2 |
 | 24 | RP | The parity table | `docs/yard/research/reference-parity.md`, section 5 | The reference's screens: map, merchant, potions |
 | 25 | NB | Four Dollars' mechanics bible | `docs/yard/noir/bible/01-mechanics.md`, 1, 2.8 to 2.14, 3.1, 3.2 | Four Dollars' structures |
-| 26 | WK | The genre glossary | `yard-trunk/yard/packages/core/src/wiki.ts` | Familiar names; the only "potion" in source |
-| 27 | D2N | D2's notes | `yard-trunk/yard/notes/harness-D2.notes.md` | The story checks' state and split |
+| 26 | WK | The genre glossary | `yard/packages/core/src/wiki.ts` (yard-trunk) | Familiar names; the only "potion" in source |
+| 27 | D2N | D2's notes | `yard/notes/harness-D2.notes.md` (yard-trunk) | The story checks' state and split |
 | 28 | LOG | Trunk history | `git log` of the trunk worktree at `de8dadf0` | Which units landed |
 | 29 | ST | Trunk status | `git status` of the trunk worktree | D2's uncommitted files |
-| 30 | LS1 | Missing files | `yard-trunk/yard/harness/cmd/` and `yard-trunk/yard/packages/core/src/` listings | No `new.ts`, no `mechanic.ts` |
-| 31 | GP | Source search | `yard-trunk/yard/packages/core/src` and `content-noir/src`, searched for "potion" and "consumable" | Four Dollars has no consumables |
+| 30 | LS1 | Missing files | `yard/harness/cmd/` (yard-trunk) and `yard/packages/core/src/` listings | No `new.ts`, no `mechanic.ts` |
+| 31 | GP | Source search | `yard/packages/core/src` (yard-trunk) and `content-noir/src`, searched for "potion" and "consumable" | Four Dollars has no consumables |
 | 32 | TB | This stage's brief | Given to stage T1 by the workflow, not a repository file | The maintainer's binding reading of B 5.16 and its list of what binds any game |
 | 33 | FH | Writing a roguelike's story so it survives the next game | `docs/yard/noir/story-v2/for-the-harness.md` | The twelve story rules and their checks; rule 10, an objective always pays |
-| 34 | WN | The new wave's integration record | `yard-trunk/yard/notes/harness-wave-new.md` | X1, Y1, D2 and L1 merged; rows rebound; nine rows still pending on Y1 |
-| 35 | LCK | The ledger check, run | `pnpm yard ledger check` in `yard-trunk/yard` at 90876505 | 202 rows; holders and pending units; it writes nothing |
-| 36 | RGL | The registered checks | `yard-trunk/yard/harness/checks/registry.ts`, read through `openHarness` at 90876505 | Each check's class and stages, T2 to T8 |
-| 37 | RN | The run's late notes | `yard-trunk/yard/runs/delve/late-notes.md` | LN6 to LN10, the maintainer's rows |
-| 38 | AG | The art check's games | `yard-trunk/yard/tools/art/check/game.ts`, `check/record.ts` | One idle an enemy for a content game; only the first game's references recorded |
-| 39 | EP | The client's art catalog | `yard-trunk/yard/packages/client/src/shared/assets/catalog.ts` | Idle, attack and hit poses for each enemy |
-| 40 | IN | The client's input specs | `yard-trunk/yard/packages/client/gfx/input/` | The rows the browser tests hold, on the first game's frames |
-| 41 | LNT | The first game's lints | `yard-trunk/yard/packages/content-noir/test/lints.test.ts` | Lint 22 |
-| 42 | T0R | T0's result for delve | `yard-trunk/yard/runs/delve/results/T0/r1/p0.json` | The pack's proofs; the rows intake wrote |
+| 34 | WN | The new wave's integration record | `yard/notes/harness-wave-new.md` (yard-trunk) | X1, Y1, D2 and L1 merged; rows rebound; nine rows still pending on Y1 |
+| 35 | LCK | The ledger check, run | `pnpm yard ledger check` in `yard` (yard-trunk) at 90876505 | 202 rows; holders and pending units; it writes nothing |
+| 36 | RGL | The registered checks | `yard/harness/checks/registry.ts` (yard-trunk), read through `openHarness` at 90876505 | Each check's class and stages, T2 to T8 |
+| 37 | RN | The run's late notes | `yard/runs/delve/late-notes.md` (yard-trunk) | LN6 to LN10, the maintainer's rows |
+| 38 | AG | The art check's games | `yard/tools/art/check/game.ts` (yard-trunk), `check/record.ts` | One idle an enemy for a content game; only the first game's references recorded |
+| 39 | EP | The client's art catalog | `yard/packages/client/src/shared/assets/catalog.ts` (yard-trunk) | Idle, attack and hit poses for each enemy |
+| 40 | IN | The client's input specs | `yard/packages/client/gfx/input/` (yard-trunk) | The rows the browser tests hold, on the first game's frames |
+| 41 | LNT | The first game's lints | `yard/packages/content-noir/test/lints.test.ts` (yard-trunk) | Lint 22 |
+| 42 | T0R | T0's result for delve | `yard/runs/delve/results/T0/r1/p0.json` (yard-trunk) | The pack's proofs; the rows intake wrote |
 
 Reference count: 42 [counted: rows of this table].
 

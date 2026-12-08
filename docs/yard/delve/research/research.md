@@ -34,18 +34,20 @@ of the T1 row of DESIGN 2.2.
    whose reader row does not exist. On sections 1 to 8 of this file it splits
    309 blocks and lists 3: "Strongest first." and the one-line captions of
    sections 3 and 5, none a claim. On the eight reader files and `parity.md`
-   it splits 1,728 blocks and lists 18: each file's scope line, tag legend or
-   a caption over tagged lines, none a claim. It finds no unresolved citation
-   in any of them (433 checked here) [counted: `python3 tools/tags.py` on each
-   file]. `check.md`, round 0's independent check, lists 29: its verdicts and
+   it splits 1,730 blocks and lists 19: each file's scope line, tag legend or
+   a caption over tagged lines, none a claim. A tag quoted in code, as a legend
+   quotes `[read Rn]`, does not count. It finds no unresolved citation in any
+   of them (434 checked here) [counted: `python3 tools/tags.py` on each file].
+   `check.md`, round 0's independent check, lists 30: its verdicts and
    numbered fixes, the checker's own judgments, left as it wrote them
    [counted: the same; judged]. The 19 finding headlines restate their
    bullets, by the rule under Tags.
-2. **40 references. Met.** 593 unique references: 478 outside sources and
-   115 repository documents and code. Every one of the 662 rows in the eight
+2. **40 references. Met.** 600 unique references: 485 outside sources and
+   115 repository documents and code. Every one of the 669 rows in the eight
    readers' reference tables is named by an entry [counted: `python3
-   tools/refs.py check`, which also checks that the entries run 1 to 593 and
-   that every citation in this file resolves]. The visual references the T1
+   tools/refs.py check`, which also checks that the entries run 1 to 600,
+   that each entry's address is the address of a row it names, and that
+   every citation in this file resolves]. The visual references the T1
    row asks for are 43, measured (finding 18).
 3. **Research informs and does not decide; it ends with what the findings
    mean for later stages and the forks they open, each with what settles it.
@@ -91,14 +93,15 @@ where it stands, here and in the reader file that made it; in
 face's path [read: added A18, A19]. The new reading is cited as [read: added
 An]; its sources are references 440 to 459.
 
-**Reference count.** 593 unique references: 478 outside sources and 115
+**Reference count.** 600 unique references: 485 outside sources and 115
 repository documents and code. Entries 1 to 439 merge 499 table rows from the
 eight readers' files; 39 of those are cited by more than one file [counted: a
 script that parses the eight reference tables and merges rows by normalised
 address]. Entries 440 to 459 are the added reading [counted: the list].
 Entries 460 to 593 hold the rows the readers added on 2026-12-08, merged by
-`tools/refs.py new`; 20 more of their rows name entries already in the list
-[counted: `tools/refs.py`]. The gate asks for 40.
+`tools/refs.py new`; 20 more of their rows name entries already in the list.
+Entries 594 to 600 are seven outside pages first reached on 2026-12-08 for
+the gaps of section 8 [counted: `tools/refs.py`]. The gate asks for 40.
 
 ## 1. Findings that should change what later stages do
 
@@ -574,11 +577,14 @@ story whole.**
 - No screen of the founder's but the goals screen points to a goal, and that
   screen sets no order; the closing text returns the player to the same world
   [read: genre R76, R85, R95].
-- The moments players name: the first night (10 of 12 quoted first-night
-  stories end in death; a journalist's selection), the first rare find, losing
-  everything to lava (6 of 14 self-told deaths on one forum page; modded play),
-  the cave that opens into a vast room, the base that grew [counted: genre,
-  from R19, R71; read: genre R1, R21, R22, R3].
+- The moments players name: the first night (in one thread read whole, 13
+  of 30 first-night stories end in death and 15 hide the night out, most in
+  a hole or a hut they made; the journalist who quoted it picked 12, 10 of
+  them deaths), the
+  first rare find, losing everything to lava (6 of 14 self-told deaths on one
+  forum page; modded play), the cave that opens into a vast room, the base
+  that grew [counted: genre, from R112, R19, R71; read: genre R1, R21, R22,
+  R3].
 - 6 of 12 genre games open with an arrival into an empty or ruined place
   [counted: story F43].
 - For later stages: T2 writes a whole story with one villain and a recurring
@@ -1407,11 +1413,11 @@ file's own. Only what is still not reached is listed.
 - **genre.** The founder's funnel among all its players: it is measured for
   two achievement sites' members only, the live sites and their API answer
   403 or a bot check, and the platforms' own rates show only to a signed-in
-  account. Reddit's first-night threads (403 from both JSON endpoints); the
-  stories still come through a journalist's selection. HowLongToBeat for
-  Infiniminer and Luanti (no id on Wikidata) and for four games with fewer
-  than 20 submissions. The lava-death lists. The founder's screens were read
-  on the wiki, not seen in play. No survey of long-held memories exists.
+  account. HowLongToBeat for Infiniminer and Luanti (no id on Wikidata) and
+  for four games with fewer than 20 submissions. A count of deaths by cause:
+  the one page with percentages, read in the browser, links to no data. The
+  founder's screens were read on the wiki, not seen in play. No survey of
+  long-held memories exists.
 - **deck.** No source gives a spread of turns a fight as played, for any game
   read; only rule-set lengths. Wildfrost's turns between waves (its wiki.gg
   answers 401 to the API and the browser). Typical run times for Inscryption,
@@ -1419,18 +1425,17 @@ file's own. Only what is still not reached is listed.
   region in Inscryption; fights a section in Fights in Tight Spaces. Whether
   Slice & Dice's enemies pick targets by rule or at random. Backpack Hero's
   base energy a turn is read only in a review. Steam's review endpoint still
-  redirects. Three pages whose addresses round 0 did not keep.
+  redirects. GamesRadar's page, whose address and subject round 0 did not
+  keep.
 - **craft.** The DominionStrategy wiki (its API and archived copies return a
-  bot check that the site says keeps automated readers out). Polygon's
-  Stacklands piece (the site refuses this research tool). The role-playing
+  bot check that the site says keeps automated readers out). The role-playing
   game's Mining Table, past the publisher's 19-page preview. Incan Gold's own
   printed card values (Diamant's are used). The Deep Rock Galactic board
   game's pickaxe die faces. Dome Keeper's wave change after damage taken,
   only in a hidden wiki comment.
 - **siege.** The words of Into the Breach's 2019 talk (free to watch; its
   caption track came back empty and the browser's transcript did not load).
-  Two Medium essays and an Epic feature, whose addresses round 0 did not
-  keep. The Thronefall podcast (audio, no transcript). A designer statement
+  The Thronefall podcast (audio, no transcript). A designer statement
   on Monster Train's infinite combos. A bot for Monster Train, The Last Spell
   or any kingdom or miner game. A statement on bots in Marvel Snap's
   matchmaking. Don't Starve's hound figures were not checked in play.
@@ -1469,9 +1474,9 @@ normalised address; 499 rows in all]. Entries 440 to 459 are the reading
 done after the check, 12 outside and 8 in the repository, cited as [read:
 added An]. Entries 460 to 593 are the rows the readers added on 2026-12-08,
 121 outside and 13 in the repository, merged by `tools/refs.py new`; it joins
-rows with one normalised address. Six `what-binds.md` rows that write the
-trunk worktree's folder before a repository path were joined by hand to the
-`engine-costs.md` rows that name the same files. 593 in all: 478 outside, 115 repository [counted:
+rows with one normalised address. Entries 594 to 600 are seven outside pages
+read on 2026-12-08 for the gaps of section 8. 600 in all: 485 outside, 115
+repository [counted:
 the list; `tools/refs.py check` passes]. Each entry ends with the files and
 ids that cite it, so a citation such as [read: genre R32] is found by its
 bracket. Where a reader wrote only a site or a store record, its words are
@@ -1846,29 +1851,29 @@ kept as written.
 362. Writing a roguelike's story so it survives the next game. `docs/yard/noir/story-v2/for-the-harness.md`. Used for: The twelve story rules and their checks. [story R3, binds FH]
 363. The build plan. docs/yard/harness/BUILD.md (yard-trunk). Used for: units X1, X3, X4, X5, M2, Y1, the rehearsal. [binds BU, engine R2]
 364. The harness from the code outward (generic design). docs/yard/harness/design-generic.md (yard-trunk). Used for: the mechanic contract; what stays tied to the first game. [binds DG, engine R6]
-365. The ledger as data. `yard-trunk/yard/harness/ledger/rows.json`. Used for: Every row's mark, binding, scope, holder. [binds R]
-366. The row type. `yard-trunk/yard/harness/ledger/schema.ts`. Used for: Holder kinds, marks. [binds SC]
-367. The ledger check. `yard-trunk/yard/harness/ledger/check.ts`. Used for: How pending rows are read. [binds LC]
-368. H2's notes. `yard-trunk/yard/harness/ledger/H2.notes.md`. Used for: The growth-systems refusal, the hard-centre split. [binds H2]
-369. Targets. `yard-trunk/yard/harness/targets.ts`. Used for: Source class of each target; growth systems, reward size, word budget. [binds T]
-370. The check registry. `yard-trunk/yard/harness/checks/registry.ts`. Used for: What a gate may rest on. [binds REG, binds RGL]
-371. The guarded list. `yard-trunk/yard/harness/check-files.txt`. Used for: Which files hold checks. [binds CF]
-372. The story check runner. `yard-trunk/yard/harness/checks/story/run.ts`. Used for: Gate or advisory by rule kind. [binds SR]
-373. The spine check. `yard-trunk/yard/harness/checks/story/spine-must.check.ts`. Used for: Rule 2's row and stages. [binds SM]
-374. The fight-screen word check. `yard-trunk/yard/harness/checks/screen/words-at-rest-fight.check.ts`. Used for: The 30-word gate on any game. [binds WF]
-375. The vibrancy and busyness check. `yard-trunk/yard/harness/checks/art/vibrancy-and-busyness.check.ts`. Used for: The T6 band and its anchors. [binds VB]
-376. All check files. `yard-trunk/yard/harness/checks/**` (29 files). Used for: Ids, classes, stages, rows. [binds CK]
-377. All plant files. `yard-trunk/yard/harness/plants/**`. Used for: Which checks have plants. [binds PL]
-378. Art references folder. `yard-trunk/yard/tools/art/check/references/`. Used for: Only Four Dollars has a file. [binds RF]
-379. The parity data. `yard-trunk/yard/harness/reference/parity.json`. Used for: 15 screens to mark at T2. [binds PJ]
+365. The ledger as data. `yard/harness/ledger/rows.json` (yard-trunk). Used for: Every row's mark, binding, scope, holder. [binds R]
+366. The row type. `yard/harness/ledger/schema.ts` (yard-trunk). Used for: Holder kinds, marks. [binds SC]
+367. The ledger check. `yard/harness/ledger/check.ts` (yard-trunk). Used for: How pending rows are read. [binds LC]
+368. H2's notes. `yard/harness/ledger/H2.notes.md` (yard-trunk). Used for: The growth-systems refusal, the hard-centre split. [binds H2]
+369. Targets. `yard/harness/targets.ts` (yard-trunk). Used for: Source class of each target; growth systems, reward size, word budget. [binds T]
+370. The check registry. `yard/harness/checks/registry.ts` (yard-trunk). Used for: What a gate may rest on. [binds REG, binds RGL]
+371. The guarded list. `yard/harness/check-files.txt` (yard-trunk). Used for: Which files hold checks. [binds CF]
+372. The story check runner. `yard/harness/checks/story/run.ts` (yard-trunk). Used for: Gate or advisory by rule kind. [binds SR]
+373. The spine check. `yard/harness/checks/story/spine-must.check.ts` (yard-trunk). Used for: Rule 2's row and stages. [binds SM]
+374. The fight-screen word check. `yard/harness/checks/screen/words-at-rest-fight.check.ts` (yard-trunk). Used for: The 30-word gate on any game. [binds WF]
+375. The vibrancy and busyness check. `yard/harness/checks/art/vibrancy-and-busyness.check.ts` (yard-trunk). Used for: The T6 band and its anchors. [binds VB]
+376. All check files. `yard/harness/checks/**` (yard-trunk) (29 files). Used for: Ids, classes, stages, rows. [binds CK]
+377. All plant files. `yard/harness/plants/**` (yard-trunk). Used for: Which checks have plants. [binds PL]
+378. Art references folder. `yard/tools/art/check/references/` (yard-trunk). Used for: Only Four Dollars has a file. [binds RF]
+379. The parity data. `yard/harness/reference/parity.json` (yard-trunk). Used for: 15 screens to mark at T2. [binds PJ]
 380. The parity table. `docs/yard/research/reference-parity.md`, section 5. Used for: The reference's screens: map, merchant, potions. [binds RP]
 381. Four Dollars' mechanics bible. `docs/yard/noir/bible/01-mechanics.md`, 1, 2.8 to 2.14, 3.1, 3.2. Used for: Four Dollars' structures. [binds NB]
-382. The genre glossary. `yard-trunk/yard/packages/core/src/wiki.ts`. Used for: Familiar names; the only "potion" in source. [binds WK]
-383. D2's notes. `yard-trunk/yard/notes/harness-D2.notes.md`. Used for: The story checks' state and split. [binds D2N]
+382. The genre glossary. `yard/packages/core/src/wiki.ts` (yard-trunk). Used for: Familiar names; the only "potion" in source. [binds WK]
+383. D2's notes. `yard/notes/harness-D2.notes.md` (yard-trunk). Used for: The story checks' state and split. [binds D2N]
 384. Trunk history. `git log` of the trunk worktree at `de8dadf0`. Used for: Which units landed. [binds LOG]
 385. Trunk status. `git status` of the trunk worktree. Used for: D2's uncommitted files. [binds ST]
-386. Missing files. `yard-trunk/yard/harness/cmd/` and `yard-trunk/yard/packages/core/src/` listings. Used for: No `new.ts`, no `mechanic.ts`. [binds LS1]
-387. Source search. `yard-trunk/yard/packages/core/src` and `content-noir/src`, searched for "potion" and "consumable". Used for: Four Dollars has no consumables. [binds GP]
+386. Missing files. `yard/harness/cmd/` (yard-trunk) and `yard/packages/core/src/` listings. Used for: No `new.ts`, no `mechanic.ts`. [binds LS1]
+387. Source search. `yard/packages/core/src` (yard-trunk) and `content-noir/src`, searched for "potion" and "consumable". Used for: Four Dollars has no consumables. [binds GP]
 388. This stage's brief. Given to stage T1 by the workflow, not a repository file. Used for: The maintainer's binding reading of B 5.16 and its list of what binds any game. [binds TB]
 389. Audit of the tools, §10.3, 11, 12. `docs/yard/harness/audit-tools.md` (yard-trunk). Used for: Couplings; mechanics hard-wired; the size scale; the run layer's cost. [engine R7]
 390. Wave 3c's integration record. `yard/notes/harness-wave-3c.md` (yard-join). Used for: X1 still to come; Y1 not built; pending rows. [engine R8]
@@ -2071,8 +2076,8 @@ to 580 outside sources, 581 to 593 this repository's)
 578. J&P Voelkel, *The Jaguar Stones: Middleworld* (2010 edition), read through archive.org's full-text search passages. archive.org/details/middleworld00voel. Used for: Reference only: Tedlock's 1996 lord names in a novel series. [story R93]
 579. Camazotz. en.wikipedia.org/wiki/Camazotz. Used for: The name's K'iche' parts; its uses in a novel, a role-playing game and a television series. [story R94]
 580. Maya Hero Twins. en.wikipedia.org/wiki/Maya_Hero_Twins. Used for: Reference only: the twins in three games. [story R95]
-581. The ledger check, run. `pnpm yard ledger check` in `yard-trunk/yard` at 90876505. Used for: 202 rows; holders and pending units; it writes nothing. [binds LCK]
-582. The run's late notes. `yard-trunk/yard/runs/delve/late-notes.md`. Used for: LN6 to LN10, the maintainer's rows. [binds RN]
+581. The ledger check, run. `pnpm yard ledger check` in `yard` (yard-trunk) at 90876505. Used for: 202 rows; holders and pending units; it writes nothing. [binds LCK]
+582. The run's late notes. `yard/runs/delve/late-notes.md` (yard-trunk). Used for: LN6 to LN10, the maintainer's rows. [binds RN]
 583. The new wave's integration record. `yard/notes/harness-wave-new.md` (trunk 90876505). Used for: X1, Y1, D2 and L1 merged; what `--game` reaches; rows rebound; nine rows still pending on Y1. [engine R66, binds WN]
 584. The wiki package. `yard/packages/wiki/src/game.ts`, `src/cases.ts`, `bin/which-game.ts`, the headers of `src/*.ts` (trunk 90876505). Used for: The wiki reads Four Dollars' data; refuses a game with no wiki. [engine R67]
 585. The art tools. `yard/tools/art/*.ts` headers; `check/game.ts`, `check/record.ts` (trunk 90876505). Used for: M2's subject: image jobs from the first game's bible; the art check's list for a content game, one idle an enemy; only the first game's references recorded. [engine R68, binds AG]
@@ -2084,6 +2089,17 @@ to 580 outside sources, 581 to 593 this repository's)
 591. Delve's scaffold pack. `yard/games/delve/content/index.ts` (trunk 90876505). Used for: The stand-in pack: five plain cards, a junk card, one enemy. [engine R76]
 592. The search probe. `docs/yard/delve/research/engine/probe-search.ts`, `probe-search.json`, `probe-search.test.ts`. Used for: Finding 10's measures and their population. [engine R77]
 593. T0's result. `yard/runs/delve/results/T0/r1/p0.json` (trunk 90876505). Used for: The pack compiles, plays in the text game and passes `pnpm game --game delve`; the rows intake wrote. [engine R78, binds T0R]
+
+**Added for the gaps** (pages the readers had not reached, read on 2026-12-08 through the Wayback
+Machine, a site's own API or the browser; merged by `tools/refs.py new`)
+
+594. "What was your first day/night in Minecraft like?", r/Minecraft, 2016-07-22, 41 comments; the old.reddit page as the Wayback Machine kept it on 2023-06-06. web.archive.org/web/20230606135849/https://old.reddit.com/r/Minecraft/comments/4u3ygg/what_was_your_first_daynight_in_minecraft_like/. Used for: 30 first-day and first-night stories, coded; the thread R19 quotes. [genre R112]
+595. Slice & Dice: strategic monster-battling roguelike with tons of variety (Verity Townsend, Automaton, 2024-03-26). https://automaton-media.com/en/news/slice-dice-strategic-monster-battling-roguelike-with-tons-of-variety/ (read through the site's WordPress API). Used for: rerolls a turn, and why. [deck R84]
+596. Oliver Brandt: Stacklands review (Sports Illustrated, 2024-04-11, Switch), the Wayback Machine's copy of 2024-08-15. https://web.archive.org/web/20240815162314/https://videogames.si.com/reviews/stacklands-review. Used for: Clutter as part of the fun; recipes worked out alone; no recipe pinned. [craft R76]
+597. Nicole Clark: Stacklands review (Polygon, dated 2022-12-01, PC), the Wayback Machine's copy of 2023-04-08. https://web.archive.org/web/20230408174057/https://www.polygon.com/reviews/23485121/stacklands-review-roguelite-management-sim-deck-builder. Used for: Finding recipes as fun; piles scattered; the late game's battle planning. [craft R77]
+598. "Going Rogue: Monster Train" (Gwen C. Katz, Nightwell Games), Medium, 2023-11-27. medium.com/p/de73fde50fea (refused, and its JSON too; read through the Wayback Machine's copy of 2024-12-12). Used for: the floors as three axes; sums past mental arithmetic; the runaway victory; run length. [siege R95]
+599. "Going Rogue: Fights in Tight Spaces" (Gwen C. Katz, Nightwell Games), Medium, 2024-05-31. medium.com/p/220fae60d477 (refused; read through the Wayback Machine's copy of 2025-01-19). Used for: small cluttered arenas; facing and fixed intents; linear combos; run length. [siege R96]
+600. "How Fights in Tight Spaces blends turn-based tactics with the action of John Wick" (Shaan Joshi), Epic Games Store, 2024-02-28. store.epicgames.com/news/how-fights-in-tight-spaces-blends-turn-based-tactics-with-the-action-of-john-wick (refused; read through the store's content API). Used for: cards as the hero's improvisation; space control over damage. [siege R97]
 
 ## Belongs to one game
 

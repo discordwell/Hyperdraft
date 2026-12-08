@@ -89,11 +89,20 @@ or solved [judged: the frame is this reader's].
   "inconsistent and unfair", so any combination now works from the start
   [read R16]. Packs bought with coins hand out random cards "you then have to
   use in a different order" [read R16]. So the interest moved from finding a
-  recipe to sequencing scarce inputs [inferred].
+  recipe to sequencing scarce inputs [inferred]. Two reviewers still name the
+  finding as fun: "much of the fun comes from trying wacky combinations", with
+  Idea cards from packs for the harder recipes [read R77]; working a recipe
+  out alone is "very satisfying", though wikis exist [read R76].
 - Fiddly. A reviewer was "irked at times with how much swapping around had to
-  be done" and lists "placemat organization gets unwieldy" [read R17].
-  Manual sorting, not the decisions, is the cost, even on a screen
-  [inferred].
+  be done" and lists "placemat organization gets unwieldy" [read R17]. A
+  wandering chicken turned one reviewer's "neat piles of cards" into "a
+  disorganized splay" [read R77]. Another calls the field of "a hundred cards
+  that you have to manage" exciting, but on a controller the list of ideas is
+  clumsy to open and no recipe can be pinned [read R76]. Manual sorting, not
+  the decisions, is the cost, even on a screen [inferred].
+- Arc. About three hours in, the game turns to battle planning: villagers
+  equipped as mages or warriors, a best team against a final boss, each Moon
+  building a stronger fighter, "in line with Loop Hero" [read R77].
 
 **F2. Mystic Vale (AEG): a card assembled from clear layers.**
 - Rule. A bought advancement is sleeved onto a card in this turn's field, and
@@ -784,9 +793,6 @@ What is still not reached, with what was tried [read: each site's reply,
   Mine and Remodel pages all return its bot check, which the site says is there
   to keep automated readers out, so no browser was tried. The strategy blog's
   article on Mine stands in (R2).
-- Polygon's Stacklands piece: the site refuses this research tool's reader, so
-  it was not fetched, through an archive or a browser. Sports Illustrated's
-  Stacklands review returned 410 Gone and was not retried.
 - Backpack Hero's combat energy rule and both backpack games' adjacency rules:
   not retried here; this round they belong to `deckbuilders.md`.
 - The role-playing game's Mining Table and adventure pages lie past the
@@ -878,6 +884,8 @@ What is still not reached, with what was tried [read: each site's reply,
 | R73 | Card Survival Wiki: Blueprints & Improvements, wikitext through api.php | https://cardsurvival.fandom.com/wiki/Blueprints_%26_Improvements | Staged blueprints, Time Points, tool wear, unlocks |
 | R74 | Evan Lahti: Loop Hero review (PC Gamer, 2021) | https://www.pcgamer.com/loop-hero-review/ | Difficulty built by the player; hidden tile costs; late sameness; a dominant build |
 | R75 | Baba Is You (Wikipedia) | https://en.wikipedia.org/wiki/Baba_Is_You | Maker and year; rules as pushed word tiles; no outright failure, undo and restart |
+| R76 | Oliver Brandt: Stacklands review (Sports Illustrated, 2024-04-11, Switch), the Wayback Machine's copy of 2024-08-15 | https://web.archive.org/web/20240815162314/https://videogames.si.com/reviews/stacklands-review | Clutter as part of the fun; recipes worked out alone; no recipe pinned |
+| R77 | Nicole Clark: Stacklands review (Polygon, dated 2022-12-01, PC), the Wayback Machine's copy of 2023-04-08 | https://web.archive.org/web/20230408174057/https://www.polygon.com/reviews/23485121/stacklands-review-roguelite-management-sim-deck-builder | Finding recipes as fun; piles scattered; the late game's battle planning |
 
 ## Belongs to one game
 

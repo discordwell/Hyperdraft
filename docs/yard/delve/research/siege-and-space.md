@@ -8,7 +8,7 @@ three questions of the stage brief. Section 5 says what the findings mean for
 the later stages, section 6 lists the forks. This page informs. It does not
 pick delve's mechanic.
 
-Tags. **read**: a source says it; the reference number follows (R1 to R94
+Tags. **read**: a source says it; the reference number follows (R1 to R97
 are outside sources, I1 to I3 are this repository's). **counted**: counted
 here, with the method stated. **inferred**: follows from the named claims.
 **judged**: my opinion.
@@ -84,6 +84,15 @@ in brackets means the game has no such layer.]
   slots are meant to be (LN10) [inferred, from R75].
 - **Between turns.** Units stay on their floor until they die, and a floor
   can be stacked past capacity by moving units in [read, R4].
+- **A designer's critique.** The floors work as three axes, across, up and
+  time: a unit hits a foe only where all three meet, so a common loss is
+  enough damage in the wrong place and turn, and one floor up plays nothing
+  like one place along [read, R95]. The sums do not: boss health passes
+  1,000, stacked multipliers cannot be added in the head, and the preview
+  gives the current move's result, not its parts or a foe's path up the
+  train [read, R95]. Strong units alone fall short; a win needs a
+  multiplying exploit, the "runaway victory", which forces a plan [read,
+  R95]. A run takes about half an hour [read, R95].
 - **Between fights.** Only Pyre damage carries over. The Pyre starts at 80,
   gains 30 per major boss up to 140, and heals only through some cards,
   artifacts and events [read, R2]. The whole deck is shuffled at the start of
@@ -190,6 +199,18 @@ in brackets means the game has no such layer.]
   another's gunfire [read, R21]. Deck, momentum and health are the three
   resources; positioning is "a constant consideration" [read, R20].
 - **Between fights.** A card pick, money, upgrades and removals [read, R21].
+- **Why cards.** The deck came late in development: the hero reads the space
+  and the foes, and "the random factor comes from the cards you're given",
+  the hero's improvisation (James Parker, creative director) [read, R97].
+  Pushes and grapples, the cards that control the space, decide more over a
+  run than a big kick (Parker) [read, R97].
+- **A designer's critique.** Arenas as small as 5x2, cluttered with props;
+  intents fixed at the start of the turn; foes face one way and hit only the
+  square in front, so "it's rare for any two spots in the arena to have the
+  same outcome" [read, R96]. Health stays under 100 and statuses are few, so
+  the sums stay in the head; combo damage is linear and upgrades modest, so
+  the best move is rarely in doubt and no build multiplies [read, R96]. A run
+  is five short campaigns, a couple of hours [read, R96].
 - **Degenerate line and answer.** The designers name the risk: "too much
   control in the fight space" makes it too easy, so each new move is checked
   for "knock-on effects" [read, R19].
@@ -609,8 +630,9 @@ store.
    play [read, R38]; the reference genre's raid horn sounds from the wave's
    side [read, R73]. PvZ hides the lane [read, R24].
 5. **Show the result before the commit.** Monster Train draws combat
-   previews [read, R3]; Into the Breach shows what every unit will do [read,
-   R13]. A preview says with marks what a rules sentence would say [judged].
+   previews [read, R3], though only for the current move, not its parts
+   [read, R95]; Into the Breach shows what every unit will do [read, R13].
+   A preview says with marks what a rules sentence would say [judged].
 6. **Silhouettes and few colours.** Thronefall's lever for legibility [read,
    R36]. Every monster has its own picture [read, I1 5.14], so the bypass
    kinds of section 2 need shapes that read at a glance [inferred].
@@ -805,10 +827,6 @@ reply on 2026-12-07 and 2026-12-08].
   but only its chapter titles and a listener's notes (R80) were read: its
   caption track came back empty through YouTube's own endpoint, and in the
   browser the transcript panel did not load.
-- Two Medium design essays ("Going Rogue" on Monster Train and on Fights in
-  Tight Spaces) and the Epic Games Store feature on Fights in Tight Spaces:
-  refused in round 0, and their addresses were not kept, so they were not
-  tried again.
 - The Thronefall podcast with Jonas Tyroller: audio, with no transcript
   found; not heard.
 - A designer statement on Monster Train's infinite combos: a web search and
@@ -921,6 +939,9 @@ Outside sources. "Wiki" pages were read through each wiki's api.php
 | R92 | 7 Days to Die announcements and patch notes, read through Steam's news API | store.steampowered.com/news/app/251570 | exploit fixes, 2020 and 2022 |
 | R93 | Cataclismo review (Tom Sykes), PC Gamer, 2025-03-18 | pcgamer.com/games/strategy/cataclismo-review (Wayback snapshot 2026-07-14) | height and stairs, the idle first night |
 | R94 | Steam store pages, review summaries | store.steampowered.com/app/ (one page a game, by app id) | review counts and shares |
+| R95 | "Going Rogue: Monster Train" (Gwen C. Katz, Nightwell Games), Medium, 2023-11-27 | medium.com/p/de73fde50fea (refused, and its JSON too; read through the Wayback Machine's copy of 2024-12-12) | the floors as three axes; sums past mental arithmetic; the runaway victory; run length |
+| R96 | "Going Rogue: Fights in Tight Spaces" (Gwen C. Katz, Nightwell Games), Medium, 2024-05-31 | medium.com/p/220fae60d477 (refused; read through the Wayback Machine's copy of 2025-01-19) | small cluttered arenas; facing and fixed intents; linear combos; run length |
+| R97 | "How Fights in Tight Spaces blends turn-based tactics with the action of John Wick" (Shaan Joshi), Epic Games Store, 2024-02-28 | store.epicgames.com/news/how-fights-in-tight-spaces-blends-turn-based-tactics-with-the-action-of-john-wick (refused; read through the store's content API) | cards as the hero's improvisation; space control over damage |
 
 This repository's documents.
 

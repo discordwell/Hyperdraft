@@ -20,7 +20,8 @@ read at the trunk. Paths below are repository-relative.
 **Corrected after the independent check** (`check.md` §3.4), read at
 `yard-join` 247c541a: the search cap counts expansions, so it does not bind on
 a two-play turn (§3, §7); hiding intents already exists and gets its own row
-(§3); the run layer is 1,624 lines (§6); the card face's path (§3).
+(§3); the run layer is 1,624 lines (§6); the card face's path (§3) [read:
+check §3.4; each claim carries its own tag in the section named].
 
 **Tags.** Every claim carries one. `[read Rn]`: read at reference n (the list
 at the end). `[counted: how]`: counted, with the method; `[counted: the
@@ -245,7 +246,7 @@ promise; every deliberate break caught" [read R3 §2.2, R4].
 
 ## 5. The shortest honest path to a second pack
 
-"Compiles, plays in text, passes the gameplay loop" [the kickoff].
+"Compiles, plays in text, passes the gameplay loop" [read: the kickoff].
 
 1. **A stub pack on today's engine. Done at T0:** `yard new` wrote delve's
    scaffold pack, 122 lines, which compiles, plays in the text game and passes

@@ -5,6 +5,7 @@ import functools
 import http.server
 import io
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -12,7 +13,9 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -31,10 +34,11 @@ def node(js: str, **env) -> str:
 
 
 class Served:
-    """A folder of fixture pictures served over HTTP on the loopback, so fetching runs as it does for real."""
+    """A folder of fixture pictures served over HTTP on the loopback, so fetching runs as it does for real. Its
+    `api/` folder answers the Commons and store APIs (see Api)."""
 
     def __init__(self, folder: Path):
-        handler = functools.partial(Quiet, directory=str(folder))
+        handler = functools.partial(Api, directory=str(folder))
         self.server = http.server.ThreadingHTTPServer(("localhost", 0), handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
@@ -52,6 +56,34 @@ class Served:
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
+
+
+class Api(Quiet):
+    """/commons answers with api/commons-<iiurlwidth>.json, /steam with api/steam-<appids>.json; the rest are files."""
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        if u.path not in ("/commons", "/steam"):
+            return super().do_GET()
+        q = dict(urllib.parse.parse_qsl(u.query))
+        body = (Path(self.directory) / "api" / f"{u.path[1:]}-{q.get('iiurlwidth') or q.get('appids')}.json").read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def measure_py(path: Path):
+    """measure.py's own picture and plate lines for one file, run directly: the numbers a reference must carry."""
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump([{"path": str(path), "kind": "picture"}, {"path": str(path), "kind": "plate"}], f)
+    try:
+        out = subprocess.run([sys.executable, "-I", str(mr.MEASURE_PY), "measure", f.name], capture_output=True, text=True, check=True).stdout
+    finally:
+        os.unlink(f.name)
+    pic, plate = (json.loads(line) for line in out.splitlines())
+    return pic, plate
 
 
 def page(base, name):
@@ -163,6 +195,132 @@ class MeasureRefs(unittest.TestCase):
         self.assertEqual(set(p["edges"]), {"picture", "plate", "band"})
         self.assertTrue(p["upscaled"])
         self.assertEqual(p["size"], [640, 360])
+
+    def stripes(self, name):
+        """1920 x 1080: 8 px stripes of red and near-black above row 400 and from row 912, flat orange between, so the
+        figure band (rows 430 to 880) holds no edge while the whole plate holds many."""
+        img = Image.new("RGB", (1920, 1080), (240, 140, 20))
+        for y in range(0, 1080, 8):
+            if not 400 <= y < 912:
+                img.paste((220, 30, 30) if y // 8 % 2 else (10, 10, 10), (0, y, 1920, y + 8))
+        img.save(self.www / name)
+        return name
+
+    def split(self, name):
+        """640 x 360: a black third and a blue rest, enlarged to cover the plate."""
+        img = Image.new("RGB", (640, 360), (30, 60, 200))
+        img.paste((0, 0, 0), (0, 0, 200, 360))
+        img.save(self.www / name)
+        return name
+
+    def test_a_reference_carries_measure_py_s_numbers_and_the_summary_spreads_them(self):
+        with Served(self.www) as s:
+            out = self.run_measure({"refs": [ref("stripes", [page(s.base, self.stripes("stripes.png"))]), ref("split", [page(s.base, self.split("split.png"))])]})
+        for r in out["refs"]:
+            p = r["pictures"][0]
+            pic, plate = measure_py(mr.picture_path(self.cache, p["source"]))
+            self.assertEqual(p["colour"], pic["colour"], r["id"])
+            self.assertEqual(p["edges"], {"picture": pic["edges"]["edge_share"], "plate": plate["edges"]["edge_share"], "band": plate["edges"]["edge_share_band"]}, r["id"])
+            c, m = pic["colour"], r["mean"]
+            self.assertEqual([m[k] for k in ("chroma", "black", "saturated", "L_mean")], [c[k] for k in ("chroma", "black", "saturated", "L_mean")], r["id"])
+            self.assertAlmostEqual(m["redOrange"], c["bands"]["red"] + c["bands"]["orange"], places=4)
+            self.assertEqual(m["edges"], p["edges"], r["id"])
+        stripes, split = out["refs"]
+        # Pinned apart from measure.py: each of these tells two fields apart that a slip could swap.
+        e = stripes["pictures"][0]["edges"]
+        self.assertEqual(e["band"], 0.0)
+        self.assertGreater(e["plate"], 0.1)
+        self.assertNotEqual(e["picture"], e["plate"])
+        self.assertEqual([r["pictures"][0]["upscaled"] for r in out["refs"]], [False, True])
+        m = stripes["mean"]
+        self.assertGreater(m["redOrange"], m["bands"]["red"] + 0.3)
+        self.assertGreater(m["chroma"], 30)
+        self.assertGreater(abs(split["mean"]["black"] - split["mean"]["saturated"]), 0.2)
+        ms = [r["mean"] for r in out["refs"]]
+        fields = {"chroma": ("chroma",), "black": ("black",), "saturated": ("saturated",), "redOrange": ("redOrange",),
+                  "edgePicture": ("edges", "picture"), "edgePlate": ("edges", "plate"), "edgeBand": ("edges", "band")}
+        for key, path in fields.items():
+            values = [functools.reduce(lambda d, k: d[k], path, m) for m in ms]
+            self.assertEqual(out["summary"][key], mr.spread(values), key)
+            self.assertNotEqual(values[0], values[1], key)
+
+    def test_orange_split_cuts_at_l_45_and_c_35(self):
+        img = Image.new("RGB", (400, 100))
+        # L* 44.6 and C* 28.0: brown; L* 45.4, C* 28.0: tan; L* 60.0, C* 34.6: tan; L* 60.0, C* 35.4: vivid.
+        for x0, rgb in ((0, (137, 97, 64)), (100, (143, 97, 69)), (200, (187, 133, 91)), (300, (177, 138, 84))):
+            img.paste(rgb, (x0, 0, x0 + 100, 100))
+        img.save(self.www / "edges-of-orange.png")
+        with Served(self.www) as s:
+            out = self.run_measure({"refs": [ref("edges-of-orange", [page(s.base, "edges-of-orange.png")])]})
+        p = out["refs"][0]["pictures"][0]
+        self.assertEqual(p["colour"]["bands"]["orange"], 1.0)
+        self.assertEqual(p["orange"], {"brown": 0.25, "tan": 0.5, "vivid": 0.25})
+
+    def test_spread_is_the_exponent_of_the_band_entropy(self):
+        none = dict.fromkeys(mr.BANDS, 0.0)
+        self.assertEqual(mr.hue_spread(none), 0.0)
+        self.assertEqual(mr.hue_spread({**none, "red": 0.2}), 1.0)
+        self.assertAlmostEqual(mr.hue_spread({**none, "red": 0.3, "blue": 0.1}), math.exp(-(0.75 * math.log(0.75) + 0.25 * math.log(0.25))), places=12)
+        self.assertAlmostEqual(mr.hue_spread(dict.fromkeys(mr.BANDS, 0.05)), 12.0, places=9)
+
+    def test_dominant_takes_the_first_of_equal_bands_as_rules_ts_does(self):
+        fixtures = [{"red": 0.2, "blue": 0.2}, {"orange": 0.3, "azure": 0.3, "red": 0.1}, {"rose": 0.1}, {}]
+        full = [{**dict.fromkeys(mr.BANDS, 0.0), **f} for f in fixtures]
+        self.assertEqual([mr.dominant(b) for b in full], ["red", "orange", "rose", "red"])
+        if NODE:
+            js = "const r = await import(process.env.P); console.log(JSON.stringify(JSON.parse(process.env.X).map(r.dominant)))"
+            self.assertEqual(json.loads(node(js, P=str(CHECK / "rules.ts"), X=json.dumps(full))), ["red", "orange", "rose", "red"])
+
+    def test_round_zero_s_values_ride_with_a_reference_it_measured(self):
+        zero = self.tmp / "round-zero.json"
+        row = {"cite": "R1", "name": "old", "dominant": "blue", "top3": [["blue", 90]], "spread": 1.2, "redOrange": 0.04, "black": 0.66, "L_mean": 20}
+        zero.write_text(json.dumps({"refs": {"old": row}}))
+        blue = self.picture("blue.png", (30, 60, 200))
+        with Served(self.www) as s, mock.patch.object(mr, "ROUND_ZERO", zero):
+            out = self.run_measure({"refs": [ref("old", [page(s.base, blue)]), ref("new", [page(s.base, blue)])]})
+        self.assertEqual([r["roundZero"] for r in out["refs"]], [{"dominant": "blue", "redOrange": 0.04, "black": 0.66, "L_mean": 20}, None])
+
+    def test_commons_is_fetched_1920_wide_and_640_wide_as_round_zero_s_control(self):
+        self.picture("w1920.png", (30, 60, 200), size=(1920, 1080))
+        self.picture("w640.png", (30, 60, 200), size=(640, 360))
+        (self.www / "api").mkdir()
+        src = {"kind": "commons", "title": "File:Fixture.png"}
+        with Served(self.www) as s, mock.patch.object(mr, "COMMONS_API", s.base + "commons"):
+            for w in (1920, 640):
+                info = {"url": s.base + "original.png", "width": 4000, "height": 2250, "thumburl": f"{s.base}w{w}.png"}
+                (self.www / "api" / f"commons-{w}.json").write_text(json.dumps({"query": {"pages": {"7": {"imageinfo": [info]}}}}))
+            f = mr.Fetcher(self.cache, pause=0, tries=1, log=self.log)
+            paths = [f.fetch(src), f.fetch(src, thumbs=True)]
+        sizes = []
+        for p in paths:
+            with Image.open(p) as im:
+                sizes.append(im.size)
+        self.assertEqual(sizes, [(1920, 1080), (640, 360)])
+
+    def test_a_store_screenshot_is_found_by_its_pinned_file_not_its_position(self):
+        self.picture("ss_aaa.1920x1080.jpg", (200, 30, 30), size=(1920, 1080))
+        self.picture("ss_bbb.1920x1080.jpg", (30, 60, 200), size=(1280, 720))
+        (self.www / "api").mkdir()
+        # Written when ss_bbb stood first (id 0); the store has since put ss_aaa before it.
+        src = {"kind": "steam", "appid": 7, "id": 0, "file": "ss_bbb"}
+        with Served(self.www) as s, mock.patch.object(mr, "STEAM_API", s.base + "steam"):
+            shots = [{"id": i, "path_thumbnail": f"{s.base}{n}.600x338.jpg", "path_full": f"{s.base}{n}.1920x1080.jpg"} for i, n in enumerate(("ss_aaa", "ss_bbb"))]
+            (self.www / "api" / "steam-7.json").write_text(json.dumps({"7": {"success": True, "data": {"screenshots": shots}}}))
+            path = mr.Fetcher(self.cache, pause=0, tries=1, log=self.log).fetch(src)
+        with Image.open(path) as im:
+            self.assertEqual(im.size, (1280, 720))
+
+    def test_a_picture_measure_py_cannot_read_lands_in_failed(self):
+        good = self.picture("good.png", (30, 160, 60))
+        with Served(self.www) as s:
+            bad = page(s.base, "never-fetched.png")
+            held = mr.picture_path(self.cache, bad)
+            held.parent.mkdir(parents=True)
+            held.write_bytes(b"not a picture, though the cache holds it")
+            out = self.run_measure({"refs": [ref("one-bad", [page(s.base, good), bad])]})
+        self.assertEqual(out["refs"][0]["n"], 1)
+        self.assertEqual([f["source"] for f in out["failed"]], [bad])
+        self.assertIn("measure.py could not read it", out["failed"][0]["why"])
 
 
 if __name__ == "__main__":

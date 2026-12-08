@@ -7,7 +7,7 @@ ground. It picks no title, world or mechanic. The founder's screens, read for
 the parity table of DESIGN 6.6, are in `parity.md` and `parity.json` beside
 this file [read: those files].
 
-Tags. **read**: a source says it; the reference number follows (R1 to R111
+Tags. **read**: a source says it; the reference number follows (R1 to R112
 are outside sources, I1 and I2 are this repository's). **counted**: counted
 here, with the method and population stated. **inferred**: follows from the
 named claims. **judged**: my opinion.
@@ -445,9 +445,9 @@ a technical limit, and the chest at home is its answer [inferred, from R108].
 ## 7. Moments players name, and why
 
 No survey of long-held memories was reachable (section 12). The evidence is
-reviews, diaries, a journalist's pick of a Reddit thread, two forum threads,
-and the moments designers turned into achievements [counted: the kinds of
-source cited in this section].
+reviews, diaries, a Reddit thread read whole and a journalist's pick from it,
+two forum threads, and the moments designers turned into achievements
+[counted: the kinds of source cited in this section].
 
 **The first night.**
 - A reviewer recalled that new players vividly remember their "first night",
@@ -461,6 +461,17 @@ source cited in this section].
   failing to break a log. 2 lost the way back to their shelter. 2 name the
   sounds [counted, my coding of every story quoted in R19; the population is
   a journalist's selection from one thread].
+- The whole thread tells another story. Of its 30 first-day or first-night
+  stories, 13 end in death: spiders 3, the exploding stalker 3, a skeleton,
+  wolves, a fall and drowning 1 each, several causes in one, 2 unnamed. 15
+  hide the night out: 6 dig in, 7 build a box or a hut, 1 takes a cave and 1
+  stands on a pillar of earth. 6 lose the way back, 4 cannot yet break a block, and 3 play
+  with no monsters at all [counted, my coding of every top-level reply in
+  R112 that tells the writer's first day or night; 2 that do not are left
+  out; the population is one thread of 41 comments, 32 of them top-level,
+  posted from 2016-07-22]. So the journalist picked the deaths: the common
+  first night is a hiding place, and death to fewer than half [inferred, from
+  R19, R112].
 - Why [judged]: it is the first time the world turns on the player, the
   player does not yet know the rules, and the thing that saves them is the
   first thing they made.
@@ -735,16 +746,16 @@ its text says what came back.
   archived Xbox page holds only 103 tracked players and is not used.
   Microsoft's and Sony's own rates for all players show only to a signed-in
   account, so the browser was not tried: this run uses no account.
-- **Reddit's first-night threads.** The JSON listing at www.reddit.com and
-  api.reddit.com both answer 403; old.reddit.com redirects. The browser was
-  not tried, as this was a "may" item and the stage shares one browser. The
-  stories still come through a journalist's selection (R19).
 - **HowLongToBeat for four games.** Wikidata gave no HowLongToBeat entry for
   Infiniminer or Luanti, and Valheim, Hytale, Vintage Story and Card Survival
   have fewer than 20 main submissions (section 3). The site's search was not
   needed, as Wikidata linked the rest.
-- **The lava-death lists.** Not tried again; a forum thread (R71) stands in,
-  and its population is modded play.
+- **A count of deaths by cause.** A web search finds game-news lists of
+  common deaths, ranked by opinion. The one page with percentages refuses a
+  plain fetch and its WordPress API with a bot check and has no Wayback
+  copy; read in the browser, it credits its figures to one person's count
+  over 456 servers and links to no data, so it is not used [judged]. A forum
+  thread (R71) stands in, and its population is modded play.
 - **The founder's screens in play.** `parity.md` is the wiki's account of each
   screen; no screen was seen in play, and words at rest that the wiki does not
   state are marked so there.
@@ -866,6 +877,7 @@ its text says what came back.
 | R109 | Wayback Machine CDX listing of the blog's posts | web.archive.org/cdx/search/cdx?url=notch.tumblr.com/post/* | Finding the 2009 posts |
 | R110 | Dragon Quest Builders 2 (Dragon Quest Wiki), wikitext through /w/api.php | dragon-quest.org/wiki/Dragon_Quest_Builders_2 | A cult that hates building as the reason for fights |
 | R111 | TerraFirmaCraft Field Guide (v4.2.13), Introduction and "Ores, Metal, and Casting" | terrafirmacraft.github.io/Field-Guide/en_us/getting_started/ | A harsher ladder's first steps; surface finds that mark a vein |
+| R112 | "What was your first day/night in Minecraft like?", r/Minecraft, 2016-07-22, 41 comments; the old.reddit page as the Wayback Machine kept it on 2023-06-06 | web.archive.org/web/20230606135849/https://old.reddit.com/r/Minecraft/comments/4u3ygg/what_was_your_first_daynight_in_minecraft_like/ | 30 first-day and first-night stories, coded; the thread R19 quotes |
 | I1 | YARD brief | docs/yard/BRIEF.md (1.x run size, 5.4, 5.10, 5.11, 5.14, 5.16) | What binds the game |
 | I2 | Harness stage graph and design | yard/harness/graph.ts and docs/yard/harness/DESIGN.md in the trunk worktree | The T1 and T5 gates |
 

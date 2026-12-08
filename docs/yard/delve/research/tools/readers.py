@@ -31,8 +31,10 @@ RESEARCH = "research.md"
 # A file that cites another file's table by bare id: parity.md cites genre.md's references.
 CITES_BY_DEFAULT = {"parity.md": "genre"}
 
-TAG = re.compile(r"\[(?:read|counted|inferred|judged)\b")
-_TAG_START = re.compile(r"(?:read|counted|inferred|judged)\b")
+# A tag word ends at "]", ":", ",", ";" or a space: "[read-only mode]" is not a tag.
+TAG = re.compile(r"\[(?:read|counted|inferred|judged)(?=[\]:,;\s])")
+_TAG_START = re.compile(r"(?:read|counted|inferred|judged)(?=[:,;\s]|$)")
+_CODE = re.compile(r"`[^`]*`")
 _BARE_IDS = re.compile(r"[RA]\d+(?:\s*(?:,|and|to)\s*[RA]?\d+)*")
 _READER_WORD = "|".join(sorted([*READERS, ADDED, "deckbuilders"], key=len, reverse=True))
 _TOKEN = re.compile(
@@ -48,7 +50,7 @@ _BULLET = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
 _RULE = re.compile(r"^\s{0,3}([-*_])(?:\s*\1){2,}\s*$")
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$")
 _FENCE = re.compile(r"^\s{0,3}(```|~~~)")
-_SECTION_CAPTION = re.compile(r"caption for every \w+ in this section", re.I)
+_SECTION_CAPTION = re.compile(r"caption for every (table|list) in this section", re.I)
 _HEADLINE = re.compile(r"^\*\*(?:(?!\*\*).)+\*\*[.:]?$", re.S)
 
 
@@ -67,8 +69,14 @@ class Block:
     tagged: bool = False
 
     @property
+    def prose(self) -> str:
+        """Its text with each code span blanked, newlines kept, so offsets still count lines: a tag quoted in code
+        (`[read`) is not a tag."""
+        return _CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), self.text)
+
+    @property
     def own_tag(self) -> bool:
-        return bool(TAG.search(self.text))
+        return bool(TAG.search(self.prose))
 
     def first(self, n: int = 80) -> str:
         return " ".join(self.text.split())[:n]
@@ -188,16 +196,16 @@ def _cover(bs: list[Block]) -> None:
     A caption is a paragraph that carries a tag and introduces the list or table right below it: every bullet or
     row of that list or table takes its tag. A paragraph that opens with a tag bracket and sits right below a table
     or list ("[counted: one row per spirit]") is that table's or list's caption instead. A caption that opens "Caption for
-    every table in this section" gives its tag to every row and bullet of its section, subsections included. A bold
-    headline takes its bullets' tags: it is tagged when a block of the list or table right below it is, or the
-    paragraph right below it.
+    every table in this section" gives its tag to every table row of its section, subsections included; "Caption for
+    every list in this section" to every bullet, and every paragraph inside a list. A bold headline takes its
+    bullets' tags: it is tagged when a block of the list or table right below it is, or the paragraph right below it.
     """
     for b in bs:
         b.tagged = b.own_tag
     trailing = {
         i
         for i, b in enumerate(bs[1:], 1)
-        if b.kind == "paragraph" and b.group < 0 and TAG.match(b.text.lstrip()) and not b.after_break and bs[i - 1].group >= 0
+        if b.kind == "paragraph" and b.group < 0 and TAG.match(b.prose.lstrip()) and not b.after_break and bs[i - 1].group >= 0
     }
     for i in trailing:
         above = bs[i - 1].group
@@ -209,11 +217,13 @@ def _cover(bs: list[Block]) -> None:
         if not (b.kind == "paragraph" and b.group < 0 and b.tagged) or i in trailing:
             continue
         nxt = bs[i + 1]
-        if _SECTION_CAPTION.match(b.text):
+        section = _SECTION_CAPTION.match(b.text)
+        if section:
+            rows = section.group(1).lower() == "table"
             for c in bs[i + 1 :]:
                 if c.path[: len(b.path)] != b.path:
                     break
-                c.tagged = c.tagged or c.group >= 0
+                c.tagged = c.tagged or (c.group >= 0 and (c.kind == "row") == rows)
         elif not nxt.after_break and nxt.group >= 0:
             for c in bs[i + 1 :]:
                 if c.group != nxt.group:
@@ -315,8 +325,8 @@ def reference_rows(reader: str, lines: list[str]) -> list[Row]:
 
 def normalise(where: str) -> str:
     """One address for rows that name one source: a repository path as written inside its backticks; otherwise the
-    address with its scheme, a leading "www.", a trailing "/" and a trailing parenthesised note (after a space)
-    dropped."""
+    address with its scheme, a leading "www.", a trailing "/" or "." (an entry's sentence ends in one) and a
+    trailing parenthesised note (after a space) dropped."""
     s = where.strip()
     tick = re.match(r"`([^`]+)`", s)
     if tick:
@@ -328,7 +338,7 @@ def normalise(where: str) -> str:
         s = t
     s = re.sub(r"^[a-z][a-z0-9+.-]*://", "", s, flags=re.I)
     s = re.sub(r"^www\.", "", s, flags=re.I)
-    return s.rstrip("/")
+    return s.rstrip("/.")
 
 
 def is_repository(where: str) -> bool:
@@ -423,14 +433,15 @@ def citations(block: Block, default: str | None) -> list[Citation]:
     reader is "added".
     """
     out = []
-    for br in _BRACKET.finditer(block.text):
+    text = block.prose
+    for br in _BRACKET.finditer(text):
         body = br.group(1)
         flat = " ".join(body.split())
         if not (_TAG_START.match(flat) or _BARE_IDS.fullmatch(flat)):
             continue
         reader = default
         for t in _TOKEN.finditer(body):
-            at = block.line + block.text[: br.start(1) + t.start()].count("\n")
+            at = block.line + text[: br.start(1) + t.start()].count("\n")
             if t.group("reader"):
                 # A reader's name opens a segment ("[read: deck R2; craft R5]") or is followed by an id ("from L75,
                 # deck R16"); elsewhere it is a word ("every story quoted in R19").

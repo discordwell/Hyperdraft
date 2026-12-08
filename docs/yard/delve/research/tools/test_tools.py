@@ -127,10 +127,13 @@ Measured [counted].
 
 
 class Folder:
-    """A planted research folder: research.md, genre.md, look.md and the other six readers, empty."""
+    """A planted research folder: research.md, genre.md, look.md and the other six readers, empty. It stands at a
+    planted repository's root, which holds `docs/`."""
 
     def __init__(self, tmp: str):
         self.root = Path(tmp)
+        (self.root / ".git").mkdir()
+        (self.root / "docs").mkdir()
         files = {"research.md": RESEARCH, "genre.md": GENRE, "look.md": LOOK}
         for name in ("deckbuilders", "craft-build-dig", "siege-and-space", "story-sources", "what-binds", "engine-costs"):
             files[f"{name}.md"] = f"# {name}\n\nNothing [judged].\n\n## References\n\n| # | Title | Where | Used for |\n|---|---|---|---|\n"
@@ -259,6 +262,95 @@ class Tools(unittest.TestCase):
     def test_entries_out_of_sequence_fail_the_check(self) -> None:
         self.f.edit("research.md", "4. The brief.", "6. The brief.")
         self.assertIn("entry 6 where 4 belongs", self.f.refs("check").stdout)
+
+    def test_a_table_caption_covers_rows_and_a_list_caption_bullets(self) -> None:
+        self.f.edit("genre.md", "| Terraria | side-on |\n", "| Terraria | side-on |\n\n- Planted under a table caption.\n")
+        self.f.edit(
+            "genre.md",
+            "## References",
+            "## 3. Lists in sections\n\nCaption for every list in this section [judged].\n\n- A bullet the caption covers.\n\n"
+            "| Game | Kind |\n|---|---|\n| Planted under a list caption | row |\n\n## References",
+        )
+        g = self.f.root / "genre.md"
+        self.assertEqual(
+            self.f.tags("genre.md").stdout,
+            f"{g}:{self.f.line_of('genre.md', '- Planted under')}: untagged: - Planted under a table caption.\n"
+            f"{g}:{self.f.line_of('genre.md', '| Planted under')}: untagged: | Planted under a list caption | row |\n",
+        )
+
+    def test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag(self) -> None:
+        self.f.edit(
+            "genre.md",
+            "- An ordered list",
+            "- Planted run on [read-only mode].\n- Planted in code: `[read: genre R9]`.\n- Bare tags still tag [read]; [judged].\n- An ordered list",
+        )
+        g = self.f.root / "genre.md"
+        self.assertEqual(
+            self.f.tags("genre.md").stdout,
+            f"{g}:{self.f.line_of('genre.md', 'Planted run')}: untagged: - Planted run on [read-only mode].\n"
+            f"{g}:{self.f.line_of('genre.md', 'Planted in')}: untagged: - Planted in code: `[read: genre R9]`.\n",
+        )
+
+    def test_a_reader_named_just_before_an_id_sets_the_reader(self) -> None:
+        # research.md names no reader by default: "look" sets it only because an id follows ("from L75, deck R16").
+        self.f.edit("research.md", "- A repository row", "- A ruling read beside its row [read: the ledger's L75, look R1].\n- A repository row")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.assertEqual(self.f.refs("check").stdout, "")
+        self.f.edit("research.md", "L75, look R1", "L75, look's R1")
+        self.assertEqual(self.f.tags("research.md").stdout.split(": ", 1)[1], "unresolved: R1\n")
+
+    def test_check_md_rows_are_resolved_not_required(self) -> None:
+        (self.f.root / "check.md").write_text(
+            "# Check\n\nChecked [judged].\n\n## References\n\n| # | Title | Where | Used for |\n|---|---|---|---|\n"
+            "| 1 | Its own reading | `docs/yard/check-notes.md` | A verdict |\n",
+            encoding="utf-8",
+        )
+        self.f.edit("research.md", "[read: genre I1]", "[read: genre I1; check R1]")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.f.edit("research.md", "check R1]", "check R2]")
+        self.assertIn("unresolved: check R2", self.f.refs("check").stdout)
+
+    def test_an_entry_whose_bracket_names_another_address_fails_the_check(self) -> None:
+        self.f.edit("research.md", "Used for: Sales. [genre R1]", "Used for: Sales. [genre R2]")
+        self.f.edit("research.md", "Used for: Rules. [genre R2]", "Used for: Rules. [genre R1]")
+        out = self.f.refs("check").stdout.splitlines()
+        self.assertEqual(
+            out,
+            [
+                f"research.md:{self.f.line_of('research.md', '1. Minecraft')}: entry 1's address en.wikipedia.org/wiki/Minecraft "
+                "is not its rows' (genre R2: dig.example.org/rules)",
+                f"research.md:{self.f.line_of('research.md', '2. Dig rules')}: entry 2's address dig.example.org/rules "
+                "is not its rows' (genre R1: en.wikipedia.org/wiki/Minecraft)",
+            ],
+        )
+
+    def test_an_address_ending_in_a_dot_is_its_entrys_and_site_names_are_not_compared(self) -> None:
+        self.f.edit("genre.md", ROW, ROW + "| R3 | R.U.R. | en.wikipedia.org/wiki/R.U.R. | Robots |\n| R4 | Wurm | Wikipedia | Wurm |\n")
+        self.f.edit(
+            "research.md",
+            "**This repository's",
+            "4. R.U.R.. en.wikipedia.org/wiki/R.U.R.. Used for: Robots. [genre R3]\n5. Wurm. wurm.example.org. Used for: Wurm. [genre R4]\n\n"
+            "**This repository's",
+        )
+        self.f.edit("research.md", "4. The brief.", "6. The brief.")
+        self.f.edit("research.md", "5. Ghost.", "7. Ghost.")
+        r = self.f.refs("check")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_a_path_under_a_worktree_folder_fails_the_check(self) -> None:
+        self.f.edit("genre.md", "| I1 | YARD brief |", "| I2 | The plan | `yard-trunk/docs/yard/plan.md` | Plans |\n| I1 | YARD brief |")
+        self.f.edit("research.md", "[genre I1]\n", "[genre I1]\n5. The plan. `yard-trunk/docs/yard/plan.md`. Used for: Plans. [genre I2]\n")
+        self.f.edit("research.md", "5. Ghost.", "6. Ghost.")
+        r = self.f.refs("check")
+        self.assertEqual(
+            (r.returncode, r.stdout),
+            (1, f"genre.md:{self.f.line_of('genre.md', '| I2 |')}: genre I2: yard-trunk/docs/yard/plan.md does not start at the repository's root\n"),
+        )
+        for name in ("genre.md", "research.md"):
+            self.f.edit(name, "`yard-trunk/docs/yard/plan.md`", "`docs/yard/plan.md` (yard-trunk)")
+        self.assertEqual(self.f.refs("check").stdout, "")
 
 
 if __name__ == "__main__":

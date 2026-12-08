@@ -5,7 +5,7 @@ Subject: roguelike deckbuilders whose turn decision differs from Slay the
 Spire's. Eighteen games are read in section 2, seven more for the theme in
 section 4. This page maps the ground. It does not pick delve's mechanic.
 
-Tags. **read**: a source says it; the reference number follows (R1 to R83 are
+Tags. **read**: a source says it; the reference number follows (R1 to R84 are
 outside sources, I1 and I2 are this repository's). **counted**: counted here,
 with the method and population stated. **inferred**: follows from the named
 claims. **judged**: my opinion.
@@ -174,7 +174,8 @@ scales and how a run goes off, how long things take, and what reviewers say.
 - **Turn.** Roll five heroes' dice, choose which to reroll, then use the faces
   [read, R27]. Enemies roll first and target the heroes, so before the player
   acts the game shows which enemy will hit which hero, and with what [read,
-  R65, R66].
+  R65, R66]. Rerolls are limited to a few a turn, so that "a small mistake"
+  does not ruin a run [read, R84].
 - **Mechanic.** Each hero is a die whose faces are its actions [read, R27].
   "Each turn is like a mini-puzzle" [read, R27]. A back-row enemy can be hit
   only by a ranged side, or once the others are dead [read, R67].
@@ -619,14 +620,19 @@ reply on 2026-12-07 and 2026-12-08].
   no pages; the speedrun guide, refused as a page and absent from the Wayback
   Machine, opened in the browser but does not give it.
 - Whether Slice & Dice's enemies pick targets by a rule or at random: two
-  reviews and the wiki's API say only that the targets are shown.
+  reviews, Automaton's article (R84) and the wiki's API say only that the
+  targets are shown.
 - Backpack Hero's base energy a turn is read only in a review (R31); the
   wiki's API has no rules page, so the adjacency vocabulary comes from item
   pages.
 - Steam's review endpoint, asked with explicit parameters, redirected again;
   the store pages gave the counts (3.5).
-- The Epic Games Store news page, and Automaton's and GamesRadar's pages: their
-  addresses were not kept in round 0, so they were not tried again.
+- GamesRadar's page: round 0 kept neither its address nor its subject, and a
+  search for its pieces on Slice & Dice and Card Survival finds none. Automaton's
+  Slice & Dice article, which round 0 may have meant, is read through the
+  site's WordPress API (R84). Which Epic Games Store page round 0 meant is
+  not recorded; the store's Fights in Tight Spaces feature is read in
+  `siege-and-space.md` (its R97).
 
 ## References
 
@@ -715,10 +721,11 @@ reply on 2026-12-07 and 2026-12-08].
 | R81 | How to Successfully Fight in Tight Spaces (Hapaxed, speedrun.com, updated 2021-04-14) | https://www.speedrun.com/fights_in_tight_spaces/guides/s4j6e (read in the browser) | mission objectives |
 | R82 | speedrun.com leaderboards, through its API | https://www.speedrun.com/api/v1/leaderboards | fastest verified run times |
 | R83 | Steam store pages, review summaries | https://store.steampowered.com/app/ (one page a game, by app id) | review counts and shares |
+| R84 | Slice & Dice: strategic monster-battling roguelike with tons of variety (Verity Townsend, Automaton, 2024-03-26) | https://automaton-media.com/en/news/slice-dice-strategic-monster-battling-roguelike-with-tons-of-variety/ (read through the site's WordPress API) | rerolls a turn, and why |
 | I1 | YARD brief | docs/yard/BRIEF.md (1.4, 5.2, 5.4, 5.10, 5.11, 5.14, 5.16) | the two turns to avoid; owner rules; Spire's fight length |
 | I2 | Spire economy | docs/yard/research/spire-economy.md | Spire and Monster Train energy and draw |
 
-83 outside references (R1 to R83) and 2 in this repository.
+84 outside references (R1 to R84) and 2 in this repository.
 
 ## Belongs to one game
 
