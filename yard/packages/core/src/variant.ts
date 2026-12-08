@@ -25,7 +25,10 @@ export type VariantFile = {
   readonly sets: Readonly<Record<string, TuningValue>>;
 };
 
-const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Lower-case words of letters and digits joined by single hyphens ("extra-loose"). */
+function isName(name: string): boolean {
+  return name.split("-").every((w) => w.length > 0 && [...w].every((c) => (c >= "a" && c <= "z") || (c >= "0" && c <= "9")));
+}
 
 function isValue(v: unknown): v is TuningValue {
   if (typeof v === "number") return Number.isFinite(v);
@@ -36,7 +39,7 @@ function isValue(v: unknown): v is TuningValue {
 /** Why `data` is not a variant file named `name`, one line each; empty when it is one. */
 export function variantFileFaults(name: string, data: unknown): string[] {
   const out: string[] = [];
-  if (!NAME.test(name)) out.push(`the name "${name}" is not lower-case words joined by hyphens`);
+  if (!isName(name)) out.push(`the name "${name}" is not lower-case words joined by hyphens`);
   if (typeof data !== "object" || data === null || Array.isArray(data)) return [...out, "a variant file holds an object"];
   const d = data as Record<string, unknown>;
   if (typeof d["title"] !== "string" || d["title"].trim() === "") out.push("its title is missing");
