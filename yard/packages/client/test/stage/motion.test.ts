@@ -683,7 +683,7 @@ describe("the beats at off", () => {
         store.setSettings({ speed: "normal", motion });
         if (classless) {
           const play = store.timeline.play.bind(store.timeline);
-          store.timeline.play = (r) => play({ ...r, weight: undefined });
+          store.timeline.play = ({ weight: _, ...r }) => play(r);
         }
         store.load(referenceSession(ref));
         expect(store.press(store.endTurnKey()!)).toBeNull();
