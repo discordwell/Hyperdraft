@@ -1,0 +1,22 @@
+# site unit notes (join + study + design)
+
+Goal: join yard-trunk into yard-site; study the site as it is; write docs/yard/site/DESIGN.md (shelf from build data, hosted stat capture, reader, fetch, test plan); commit + push yard-site.
+
+## Progress
+- 2026-12-08: started. No prior notes. Branch yard-site at 9f576815, clean.
+- join: merge-base 77457bd1; trunk 8fe59168 (436 ahead); ours 24 ahead. Both-touched: docs/yard/noir/style/packet-B.md + 7 files in yard/tools/art (main: art top-ups 4-6; trunk: unit M2 'art from a game's tables').
+- join resolution: art code (yard/tools/art, yard/games/four-dollars/art) = trunk wholesale; main's yard/tools/art/skins.ts removed (identical copy at games/four-dollars/art/skins.ts on trunk). Lost from main: art top-up 6 rows (80fd9d9e) - to port. Protected docs paths: no conflict; merge keeps main's edits + trunk's in files main didn't touch. pnpm install ok. Next: pnpm game --workers 2.
+- merge committed 2c4af0d3 (parents 9f576815, 8fe59168). pnpm game --workers 2 ok in 245 s (machine loaded: 8/8 worker slots held by other runs while fast tests waited).
+- Repeat join later: `git fetch origin yard-trunk` then `git merge origin/yard-trunk` (on yard-site). Conflicts in art code: `git checkout origin/yard-trunk -- <path>`.
+
+## Study findings (site today)
+- deploy.sh: DEPLOY_REF default origin/main; git archive to STAGE; build-yard.sh <ref> STAGE/roguelike; rsync --delete to host dir (excludes storage/, logs/, art-runs/...); compose up --build; post-deploy check reads hrefs from frontend/src/roguelike/shelf.ts.
+- build-yard.sh: git archive REF (yard docs/yard scripts/roguelike) into mktemp; pnpm install; wiki:build; client:build; copies dist -> OUT/four-dollars. Names one game. No VITE_YARD_COMMIT -> buildCommit() runs git in a non-repo -> commit null in every hosted run header.
+- Image: python:3.12-slim + Node 20 (NodeSource, for claude CLI; Node 20 cannot run .ts). Volumes: hyperdraft-claude-home, hyperdraft-storage (/app/storage), art binds ro incl. yard art over roguelike/four-dollars/art/B.
+- roguelike.py: mounts each roguelike/<dir> with index.html at /roguelike/<id>/ (StaticFiles); art status.json computed from disk; POST /roguelike/<id>/runlog -> StaticFiles 405 -> client sets noEndpoint, keeps chunks queued (outbox cap 400k chars, oldest dropped).
+- Shelf.tsx reads hand-written SHELF list in frontend/src/roguelike/shelf.ts; visit.ts reads <href>save-format.json for continue.
+- Client: keys yard.noir.{save,settings,player,runs,run.<id>,outbox} (origin-wide localStorage, not path-scoped). RECORD RUNS switch in Settings with RECORD_NOTE; no once-told notice. Default record: true.
+- Recorder: header(game=content name, build{commit,contentHash,schema,tuning}, setup, runId r-uuid, playerId p-uuid, client{speed,input,width,height,dpr}); chunk sent at encounterEnded/day/runEnded/abandon/pagehide(beacon). Retry on 0/5xx/408/429; drop on other; stop page on 404/405/501.
+- handler.ts: MAX_BODY 1 MiB; parseChunk; per-run serialized append of unseen lineIds to <dir>/<runId>.jsonl; torn-line repair. No caps on runs/day/disk, no rate limit, no playerId pattern check, no who check.
+- Harness DESIGN 2.4 plans games/<id>/release.json (release pin) read by the shelf build; F7 moves it. None exist yet.
+- Manifests: four-dollars has client; delve has hook, no client; anchor/probe neither. parseManifest refuses unknown keys.
