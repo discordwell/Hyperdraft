@@ -15,6 +15,8 @@ type Win = { __yard: ShellHooks };
 // The suite serves the contract page when no game is named (gfx/playwright.config.ts): it has no run to play.
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page plays no run");
 const LIVE_PAGE = "index.html?hooks=1";
+/** Longer than a breath of the slowest idle a fighter of medium weight takes (stage/rig.ts IDLES, 3.8 s). */
+const BREATH_MS = 4200;
 /** A whole run at the fastest replay; a game with a longer one stops here, having shown every page it reached. */
 const MAX_STEPS = 400;
 
@@ -152,10 +154,11 @@ test("a run played from the title by the page's own controls: drag, undo, motion
     if (k === "fight" && !done.motion) {
       await test.step("motion: idle, attack and hit at LIGHT and LIVELY; still at OFF", async () => {
         await setting(page, "motion-full");
-        const light = reach(await sample(page, 1200));
+        // A whole breath of a medium figure (stage/rig.ts IDLES) at each level, so the peak is in the window.
+        const light = reach(await sample(page, BREATH_MS));
         expect(light.breath, "LIGHT: the figures breathe at rest").toBeGreaterThan(0.2);
         await setting(page, "motion-lively");
-        const lively = reach(await sample(page, 1200));
+        const lively = reach(await sample(page, BREATH_MS));
         expect(lively.breath, "LIVELY breathes more than LIGHT").toBeGreaterThan(light.breath);
         await setting(page, "motion-reduced");
         const off = reach(await sample(page, 800));
