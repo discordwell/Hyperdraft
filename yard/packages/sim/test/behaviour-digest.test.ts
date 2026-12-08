@@ -2,6 +2,7 @@
 // encounters and two of the expert's encounters. Moving a field of state leaves it as it was, where the trace gate's
 // byte-equal proof breaks; a rule change changes it. behaviour-digest.soak.test.ts holds the move over every item.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { LegalAction, Observation } from "@yard/core";
@@ -9,7 +10,7 @@ import { cardId, caseId, legalActions, observe, step } from "@yard/core";
 import { CORE, ENCOUNTER_CAP, behaviourItems, behaviourLine, compareDigests, decisionLine, healthOf, playThrough, sameBehaviour, sampledSetup, skillSpec } from "../src/behaviour-digest.ts";
 import { publicModel } from "../src/model.ts";
 import { makeBot } from "../src/task.ts";
-import { traceLabel } from "../src/trace.ts";
+import { traceFile, traceLabel, traceLines } from "../src/trace.ts";
 import type { PlantLines } from "./behaviour-plants.ts";
 import { MOVED, moveDrunk, movesMade, plantLines, ruleChanged, unmoveDrunk } from "./behaviour-plants.ts";
 
@@ -17,12 +18,21 @@ const items = behaviourItems();
 const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "greedy" && (it.kind === "run" || it.seed % 2 === 1)) || (it.kind === "encounter" && it.skill === "expert" && it.seed <= 7_300_002) ? [i] : []));
 
 // The share's 16 items, each played three ways, take about 50 s: they are a sweep, `pnpm game:soak`'s. `pnpm game` holds
-// the same tests on its sample of the share, about 11 s: the first item of each kind and the first three greedy
-// encounters (L2, 2026-12-08). behaviour-digest.soak.test.ts holds the move over every item of the trace gate. The lines
-// are played in the first test that reads them, since a tag cannot skip a describe body.
+// the same tests on its sample of the share: the first encounter of each kind and the first three greedy encounters
+// (L2, 2026-12-08), and the shortest run of each kind by the trace's record (wave 4b: it took the first run, until Q4a's
+// bots made the first greedy run reach Act 3, 160 actions to 668, and the sample went from 11 s to 29 s).
+// behaviour-digest.soak.test.ts holds the move over every item of the trace gate. The lines are played in the first
+// test that reads them, since a tag cannot skip a describe body.
 const kindOf = (i: number): string => traceLabel(items[i]!).replace(/ \d+$/, "");
+const recorded = new Map(traceLines(readFileSync(traceFile(undefined), "utf8")).map((l) => [l.slice(0, l.indexOf(":")), Number(/ actions (\d+)/.exec(l)?.[1] ?? Infinity)]));
+const actionsOf = (i: number): number => recorded.get(traceLabel(items[i]!)) ?? Infinity;
+const shortestOf = (kind: string): number => share.filter((i) => kindOf(i) === kind).reduce((a, b) => (actionsOf(b) < actionsOf(a) ? b : a));
 const greedyFights = share.filter((i) => kindOf(i) === "encounter greedy");
-const sample = share.filter((i, k) => (kindOf(i) === "encounter greedy" ? greedyFights.indexOf(i) < 3 : share.findIndex((j) => kindOf(j) === kindOf(i)) === k));
+const sample = share.filter((i, k) => {
+  const kind = kindOf(i);
+  if (kind === "encounter greedy") return greedyFights.indexOf(i) < 3;
+  return kind.startsWith("run ") ? shortestOf(kind) === i : share.findIndex((j) => kindOf(j) === kind) === k;
+});
 const SWEEP = { tags: ["sweep"], timeout: 600_000 };
 const SHARES = [
   { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, movesOver: 1000, also: SWEEP },
