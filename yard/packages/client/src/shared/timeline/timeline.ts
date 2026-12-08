@@ -122,8 +122,8 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   const timing = blockTiming(b.block, b.block === "enemyAct" && typeof own === "number" ? s.weight(own) : null);
   // An enemy that strikes Augie from where it cannot reach him steps out first: its act leads by the steps' time.
   const step = b.block === "enemyAct" && typeof own === "number" && strikesPlayer(b.children) ? Math.max(0, s.step(own)) : 0;
-  s.stepped += step;
   const steppedBefore = s.stepped;
+  s.stepped += step;
   const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
   const start = s.t;
   s.prev = null;
@@ -138,7 +138,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   layoutEntries(b.children, [...within, b.block], own, s);
   let end = Math.max(s.t, s.busyUntil);
   const natural = end - childStart;
-  // The cap (an enemy turn's budget, SPEC §8.6) holds the step-outs of the acts inside it on top of the rest.
+  // The cap (an enemy turn's budget, SPEC §8.6) holds the step-outs laid inside it on top of the rest.
   const cap = bt.cap === null ? null : bt.cap + (s.stepped - steppedBefore);
   if (cap !== null && natural > cap) {
     const f = cap / natural;

@@ -159,7 +159,7 @@ describe("a blow reaches the man it hits", () => {
     expect(misses.slice(0, 20), `${misses.length} of ${checked} miss`).toEqual([]);
   });
 
-  it("leaves a shot, a thrown bottle and a call where they stand", () => {
+  it("leaves a shot and a thrown bottle where they stand, their acts no longer", () => {
     for (const kind of ["torpedo", "coyle", "jungle_buzzard", "bootlegger"]) {
       const how = hows(kind)[0]!;
       const b = blowAt(kind, kind, how, 3, 2, { x: 0.2, pose: "idle" }, "light");
