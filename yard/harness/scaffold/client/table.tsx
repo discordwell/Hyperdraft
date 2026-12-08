@@ -23,6 +23,10 @@ export type Layout = {
   readonly figures: readonly Placed[];
 };
 
+/** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
+export const HAND_X = 150;
+export const END_COLUMN = 236;
+
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
@@ -56,10 +60,10 @@ export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
     bar,
     stage,
     bandTop,
-    hand: { x: 150, y: bandTop + 18, w: w - 330, h: 186 },
+    hand: { x: HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     slots: (count) => {
       const k = Math.max(SLOTS, count);
-      const room = w - 330;
+      const room = w - HAND_X - END_COLUMN;
       // A hand wider than the table overlaps its slots, as a fan does, so every card stays on the table.
       const step = Math.min(SLOT.w + SLOT.gap, (room - SLOT.w) / Math.max(1, k - 1));
       const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);

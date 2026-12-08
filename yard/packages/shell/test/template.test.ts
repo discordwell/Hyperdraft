@@ -83,4 +83,13 @@ describe("the client template", () => {
         for (let i = 1; i < plates.length; i++) expect(plates[i]!.x, `${n} at ${w}x${h}: plate ${i} overlaps the one before`).toBeGreaterThanOrEqual(plates[i - 1]!.x + plates[i - 1]!.w);
       }
   });
+
+  // Regression (2026-12-08, the stub's fight at 1024 by 768): the hand's fifth slot ran under UNDO.
+  it("keeps the hand's slots clear of the band's right column, UNDO and END TURN", async () => {
+    const { END_COLUMN, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    for (const w of [1024, 1280, 1440]) {
+      const l = layoutOf({ size: { w, h: 768 }, scale: 1, offset: { x: 0, y: 0 }, fx: 0, fy: 0 }, [1]);
+      for (const n of [3, 5, 8]) for (const r of l.slots(n)) expect(l.hand.x + r.x + r.w, `${n} cards at ${w}`).toBeLessThanOrEqual(w - END_COLUMN);
+    }
+  });
 });
