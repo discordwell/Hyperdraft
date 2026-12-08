@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CardFaceView } from "@yard/core";
+import type { CardFaceView, GameState } from "@yard/core";
 import { contentHash, withNamedTuning } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { assembleLog, replayRunLog, stateHash } from "@yard/protocol";
@@ -19,6 +19,7 @@ import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { saveFormat } from "../../src/shared/session/save-format.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { pageTitle, variantShown } from "../../src/run/variant.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { CardFace } from "../../src/shared/ui/CardFace.tsx";
@@ -133,6 +134,21 @@ describe("a save names its variant", () => {
       expect(s.obs().run.tuning?.name).toBe("extra-loose");
     }
     expect(saveFormat(noir).variants).toEqual({ loose: contentHash(noir.content), "extra-loose": contentHash(xl.content) });
+  });
+
+  it("opens as a fixture under its own variant, as the graphics loop and its specs load a frame", () => {
+    // The motion merge, 2026-12-08: `loops/frames.extra-loose.jsonl` is there "so the graphics loop can draw either"
+    // (loops/README.md), but the hooks' loadSave matched a frame's content hash against the page's game alone and threw
+    // "the save is from other content" on every extra-loose frame.
+    const storage = savedXl();
+    const { state } = JSON.parse(storage.getItem(SAVE_KEY)!) as { state: GameState };
+    expect(state.contentHash).toBe(contentHash(xl.content));
+    const opened = saveSession(noir, structuredClone(state));
+    expect(opened.game).toBe(xl);
+    expect(opened.obs().run.tuning?.name).toBe("extra-loose");
+    const l = readSave(storage, noir);
+    if (l.kind !== "ok") throw new Error(`the save read as ${l.kind}`);
+    expect(opened.obs()).toEqual(Session.resume(noir, l.envelope, null).obs());
   });
 
   it("is refused by a page of another variant with a sentence, its profile kept, and no crash", async () => {
