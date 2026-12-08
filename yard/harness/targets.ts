@@ -740,6 +740,19 @@ export const TARGETS = {
     on: { player: "none", difficulty: "both" },
     waits: "M1 records the measure on the accepted screens.",
   },
+  "art.outline": {
+    what: "A figure's edge on its ground, on a composed screen: the CIE76 difference between the local means just inside and just outside its alpha edge (4 px rings, 9 px windows)",
+    line: "its median at least, and its share of the edge under the difference line at most, those of the figures the game's references record (`accepted.outline`)",
+    value: null,
+    unit: "CIE76 difference",
+    cls: "band",
+    source: "control",
+    fail: ["The second game's draft-2: a risen stone at the light's edge, dimmed 55% toward the night, read a median of 10.0 with half its edge under 10 (docs/yard/delve/style/draft-2.md, section 5, the second of its three faults found and fixed)."],
+    pass: ["The same stone with draft-2's moonlight rim, dimmed 50%: a median of 19.9, 7% of its edge under 10."],
+    rows: ["L57"],
+    on: { player: "none", difficulty: "both" },
+    note: "Ask T6-outline (LN15: a treatment fails \"whose figures lose their outline on their ground\"). The line is recorded per game by tools/art/check/record.ts --outline on the picked style's composed screens; the plant art.lost-outline prints each figure in its ground's colour.",
+  },
 } as const satisfies Record<string, Target>;
 
 export type TargetId = keyof typeof TARGETS;

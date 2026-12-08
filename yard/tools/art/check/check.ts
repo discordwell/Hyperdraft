@@ -6,16 +6,30 @@
 import { existsSync, readFileSync } from "node:fs";
 import { extname } from "node:path";
 import type { Batch, Picture } from "./batch.ts";
-import { GROUP, MEASURE_KIND } from "./batch.ts";
+import { GROUP, MEASURE_KIND, maskOf } from "./batch.ts";
 import type { RefsAt, Wanted } from "./game.ts";
 import { filesOf, referencesAt } from "./game.ts";
-import type { Band, Colour, Measure } from "./pixels.ts";
-import { likeness, measure, method } from "./pixels.ts";
-import type { AcceptedPair, BatchVerdict, FigureFacts, Part, Reading, References } from "./rules.ts";
-import { batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, pct, refsName, vibrancy, weather } from "./rules.ts";
+import type { Band, Colour, Measure, ScreenMeasure } from "./pixels.ts";
+import { likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
+import type { AcceptedPair, BatchVerdict, FigureFacts, OutlineFacts, Part, Reading, References } from "./rules.ts";
+import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, screens as screensRule, vibrancy, weather } from "./rules.ts";
 import { parseReferences } from "./references.ts";
 
-export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness"];
+export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness", "screens", "outline"];
+
+/** The parts that read composed screens; the rest read pictures. */
+export const SCREEN_PARTS: readonly Part[] = ["screens", "outline"];
+
+/**
+ * The parts read when none are named: those of what the batch holds. A batch of pictures (and an empty one) is read on
+ * every picture part, coverage only when a game is named; a batch of composed screens on the screen parts; a batch
+ * holding both, on both.
+ */
+export function defaultParts(batch: Batch, gameNamed: boolean): readonly Part[] {
+  const screens = batch.pictures.some((p) => p.kind === "screen");
+  const pictures = batch.pictures.some((p) => p.kind !== "screen") || !screens;
+  return PARTS.filter((p) => (SCREEN_PARTS.includes(p) ? screens : pictures && (p !== "coverage" || gameNamed)));
+}
 
 export type ArtCheckInput = {
   readonly batch: Batch;
@@ -29,7 +43,7 @@ export type ArtCheckInput = {
   readonly wanted: readonly Wanted[] | null;
   /** Pairs a reader accepted as two people. */
   readonly accepted?: readonly AcceptedPair[];
-  /** The parts to read; by default every part, coverage only when a game is named. */
+  /** The parts to read; by default those of what the batch holds (`defaultParts`), coverage only when a game is named. */
   readonly parts?: readonly Part[];
   readonly workers?: number;
 };
@@ -63,7 +77,7 @@ const likenessPictures = (ps: readonly Picture[]): readonly Picture[] => ps.filt
 
 export function artCheck(input: ArtCheckInput): ArtReport {
   const { batch, refs } = input;
-  const want = new Set<Part>(input.parts ?? PARTS.filter((p) => p !== "coverage" || input.wanted !== null));
+  const want = new Set<Part>(input.parts ?? defaultParts(batch, input.wanted !== null));
   const workers = input.workers ?? 2;
   const cast = batch.pictures.filter((p) => GROUP[p.kind] === "cast");
   const plates = batch.pictures.filter((p) => p.kind === "plate");
@@ -101,6 +115,24 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     for (const w of input.wanted ?? []) if (w.need === "enemy" && w.facing !== null) facing.set(w.id, w.facing);
     parts.consistency = consistency(facts, batch.manifest, facing);
   }
+  if (want.has("screens") || want.has("outline")) {
+    const shots = batch.pictures.filter((p) => p.kind === "screen");
+    const masks = shots.map((p) => (want.has("outline") ? maskOf(p.path) : null));
+    const line = refs?.accepted?.outline?.dE ?? OUTLINE_DE;
+    const ms = measureScreens(shots.map((p, i) => ({ path: p.path, ...(masks[i] === null ? {} : { mask: masks[i]! }), line })), workers);
+    const read: { pic: Picture; m: ScreenMeasure }[] = [];
+    ms.forEach((m, i) => ("error" in m ? unreadable.push(`${shots[i]!.file}: ${m.error}`) : read.push({ pic: shots[i]!, m })));
+    const name = (p: Picture): string => `${p.file}${extname(p.path)}`;
+    if (want.has("screens")) parts.screens = refs === null ? noRefs("screens") : screensRule(read.map(({ pic, m }) => ({ file: name(pic), width: m.width, hues: m.hues.held, edgeBand: m.edges.edge_share_band })), refs);
+    if (want.has("outline")) {
+      const facts: OutlineFacts = {
+        figures: read.flatMap(({ pic, m }) => (m.figures ?? []).map((f) => ({ screen: name(pic), box: f.box, median: f.median, under: f.under }))),
+        masked: read.filter(({ m }) => m.figures !== undefined).map(({ pic }) => name(pic)),
+        unmasked: read.filter(({ m }) => m.figures === undefined).map(({ pic, m }) => ({ file: name(pic), why: m.mask_error === undefined ? NO_MASK : `its figure mask could not be read: ${m.mask_error}` })),
+      };
+      parts.outline = refs === null ? noRefs("outline") : outlineRule(facts, refs);
+    }
+  }
   if (want.has("weather")) parts.weather = weather(batch.manifest);
   if (want.has("likeness")) {
     const lp = likenessPictures(batch.pictures);
@@ -118,8 +150,21 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     unreadable,
     unnamed,
     refs: input.refsFrom ?? null,
-    stale: refs === null || refs.method === method() ? null : `the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`,
+    stale: staleOf(refs, want),
   };
+}
+
+/** Whether the references (or the screen anchors the screen parts read) were measured by another method than this reading's. */
+function staleOf(refs: References | null, want: ReadonlySet<Part>): string | null {
+  if (refs === null) return null;
+  const out: string[] = [];
+  if (refs.method !== method()) out.push(`the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`);
+  const marks: [string, string | undefined][] = [
+    ...(want.has("screens") ? [["the accepted screens (record.ts --screens)", refs.accepted?.screens?.method] as [string, string | undefined]] : []),
+    ...(want.has("outline") ? [["the outline line (record.ts --outline)", refs.accepted?.outline?.method] as [string, string | undefined]] : []),
+  ];
+  for (const [what, m] of marks) if (m !== undefined && m !== screenMethod()) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: record them again`);
+  return out.length === 0 ? null : out.join("; ");
 }
 
 export function readReferences(file: string): References {

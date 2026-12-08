@@ -18,6 +18,12 @@ export type ArtSource = {
   readonly manifest?: BatchManifest | null;
   readonly replace?: Readonly<Record<string, string>>;
   readonly rename?: Readonly<Record<string, string>>;
+  /** Every picture is a composed screen (by default so in a folder named `screens`). */
+  readonly screens?: boolean;
+  /** The only pictures read, by file name without extension. */
+  readonly only?: readonly string[];
+  /** For a folder the stage itself writes: how to make it. Missing while the art run is on disk, the check fails with it. */
+  readonly missing?: string;
 };
 
 /** A check's context, with the batch a plant put in place of the game's own, and the references read instead of those the
@@ -40,6 +46,26 @@ export async function gameSource(gameId: string): Promise<ArtSource | null> {
 }
 
 /**
+ * The game's composed screens made with its kept finals: `<art run>/final/<style>/screens`, each with its figure mask
+ * in `masks/` (T6-screens, T6-outline). Each art stage composes its fights there with the pictures it keeps, and the
+ * slice puts its screens there. The style stage's own screens (`style/<style>/screens`, which the stop page shows)
+ * hold the alternatives it was shown beside, which no later stage is held to. Null when the game has no art run.
+ */
+export async function screensSource(gameId: string): Promise<ArtSource | null> {
+  const { GAME_ART } = await import("../../../tools/art/check/game.ts");
+  const runs = await runsOf(gameId);
+  const art = GAME_ART[gameId];
+  if (runs === null || art === undefined) return null;
+  const at = `final/${art.style}/screens`;
+  return {
+    what: `${gameId}'s composed screens (${at})`,
+    dir: join(runs, at),
+    screens: true,
+    missing: `compose the stage's screens with the kept finals into ${art.runs}/${at}/ (a fight in each place the stage painted, at the widths the game ships), each with its figure mask in ${at}/masks/<same name> (the figures white on black)`,
+  };
+}
+
+/**
  * The folder a plant reads in a game's art run: the game's own, named in `<art run>/plants.json` ({ "<plant id>":
  * "<folder in the art run>" }, written by the game's graphics lane), else the first game's (`first`). Without it a
  * plant on a second game read a folder its art run lacks, and was never caught (ask T6-plant).
@@ -55,12 +81,13 @@ export function plantFolder(runs: string, plant: string, first: string): { reado
   return typeof named === "string" && named !== "" && !named.split("/").includes("..") ? { dir: join(runs, named), what: `the game's own (${named}, plants.json)` } : { dir: join(runs, first), what: first };
 }
 
-/** A plant's context: the game's batch with one change, or a batch from elsewhere in the game's art run. */
-export async function plantSource(ctx: Ctx, make: (runs: string, own: ArtSource) => ArtSource): Promise<{ readonly ctx: Ctx }> {
-  const own = await gameSource(ctx.gameId);
+/** A plant's context: the game's batch (its finals, or with `from` its composed screens) with one change, or a batch from elsewhere in the game's art run. */
+export async function plantSource(ctx: Ctx, make: (runs: string, own: ArtSource) => ArtSource | Promise<ArtSource>, from: (gameId: string) => Promise<ArtSource | null> = gameSource): Promise<{ readonly ctx: Ctx }> {
+  // The batch the context already holds (a test's, or another plant's) is the one changed; else the game's own.
+  const own = (ctx as ArtCtx).art ?? (await from(ctx.gameId));
   const runs = await runsOf(ctx.gameId);
   // Without the art on disk the plant cannot be made; the check then reads nothing and the plant is not caught.
-  const art: ArtSource = own === null || runs === null ? { what: `no art run on disk for ${ctx.gameId}`, dir: "" } : make(runs, own);
+  const art: ArtSource = own === null || runs === null ? { what: `no art run on disk for ${ctx.gameId}`, dir: "" } : await make(runs, own);
   const planted: ArtCtx = { ...ctx, art };
   return { ctx: planted };
 }
@@ -76,19 +103,29 @@ const faultsOf = (part: Part, r: Reading, row: RowId | null): Fault[] =>
  * Undecided when a part's line is not recorded yet; pass otherwise. The references are the game's (game.ts
  * `referencesAt`), read in this checkout.
  */
-export async function runParts(checkId: string, parts: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx): Promise<Verdict> {
+export async function runParts(checkId: string, parts: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx, from: (gameId: string) => Promise<ArtSource | null> = gameSource): Promise<Verdict> {
   const { readBatch } = await import("../../../tools/art/check/batch.ts");
   const { acceptedFor, artCheck, referencesFor } = await import("../../../tools/art/check/check.ts");
   const { DECIDES } = await import("../../../tools/art/check/rules.ts");
   const { referencesAt, refsLine, wantedFor } = await import("../../../tools/art/check/game.ts");
   const { existsSync } = await import("node:fs");
   const { TARGETS } = await import("../../targets.ts");
-  const source = (ctx as ArtCtx).art ?? (await gameSource(ctx.gameId));
+  const source = (ctx as ArtCtx).art ?? (await from(ctx.gameId));
+  if (source !== null && source.dir !== "" && source.missing !== undefined && !existsSync(source.dir) && (await runsOf(ctx.gameId)) !== null) {
+    const why = `${source.what}: none composed (${source.dir} is not on disk, while the art run is)`;
+    return { check: checkId, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-screens", path: source.dir, message: why, row: Object.values(rows)[0] ?? null, fix: source.missing }], evidence: why };
+  }
   if (source === null || !existsSync(source.dir)) {
     const why = source === null || source.dir === "" ? `${ctx.gameId} has no art run on disk (set YARD_ART_RUNS to its folder)` : `${source.what}: ${source.dir} is not on disk`;
     return { check: checkId, state: "undecided", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-batch", path: source?.dir ?? "", message: why, row: null, fix: "pull the art run (git lfs pull) or set YARD_ART_RUNS" }], evidence: why };
   }
-  const batch = readBatch(source.dir, { name: source.what, ...(source.drop === undefined ? {} : { drop: source.drop }), ...(source.manifest === undefined ? {} : { manifest: source.manifest }), ...(source.replace === undefined ? {} : { replace: source.replace }), ...(source.rename === undefined ? {} : { rename: source.rename }) });
+  const opt = <K extends keyof ArtSource>(k: K) => (source[k] === undefined ? {} : { [k]: source[k] });
+  const batch = readBatch(source.dir, { name: source.what, ...opt("drop"), ...opt("manifest"), ...opt("replace"), ...opt("rename"), ...opt("screens"), ...opt("only") });
+  // An empty screens folder composed nothing: the check fails as for a missing one, with the same fix.
+  if (source.missing !== undefined && batch.pictures.length === 0) {
+    const why = `${source.what}: the folder holds no screen`;
+    return { check: checkId, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-screens", path: source.dir, message: why, row: Object.values(rows)[0] ?? null, fix: source.missing }], evidence: why };
+  }
   const needsGame = parts.includes("coverage") || parts.includes("consistency");
   const at = (ctx as ArtCtx).refs ?? referencesAt(ctx.gameId);
   const report = artCheck({
@@ -117,9 +154,21 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   const noPick: Fault[] = readings
     .filter(([p, r]) => p === "vibrancy" && r.state === "undecided")
     .map(([p, r]) => ({ code: "art.no-pick", path: at.shown, message: `${r.line}: the references the manifest names record no picked style, so the floor of strong colour was not read (${refsLine(at)})`, row: rows[p] ?? null, fix: "the style stage writes its references, with the picked style, to <docs>/style/references.json and names that path in game.json's art.references" }));
+  // The same for the composed screens' anchors and the outline line: every stage the screen checks gate (T7, G1, G3,
+  // F1) comes after the style stage, which records them (T6-screens, T6-outline). Undecided, the band would be listed
+  // and the stage would end with its screens never held to a line.
+  const noLine: Fault[] = readings
+    .filter(([p, r]) => (p === "screens" || p === "outline") && r.state === "undecided")
+    .map(([p, r]) => ({
+      code: "art.no-anchor",
+      path: at.shown,
+      message: `${r.line}: the references the manifest names record no ${p === "screens" ? "accepted composed screens" : "outline line"}, so the screens were held to nothing (${refsLine(at)})`,
+      row: rows[p] ?? null,
+      fix: p === "screens" ? "record the accepted composed screens into the game's references: node tools/art/check/record.ts --screens <file> ... --into <references> --what <words> (a game with none of its own carries the first game's three)" : "record the outline line from the picked style's composed screens and their masks: node tools/art/check/record.ts --outline <screens folder> --into <references> --what <words>",
+    }));
   // A part held to a line the game's references do not hold yet (no accepted screens) is undecided, never a pass: its
   // line says why.
-  const state: VerdictState = unreadable.length + unnamed.length + empty.length + noPick.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
+  const state: VerdictState = unreadable.length + unnamed.length + empty.length + noPick.length + noLine.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
   const entries = readings.flatMap(([, r]) => (r.entries ?? []).map((path) => ({ path })));
   const first = readings[0]?.[1];
   return {
@@ -128,7 +177,7 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     examined: readings.reduce((n, [, r]) => n + r.examined, 0),
     ...(first?.value === undefined ? {} : { value: first.value }),
     stamp: ctx.stamp,
-    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...noPick, ...empty, ...unnamed, ...unreadable],
+    faults: [...readings.flatMap(([p, r]) => faultsOf(p, r, rows[p] ?? null)), ...noPick, ...noLine, ...empty, ...unnamed, ...unreadable],
     ...(entries.length === 0 ? {} : { entries }),
     evidence: [
       source.what,
