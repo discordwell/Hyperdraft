@@ -27,3 +27,10 @@ Branch `yard-shell`, worktree `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/
   `--game <id>`. owner-runs: --game <shell game> reads only it; no --game appends shell runs after the first game's.
   Proof: test/record.test.ts (handler + readRunLog + replay), test/readers.test.ts (both CLIs). Shell tests 31 files 199.
   Open: `yard runs` (main's) maps header.game by content name, so it refuses shell runs ("names the game stub").
+- Items 6 and 7 done (eeaa5dfa). Views.layer + RunLayer<G> (passed, open {key, place}) + GameShape.place; template grid
+  draws from layerOf only; template.test checks open keys are controls and passed rows are drawn. Save keeps
+  `undo: { base, keys }` (one extra state, stub state 2-4 KB); resume steps keys again and drops on hash mismatch.
+  Play server: --game, else shell/dist/<id>, else four-dollars; shell game lists engine.variants.
+- Next: item 3 (effects overlay is NOT mounted anywhere in the shell: mount in App over the fight; card flights from
+  pile zone; hide hand card while flying; drag ghost size from the lifted card; per-chip intent tips are the template's
+  table.tsx giving every chip the whole sentence; pop at light/lively, still mark at off). Then item 2, 4, 5.
