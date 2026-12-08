@@ -75,10 +75,9 @@ export function Stage(props: StageProps) {
   }, [rect.w, rect.h, resolution, props.scene]);
 
   // The fallback stands every figure in its place at once.
-  const ids = props.scene.figures.map((f) => f.id).join("|");
   useLayoutEffect(() => {
-    if (failed) latest.current.onPresent(ids === "" ? [] : ids.split("|"));
-  }, [failed, ids]);
+    if (failed) latest.current.onPresent(props.scene.figures.map((f) => f.id));
+  }, [failed, props.scene]);
 
   // At motion off nothing walks in: until the canvas has drawn them, the figures stand in the page's drawing.
   const still = levelOf(props.motion()) === "off";

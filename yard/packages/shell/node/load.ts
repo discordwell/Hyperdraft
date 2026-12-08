@@ -19,9 +19,6 @@ export function shellGameIds(): string[] {
   return gameIds().filter((id) => clientOf(readManifest(id))?.kind === "shell");
 }
 
-/** Whether a run log's header names a game the shell draws: such a run is read through that game's engine. */
-export const isShellGame = (name: string): boolean => shellGameIds().includes(name);
-
 /** The game's client module (its default export), loaded through vite as the build would; throws for a game the shell does not draw. */
 export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   const c = clientOf(m);

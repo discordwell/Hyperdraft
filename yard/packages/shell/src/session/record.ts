@@ -89,7 +89,7 @@ const noWait = (s: RecordState): RecordState => {
 };
 
 /** The game as the record needs it: its id, and the engine's build and hash. */
-export type RecordGame<G extends GameShape> = { readonly id: string; readonly engine: Pick<Engine<G>, "schema" | "contentHash" | "variantOf"> };
+export type RecordGame<G extends GameShape> = { readonly id: string; readonly engine: Pick<Engine<G>, "schema" | "contentHash"> };
 
 /** The header of a run that starts in `state` from `init` and `profile`. */
 export function recordHeader<G extends GameShape>(game: RecordGame<G>, init: RecordStart, state: StateOf<G>, profile: unknown): RecordHeader {
