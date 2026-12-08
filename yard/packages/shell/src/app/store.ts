@@ -19,18 +19,6 @@ export const INERT_MS = 300;
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
 
-// LOCAL TYPES (X5 builder B, 2026-12-08). game.ts is the architect's; these are the changes B's part needs, written in
-// the unit's result and used here until game.ts takes them or says otherwise.
-//
-// 1. `Input` has no way to open the shell's new-run page: the title's NEW RUN must show Regular or Hard and the
-//    variants before a run starts, and `newRun` starts one. Proposed: `{ kind: "newRunPage" }`.
-// 2. `Slice` has no way for Escape to clear what a view holds ("Escape: closes what is open, else clears the local
-//    state's pick", game.ts `Input.cancel`): the shell cannot know which part of the local state is a pick. Proposed:
-//    `Slice.cancel?(local): local | null`, null when nothing is held.
-export type ShellInput<Msg> = Input<Msg> | { readonly kind: "newRunPage" };
-type Cancels<G extends GameShape> = { cancel?(local: LocalOf<G>): LocalOf<G> | null };
-const cancelOf = <G extends GameShape>(slice: Slice<G>) => (slice as Slice<G> & Cancels<G>).cancel;
-
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot<G extends GameShape> = {
   readonly shell: ShellState;
@@ -217,7 +205,7 @@ export class Store<G extends GameShape> {
   // The one input path
 
   /** Every press a view makes. `act` returns the refusal reason, "skipped" or "inert", or null when it was taken. */
-  send = (input: ShellInput<MsgOf<G>>): string | null => {
+  send = (input: Input<MsgOf<G>>): string | null => {
     switch (input.kind) {
       case "act":
         return this.press(input.key);
@@ -335,7 +323,7 @@ export class Store<G extends GameShape> {
 
   /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
   cancel(): void {
-    const held = this.drawer === null ? (cancelOf(this.game.slice)?.(this.local) ?? null) : null;
+    const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
     else if (this.replayer.busy()) this.replayer.finish();

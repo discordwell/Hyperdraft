@@ -298,6 +298,8 @@ export type Input<Msg> =
   | { readonly kind: "settings"; readonly patch: Partial<Settings> }
   /** Something looked at between actions, for the run's record. */
   | { readonly kind: "look"; readonly what: string }
+  /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
+  | { readonly kind: "newRunPage" }
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
@@ -342,6 +344,11 @@ export type Slice<G extends GameShape> = {
   onCue?(cue: Delivered<EventOf<G>>, local: LocalOf<G>): LocalOf<G>;
   /** Once the replay has ended and the player can act. */
   onSettle?(obs: ObsOf<G>, local: LocalOf<G>): LocalOf<G>;
+  /**
+   * Escape: the local state with what a view holds let go (a card picked up, a cursor), or null when nothing is held.
+   * Only the game knows which part of its local state is a pick. On null Escape goes on to end a replay.
+   */
+  cancel?(local: LocalOf<G>): LocalOf<G> | null;
   /** The part of the local state a reload keeps, written into the save. */
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
 };
@@ -423,7 +430,12 @@ export function cuesOf<E extends GameEvent>(log: Log<E>, within: readonly Block<
   return out;
 }
 
-/** A cue placed on the replay's clock, with what it means on the screen. `snap`: skipped to its end or at Instant. */
+/**
+ * A cue placed on the replay's clock, with what it means on the screen. `snap`: skipped to its end or at Instant.
+ * The replay fills in what a beat needs from beats after it, when it lays out the log, so the stage never looks ahead:
+ * an attack's cue lasts (`dur`) until its first hit lands, and a hit the game leaves unweighted (`by: null`) carries
+ * its attack's weight.
+ */
 export type Delivered<E extends GameEvent> = {
   readonly cue: Cue<E>;
   readonly beats: readonly Beat[];
@@ -447,7 +459,10 @@ export type Replay<G extends GameShape> = {
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
 
-/** Where the playing replay is: its clock in ms and its speed factor (0.25 skipped, 0.5 Fast, 1 Normal). */
+/**
+ * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
+ * not change `factor`: after a first skip `t` runs 4 times faster. The stage's time is `t / factor`.
+ */
 export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */

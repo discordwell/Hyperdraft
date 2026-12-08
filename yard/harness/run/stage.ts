@@ -542,8 +542,9 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     const reading = await benchBefore(a, c, runs);
     lines.push(...reading.lines.map((l) => `${loop.what}: ${l}`));
     const budget = L.scaledBudget(loop.budget, reading.scale);
-    // The gameplay loop on the stage's own game: `pnpm game` typechecks the pack of the game it is given (Y1).
-    const cmd = loop.cmd.join(" ") === "pnpm game" ? [...loop.cmd, "--game", a.game] : loop.cmd;
+    // Each loop on the stage's own game: `pnpm game` typechecks the pack of the game it is given (Y1); `pnpm gfx` draws
+    // the client its manifest names (X5), so with no --game it would draw the default game.
+    const cmd = ["pnpm game", "pnpm gfx"].includes(loop.cmd.join(" ")) ? [...loop.cmd, "--game", a.game] : loop.cmd;
     const r = await runRecorded(leftFile(a, "ending"), cmd, cwd, budget * 1000);
     if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)} at the merged head and was stopped (L86)` };
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 type Rule = { readonly prefix: string; readonly owner: string };
-type Take = { readonly from: string; readonly to: string; readonly owner: string; readonly pile: string; readonly cut?: string; readonly by?: string };
+type Take = { readonly from: string; readonly to: string; readonly owner: string; readonly pile: string; readonly cut?: string; readonly by?: string; readonly into?: string };
 type Place = { readonly path: string; readonly owner: string; readonly cut: string; readonly by: string };
 type Leave = { readonly from: string; readonly why: string };
 type Owned = { readonly path: string; readonly owner: string };
@@ -23,6 +23,13 @@ describe("COPY.json", () => {
   it("names only files that are there", () => {
     const missing = [...list.take.map((t) => t.from), ...list.leave.map((l) => l.from), ...list.place.map((p) => p.path)].filter((p) => !existsSync(join(REPO, p)));
     expect(missing).toEqual([]);
+  });
+
+  it("names every copy and new file as it is in the tree: a copy merged into another file says which", () => {
+    const absent = [...list.take.map((t) => t.into ?? t.to), ...list.new.map((n) => n.path)].filter((p) => !existsSync(join(REPO, p)));
+    expect(absent).toEqual([]);
+    const merged = list.take.filter((t) => t.into !== undefined && existsSync(join(REPO, t.to))).map((t) => t.to);
+    expect(merged).toEqual([]);
   });
 
   it("copies out of the first game's client into the shell, each copy landing once", () => {

@@ -10,6 +10,7 @@ import { svgUrl } from "../actors.ts";
 import { BrowserClock } from "../clock.ts";
 import { Stage } from "../Stage.tsx";
 import { createReplayer } from "../timeline.ts";
+import { INK, STAGE_TOKENS } from "./skin.ts";
 
 /** A figure drawn for a pose: a head, a body and an arm, the arm out in an attack, the body bent back in a hit. */
 function figure(pose: string, ink: string): string {
@@ -22,15 +23,15 @@ function figure(pose: string, ink: string): string {
 function blocks(size: Size): string {
   const cell = Math.max(16, Math.round(size.h / 10));
   const top = Math.round(size.h * 0.62);
-  const rows: string[] = [`<rect width="${size.w}" height="${size.h}" fill="#3a4658"/>`];
-  for (let y = top; y < size.h; y += cell) for (let x = (y / cell) % 2 === 0 ? 0 : -cell / 2; x < size.w; x += cell) rows.push(`<rect x="${x + 1}" y="${y + 1}" width="${cell - 2}" height="${cell - 2}" fill="#6b5b4a"/>`);
+  const rows: string[] = [`<rect width="${size.w}" height="${size.h}" fill="${INK.wall}"/>`];
+  for (let y = top; y < size.h; y += cell) for (let x = (y / cell) % 2 === 0 ? 0 : -cell / 2; x < size.w; x += cell) rows.push(`<rect x="${x + 1}" y="${y + 1}" width="${cell - 2}" height="${cell - 2}" fill="${INK.block}"/>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}">${rows.join("")}</svg>`;
 }
 
 const art: ArtTable = {
   picture: () => null,
-  figure: (key, pose) => (key === "duelist" ? svgUrl(figure(pose, "#c8b28a")) : null),
-  standIn: () => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><ellipse cx="${size.w / 2}" cy="${size.h * 0.6}" rx="${size.w * 0.45}" ry="${size.h * 0.4}" fill="#8aa0b8"/></svg>`,
+  figure: (key, pose) => (key === "duelist" ? svgUrl(figure(pose, INK.duelist)) : null),
+  standIn: () => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><ellipse cx="${size.w / 2}" cy="${size.h * 0.6}" rx="${size.w * 0.45}" ry="${size.h * 0.4}" fill="${INK.blob}"/></svg>`,
 };
 
 const table: StageTable = {
@@ -108,7 +109,7 @@ function App() {
         scene={sceneOf(gone, size.w, size.h)}
         table={table}
         art={art}
-        tokens={{ keyline: "#1c2340", flash: "#f4f1e6", pool: "#f4f1e6", dark: "#1c1a22", rim: "#d8e4ee", shade: "#101014" }}
+        tokens={STAGE_TOKENS}
         clock={clock}
         replay={replay}
         motion={() => "full"}

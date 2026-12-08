@@ -7,10 +7,10 @@ import type { Local, Shape } from "./engine.tsx";
 
 const NONE: Local = { aim: null };
 
-/** Escape (the shell's local type `Slice.cancel`, packages/shell/src/app/store.ts): the pick goes, or nothing is held. */
+/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : NONE);
 
-export const slice: Slice<Shape> & { readonly cancel: typeof cancel } = {
+export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, shell: i.shell }),
   update: (local, msg) => (msg.t === "aim" ? { aim: msg.card } : NONE),
