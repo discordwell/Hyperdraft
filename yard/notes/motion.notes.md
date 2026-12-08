@@ -754,4 +754,4 @@ first (8cb9239c). Each defect, its cause, the fix and the test that fails before
 - Left, each an ask (motion-design.md 4.12, items 10 to 13): legs that move on a walk, Augie running, the regulars'
   guard, a rat facing right. Left as content: a room of eight is busy while strikers pass through it.
 - A far blow by Augie now takes the time his dash needs (the cellar's far man: about 300 ms more than before); a near
-  one is laid as before. An Attack at every enemy takes no more time: his moves between men fit the hits' own spacing.
+  one is laid as before. An Attack at every enemy waits only for the dash to its first man: his moves between men fit the hits' own spacing.
