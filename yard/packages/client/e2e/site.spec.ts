@@ -30,6 +30,10 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
     });
   });
   const errors = watchErrors(page);
+  const missing: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() === 404) missing.push(new URL(r.url()).pathname);
+  });
   const at = `${SITE}/roguelike/${game.id}/index.html?hooks=1&record=1`;
   await page.goto(at);
   await page.evaluate(() => localStorage.clear());
@@ -51,6 +55,8 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
   await expect(page.locator('[data-region="record-notice"]')).toHaveCount(0);
   await page.locator('[data-control="regular"]').click();
   await expect.poll(() => sent.some((s) => s.runId === first && s.kinds.includes("end") && s.status === 200), { timeout: 15_000 }).toBe(true);
+  // The new run's first chunk leaves at its first fight's end.
+  expect(await hooks(page, (y) => y.driveTo("reward"))).toBe(true);
   await expect.poll(() => sent.filter((s) => s.runId !== first && s.kinds.includes("head") && s.status === 200).length, { timeout: 15_000 }).toBe(1);
   const second = sent.find((s) => s.runId !== first && s.kinds.includes("head"))!.runId;
 
@@ -64,10 +70,15 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
   await hooks(page, (y) => y.ready());
   const before = sent.length;
   await page.locator('[data-control="continue"]').first().click();
-  expect(await hooks(page, (y) => y.driveTo("reward"))).toBe(true);
+  expect(await hooks(page, (y) => y.driveTo("board"))).toBe(true);
   await page.waitForTimeout(3000);
   expect(sent.slice(before)).toEqual([]);
 
-  expect(errors).toEqual([]);
+  // A host whose art folder is not seeded (as local-site.sh mounts it) has no art manifest; the game draws in code, as
+  // it did before the art moved to the pin's folder. Nothing else may be missing.
+  const status = (await (await page.request.get(`${SITE}/roguelike/${game.id}/art/B/status.json`)).json()) as { real: Record<string, string> };
+  const artMissing = (p: string) => Object.keys(status.real).length === 0 && p.startsWith(`/roguelike/${game.id}/art/`);
+  expect(missing.filter((p) => !artMissing(p))).toEqual([]);
+  expect(errors.slice(missing.filter(artMissing).length)).toEqual([]);
   if (process.env["YARD_SITE_OUT"] !== undefined) writeFileSync(process.env["YARD_SITE_OUT"], `${JSON.stringify({ first, second, sent }, null, 1)}\n`);
 });

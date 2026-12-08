@@ -327,7 +327,7 @@ export function sections(c: Corpus, least: number): { readonly title: string; re
 
 export function runsText(r: RunsRead): string {
   const out: string[] = [];
-  out.push(`Runs read: ${r.read}, each replayed on the build that wrote it; ${r.notReplayed.length} not replayed; ${r.same.length} held twice and counted once. A rate or a time from fewer than ${r.least} runs is not printed.`);
+  out.push(`Runs read: ${r.read}, each replayed on the build that wrote it (here, when this tree's content is the same); ${r.notReplayed.length} not replayed; ${r.same.length} held twice and counted once. A rate or a time from fewer than ${r.least} runs is not printed.`);
   for (const x of r.notReplayed) out.push(`Not replayed: ${x.file}: ${x.reason}`);
   if (r.same.length > 0) out.push(`Counted once: ${r.same.join(", ")}`);
   for (const c of r.corpora) {

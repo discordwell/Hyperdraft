@@ -3,7 +3,7 @@
 // that wrote it or listed with why; the same run under two ids counts once; a well-formed log that does not replay is
 // never counted; every rate carries its count, and one from fewer than --least runs is not printed.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,7 +13,9 @@ import type { RunLogSetup } from "../../packages/protocol/src/index.ts";
 import { runLogFromActions, runLogText, startState } from "../../packages/protocol/src/index.ts";
 import { gitCommit, makeBot, publicModel } from "../../packages/sim/src/index.ts";
 import { loadGame } from "../cmd/check.ts";
-import { readRuns } from "../cmd/runs.ts";
+import { digestsReader, readRuns } from "../cmd/runs.ts";
+import { runOnBuild } from "../run/on-build.ts";
+import { topOf } from "../run/lanes.ts";
 import { rateText, runsHtml, runsText } from "../run/site-runs.ts";
 import { YARD } from "./toy.ts";
 
@@ -102,5 +104,29 @@ describe("bot runs played on this build", () => {
     const html = runsHtml(r);
     expect(html).not.toMatch(/<script|https?:\/\//);
     expect(html).toContain("<svg");
+  }, 120_000);
+});
+
+// Two runs the site recorded (the browser check of 2026-12-08 on scripts/roguelike/local-site.sh), written by the
+// pinned build d15f1c0a: read here while this tree's content is the same, and on d15f1c0a's own `yard runs --digests`
+// once it is not. Either way both are counted.
+describe("runs the hosted site recorded", () => {
+  const SITE_RUNS = join(YARD, "harness", "test", "fixtures", "site-runs");
+
+  it("are read, each on the build that wrote it", async () => {
+    const r = await readRuns({ folders: [SITE_RUNS], root: YARD, least: 10, reference: null, workers: 1 });
+    expect(r.notReplayed).toEqual([]);
+    expect(r.read).toBe(2);
+    expect(r.corpora[0]!.by.build).toEqual({ d15f1c0a: { runs: 2, won: 0, lost: 0, abandoned: 1, unfinished: 1 } });
+  }, 120_000);
+
+  it("are read on d15f1c0a by that build's own reader, in a scratch copy", async () => {
+    const files = readdirSync(SITE_RUNS).map((f) => join(SITE_RUNS, f));
+    const b = await runOnBuild({ repo: topOf(YARD), commit: "d15f1c0a", gameId: "", files, shown: (p) => p.slice(YARD.length + 1), players: ["none"], workers: 1, yard: YARD, floor: 0 }, digestsReader(null));
+    expect(b.refused).toEqual([]);
+    expect(b.read.map((d) => [d.file, d.commit, d.result]).sort()).toEqual([
+      ["harness/test/fixtures/site-runs/r-30d4f2ad-849c-47d7-be2e-dfd3340f3921.jsonl", "d15f1c0a", "abandoned"],
+      ["harness/test/fixtures/site-runs/r-990d9e9a-a6da-4ecc-b10d-5a3b771a437a.jsonl", "d15f1c0a", "unfinished"],
+    ]);
   }, 120_000);
 });

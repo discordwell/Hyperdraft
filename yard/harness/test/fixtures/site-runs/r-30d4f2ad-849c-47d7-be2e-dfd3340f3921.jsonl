@@ -1,0 +1,14 @@
+{"t":"head","format":1,"game":"noir","build":{"commit":"d15f1c0a","contentHash":"6e7f6337d7459390","schema":12,"tuning":"8626b4ed523a0c19"},"setup":{"seed":692864678,"difficulty":"regular","coldOpen":"somebodys_been_in_her_room","profile":{"runsPlayed":0,"coldOpensSeen":[]}},"runId":"r-30d4f2ad-849c-47d7-be2e-dfd3340f3921","playerId":"p-20b03947-af01-4b55-bada-6e94a8ac2f28","startedAt":"2026-12-08T19:06:16.389Z","who":{"kind":"human"},"start":"08a95ddac6e8896c","source":"live","client":{"speed":"normal","input":"mouse","width":1440,"height":900,"dpr":1}}
+{"t":"act","n":1,"key":"play:9","ms":108}
+{"t":"act","n":2,"key":"play:5:e1","ms":716,"wait":665}
+{"t":"act","n":3,"key":"endTurn:2,4","ms":1017,"wait":965}
+{"t":"act","n":4,"key":"play:8","ms":4016,"wait":3649}
+{"t":"act","n":5,"key":"play:1:e1","ms":783,"wait":733}
+{"t":"act","n":6,"key":"play:3","ms":1251,"wait":1199}
+{"t":"act","n":7,"key":"endTurn:5,9","ms":715,"wait":665}
+{"t":"act","n":8,"key":"play:6","ms":3616,"wait":3250}
+{"t":"act","n":9,"key":"scryPlace:5,3,1","ms":1417,"wait":1366}
+{"t":"act","n":10,"key":"play:7:e2","ms":967,"wait":916}
+{"t":"act","n":11,"key":"play:4","ms":4384,"wait":500}
+{"t":"act","n":12,"key":"endTurn:2,5","ms":716,"wait":665}
+{"t":"end","n":12,"hash":"eb86945a5be1e943","endedAt":"2026-12-08T19:06:39.859Z","summary":{"result":"abandoned","act":1,"day":1,"hp":68,"maxHp":70,"gold":114,"deck":["jab","jab","duck","duck","rough_up","snoop","sweet_talk","shot_of_rye","case_file","gumshoe"],"relics":[],"cases":[{"case":"somebodys_been_in_her_room","name":"Somebody's Been in Her Room","tier":"normal","act":1,"day":1,"how":"cracked","turns":3,"hpLost":7,"biggest":{"turn":1,"dealt":9}}],"ended":{"screen":"reward","act":1,"day":1,"case":null,"turn":null,"by":null}}}

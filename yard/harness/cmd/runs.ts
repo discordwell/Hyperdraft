@@ -119,7 +119,7 @@ export async function digestsHere(logs: readonly Raw[], root: string, reference:
 }
 
 /** This command's `--digests` as a build's reader (run/on-build.ts). */
-function digestsReader(reference: string | null): BuildReader<SiteDigest> {
+export function digestsReader(reference: string | null): BuildReader<SiteDigest> {
   return {
     needs: "harness/cmd/runs.ts",
     name: "the site's run reader (harness/cmd/runs.ts)",
