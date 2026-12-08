@@ -278,6 +278,23 @@ async function plantClippedV2(page: Page, f: Frame, size: Size): Promise<PlantRe
   return { plant: "clipped control", frame: f.id, size: sizeName(size), shown, saw: [c === undefined ? `no control move-on:${name} in the facts` : `move-on:${name} clip ${c.clip}`, ...problems], mismatches: [] };
 }
 
+/** A label cut inside its own control (the X5 check, 2026-12-08): the move-on control narrowed with its overflow hidden. */
+async function plantLabelCutV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const name = await page.evaluate(() => {
+    const el = [...document.querySelectorAll<HTMLElement>("[data-move-on]")].find((x) => !(x as HTMLButtonElement).disabled && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && (x.textContent ?? "").trim().length > 3);
+    if (el === undefined) return null;
+    Object.assign(el.style, { width: `${Math.max(8, el.offsetWidth * 0.4)}px`, minWidth: "0", overflow: "hidden", whiteSpace: "nowrap" });
+    return el.getAttribute("data-move-on");
+  });
+  if (name === null) return { plant: "label cut", frame: f.id, size: sizeName(size), shown: false, saw: ["no enabled move-on control with words to narrow"], mismatches: [] };
+  await settledFrame(page);
+  const facts = await factsV2(page);
+  const c = facts.controls.find((x) => x.moveOn === name);
+  const shown = c?.labelCut === true && v2.cutLabels(facts).some((x) => x.moveOn === name);
+  return { plant: "label cut", frame: f.id, size: sizeName(size), shown, saw: [c === undefined ? `no control move-on:${name} in the facts` : `move-on:${name} "${c.text}" labelCut ${c.labelCut}`], mismatches: [] };
+}
+
 async function plantOverlayV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
   await loadFrame(page, f, size);
   const laid = await page.evaluate(() => {
@@ -366,6 +383,8 @@ function args(argv: readonly string[]): Args {
 }
 
 export type IndexFile = {
+  /** The game whose pages these are: a reader refuses another game's (the X5 check, 2026-12-08). */
+  readonly game: string;
   readonly version: number;
   readonly build: string;
   readonly walker: string;
@@ -516,6 +535,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
+          plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
         }
       }
     }
@@ -530,6 +550,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
 
   // The index: which file holds which frame at which size.
   const index: IndexFile = {
+    game: t.id,
     version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION,
     build,
     walker,

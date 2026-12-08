@@ -9,7 +9,7 @@ import type { CardFact, ControlFact, Hit, PageRead, TextRun } from "../facts.ts"
 import * as facts from "../facts.ts";
 import { checkFrames, hasTags } from "../frames.ts";
 
-const { collectFacts, moveOnProblems, offScreenProblems, outsideWindow, reachCards, reachProblems, untrueNumbers, wordsProblems } = facts;
+const { collectFacts, cutLabels, moveOnProblems, offScreenProblems, outsideWindow, reachCards, reachProblems, untrueNumbers, wordsProblems } = facts;
 
 const W = 1024;
 const H = 768;
@@ -33,7 +33,7 @@ function page(over: Partial<PageRead> & { readonly kind?: PageRead["page"]["kind
 }
 
 function control(over: Partial<ControlFact>): ControlFact {
-  return { i: 0, id: "control:x", tag: "button", role: null, kind: "button", text: "GO", aria: null, attrs: {}, box: { x: 100, y: 100, w: 120, h: 40 }, seen: { x: 100, y: 100, w: 120, h: 40 }, clip: "none", shown: true, rendered: true, scroller: false, gallery: false, inert: false, disabled: false, ariaDisabled: false, href: null, moveOn: null, misses: [], coveredBy: [], why: null, font: 16, ...over };
+  return { i: 0, id: "control:x", tag: "button", role: null, kind: "button", text: "GO", aria: null, attrs: {}, box: { x: 100, y: 100, w: 120, h: 40 }, seen: { x: 100, y: 100, w: 120, h: 40 }, clip: "none", shown: true, rendered: true, scroller: false, gallery: false, inert: false, disabled: false, ariaDisabled: false, href: null, moveOn: null, labelCut: false, misses: [], coveredBy: [], why: null, font: 16, ...over };
 }
 
 const hit = (over: Partial<Hit> = {}): Hit => ({ tag: "div", region: "planted-overlay", label: "", control: null, veil: false, overlay: 0, ...over });
@@ -71,6 +71,13 @@ describe("a control that moves the game on", () => {
     expect(outsideWindow(f).map((c) => c.id)).toEqual(["move-on:end"]);
     expect(moveOnProblems(f)).toEqual(["end stands outside the window (954,704 to 1094,752 in 1024 by 768)"]);
     expect(offScreenProblems(f)).toEqual(['"END" stands off the window (954,704 to 1094,752)']);
+  });
+
+  // Regression (2026-12-08, the X5 check): a label cut inside its own control.
+  it("has its words whole inside it: one cut is named, one hidden is not", () => {
+    const cut = control({ id: "move-on:end", moveOn: "end", text: "END TURN", labelCut: true });
+    expect(cutLabels(page({ controls: [cut, control({})] })).map((c) => c.id)).toEqual(["move-on:end"]);
+    expect(cutLabels(page({ controls: [{ ...cut, shown: false }] }))).toEqual([]);
   });
 
   it("is no fault under a panel pressed anywhere, or when it is disabled", () => {

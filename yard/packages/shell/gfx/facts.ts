@@ -75,6 +75,12 @@ export type ControlFact = {
   /** Its `data-move-on` name, or null. */
   readonly moveOn: string | null;
   /**
+   * Its words are cut by a box inside it, or by its own: an element of it that clips its overflow holds text wider or
+   * taller than it shows ("END T" for END TURN). Measured with scrollWidth and scrollHeight, so a box merely touching
+   * the frame's edge is not counted (the X5 check, 2026-12-08: a label cut inside its button passed every check).
+   */
+  readonly labelCut: boolean;
+  /**
    * Of the middle and four points near the corners, (50%,50%), (8%,15%), (92%,15%), (8%,85%), (92%,85%) in that order,
    * those where `elementFromPoint` finds something not its own (`own` false), or nothing (`by` null: off the window).
    */
@@ -338,6 +344,18 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     ids.set(base, n + 1);
     return n === 0 ? base : `${base}~${n + 1}`;
   };
+  /** Whether a part of `el` that clips its overflow holds words that overflow it by more than a pixel. */
+  const labelCutOf = (el: Element): boolean => {
+    for (const e of [el, ...el.querySelectorAll("*")]) {
+      if (e.closest("[data-card]") !== null && e !== el) continue;
+      const s = getComputedStyle(e);
+      if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const h = e as HTMLElement;
+      if ((h.textContent ?? "").trim() === "") continue;
+      if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1) return true;
+    }
+    return false;
+  };
   const promptShown = [...document.querySelectorAll<HTMLElement>("[data-words=prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
   const controls = controlEls.map((el, i) => {
     const tag = el.tagName.toLowerCase();
@@ -398,6 +416,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       ariaDisabled,
       href: el.getAttribute("href"),
       moveOn: el.getAttribute("data-move-on"),
+      labelCut: labelCutOf(el),
       misses: probes,
       coveredBy,
       why: disabled || ariaDisabled ? why : null,
@@ -734,6 +753,11 @@ export function reachProblems(f: PageRead): string[] {
 // Readings a screen check makes of a fact file.
 
 /** Controls whose box stands outside the window, by more than `slack` pixels. */
+/** Controls whose words are cut inside them (`labelCut`). */
+export function cutLabels(f: PageRead): readonly ControlFact[] {
+  return f.controls.filter((c) => c.shown && c.labelCut === true);
+}
+
 export function outsideWindow(f: PageRead, slack = 0.5): readonly ControlFact[] {
   const { w, h } = f.page.window;
   return f.controls.filter((c) => c.box.x < -slack || c.box.y < -slack || c.box.x + c.box.w > w + slack || c.box.y + c.box.h > h + slack);

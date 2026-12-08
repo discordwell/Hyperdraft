@@ -12,6 +12,7 @@ import wordsOther from "../words-at-rest.check.ts";
 import { screenOf } from "../screen.ts";
 import { SWEEP_BASE_V2_FILE, baseFrameV2, plantRecord, sweepBase } from "../../../plants/screen/base.ts";
 import v2Clipped from "../../../plants/screen/v2-clipped-move-on.plant.ts";
+import v2LabelCut from "../../../plants/screen/v2-label-cut.plant.ts";
 import v2Covered from "../../../plants/screen/v2-cards-covered.plant.ts";
 import v2Intent from "../../../plants/screen/v2-intent-as-words.plant.ts";
 import v2Jump from "../../../plants/screen/v2-resize-jump.plant.ts";
@@ -54,6 +55,14 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     const v = await onPlant(clipping, v2Clipped, t.ctx);
     expect(faultsOf(v)).toEqual(["screen.clipped contract/fight @1024x768"]);
     expect(v.faults![0]!.message).toMatch(/^"END" stands past the window's right edge/);
+  });
+
+  // Regression (2026-12-08, the X5 check): END TURN drawn 72 px wide with its overflow hidden read "END T" on the stub,
+  // whole inside the window, and every screen check passed it.
+  it("screen.clipping: a move-on control whole in the window with its words cut inside it", async () => {
+    const v = await onPlant(clipping, v2LabelCut, t.ctx);
+    expect(faultsOf(v)).toEqual(["screen.clipped contract/fight @1440x900"]);
+    expect(v.faults![0]!.message).toMatch(/has its words cut inside it/);
   });
 
   it("screen.glyphs: an intent chip in words", async () => {

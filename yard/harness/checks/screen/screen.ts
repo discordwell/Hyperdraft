@@ -3,13 +3,16 @@
 // (wordsProblems, handProblems), so its sentences are the ones the checks gave before there were two versions; a
 // version 2 page with the shell walker's, which read the page contract (packages/shell/src/page.ts) and no game.
 
-import type { Box, ControlFact, Hit, OverlayFact, Probe, TextRun } from "../../../packages/client/src/shared/facts.ts";
+import type { Box, ControlFact as ControlFactV1, Hit, OverlayFact, Probe, TextRun } from "../../../packages/client/src/shared/facts.ts";
 import { handProblems, wordsProblems as wordsV1 } from "../../../packages/client/src/shared/facts.ts";
 import { reachCards, reachProblems, wordsProblems as wordsV2 } from "../../../packages/shell/gfx/facts.ts";
 import { TARGETS } from "../../targets.ts";
 import type { FrameFacts, FrameFactsV1, FrameFactsV2 } from "./facts.ts";
 
-export type { Box, ControlFact, Hit, OverlayFact, TextRun };
+export type { Box, Hit, OverlayFact, TextRun };
+
+/** A control as either walker read it; `labelCut` (its words cut inside it) is read only by the shell's walker. */
+export type ControlFact = ControlFactV1 & { readonly labelCut?: boolean };
 
 /** A card a pending choice must leave drawn and uncovered: the first game's hand, a shell page's cards in reach. */
 export type ReachCard = {
