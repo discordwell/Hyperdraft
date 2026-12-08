@@ -123,7 +123,7 @@ export function gameTableSteps(game: Manifest): Step[] {
   return (["art", "audio"] as const).flatMap((kind) => {
     const dir = `games/${game.id}/${kind}`;
     return [
-      ...(existsSync(join(YARD, dir, "vitest.config.ts")) ? [{ name: `${game.id}'s ${kind} tables' tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
+      ...(existsSync(join(YARD, dir, "vitest.config.ts")) ? [{ name: `${dir} tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
       ...(existsSync(join(YARD, dir, "tsconfig.json")) ? [tsc(dir)] : []),
     ];
   });
