@@ -36,8 +36,9 @@ whole procedure.
 ## The merge with the trunk
 
 `origin/yard-trunk` had moved by L1 (1ed0812c, `pnpm game` inside its budget) and D2 (d2e69ebd, `packages/lint` and
-`games/four-dollars/bible/story.ts`). `notes/harness-wave-3d.md` is not on it, but L1's step lists are, so the loop
-files were resolved now. Three files conflicted:
+`games/four-dollars/bible/story.ts`), merged at fefb1b1a. `notes/harness-wave-3d.md` was not on it yet, but L1's step
+lists were, so the loop files were resolved then; the record landed after (42dfded6, notes alone) and is merged at
+4b8fe507. Three files conflicted:
 
 - `loops/game.ts`: L1's step list (both fast projects with sweeps skipped; no `wiki:check` step, whose checks are now
   `packages/wiki/test/build.test.ts`; `packages/lint` typechecked) and X1's `--game`, read once, with `forGame` (a
@@ -155,6 +156,8 @@ no introduction), and L16 (`games/four-dollars/brief.md` does not exist).
 The retune changes `packages/sim`, whose commands gain `--tuning`. X1 edits every file of `packages/sim/bin`,
 `src/cli.ts` (`parseFlags` takes `--game`; `RunFlags` gains `game` and `gameId`), `src/bot.ts` and `src/loops.ts`
 (the probe's relic and HP fixes), so the merge meets them there. The game loops' step lists are L1's with `--game`.
+Wave 3d's record names `loops/soak.ts`' four conflict regions with the retune's `--tuning`; the census's arguments now
+also carry `--game`, and both stay.
 
 ## Starting delve on the trunk
 
