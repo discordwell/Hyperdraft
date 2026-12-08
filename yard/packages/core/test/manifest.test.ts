@@ -9,8 +9,9 @@ const parse = (raw: unknown, exists: (p: string) => boolean = () => true) => par
 const toy = { id: "toy", title: "Toy", pack: { module: "yard/games/toy/content/src/index.ts", export: "toy" } };
 
 describe("the manifests on the trunk", () => {
-  it("are the first game, the anchor and the probe pack, and the first game is the default", () => {
-    expect(gameIds()).toEqual(["anchor", "four-dollars", "probe"]);
+  it("hold the first game, the anchor and the probe pack, and the first game is the default", () => {
+    // `pnpm yard new` adds a game's manifest beside these: the trunk holds these three and any game started since.
+    expect(gameIds()).toEqual(expect.arrayContaining(["anchor", "four-dollars", "probe"]));
     expect(DEFAULT_GAME).toBe("four-dollars");
   });
 
@@ -40,8 +41,10 @@ describe("the manifests on the trunk", () => {
 
 describe("readManifest", () => {
   it("refuses an unknown id with one error that lists the known ones", () => {
-    expect(() => readManifest("delve")).toThrow(ManifestError);
-    expect(() => readManifest("delve")).toThrow("no game 'delve'; the games are anchor, four-dollars, probe");
+    // An id no game will take: a game started on the trunk must not turn this test red.
+    expect(() => readManifest("no-such-game")).toThrow(ManifestError);
+    expect(() => readManifest("no-such-game")).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
+    expect(gameIds().join(", ")).toContain("anchor, four-dollars");
     // Not a path into another folder.
     expect(() => readManifest("../games/four-dollars")).toThrow(/no game/);
   });

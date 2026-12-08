@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { PROBE_FIGHTS, probe1 } from "../../content-probe/src/index.ts";
+import { gameIds } from "../../core/node/manifest.ts";
 import { describeSpec, findLoops, needBench, oneGame, parseFlags, probeDefaults, rand, randomEncounterSetup } from "../src/index.ts";
 
 const BIN = fileURLToPath(new URL("../bin/", import.meta.url));
@@ -26,7 +27,7 @@ describe("parseFlags --game", () => {
   });
 
   it("refuses an unknown game with the known ones, and two games in one command", () => {
-    expect(() => parseFlags(["--game", "delve"])).toThrow("no game 'delve'; the games are anchor, four-dollars, probe");
+    expect(() => parseFlags(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
     // sim:ab's arm parse: the shared flags, then the arm's.
     expect(() => parseFlags(["--game", "anchor", "--bot", "t2", "--game", "probe"])).toThrow("--game is given twice: anchor, probe");
   });

@@ -5,7 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readManifest } from "../packages/core/node/manifest.ts";
+import { gameIds, readManifest } from "../packages/core/node/manifest.ts";
 import { forGame, loopGame, needClient, tsc } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
@@ -46,7 +46,7 @@ describe("the loops", () => {
   it("read --game, the first game without it", () => {
     expect(loopGame(["--workers", "4"]).id).toBe("four-dollars");
     expect(loopGame(["--workers", "4", "--game", "anchor"]).id).toBe("anchor");
-    expect(() => loopGame(["--game", "delve"])).toThrow("no game 'delve'; the games are anchor, four-dollars, probe");
+    expect(() => loopGame(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
   });
 
   it("refuse to draw a game the client does not draw, before building anything", () => {
