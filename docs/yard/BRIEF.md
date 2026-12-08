@@ -1211,6 +1211,34 @@ The maintainer's reading:
   plan, and every stage a missing unit forces the session to run by hand is
   logged as such.
 
+### 5.17 The owner on the push guard, and on the four dollars again (2026-12-08)
+
+> Why do we have a push guard, that kind of push guard? This seems unneeded.
+
+> So when the story is updated, make cracking fixes because there's still the $4.
+> This is why we want to decide the story in advance because now the $4 theme is
+> baked into everything and I think it's pretty weak.
+
+The maintainer's reading:
+
+- **The push guard.** The harness scanned every stage's changes for IP
+  addresses, mail addresses, home folders and this machine's names before
+  merging, and had just failed the second game's research on a picture's file
+  name. That scan is removed. The scan for keys and tokens stays: the
+  repository is public and agents push to it unattended.
+- **The four dollars go.** The second story (`docs/yard/noir/story-v2`) chose to
+  keep the four dollars and make them a debt, and kept the title. The owner has
+  now called the hook weak a second time, so that choice is overruled: the
+  first game gets a new hook whose stakes fit a story played straight, and a
+  title that follows it. "Cracking fixes" is read as sweeping ones: when the
+  story is rebuilt, every place the four dollars lives is changed (the title,
+  the intro, the office prop, the refrains, the relic, the ending, the wiki,
+  the pictures that show it), not only the story's text.
+- **For every game: the story is decided before anything is built on it.** The
+  hook, the title and the villain are settled at the story stage and shown
+  first at the theme stop, and no identifier in code carries the title or the
+  hook, so changing either later is cheap.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
