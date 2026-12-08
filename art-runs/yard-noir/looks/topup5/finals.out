@@ -1,0 +1,180 @@
+
+> yard@ art:finals <worktrees>/big-fluffy-claude-going-64a80661/yard
+> node tools/art/finals.ts B
+
+style B: 545 finals from <worktrees>/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B to <worktrees>/big-fluffy-claude-going-64a80661/art-runs/yard-noir/final/B in 179 s (mattes: 328 from the matte folder, 0 made now)
+  char        203 files, 11467 KB, 56 KB each, 0 PNG
+  person       32 files,  1729 KB, 54 KB each, 0 PNG
+  bust         28 files,  2895 KB, 103 KB each, 0 PNG
+  bgDistrict    5 files,   828 KB, 166 KB each, 0 PNG
+  bgCase       43 files,  6273 KB, 146 KB each, 0 PNG
+  bgAct         3 files,   393 KB, 131 KB each, 0 PNG
+  card        118 files, 14745 KB, 125 KB each, 0 PNG
+  relic        56 files,  1888 KB, 34 KB each, 0 PNG
+  panel        29 files,  7574 KB, 261 KB each, 0 PNG
+  duty          1 files,   118 KB, 118 KB each, 0 PNG
+  fx            1 files,   112 KB, 112 KB each, 0 PNG
+  scene         1 files,   239 KB, 239 KB each, 0 PNG
+  map           4 files,  2642 KB, 661 KB each, 0 PNG
+  office       13 files,  1331 KB, 102 KB each, 0 PNG
+  piece         5 files,   270 KB, 54 KB each, 0 PNG
+  shop          2 files,   378 KB, 189 KB each, 0 PNG
+  dayoff        1 files,   222 KB, 222 KB each, 0 PNG
+  ashworth        height 0.433  canvas 624x822  baseline 818  anchor 228
+  augie           height 0.420  canvas 737x815  baseline 811  anchor 360
+  benny           height 0.420  canvas 647x798  baseline 794  anchor 186
+  benny_lusk      height 0.420  canvas 647x798  baseline 794  anchor 186
+  big_sal         height 0.504  canvas 884x957  baseline 953  anchor 408
+  bookkeeper      height 0.407  canvas 530x775  baseline 771  anchor 225
+  bootlegger      height 0.399  canvas 723x759  baseline 755  anchor 366
+  bouncer         height 0.483  canvas 654x917  baseline 913  anchor 314
+  butler          height 0.441  canvas 732x838  baseline 834  anchor 319
+  chorister       height 0.420  canvas 618x833  baseline 829  anchor 299
+  coyle           height 0.454  canvas 545x862  baseline 858  anchor 319
+  debtor          height 0.399  canvas 662x759  baseline 755  anchor 263
+  debtor_haller   height 0.428  canvas 536x814  baseline 810  anchor 260
+  debtor_june     height 0.391  canvas 505x743  baseline 739  anchor 207
+  debtor_leon     height 0.420  canvas 528x798  baseline 794  anchor 257
+  debtor_stanley  height 0.386  canvas 464x735  baseline 731  anchor 168
+  debtor_yard_man_1 height 0.399  canvas 527x759  baseline 755  anchor 174
+  debtor_yard_man_2 height 0.370  canvas 491x704  baseline 700  anchor 216
+  debtor_yard_man_3 height 0.433  canvas 568x822  baseline 818  anchor 225
+  deep_shift      height 0.420  canvas 522x798  baseline 794  anchor 235
+  diver           height 0.462  canvas 651x877  baseline 873  anchor 332
+  dunne           height 0.441  canvas 670x838  baseline 834  anchor 221
+  flatfoot        height 0.420  canvas 648x798  baseline 794  anchor 308
+  goon            height 0.420  canvas 710x798  baseline 794  anchor 300
+  guest_from_below height 0.454  canvas 647x862  baseline 858  anchor 334
+  gus             height 0.386  canvas 859x825  baseline 821  anchor 384
+  hale            height 0.420  canvas 588x808  baseline 804  anchor 246
+  hales_shadow    height 0.504  canvas 960x957  baseline 953  anchor 497
+  hollow_man      height 0.420  canvas 527x798  baseline 794  anchor 281
+  jungle_buzzard  height 0.315  canvas 798x602  baseline 598  anchor 382
+  lamplighter     height 0.462  canvas 616x877  baseline 873  anchor 267
+  mack            height 0.420  canvas 612x798  baseline 794  anchor 151
+  masked_guest    height 0.420  canvas 481x798  baseline 794  anchor 246
+  mugger          height 0.420  canvas 621x807  baseline 803  anchor 265
+  nightbird       height 0.420  canvas 496x823  baseline 819  anchor 151
+  pale_crawler    height 0.092  canvas 917x285  baseline 281  anchor 441
+  peacoat         height 0.630  canvas 969x1194  baseline 1190  anchor 412
+  penhallow       height 0.441  canvas 811x838  baseline 834  anchor 346
+  picket_captain  height 0.525  canvas 750x996  baseline 992  anchor 356
+  pickpocket      height 0.420  canvas 601x798  baseline 794  anchor 260
+  precinct_dick   height 0.420  canvas 509x798  baseline 794  anchor 201
+  professor       height 0.420  canvas 625x802  baseline 798  anchor 393
+  ragman          height 0.420  canvas 943x798  baseline 794  anchor 467
+  ragpicker       height 0.420  canvas 864x798  baseline 794  anchor 492
+  runner          height 0.399  canvas 521x759  baseline 755  anchor 99
+  sandhog         height 0.441  canvas 603x838  baseline 834  anchor 301
+  sewer_rat       height 0.105  canvas 439x260  baseline 256  anchor 207
+  torpedo         height 0.420  canvas 582x798  baseline 794  anchor 219
+  usher           height 0.428  canvas 596x814  baseline 810  anchor 298
+  vail            height 0.462  canvas 610x877  baseline 873  anchor 310
+  yard_bull       height 0.420  canvas 747x798  baseline 794  anchor 363
+  casts debtor: June Lacey -> debtor_june; Leon Hatch -> debtor_leon; Fritz Haller -> debtor_haller; Stanley Kowalczyk -> debtor_stanley; a yard man -> debtor_yard_man_1, debtor_yard_man_2, debtor_yard_man_3
+  person ashworth height 0.433  canvas 255x822  baseline 818  anchor 112  faces left
+  person brakeman height 0.378  canvas 221x719  baseline 715  anchor 119  faces left
+  person bridget  height 0.399  canvas 248x759  baseline 755  anchor 129  faces right
+  person chairman height 0.399  canvas 386x759  baseline 755  anchor 164  faces left
+  person desk_sergeant height 0.399  canvas 417x759  baseline 755  anchor 205  faces left
+  person doc      height 0.378  canvas 310x719  baseline 715  anchor 134  faces left
+  person dot      height 0.357  canvas 230x680  baseline 676  anchor 117  faces right
+  person dot_league height 0.357  canvas 266x680  baseline 676  anchor 119  faces left
+  person drifter  height 0.399  canvas 360x759  baseline 755  anchor 132  faces right
+  person driver   height 0.407  canvas 406x775  baseline 771  anchor 209  faces left
+  person dunne    height 0.441  canvas 362x838  baseline 834  anchor 183  faces left
+  person foreman  height 0.399  canvas 406x759  baseline 755  anchor 203  faces right
+  person hale     height 0.420  canvas 334x798  baseline 794  anchor 169  faces left
+  person housekeeper height 0.399  canvas 212x759  baseline 755  anchor 106  faces right
+  person ida      height 0.370  canvas 243x704  baseline 700  anchor 119  faces left
+  person inspector height 0.407  canvas 282x775  baseline 771  anchor 123  faces right
+  person june     height 0.319  canvas 356x609  baseline 605  anchor 166  faces left
+  person landlady height 0.391  canvas 296x743  baseline 739  anchor 138  faces right
+  person laundry_driver height 0.407  canvas 281x775  baseline 771  anchor 124  faces left
+  person lottie   height 0.399  canvas 337x759  baseline 755  anchor 179  faces left
+  person men_in_the_forms height 0.399  canvas 707x759  baseline 755  anchor 350  faces right
+  person motorman height 0.399  canvas 459x759  baseline 755  anchor 262  faces left
+  person nell     height 0.386  canvas 247x735  baseline 731  anchor 120  faces right
+  person old_miner height 0.399  canvas 446x759  baseline 755  anchor 176  faces left
+  person old_sandhog height 0.399  canvas 438x759  baseline 755  anchor 241  faces right
+  person rosa     height 0.399  canvas 238x759  baseline 755  anchor 78  faces right
+  person sorkin   height 0.378  canvas 400x719  baseline 715  anchor 199  faces left
+  person strikers height 0.399  canvas 899x759  baseline 755  anchor 436  faces left
+  person super    height 0.391  canvas 354x743  baseline 739  anchor 181  faces right
+  person trapped_sandhog height 0.210  canvas 907x403  baseline 399  anchor 382  faces left
+  person tuesday  height 0.391  canvas 407x743  baseline 739  anchor 228  faces right
+  person vendor   height 0.407  canvas 329x775  baseline 771  anchor 149  faces left
+  raining: bg/district/narrows, bg/case/a_truck_off_pier_nine_act1, bg/case/the_paddy_wagon_act1, bg/case/the_roofs, bg/case/two_drunks_swinging_act1
+  stage cuts: bg/district/flats (0 occluders, ways cellar_door); bg/case/a_clean_pair_of_hands (0 occluders, ways coal_hatch); bg/case/a_truck_off_pier_nine_act1 (0 occluders, ways cab_window); bg/case/ashworth_study (0 occluders, ways mirror); bg/case/big_sals_back_office (1 occluders); bg/case/chalk_on_the_water_tower (0 occluders, ways yard_office); bg/case/dips_on_the_trolley_act1 (0 occluders, ways trolley_door); bg/case/ninth_street_shakedown (1 occluders); bg/case/rats_in_the_coal_cellar_act1 (0 occluders, ways chute coal); bg/case/shell_game_act1 (1 occluders); bg/case/somebodys_been_in_her_room (4 occluders, ways window); bg/case/the_gray_homburg (0 occluders, ways warehouse_door); bg/case/the_jungle_under_the_viaduct (0 occluders, ways arch); bg/case/the_paddy_wagon_act1 (1 occluders, ways wagon); bg/case/wine_cellar (1 occluders, ways drain); bg/case/last_call_at_the_gilded_bell (2 occluders, ways kitchen_door front_door); bg/case/the_civic_improvement_ball (0 occluders, ways mirror service_door); bg/case/under_crown_hill (0 occluders, ways mirror)
+  warning: card/ace_in_the_hole: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/applejack: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/back_alley_rules: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/bluff: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/case_board: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/clear_your_head: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/closing_in: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/cold_feet: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/combination: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/cross_reference: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/deduce: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/double_cross: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/double_dealing: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/double_shift: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/dragnet: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/duck: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/dutch_courage: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/elementary: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/eureka: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/every_angle: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/eyes_open: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/fire_escape: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/flurry: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/follow_the_trail: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/get_under_his_skin: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/grease_palm: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/gumshoe: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/hangover: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/haymaker: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/inside_man: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/iron_jaw: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/jab: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/jimmy: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/knuckle_up: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/lateral_thinking: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/leap_of_logic: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/low_blow: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/mean_drunk: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/mind_palace: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/night_shift: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/off_the_books: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/paper_trail: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/peephole: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/pick_the_lock: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/rough_up: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/rumor_mill: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/sacramental_wine: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/second_opinion: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/shoe_leather: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/shot_of_rye: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/snap_judgment: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/sneaky_pete: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/snoop: 1672x941, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/squeeze: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/stack_the_deck: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/sweet_talk: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/talk_him_down: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/telegraphed: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/the_long_con: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/train_of_thought: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/twist_the_knife: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/under_the_table: 1774x887, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/walk_it_off: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/airtight_case: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/dead_to_rights: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/method: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/on_the_payroll: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/rub_salt_in: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: card/throw_the_book: 1536x1024, not the catalog's 1536x512 shape; kept whole at 1536 wide
+  warning: relic/field_glasses: the figure touches its raw canvas's bottom edge (cut by the generator?)
+  Act 1 has no final for 0 images:
+wrote <worktrees>/big-fluffy-claude-going-64a80661/art-runs/yard-noir/final/B/manifest.json

@@ -111,16 +111,17 @@
   "bookkeeper": {
    "height": 0.4074,
    "canvas": [
-    474,
+    530,
     775
    ],
    "baseline": 771,
-   "anchor": 169,
+   "anchor": 225,
    "facing": "left",
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "contact"
    ]
   },
   "bootlegger": {
@@ -151,7 +152,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "defeat"
    ]
   },
   "butler": {
@@ -172,16 +174,17 @@
   "chorister": {
    "height": 0.42,
    "canvas": [
-    499,
+    618,
     833
    ],
    "baseline": 829,
-   "anchor": 180,
+   "anchor": 299,
    "facing": "left",
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "contact"
    ]
   },
   "coyle": {
@@ -364,7 +367,8 @@
     "attack1",
     "attack2",
     "hit",
-    "defeat"
+    "defeat",
+    "contact"
    ]
   },
   "flatfoot": {
@@ -395,7 +399,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "recover"
    ]
   },
   "guest_from_below": {
@@ -416,7 +421,7 @@
   "gus": {
    "height": 0.3864,
    "canvas": [
-    731,
+    859,
     825
    ],
    "baseline": 821,
@@ -425,7 +430,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "defeat"
    ]
   },
   "hale": {
@@ -550,7 +556,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "recover"
    ]
   },
   "nightbird": {
@@ -602,7 +609,7 @@
   "penhallow": {
    "height": 0.441,
    "canvas": [
-    751,
+    803,
     838
    ],
    "baseline": 834,
@@ -611,7 +618,9 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "contact",
+    "defeat"
    ]
   },
   "picket_captain": {
@@ -627,7 +636,8 @@
     "idle",
     "attack",
     "hit",
-    "contact"
+    "contact",
+    "defeat"
    ]
   },
   "pickpocket": {
@@ -642,7 +652,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "recover"
    ]
   },
   "precinct_dick": {
@@ -663,16 +674,17 @@
   "professor": {
    "height": 0.42,
    "canvas": [
-    577,
+    625,
     802
    ],
    "baseline": 798,
-   "anchor": 345,
+   "anchor": 393,
    "facing": "left",
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "contact"
    ]
   },
   "ragman": {
@@ -735,7 +747,8 @@
     "idle",
     "attack",
     "hit",
-    "contact"
+    "contact",
+    "defeat"
    ]
   },
   "sewer_rat": {

@@ -281,35 +281,60 @@
    "ok": 3,
    "failed": 0,
    "skipped": 0
+  },
+  {
+   "run": "t5a",
+   "start_utc": "2026-12-08T03:08:58Z",
+   "wall_seconds": 315,
+   "ok": 14,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "run": "t5b",
+   "start_utc": "2026-12-08T03:22:38Z",
+   "wall_seconds": 133,
+   "ok": 5,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "run": "t5c",
+   "start_utc": "2026-12-08T03:30:18Z",
+   "wall_seconds": 67,
+   "ok": 1,
+   "failed": 0,
+   "skipped": 0
   }
  ],
  "totals": {
-  "jobs": 535,
-  "ok": 535,
-  "failed": 0,
+  "jobs": 549,
+  "ok": 548,
+  "failed": 1,
   "not_run": 0,
   "made_in_pilot": 28,
   "made_in_full": 195,
   "held_back": 0,
-  "transparent": 318,
-  "gate_pass": 115,
-  "gate_fail": 203,
+  "transparent": 332,
+  "gate_pass": 120,
+  "gate_fail": 211,
   "made_in_redo": 32,
   "made_in_touchup": 6,
   "made_in_topup": 61,
   "made_in_acts": 101,
   "made_in_hub": 36,
   "made_in_topup4": 76,
-  "gate_edge_pass": 303,
-  "gate_edge_fail": 15,
-  "pass": 535,
-  "reject": 0,
+  "made_in_topup5": 13,
+  "gate_edge_pass": 313,
+  "gate_edge_fail": 18,
+  "pass": 548,
+  "reject": 1,
   "unjudged": 0,
-  "calls_this_run": 608,
+  "calls_this_run": 628,
   "failed_calls_this_run": 10,
-  "batch_wall_seconds": 10977,
-  "image_wall_seconds_this_run": 25517.0,
-  "ok_calls_this_run": 598,
+  "batch_wall_seconds": 11492,
+  "image_wall_seconds_this_run": 26351.2,
+  "ok_calls_this_run": 618,
   "redo_calls": 46,
   "redo_ok_calls": 45,
   "redo_failed_calls": 1,
@@ -327,7 +352,10 @@
   "hub_failed_calls": 0,
   "topup4_calls": 94,
   "topup4_ok_calls": 93,
-  "topup4_failed_calls": 1
+  "topup4_failed_calls": 1,
+  "topup5_calls": 20,
+  "topup5_ok_calls": 20,
+  "topup5_failed_calls": 0
  },
  "images": {
   "char/augie/idle": {
@@ -951,6 +979,23 @@
    ],
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/topup4.json"
+  },
+  "char/augie/recover": {
+   "kind": "char",
+   "status": "failed",
+   "made_in": null,
+   "raw": null,
+   "matte": null,
+   "gate": null,
+   "gate_edge": null,
+   "attempts": 3,
+   "failures": [],
+   "wall_seconds": null,
+   "tool_seconds": null,
+   "mode": null,
+   "size": null,
+   "verdict": "reject",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
   },
   "char/big_sal/idle": {
    "kind": "char",
@@ -15225,6 +15270,43 @@
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/topup4.json"
   },
+  "char/picket_captain/defeat": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.picket_captain.defeat.png",
+   "matte": "art-runs/yard-noir/matte/B/char.picket_captain.defeat.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "components 2 (want 1)"
+    ],
+    "alpha": "real",
+    "components": 2,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 0.8624,
+    "background_share": 0.7568,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": false,
+    "why": [
+     "components 2 (want 1)"
+    ]
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 57.0,
+   "tool_seconds": 30.1,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
   "char/sandhog/contact": {
    "kind": "char",
    "status": "ok",
@@ -15257,6 +15339,44 @@
    ],
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/topup4.json"
+  },
+  "char/sandhog/defeat": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.sandhog.defeat.png",
+   "matte": "art-runs/yard-noir/matte/B/char.sandhog.defeat.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "components 2 (want 1)",
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 2,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 0.9356,
+    "background_share": 0.6402,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": false,
+    "why": [
+     "components 2 (want 1)"
+    ]
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 75.1,
+   "tool_seconds": 43.9,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
   },
   "char/bootlegger/contact": {
    "kind": "char",
@@ -15461,6 +15581,384 @@
    ],
    "verdict": "pass",
    "verdict_file": "art-runs/yard-noir/qa/B/topup4.json"
+  },
+  "char/mugger/recover": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.mugger.recover.png",
+   "matte": "art-runs/yard-noir/matte/B/char.mugger.recover.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6941,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 65.2,
+   "tool_seconds": 28.8,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/goon/recover": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.goon.recover.png",
+   "matte": "art-runs/yard-noir/matte/B/char.goon.recover.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6482,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 63.1,
+   "tool_seconds": 34.3,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/pickpocket/recover": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.pickpocket.recover.png",
+   "matte": "art-runs/yard-noir/matte/B/char.pickpocket.recover.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6692,
+    "specks_dropped_px": 1
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 57.2,
+   "tool_seconds": 31.7,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/chorister/contact": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.chorister.contact.png",
+   "matte": "art-runs/yard-noir/matte/B/char.chorister.contact.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6157,
+    "specks_dropped_px": 2
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 60.7,
+   "tool_seconds": 34.4,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/bookkeeper/contact": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.bookkeeper.contact.png",
+   "matte": "art-runs/yard-noir/matte/B/char.bookkeeper.contact.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.7265,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 69.6,
+   "tool_seconds": 37.9,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/professor/contact": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.professor.contact.png",
+   "matte": "art-runs/yard-noir/matte/B/char.professor.contact.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6816,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 63.7,
+   "tool_seconds": 37.2,
+   "mode": "RGBA",
+   "size": [
+    1199,
+    1312
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/penhallow/contact": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.penhallow.contact.png",
+   "matte": "art-runs/yard-noir/matte/B/char.penhallow.contact.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.5772,
+    "specks_dropped_px": 2
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 67.4,
+   "tool_seconds": 40.7,
+   "mode": "RGBA",
+   "size": [
+    1199,
+    1312
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/penhallow/defeat": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.penhallow.defeat.png",
+   "matte": "art-runs/yard-noir/matte/B/char.penhallow.defeat.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "components 3 (want 1)",
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 3,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 0.9749,
+    "background_share": 0.5576,
+    "specks_dropped_px": 6
+   },
+   "gate_edge": {
+    "pass": false,
+    "why": [
+     "components 3 (want 1)"
+    ]
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 63.4,
+   "tool_seconds": 38.1,
+   "mode": "RGBA",
+   "size": [
+    1199,
+    1312
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/dunne/contact": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.dunne.contact.png",
+   "matte": "art-runs/yard-noir/matte/B/char.dunne.contact.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.6405,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 2,
+   "failures": [],
+   "wall_seconds": 67.5,
+   "tool_seconds": 34.6,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/bouncer/defeat": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.bouncer.defeat.png",
+   "matte": "art-runs/yard-noir/matte/B/char.bouncer.defeat.png",
+   "gate": {
+    "pass": true,
+    "why": [],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 2,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.5981,
+    "specks_dropped_px": 1
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 58.2,
+   "tool_seconds": 28.5,
+   "mode": "RGBA",
+   "size": [
+    1024,
+    1536
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
+  },
+  "char/gus/defeat": {
+   "kind": "char",
+   "status": "ok",
+   "made_in": "topup5",
+   "raw": "art-runs/yard-noir/raw/B/char.gus.defeat.png",
+   "matte": "art-runs/yard-noir/matte/B/char.gus.defeat.png",
+   "gate": {
+    "pass": false,
+    "why": [
+     "fringe 3 px"
+    ],
+    "alpha": "real",
+    "components": 1,
+    "fringe_px": 3,
+    "edge_px": 1,
+    "largest_share": 1.0,
+    "background_share": 0.615,
+    "specks_dropped_px": 0
+   },
+   "gate_edge": {
+    "pass": true,
+    "why": []
+   },
+   "attempts": 1,
+   "failures": [],
+   "wall_seconds": 66.1,
+   "tool_seconds": 37.1,
+   "mode": "RGBA",
+   "size": [
+    1199,
+    1312
+   ],
+   "verdict": "pass",
+   "verdict_file": "art-runs/yard-noir/qa/B/topup5.json"
   },
   "map/harrow#tile.1": {
    "kind": "part",
