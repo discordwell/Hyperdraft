@@ -1,0 +1,37 @@
+# V1: the retune's tunings in the browser (variants), and the retune's client asks
+
+Notes for unit V1 (docs/yard/harness/BUILD.md section 3) on yard-join. Progress is appended as it goes; a later
+session continues from the last line.
+
+## Start (2026-12-07)
+
+- Head fb38151b (yard-join), origin/yard-trunk de8dadf0 already merged. owner-late-notes.md read: the client stage
+  also owes the three screen-check faults (reward and Study size steps at 1280, FOLLOW's reason at rest, 31 words at
+  rest at 1024) and the unsteady chips of the picture diff.
+- Two tracked files were dirty before this unit started (audio CREDITS.md and manifest.gen.ts, a re-check date only).
+  Not this unit's; left alone.
+
+## Plan
+
+1. core `variant.ts`: the override helpers (from sim/overrides.ts, which re-exports them) and the variant file read
+   into a NamedTuning. content-noir `variants/` holds loose and extra loose (the retune's files, moved, not forked).
+2. Client: Session plays `gameForRun`; the save is read against its tuning's game; the new-run screen chooses the
+   tuning (loose first), `?variant=` preselects it, Play again keeps it; run bar and page title; run log header.
+3. The retune's client asks (gameplay-client-asks.md), each done or given a reason.
+4. Play server: the tunings listed, "draft, not measured", logs where told.
+5. Tests, gfx:input specs (mouse, touch, 1440x900, 1024x768), frames of the new-run screen; the loops green on 4882;
+   one run on each tuning played in a browser, read back with `pnpm sim:runlog`.
+
+## Log
+- 18:55 Step 1 done. core `variant.ts` holds the override helpers (sim/overrides.ts re-exports them, keeps the weight
+  helpers) and reads a variant file (`{ title, about, sets }`, its name its file's) into a NamedTuning. The retune's
+  files moved, byte for byte, to `content-noir/variants/` (extra-loose.ts; loose.ts new; index.ts lists them, a test
+  holds that every file is listed). `--variant NAME` on the sim's flags and `pnpm play` (= `--tuning NAME`).
+- 19:05 Step 2 (client) done: Session plays `gameForRun` (constructor's observe too: a bug I made and caught), the
+  save names its variant and is read against its variant's hash; `readSave(store, game, page)` refuses another
+  variant's save as `otherVariant` (title: "Your saved run is Extra loose." and CONTINUE IT, a link to
+  `?variant=extra-loose`); the new-run screen's choice (loose first, `?variant=` or VITE_YARD_TUNING preselects, a run
+  of another variant moves the address); AGAIN keeps the run's variant; run bar: the title off the fight, a `plus`
+  mark on it (the fight's 30 words); page title `Four Dollars · Extra loose · <commit>`; the record's header names it.
+  save-format.json gains `variants` (each variant's content hash). Rest reads BoardView.restHeals; previewRest and
+  restHeal removed.

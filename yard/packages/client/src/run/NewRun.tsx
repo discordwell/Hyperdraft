@@ -6,8 +6,15 @@
 // numbers; HARD's note is its tooltip.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (the line under NEW RUN says so).
+//
+// The variant (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the
+// game's variants side by side above REGULAR and HARD, loose first, each its title with its sentence as a tooltip; the
+// page's `?variant=` preselects one. The run's start numbers are the chosen variant's.
 
+import type { TuningName } from "@yard/core";
+import { variantsOf, withNamedTuning } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { slotEnvelope } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
@@ -19,12 +26,37 @@ export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rule
 /** Story bible part 2 §1: the line that sets the tone, word for word. */
 const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.";
 
+/** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
+function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {
+  const tip = useTip({ title: props.title, line: props.about });
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={props.chosen}
+      {...tip}
+      data-control={`variant-${props.name}`}
+      data-variant={props.name}
+      data-chosen={props.chosen ? "true" : undefined}
+      className={props.chosen ? "spot-fill" : undefined}
+      onClick={props.onChoose}
+      style={{ flex: 1, padding: "8px 12px", fontSize: "var(--fs-lg)", borderColor: props.chosen ? "var(--spot)" : undefined, whiteSpace: "nowrap" }}
+    >
+      {props.title.toUpperCase()}
+    </button>
+  );
+}
+
 export function NewRun() {
   const store = useStore();
   const snap = useSnap();
-  const env = snap.save.kind === "ok" && snap.save.envelope.state.screen.screen !== "over" ? snap.save.envelope : null;
-  const economy = store.game.content.economy;
-  const deck = store.game.content.starterDeck.length;
+  const slot = slotEnvelope(snap.save);
+  const env = slot !== null && slot.state.screen.screen !== "over" ? slot : null;
+  const variants = variantsOf(store.pageGame);
+  // The start's numbers as the chosen variant sets them.
+  const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
+  const economy = game.content.economy;
+  const deck = game.content.starterDeck.length;
   const hard = useTip({ title: "Hard", line: "Harder cases and fewer chances. The wiki's difficulty page has its rules." });
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
@@ -49,6 +81,13 @@ export function NewRun() {
           <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
             This replaces the run in progress: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
           </p>
+        )}
+        {variants.length > 1 && (
+          <div role="radiogroup" aria-label="Variant" data-region="variants" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+            {variants.map((v) => (
+              <VariantOption key={v.name} name={v.name} title={v.title} about={v.about} chosen={snap.variant === v.name} onChoose={() => store.chooseVariant(v.name)} />
+            ))}
+          </div>
         )}
         <button type="button" data-control="regular" className="spot-fill" style={{ ...option, borderColor: "var(--spot)" }} onClick={() => store.newRun("regular")}>
           REGULAR

@@ -34,7 +34,7 @@ import { act2Leads } from "./act2/leads.ts";
 import { act2Flags } from "./act2/flags.ts";
 import { laterPeople } from "./act2/people.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
-import { noirTunings } from "./tunings/index.ts";
+import { noirTunings } from "../variants/index.ts";
 
 export const content: Content = {
   name: "noir",
@@ -104,4 +104,4 @@ export * from "./story/index.ts";
 export type { StateFacts, Telling } from "./telling.ts";
 export { arrivalWhy, arrivalsOf, didOf, placeOf, toldFromState, toldOf } from "./telling.ts";
 export { wiki } from "./wiki/index.ts";
-export { EXTRA_LOOSE, LOOSE } from "./tunings/index.ts";
+export { EXTRA_LOOSE, LOOSE } from "../variants/index.ts";

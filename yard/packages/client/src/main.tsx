@@ -8,6 +8,7 @@ import "@fontsource/source-serif-4/600.css";
 import "@fontsource/courier-prime/400.css";
 import { createRoot } from "react-dom/client";
 import { noir } from "@yard/content-noir";
+import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { Store } from "./shared/app/store.ts";
@@ -52,8 +53,18 @@ const runlog = params.has("hooks")
       randomId: () => crypto.randomUUID(),
       enabled: readSettings(storage).record,
     });
+// The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=extra-loose` in the address, else
+// the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
+// name the game does not have is ignored. A new run under another variant moves the address with it.
+const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
 const store = new Store({
   game: noir,
+  variant,
+  onVariant: (name) => {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", name);
+    history.replaceState(history.state, "", url);
+  },
   clock,
   storage,
   strict: import.meta.env.DEV,

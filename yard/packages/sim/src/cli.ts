@@ -4,7 +4,8 @@
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
-//   --tuning NAME               play the game under its named tuning (loose, extra-loose; BRIEF 5.11), before any override
+//   --variant NAME              play the game under its variant (loose, extra-loose; BRIEF 5.11; core variant.ts), before any override
+//   --tuning NAME               the same as --variant NAME (the variants' older name)
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
 //   --relic id                  hold the relic from the run's start, repeatable
@@ -177,6 +178,10 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         else named = v;
         break;
       }
+      case "--variant":
+        // BUILD.md V1: the game's variant by name, as the client's ?variant= and `pnpm play --variant` take it.
+        named = next();
+        break;
       case "--content":
         content.push(parseOverride(next()));
         break;

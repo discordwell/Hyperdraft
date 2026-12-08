@@ -1,5 +1,5 @@
-// The text game: `pnpm play [--seed N] [--hard] [--tuning NAME] [--json] [--example ID] [--runlog FILE [--who
-// human|NAME]]` (NAME: one of the game's named tunings, BRIEF 5.11; default its own). Reads one command a line from
+// The text game: `pnpm play [--seed N] [--hard] [--variant NAME] [--json] [--example ID] [--runlog FILE [--who
+// human|NAME]]` (NAME: one of the game's variants, BRIEF 5.11, core variant.ts; default its own; --tuning is its older name). Reads one command a line from
 // stdin, prints the screen after each. With --json, prints the Observation and the named actions as one JSON line per
 // state (for agents). With --runlog, writes the run's log (BRIEF 5.13, src/runlog) to FILE as it is played, in the
 // format the client and the sim's bots write: played by a model named NAME (default "text"), or by a person with
@@ -46,12 +46,13 @@ function parseArgs(argv: readonly string[]): Options {
     }
     else if (a === "--json") json = true;
     else if (a === "--example") example = argv[++i] ?? null;
-    else if (a === "--tuning") tuning = argv[++i] ?? null;
+    // BUILD.md V1: --variant names the game's variant as the client's ?variant= does; --tuning is its older name.
+    else if (a === "--tuning" || a === "--variant") tuning = argv[++i] ?? null;
     else if (a === "--seed") {
       const v = Number(argv[++i]);
       if (!Number.isSafeInteger(v) || v < 0 || v > 0xffffffff) throw new Error("--seed takes an integer from 0 to 4294967295");
       n = v;
-    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--tuning NAME] [--json] [--example ${examples.map((e) => e.id).join("|")}] [--runlog FILE [--who human|NAME]]`);
+    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--variant NAME] [--json] [--example ${examples.map((e) => e.id).join("|")}] [--runlog FILE [--who human|NAME]]`);
   }
   return { seed: n, hard, json, example, tuning, runlog, who };
 }

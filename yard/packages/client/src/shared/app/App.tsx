@@ -34,6 +34,8 @@ import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
 import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
+import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
+import { skin } from "../theme/skin.ts";
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
@@ -98,6 +100,13 @@ export function App() {
     document.body.dataset["inert"] = String(snap.inert);
     document.body.dataset["hub"] = snap.hub.at;
   }, [snap.screen, snap.busy, snap.inert, snap.hub.at]);
+
+  // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
+  // run, else the new run's choice.
+  const shownVariant = snap.obs?.run.tuning ?? variantShown(store.pageGame, snap.variant);
+  useEffect(() => {
+    document.title = pageTitle(skin.title.name, shownVariant, BUILD_COMMIT);
+  }, [shownVariant?.name, shownVariant?.isDefault]);
 
   useEffect(() => {
     if (snap.screen === "room9") setSpotAct("none");

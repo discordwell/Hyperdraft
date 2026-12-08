@@ -5,7 +5,7 @@
 // it never offers to continue a run the title will not load.
 
 import type { Game } from "@yard/core";
-import { SCHEMA } from "@yard/core";
+import { SCHEMA, variantsOf, withNamedTuning } from "@yard/core";
 import { SAVE_KEY, hashOf } from "./save.ts";
 
 export type SaveFormat = {
@@ -14,9 +14,13 @@ export type SaveFormat = {
   /** The envelope fields `readSave` checks: a save loads only when all three match. */
   readonly v: 1;
   readonly schema: number;
+  /** The default variant's content hash. */
   readonly contentHash: string;
+  /** Each variant's content hash by name (BUILD.md V1): a save carries the hash of the variant it plays. */
+  readonly variants: Readonly<Record<string, string>>;
 };
 
 export function saveFormat(game: Game): SaveFormat {
-  return { key: SAVE_KEY, v: 1, schema: SCHEMA, contentHash: hashOf(game) };
+  const variants = Object.fromEntries(variantsOf(game).map((v) => [v.name, hashOf(withNamedTuning(game, v.name))]));
+  return { key: SAVE_KEY, v: 1, schema: SCHEMA, contentHash: hashOf(game), variants };
 }
