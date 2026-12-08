@@ -19,7 +19,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Shape } from "./engine.tsx";
-import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "./table.tsx";
+import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -72,6 +72,8 @@ export function Fight(props: Props) {
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
+  // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
+  const held = presentedHand(m)!;
   const act = (key: ActionKey) => send({ kind: "act", key });
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
@@ -127,12 +129,12 @@ export function Fight(props: Props) {
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
           <Counter glyph="energy" n={v?.energy ?? enc.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
-          <Counter glyph="draw" n={enc.unseenCount} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
-          <Counter glyph="discard" n={enc.discard.length} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
+          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>
         <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h }}>
-          {l.slots(enc.hand.length).map((r, i) => {
-            const h = enc.hand[i];
+          {l.slots(held.hand.length).map((r, i) => {
+            const h = held.hand[i];
             const style = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
             if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
@@ -171,7 +173,7 @@ export function Fight(props: Props) {
         </div>
       </div>
       <DragLayer faceOf={(uid) => {
-        const h = enc.hand.find((x) => x.uid === uid);
+        const h = held.hand.find((x) => x.uid === uid);
         return h === undefined ? null : faceOf(h);
       }} w={CARD.w} h={CARD.h} />
     </div>

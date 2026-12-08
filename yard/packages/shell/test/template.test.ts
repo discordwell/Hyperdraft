@@ -84,6 +84,34 @@ describe("the client template", () => {
       }
   });
 
+  // Regression (2026-12-08, the X5 check played by mouse): the fight drew the hand and its piles from the page's
+  // observation, the one before the step, so through the enemies' whole turn the old hand stood with the new turn's
+  // energy, and at the replay's end all five cards and both piles changed in one frame. They follow the presented view.
+  it("draws the hand and its piles as the replay folds them, not as they stood before the step", async () => {
+    const { presentedHand } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");
+    const e = template.engine;
+    const s0 = e.newRun({ seed: 1, difficulty: "regular", variant: null }, e.profiles.fresh);
+    const o0 = e.observe(s0);
+    expect(o0.screen.view).toBe("encounter");
+    const end = e.legal(o0).find((l) => l.action.t === "endTurn")!;
+    const r = e.step(s0, end.key);
+    if (!r.ok) throw new Error(r.reason);
+    const o1 = e.observe(r.state);
+    const uids = (o: typeof o0) => (o.screen.view === "encounter" ? o.screen.hand.map((h) => h.uid as unknown as number) : []);
+    expect(uids(o1)).not.toEqual(uids(o0));
+    // Before the replay folds anything: the old hand. Once it has folded the whole turn: the new hand, as the engine says.
+    const at = (view: ReturnType<typeof e.present>) => presentedHand({ obs: o1, shown: o0, view })!;
+    expect(at(e.present(s0)).hand.map((h) => h.uid)).toEqual(uids(o0));
+    let v = e.present(s0);
+    const events = r.log.flatMap(function flat(x): typeof r.log[number][] {
+      return "children" in x ? x.children.flatMap(flat) : [x];
+    });
+    for (const ev of events) v = e.fold(v, ev as never);
+    const done = at(v);
+    expect(done.hand.map((h) => h.uid)).toEqual(uids(o1));
+    if (o1.screen.view === "encounter") expect([done.draw, done.discard]).toEqual([o1.screen.unseenCount, o1.screen.discard.length]);
+  });
+
   // Regression (2026-12-08, the stub's fight at 1024 by 768): the hand's fifth slot ran under UNDO.
   it("keeps the hand's slots clear of the band's right column, UNDO and END TURN", async () => {
     const { END_COLUMN, layoutOf } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/table.tsx"))) as typeof import("../../../harness/scaffold/client/table.tsx");

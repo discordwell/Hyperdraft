@@ -78,6 +78,32 @@ export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
 }
 
+/** A card in the hand as the page draws it: its face, and whether it can be played now. */
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+
+/**
+ * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
+ * folds and a drawn card comes in when its draw folds, as the first game's client draws them. A card is faced from the
+ * newest observation, else the page's, else the deck; it can be played only as the newest observation says.
+ */
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number; readonly discard: number } | null {
+  const page = encounterOf(m.shown ?? m.obs);
+  if (page === null) return null;
+  const newest = encounterOf(m.obs);
+  const v = m.view?.encounter ?? null;
+  const faces = new Map<number, CardFaceView & { readonly uid: number }>();
+  for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
+  for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
+  const uids = v === null ? page.hand.map((h) => h.uid as unknown as number) : v.hand.map((h) => h.uid as unknown as number);
+  const hand = uids.flatMap((uid) => {
+    const f = faces.get(uid);
+    return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
+  });
+  return { hand, draw: v?.unseen.length ?? page.unseenCount, discard: v?.discard.length ?? page.discard.length };
+}
+
 /** How heavy an enemy moves, by its role. */
 export function weightOf(def: string): Weight {
   const role = game.content.enemies[def as keyof typeof game.content.enemies]?.role;
