@@ -72,3 +72,13 @@ Builder's progress log. The record for the graphics lane is harness-HB-art.md.
   --from/--out without an art run). catalog.test.ts moved to lamp/lamp-lit and the stub; check.test.ts uses the
   scaffold's own pack, and the second game's partial-read copy is dropped (the control test covers it; its python
   test lives in its art run). screens.test.ts: moving to controls and the first game.
+
+## End (2026-12-08)
+
+- Green at this head: tsc (tools/art, tools/art/check, harness, games/four-dollars/art, tools/audio, loops,
+  packages/client, tsconfig.test.json); art check tests 58/58 with the trunk-state first-game art (45 + 13 skipped
+  without); art tool tests 57/57; python unittest 3/3; harness tests 111/111; brief 64/64; story 41 (+1 skipped);
+  intake 67/67; yard ledger check ok. origin/yard-trunk is contained in the branch; pushed.
+- Not run: pnpm game as one loop, the harness dry run, pnpm gfx; no picture generated; the finals on the second
+  game's own raw pictures (it has no raw folder: its finals are keep.py's copies).
+- Record: harness-HB-art.md. BUILD.md row and DESIGN 7.3 lines committed.
