@@ -15,7 +15,8 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
-import { artPlan, catalogFor, contextFor, formatPlan, loadGame, packetPath, tablesFromData } from "./catalog.ts";
+import { artPlan, catalogFor, contextFor, diskAt, diskFigure, formatPlan, loadGame, packetPath, tablesFromData } from "./catalog.ts";
+import { GiB, testVolume } from "../../harness/run/disk.ts";
 import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import { actsIn, parsePacket } from "./packets.ts";
@@ -291,6 +292,34 @@ describe("a second game's pose plan", () => {
     ]);
     expect(cat.jobs.find((j) => j.key === "char/keeper/attack")!.prompt).toContain('the move called "Toll"');
     expect(cat.skipped.find((s) => s.key === "char/lantern_moth/guard")?.why).toBe("no words for lantern_moth's pose guard in the art tables (cast.lantern_moth.poses)");
+  });
+});
+
+// Regression (HB): the second game's disk plan was sized at 100 pictures when it started, a constant passed to `yard
+// new`, and nothing sized it again once the game had content; a batch of 300 to 500 would have filled the volume. The
+// catalog every art stage runs now sizes it at the art plan's figure and refuses to write jobs the volume cannot hold.
+describe("the disk plan at the art plan's figure", () => {
+  const plan = artPlan(loaded(scratchRoot()), { style: "L", recipe });
+  const repo = resolve(YARD, "..");
+  const m: Manifest = manifestAt(repo);
+
+  it("takes the art plan's budget once the content counts, and the catalog's pictures while it is the scaffold's", () => {
+    expect(diskFigure(plan, 5)).toEqual({ pictures: plan.budget, why: expect.stringMatching(/^the art plan's budget: 23 pictures/) });
+    const [rounds, share] = LIMITS["rounds.art-redo"].value;
+    const scaffold = { ...plan, scaffold: ["cards:scaffold_strike"] };
+    expect(diskFigure(scaffold, 40)?.pictures).toBe(40 + rounds * Math.ceil((40 * share) / 100));
+    expect(diskFigure(scaffold, null)).toBeNull();
+  });
+
+  it("sizes the plan's pictures at the figure, and fails a volume that does not hold it with the floor", () => {
+    const figure = { pictures: 400, why: "a test" };
+    const room = mkdtempSync(join(tmpdir(), "yard-disk-"));
+    const big = diskAt(m, figure, testVolume(room, 200 * GiB));
+    expect(big.ok).toBe(true);
+    expect(big.lines.join("\n")).toMatch(/the pictures, 400 of them, held twice/);
+    const small = diskAt(m, figure, testVolume(room, 6 * GiB));
+    expect(small.ok).toBe(false);
+    expect(small.lines.at(-1)).toMatch(/refused, .* short/);
   });
 });
 

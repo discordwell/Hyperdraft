@@ -32,6 +32,8 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, packUrl, readManifest, withoutGame } from "../../packages/core/node/manifest.ts";
 import { scaffoldIn } from "../../harness/scaffold/mark.ts";
 import { LIMITS } from "../../harness/targets.ts";
+import type { Volume } from "../../harness/run/disk.ts";
+import { measuredInputs, planFits, planFor, planLines, volumeAt } from "../../harness/run/disk.ts";
 import type { Amendment, Amendments, ArtCatalog, ArtPaths, ArtTables, BriefCount, Drawn, Job, Need, Picture, Skip, Status, Subjects } from "./jobs.ts";
 import { NEEDS, NO_SUBJECTS, buildArtCatalog, cap, cardPicture, countBriefs, isSkip, relicPicture, sentence, skipAs } from "./jobs.ts";
 import type { FinalsData } from "./finals.ts";
@@ -448,6 +450,32 @@ export function formatPlan(p: ArtPlan): string {
 }
 
 // ---------------------------------------------------------------------------
+// The disk plan at the art plan's figure (DESIGN 2.5, 7.2). A run's disk plan was sized when it started, before the
+// game had content (the second game's at 100 pictures, `yard new --pictures`); the art plan counts what the game will
+// make. So the catalog, which every art stage runs before it generates, sizes the plan again at the art plan's figure
+// and refuses to write a batch's jobs when this volume does not hold it with the floor.
+
+/** The figure the disk plan is sized at, and where it comes from. */
+export type DiskFigure = { readonly pictures: number; readonly why: string };
+
+/**
+ * The art plan's budget (its pictures and the redo allowance) once the content counts; while the content is the
+ * scaffold's, the pictures this catalog makes, with the same allowance on them (null when there is no catalog yet).
+ */
+export function diskFigure(plan: ArtPlan, making: number | null): DiskFigure | null {
+  if (plan.scaffold.length === 0) return { pictures: plan.budget, why: `the art plan's budget: ${plan.pictures} pictures and the redo allowance of ${plan.redo.pictures}` };
+  if (making === null) return null;
+  const [rounds, share] = LIMITS["rounds.art-redo"].value;
+  const redo = rounds * Math.ceil((making * share) / 100);
+  return { pictures: making + redo, why: `the content is the scaffold's, so the pictures this catalog makes: ${making}, and the redo allowance of ${redo}` };
+}
+
+/** The disk plan at a figure, and whether the volume holds it with the floor: the lines to print, and the verdict. */
+export function diskAt(m: Manifest, figure: DiskFigure, volume: Volume = volumeAt(m.root)): { readonly ok: boolean; readonly lines: readonly string[] } {
+  const plan = planFor(m.id, measuredInputs(m.root, m.id, { pictures: figure.pictures, artRun: m.art === undefined ? null : join(m.root, m.art.run) }));
+  const fit = planFits(plan, volume);
+  return { ok: fit.ok, lines: [`disk: the plan at ${figure.pictures} pictures (${figure.why})`, ...planLines(plan), ...fit.lines] };
+}
 
 /** Builds a game's catalog for one style: its packet, its tables, its paths. */
 export function catalogFor(l: Loaded, style: string, paths: ArtPaths): { readonly cat: ArtCatalog; readonly tables: ArtTables; readonly recipe: Recipe } {
@@ -485,7 +513,11 @@ async function main(argv: readonly string[]): Promise<number> {
     } catch {
       recipe = null; // a packet not in the one format: the plan is counted without prompts, as with none
     }
-    console.log(formatPlan(artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) })));
+    const plan = artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) });
+    console.log(formatPlan(plan));
+    const figure = diskFigure(plan, null);
+    if (figure === null) console.log("  disk: the art plan counts no picture yet, so the run's disk plan stands; each art stage's catalog sizes it again");
+    else for (const line of diskAt(m, figure).lines) console.log(`  ${line}`);
     return 0;
   }
   if (style === null) {
@@ -497,6 +529,14 @@ async function main(argv: readonly string[]): Promise<number> {
   const { cat, tables } = catalogFor(l, style, paths);
   const only = flag("--only")?.split(",");
   const jobs = only === undefined ? cat.jobs : cat.jobs.filter((j) => only.includes(j.kind));
+  // Each art stage sizes the disk plan again at the art plan's figure before it generates (2.5): no jobs are written
+  // for a batch this volume cannot hold with the floor.
+  const disk = diskAt(m, diskFigure(artPlan(l, { style, recipe: null, paths }), cat.sheets.length + cat.jobs.length)!);
+  if (!disk.ok) {
+    for (const line of disk.lines) console.error(line);
+    console.error(`${m.id}: no jobs written: this volume does not hold the disk plan at the art plan's figure with the floor (pnpm yard reap disk --game ${m.id}; pnpm yard reap output)`);
+    return 2;
+  }
   mkdirSync(paths.jobsDir, { recursive: true });
   writeFileSync(join(paths.jobsDir, "sheets.json"), `${JSON.stringify(cat.sheets, null, 1)}\n`);
   writeFileSync(join(paths.jobsDir, "jobs.json"), `${JSON.stringify(jobs, null, 1)}\n`);
@@ -519,6 +559,7 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log(briefs("card", cat.briefs.card));
   console.log(briefs("relic", cat.briefs.relic));
   for (const n of cat.notes) console.log(`  note: ${n}`);
+  for (const line of disk.lines) console.log(`  ${line}`);
   console.log(`wrote ${join(paths.jobsDir, "sheets.json")} and jobs.json`);
   return 0;
 }
