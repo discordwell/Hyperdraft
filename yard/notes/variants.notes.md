@@ -167,3 +167,7 @@ session continues from the last line.
   fight and first reward on Hard, no page errors, titles "Four Dollars · 73c8ed91-dirty" and "Four Dollars · Extra
   loose · 73c8ed91-dirty"; `pnpm sim:runlog`: 2 runs read, 18 decisions, 0 refused. Screenshots replaced in
   packages/client/shots/variants/.
+- 23:55 The wiki followed the art (its tests held the old: Hale's Shadow shaded, the Runner "drawn with the
+  Pickpocket's figure", the trapped sandhog shown as Section Four's plate). `pnpm game` green at the head (188 files,
+  ledger ok); `pnpm gfx` and `pnpm gfx:input` green on 4882 with final/B (the one new frame finding known: Augie over
+  the trapped sandhog he digs out). The late notes re-read at 121 lines: nothing after 22:55.
