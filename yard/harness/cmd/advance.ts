@@ -451,7 +451,7 @@ async function trunkAtLaunch(o: AdvanceOptions, t: Tx, id: StageId, round: numbe
     case "current":
       return { ok: true, lines: [] };
     case "merged":
-      t.log("trunk", `trunk|${id}|r${round}|p${part}|${m.to}`, { stage: id, round, part, at: "launch", from: m.from, to: m.to });
+      t.log("trunk", `trunk|${id}|r${round}|p${part}|${m.to}`, { stage: id, round, part, when: "launch", from: m.from, to: m.to });
       return { ok: true, lines: [] };
     case "waits": {
       const shown = m.reasons.slice(0, 3).join("; ") + (m.reasons.length > 3 ? `; and ${m.reasons.length - 3} more` : "");
@@ -948,7 +948,7 @@ async function trunkAtGate(a: { readonly repo: string; readonly game: string; re
     case "current":
       return [];
     case "merged":
-      t.log("trunk", `trunk|${a.stage}|r${round}|gate|${m.to}`, { stage: a.stage, round, at: "gate", from: m.from, to: m.to });
+      t.log("trunk", `trunk|${a.stage}|r${round}|gate|${m.to}`, { stage: a.stage, round, when: "gate", from: m.from, to: m.to });
       return [`the lane took the trunk before its gate (${m.from.slice(0, 12)} to ${m.to.slice(0, 12)})`];
     case "waits":
       return [`the trunk was not merged before the gate: ${m.reasons.join("; ")}`];

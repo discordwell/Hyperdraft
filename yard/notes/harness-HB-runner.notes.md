@@ -16,3 +16,8 @@ Another builder in this worktree owns yard/tools/art and harness/checks/art.
   changed, removes untracked files it wrote; also after selftest/backtest.
 - Tests: stage.test.ts (5 new), run-folder.test.ts (4). Four plants caught (no afterLoop, onlyRunFolders false, no
   dirty check, no merge --abort).
+- Advance-level tests: lanes-run/launch-trunk.test.ts (clean launch merges, a conflict withholds the launch; a dirty
+  lane launches untouched and the gate merges). Plants: no launch merge, no gate merge: both caught.
+- Item 2 (in-loop part): loops/client.ts `keeps` on the first game's plans (its build rewrites CREDITS.md and
+  manifest.gen.ts: music.ts --ensure rebuilds ignored beds in a fresh lane and rewrites both); runPlan puts them back.
+  The cause is in packages/client (off limits). The frames record: recordFirst already existed (X5 builder A).
