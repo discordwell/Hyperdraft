@@ -4,7 +4,7 @@
 // what it cost in HP (the heart and a minus) and what its close healed, a lost
 // one struck, each day off its symbol, every word of it in the tooltips; the
 // deck as its cards' names and symbols; the relics as emblems; the seed with
-// COPY. AGAIN, FROM THE FOUR DOLLARS starts a new run at the same difficulty;
+// COPY. AGAIN, FROM THE TOP starts a new run at the same difficulty;
 // a won run offers NEW RUN. The old account was a table of 164 to 170 words
 // (screen look 3).
 //
@@ -65,8 +65,8 @@ function Shorthand() {
 }
 
 /**
- * The won run's ending (R9): each picture OverView.ending names, 2.5 s or until a press, the line it carries under it
- * (Dot's, on the doorstep). The Ledger's type is set over its painted bands.
+ * The won run's ending (R9): each picture OverView.ending names, 2.5 s or until a press, the lines it carries under it
+ * (Ida's and Dot's, on the doorstep). The Ledger's type is set over its painted bands.
  */
 function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly at: number; readonly act: number }) {
   const store = useStore();
@@ -88,13 +88,18 @@ function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly
           <Art assetKey={p.panel.replace(".", "/")} act={props.act} fit="fill" />
           {p.panel === "panel.ledger" && <LedgerType />}
         </div>
-        {p.line !== null && (
-          <blockquote className="serif" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
-            “{p.line.says}”
-            <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
-              {p.line.name.toUpperCase()}
-            </footer>
-          </blockquote>
+        {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). */}
+        {p.lines.length > 0 && (
+          <div data-ending-lines={p.lines.length} style={{ display: "flex", gap: 36, alignItems: "flex-start" }}>
+            {p.lines.map((l, k) => (
+              <blockquote key={k} className="serif" data-words="story" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
+                “{l.says}”
+                <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
+                  {l.name.toUpperCase()}
+                </footer>
+              </blockquote>
+            ))}
+          </div>
         )}
       </div>
     </RunScreen>
@@ -233,7 +238,8 @@ export function Over() {
               </div>
             )}
             <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty, run.tuning === null ? {} : { tuning: run.tuning.name })}>
-              {won ? "NEW RUN" : "AGAIN, FROM THE FOUR DOLLARS"}
+              {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
+              {won ? "NEW RUN" : "AGAIN, FROM THE TOP"}
             </button>
             <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
               TITLE

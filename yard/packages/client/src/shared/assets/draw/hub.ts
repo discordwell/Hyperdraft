@@ -127,7 +127,8 @@ function officeSvg(): string {
     R("lamp_books", P.books),
     `<path d="M${b("lamp_books").x + 10} ${b("lamp_books").y + 40} h${b("lamp_books").w - 20} l-18 -30 h${-(b("lamp_books").w - 56)} z" fill="${P.lampGreen}"/>`,
     R("deck", P.cream),
-    R("four_dollars", P.bills),
+    // The blotter, where Ida's carbon lies in Acts 1 and 2 (Office.tsx's prop) and the kit's pieces in Act 3.
+    R("blotter", P.lampGreen),
     R("notebook", P.page),
     R("case_file", P.manila),
     R("telephone", P.ink),
@@ -159,7 +160,8 @@ function propSvg(id: string): string {
   if (id === "note") out.push(`<path d="M10 30 L90 20 L95 70 L15 80z" fill="${P.cream}" stroke="${P.ink}" stroke-width="3"/>`);
   else if (id === "tag") out.push(`<path d="M20 20 h60 l15 20 v40 h-75z" fill="${P.manila}" stroke="${P.ink}" stroke-width="3"/><circle cx="82" cy="40" r="5" fill="${P.ink}"/>`);
   else if (id === "paper") out.push(`<rect x="10" y="25" width="80" height="55" fill="${P.page}" stroke="${P.ink}" stroke-width="3"/><rect x="18" y="32" width="64" height="8" fill="${P.ink}"/>`);
-  else if (id === "dollars") out.push(`<rect x="12" y="34" width="70" height="34" fill="${P.bills}" stroke="${P.ink}" stroke-width="3" transform="rotate(-6 47 51)"/><rect x="20" y="40" width="70" height="34" fill="${P.bills}" stroke="${P.ink}" stroke-width="3"/>`);
+  // Ida's carbon, folded in thirds, in her half-open handkerchief.
+  else if (id === "blotter") out.push(`<path d="M6 60 Q10 30 34 26 L66 22 Q92 26 94 56 Q90 84 52 86 Q14 86 6 60z" fill="${P.linen}" stroke="${P.ink}" stroke-width="3"/><rect x="26" y="34" width="48" height="40" fill="${P.carbon}" stroke="${P.ink}" stroke-width="2" transform="rotate(-4 50 54)"/><path d="M27 47 h47 M27 60 h47" stroke="${P.ink}" stroke-width="1" opacity="0.5" transform="rotate(-4 50 54)"/>`);
   else if (id === "chalk") out.push(`<circle cx="50" cy="50" r="30" fill="none" stroke="${P.lemon}" stroke-width="6"/><path d="M28 50 h44 M50 28 v44" stroke="${P.lemon}" stroke-width="6"/>`);
   else out.push(`<ellipse cx="50" cy="32" rx="16" ry="18" fill="${P.silhouette}" opacity="0.6"/><path d="M22 100 Q22 54 50 52 Q78 54 78 100z" fill="${P.silhouette}" opacity="0.6"/>`);
   return svg(100, 100, out.join(""));
@@ -171,16 +173,18 @@ function introPanelSvg(id: string): string {
   const H = 941;
   const ground: Readonly<Record<string, readonly [string, string]>> = {
     city: [P.skyHigh, P.charcoal],
-    four_dollars: [P.lampGreen, P.desk],
+    desk: [P.lampGreen, P.desk],
     dot: [P.page, P.ochre],
-    stairs: [P.floor, P.charcoal],
+    stove: [P.plum, P.prussian],
   };
   const [a, c] = ground[id] ?? [P.slate, P.charcoal];
   const motif: Readonly<Record<string, string>> = {
     city: `<path d="M0 640 h1672 v301 H0z" fill="${P.slate}"/><path d="M120 640 v-160 h80 v-60 h120 v220 h60 v-300 h90 v300 h400 v-180 h140 v180 h300 v-120 h150 v120" fill="${P.charcoal}"/><path d="M100 470 Q836 300 1572 470" fill="none" stroke="${P.ink}" stroke-width="24"/>`,
-    four_dollars: `<rect x="520" y="420" width="640" height="300" fill="${P.bills}" stroke="${P.ink}" stroke-width="8"/><circle cx="840" cy="570" r="70" fill="none" stroke="${P.ink}" stroke-width="8"/>`,
+    // Ida's carbon opened flat in her handkerchief, folded in thirds; its middle third left blank for the words set in code.
+    desk: `<path d="M440 560 Q470 360 700 340 L980 330 Q1230 360 1240 600 Q1220 860 840 880 Q480 880 440 560z" fill="${P.linen}" stroke="${P.ink}" stroke-width="8"/><rect x="640" y="460" width="440" height="350" fill="${P.carbon}" stroke="${P.ink}" stroke-width="6"/><path d="M640 577 h440 M640 693 h440" stroke="${P.ink}" stroke-width="3" opacity="0.45"/>`,
     dot: `<rect x="560" y="140" width="560" height="680" fill="${P.cream}" stroke="${P.ink}" stroke-width="8"/><circle cx="840" cy="380" r="110" fill="${P.red}"/><rect x="700" y="500" width="280" height="300" fill="${P.ochre}"/>`,
-    stairs: `<path d="M500 941 L900 200 h120 L700 941z" fill="${P.trench}"/><path d="M820 300 v240 h60 v-240z" fill="${P.manila}"/><path d="M836 330 v120" stroke="${P.red}" stroke-width="14"/>`,
+    // October 1921 on the Ragman's stove: a form on a board, a gray glove holding a black pen out across it from the right.
+    stove: `<rect x="260" y="360" width="1160" height="460" fill="${P.cream}" stroke="${P.ink}" stroke-width="8"/><path d="M1120 400 q120 -30 220 10 l60 120 q-40 60 -150 50 l-140 -20 q-40 -40 10 -160z" fill="${P.glove}" stroke="${P.ink}" stroke-width="6"/><rect x="700" y="438" width="460" height="26" rx="10" fill="${P.black}" transform="rotate(-4 930 451)"/><path d="M700 451 l-40 4 l40 8z" fill="${P.brass}"/>`,
   };
   return svg(W, H, `<rect width="${W}" height="${H}" fill="${a}"/><rect y="${H * 0.62}" width="${W}" height="${H * 0.38}" fill="${c}" opacity="0.5"/>${motif[id] ?? ""}`);
 }
@@ -239,15 +243,15 @@ export const HUB_ART: readonly string[] = [
   "office/prop/tag",
   "office/prop/paper",
   "office/prop/chalk",
-  "office/prop/dollars",
+  "office/prop/blotter",
   "office/glass/ida",
   "office/glass/tuesday",
   "office/glass/cobbler",
   "office/glass/kowalczyk",
   "panel/intro/city",
-  "panel/intro/four_dollars",
+  "panel/intro/desk",
   "panel/intro/dot",
-  "panel/intro/stairs",
+  "panel/intro/stove",
   "shop/pawnshop",
   "shop/gilded_bell",
   "dayoff/library",

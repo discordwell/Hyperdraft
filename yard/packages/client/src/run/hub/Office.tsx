@@ -57,7 +57,7 @@ function Prop(props: { readonly id: string; readonly art: string; readonly pic: 
 }
 
 /** Each arrival prop's width over its height, as painted (office/prop/*: 512 px tall). */
-const PROP_ASPECT: Readonly<Record<string, number>> = { note: 600 / 512, tag: 744 / 512, paper: 793 / 512, chalk: 529 / 512, dollars: 785 / 512 };
+const PROP_ASPECT: Readonly<Record<string, number>> = { note: 600 / 512, tag: 744 / 512, paper: 793 / 512, chalk: 529 / 512, blotter: 773 / 512 };
 
 /** The prop a channel's arrival lays down (office-and-city.md §11.5), by channel: the note under the door, Doc's toe tag, the paper, Tuesday's chalk on the frame. */
 const PROP_OF: Readonly<Record<string, string>> = { door: "note", tag: "tag", paper: "paper", chalk: "chalk" };
@@ -248,7 +248,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} act={act} />
-          {act === 1 && <Prop id="dollars" art="office/prop/dollars" pic={pic} act={act} />}
+          {act !== 3 && <Prop id="blotter" art="office/prop/blotter" pic={pic} act={act} />}
           {reading !== null && PROP_OF[reading.speaker] !== undefined && <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} />}
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
@@ -275,7 +275,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
         <Hot thing="case_file" pic={pic} label="CASE FILE" aria="Case file" onClick={() => store.goHub({ at: "file" })} />
-        {act === 1 && <FourDollars pic={pic} />}
+        {act !== 3 && <BlotterProp pic={pic} act={act} />}
         {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
       </Picture>
       {caption !== null && reading === null && (
@@ -320,7 +320,17 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | undefi
   );
 }
 
-function FourDollars(props: { readonly pic: Rect }) {
-  const tip = useTip({ title: "Four dollars", line: "Ida Pruitt's four dollars." });
-  return <span {...tip} className="hot" data-thing="four_dollars" role="img" aria-label="Ida Pruitt's four dollars." style={pos(thingRect(props.pic, "four_dollars"))} />;
+/**
+ * Ida's carbon on the blotter (story v3 10.4), Acts 1 and 2; in Act 3 it is filed with the court and the blotter is bare.
+ * The owner, 2026-12-08 (BRIEF 5.14, 5.17): the hook is the carbon Augie witnessed, so its tooltip says what he did with
+ * it in each act.
+ */
+const BLOTTER_LINE: Readonly<Record<1 | 2, string>> = {
+  1: "I read it to her. Not the last line.",
+  2: "\"Keep it, Mr. Sloane. I won't have it in the house.\"",
+};
+
+function BlotterProp(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
+  const tip = useTip({ title: "Ida's carbon", line: BLOTTER_LINE[props.act] });
+  return <span {...tip} className="hot" data-thing="blotter" role="img" aria-label="Ida's carbon" style={pos(thingRect(props.pic, "blotter"))} />;
 }
