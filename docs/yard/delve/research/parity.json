@@ -1,0 +1,285 @@
+{
+  "meta": {
+    "unit": "T1 founder",
+    "written": "2026-12-08",
+    "game": "Minecraft (genre.md's 'founder'), Java Edition",
+    "population": "Java Edition 26.3, the current release by the wiki's version template on 2026-12-08 (Bedrock 26.66 where a row says Bedrock); survival mode at Normal difficulty, the default. Read at minecraft.wiki through api.php on 2026-12-08, at the revision each row's 'checked' names. A wiki describes the game as shipped, not one player's session; no screen was seen in play.",
+    "tags": {
+      "read": "the row's affordances and words at rest are stated by the pages its 'source' names",
+      "inferred": "the row's affordances follow from the named pages but no page states them whole",
+      "judged": "the reader's opinion. Every 'serves' line carries its own tag in brackets: [read] when a source states the reason, otherwise [inferred] or [judged]"
+    },
+    "note": "DESIGN 6.6: each line is marked present or absent with its reason at T2 and G2"
+  },
+  "screens": {
+    "rows": [
+      {
+        "screen": "Starting a world",
+        "affordances": [
+          "name the world",
+          "choose the mode: survival, hardcore (one life) or creative",
+          "choose one of four difficulties, Normal by default",
+          "type a seed or leave it random",
+          "choose the world type; turn built places on or off; add a chest of starting gear (off by default)",
+          "set the game rules before the world exists"
+        ],
+        "words_at_rest": "three tab names (Game, World, More), each option's label and its current value, the default name 'New World'; in Bedrock, one line under each mode",
+        "serves": "Lets the player set how hard the run is, and whether a death is final, before it starts; a seed lets a world be replayed or shared [inferred from the options].",
+        "source": "genre R75, R13",
+        "checked": "read at minecraft.wiki/w/Create_New_World through api.php, revision 3910834, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "First-time hints",
+        "affordances": [
+          "six hints in turn, as small boxes in a corner: move, look around, find a tree, break a log, open the inventory, craft planks",
+          "each hint but the last two has a bar that fills as the player does it",
+          "a hint goes when it is done, and the next comes by itself",
+          "in Java, once the planks hint is done, no hint shows again in any world on that device"
+        ],
+        "words_at_rest": "a title and one line on each hint, such as 'Craft wooden planks / The recipe book can help'",
+        "serves": "Teaches the first chain of crafts inside the real world, with no tutorial level, then leaves the player alone [inferred from the list and its end].",
+        "source": "genre R76",
+        "checked": "read at minecraft.wiki/w/Tutorial_hints through api.php, revision 3844285, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "The world, with its bar and meters",
+        "affordances": [
+          "a quick bar of held items along the bottom (the inventory's bottom row), chosen by number keys or the scroll wheel; an off-hand slot beside it",
+          "health and food meters above the bar; armour points when armour is worn; breath under water",
+          "an experience bar with the level as a number",
+          "the held item's name shows for a moment after switching",
+          "active effects as icons at the top right, flashing as they run out",
+          "a boss bar at the top with the boss's health, in boss fights and raids",
+          "small boxes in a corner for new recipes and goals reached",
+          "no clock or map among the screen's elements: the time is read from the sky, or from a clock or a map held as an item"
+        ],
+        "words_at_rest": "none but numbers: the experience level and stack counts; the held item's name for a moment after switching",
+        "serves": "Keeps the body's state and the tools in reach on screen at all times, so danger is read at a glance and nothing is opened to check it; the boss bar marks a fight unlike the others [inferred from the elements].",
+        "source": "genre R77, R84",
+        "checked": "read at minecraft.wiki/w/Heads-up_display (revision 3911259) and /w/Clock (revision 3916122) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Inventory and its small grid",
+        "affordances": [
+          "see everything carried: storage rows, the quick bar, four armour slots and the off-hand",
+          "wear armour by putting it in its slot; armour anywhere else does not protect",
+          "craft any recipe that fits a 2 by 2 grid, with no station",
+          "open the recipe book beside the grid",
+          "move, split and merge stacks by click, drag and shift-click; most items stack to 64, tools do not stack",
+          "hover any item for its name and enchantments",
+          "the player's own figure, in the kit it wears"
+        ],
+        "words_at_rest": "not stated by the source; names show on hover",
+        "serves": "Lets the player check and change the kit and make small things anywhere [inferred]. The founder's maker wanted it brief: 'for checking stats, checking what your character looks like, and modifying your kit', with crafting kept out so players would not 'spend too much time in there' [read genre R107]; the shipped game kept a small grid in it anyway [read genre R78].",
+        "source": "genre R78, R107",
+        "checked": "read at minecraft.wiki/w/Inventory through api.php, revision 3911258, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Crafting table and recipe book",
+        "affordances": [
+          "a 3 by 3 grid that makes every recipe, including those too large for the inventory's grid",
+          "a recipe book: tabs by kind (all; tools, weapons and armour; building; food and other things; circuits), a search by name, and a switch to show only what can be made now",
+          "click a recipe to lay it out in the grid; it shows red when materials are missing; shift-click fills the grid with every material held",
+          "a recipe unlocks when the player first holds one of its materials, with a small box in a corner; a few unlock on other events"
+        ],
+        "words_at_rest": "names on hover; nothing else stated by the source",
+        "serves": "Shows what can be made from what is held, so each find points to the next craft with no guide outside the game [inferred from the unlock rule and the 'craftable' switch].",
+        "source": "genre R79, R80",
+        "checked": "read at minecraft.wiki/w/Crafting_Table (revision 3910726) and /w/Recipe_book (revision 3903295) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Furnace",
+        "affordances": [
+          "fuel in the lower slot, the thing to smelt or cook in the upper one; one item every 10 seconds",
+          "a unit of fuel burns out in full once lit, even when nothing is left to smelt; a coal smelts 8 items",
+          "if the fuel runs out part-way, that item is left unchanged",
+          "the recipe book lists what can be smelted",
+          "a lit furnace gives light"
+        ],
+        "words_at_rest": "'Furnace', or the name given to it at the anvil",
+        "serves": "Turns raw finds into metal and food over time, and wastes fuel on small loads, so the player batches the smelting and plans around the wait [inferred from the fuel rule].",
+        "source": "genre R81, R80, R90",
+        "checked": "read at minecraft.wiki/w/Furnace through api.php, revision 3931730, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "A chest",
+        "affordances": [
+          "store 27 stacks; two chests side by side join into one large chest of 54",
+          "move items between chest and inventory by drag or shift-click; double-click moves every item of one kind",
+          "a chest named at the anvil shows that name on its screen",
+          "chests holding loot are found in many kinds of built places in the world"
+        ],
+        "words_at_rest": "'Chest', 'Large Chest', or its given name",
+        "serves": "A store at home: what is carried drops at a death and vanishes after five minutes, what sits in a chest stays [inferred from genre R12 and R82]. The founder's maker added chests so that items could be stored 'without them vanishing' [read genre R108].",
+        "source": "genre R82, R12, R108",
+        "checked": "read at minecraft.wiki/w/Chest through api.php, revision 3909538, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Sleeping and the night",
+        "affordances": [
+          "use a bed at night or in a thunderstorm to skip to morning after about 5 seconds",
+          "refused while a monster is within 8 blocks across or 5 up or down, with a message",
+          "any damage wakes the sleeper, and so does a bed destroyed under them",
+          "using a bed, even by day, sets where the player comes back after a death",
+          "after three days without sleep, a flying night creature can come",
+          "a bed used outside the home world explodes",
+          "a clock, an item, shows day and night on a dial"
+        ],
+        "words_at_rest": "nothing until refused or set: 'You can sleep only at night or during thunderstorms', 'You may not rest now; there are monsters nearby', 'Respawn point set'; a 'Leave Bed' button while in bed",
+        "serves": "Lets the player choose to skip the night's danger or stay out in it, but only once the area is clear, and makes the bed the home a death returns to [inferred from the rules]. The night is 8 min 20 s of a 20-minute day [read genre R5].",
+        "source": "genre R83, R84, R5",
+        "checked": "read at minecraft.wiki/w/Bed (revision 3933029) and /w/Clock (revision 3916122) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Death and respawn",
+        "affordances": [
+          "a death screen with the cause of death and, in Java, the score",
+          "two buttons: Respawn and Title Screen",
+          "respawn at the last bed used, another respawn block, or the world's spawn",
+          "everything carried drops where the player died and vanishes after five minutes",
+          "experience is lost; part of it drops as orbs (7 points a level, at most 100)",
+          "every effect is cleared",
+          "in hardcore: 'Game Over!' and a return only as a spectator",
+          "a charm held in hand cancels the death"
+        ],
+        "words_at_rest": "'You Died!' ('Game Over!' in hardcore), the death message, the score in Java, the two buttons",
+        "serves": "Says what killed the player, then puts them straight back with a run to their dropped things against a clock; the loss is the pack, not the world [inferred from genre R12; genre section 5]. The founder's maker chose vanishing drops for the frame rate and 'to encourage picking stuff up' [read genre R108].",
+        "source": "genre R12, R13, R108",
+        "checked": "read at minecraft.wiki/w/Death through api.php, revision 3910272, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Goals screen",
+        "affordances": [
+          "opened from the pause menu or a key",
+          "five tabs of goal trees: the main line, the worse place, the far place, adventure, and farming and animals",
+          "drag to see branches; hover a goal for its name and one line",
+          "shows each earned goal's path and up to two goals ahead; nine goals stay hidden until earned",
+          "three kinds, each with its own frame: plain, goal and challenge",
+          "a small box and a chat line when one is earned ('Advancement Made!', 'Goal Reached!', 'Challenge Complete!'); most give experience",
+          "goals can be earned in any order; 126 in all"
+        ],
+        "words_at_rest": "the tab icons; an empty screen reads 'There doesn't seem to be anything here... :('; names and lines show on hover",
+        "serves": "In a game with no set goal, shows the next few steps and a main line, so 'what now?' has an answer that is not forced [inferred]; the wiki calls it a way 'to gradually guide new players' [read genre R85].",
+        "source": "genre R85, R86",
+        "checked": "read at minecraft.wiki/w/Advancement (revision 3933039) and /w/Game_Menu (revision 3872455) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "The map",
+        "affordances": [
+          "a map is an item crafted from paper; a locator map, made with a compass, also shows the player as a pointer",
+          "held while walking, it draws the surface around the player, north up; it does not show caves",
+          "each map covers a fixed square of the world, not centred on the player",
+          "zoom out, copy and lock it at a cartography table, up to 16 times the area",
+          "mark a place by using the map on a placed banner: the mark takes the banner's colour and name (Java)",
+          "maps bought from a trader point to a far built place",
+          "held in the off-hand it shows small; in Bedrock a world can start with one"
+        ],
+        "words_at_rest": "none: the map is a picture, with banner names on it",
+        "serves": "Finds the way home and records where things are, but the player must make it and walk the land to fill it; until then getting lost is part of the game [inferred]. Two of the twelve first-night stories coded in genre section 7 end with a shelter lost [read genre R19].",
+        "source": "genre R88, R19",
+        "checked": "read at minecraft.wiki/w/Map through api.php, revision 3916466, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Enchanting",
+        "affordances": [
+          "put a tool, weapon, armour piece or book and some lapis in the table",
+          "three random offers appear, each with a level the player must have and a lapis cost of 1 to 3",
+          "hovering an offer shows one of the enchantments it will give, not all of them",
+          "the player must hold the level shown but pays only 1 to 3 levels",
+          "bookshelves set around the table raise the offers; 15 reach the top offer of 30 levels"
+        ],
+        "words_at_rest": "each offer's line of glyphs, which mean nothing, and its level number; one enchantment's name on hover",
+        "serves": "Turns experience from fights and mining into power as a gamble the player half sees: the price in full, one part of the prize [inferred from the hover rule].",
+        "source": "genre R89",
+        "checked": "read at minecraft.wiki/w/Enchanting_Table through api.php, revision 3921560, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "The anvil",
+        "affordances": [
+          "combine two items of one kind: their wear adds up and their enchantments carry over",
+          "repair an item with its own material, a quarter of its durability per unit",
+          "put an enchanted book's enchantments on an item",
+          "rename any item",
+          "the result waits in the output slot, with its cost in levels, before the player takes it; a red X over the arrow when the items cannot combine",
+          "refused as 'Too Expensive!' above 39 levels",
+          "each use raises that item's next cost, doubling it",
+          "the anvil wears down: chipped, then damaged, then gone"
+        ],
+        "words_at_rest": "the cost in levels, the name field, and 'Too Expensive!' when refused",
+        "serves": "Lets the player keep and improve one favourite item instead of replacing it, and shows the result and its price before committing; the rising price ends the improving [inferred from the work penalty and the cap].",
+        "source": "genre R90, R91",
+        "checked": "read at minecraft.wiki/w/Anvil (revision 3931699) and /w/Anvil_mechanics (revision 3921312) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Trading",
+        "affordances": [
+          "use a trader with a job to open its list of offers; it stops walking while the list is open",
+          "every trade is paid, or pays, in one currency",
+          "an offer runs out and comes back when the trader works, up to twice a day; a sold-out offer is marked",
+          "each trade gives both sides experience; a trader rises through five ranks, shown by a badge and a bar, gaining up to two offers a rank (Java)",
+          "a trader that has never traded can lose its job and change its offers; the first trade fixes them for good",
+          "prices rise with demand and fall with the player's standing, which trading, curing a trader or defending its village raises and harming traders lowers; a wandering trader has no ranks",
+          "some goods come only from trade"
+        ],
+        "words_at_rest": "the trader's job and rank; each offer as item pictures and counts",
+        "serves": "A second road to things the player cannot find or make, paid with surplus; a trader that grows with use rewards coming back to one place [inferred from the rank rule].",
+        "source": "genre R92",
+        "checked": "read at minecraft.wiki/w/Trading through api.php, revision 3932989, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Smithing: the ladder's top step",
+        "affordances": [
+          "three slots: a template, the item and the material; an empty slot shows the outline of what fits",
+          "the last tier is an upgrade of a gem-tier item: it keeps its enchantments, name and wear, and costs no experience",
+          "the upgrade template is found only in ruins in the worse place; one can be copied with seven gems",
+          "the same table puts decorative trims on armour, with a preview on a stand figure"
+        ],
+        "words_at_rest": "slot outlines; names on hover; nothing else stated by the source",
+        "serves": "Makes the top of the ladder pay off old effort: the best item is the old one raised, not a new one that throws its enchantments away; the worse place guards the template [inferred from the upgrade rule and where the template is found].",
+        "source": "genre R93, R94",
+        "checked": "read at minecraft.wiki/w/Smithing_Table (revision 3882723) and /w/Netherite_Upgrade (revision 3898259) through api.php on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Winning: the closing text and credits",
+        "affordances": [
+          "after the last boss dies, its exit opens; entering it rolls a long text (7 min 38 s), then the credits",
+          "speed it up or skip it",
+          "shown only on the first entry",
+          "then the player returns to their spawn and the world goes on"
+        ],
+        "words_at_rest": "the scrolling text and the credits",
+        "serves": "Marks the end of the main line and says that it was the end, but keeps the world, so finishing is not quitting [inferred].",
+        "source": "genre R95",
+        "checked": "read at minecraft.wiki/w/End_Poem through api.php, revision 3846559, on 2026-12-08",
+        "tag": "read"
+      },
+      {
+        "screen": "Pause and statistics",
+        "affordances": [
+          "the pause menu stops the game in single-player and opens the goals screen, the statistics and the options",
+          "statistics in three lists: general counts, items (mined, crafted, used, broken, picked up, dropped) and creatures (killed, killed by); the items list sorts; Java only, as Bedrock has no statistics screen"
+        ],
+        "words_at_rest": "button labels; the statistics are labelled numbers",
+        "serves": "Lets the player stop safely, and shows what their world has added up to [inferred].",
+        "source": "genre R86, R87",
+        "checked": "read at minecraft.wiki/w/Game_Menu (revision 3872455) and /w/Statistics (revision 3883979) through api.php on 2026-12-08",
+        "tag": "read"
+      }
+    ]
+  }
+}

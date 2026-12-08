@@ -232,7 +232,7 @@ export function Over() {
                 </button>
               </div>
             )}
-            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty)}>
+            <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.newRun(run.difficulty, run.tuning === null ? {} : { tuning: run.tuning.name })}>
               {won ? "NEW RUN" : "AGAIN, FROM THE FOUR DOLLARS"}
             </button>
             <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>

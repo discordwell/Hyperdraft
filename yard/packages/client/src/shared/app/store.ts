@@ -4,7 +4,8 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, View } from "@yard/core";
+import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import { defaultTuning, knownVariant } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import { sceneSaid } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -161,6 +162,12 @@ export type Snapshot = {
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
   /**
+   * The variant a new run starts under (BUILD.md V1; the named tunings, BRIEF 5.11): the new-run screen's choice,
+   * preselected from the page's address or build, else the saved run's, else the game's default. Null for a game with
+   * no variants.
+   */
+  readonly variant: TuningName | null;
+  /**
    * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
    * once, and on touch with no hover tag first), or null.
    */
@@ -227,6 +234,13 @@ export type StoreDeps = {
   readonly randomSeed: () => number;
   /** Where runs are recorded (BRIEF 5.13; session/runlog.ts), or null for a page that records nothing (tests, fixtures). */
   readonly runlog?: RunLogBox | null;
+  /**
+   * The variant the page plays when its address (`?variant=`) or its build (`VITE_YARD_TUNING`) names one (BUILD.md
+   * V1): it preselects the new-run screen's choice, and a save of another variant is refused. Absent or null: any.
+   */
+  readonly variant?: TuningName | null;
+  /** The page's address is told the variant a new run plays, when the page names one (main.tsx rewrites `?variant=`). */
+  readonly onVariant?: (name: TuningName) => void;
 };
 
 export class Store {
@@ -280,12 +294,18 @@ export class Store {
   private page = 0;
   private prologue: Prologue | null = null;
   private ask: DayOffAsk | null = null;
+  /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
+  private pageVariant: TuningName | null;
+  /** The new-run screen's choice (Snapshot.variant). */
+  private variantChoice: TuningName | null;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
     this.deps = deps;
     this.settings = readSettings(deps.storage);
-    this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game);
+    this.pageVariant = knownVariant(deps.game, deps.variant);
+    this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
+    this.variantChoice = this.firstChoice();
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
@@ -389,6 +409,7 @@ export class Store {
       toldPlace: this.session?.toldPlace() ?? null,
       prologue: this.prologue,
       ask: this.ask,
+      variant: this.variantChoice,
     };
   }
 
@@ -625,18 +646,45 @@ export class Store {
     this.emit();
   }
 
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture" } = {}): void {
+  /** The new-run screen's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
+  private firstChoice(): TuningName | null {
+    if (this.pageVariant !== null) return this.pageVariant;
+    const saved = this.saveLoad.kind === "ok" ? (this.saveLoad.envelope.variant ?? null) : null;
+    return knownVariant(this.deps.game, saved) ?? defaultTuning(this.deps.game);
+  }
+
+  /** The new-run screen chooses the variant the next run starts under (BUILD.md V1). An unknown name changes nothing. */
+  chooseVariant(name: TuningName): void {
+    const known = knownVariant(this.deps.game, name);
+    if (known === null || known === this.variantChoice) return;
+    this.variantChoice = known;
+    this.emit();
+  }
+
+  /**
+   * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
+   * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
+   */
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName } = {}): void {
     const mode = opts.mode ?? "run";
+    const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const session = SessionClass.newRun(
       this.deps.game,
-      { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
+      { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }), ...(tuning === null ? {} : { tuning }) },
       { mode, store: mode === "run" ? this.deps.storage : null, profile, runlog: mode === "run" ? (this.deps.runlog ?? null) : null, client: this.clientInfo() },
     );
-    if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
+    if (mode === "run") {
+      this.saveLoad = { kind: "none", profile: session.profile };
+      if (tuning !== null) this.variantChoice = tuning;
+      if (tuning !== null && this.pageVariant !== null && tuning !== this.pageVariant) {
+        this.pageVariant = tuning;
+        this.deps.onVariant?.(tuning);
+      }
+    }
     this.begin(session, true);
   }
 
@@ -662,7 +710,7 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
     this.prologue = null;
-    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game);
+    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
     this.session = null;
     this.shownObs = null;
     this.clearUi();
@@ -671,6 +719,7 @@ export class Store {
 
   openNewRun(): void {
     this.appScreen = "newRun";
+    this.variantChoice = this.firstChoice();
     this.emit();
   }
 

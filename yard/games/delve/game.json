@@ -1,0 +1,22 @@
+{
+  "id": "delve",
+  "title": "Delve",
+  "pack": {
+    "module": "yard/games/delve/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/delve",
+  "lanes": {
+    "gameplay": [
+      "yard/games/delve/test/**",
+      "yard/games/delve/tsconfig.json",
+      "yard/games/delve/game.json"
+    ],
+    "graphics": [
+      "yard/games/delve/game.json"
+    ],
+    "words": [
+      "yard/games/delve/game.json"
+    ]
+  }
+}

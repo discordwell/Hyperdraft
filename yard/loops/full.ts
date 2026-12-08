@@ -6,15 +6,19 @@
 // the specs the graphics loop could not move onto frames (notes/loops-gfx.notes.md lists every test and where it went):
 // the whole Act 1 runs and every example clicked with the cue census (act1.spec), SPEC §15's acceptance list
 // (acceptance.spec), sound following a played run (audio.spec), and a lost run's account (run-screens, screens). Its
-// arguments and environment pass through (YARD_ART_OUT, YARD_E2E_PORT, YARD_E2E_SKIN, a spec's name).
+// arguments and environment pass through (YARD_ART_OUT, YARD_E2E_PORT, YARD_E2E_SKIN, a spec's name), but for --game ID
+// (default four-dollars; only a game the client draws, steps.ts needClient).
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { withoutGame } from "../packages/core/node/manifest.ts";
+import { loopGame, needClient } from "./steps.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
+needClient(loopGame(process.argv.slice(2)), "pnpm full");
 // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played actions with
 // the sim's players (save and resume, undo, the replay of whole runs, the guided cellar left at each action, the run's
 // account, the cue table over four runs), which `pnpm gfx` leaves out because it never plays.
 const soak = spawnSync(`${yard}node_modules/.bin/vitest`, ["run", "--project", "client", "soak.test"], { cwd: yard, stdio: "inherit" });
-const r = spawnSync("pnpm", ["client:e2e", ...process.argv.slice(2)], { cwd: yard, stdio: "inherit" });
+const r = spawnSync("pnpm", ["client:e2e", ...withoutGame(process.argv.slice(2))], { cwd: yard, stdio: "inherit" });
 process.exit(soak.status !== 0 ? (soak.status ?? 1) : (r.status ?? 1));

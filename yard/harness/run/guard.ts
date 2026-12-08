@@ -143,34 +143,18 @@ const KEYS: readonly { readonly code: string; readonly re: RegExp; readonly what
   { code: "secret.token", re: /\bxox[abposr]-[A-Za-z0-9-]{10,}/, what: "a chat token" },
   { code: "secret.token", re: /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}/, what: "an API key" },
   { code: "secret.token", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/, what: "a signed token" },
-  { code: "secret.address", re: /(?:\/Users|\/home)\/(?!Shared\b)[A-Za-z0-9._-]+\//, what: "a home folder, which names the account" },
 ];
 
-const IPV4 = /(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d]|\.\d)/g;
-const EMAIL = /(?<![\w.%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b/g;
-
-/** An address that names nothing: loopback, unspecified, a mask, or the ranges kept for examples (RFC 5737). */
-function harmlessIp(o: readonly number[]): boolean {
-  const [a, b, c] = o as [number, number, number, number];
-  return a === 127 || a === 0 || a === 255 || (a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113);
+/**
+ * What one added line holds that a public repository must not: a key or a token. Addresses, mail addresses, home
+ * folders and this machine's names are not read: the owner judged that scan unneeded (2026-12-08), and it had failed
+ * a research stage on a picture's title.
+ */
+export function secretsIn(line: string): readonly { readonly code: string; readonly what: string }[] {
+  return KEYS.filter((k) => k.re.test(line)).map((k) => ({ code: k.code, what: k.what }));
 }
 
-const harmlessEmail = (m: string): boolean => /@(?:example\.(?:com|org|net)|users\.noreply\.github\.com)$/i.test(m) || /^git@/i.test(m) || /@\d+x\.[a-z]+$/i.test(m);
-
-/** What one added line holds that a public repository must not: a key, an address, a private word. */
-export function secretsIn(line: string, privateWords: readonly string[]): readonly { readonly code: string; readonly what: string }[] {
-  const out: { code: string; what: string }[] = [];
-  for (const k of KEYS) if (k.re.test(line)) out.push({ code: k.code, what: k.what });
-  for (const m of line.matchAll(IPV4)) {
-    const o = m.slice(1, 5).map(Number);
-    if (o.every((x) => x <= 255) && !harmlessIp(o)) out.push({ code: "secret.address", what: "an IP address" });
-  }
-  for (const m of line.matchAll(EMAIL)) if (!harmlessEmail(m[0])) out.push({ code: "secret.address", what: "a mail address" });
-  for (const w of privateWords) if (w.length >= 4 && new RegExp(`(?<![A-Za-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`, "i").test(line)) out.push({ code: "secret.private-word", what: "a host or account name of this machine" });
-  return out;
-}
-
-function secretFaults(repo: string, base: string, head: string, privateWords: readonly string[]): Fault[] {
+function secretFaults(repo: string, base: string, head: string): Fault[] {
   const r = gitTry(repo, ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "-M", base, head]);
   const out: Fault[] = [];
   let file = "";
@@ -187,7 +171,7 @@ function secretFaults(repo: string, base: string, head: string, privateWords: re
     }
     if (!l.startsWith("+") || file === "/dev/null") continue;
     // The message never repeats what was found: the fault is printed and logged, and the repository is public.
-    for (const s of secretsIn(l.slice(1), privateWords)) out.push({ code: s.code, path: `${file}:${lineNo}`, message: `adds ${s.what}` });
+    for (const s of secretsIn(l.slice(1))) out.push({ code: s.code, path: `${file}:${lineNo}`, message: `adds ${s.what}` });
     lineNo += 1;
   }
   return out;
@@ -203,7 +187,6 @@ export type GuardInput = {
   readonly stage: string;
   readonly game: string;
   readonly lanes: readonly Lane[];
-  readonly privateWords: readonly string[];
 };
 
 export type GuardOut = {
@@ -224,6 +207,6 @@ export function guard(i: GuardInput): GuardOut {
   if (!isHarnessStage(i.stage)) for (const p of checkFiles) faults.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
   faults.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
   faults.push(...shrinkFaults(i.repo, i.base, i.head, changes));
-  faults.push(...secretFaults(i.repo, i.base, i.head, i.privateWords));
+  faults.push(...secretFaults(i.repo, i.base, i.head));
   return { faults, changed: touched, checkFiles };
 }

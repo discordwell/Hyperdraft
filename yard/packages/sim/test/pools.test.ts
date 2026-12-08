@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { BotKind, Task, TaskResult } from "../src/index.ts";
 import { NOIR, NO_OVERRIDES, SEED_POOLS, applyOverrides, describeSpec, loadGame, parseFlags, parseOverride, runTaskWith, seedsOf } from "../src/index.ts";
-import { withNamedTuning } from "@yard/core";
+import { applyOverrides as coreApplyOverrides, withNamedTuning } from "@yard/core";
 
 const task = (bot: BotKind, seeds: readonly number[]): Task => ({ game: NOIR, spec: { bot }, seeds, difficulty: "regular", overrides: NO_OVERRIDES });
 
@@ -38,6 +38,11 @@ describe("seed pools and overrides", () => {
     expect(g.content.cards).toBe(xl.content.cards);
     expect(applyOverrides(noir, { named: "extra-loose", tuning: [], content: [] })).toBe(xl);
     expect(() => applyOverrides(noir, { named: "tight", tuning: [], content: [] })).toThrow(/no tuning "tight"/);
+  });
+
+  it("--variant NAME is --tuning NAME (BUILD.md V1), and the override helpers are core's", () => {
+    expect(parseFlags(["--variant", "extra-loose"]).overrides).toEqual(parseFlags(["--tuning", "extra-loose"]).overrides);
+    expect(applyOverrides).toBe(coreApplyOverrides);
   });
 
   it("a worker loads the game under its reference's tuning", async () => {

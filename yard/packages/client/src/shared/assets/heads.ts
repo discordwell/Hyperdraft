@@ -29,7 +29,9 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   pickpocket: [0.47, 0.11, 0.08],
   big_sal: [0.47, 0.13, 0.075],
   ragman: [0.465, 0.19, 0.062],
-  yard_bull: [0.55, 0.11, 0.08],
+  // Art top-up 4 grew the Yard Bull's canvas from 663 to 747 wide to the right, his anchor unchanged at 363: his head
+  // stands where it stood, 0.55 of 663 = 0.488 of 747.
+  yard_bull: [0.488, 0.11, 0.08],
   // Acts 2 and 3 (art-acts finals, read off each idle by eye on a 0.05 grid, yard-acts 2026-12-06).
   bootlegger: [0.51, 0.11, 0.075],
   torpedo: [0.46, 0.11, 0.075],

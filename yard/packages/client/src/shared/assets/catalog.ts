@@ -8,7 +8,7 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./draw/hub.ts";
@@ -66,10 +66,10 @@ export const OVERLAYS = [
 ] as const;
 
 /**
- * An enemy whose art is painted under another id (art-acts): Benny Lusk is `char.benny.*`, and Hale's Shadow is Hale's
- * own poses, drawn flat plum-black on the stage (run-whole R12: "The Shadow could be Hale's poses filled plum-black").
+ * An enemy whose art is painted under another id. None since art top-up 4 (the maintainer's late notes, 2026-12-07
+ * 22:55): Benny Lusk has `char.benny_lusk.*` and Hale's Shadow its own figure, painted plum-dark.
  */
-export const ART_OF: Readonly<Record<string, string>> = { benny_lusk: "benny", hales_shadow: "hale" };
+export const ART_OF: Readonly<Record<string, string>> = {};
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
@@ -136,7 +136,12 @@ function enemyStandin(def: EnemyDef, pose: string): string | null {
   return null;
 }
 
-/** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger; encounter v2: the runner wears the Pickpocket's). */
+/**
+ * The enemy whose art a derived enemy falls back to where its own is not on disk (story §10: the Debtor on the Mugger,
+ * "a yard man"; encounter v2: the runner on the Pickpocket). Since art top-up 4 (the late notes, 2026-12-07 22:55) both
+ * have their own figures (`char.runner.*`, `char.debtor.*`), which a row shows first (its own file before its parent's,
+ * resolve.ts), so these stand only for an art set without them; the art tools here make no job for them.
+ */
 export const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger", runner: "pickpocket" };
 
 const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readonly standinFacing?: Facing; readonly pose?: string; readonly parent?: string | null }): CatalogRow => ({
@@ -193,8 +198,9 @@ export function buildCatalog(content: Content): CatalogRow[] {
   }
   for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
   for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
-  // A person drawn as an enemy's idle at bystander scale (Benny at the Bell's door): that idle's art, no file of its own.
-  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `char.${artIdOf(enemy)}.idle`, parent: `char/${enemy}/idle`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
+  // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
+  // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
+  for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
   for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));

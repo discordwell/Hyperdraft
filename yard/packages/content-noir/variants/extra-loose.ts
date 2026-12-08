@@ -24,6 +24,19 @@ export const EXTRA_LOOSE: NamedTuning = {
   title: "Extra loose",
   about: "Loose a step further: the decks' powers offered before the boss and growing faster, multi-hits that multiply Grit, bigger cash-ins and upgrades, enemies grown again.",
   sets: {
+    // The elite's take always offers a power first (the maintainer's ruling, 2026-12-07, teeth-check: on extra loose the
+    // powers are uncommon, so a take of three rares never offered one, and extra loose fell level with loose on a power
+    // played by the boss, 46% against 49%): the first card one of economy.powers, the other two rares as now.
+    "cases.big_sals_back_office.onClose.0.grant.tier": "power",
+    "cases.twelve_dollars_and_a_watch.onClose.0.grant.tier": "power",
+    "cases.the_school_on_cable_street.onClose.0.grant.tier": "power",
+    "cases.the_deacons_furnace.onClose.0.grant.tier": "power",
+    "cases.pour_night.onClose.0.grant.tier": "power",
+    "cases.bennys_envelope.onClose.0.grant.tier": "power",
+    "cases.ashworths_mirrors.onClose.1.grant.tier": "power",
+    "cases.the_athenaeum_choir.onClose.1.grant.tier": "power",
+    "cases.every_death_in_harrow.onClose.1.grant.tier": "power",
+
     // Study's upgrades, more generous: every starter's upgraded face jumps (the base faces stay as written), so the
     // first Study, on day 2 to 4, is felt in the next case.
     "cards.jab.upgraded.effect.0.amount": 12,

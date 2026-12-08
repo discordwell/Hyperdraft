@@ -32,7 +32,7 @@ export function offDutyWhyNot(board: BoardView): string {
  * What Rest heals and how many cards Study upgrades, for each board drawn, each as the engine gives it with the relics
  * owned; kept so a board still shown says what it said.
  */
-const dutyPreviews = new WeakMap<Observation, { readonly rest: { readonly heal: number; readonly after: number } | null; readonly study: number | null }>();
+const dutyPreviews = new WeakMap<Observation, { readonly study: number | null }>();
 
 export type DayOffFacts = {
   readonly off: DayOffKind;
@@ -53,14 +53,16 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
   const snap = useSnap();
   const obs = (snap.shown ?? snap.obs)!;
   const live = obs === snap.obs;
-  if (off !== "fence" && live && !dutyPreviews.has(obs)) {
+  if (off === "study" && live && !dutyPreviews.has(obs)) {
     const session = store.currentSession();
-    dutyPreviews.set(obs, { rest: session?.previewRest() ?? null, study: session?.previewStudy() ?? null });
+    dutyPreviews.set(obs, { study: session?.previewStudy() ?? null });
   }
   const board = obs.screen.view === "board" ? obs.screen : null;
   const key = keyOf(obs, "offDuty", (a) => a.what === off);
   const place = dayOffPlace(obs.run.act, off);
-  const rest = dutyPreviews.get(obs)?.rest ?? null;
+  // Rule 110's heal as the board states it (gameplay-client-asks.md, BoardView.restHeals): the page never steps the
+  // engine on a board frame to learn it.
+  const rest = board === null ? null : { heal: board.restHeals, after: obs.run.hp + board.restHeals };
   // Study's count as the engine's Study gives it, with the relics owned (screen look 5, defect 2: the base economy's
   // number while the Forged Library Card made it one more).
   const study = dutyPreviews.get(obs)?.study ?? null;
@@ -195,7 +197,7 @@ function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Fr
     return { isLegal: (k) => names.has(k), nameOf: (k) => names.get(k) ?? k, press: (k) => void store.takeDayOff(k), closed: null };
   }, [look, closed, store]);
   if (look === null || route === null) return null;
-  return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
+  return <LookRouteContext.Provider value={route}>{props.off === "study" ? <Study look={look} frame={props.frame} /> : <Fence frame={props.frame} look={look} />}</LookRouteContext.Provider>;
 }
 
 /**

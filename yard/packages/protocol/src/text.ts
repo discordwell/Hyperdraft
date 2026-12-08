@@ -284,15 +284,24 @@ function board(v: BoardView): string[] {
   return lines;
 }
 
+/**
+ * A card's rarity where it is offered, as the screen marks it (the maintainer's late notes, 2026-12-07, teeth-check: the
+ * text game showed no card's rarity anywhere, and the model players read it): common, uncommon or rare.
+ */
+function rarityOf(c: CardFaceView): string {
+  return c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare" ? `, ${c.rarity}` : "";
+}
+
 function reward(v: RewardView): string[] {
-  if (v.choice.choice === "card") return ["Choose a card:", ...v.choice.options.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+  // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:".
+  if (v.choice.choice === "card") return [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)];
   return ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
 }
 
 function fence(v: FenceView): string[] {
   return [
     "The Fence:",
-    ...v.cards.map((c) => `  ${cardHead(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
+    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} gold`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} gold`}`,
   ];

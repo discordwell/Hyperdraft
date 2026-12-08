@@ -7,7 +7,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { NOIR, chunk, describeSpec, mergeStats, newStats, parseFlags, runPool, seedsOf } from "../src/index.ts";
+import { chunk, describeSpec, mergeStats, newStats, parseFlags, runPool, seedsOf } from "../src/index.ts";
 import type { Stats, Task } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -21,7 +21,7 @@ const flags = parseFlags(rest);
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const chunks = chunk(seeds, flags.taskSize);
 const specOf = (e: number) => (e === 0 ? flags.spec : { ...flags.spec, fallible: { epsilon: e, salt: 17 } });
-const tasks: Task[] = eps.flatMap((e) => chunks.map((s) => ({ game: NOIR, spec: specOf(e), seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
+const tasks: Task[] = eps.flatMap((e) => chunks.map((s) => ({ game: flags.game, spec: specOf(e), seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
 const t0 = performance.now();
 let done = 0;
 const results = await runPool(tasks, flags.workers, () => {
@@ -36,7 +36,7 @@ const stats: Stats[] = eps.map((_, a) => {
 });
 const cases = [...new Set(stats.flatMap((s) => Object.keys(s.encounters)))].filter((c) => stats.some((s) => (s.encounters[c]?.deaths ?? 0) > 0)).sort();
 const pc = (n: number, d: number) => (d === 0 ? "-" : `${((100 * n) / d).toFixed(1)}%`);
-console.log(`base: ${describeSpec({ spec: flags.spec, overrides: flags.overrides, difficulty: flags.difficulty })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length})`);
+console.log(`base: ${describeSpec({ spec: flags.spec, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length})`);
 console.log(`epsilon   won     boss reached  HP at boss   ${cases.map((c) => c.slice(0, 18).padEnd(19)).join("")}`);
 eps.forEach((e, a) => {
   const s = stats[a]!;

@@ -373,6 +373,48 @@ merged clean) came with it. One conflict, loops/soak.ts: the retune's --tuning b
 harness steps. The behaviour digest's sampled fight is 32 decisions on the joined game (30 before). Item 3 of that note
 (a chip 2 to 4 px off between page loads, found by the picture diff) is the client stage's and is not touched here.
 
+## Merge 7: origin/yard-trunk again (de8dadf0, wave 3c), commit ab36434d
+
+No conflict (N4a's machine tests join the soak; Q5's human runs in the sim's run log readers, whose tests pass beside
+the run log's tuning).
+
+## The loops at the joined head
+
+The trace re-recorded once more after merges 5 to 7 (teeth's content and evaluation, the trunk's clone fix): loose in
+1,301 s (expert regular 1063003 won in 4,522 actions: the stall), extra loose in 9,190 s (expert hard 1063045 capped at 20,000 actions in Act 3 on day 10: the stall, now outside a boss room too). The fork meter's runs moved
+to Act 1 alone (its pairs-off run outlived its 60 s in the stall). The frames re-recorded on the joined game: loose ok
+in 3,091 s on 3 workers (3 rounds: greedy reached Drunk 10 in round 3), extra loose ok in 1,954 s on 3 workers (1 round), 274 frames cover 511 of 524 items, 0 needed missing.
+
+`pnpm gfx` (port 4881, the B art) green: 348 frames, 699 pictures, 0 failing; drawn and facts green. Each failing
+picture was read against its problem: every one was a known finding's class at a frame the re-recording moved (their
+`where` now names the new ids) or one of five new entries, each looked at in its picture: the retune's hands passing
+30 words at rest (31 to 41, on about twenty fights: the fight screen's words fault of the late notes, now common), the
+Reading Room's tell over its waiting Guests, Bridget behind a Goon's chip on Hard, a half-covered skill ribbon at 1280,
+and the Act 3 coal cellar's told wave behind a row of five. The client tests that held the old numbers read the joined
+ones (the drain's cap of 4; Eyes Open's bar of 3; Cold Feet's place on the rarity sheet is Beat Him to It's; Ahead of
+the Story's staging test plays a copy of noir that holds it). The art catalog follows the joined card list. The six new
+cards have no picture in the B art (stand-ins drawn).
+
+`pnpm gfx:input` (port 4881) stops at the resize sweep: the card reward jumps 5 times and Study once at 1280 and at
+1269 by 875 (the late notes' item 1, the client stage's). The input tests run alone: 159 passed (the scrying card's
+words read Eyes Open's bar of 3).
+
+## Merge 8: yard-core2 once more (2fae1c52), commit 302b9826
+
+Two commits: the clone fix and its class test, identical to the trunk's (no change), and teeth's measure in its notes.
+The digests stay the ones recorded here on the joined game.
+
+## Step 5: nothing lost
+
+At the end: `git rev-list --count origin/yard-core2 ^yard-join` is 0 (head 2fae1c52) and `git rev-list --count
+origin/yard-trunk ^yard-join` is 0 (head de8dadf0).
+
+`pnpm game --workers 3` at 4d46fce8: every step green but one harness test (owner-runs, wave 3c's: on the joined game
+one scripted human run also gets further than greedy, which C0 lists; the test now holds that both get further than
+the random bot); the harness suite then 69 of 69 and `yard ledger check` ok. Fast tests 184 files, 3,467 tests;
+wiki:check 360 pages, coverage 167 of 185; the manual 11,992 words. No owner-late-notes.md change since the 14:05
+message; read again at the end.
+
 ## What the client needs now (the first half's list and gameplay-client-asks.md)
 
 The client is the graphics loop's to change; each item read against `packages/client/src` at the join's head.
@@ -421,3 +463,47 @@ the rest of such a run is that turn again). Then:
 - loose: ok in 887 s (2 rounds); 283 frames cover 511 of 524 items, 13 real play never showed, 0 needed missing.
 - extra loose: ok in 3,080 s (5 rounds: greedy reached Drunk 10 only in round 5); 278 frames cover 516 of 524
   items, 0 needed missing. `loops/frames.extra-loose.jsonl`.
+
+# Fixes after trunk check B (trunk-check-b.md)
+
+## Progress
+
+- 2026-12-07: started at 8f82c511. owner-late-notes.md read (121 lines, nothing new since the check). Merged
+  origin/yard-trunk (da35a63b: delve's T0, the push guard's two changes) as f97acb0c, no conflict.
+- Defect 3 (session turns) fixed, e9a9f6c6: one typed verb list; main's switch must exhaust it (a case with no entry is a
+  type error, tried). cli.test: `turns` prints the record; every verb the usage lists is answered (both fail before).
+- Defect 1 (the take's words) fixed, 60088593: `LeadPay.rares` (a count) became `takes` (each "rare" or "power"); the
+  text game says a take in its grant's own words ("a power or a rare card"), the lead's tooltip "A Habit and 2 rares to
+  choose from when the case closes." Tests: board-data (all nine elites on extra loose), read-by-eye (the tooltip; the
+  take's name drawn on its own screen, which no client test read since deeff1a3; a mutation of the title fails it).
+- Defect 4 (run reports and the tuning) fixed, eb57df9c: the report's header says `tuning <name>` (the game's own when
+  the log names none); `corpusOf` gives one corpus per tuning, summary.md a section each. Test: runlog-read.
+- Defect 2 (G4 clipping) fixed, 7b72b2ac: `insidePicture` in scene.ts moves a group at a spot that reaches past the
+  picture's edge in, whole. The Glass Plates' told wave at x 0.97 stood its third figure past the right edge at every
+  size (1047 of 1024, 1308 of 1280, 1472 of 1440); a waiting wave at x 0.02 stood its first at -99. Test:
+  stage/inside-picture.test.ts (3 fail before). The frames' `figures` check now fails a waiting figure past the edge.
+- `pnpm game --workers 4` green at 7b72b2ac: 189 files, 3,500 tests (1 skipped, the sweep); harness 83; ledger ok.
+- The trace gate (loose, no `--write`): 101 items, 0 differ, identical (657 s on 4 workers). No rule changed here (a lead's
+  pay is read by no bot; the rest is the client, the CLI and the reports), so extra loose's gate was not run.
+- `pnpm gfx --workers 3` (VITEST_MAX_WORKERS=1, port 4881, final/B) green in 337 s: 350 frames, 701 pictures, 0 failing;
+  facts 1,750 pages, 0 mismatches, 6 of 6 plants; drawn 20 passed. The 27 known findings no frame shows are the
+  check's 27. `pnpm gfx:input` (port 4881) green in 268 s, 164 passed; the resize sweep ok.
+- `pnpm yard check --stage G4`: every check passes but first-look (no plan.ts yet, expected). clipping passes on 1,750
+  pages. The verdict file it wrote was removed.
+- origin/yard-trunk moved again (b2b26b0e: delve's T1 research, the story stage's five drafts). Merged as d7b59d3f, no
+  conflict. b2b26b0e raised T2 to five drafts and left three of its own brief and shape tests expecting two; they read
+  five here (c30006d6). `pnpm game --workers 4` green after: 189 files, 3,500 tests; shapes and briefs 57. The merge
+  touches no client file, so the gfx loops above stand.
+
+## Left, and why
+
+- The fight bar's extra-loose mark, a lone "+" beside HARD: V1 put the mark to the owner, and every other glyph
+  already means something on the fight screen. A word there grows the fight's words at rest, which the gfx facts
+  cannot measure on extra loose (its frames are not in the loop). Waits on the owner's answer or a painted glyph.
+- The wiki is loose's numbers only: the trunk's site has no place for a tuning (the join left the Tunings page out).
+- The first Study look's blank pictures: only seen in a live browser, once a run; the cause (fetch or decode as the
+  look opens) is not placed without a timing measure in a browser.
+- Augie over the trapped sandhog in Section Four: known.ts staging, the motion branch's.
+- Study's grid steps from 6 columns to 5 at about 1217 px: the faces keep their size and glide; not a pop.
+- Already in the base, one line: the take's tooltip says the economy's offer size (3); with the Retainer every card
+  reward, the take's included, offers 2.

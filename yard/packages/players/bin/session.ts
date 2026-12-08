@@ -1,7 +1,8 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--tuning NAME]   start a run in D (NAME: one of the game's tunings; default its own)
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]   start a run in D (the game by its manifest, default
+//                                       four-dollars; NAME: one of the game's tunings, default its own)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -11,12 +12,16 @@
 //   check   --dir D                     validate D/report.json against the schema and the log
 //   turns   --dir D [--fights T,T]      the run as game state, a block a turn: status, options, what was done, what followed
 //                                       (BRIEF 5.13); --fights elite,boss keeps only those fights' turns
+//
+// Every command after `new` plays the game the run's meta names, under the tuning it names. The story between cases is
+// the pack's, where its manifest names one; a game with none plays without it and says so.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { noir, noirStory, toldOf } from "@yard/content-noir";
+import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { namedTuningOf, observe, withNamedTuning } from "@yard/core";
+import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
@@ -48,10 +53,34 @@ import {
   writeShown,
 } from "../src/index.ts";
 
-const GAMES: Record<string, Game> = { noir };
+/** A game the session plays: its manifest's id, its Game, and the story between cases where the pack has one. */
+type Played = { readonly id: string; readonly game: Game; readonly story: StoryOf | null };
+type StoryOf = NonNullable<Parameters<typeof applyBatch>[4]>;
+
+/** Runs begun before games had manifests name the first game by its content's name. */
+const OLD_NAMES: Readonly<Record<string, string>> = { noir: DEFAULT_GAME };
+
+async function played(name: string): Promise<Played> {
+  const m = readManifest(OLD_NAMES[name] ?? name);
+  const pack = (await import(packUrl(m))) as Record<string, unknown>;
+  const game = pack[m.pack.export] as Game | undefined;
+  if (game === undefined) throw new ManifestError(`${m.pack.module} has no export ${m.pack.export}`);
+  const told = pack["toldOf"] as typeof toldOf | undefined;
+  const story = m.story === undefined ? undefined : (pack[m.story] as Story | undefined);
+  if (m.story !== undefined && (told === undefined || story === undefined)) throw new ManifestError(`${m.pack.module} must export toldOf and ${m.story}, the story yard/games/${m.id}/game.json names`);
+  return {
+    id: m.id,
+    game,
+    // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
+    story:
+      told === undefined || story === undefined
+        ? null
+        : (before, after, action, events) => storyText(told(story, game.content, { before: observe(game, before), after: observe(game, after), action, events, last: after.run.lastEncounter })?.told ?? null),
+  };
+}
 
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--tuning NAME]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -63,17 +92,24 @@ const USAGE = `usage:
 
 class UsageError extends Error {}
 
-type Args = { readonly verb: string; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
+// The one list of verbs: parseArgs refuses any other, and main's switch must answer each (its default is `never`), so a
+// verb with a case but no entry here, or the reverse, does not compile (`turns` was refused that way, trunk check B).
+const VERBS = ["new", "act", "show", "story", "replay", "summary", "check", "turns"] as const;
+type Verb = (typeof VERBS)[number];
+const isVerb = (s: string): s is Verb => (VERBS as readonly string[]).includes(s);
+
+type Args = { readonly verb: Verb; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
 
 function parseArgs(argv: readonly string[]): Args {
   const [verb, ...tail] = argv;
   if (verb === undefined) throw new UsageError("no command given");
+  if (!isVerb(verb)) throw new UsageError(`unknown command "${verb}"`);
   const flags = new Set<string>();
   const values = new Map<string, string>();
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--tuning" || a === "--fights") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -92,11 +128,9 @@ function integer(s: string | undefined, what: string, max: number): number {
   return n;
 }
 
-/** The game a session plays: its game under the session's tuning (BRIEF 5.11). */
-function gameOf(meta: Pick<SessionMeta, "game" | "tuning">): Game {
-  const g = GAMES[meta.game];
-  if (g === undefined) throw new StoreError(`unknown game "${meta.game}"`);
-  return meta.tuning === undefined ? g : withNamedTuning(g, meta.tuning);
+/** The game a session plays: the run's game under the run's tuning (BRIEF 5.11). */
+function gameOf(p: Played, meta: Pick<SessionMeta, "tuning">): Game {
+  return meta.tuning === undefined ? p.game : withNamedTuning(p.game, meta.tuning);
 }
 
 const out = (s: string) => process.stdout.write(`${s}\n`);
@@ -112,29 +146,27 @@ function printScreen(game: Game, dir: string, state: GameState, line: number, br
   out(screen.text);
 }
 
-function cmdNew(a: Args): void {
+function cmdNew(a: Args, p: Played): void {
   const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
   const tuning = a.values.get("--tuning");
-  const { meta, state } = newSession(noir, "noir", runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
+  const { meta, state } = newSession(p.game, p.id, runSeed, a.flags.has("--hard") ? "hard" : "regular", tuning);
   createStore(a.dir, meta, state);
-  const game = gameOf(meta);
+  const game = gameOf(p, meta);
   out(`New run: seed ${runSeed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${namedTuningOf(game)?.title.toLowerCase() ?? meta.tuning}`}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  if (p.story === null) out(`(No story between cases: yard/games/${p.id}/game.json names none.)`);
   out("");
   printScreen(game, a.dir, state, 0, false);
 }
 
-function cmdAct(a: Args): void {
+function cmdAct(a: Args, p: Played): void {
   const commands = splitCommands(a.rest.join(";"));
   if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "play Jab #2 -> Ragpicker 1; end turn"');
   const meta = readMeta(a.dir);
-  const game = gameOf(meta);
+  const game = gameOf(p, meta);
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   const first = loaded.lines.length + 1;
-  // The story between cases (office-and-city.md §9.3): each day-turning step's passages, kept on its log line.
-  const story = (before: GameState, after: GameState, action: Parameters<typeof toldOf>[2]["action"], events: Parameters<typeof toldOf>[2]["events"]) =>
-    storyText(toldOf(noirStory, game.content, { before: observe(game, before), after: observe(game, after), action, events, last: after.run.lastEncounter })?.told ?? null);
-  const batch = applyBatch(game, loaded.state, commands, first, story);
+  const batch = applyBatch(game, loaded.state, commands, first, p.story);
   record(a.dir, batch.lines, batch.state);
   // The session as a run log (BRIEF 5.13), in the format the client and the sim's bots write.
   writeSessionRunLog(game, a.dir, meta, [...loaded.lines, ...batch.lines], gitCommit());
@@ -167,9 +199,8 @@ function cmdStory(a: Args): void {
   else for (const s of last.story ?? []) out(s);
 }
 
-function cmdShow(a: Args): void {
-  const meta = readMeta(a.dir);
-  const game = gameOf(meta);
+function cmdShow(a: Args, p: Played): void {
+  const game = gameOf(p, readMeta(a.dir));
   const loaded = load(game, a.dir);
   if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
   printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"));
@@ -187,9 +218,9 @@ function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[])
   out(sessionScreen(game, r.state, r.replayed, false, { encounter: null, texts: [] }).text);
 }
 
-function cmdReplay(a: Args): void {
+function cmdReplay(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  const game = gameOf(meta);
+  const game = gameOf(p, meta);
   const lines = readLog(a.dir);
   if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
@@ -205,21 +236,21 @@ function cmdReplay(a: Args): void {
   out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
 }
 
-function cmdTurns(a: Args): void {
+function cmdTurns(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
   const fights = a.values.get("--fights");
   const tiers = fights === undefined ? undefined : new Set(fights.split(",").filter((t) => t !== ""));
   const lines = readLog(a.dir);
   out(`Run ${meta.seed}, ${meta.difficulty}${meta.tuning === undefined ? "" : `, ${meta.tuning}`}: ${lines.length} actions, replayed with every hash checked.`);
-  for (const l of turnRecord(GAMES[meta.game]!, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
+  for (const l of turnRecord(p.game, meta, lines, tiers === undefined ? {} : { tiers })) out(l);
 }
 
-function cmdSummary(a: Args): void {
+function cmdSummary(a: Args, p: Played): void {
   const meta = readMeta(a.dir);
-  out(JSON.stringify(summarize(gameOf(meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+  out(JSON.stringify(summarize(gameOf(p, meta), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
 }
 
-function cmdCheck(a: Args): boolean {
+function cmdCheck(a: Args, p: Played): boolean {
   const meta = readMeta(a.dir);
   const lines = readLog(a.dir);
   const path = join(a.dir, FILES.report);
@@ -240,7 +271,7 @@ function cmdCheck(a: Args): boolean {
     for (const e of parsed.errors) out(`  - ${e}`);
     return false;
   }
-  const truth = summarize(gameOf(meta), meta, lines, 0).result;
+  const truth = summarize(gameOf(p, meta), meta, lines, 0).result;
   const said = parsed.value.result.outcome;
   if ((truth === "in progress" ? "unfinished" : truth) !== said) {
     out(`${path}: result.outcome is "${said}", but the log shows the run ${truth === "in progress" ? "unfinished" : truth}.`);
@@ -251,37 +282,48 @@ function cmdCheck(a: Args): boolean {
   return true;
 }
 
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv);
-    switch (a.verb) {
+    if (a.verb === "story") {
+      cmdStory(a);
+      return 0;
+    }
+    if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
+    // A new run plays the game --game names; every later command, the game its meta names.
+    const p = await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game);
+    const verb = a.verb;
+    switch (verb) {
       case "new":
-        cmdNew(a);
+        cmdNew(a, p);
         return 0;
       case "act":
-        cmdAct(a);
+        cmdAct(a, p);
         return 0;
       case "show":
-        cmdShow(a);
-        return 0;
-      case "story":
-        cmdStory(a);
+        cmdShow(a, p);
         return 0;
       case "replay":
-        cmdReplay(a);
+        cmdReplay(a, p);
         return 0;
       case "summary":
-        cmdSummary(a);
+        cmdSummary(a, p);
         return 0;
       case "check":
-        return cmdCheck(a) ? 0 : 1;
+        return cmdCheck(a, p) ? 0 : 1;
       case "turns":
-        cmdTurns(a);
+        cmdTurns(a, p);
         return 0;
-      default:
-        throw new UsageError(`unknown command "${a.verb}"`);
+      default: {
+        const unanswered: never = verb;
+        throw new Error(`no case for the verb "${String(unanswered)}"`);
+      }
     }
   } catch (e) {
+    if (e instanceof ManifestError) {
+      process.stderr.write(`${e.message}\n`);
+      return 2;
+    }
     if (e instanceof UsageError) {
       process.stderr.write(`${e.message}\n${USAGE}\n`);
       return 2;
@@ -298,4 +340,4 @@ function main(argv: readonly string[]): number {
   }
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

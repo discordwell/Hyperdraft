@@ -22,12 +22,13 @@ export const reward: OpModule<"reward"> = {
   },
 };
 
-function grantText(g: RewardGrant): string {
+/** A grant in words ("a rare card"); the lead's pay (run/leads.ts rewardText) says a case's take with it too. */
+export function grantText(g: RewardGrant): string {
   switch (g.grant) {
     case "gold":
       return `${g.amount} gold`;
     case "card":
-      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : "a rare card";
+      return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
       return g.tier === "boss" ? "a boss relic" : "a relic";
   }

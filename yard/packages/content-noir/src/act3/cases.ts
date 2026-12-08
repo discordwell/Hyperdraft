@@ -6,6 +6,7 @@ import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED } from "../flags.ts";
 import { TUESDAY } from "../people.ts";
+import { eliteTake } from "../act1/cases.ts";
 import { FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { COLUMN_PULLED, HYMN_BROKEN, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, OCTOBER_STRUCK, TENANTS_OUT } from "./flags.ts";
@@ -143,7 +144,7 @@ export const ashworthsMirrors: CaseDef = {
     },
     together(step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })),
   ],
-  optional: null, rival: null, onClose: [setFlag(MIRROR_BROKEN)], followUps: [],
+  optional: null, rival: null, onClose: [setFlag(MIRROR_BROKEN), eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -175,7 +176,7 @@ export const athenaeumChoir: CaseDef = {
       step("defeat_honoria_vail", "Defeat Honoria Vail", [defeat(VAIL)], { at: 0.38, pose: "boot" }),
     ),
   ],
-  optional: null, rival: null, onClose: [setFlag(HYMN_BROKEN)], followUps: [],
+  optional: null, rival: null, onClose: [setFlag(HYMN_BROKEN), eliteTake], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -202,7 +203,7 @@ export const everyDeath: CaseDef = {
   ],
   optional: null,
   rival: { name: "The office lamps", meter: 2, advancedBy: [LAMPLIGHTER], result: [{ op: "summon", enemy: GUEST_FROM_BELOW, count: 1, upTo: 1 }] },
-  onClose: [setFlag(OCTOBER_STRUCK)], followUps: [],
+  onClose: [setFlag(OCTOBER_STRUCK), eliteTake], followUps: [],
 };
 
 export const act3VariantCases: readonly CaseDef[] = [manInTheRain, lamplightersRound, stopPress, ashworthsMirrors, athenaeumChoir, everyDeath];

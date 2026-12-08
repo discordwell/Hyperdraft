@@ -101,7 +101,8 @@ describe("the stop page at Act 1", () => {
     expect(part(html, "marks")).toMatch(/Two readings stand \(\d+\)/);
     expect(part(html, "marks")).toContain('<code>L72</code> <span class="pill loose">example, loose, Four Dollars</span>');
     // Every row of the ledger is on it once.
-    expect(part(html, "marks").match(/<div class="row">/g)).toHaveLength(197);
+    // A game's intake adds rows (`yard new`, `yard note apply`), so the count is the ledger's own.
+    expect(part(html, "marks").match(/<div class="row">/g)).toHaveLength((JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8")) as unknown[]).length);
   });
 
   it("writes the same bytes twice", async () => {

@@ -11,7 +11,8 @@
 //
 // The flags are sim:runs's (src/cli.ts) plus --salts N (default 25),
 // --dev N (dev[0..N), default 0) and --record PATH (default
-// players/pilot-1.json, written by bin/players-record.ts). Writes the
+// players/pilot-1.json, written by bin/players-record.ts, which holds the first
+// game's players: another --game needs its own --record). Writes the
 // profiles as JSON under out/.
 //
 // With --fit PATH it plays nothing and writes a run policy table fitted to
@@ -28,13 +29,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BOARD_FEATURES, DRAFT_FEATURES, NOIR, boardRows, botOptions, chooseRidge, chunk, describeSpec, fitPicks, formatMatch, loadGame, loadTable, matchLines, namedEnemies, parseFlags, pickFit, pickRows, profileOf, runJobs, runOfRow, seedsOf, tableOf, takeRates } from "../src/index.ts";
+import { DEFAULT_GAME } from "@yard/core";
+import { BOARD_FEATURES, DRAFT_FEATURES, boardRows, botOptions, chooseRidge, chunk, describeSpec, fitPicks, formatMatch, loadGame, loadTable, matchLines, namedEnemies, parseFlags, pickFit, pickRows, profileOf, runJobs, runOfRow, seedsOf, tableOf, takeRates } from "../src/index.ts";
 import type { BotSpec, PickRow, PlayerRecord, PlayerRun, PolicyTable, RunWeights, Task } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 let salts = 25;
 let devRuns = 0;
-let recordPath = fileURLToPath(new URL("../players/pilot-1.json", import.meta.url));
+let recordPath: string | null = null;
 let fitOut: string | null = null;
 let draftPrior = "prior";
 const rest: string[] = [];
@@ -47,10 +49,12 @@ for (let i = 0; i < argv.length; i++) {
   else rest.push(argv[i]!);
 }
 const flags = parseFlags(rest);
-const record = JSON.parse(readFileSync(recordPath, "utf8")) as PlayerRecord;
+// The default record holds the first game's model players; another game's are never read in place of its own.
+if (recordPath === null && flags.gameId !== DEFAULT_GAME) throw new Error(`calibrate: players/pilot-1.json holds ${DEFAULT_GAME}'s players; give ${flags.gameId}'s with --record PATH`);
+const record = JSON.parse(readFileSync(recordPath ?? fileURLToPath(new URL("../players/pilot-1.json", import.meta.url)), "utf8")) as PlayerRecord;
 const players = record.runs.filter((r) => r.counted);
 const seeds = [...new Set(players.map((r) => r.seed))].sort((a, b) => a - b);
-const game = await loadGame(NOIR);
+const game = await loadGame(flags.game);
 
 if (fitOut !== null) {
   const base = botOptions(flags.spec).run;
@@ -97,7 +101,7 @@ if (fitOut !== null) {
 
 /** The spec with every keyed roll salted by `salt`. */
 const salted = (s: BotSpec, salt: number): BotSpec => ({ ...s, ...(s.fallible === undefined ? {} : { fallible: { ...s.fallible, salt } }), ...(s.spread === undefined ? {} : { spread: { ...s.spread, salt } }) });
-const task = (spec: BotSpec, list: readonly number[]): Task => ({ game: NOIR, spec, seeds: list, difficulty: flags.difficulty, overrides: flags.overrides });
+const task = (spec: BotSpec, list: readonly number[]): Task => ({ game: flags.game, spec, seeds: list, difficulty: flags.difficulty, overrides: flags.overrides });
 const own: Task[] = Array.from({ length: salts }, (_, salt) => task(salted(flags.spec, salt), seeds));
 const dev: Task[] = devRuns === 0 ? [] : chunk(seedsOf("dev", devRuns, 0), Math.min(flags.taskSize, 25)).map((s) => task(flags.spec, s));
 

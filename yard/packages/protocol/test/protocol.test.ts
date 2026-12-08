@@ -51,7 +51,7 @@ describe("action names", () => {
             routes: ["the docks", "the house"],
             lastDay: 5,
             reward: "15 gold and a card",
-            pays: [{ gold: 15, relic: false, card: true, rares: 0 }],
+            pays: [{ gold: 15, relic: false, card: true, takes: [] }],
             cold: "the letter burns",
             goesCold: { cold: "consequence", says: "the letter burns", cases: [] },
             redPencil: false,

@@ -8,6 +8,7 @@ import "@fontsource/source-serif-4/600.css";
 import "@fontsource/courier-prime/400.css";
 import { createRoot } from "react-dom/client";
 import { noir } from "@yard/content-noir";
+import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { Store } from "./shared/app/store.ts";
@@ -21,6 +22,7 @@ import { trackInput } from "./shared/app/input.ts";
 import { skin } from "./shared/theme/skin.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
+import { loadFaces } from "./shared/ui/fonts.ts";
 
 installSkin(skin);
 trackInput();
@@ -52,8 +54,18 @@ const runlog = params.has("hooks")
       randomId: () => crypto.randomUUID(),
       enabled: readSettings(storage).record,
     });
+// The variant the page plays (BUILD.md V1; the named tunings, BRIEF 5.11): `?variant=extra-loose` in the address, else
+// the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
+// name the game does not have is ignored. A new run under another variant moves the address with it.
+const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
 const store = new Store({
   game: noir,
+  variant,
+  onVariant: (name) => {
+    const url = new URL(location.href);
+    url.searchParams.set("variant", name);
+    history.replaceState(history.state, "", url);
+  },
   clock,
   storage,
   strict: import.meta.env.DEV,
@@ -73,7 +85,8 @@ if (runlog !== null) {
 
 installAudio(store, { hooks: params.has("hooks") });
 
-const ready = Promise.all([initAssets(noir.content), document.fonts.ready]).then(() => undefined);
+// Every face loaded before the first layout (fonts.ts loadFaces): a layout measured on a fallback face moved chips.
+const ready = Promise.all([initAssets(noir.content), loadFaces(document.fonts)]).then(() => undefined);
 if (params.has("hooks")) installHooks(store, clock, ready);
 
 const root = document.getElementById("root");

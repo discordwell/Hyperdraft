@@ -40,13 +40,19 @@ export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sor
 export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss"] as const;
 
 /**
- * Acts 2 and 3's people drawn from an enemy's idle at bystander scale (run-whole R2, R12: Benny at the Bell's front door,
- * the old sandhog at the picket line): person id to the enemy whose idle they stand as. No figure of their own is painted.
+ * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk
+ * (run-whole R2, R12: Benny at the Bell's front door, the old sandhog at the picket line, the trapped sandhog in Section
+ * Four): person id to that enemy. A row shows its own `person.<id>` first (resolve.ts), so since art top-up 4 (the late
+ * notes, 2026-12-07 22:55) the two sandhogs stand as their own paintings, and Benny, painted as no person, as Benny
+ * Lusk's. The art tools make no job for these.
  */
-export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", old_sandhog: "sandhog" };
+export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", old_sandhog: "sandhog", trapped_sandhog: "sandhog" };
 
-/** Acts 2 and 3's people painted into their plate (run-whole R12: the trapped sandhog in Section Four): placed, never drawn. */
-export const PAINTED_IN: readonly string[] = ["trapped_sandhog"];
+/** Which way a person drawn as an enemy faces in their own painting (the finals' manifest `people[<id>].facing`). */
+export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { old_sandhog: "right", trapped_sandhog: "left" };
+
+/** People painted into their plate: placed, never drawn. None since art top-up 4 painted the trapped sandhog (lying pinned, height 0.21). */
+export const PAINTED_IN: readonly string[] = [];
 
 /** Figures a stage person may wear in place of their own (core `StageView.people[].figure`): Dot in the League's coat. */
 export const ALT_FIGURES = ["dot_league"] as const;

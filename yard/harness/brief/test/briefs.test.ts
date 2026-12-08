@@ -176,7 +176,7 @@ describe("writing a round's briefs", () => {
     const b = writeBriefs(input);
     expect(b.files).toEqual(a.files);
     expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
-    expect(a.files).toEqual(["draft-1", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
+    expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
     expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
   });
 });

@@ -445,7 +445,11 @@ export type BoardView = {
 export type RewardView = {
   readonly view: "reward";
   readonly choice:
-    | { readonly choice: "card"; readonly options: readonly CardFaceView[] }
+    /**
+     * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
+     * card choice.
+     */
+    | { readonly choice: "card"; readonly options: readonly CardFaceView[]; readonly take: string | null }
     /** Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three. */
     | { readonly choice: "eliteRelic" | "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
@@ -968,6 +972,17 @@ function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; 
 }
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
+/**
+ * An elite's take named by its case (teeth, gameplay-client-asks.md): the one who opens the case ("Big Sal's take"),
+ * else the case's own name ("Pour Night: the take").
+ */
+export function takeName(game: Game, caseId: CaseId): string {
+  const def = game.content.cases[caseId];
+  const who = def?.opening?.who;
+  const name = who?.by === "enemy" ? (who.cast ?? game.content.enemies[who.enemy]?.name ?? null) : null;
+  return name === null ? `${def?.name ?? caseId}: the take` : `${name}'s take`;
+}
+
 function offDutyNotText(game: Game, run: RunState): string | null {
   switch (offDutyBar(game, run)) {
     case "noLeadYet":
@@ -1020,7 +1035,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
-        return { view: "reward", choice: { choice: "card", options } };
+        const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
+        return { view: "reward", choice: { choice: "card", options, take } };
       }
       return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
     }

@@ -530,6 +530,12 @@ export type Economy = {
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
   readonly offerSize: number; // 3
+  /**
+   * The decks' power cards (each deck's Demon Form): what a `power` card grant offers first (ops.ts RewardGrant; the
+   * maintainer's ruling, 2026-12-07, teeth-check: extra loose's elite take always offers one). Absent: none, and a
+   * `power` grant offers rares.
+   */
+  readonly powers?: readonly CardId[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
   readonly daysPerAct: number; // 12 (rule 106)

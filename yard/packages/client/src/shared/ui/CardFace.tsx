@@ -8,13 +8,12 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView } from "@yard/core";
-import { useStore } from "../app/context.tsx";
 import { useFontsIn } from "./fonts.ts";
 import { skin } from "../theme/skin.ts";
 import { Symbols } from "./Glyph.tsx";
 import { BAR, RulesText } from "./card/Card.tsx";
 import { usePeek } from "./Peek.tsx";
-import { RarityCorner, rarityCornerRoom, rarityFrame, rarityOf } from "./card/rarity.tsx";
+import { RarityCorner, rarityCornerRoom, rarityFrame } from "./card/rarity.tsx";
 
 /** The compact face's width: 0.8 of the hand's wide card (`--card-w`). */
 const FACE_W = skin.card.wide.w * 0.8;
@@ -27,10 +26,10 @@ const NAME_PX = [18, 16, 14, 13, 12] as const;
 
 export function CardFace(props: { readonly face: CardFaceView; readonly act: number }) {
   const f = props.face;
-  const content = useStore().game.content;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   const peek = usePeek(f);
-  const rarity = rarityOf(content, f.card);
+  // The face says its rarity (CardFaceView.rarity, gameplay-client-asks.md): a variant may move it (extra loose: Bad Temper).
+  const rarity = f.rarity;
   const junk = f.type === "junk";
   // Skin B's frame (B3's card) says the type with a coloured name bar; skin A's with the outline's shape.
   const bar = skin.parts.cardFrame === "bar";

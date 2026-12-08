@@ -157,14 +157,14 @@ describe("what a case pays", () => {
     }
   });
 
-  // Rule 100's take (teeth, 2026-12-07): Act 1's elites add a choice of 3 rares; the later acts' have none yet.
+  // Rule 100's take (teeth, 2026-12-07): every elite case of every act adds a choice of 3 rares (the maintainer's ruling,
+  // 2026-12-07, teeth-check: Act 1's three alone had it).
   it("is gold, the heal and a card for any other case, an elite's choice of relics, and its take", () => {
-    const withTake = facts.find((c) => c.def.tier === "elite" && c.def.act === 1)!;
-    const without = facts.find((c) => c.def.tier === "elite" && c.def.act === 2)!;
+    const elites = facts.filter((c) => c.def.tier === "elite");
+    expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
     const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics; 1 of 3 cards, or skip`;
-    expect(withTake.pays).toBe(`${elite}; its take, 1 of 3 rare cards (rules 96 and 100)`);
-    expect(without.pays).toBe(`${elite} (rules 96 and 100)`);
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 3 rare cards (rules 96 and 100)`);
     expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 });

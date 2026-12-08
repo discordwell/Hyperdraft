@@ -1,0 +1,59 @@
+// The loops take a game (docs/yard/harness/BUILD.md X1): `--game` read once and handed down. A step that needs a part
+// the game lacks is listed as not run, the game's own pack is always typechecked, and a graphics loop never draws
+// another game in place of the one named.
+
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gameIds, readManifest } from "../packages/core/node/manifest.ts";
+import { forGame, loopGame, needClient, tsc } from "./steps.ts";
+import type { Step } from "./steps.ts";
+
+const YARD = fileURLToPath(new URL("..", import.meta.url));
+const wiki: Step = { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"], needs: "wiki" };
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("forGame", () => {
+  it("lists a step whose part the game lacks as not run, saying which, and runs the rest", () => {
+    const said: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((s: string) => void said.push(s));
+    const steps = [tsc("packages/content-probe"), wiki];
+    expect(forGame(steps, readManifest("probe")).map((s) => s.name)).toEqual(["tsc packages/content-probe"]);
+    expect(said).toEqual(["not run wiki:check: probe has no wiki (yard/games/probe/game.json names none)"]);
+    expect(forGame([tsc("packages/content-noir"), wiki], readManifest("four-dollars")).map((s) => s.name)).toEqual(["tsc packages/content-noir", "wiki:check"]);
+  });
+
+  it("typechecks the game's pack where the loop's list does not, so a green loop compiled that game", () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    expect(forGame([tsc("packages/core")], readManifest("anchor")).map((s) => s.args)).toEqual([["-p", "packages/core"], ["-p", "packages/content-anchor"]]);
+  });
+});
+
+describe("needClient", () => {
+  it("passes the game the client draws, and refuses a game without a client", () => {
+    expect(() => needClient(readManifest("four-dollars"), "pnpm gfx")).not.toThrow();
+    expect(() => needClient(readManifest("anchor"), "pnpm gfx")).toThrow("anchor has no client: yard/games/anchor/game.json names none, and pnpm gfx needs one");
+  });
+
+  it("refuses another game that names the client, which draws the first game alone", () => {
+    const copied = { ...readManifest("probe"), client: "yard/packages/client" };
+    expect(() => needClient(copied, "pnpm gfx")).toThrow(/probe names a client, but the client draws four-dollars alone/);
+  });
+});
+
+describe("the loops", () => {
+  it("read --game, the first game without it", () => {
+    expect(loopGame(["--workers", "4"]).id).toBe("four-dollars");
+    expect(loopGame(["--workers", "4", "--game", "anchor"]).id).toBe("anchor");
+    expect(() => loopGame(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
+  });
+
+  it("refuse to draw a game the client does not draw, before building anything", () => {
+    for (const loop of ["frames", "gfx", "gfx-input", "full"]) {
+      const r = spawnSync(process.execPath, [`loops/${loop}.ts`, "--game", "probe"], { cwd: YARD, encoding: "utf8" });
+      expect(r.status, loop).not.toBe(0);
+      expect(r.stderr, loop).toContain("probe has no client");
+    }
+  });
+});

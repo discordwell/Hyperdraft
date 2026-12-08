@@ -142,9 +142,10 @@ const goon = slot(GOON);
  * was death rather than a bet a ready deck takes): an elite holds something worth taking (Big Sal's cash box, the
  * Professor's stash of lifts, the Peacoat's watch money), so closing its case pays a second card choice, of three rares,
  * after its relic and its own card. A run finds its deck's power by betting on an elite, and Hard's forced elite gives
- * every run one such offer. The elite's fight is unchanged. Measured in notes/teeth.notes.md.
+ * every run one such offer. The elite's fight is unchanged. Measured in notes/teeth.notes.md. Every elite case of every act
+ * gives it (the maintainer's ruling, 2026-12-07, teeth-check: rule 100 promises the take for every elite case).
  */
-const eliteTake: Op = { op: "reward", grant: { grant: "card", tier: "rare" } };
+export const eliteTake: Op = { op: "reward", grant: { grant: "card", tier: "rare" } };
 
 /**
  * Encounter v2 6.4, staged by hand (2026-12-04), with the maintainer's ruling 3 (36 HP, the first step 2 symbols,

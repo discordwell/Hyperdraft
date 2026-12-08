@@ -60,7 +60,7 @@ describe("the judge behind its interface", () => {
 
   it("the prompt carries 1.5's table, the six gate kinds, the every-game rows and the message", () => {
     const p = promptFor(message("Make the river longer."), { game: "four-dollars", everyGame: rows.filter((r) => r.scope === "every-game"), stages: ["T1", "A3"] });
-    for (const s of ["- example:", "- philosophy:", "6. machine hygiene", "L124 (philosophy, kept)", "from this list: T1, A3", "Make the river longer."]) expect(p).toContain(s);
+    for (const s of ["- example:", "- philosophy:", "6. machine hygiene", "L124 (philosophy, kept)", "from this list: T1 research, A3 the pool", "Make the river longer."]) expect(p).toContain(s);
   });
 
   it("a recorded judge makes nothing up for a message it has no reading of", async () => {

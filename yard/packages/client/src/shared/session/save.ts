@@ -2,10 +2,15 @@
 // accepted step and every undo, holding the state as plain data with its
 // schema and content hash. A save from another build is refused on load, and
 // its profile is still read, so a new build keeps the player's history.
+//
+// A save names its variant (BUILD.md V1; the named tunings of BRIEF 5.11) and
+// its content hash is that variant's, so it loads under no other: a page that
+// names a variant (`?variant=`) refuses a save of another one with a sentence
+// the title shows, never a crash.
 
-import type { Game, GameState } from "@yard/core";
+import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
-import { SCHEMA, contentHash } from "@yard/core";
+import { SCHEMA, contentHash, gameForRun, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
@@ -32,17 +37,26 @@ export type Envelope = {
   readonly receipt: CaseReceipt | null;
   /** The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder), absent in a save from before it. */
   readonly rec?: RecorderState;
+  /** The variant the run plays (core variant.ts; its state's `run.tuning`, spelled out); absent in a save from before it: the default. */
+  readonly variant?: TuningName;
 };
 
 export type SaveLoad =
   | { readonly kind: "none"; readonly profile: ClientProfile }
   | { readonly kind: "ok"; readonly envelope: Envelope }
   /** "This save is from another build." The profile is kept. */
-  | { readonly kind: "stale"; readonly profile: ClientProfile };
+  | { readonly kind: "stale"; readonly profile: ClientProfile }
+  /** A run of another variant than the page plays (BUILD.md V1): kept in the slot, not loaded. The profile is kept. */
+  | { readonly kind: "otherVariant"; readonly profile: ClientProfile; readonly saved: TuningName; readonly page: TuningName; readonly envelope: Envelope };
 
 /** The profile a load carries, whichever way it went. */
 export function profileOf(l: SaveLoad): ClientProfile {
   return l.kind === "ok" ? l.envelope.profile : l.profile;
+}
+
+/** The run a new run would overwrite in the slot: a loaded save's, or one of another variant's (it is not loaded, but it is there). */
+export function slotEnvelope(l: SaveLoad): Envelope | null {
+  return l.kind === "ok" || l.kind === "otherVariant" ? l.envelope : null;
 }
 
 const hashes = new WeakMap<Game, string>();
@@ -57,8 +71,10 @@ export function hashOf(game: Game): string {
   return h;
 }
 
+/** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
 export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | null = null): Envelope {
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }) };
+  const variant = tuningOf(game);
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -71,7 +87,20 @@ export function writeSave(store: KeyValueStore, env: Envelope): string | null {
   }
 }
 
-export function readSave(store: KeyValueStore, game: Game): SaveLoad {
+/** The game a saved state plays (core gameForRun), or null when this build does not have its variant. */
+function savedGame(game: Game, state: GameState): Game | null {
+  try {
+    return gameForRun(game, state.run);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The slot as this page may load it. `page` is the variant the page plays when its address or build names one: a save
+ * of another variant is then refused as `otherVariant`. With none named, a save loads under its own variant.
+ */
+export function readSave(store: KeyValueStore, game: Game, page: TuningName | null = null): SaveLoad {
   let raw: string | null;
   try {
     raw = store.getItem(SAVE_KEY);
@@ -88,8 +117,14 @@ export function readSave(store: KeyValueStore, game: Game): SaveLoad {
   if (typeof parsed !== "object" || parsed === null) return { kind: "stale", profile: NEW_CLIENT_PROFILE };
   const env = parsed as Partial<Envelope>;
   const profile = parseProfile(env.profile);
-  if (env.v !== 1 || env.schema !== SCHEMA || env.contentHash !== hashOf(game) || env.state === undefined) return { kind: "stale", profile };
-  return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }) } };
+  if (env.v !== 1 || env.schema !== SCHEMA || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
+  const played = savedGame(game, env.state);
+  const variant = played === null ? null : tuningOf(played);
+  // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
+  if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }) };
+  if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
+  return { kind: "ok", envelope };
 }
 
 /** The browser's localStorage, or null when the browser blocks it. */

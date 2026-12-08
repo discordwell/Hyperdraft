@@ -53,9 +53,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:harness/scaffold makes each game a typed content pack on the shared packages"
+      "kind": "default",
+      "path": "harness/scaffold/scaffold.ts",
+      "example": "`pnpm yard new` writes each game's folder from the scaffold: game.json names its pack, content/index.ts, a typed `Game` on packages/core and packages/mechanics by path, which compiles with `tsc -p games/<id>`, plays in the text game and passes `pnpm game --game <id>` (a scratch game, lantern-river, 2026-12-07)"
     },
     "proposed": []
   },
@@ -176,9 +176,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:`yard new` starts a game from one sentence; no later game is built from hand-written scripts"
+      "kind": "default",
+      "path": "harness/cmd/new.ts",
+      "example": "`pnpm yard new \"<sentence>\" --game <id>` starts a game from the owner's sentence: intake, the game's folder, its run, its art lines and proofs, one commit on the trunk; `advance` takes it from there (a scratch game reached T1's launch line, 2026-12-07)"
     },
     "proposed": []
   },
@@ -221,9 +221,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:A premise in three sentences, one spine an act, and links between some encounters. | observation:spine lines an act and linked encounters, counted from story.ts"
+      "kind": "brief",
+      "line": "A premise in three sentences, one spine an act, and links between some encounters.",
+      "observation": "spine lines an act (story.spine-must's evidence) and cases linked as follow-ups an act (story.pieces-read-as-intended's evidence), counted from story.ts"
     },
     "proposed": []
   },
@@ -236,9 +236,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:A fixed authored spine an act, with a pool of one-off variants around it; Act 1 has the largest pool. | observation:cases by slot (spine or pool) an act, counted from story.ts"
+      "kind": "brief",
+      "line": "A fixed authored spine an act, with a pool of one-off variants around it; Act 1 has the largest pool.",
+      "observation": "cases by slot an act, \"act N: S spine, P pool\" in story.pieces-read-as-intended's evidence, counted from story.ts"
     },
     "proposed": []
   },
@@ -1730,9 +1730,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.pieces-read-as-intended"
+      "kind": "check",
+      "id": "story.pieces-read-as-intended"
     },
     "proposed": []
   },
@@ -2145,9 +2144,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:`yard new` starts a game with three stops, and `--stops none` runs it with none"
+      "kind": "default",
+      "path": "harness/cmd/new.ts",
+      "example": "`yard new` writes the stops 1, 2, 3 to run.json, and `--stops none` writes none; run/state.ts holds a phase at a stop only when the run's stops name it"
     },
     "proposed": []
   },
@@ -2640,9 +2639,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.seams"
+      "kind": "check",
+      "id": "story.seams"
     },
     "proposed": []
   },
@@ -2655,9 +2653,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.cast-wants"
+      "kind": "check",
+      "id": "story.cast-wants"
     },
     "proposed": []
   },
@@ -2670,9 +2667,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.spine-must"
+      "kind": "check",
+      "id": "story.spine-must"
     },
     "proposed": []
   },
@@ -2685,9 +2681,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.pieces-read-as-intended"
+      "kind": "check",
+      "id": "story.pieces-read-as-intended"
     },
     "proposed": []
   },
@@ -2700,9 +2695,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.villain-graph"
+      "kind": "check",
+      "id": "story.villain-graph"
     },
     "proposed": [],
     "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
@@ -2716,9 +2710,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.turn-teased"
+      "kind": "check",
+      "id": "story.turn-teased"
     },
     "proposed": [],
     "otherReading": "An instruction for this story: the occult turn is teased before it comes, with a census and the departure rule."
@@ -2809,9 +2802,8 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.collectible"
+      "kind": "check",
+      "id": "story.collectible"
     },
     "proposed": [],
     "otherReading": "A guideline, the mark that holds a census. As an example it is built first as given and holds no check."
@@ -2825,9 +2817,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.one-face-one-person"
+      "kind": "check",
+      "id": "story.one-face-one-person"
     },
     "proposed": []
   },
@@ -2856,9 +2847,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:gate:story.no-text-says-no-effect"
+      "kind": "check",
+      "id": "story.no-text-says-no-effect"
     },
     "proposed": [],
     "otherReading": "A complaint about one thing: fixed, and listed. Then section 9's claim for it falls from \"Caught\" to \"Listed\"."
@@ -2872,9 +2862,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.optional-step-pays"
+      "kind": "check",
+      "id": "story.optional-step-pays"
     },
     "proposed": []
   },
@@ -2887,9 +2876,9 @@
     "binding": "loose",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "brief:Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing. | observation:the kinds of reward on optional steps, counted"
+      "kind": "brief",
+      "line": "Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing.",
+      "observation": "the kinds of reward on optional steps, \"pays by kind\" in story.optional-step-pays's evidence, counted from story.ts"
     },
     "proposed": []
   },
@@ -2963,9 +2952,8 @@
     "binding": "kept",
     "scope": "game:four-dollars",
     "holder": {
-      "kind": "pending",
-      "unit": "D2",
-      "then": "check:advisory:story.hook-fits-tone"
+      "kind": "check",
+      "id": "story.hook-object"
     },
     "proposed": []
   },
@@ -3011,6 +2999,81 @@
       "kind": "pending",
       "unit": "Q6",
       "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN1",
+    "date": "2026-12-08",
+    "quote": "I want to go ahead and make another roguelike three-act structure using the harness tools that you have.",
+    "rule": "This game is a roguelike in three acts, and it is built through the harness's own stages and tools.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T0",
+      "then": "check:gate:content.three-acts-by-harness"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2",
+    "date": "2026-12-08",
+    "quote": "This one should play differently from both SCS and the... It shouldn't just be a basic clone",
+    "rule": "A turn of this game plays differently from a turn of Slay the Spire; it is not a clone of it under new names.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T3",
+      "then": "check:advisory:content.plays-unlike-the-reference-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN3",
+    "date": "2026-12-08",
+    "quote": "it shouldn't have the same symbol mechanic as the detective one",
+    "rule": "This game's defining mechanic is not Four Dollars' symbols filling the steps of a case: no rule completes a typed list by playing matching cards.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T3",
+      "then": "check:gate:content.no-symbol-mechanic"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4",
+    "date": "2026-12-08",
+    "quote": "This one is going to be themed around Minecraft.",
+    "rule": "The game's theme is a block world of Minecraft's kind: digging, crafting, building and surviving.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.theme-block-world-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN5",
+    "date": "2026-12-08",
+    "quote": "I'd like better animations for the detective game that I have: some light idle animations and reaction animations for when they're being hit. Make it feel a little bit more alive, and the same for attacking.",
+    "rule": "In Four Dollars, figures idle lightly, react when hit and move when they attack, so a fight feels more alive.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
     },
     "proposed": []
   }

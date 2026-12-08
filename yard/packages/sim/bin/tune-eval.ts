@@ -11,10 +11,13 @@
 // errors; the step halves each pass. Every candidate is logged as a JSON line.
 // A weight found here is kept only if it also holds on whole runs of the
 // confirm pool (pnpm sim:ab --seeds confirm --b "--eval k=v ...").
+//
+// --game ID plays another game (default four-dollars); its harvest file defaults to out/fights-<id>.json.
 
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { EVAL_WEIGHTS, NOIR, NO_OVERRIDES, chunk, defaultWorkers, fightScore, isPoolName, parseNumber, runJobs, seedsOf } from "../src/index.ts";
+import { DEFAULT_GAME, gameArg } from "@yard/core";
+import { EVAL_WEIGHTS, NO_OVERRIDES, chunk, defaultWorkers, fightScore, gameRefOf, isPoolName, manifestOf, parseNumber, runJobs, seedsOf } from "../src/index.ts";
 import type { FightResult, FightStart, PoolName } from "../src/index.ts";
 
 const [mode, ...argv] = process.argv.slice(2);
@@ -30,7 +33,9 @@ for (let i = 0; i < argv.length; i++) {
   } else flags[f.replace(/^--/, "")] = v;
 }
 const workers = flags["workers"] === undefined ? defaultWorkers() : Number(flags["workers"]);
-const file = resolve(flags["file"] ?? "packages/sim/out/fights.json");
+const manifest = manifestOf(gameArg(argv));
+const game = gameRefOf(manifest);
+const file = resolve(flags["file"] ?? (manifest.id === DEFAULT_GAME ? "packages/sim/out/fights.json" : `packages/sim/out/fights-${manifest.id}.json`));
 
 /** Every tunable weight as a dotted path. */
 function paths(): string[] {
@@ -51,7 +56,7 @@ function valueAt(w: Readonly<Record<string, number>>, path: string): number {
 
 async function fights(w: Readonly<Record<string, number>>, n: number): Promise<FightResult[]> {
   const ranges = chunk(Array.from({ length: n }, (_, i) => i), Math.max(20, Math.ceil(n / (workers * 6))));
-  const jobs = ranges.map((r) => ({ game: NOIR, spec: { bot: "t2" as const, eval: w }, overrides: NO_OVERRIDES, file, from: r[0]!, to: r[r.length - 1]! + 1 }));
+  const jobs = ranges.map((r) => ({ game, spec: { bot: "t2" as const, eval: w }, overrides: NO_OVERRIDES, file, from: r[0]!, to: r[r.length - 1]! + 1 }));
   const results = await runJobs("fights", jobs, workers);
   return results.flatMap((r) => r ?? []);
 }
@@ -72,7 +77,7 @@ if (mode === "harvest") {
   const pool = (flags["seeds"] ?? "dev") as PoolName;
   if (!isPoolName(pool)) throw new Error("--seeds must be dev, confirm or frozen");
   const seeds = seedsOf(pool, Number(flags["runs"] ?? 300), Number(flags["from"] ?? 0));
-  const jobs = chunk(seeds, 10).map((s) => ({ game: NOIR, spec: { bot: "t2" as const }, seeds: s, difficulty: "regular" as const, overrides: NO_OVERRIDES }));
+  const jobs = chunk(seeds, 10).map((s) => ({ game, spec: { bot: "t2" as const }, seeds: s, difficulty: "regular" as const, overrides: NO_OVERRIDES }));
   const t0 = performance.now();
   const starts: FightStart[] = (await runJobs("harvest", jobs, workers)).flatMap((r) => r ?? []);
   mkdirSync(dirname(file), { recursive: true });

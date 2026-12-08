@@ -293,10 +293,13 @@ class Held implements Lease {
     this.keepAlive();
   }
 
-  /** While it holds nothing and still wants slots, the lease keeps the process alive; while it holds some, the workers do. */
+  /**
+   * Until it holds its least, and while it holds nothing and still wants slots, the lease keeps the process alive; once
+   * it runs on what it holds, the workers do. A lease holding part of its least has started nothing yet (L1, 2026-12-07).
+   */
   private keepAlive(): void {
     if (this.timer === null) return;
-    if (this.holding === 0 && this.wanted > 0) this.timer.ref();
+    if (this.wanted > 0 && (this.holding === 0 || !this.isReady)) this.timer.ref();
     else this.timer.unref();
   }
 

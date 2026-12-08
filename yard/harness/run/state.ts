@@ -34,6 +34,8 @@ export type RunConfig = {
   /** Stages whose shape and text have completed under the harness before; every other stage is a `first run`. */
   proved: StageId[];
   created: string;
+  /** The disk plan `yard new` printed (2.5), in bytes: what the game will write, and the floor kept above it. */
+  disk?: { readonly total: number; readonly floor: number; readonly items: readonly { readonly what: string; readonly bytes: number; readonly how: string }[] };
 };
 
 /** `--stops`: the three default stops, none, or only the finished game. */
