@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalAction, legalActions, observe, progressSteps, spendAction, step } from "@yard/core";
+import { cardUid, legalAction, legalActions, observe, parseSpendPayload, progressSteps, spendAction, step } from "@yard/core";
 import { accepted, act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryKeep, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -26,7 +26,7 @@ const deck = (...first: string[]) => [...first, ...NONE.slice(first.length)];
 const drunk = (s: GameState) => enc(s).player.drunk;
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => { enc(c).player.drunk = n; });
 const canPlay = (s: GameState, uid: number) => legalActions(g, s).some((a) => a.action.t === "play" && a.action.card === uid);
-const maxSpend = (s: GameState) => Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? a.action.spend.length : 0)));
+const maxSpend = (s: GameState) => Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0)));
 
 describe("rules 80-84: Drink", () => {
   it("rule 80: Drink adds 1, Drink 2 adds 2", () => {

@@ -8,7 +8,7 @@
 // before it, as the harness counts zero-progress turns.
 
 import type { Action, CardUid, CaseTier, EncounterState, EventBlock, Game, GameEvent, GameState, LogEntry } from "@yard/core";
-import { cardText, effectiveSymbols, faceOf, legalActions, openSteps, progressSteps } from "@yard/core";
+import { cardText, effectiveSymbols, faceOf, legalActions, openSteps, parseSpendPayload, progressSteps, runTurnEnd, spendLimit, spendPayload } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats, turnClass } from "./metrics.ts";
 import type { TurnClass } from "./metrics.ts";
@@ -180,7 +180,8 @@ export class ForkMeter {
     if (search !== null && search.turnStart && turn.cls === null) turn.cls = turnClass(search.best, search.second, search.greedy);
     for (const h of enc.piles.hand) if (h.paired && this.pairedText.get(this.cardKey(before, h.uid)) === true) this.paired.set(h.uid, this.cardKey(before, h.uid).replace("+", ""));
     if (action.t === "play") this.played(before, action.card, turn);
-    if (action.t === "endTurn") this.ended(before, action.spend, turn);
+    // Fork 1 is the first game's: its end-turn payload is a spend (core spendPayload).
+    if (action.t === "endTurn") this.ended(before, parseSpendPayload(action.payload)?.spend ?? [], turn);
     const margin = this.game.content.tuning.margin;
     const marks = (g: GameState) => (g.screen.screen === "encounter" && g.screen.enc.key === enc.key ? (g.screen.enc.turnState.margin?.length ?? 0) : 0);
     if (margin !== undefined && margin !== null && marks(before) < margin.kinds && marks(after) >= margin.kinds) turn.margin = true;
@@ -273,7 +274,7 @@ export class ForkMeter {
     turn.spend = spend;
     const es = simIn(this.game, before);
     this.add("endTurns");
-    if (this.game.rules.caseTrack.spendLimit(es) > this.game.content.tuning.spendLimit) this.add("extraSpendTurns");
+    if (spendLimit(es) > this.game.content.tuning.spendLimit) this.add("extraSpendTurns");
     const cards = [...spend, ...enc.turnState.bothPlayed];
     turn.spentCards = cards.length;
     // Rule 151: a symbol an effect makes wild is a wild where symbols are read.
@@ -296,7 +297,7 @@ export class ForkMeter {
     for (const l of legalActions(game, state)) if (l.action.t === "play") playable.add(l.action.card);
     const cost = (uid: CardUid) => faceOf(game, state.run, uid)?.cost ?? 99;
     const spendable = new Set(hand.filter((uid) => game.content.cards[state.run.deck[uid]!.card]?.type !== "junk"));
-    const limit = game.rules.caseTrack.spendLimit(simIn(game, state));
+    const limit = spendLimit(simIn(game, state));
     const keys = (uids: readonly CardUid[]) => uids.map((u) => this.cardKey(state, u)).sort().join(",");
     const bestSpend = (from: readonly CardUid[]): { set: CardUid[]; value: number } => {
       const cands = from.filter((u) => spendable.has(u));
@@ -387,7 +388,7 @@ function keysOf(m: ForkMeter, state: GameState, uids: readonly CardUid[]): strin
 export function spendValue(game: Game, state: GameState, spend: readonly CardUid[]): number {
   const es = simOf(game, state);
   const before = progressScore(es.enc);
-  game.rules.caseTrack.endTurnSpend(es, spend, false);
+  runTurnEnd(es, spendPayload(spend, false));
   return progressScore(es.enc) - before;
 }
 

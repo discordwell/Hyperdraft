@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openBeatIndex, openSteps, playActionsOf, scryShown, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
+import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -183,77 +183,58 @@ export function resolvePending(es: EncSim, counter: SearchCounter): void {
 }
 
 // ---------------------------------------------------------------------------
-// Spending at the leaf
+// The end of the turn at the leaf
 
-export type SpendChoice = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
+/** The best end of the turn: its value, its payload (core mechanic.ts), and the outcomeKey of where it leaves the encounter. */
+export type Leaf = { readonly value: number; readonly payload: string; readonly kind: string };
 
 /**
- * The spend options worth scoring. With `all`, every legal (spend, optional
- * first) pair, as `legalActions` lists them. Otherwise one per signature: a
- * plain card is its symbols; a card whose spending does more than place them
- * (a Spent: text, Pocket, the window's front card under V34a) is itself; and
- * any cardSpent trigger or endOfTurnKeep static in force makes every card
- * itself.
+ * The best end of the turn from a player-phase sample (ask T3-contract 2): each payload the defining module offers
+ * (its `search.seeds`; the first game's are its spend options, one per signature, or every legal spend with `all`),
+ * then the turn's end and the enemy turn, valued. A module with `search.grow` has its payloads built up under the beam:
+ * the best `beam` of each round are grown, until none grows; the best of all wins, the first of equals.
  */
-export function spendOptions(es: EncSim, all = false): SpendChoice[] {
-  const sets = spendSets(es);
-  const optional = es.game.rules.caseTrack.hasOpenOptional(es);
-  const out: SpendChoice[] = [];
-  const push = (spend: readonly CardUid[]) => {
-    out.push({ spend, optionalFirst: false });
-    if (optional) out.push({ spend, optionalFirst: true });
-  };
-  if (all) {
-    for (const s of sets) push(s);
-    return out;
-  }
-  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0;
-  const inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
-  const sig = new Map<CardUid, string>();
-  const signatureOf = (uid: CardUid): string => {
-    const known = sig.get(uid);
-    if (known !== undefined) return known;
-    const face = faceOf(es.game, es.run, uid);
-    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.keywords.includes("pocket");
-    // A card with no symbols still counts as a spent card (the Floor, rule 29), so it never shares the empty spend's signature.
-    const s = tagged ? `#${uid}` : `(${effectiveSymbols(es, uid).join("+")})`;
-    sig.set(uid, s);
-    return s;
-  };
-  const seen = new Set<string>();
-  for (const s of sets) {
-    const key = s.map(signatureOf).sort().join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    push(s);
-  }
-  return out;
-}
-
-/** The best end of the turn: its value, its spend, and the outcomeKey of where it leaves the encounter. */
-export type Leaf = { readonly value: number; readonly spend: SpendChoice; readonly kind: string };
-
-/** The best end of the turn from a player-phase sample: each spend option, then rule 21 and the enemy turn, valued. */
-export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT): Leaf {
+export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam): Leaf {
   const es = simIn(game, state);
-  let best: { value: number; spend: SpendChoice; sim: EncSim } | null = null;
-  for (const option of spendOptions(es, all)) {
+  const { seeds, grow } = payloadsOf(game).search;
+  type Scored = { readonly value: number; readonly payload: string; readonly sim: EncSim };
+  let best: Scored | null = null;
+  const score = (payload: string): Scored => {
     const leaf = simOf(game, state);
-    endTurnThroughEnemyTurn(leaf, option.spend, option.optionalFirst);
+    endTurnThroughEnemyTurn(leaf, payload);
     counter.steps++;
-    const v = evaluate(leaf, w, ctx);
-    if (best === null || v > best.value + 1e-9) best = { value: v, spend: option, sim: leaf };
+    const r: Scored = { value: evaluate(leaf, w, ctx), payload, sim: leaf };
+    if (best === null || r.value > best.value + 1e-9) best = r;
+    return r;
+  };
+  let round = seeds(es, all).map(score);
+  if (grow !== undefined) {
+    const seen = new Set(round.map((r) => r.payload));
+    while (round.length > 0) {
+      const kept = [...round].sort((a, b) => b.value - a.value).slice(0, beam);
+      const next: Scored[] = [];
+      for (const r of kept) {
+        for (const p of grow(es, r.payload)) {
+          if (seen.has(p)) continue;
+          seen.add(p);
+          next.push(score(p));
+        }
+      }
+      round = next;
+    }
   }
-  return { value: best!.value, spend: best!.spend, kind: outcomeKey(best!.sim) };
+  if (best === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  const b: Scored = best;
+  return { value: b.value, payload: b.payload, kind: outcomeKey(b.sim) };
 }
 
 // ---------------------------------------------------------------------------
 // The search
 
-/** A plan: plays in order, then the spend that ends the turn. `chance` marks a plan cut at a chance node (its last play). */
+/** A plan: plays in order, then the payload that ends the turn. `chance` marks a plan cut at a chance node (its last play). */
 export type Plan = {
   readonly plays: readonly Action[];
-  readonly end: SpendChoice | null;
+  readonly end: string | null;
   readonly value: number;
   readonly chance: boolean;
   /** outcomeKey of where the plan leaves the encounter (after the enemy turn, or where a play ended it): plans with one key are one plan. */
@@ -280,7 +261,7 @@ type Node = {
 };
 
 function endPlan(node: Node): Plan {
-  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, kind: node.leaf.kind };
+  return { plays: node.plays, end: node.leaf.payload, value: node.leaf.value, chance: false, kind: node.leaf.kind };
 }
 
 /**
@@ -337,8 +318,7 @@ function greedyTurn(game: Game, state: GameState, params: T2Params, counter: Sea
     counter.steps++;
   }
   if (es.enc.outcome !== null) return;
-  const end = leafValue(game, state, params.weights, counter).spend;
-  endTurnThroughEnemyTurn(es, end.spend, end.optionalFirst);
+  endTurnThroughEnemyTurn(es, leafValue(game, state, params.weights, counter, false, NO_CONTEXT, params.beam).payload);
   counter.steps++;
 }
 
@@ -364,7 +344,7 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
     const es = simIn(game, without);
     es.enc.piles.hand = es.enc.piles.hand.filter((h) => h.uid !== uid);
     es.enc.piles.exhausted.push(uid);
-    endTurnThroughEnemyTurn(es, [], false);
+    endTurnThroughEnemyTurn(es, payloadsOf(game).none(es));
     counter.steps++;
     if (es.enc.outcome !== null) continue;
     const withIt = cloneState(without);
@@ -469,7 +449,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
-  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx), bestChild: null, bestChildValue: -Infinity };
+  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx, params.beam), bestChild: null, bestChildValue: -Infinity };
   const plans: Plan[] = [endPlan(rootNode)];
   let level: Node[] = [rootNode];
   let expanded = 0;
@@ -506,7 +486,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
           const key = nodeKey(ces);
           if (seen.has(key)) continue;
           seen.add(key);
-          const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx);
+          const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx, params.beam);
           const childNode: Node = { state: child, plays, leaf, bestChild: null, bestChildValue: -Infinity };
           plans.push(endPlan(childNode));
           next.push(childNode);

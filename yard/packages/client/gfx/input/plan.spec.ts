@@ -14,6 +14,7 @@ import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 const OUT = new URL("../out/shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -45,9 +46,9 @@ async function stage(page: Page, spend: readonly number[]): Promise<void> {
 /** The legal spend of this session's end of turn that `pick` likes, in Node, by the same core call the page makes. */
 function spendWhere(session: Session, pick: (plan: NonNullable<ReturnType<Session["plan"]>>) => boolean): number[] {
   for (const l of session.obs().legal) {
-    if (l.action.t !== "endTurn" || l.action.spend.length === 0) continue;
-    const p = session.plan(l.action.spend, l.action.optionalFirst);
-    if (p !== null && pick(p)) return [...l.action.spend];
+    if (l.action.t !== "endTurn" || parseSpendPayload(l.action.payload)!.spend.length === 0) continue;
+    const p = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
+    if (p !== null && pick(p)) return [...parseSpendPayload(l.action.payload)!.spend];
   }
   throw new Error("no such spend");
 }
@@ -87,8 +88,10 @@ test("Talk terms staged: Big Sal comes in just in, the tag leaves him out, and t
     await shootTag(page, "plan-sal-talk", size);
     const before = Number(await page.locator("[data-region=player-plate] [data-hp]").getAttribute("data-hp"));
     const key = await page.evaluate((s) => {
-      const y = (window as unknown as { __yard: { observation(): { legal: { key: string; action: { t: string; spend?: number[] } }[] } } }).__yard;
-      return y.observation().legal.find((l) => l.action.t === "endTurn" && JSON.stringify([...(l.action.spend ?? [])].sort((a, b) => a - b)) === JSON.stringify([...s].sort((a, b) => a - b)))!.key;
+      const y = (window as unknown as { __yard: { observation(): { legal: { key: string; action: { t: string; payload?: string } }[] } } }).__yard;
+      // In the page: a spend payload is its uids joined by commas (core spendPayload); the cards' order is ascending.
+      const want = [...s].sort((a, b) => a - b).join(",");
+      return y.observation().legal.find((l) => l.action.t === "endTurn" && l.action.payload === want)!.key;
     }, talk);
     const r = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), key);
     expect(r.ok).toBe(true);

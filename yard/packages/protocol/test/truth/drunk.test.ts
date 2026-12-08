@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
-import { cardUid, legalActions, observe, rngKeys, spendAction, step } from "@yard/core";
+import { cardUid, legalActions, observe, parseSpendPayload, rngKeys, spendAction, step } from "@yard/core";
 import { narrate, renderObservation } from "../../src/index.ts";
 import { act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
 
@@ -153,7 +153,7 @@ describe("rules 166-168: a card's marks on the screen are its marks in play", ()
         if (h.dead === true) {
           deads++;
           if (shown.symbols.length > 0) bad.push(`${where}: dead ${shown.name} shows symbols ${shown.symbols.join(",")}`);
-          const spent = legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(h.uid));
+          const spent = legal.some((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.includes(h.uid));
           if (spent && !relics.includes("rosas_tab")) bad.push(`${where}: dead ${shown.name} can be spent`);
         }
         if (shown.miss !== "misses") continue;

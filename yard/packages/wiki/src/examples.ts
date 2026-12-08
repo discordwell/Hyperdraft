@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, observe, runExample, runRunExample, spendAction, statusName, step, withVoice } from "@yard/core";
+import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -72,6 +72,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, 
     case "play":
       return `Play ${names(a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
     case "endTurn": {
+      if (!("spend" in a)) return `End the turn with ${a.payload}.`;
       const spent = a.spend.map(names);
       const what = spent.length === 0 ? "End the turn, spending nothing" : `End the turn, spending ${spent.join(" and ")}`;
       return `${what}${a.optionalFirst ? ", optional step first" : ""}.`;
@@ -135,6 +136,7 @@ function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction): 
     case "play":
       return `play ${names(a.card)}`;
     case "endTurn":
+      if (!("spend" in a)) return `end the turn with ${a.payload}`;
       return a.spend.length === 0 ? "end the turn" : `spend ${a.spend.map(names).join(" and ")}`;
     case "scry":
       return "answer the scry that way";
@@ -326,7 +328,7 @@ function toAction(ex: Example, a: ExampleAction): Action {
     case "play":
       return { t: "play", card: card(a.card), target: a.target === null ? null : enemy(a.target) };
     case "endTurn":
-      return spendAction(a.spend.map(card).sort((x, y) => x - y), a.optionalFirst);
+      return { t: "endTurn", payload: examplePayload(a, card) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map(card) };
   }
@@ -531,7 +533,7 @@ function playedCards(script: readonly (Example["script"][number] | RunExample["s
   for (const s of script) {
     if (!("act" in s)) continue;
     const a = s.act;
-    const labels = a.do === "endTurn" ? a.spend : a.do === "play" || a.do === "choose" || a.do === "upgrade" || a.do === "removeCard" ? [a.card] : [];
+    const labels = a.do === "endTurn" ? ("spend" in a ? a.spend : []) : a.do === "play" || a.do === "choose" || a.do === "upgrade" || a.do === "removeCard" ? [a.card] : [];
     for (const l of labels) {
       const id = card(l);
       if (id !== undefined) out.add(id);

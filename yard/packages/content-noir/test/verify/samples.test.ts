@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
-import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe, spendAction } from "@yard/core";
+import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe, parseSpendPayload, spendAction } from "@yard/core";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -299,7 +299,7 @@ describe("section 6.2 reward cards", () => {
 });
 
 function maxSpend(s: GameState): number {
-  return Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? a.action.spend.length : 0)));
+  return Math.max(...legalActions(g, s).map((a) => (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0)));
 }
 
 function enemyBy(id: string) {

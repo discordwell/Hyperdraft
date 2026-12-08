@@ -114,7 +114,7 @@ export const engine: Engine<Shape> = {
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
-  legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && (l.action.spend.length > 0 || l.action.optionalFirst) ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
+  legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
     const l = legalAction(g, state, key);

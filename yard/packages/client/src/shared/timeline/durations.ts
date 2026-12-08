@@ -60,6 +60,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   shuffled: (e) => fixed(e.from === "deck" ? 300 : 400),
   paired: () => fixed(160),
   marked: () => fixed(0),
+  mech: () => fixed(0),
   handFull: () => fixed(400),
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),

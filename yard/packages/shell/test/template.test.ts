@@ -62,7 +62,7 @@ describe("the client template", () => {
         expect(template.views.stage(snap.model, { size: { w: 1440, h: 900 }, scale: 1, offset: { x: 0, y: 0 }, fx: 1, fy: 1 })?.figures.length).toBeGreaterThan(1);
       }
       const legal = snap.legal;
-      const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0) ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
+      const key = (legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" && l.action.payload === "") ?? legal.find((l) => l.action.t === "takeCard") ?? legal[0]!).key;
       expect(store.press(key), key).toBeNull();
       clock.advance(INERT_MS + 1);
     }

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
-import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { neutralCards } from "../src/cards/neutral.ts";
 import { junkCards } from "../src/cards/junk.ts";
 import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryKeep, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
@@ -73,7 +73,7 @@ const next = (s: GameState) => {
   if (v.view !== "encounter") throw new Error("not an encounter");
   return v.drinking.next;
 };
-const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
 const setEnergy = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.energy = n));
 /** Answers every pending scry by discarding the cards it revealed: how many were revealed, and the state after. */

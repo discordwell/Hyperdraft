@@ -53,11 +53,7 @@ export type ActionType = Action["t"];
  */
 export type ActionKey = Brand<string, "ActionKey">;
 
-/**
- * `name`, on an end of the turn in an observation (observe.ts), is the defining module's name for its payload
- * ("spend Jab #2 + Duck #3"), so a screen built from the observation alone can name it.
- */
-export type LegalAction = { readonly key: ActionKey; readonly action: Action; readonly name?: string };
+export type LegalAction = { readonly key: ActionKey; readonly action: Action };
 
 export type RejectReason =
   /** The action is not legal in this state; `legal` lists what is. */

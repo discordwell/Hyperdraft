@@ -21,6 +21,7 @@ import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
 import { stageReach } from "../../src/stage/reach.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { parseSpendPayload } from "@yard/core";
 
 export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" } as const;
 
@@ -133,7 +134,7 @@ export function firstEncounter(opts: { readonly speed?: "normal" | "fast"; reado
 }
 
 export function endTurnEmpty(m: Mounted): void {
-  const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => l.action.spend.length === 0);
+  const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0);
   if (end === undefined) throw new Error("no empty end of turn");
   const r = m.store.press(end.key);
   if (r !== null) throw new Error(`end turn refused: ${r}`);

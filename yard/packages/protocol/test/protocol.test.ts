@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { buildExampleState, cardId, caseId, leadId, observe, relicId, spendAction, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, examplePayload, leadId, observe, relicId, spendAction, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { NOIR_VOCABULARY, encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
@@ -23,6 +23,7 @@ describe("action names", () => {
     const twice: Observation = {
       ...obs,
       legal: [...LEGAL, { key: key("endTurn:::opt"), action: spendAction([], true) }, { key: key("endTurn::b"), action: spendAction([]) }],
+      endTurnNames: { ...obs.endTurnNames, "endTurn:::opt": "end turn, optional step first", "endTurn::b": "end turn" },
     };
     const names = actionNames(twice).map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
@@ -253,7 +254,7 @@ describe("narrating a beat that opens and fills in the spend that closes the cas
     for (const a of actions) {
       const before = observe(noir, state);
       const action =
-        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, spend: a.spend.map(uid).sort((x, y) => x - y), optionalFirst: a.optionalFirst } : null;
+        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, payload: examplePayload(a, uid) } : null;
       if (action === null) throw new Error("the cellar's script holds no scry");
       const r = step(noir, state, action);
       if (!r.ok) throw new Error("rejected");

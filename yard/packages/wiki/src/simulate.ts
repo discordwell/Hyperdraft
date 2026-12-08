@@ -133,7 +133,7 @@ function record(fight: Fight, state: GameState): void {
  */
 function recordActing(fight: Fight, game: Game, state: GameState, action: Extract<Action, { readonly t: "endTurn" }>): void {
   const es = encSim({ game, state: cloneState(state), log: createLog(false) });
-  endTurnThroughEnemyTurn(es, action.spend, action.optionalFirst, (at, actor, moment) => {
+  endTurnThroughEnemyTurn(es, action.payload, (at, actor, moment) => {
     if (moment === "runs") see(fight, at.enc, actor, filledSteps(at.enc));
   });
 }

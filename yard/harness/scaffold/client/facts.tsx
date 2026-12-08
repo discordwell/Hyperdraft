@@ -32,7 +32,7 @@ export const facts: FactsTable<Shape> = {
 function next(o: Observation): Action | null {
   const legal = o.legal;
   const play = legal.find((l) => l.action.t === "play");
-  const end = legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
+  const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
   const take = legal.find((l) => l.action.t === "takeCard");
   return (play ?? end ?? take ?? legal[0])?.action ?? null;
 }

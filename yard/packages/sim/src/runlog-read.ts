@@ -255,7 +255,11 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
           const e = a.target === null ? undefined : v.enemies.find((x) => x.uid === a.target);
           return { key: l.key, play: card(a.card), cost: h?.cost ?? null, type: h?.type ?? null, ...(e === undefined ? {} : { target: e.enemy, targetHp: e.hp }) };
         }
-        if (a.t === "endTurn") return { key: l.key, spend: a.spend.map(card), optionalFirst: a.optionalFirst };
+        if (a.t === "endTurn") {
+          // The first game's spend, as its cards; another game's payload as it is.
+          const sp = core.parseSpendPayload(a.payload);
+          return sp === null ? { key: l.key, payload: a.payload } : { key: l.key, spend: sp.spend.map(card), optionalFirst: sp.optionalFirst };
+        }
         if (a.t === "chooseCard") return { key: l.key, choose: card(a.card) };
         return { key: l.key };
       });

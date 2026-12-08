@@ -330,5 +330,13 @@ export type RunExample = {
 /** An example's end of the turn as its payload: the spend form's (engine/turn.ts spendPayload), or the payload with each `{label}` read as its card's uid. */
 export function examplePayload(a: Extract<ExampleAction, { readonly do: "endTurn" }>, uidOf: (label: CardLabel) => CardUid): string {
   if ("spend" in a) return spendPayload(a.spend.map(uidOf), a.optionalFirst);
-  return a.payload.replace(/\{([^{}]+)\}/g, (_, label: string) => String(uidOf(label)));
+  return a.payload
+    .split("{")
+    .map((part, i) => {
+      if (i === 0) return part;
+      const close = part.indexOf("}");
+      if (close < 0) throw new Error(`example payload "${a.payload}": a "{" has no "}"`);
+      return `${uidOf(part.slice(0, close))}${part.slice(close + 1)}`;
+    })
+    .join("");
 }

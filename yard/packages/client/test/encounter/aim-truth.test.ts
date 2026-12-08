@@ -18,7 +18,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EnemyUid, Game, GameEvent, GameState, IfClearedView, LogEntry } from "@yard/core";
-import { cardId, cardUid, legalActions, observe, step } from "@yard/core";
+import { cardId, cardUid, legalActions, observe, parseSpendPayload, step } from "@yard/core";
 import { BIG_SAL, RAGMAN } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
@@ -183,9 +183,9 @@ describe("the aim tag is what the killing blow does", () => {
             }
           const legal = legalActions(game, s);
           const ends = legal.filter((l) => l.action.t === "endTurn");
-          const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+          const most = Math.max(0, ...ends.map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
           // Spend as much as it can, so symbols are held while only a Defeat is open.
-          const big = ends.filter((l) => l.action.t === "endTurn" && l.action.spend.length === most);
+          const big = ends.filter((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === most);
           const plays = legal.filter((l) => l.action.t === "play");
           const pick = plays.length > 0 && rnd() < 0.6 ? plays[Math.floor(rnd() * plays.length)]! : (big[Math.floor(rnd() * big.length)] ?? legal[0]!);
           const r = step(game, s, pick.action, { events: false });

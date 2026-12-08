@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { endTurnPlan, observe } from "@yard/core";
+import { endTurnPlan, observe, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceState } from "../../src/shared/hooks/reference.ts";
@@ -119,7 +119,7 @@ describe("an intent's chips", () => {
     t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
     const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
-    const tag = heartOf(endTurnPlan(noir, s, [], false)!, encOf(s), model.enemyName)!;
+    const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName)!;
     expect(tag.tip.line).toMatch(new RegExp(`^Goon ${goon.uid}: `));
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon ${goon.uid}"`);
   });
@@ -127,7 +127,7 @@ describe("an intent's chips", () => {
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
     for (let k = 0; k < 4; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
-    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
     expect(heart.loss).toBe(8);
     expect(heart.tip.title).toBe("−8 if you end now");
     expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){2}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
@@ -206,7 +206,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       store.timeline.finish();
       clock.advance(400);
       expect((store.getSnapshot().obs!.screen as EncounterView).scene.intent, "the Scene moves nothing").toBeNull();
-      store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key);
+      store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!.key);
     }
     store.timeline.finish();
     clock.advance(400);

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Effect, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
 import { act, caseOf, notSample, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
@@ -43,7 +43,7 @@ const withWindow = (s: GameState, k: number) =>
   });
 /** Answers every pending scry keeping each card where it lies. */
 const scryAllBack = (s: GameState) => scryKeepAll(g, s);
-const widestSpend = (s: GameState) => Math.max(...legalActions(g, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (s: GameState) => Math.max(...legalActions(g, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const blockGained = (events: ReturnType<typeof act>["events"]) =>
   flatEvents(events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0).map((e) => e["delta"]);
 const choose = (s: GameState, uid: number) => act(g, s, { t: "chooseCard", card: cardUid(uid) }).state;

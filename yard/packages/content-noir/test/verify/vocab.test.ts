@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op } from "@yard/core";
-import { cardUid, createLog, economyValue, giveRelic, legalActions, newRun, observe, relicId, seed, spendAction, triggerFeedsItself } from "@yard/core";
+import { cardUid, createLog, economyValue, giveRelic, legalActions, newRun, observe, parseSpendPayload, relicId, seed, spendAction, triggerFeedsItself } from "@yard/core";
 import { A1_6, A1_MIDPOINT } from "../../src/index.ts";
 import { act, caseShape, edit, enc, end, flatEvents, play, POST, scryKeep, setHand, start } from "./helpers.ts";
 import { on, V_FLAG, vocabGame } from "./vocab-content.ts";
@@ -432,7 +432,7 @@ describe("statics V29-V34", () => {
 
   it("V33: a conditional spend limit is read live: 1 or fewer cards played gives a third spend", () => {
     let s = begin("x_post", ["x_boot", "x_lens", "x_lips", "x_key", "x_book"], ["x_typewriter"]);
-    const widest = (st: GameState) => Math.max(...legalActions(G, st).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+    const widest = (st: GameState) => Math.max(...legalActions(G, st).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
     expect(widest(s)).toBe(3);
     s = play(G, s, 1);
     expect(widest(s)).toBe(3);

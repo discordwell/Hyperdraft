@@ -502,6 +502,12 @@ export type Observation = {
   readonly screen: ScreenView;
   readonly legal: readonly LegalAction[];
   /**
+   * Each legal end of the turn's name, by its key: the defining module's name for its payload ("spend Jab #2 + Duck
+   * #3", mechanic.ts EndTurnPayloads.name), so a screen built from the observation alone can name it. Absent when no
+   * end of the turn is legal.
+   */
+  readonly endTurnNames?: Readonly<Record<string, string>>;
+  /**
    * The game's words and statuses, which the text game (protocol) names things by. `observe` always gives both; an
    * observation built by hand may leave them out, and then reads the chassis's words and the classic four.
    */
@@ -1088,7 +1094,8 @@ function tuningView(game: Game): RunView["tuning"] {
 
 export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
-  const legal = namedEndTurns(game, state, legalActions(game, state));
+  const legal = legalActions(game, state);
+  const names = endTurnNames(game, state, legal);
   const wilds = relicWilds(game, run);
   return {
     run: {
@@ -1106,6 +1113,7 @@ export function observe(game: Game, state: GameState): Observation {
     },
     screen: screenView(game, state, legal, wilds),
     legal,
+    ...(names === undefined ? {} : { endTurnNames: names }),
     words: wordsOf(game),
     statuses: statusTableOf(game),
   };
@@ -1122,13 +1130,15 @@ export function cardOnScreen(name: string, tier: number, uid: CardUid): string {
   return `${name}${"+".repeat(Math.max(0, tier))} #${uid}`;
 }
 
-/** Each end of the turn among `legal` with its defining module's name for the payload (actions.ts LegalAction.name). */
-export function namedEndTurns(game: Game, state: GameState, legal: readonly LegalAction[]): LegalAction[] {
-  if (!legal.some((l) => l.action.t === "endTurn")) return [...legal];
+/** The name of each end of the turn among `legal`, by its key (Observation.endTurnNames), or undefined when there is none. */
+export function endTurnNames(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, string> | undefined {
+  if (!legal.some((l) => l.action.t === "endTurn")) return undefined;
   const payloads = payloadsOf(game);
   const card = (uid: CardUid): string => {
     const inst = state.run.deck[uid];
     return inst === undefined ? `card #${uid}` : cardOnScreen(defOf(game, state.run, uid).name, inst.upgraded ? 1 : 0, uid);
   };
-  return legal.map((l) => (l.action.t === "endTurn" ? { ...l, name: payloads.name(l.action.payload, card) } : l));
+  const out: Record<string, string> = {};
+  for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);
+  return out;
 }

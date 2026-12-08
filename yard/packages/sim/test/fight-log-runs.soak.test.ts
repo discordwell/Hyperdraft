@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
-import { caseSteps, cloneState, contentHash, createLog, initialRun, observe, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import { caseSteps, cloneState, contentHash, createLog, initialRun, observe, parseSpendPayload, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { FightLog, applyOverrides, caseLines, fightBuild, fightTable, flat, growthForDay, growthOf, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, rulingLines, seedsOf } from "../src/index.ts";
 import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
@@ -46,7 +46,7 @@ describe("the fight log on whole T2 runs", () => {
   const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (s) => {
     if (s.before.screen.screen === "encounter") {
       const k = `${s.before.run.seed}/${s.before.screen.enc.key}`;
-      spends.set(k, (spends.get(k) ?? 0) + (s.action.t === "endTurn" && s.action.spend.length > 0 ? 1 : 0));
+      spends.set(k, (spends.get(k) ?? 0) + (s.action.t === "endTurn" && parseSpendPayload(s.action.payload)!.spend.length > 0 ? 1 : 0));
       if (!lost.has(k)) lost.set(k, new Set());
       if (flat(s.events).some((e) => e.e === "symbolsLost")) lost.get(k)!.add(s.before.screen.enc.turn);
     }

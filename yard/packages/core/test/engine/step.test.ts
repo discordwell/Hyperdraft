@@ -5,6 +5,7 @@ import { A, C, E, K, game, gameState, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
 import { actionKey, legalActions, step } from "../../src/engine/step.ts";
 import { finishCardPlay } from "../../src/engine/encounter.ts";
+import { spendAction } from "../../src/engine/turn.ts";
 import { cloneState } from "../../src/engine/clone.ts";
 import { enemyUid } from "../../src/ids.ts";
 import type { GameState } from "../../src/state.ts";

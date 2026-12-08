@@ -163,16 +163,8 @@ const unused = () => {
 export function makeGame(overrides: Partial<OpRegistry> = {}): Game {
   const rules: Rules = {
     ops: { ...ops, ...overrides },
-    caseTrack: {
-      init: unused,
-      spendLimit: unused,
-      hasOpenOptional: unused,
-      endTurnSpend: unused,
-      settle: unused,
-      describeStep: unused,
-      describeGoal: unused,
-    },
-    drink: { canPlay: unused, turnStart: unused },
+    goals: { init: unused, settle: unused, describeStep: unused, describeGoal: unused },
+    mechanics: { defining: { id: "unused", role: "defining", secondWay: false, writes: [], tuning: {}, rules: [], check: unused, hooks: {} } },
   };
   return { content, rules };
 }

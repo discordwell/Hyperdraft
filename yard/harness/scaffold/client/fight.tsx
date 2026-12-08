@@ -32,7 +32,7 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly
 
 /** END TURN with nothing spent. */
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
-  return legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst)?.key ?? null;
+  return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
 }
 
 function Counter(props: { readonly glyph: string; readonly n: number; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {

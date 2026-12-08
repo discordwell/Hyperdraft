@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Check, EncounterView, ExampleAction, GameState, Observation } from "@yard/core";
-import { buildExampleState, cardUid, enemyUid, observe, runExample, spendAction, step } from "@yard/core";
+import { buildExampleState, cardUid, enemyUid, examplePayload, observe, runExample, spendAction, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { wineCellarExample } from "../src/examples/wine-cellar.ts";
 
@@ -55,7 +55,7 @@ function toAction(a: ExampleAction): Action {
     case "play":
       return { t: "play", card: uidOf(a.card), target: a.target === null ? null : enemyUid(Number(a.target.slice(1))) };
     case "endTurn":
-      return spendAction(a.spend.map(uidOf).sort((x, y) => x - y), a.optionalFirst);
+      return { t: "endTurn", payload: examplePayload(a, uidOf) };
     case "scry":
       return { t: "scryPlace", window: a.keep.map(uidOf) };
   }

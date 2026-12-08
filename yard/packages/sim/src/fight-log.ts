@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, progressSteps, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -356,7 +356,7 @@ export class FightLog {
       this.missed(s, action);
       this.played(before, action.card);
     }
-    if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
+    if (action.t === "endTurn" && payloadsOf(this.game).cards(action.payload).length > 0 && this.fight !== null) this.fight.spendTurns++;
     if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) {
       this.fight.lethalLeft++;
       // Ruling 17: the enemy turn after it is booked as a turn after a kill was left.

@@ -107,8 +107,10 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
       if (o.screen.view !== "encounter") return null;
       const play = o.legal.find((l) => l.action.t === "play");
       const ends = o.legal.filter((l) => l.action.t === "endTurn");
-      const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
-      return (play ?? ends.find((l) => l.action.t === "endTurn" && l.action.spend.length === most) ?? o.legal[0])?.key ?? null;
+      // In the page: a spend payload is its uids joined by commas, ":opt" after them (core spendPayload).
+      const size = (p: string) => p.replace(/:opt$/, "").split(",").filter((x) => x !== "").length;
+      const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? size(l.action.payload) : 0)));
+      return (play ?? ends.find((l) => l.action.t === "endTurn" && size(l.action.payload) === most) ?? o.legal[0])?.key ?? null;
     });
     if (key === null) break;
     await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), key);

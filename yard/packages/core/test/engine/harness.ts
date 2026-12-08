@@ -22,7 +22,9 @@ import type { ActionId, CardId, CardOrigin, CardUid, EnemyId, EnemyOrigin, Enemy
 import { actionId, cardId, cardUid, caseId, enemyId, enemyUid, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import type { Effect, Op, OpKind, Passives } from "../../src/ops.ts";
 import type { NonEmpty } from "../../src/symbols.ts";
-import type { CaseTrack, DrinkRules, EncSim, Game, OpRegistry, Sim } from "../../src/rules.ts";
+import type { CaseGoals, EncSim, Game, OpRegistry, Sim } from "../../src/rules.ts";
+import type { Mechanic } from "../../src/mechanic.ts";
+import { parseSpendPayload, spendPayload } from "../../src/engine/turn.ts";
 import type { EffectCtx, EncounterState, EnemyState, GameState, RunState } from "../../src/state.ts";
 import type { EventBlock, GameEvent, LogEntry, UnitRef } from "../../src/events.ts";
 import type { Statuses } from "../../src/statuses.ts";
@@ -308,25 +310,13 @@ const ops = new Proxy(testOps, {
 /** What the recording slots saw, in order. */
 export const calls: string[] = [];
 
-export const caseTrack: CaseTrack = {
+export const goals: CaseGoals = {
   init: (_game, def) => ({
     beats: def.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
     optional: null,
     meter: null,
     held: { symbols: [], wilds: 0 },
   }),
-  spendLimit: (es) => Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta),
-  hasOpenOptional: () => false,
-  endTurnSpend: (es, spend) => {
-    calls.push(`endTurnSpend:${spend.join(",")}`);
-    es.log.emit({ e: "spent", cards: [...spend], symbols: [] });
-    for (const uid of spend) {
-      const at = es.enc.piles.hand.findIndex((h) => h.uid === uid);
-      es.enc.piles.hand.splice(at, 1);
-      es.enc.piles.discard.push(uid);
-      es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "discard", index: es.enc.piles.discard.length - 1 });
-    }
-  },
   settle: (es) => {
     calls.push(`settle:${es.enc.enemies.map((e) => e.uid).join(",")}`);
     const step = es.enc.progress.beats[0]!.steps[0]!;
@@ -342,16 +332,80 @@ export const caseTrack: CaseTrack = {
   describeGoal: () => "goal",
 };
 
-export const drink: DrinkRules = {
-  canPlay: () => true,
-  turnStart: (es) => {
-    if (es.enc.player.drunk === 0) return;
-    es.enc.player.drunk -= 1;
-    es.log.emit({ e: "drunk", delta: -1, after: es.enc.player.drunk });
+/** Rules 9, 22-24 with this harness's limit (the content's, moved by the turn's delta, never below 0): every subset of non-Junk hand cards up to it, by size then ascending uid. */
+export function spendSets(es: EncSim): CardUid[][] {
+  const spendable = es.enc.piles.hand.map((h) => h.uid).filter((uid) => es.game.content.cards[es.run.deck[uid]!.card]!.type !== "junk").sort((a, b) => a - b);
+  const limit = Math.min(spendable.length, Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta));
+  const out: CardUid[][] = [];
+  for (let size = 0; size <= limit; size++) {
+    const pick = (from: number, chosen: CardUid[]): void => {
+      if (chosen.length === size) {
+        out.push([...chosen]);
+        return;
+      }
+      for (let i = from; i <= spendable.length - (size - chosen.length); i++) {
+        chosen.push(spendable[i]!);
+        pick(i + 1, chosen);
+        chosen.pop();
+      }
+    };
+    pick(0, []);
+  }
+  return out;
+}
+
+const menu = (es: EncSim): string[] => spendSets(es).map((s) => spendPayload(s, false));
+
+/** A recording stand-in for the first game's spend module: the spend goes to the discard pile, and nothing else. */
+export const caseModule: Mechanic = {
+  id: "case",
+  role: "defining",
+  secondWay: true,
+  writes: [],
+  tuning: {},
+  rules: [],
+  check: () => [],
+  hooks: {
+    turnEnd: (es, _s, end) => {
+      const spend = parseSpendPayload(end.payload)!.spend;
+      calls.push(`endTurnSpend:${spend.join(",")}`);
+      es.log.emit({ e: "spent", cards: [...spend], symbols: [] });
+      for (const uid of spend) {
+        const at = es.enc.piles.hand.findIndex((h) => h.uid === uid);
+        es.enc.piles.hand.splice(at, 1);
+        es.enc.piles.discard.push(uid);
+        es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "discard", index: es.enc.piles.discard.length - 1 });
+      }
+    },
+  },
+  endTurn: {
+    none: () => "",
+    menu,
+    problem: (es, payload) => (menu(es).includes(payload) ? null : "not a spend"),
+    name: (payload) => `spend ${payload}`,
+    cards: (payload) => parseSpendPayload(payload)?.spend ?? [],
+    search: { seeds: menu },
   },
 };
 
-export const game: Game = { content, rules: { ops, caseTrack, drink } };
+export const drinkModule: Mechanic = {
+  id: "drink",
+  role: "risk",
+  secondWay: false,
+  writes: ["drunk"],
+  tuning: {},
+  rules: [],
+  check: () => [],
+  hooks: {
+    turnStart: (es) => {
+      if (es.enc.player.drunk === 0) return;
+      es.enc.player.drunk -= 1;
+      es.log.emit({ e: "drunk", delta: -1, after: es.enc.player.drunk });
+    },
+  },
+};
+
+export const game: Game = { content, rules: { ops, goals, mechanics: { defining: caseModule, risk: drinkModule } } };
 
 // ---------------------------------------------------------------------------
 // States
@@ -429,7 +483,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     enemies: enemyList, arrived: enemyList.map((e) => e.origin), defeated: [],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     waves: [],
-    progress: caseTrack.init(game, def, runState(spec)),
+    progress: goals.init(game, def, runState(spec)),
     stage: { augie: def.beats[0].steps[0].key, line: null },
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, scried: 0, bonusRewards: [], delayed: [], pending: null,
   };

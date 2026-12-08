@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Action, Game, GameState } from "../../packages/core/src/index.ts";
-import { gameForRun, legalAction, observe, variantsOf } from "../../packages/core/src/index.ts";
+import { gameForRun, legalAction, observe, parseSpendPayload, variantsOf } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { makeBot, publicModel } from "../../packages/sim/src/index.ts";
 
@@ -93,11 +93,12 @@ async function perform(page: Page, key: string, action: Action): Promise<void> {
       return;
     }
     case "endTurn": {
-      for (const uid of action.spend) {
+      const sp = parseSpendPayload(action.payload)!;
+      for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
         await page.locator(`[data-spend="${uid}"]`).first().click();
       }
-      if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
+      if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       if (await visible(page, `${sel(key)}[data-arms]`)) await press(page, sel(key));
       if (!(await press(page, sel(key)))) throw new Error(`no END TURN carries ${key}`);
       return;

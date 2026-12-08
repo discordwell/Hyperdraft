@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CardId, GameState } from "@yard/core";
-import { cardUid, legalActions, spendAction, step } from "@yard/core";
+import { cardUid, legalActions, parseSpendPayload, spendAction, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { edit, enc, gameWith, start, sym } from "./verify/helpers.ts";
 
@@ -71,8 +71,9 @@ function reachedStates(): GameState[] {
         }
         if (s === null || !inPlayerTurn(s)) break;
         out.push(s);
-        const ends = legalActions(game, s).map((l) => l.action).filter((a): a is Extract<Action, { t: "endTurn" }> => a.t === "endTurn" && !a.optionalFirst && !a.spend.includes(UID));
-        s = go(s, plays ? ends.reduce((best, a) => (a.spend.length > best.spend.length ? a : best)) : spendAction([]));
+        const sp = (a: Extract<Action, { t: "endTurn" }>) => parseSpendPayload(a.payload)!;
+        const ends = legalActions(game, s).map((l) => l.action).filter((a): a is Extract<Action, { t: "endTurn" }> => a.t === "endTurn" && !sp(a).optionalFirst && !sp(a).spend.includes(UID));
+        s = go(s, plays ? ends.reduce((best, a) => (sp(a).spend.length > sp(best).spend.length ? a : best)) : spendAction([]));
       }
     }
   }
@@ -112,7 +113,7 @@ function difference(card: CardId, states: readonly GameState[]): string | null {
     const up = holding(s, card, true);
     const keys = (x: GameState) => legalActions(game, x).map((l) => l.key as string).sort().join("|");
     if (keys(base) !== keys(up)) return `state ${i}: legal actions`;
-    const mine = legalActions(game, base).map((l) => l.action).filter((a) => (a.t === "play" && a.card === UID) || (a.t === "endTurn" && !a.optionalFirst && (a.spend.length === 0 || (a.spend.length === 1 && a.spend[0] === UID))));
+    const mine = legalActions(game, base).map((l) => l.action).filter((a) => (a.t === "play" && a.card === UID) || (a.t === "endTurn" && ((p) => !p.optionalFirst && (p.spend.length === 0 || (p.spend.length === 1 && p.spend[0] === UID)))(parseSpendPayload(a.payload)!)));
     for (const a of mine) if (settle(go(base, a)) !== settle(go(up, a))) return `state ${i}: ${a.t}`;
   }
   return null;

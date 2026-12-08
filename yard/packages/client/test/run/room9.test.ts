@@ -15,6 +15,7 @@ import { skin } from "../../src/shared/theme/skin.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { ROOM9_SCENES } from "../../src/run/Room9.tsx";
 import { assets, render } from "../encounter/helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 describe("Room 9", () => {
   it("draws Strand and the room without the spot colour", async () => {
@@ -27,7 +28,7 @@ describe("Room 9", () => {
     // Ending every turn spending nothing loses the run.
     for (let i = 0; i < 2000 && store.getSnapshot().screen !== "room9"; i++) {
       const o = store.getSnapshot().obs!;
-      const key = legalOf(o, "endTurn").find((l) => l.action.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
+      const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
       expect(store.press(key)).toBeNull();
       clock.advance(400);
     }

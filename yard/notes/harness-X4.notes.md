@@ -12,3 +12,6 @@ Progress log, appended as work goes. Continue from the last entry.
   Dropped A.2's legal/apply/won/progress/features/frameTags and three hooks (no reader). Item 5 = no engine path.
 - Contract doc written: docs/yard/harness/X4-contract.md.
 - core typechecks with mechanic.ts, step/turn/encounter/damage/forecast/plan/observe/intents wired.
+- Merged origin/yard-trunk (X5 shell) at 2b6ef653 before touching sim. Payload change reached the client (mechanical
+  compile fixes: action.spend -> parseSpendPayload(action.payload); seven cue tables gained "mech"); the template client
+  treats payload "" as the plain END TURN. Whole typecheck green.

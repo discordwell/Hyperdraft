@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { actionId, enemyId, step } from "@yard/core";
+import { actionId, enemyId, parseSpendPayload, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -166,9 +166,9 @@ function checkEveryEnd(game: Game, state: GameState, session: Session, at: strin
   let closing = 0;
   for (const l of endTurns(o)) {
     if (l.action.t !== "endTurn") continue;
-    const plan = session.plan(l.action.spend, l.action.optionalFirst);
+    const plan = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
     expect(plan, `${at} ${l.key}: no plan for a legal end of turn`).not.toBeNull();
-    const sp: ScreenPlan = { plan: plan!, staged: l.action.spend.length > 0 };
+    const sp: ScreenPlan = { plan: plan!, staged: parseSpendPayload(l.action.payload)!.spend.length > 0 };
     const heart = heartOf(plan!, enc, (u) => `Enemy ${u}`);
     // Rule 54: one just in who stands to act in the turn after shows that move, staged or not (trunk check A, defect 1:
     // a staged spend's arrival with a known move drew no chip at all).
@@ -207,7 +207,7 @@ function filler(session: Session): string {
   if (o.screen.pending !== null) return o.legal[0]!.key;
   const score = (l: LegalAction): [number, number] => {
     if (l.action.t !== "endTurn") return [-1, -1];
-    const p = session.plan(l.action.spend, l.action.optionalFirst)!;
+    const p = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)!;
     return [p.landing.filled.filter((f) => !f.optional).length, p.landing.steps.reduce((n, s) => n + s.adds, 0)];
   };
   let best = endTurns(o)[0]!;
@@ -217,7 +217,7 @@ function filler(session: Session): string {
     if (s[0] > top[0] || (s[0] === top[0] && s[1] > top[1])) [best, top] = [l, s];
   }
   if (top[0] > 0 || best.action.t !== "endTurn") return best.key;
-  const keep = new Set<number>(best.action.spend);
+  const keep = new Set<number>(parseSpendPayload(best.action.payload)!.spend);
   const weakest = [...o.screen.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
   const plays = o.legal.filter((l) => l.action.t === "play" && !keep.has(l.action.card));
   const pick = plays.find((l) => l.action.t === "play" && l.action.target === weakest) ?? plays.find((l) => l.action.t === "play" && l.action.target === null) ?? plays[0];
@@ -241,7 +241,7 @@ function killer(session: Session): string {
   let top = -1;
   for (const l of endTurns(o)) {
     if (l.action.t !== "endTurn") continue;
-    const n = session.plan(l.action.spend, l.action.optionalFirst)!.landing.steps.reduce((k, x) => k + x.adds, 0);
+    const n = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)!.landing.steps.reduce((k, x) => k + x.adds, 0);
     if (n > top) [best, top] = [l, n];
   }
   return best.key;
@@ -270,8 +270,8 @@ async function holdsAtEverySpend(label: string, game: Game, state: GameState): P
   let staged = 0;
   for (const l of endTurns(o)) {
     if (l.action.t !== "endTurn") continue;
-    store.setStaging(l.action.spend, l.action.optionalFirst);
-    const sizes = l.action.spend.length === 0 ? ([[1440, 900], [1024, 768]] as const) : ([[1440, 900]] as const);
+    store.setStaging(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
+    const sizes = parseSpendPayload(l.action.payload)!.spend.length === 0 ? ([[1440, 900], [1024, 768]] as const) : ([[1440, 900]] as const);
     for (const [w, h] of sizes) {
       const markup = render(store, frameAt(w, h));
       const drawn = drawnHits(markup);
@@ -288,7 +288,7 @@ async function holdsAtEverySpend(label: string, game: Game, state: GameState): P
       // the end of turn holds for a later beat and loses (rule 28, ruling 10); with nothing staged, what is held now.
       const pools = drawnPools(markup);
       const real = landedPools(r.events, o.screen.held);
-      if (l.action.spend.length > 0) {
+      if (parseSpendPayload(l.action.payload)!.spend.length > 0) {
         expect(pools.held, `${label} ${l.key}: held symbols drawn`).toEqual(real.held);
         expect(pools.lost, `${label} ${l.key}: lost symbols drawn`).toEqual(real.lost);
         heldSeen += pools.held.length;
@@ -298,7 +298,7 @@ async function holdsAtEverySpend(label: string, game: Game, state: GameState): P
         expect(pools.held, `${label}: nothing staged, what is held now`).toEqual([...o.screen.held.symbols, ...Array.from({ length: o.screen.held.wilds }, () => "wild")]);
       }
     }
-    staged += l.action.spend.length > 0 ? 1 : 0;
+    staged += parseSpendPayload(l.action.payload)!.spend.length > 0 ? 1 : 0;
   }
   expect(staged).toBeGreaterThan(0);
 }
@@ -416,11 +416,11 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     const { session, mirror } = salOffice();
     const store = shown(session);
     const o = store.getSnapshot().obs!;
-    const talk = endTurns(o).find((l) => l.action.t === "endTurn" && session.plan(l.action.spend, false)!.landing.filled.some((f) => f.step === "talk_terms"));
+    const talk = endTurns(o).find((l) => l.action.t === "endTurn" && session.plan(parseSpendPayload(l.action.payload)!.spend, false)!.landing.filled.some((f) => f.step === "talk_terms"));
     expect(talk, "a spend that fills Talk terms on turn 1").toBeDefined();
     if (talk === undefined || talk.action.t !== "endTurn") return;
-    store.setStaging(talk.action.spend, false);
-    const sal = session.plan(talk.action.spend, false)!.actors.filter((a) => a.arrival?.enemy === "big_sal");
+    store.setStaging(parseSpendPayload(talk.action.payload)!.spend, false);
+    const sal = session.plan(parseSpendPayload(talk.action.payload)!.spend, false)!.actors.filter((a) => a.arrival?.enemy === "big_sal");
     expect(sal.map((a) => [a.acts, a.justIn, a.hits])).toEqual([[false, true, 0]]);
     const markup = render(store);
     const tag = drawnTag(markup);
@@ -447,12 +447,12 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     const before = exampleSession(noir, "wine-cellar", wineCellarExample.script.filter((st) => "act" in st).length - 1);
     t.store.load(before);
     t.clock.advance(400);
-    const closing = endTurns(t.store.getSnapshot().obs!).find((l) => l.action.t === "endTurn" && before.plan(l.action.spend, l.action.optionalFirst)?.closes === true);
+    const closing = endTurns(t.store.getSnapshot().obs!).find((l) => l.action.t === "endTurn" && before.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)?.closes === true);
     expect(closing).toBeDefined();
     if (closing === undefined || closing.action.t !== "endTurn") return;
     let markup = render(t.store);
     expect([...drawnHits(markup).values()].flat().length).toBeGreaterThan(0);
-    t.store.setStaging(closing.action.spend, closing.action.optionalFirst);
+    t.store.setStaging(parseSpendPayload(closing.action.payload)!.spend, parseSpendPayload(closing.action.payload)!.optionalFirst);
     markup = render(t.store);
     expect([...drawnHits(markup).values()].flat()).toEqual([]);
     // No chip over a head or in the room: nothing acts after the case closes (rule 39).
@@ -479,12 +479,12 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
       if (o.screen.pending === null && summons) {
         for (const l of endTurns(o)) {
           if (l.action.t !== "endTurn") continue;
-          const plan: EndTurnPlan = session.plan(l.action.spend, l.action.optionalFirst)!;
+          const plan: EndTurnPlan = session.plan(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst)!;
           if (plan.closes || plan.actors.some((a) => a.arrival !== null)) continue;
           calls++;
           expect(plan.unknown, `turn ${o.screen.turn} ${l.key}`).toEqual([]);
           const store = shown(session);
-          store.setStaging(l.action.spend, l.action.optionalFirst);
+          store.setStaging(parseSpendPayload(l.action.payload)!.spend, parseSpendPayload(l.action.payload)!.optionalFirst);
           const markup = render(store);
           expect(drawnTag(markup).floor, `turn ${o.screen.turn} ${l.key}: the tag marked as a floor`).toBe(false);
           // What a player sees: no "?" on the tag (the old screen drew "−2?" here on 19 of 22 such tags, measured).

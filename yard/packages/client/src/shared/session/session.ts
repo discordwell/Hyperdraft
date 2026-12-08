@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, step, waitingPattern } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -441,7 +441,7 @@ export class Session {
 
   /** The legal end of turn that spends exactly `spend`, or null. */
   endTurnKey(spend: readonly CardUid[], optionalFirst: boolean): ActionKey | null {
-    const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
+    const key = actionKey(spendAction(spend, optionalFirst));
     return this.isLegal(key) ? key : null;
   }
 
@@ -452,8 +452,8 @@ export class Session {
    * spend it is the observation's own plan, there with a choice pending too.
    */
   plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
-    const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
-    return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
+    const payload = spendPayload(spend, optionalFirst);
+    return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 
   /**

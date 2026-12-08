@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { cloneState, createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalActions, observe, step } from "@yard/core";
+import { cloneState, createLog, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalActions, observe, parseSpendPayload, step } from "@yard/core";
 import { encounterOf, noir, rand, randomAction, randomSetup } from "./helpers.ts";
 
 // Random cases of all three acts (the trunk, 2026-12-07): about a third as many encounters bring someone in during your
@@ -16,7 +16,7 @@ const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 360);
 function actors(s: GameState): Set<number> {
   const out = new Set<number>();
   const sim = encSim({ game: noir, state: cloneState(s), log: createLog(false) });
-  endTurnThroughEnemyTurn(sim, [], false, (_, actor, moment) => {
+  endTurnThroughEnemyTurn(sim, "", (_, actor, moment) => {
     if (moment === "comes" && actor.actor === "enemy") out.add(actor.uid);
   });
   return out;
@@ -38,11 +38,11 @@ describe("an enemy just in (rule 54)", () => {
         const v = view(s);
         const legal = legalActions(noir, s);
         const justIn = v === null ? [] : v.enemies.filter((e) => e.justIn);
-        const idle = legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0);
+        const idle = legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0);
         if (justIn.length > 0 && idle !== undefined) {
           seen++;
           const at = `seed ${i} turn ${v!.turn}`;
-          const plan = endTurnPlan(noir, s, [], false)!;
+          const plan = endTurnPlan(noir, s, "")!;
           for (const e of justIn) {
             const a = plan.actors.find((x) => x.uid === e.uid && x.arrival === null);
             if (a === undefined || a.acts || !a.justIn || a.hits !== 0) bad.push(`${at}: the plan has ${e.name} ${e.uid} acting`);

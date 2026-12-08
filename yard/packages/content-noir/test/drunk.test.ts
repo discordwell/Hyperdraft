@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Effect, ForcedRoll, GameState, RelicDef, RngKey } from "@yard/core";
-import { cardId, caseDef, caseId, cloneState, contentHash, createLog, drunkChances, encounterKey, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initialRun, legalActions, observe, progressSteps, relicId, rngKeys, SCHEMA, seed, spendableCards, spendAction, startEncounter, step } from "@yard/core";
+import { spendableCards } from "@yard/mechanics";
+import { cardId, caseDef, caseId, cloneState, contentHash, createLog, drunkChances, encounterKey, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initialRun, legalActions, observe, parseSpendPayload, progressSteps, relicId, rngKeys, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -177,7 +178,7 @@ describe("rule 168: dead symbols", () => {
     const es = encSim({ game: G, state: s, log: createLog(false) });
     expect([dead(s), spendableCards(es).includes(6 as never)]).toEqual([[6], false]);
     expect(legalActions(G, s).some((l) => l.action.t === "play" && l.action.card === 6)).toBe(true);
-    expect(legalActions(G, s).some((l) => l.action.t === "endTurn" && l.action.spend.includes(6 as never))).toBe(false);
+    expect(legalActions(G, s).some((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.includes(6 as never))).toBe(false);
   });
 
   it("pairs with nothing: two Ducks side by side are not Paired when the second's symbols are dead", () => {
@@ -330,7 +331,7 @@ describe("properties: the turn can always end, and no mark outlasts the turn", (
           const ends = legal.filter((l) => l.action.t === "endTurn");
           const choice = ends[below(ends.length)]!.action;
           if (choice.t !== "endTurn") throw new Error("unreachable");
-          endTurnThroughEnemyTurn(es, choice.spend, choice.optionalFirst);
+          endTurnThroughEnemyTurn(es, choice.payload);
           const through = copy.screen.screen === "encounter" ? copy.screen.enc : null;
           if (through !== null && through.piles.hand.some((h) => h.miss === true || h.dead === true)) bad.push(`encounter ${i} turn ${e.turn}: a mark outlasted the turn`);
           // The cards still in hand after the enemy turn are kept into the next one (Pocket, Sleeve Holdout, Desk Drawer).

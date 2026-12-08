@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, namedEndTurns, observe } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -39,8 +39,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "play":
       return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
     case "endTurn":
-      // The defining module's name for its payload, which the observation carries (core observe namedEndTurns).
-      return legal.name ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
+      // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
+      return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
       const shown = pending === null ? [] : [...pending.window, ...pending.revealed].map((c) => c.uid);
@@ -111,7 +111,8 @@ export function actionNames(obs: Observation): NamedAction[] {
  * "end turn", "scry: keep Jab #3, Duck #4; discard Shot #7", "follow The Gray Homburg", "rest". Unique within a state.
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
-  return actionNames({ ...observe(game, state), legal: namedEndTurns(game, state, legal) });
+  const obs = observe(game, state);
+  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) } });
 }
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicDef, RelicId } from "@yard/core";
-import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, openStudy, relicText, rollFenceStock, seed, spendAction } from "@yard/core";
+import { cardUid, createLog, economyValue, endDay, giveRelic, leadDef, leadLifespan, legalActions, newRun, observe, openStudy, parseSpendPayload, relicText, rollFenceStock, seed, spendAction } from "@yard/core";
 import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
@@ -64,7 +64,7 @@ const encView = (s: GameState) => {
   if (v.view !== "encounter") throw new Error(`not in an encounter: ${v.view}`);
   return v;
 };
-const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const offers = (s: GameState) => (s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card" ? s.screen.queue[0].options.length : -1);
 const wildsOf = (events: ReturnType<typeof act>["events"], e: "floor" | "hunch") => flatEvents(events).find((x) => x.e === e)?.["wilds"] ?? 0;
 

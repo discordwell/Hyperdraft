@@ -19,6 +19,7 @@ import { exampleSession, referenceSession } from "../../src/shared/hooks/fixture
 import type { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, render } from "./helpers.ts";
+import { parseSpendPayload } from "@yard/core";
 
 /** What each hand card wears, read from the page: the stamps on its picture and the struck symbols on its band. */
 function drawnMarks(markup: string): Map<number, { miss: "misses" | "paid" | null; dead: string; refused: boolean }> {
@@ -86,7 +87,7 @@ describe("drinking's marks are what the engine rolled, and what the rules do", (
         }
         // Struck symbols place nothing: no legal end of turn spends the card for them.
         if (mark.dead !== "") {
-          const spends = o.legal.filter((l) => l.action.t === "endTurn" && l.action.spend.includes(h.uid as CardUid));
+          const spends = o.legal.filter((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.includes(h.uid as CardUid));
           if (!enc.drinking.relief.deadSpendsWild) {
             expect(spends, `${h.name} struck, spent`).toEqual([]);
             checked++;
@@ -97,9 +98,9 @@ describe("drinking's marks are what the engine rolled, and what the rules do", (
             if (!r.ok) throw new Error("refused");
             const spent = flat(r.replay.events).find((e) => e.e === "spent");
             const own = spent !== undefined && spent.e === "spent" ? spent.symbols : [];
-            for (const dead of h.deadSymbols) expect(own.filter((x) => x === dead).length, `${h.name}'s struck ${dead} spent (${l.key})`).toBeLessThanOrEqual(enc.hand.filter((x) => x.uid !== h.uid && l.action.t === "endTurn" && l.action.spend.includes(x.uid)).flatMap((x) => x.symbols).filter((x) => x === dead).length);
+            for (const dead of h.deadSymbols) expect(own.filter((x) => x === dead).length, `${h.name}'s struck ${dead} spent (${l.key})`).toBeLessThanOrEqual(enc.hand.filter((x) => x.uid !== h.uid && l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.includes(x.uid)).flatMap((x) => x.symbols).filter((x) => x === dead).length);
             // Under Rosa's Tab it is spent as the wild its band shows.
-            if (l.action.t === "endTurn" && l.action.spend.length === 1) expect(own).toEqual(["wild"]);
+            if (l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 1) expect(own).toEqual(["wild"]);
             checked++;
           }
         }

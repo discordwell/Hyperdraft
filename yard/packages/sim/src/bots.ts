@@ -207,7 +207,7 @@ export class SearchBot implements Bot {
 /** A plan as actions: its plays, then the end of the turn unless it stops at a chance play or the encounter ends. */
 export function planActions(p: Plan): Action[] {
   const out: Action[] = [...p.plays];
-  if (!p.chance && p.end !== null) out.push(spendAction([...p.end.spend].sort((a, b) => a - b), p.end.optionalFirst));
+  if (!p.chance && p.end !== null) out.push({ t: "endTurn", payload: p.end });
   return out;
 }
 
