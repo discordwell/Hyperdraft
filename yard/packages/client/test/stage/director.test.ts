@@ -9,7 +9,7 @@ import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
 
-const env = { playPose: () => "book" as const, attacks: () => true, playTarget: () => null, hasArt: () => false };
+const env = { playPose: () => "book" as const, attackOf: () => ({ how: "fist" as const, hits: 1 }), playTarget: () => null, hasArt: () => false };
 
 function scene(uids: readonly number[]): StageScene {
   const w = 800 / Math.max(1, uids.length);

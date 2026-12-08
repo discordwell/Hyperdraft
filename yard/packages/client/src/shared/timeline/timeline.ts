@@ -15,7 +15,8 @@ import { ActorCursor } from "./actor.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { beatTimings, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import { beatTimings, blockTiming, eventTiming, markTimings, speedFactor } from "./durations.ts";
+import type { Weight } from "../theme/weight.ts";
 import { sameView } from "./display.ts";
 
 /** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips. */
@@ -31,6 +32,12 @@ export type Replay = {
   readonly beats?: readonly BeatKind[];
   /** The bill's moments, each laid after the event or at the block edge it names (cue.ts `Mark`). */
   readonly marks?: readonly Mark[];
+  /**
+   * An enemy's weight class by uid (theme/weight.ts), from the store's known enemies: a heavy enemy's act winds up
+   * longer, a heavy blow holds longer, a boss falls slower (notes/motion-design.md 4.10). Without it every enemy is timed
+   * as a man.
+   */
+  readonly weight?: (uid: number) => Weight | null;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -48,6 +55,7 @@ type LayoutState = {
   readonly actors: ActorCursor;
   /** The marks not yet laid; each is laid once, at its anchor. */
   readonly marks: Mark[];
+  readonly weight: (uid: number) => Weight | null;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -64,7 +72,7 @@ function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
 }
 
 function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
-  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within });
+  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within, actor, weight: s.weight });
   const attach = tm.attach === true;
   const at = attach ? s.anchorAt : s.t;
   if (attach) s.t = Math.max(s.t, at + tm.gap);
@@ -93,11 +101,11 @@ function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, event
 }
 
 function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
-  const bt = blockTimings[b.block];
   let own: Actor = actor;
   if (b.block === "enemyTurn") s.actors.enterTurn(enemyRow(s.view));
   if (b.block === "enemyAct") own = s.actors.enterAct(b, enemyRow(s.view));
   if (b.block === "sceneAct") own = "scene";
+  const bt = blockTiming(b.block, b.block === "enemyAct" && typeof own === "number" ? s.weight(own) : null);
   const start = s.t;
   s.prev = null;
   s.afterHit = false;
@@ -140,8 +148,8 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = []): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks] };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight };
   for (const beat of beats) {
     push(s, { t: "beat", beat, edge: "start" }, s.t, beatTimings[beat]);
     s.t += beatTimings[beat];
@@ -236,7 +244,7 @@ export class Timeline {
     if (this.running) this.finish();
     this.id++;
     this.current = replay;
-    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? []);
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight);
     this.cues = laid.cues;
     this.total = laid.total;
     this.next = 0;

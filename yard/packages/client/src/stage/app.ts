@@ -30,6 +30,7 @@ import { fitPlate, loadPlate, placePlate, shadeTexture } from "./plate.ts";
 import { LookLayer } from "./look-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
+import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -41,6 +42,8 @@ export type StageDeps = {
   readonly onRowFit?: (k: number) => void;
   /** A frozen page: every idle (breathing, sway) and the rain at rest, so a picture is the same whenever it is taken. */
   readonly frozen?: boolean;
+  /** How much the stage moves (stage/level.ts), read every frame: light unless named. Off is the scene's reduced motion. */
+  readonly level?: () => MotionLevel;
 };
 
 /** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
@@ -61,6 +64,10 @@ export type StageProbe = {
     readonly x: number;
     readonly y: number;
     readonly rotation: number;
+    /** Its lean, radians, drawn as a skew about the feet (positive leans right). */
+    readonly skew: number;
+    /** How far the body's breath lifts its chest now, in px (the mesh; 0 for the painting as painted). */
+    readonly rise: number;
     readonly ink: boolean;
     readonly flash: boolean;
     readonly drain: number;
@@ -90,6 +97,10 @@ export type StageProbe = {
   readonly tickMs: readonly number[];
   /** How many frames the stage has rendered since it started. */
   readonly renders: number;
+  /** The stage time of the frame last rendered: the canvas shows that moment. */
+  readonly drawnAt: number;
+  /** How far the stage punch has the picture moved now, in px (notes/motion-design.md 4.9). */
+  readonly punch: number;
   /** The enemies' row scale this frame (layout/encounter.ts rowFit): 1 when the row stands at its figures' own sizes. */
   readonly rowK: number;
   /** The background picture's key, whether it is the reverse shot, and where it is drawn on the canvas. */
@@ -109,6 +120,11 @@ export class StageApp {
   private readonly deps: StageDeps;
   private readonly driver: StageDriver;
   private readonly plate = new Sprite();
+  /**
+   * The picture and everything standing in it, which a heavy blow's stage punch moves together (notes/motion-design.md
+   * 4.9). The shade the bottom band stands on and the cut's dip stay with the page.
+   */
+  private readonly world = new Container();
   /** The Scene's own picture, for a case whose Scene is drawn (SPEC §10 `scene/<caseId>`): on the back wall under its plaque. */
   private readonly sceneArt = new Sprite();
   private readonly floor = new Container();
@@ -133,6 +149,13 @@ export class StageApp {
   private readonly frameMs: number[] = [];
   private readonly tickMs: number[] = [];
   private renders = 0;
+  private drawnAt = 0;
+  /** The idles' own clock: the client's, held through a hit pause at lively (4.7). */
+  private idleNow = 0;
+  private idleHeld = 0;
+  private idleSeen = Number.NaN;
+  /** A tick is asked for after this frame's cues land (see `onCue`). */
+  private late = false;
   private rowK = 1;
   /** Something shown changed outside the clock (a scene, a cue, a size, an image), so the next tick renders. */
   private dirty = true;
@@ -169,7 +192,8 @@ export class StageApp {
     this.occluder.visible = false;
     this.figures.addChild(this.occluder, this.occluderMask);
     this.look = new LookLayer((p) => this.track(p), this.plate);
-    app.stage.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root, this.shade, this.fx.root, this.dip);
+    this.world.addChild(this.plate, this.look.back, this.sceneArt, this.floor, this.figures, this.look.front, this.rain.root);
+    app.stage.addChild(this.world, this.shade, this.fx.root, this.dip);
     // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
     deps.clock.loop(() => {
       if (this.destroyed) return false;
@@ -335,9 +359,20 @@ export class StageApp {
     for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
   }
 
+  /**
+   * A cue lands. The clock runs the stage's tick before the timeline delivers a frame's cues, so the canvas drew a cue
+   * one frame after the page showed its number (notes/motion-design.md, defect 2): the stage ticks again once the
+   * frame's cues have all landed, before the browser paints, so a blow lands on the frame its number shows.
+   */
   onCue(d: Delivered): void {
     this.driver.onCue(d);
     this.invalidate();
+    if (this.late || this.destroyed) return;
+    this.late = true;
+    queueMicrotask(() => {
+      this.late = false;
+      if (this.dirty && !this.destroyed) this.tick();
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -375,6 +410,7 @@ export class StageApp {
     const laid = performance.now();
     if (!this.dirty && !moving && !rain && idles === this.idleKey) return;
     this.app.render();
+    this.drawnAt = t;
     this.idleKey = idles;
     this.dirty = false;
     this.renderedAt = started;
@@ -389,8 +425,10 @@ export class StageApp {
   /** Lays the frame out at stage time `t`. Returns where the idles stand, a quarter pixel at a time. */
   private draw(t: number): string {
     const scene = this.scene!;
-    const now = this.deps.clock.now();
     const d = this.driver.director;
+    const level = scene.reducedMotion ? "off" : (this.deps.level?.() ?? "light");
+    d.level = level === "lively" ? "lively" : "light";
+    const now = this.idleClock(t, level);
     const idles = this.deps.frozen !== true;
     let idleKey = "";
     d.prune(t);
@@ -419,14 +457,18 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
-      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440, idles });
-      // What the idles move: the feet's x (a sway), the head's height (a breath) and its lean (the drunk sway).
-      idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)};`;
+      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440, idles, level });
+      // What the idles move: the feet's x, the head's height (a breath, the body's rise) and its lean (a sway, the drunk sway).
+      const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
+      idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter.
       v.root.zIndex = r.clip === null ? s.ground : Math.min(s.ground, scene.floor - 1);
       spots.set(r.who, v.spot(s, r));
     }
+    // The stage punch: the picture and its figures together, never the page (4.9).
+    this.world.x = d.punchAt(t);
+    this.fx.root.x = this.world.x;
     const dip = d.dipAt(t);
     this.dip.visible = dip > 0;
     if (this.dip.visible) {
@@ -440,29 +482,45 @@ export class StageApp {
     return idleKey;
   }
 
+  /**
+   * The idles' clock: the client's clock, except that at lively it holds through a hit pause, so the whole room freezes
+   * at contact (notes/motion-design.md 4.7). A frozen page never moves it.
+   */
+  private idleClock(t: number, level: MotionLevel): number {
+    const now = this.deps.clock.now();
+    const step = Number.isNaN(this.idleSeen) ? 0 : Math.max(0, now - this.idleSeen);
+    this.idleSeen = now;
+    if (level === "lively" && this.driver.director.pausedAt(t)) this.idleHeld += step;
+    this.idleNow = now - this.idleHeld;
+    return this.idleNow;
+  }
+
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */
   probe(): StageProbe {
     const t = this.driver.time.now();
-    const now = this.deps.clock.now();
+    const now = this.idleNow;
     const drunk = this.deps.timeline.view().encounter?.drunk ?? 0;
     const reduced = this.scene?.reducedMotion === true;
+    const level = reduced ? "off" : (this.deps.level?.() ?? "light");
     const d = this.driver.director;
     return {
       t,
       lamp: d.lampHolder(),
       figures: [...d.rigs.values()].map((r) => {
-        const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true });
+        const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true, level, scale: (this.scene?.width ?? 1440) / 1440 });
         const view = this.views.get(r.who);
         const spot = view?.spot(s, r);
         const head = view?.head(r, r.slot.final()) ?? null;
         const box = view?.box(s, r) ?? null;
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),
       frameMs: [...this.frameMs],
       tickMs: [...this.tickMs],
       renders: this.renders,
+      drawnAt: this.drawnAt,
+      punch: d.punchAt(t),
       rowK: this.rowK,
       plate: this.plate.texture === Texture.EMPTY ? null : this.plateDrawn(),
       dip: d.dipAt(t),
@@ -478,14 +536,15 @@ export class StageApp {
    */
   covers(points: readonly { readonly x: number; readonly y: number }[]): Record<string, readonly boolean[]> {
     const t = this.driver.time.now();
-    const now = this.deps.clock.now();
+    const now = this.idleNow;
     const drunk = this.deps.timeline.view().encounter?.drunk ?? 0;
     const reduced = this.scene?.reducedMotion === true;
+    const level = reduced ? "off" : (this.deps.level?.() ?? "light");
     const out: Record<string, readonly boolean[]> = {};
     for (const r of this.driver.director.rigs.values()) {
       const v = this.views.get(r.who);
       if (v === undefined) continue;
-      const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true });
+      const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true, level, scale: (this.scene?.width ?? 1440) / 1440 });
       out[String(r.who)] = v.solidAt(r, s, points);
     }
     return out;

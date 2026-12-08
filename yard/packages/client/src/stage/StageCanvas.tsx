@@ -18,6 +18,7 @@ import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
 import { stageResolution } from "./resolution.ts";
+import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -44,10 +45,14 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
     playTarget(card): number | null {
       return store.replayTarget(card);
     },
-    attacks(uid): boolean | null {
+    attackOf(uid) {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;
-      return hitOf(intent) !== null && !intent.hesitate && intent.nothing === null;
+      const hit = hitOf(intent);
+      if (hit === null || intent.hesitate || intent.nothing !== null) return null;
+      // How the hit is done (core's `how`), so a gunman stays at its slot and a bottle flies (notes/motion-design.md 4.6).
+      const how = intent.parts.find((p) => p.part === "hit")?.how ?? null;
+      return { how, hits: hit.hits };
     },
   };
 }
@@ -61,6 +66,11 @@ const hooks = globalThis as { __yardStage?: { readonly session: number; readonly
 /** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+}
+
+/** Whether the system asks for reduced motion (the setting's "system" follows it). */
+function systemReduced(): boolean {
+  return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
@@ -85,7 +95,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage() }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;

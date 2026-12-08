@@ -1,23 +1,32 @@
 // A rig read at one moment (SPEC §8.1, §9.6 motion): where the figure's feet
-// are, how it leans, which pose shows and what fills it. Breathing and the
-// drunk sway run on the client's clock; every other move runs on stage time.
+// are, how it leans, which pose shows, what fills it, and how its body breathes.
+// The idles run on the client's clock; every other move runs on stage time.
 // Pure, so a test can read any frame.
+//
+// The owner, 2026-12-07 (BRIEF 5.16): "some light idle animations ... Make it feel a little bit more alive". Every
+// fighter and bystander breathes by its weight class (notes/motion-design.md 4.5): the chest rises over planted feet
+// and the head follows late (the body's mesh, actors.ts), the figure sways about its feet, and no two figures in a room
+// breathe in step.
 
 import { skin } from "../shared/theme/skin.ts";
+import type { Weight } from "../shared/theme/weight.ts";
 import type { Rig } from "./director.ts";
 
-/** Breathing: a vertical scale of 1.2% over 3.2 s. */
+/** How much the stage moves: off is reduced motion (rig samples at rest); lively is one step past the default. */
+export type MotionLevel = "off" | "light" | "lively";
+
+/** A waiting figure's breathing: a vertical scale of 1.2% over 3.2 s, as before the classes. */
 export function breath(now: number, phase: number): number {
   const m = skin.motion;
   return 1 + m.breathScale * 0.5 * (1 + Math.sin(((now + phase) / m.breathPeriod) * Math.PI * 2));
 }
 
-/** A shake of `amp` pixels, alternating every 30 ms and dying away. */
-export function shakeAt(t: number, s: { readonly t0: number; readonly ms: number; readonly amp: number } | null): number {
+/** A shake of `amp` pixels, alternating every `every` ms (30 unless named) and dying away. */
+export function shakeAt(t: number, s: { readonly t0: number; readonly ms: number; readonly amp: number; readonly every?: number } | null): number {
   if (s === null) return 0;
   const u = t - s.t0;
   if (u < 0 || u >= s.ms) return 0;
-  return (Math.floor(u / 30) % 2 === 0 ? 1 : -1) * s.amp * (1 - u / s.ms);
+  return (Math.floor(u / (s.every ?? 30)) % 2 === 0 ? 1 : -1) * s.amp * (1 - u / s.ms);
 }
 
 /** The step bob of a walk: the feet leave the floor and land, never sink under it. */
@@ -26,25 +35,108 @@ export function walkBob(t: number, w: Rig["walk"]): number {
   return -Math.abs(Math.sin(((t - w.t0) / w.period) * Math.PI)) * w.amp;
 }
 
+/** A heavy figure's footfall: a squash as each step lands, gone between steps. */
+function footfall(t: number, w: Rig["walk"]): number {
+  if (w === null || w.squash === undefined || t < w.t0 || t >= w.t1) return 0;
+  const u = ((t - w.t0) / w.period) % 1;
+  return w.squash * Math.max(0, 1 - u * 4);
+}
+
 /** SPEC §8.2: Drunk 3 or more sways Augie's idle by 2 degrees. */
 export const SWAY = { from: 3, radians: (2 * Math.PI) / 180, period: 2600 } as const;
 
-/**
- * ui-v2 section 9: a bystander sways 1.5 px either way over 5 s as it breathes; a waiting figure at half that
- * (breathing too at half its depth).
- */
+/** ui-v2 section 9: a waiting figure sways 0.75 px either way over 5 s and breathes at half depth, as before the classes. */
 export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as const;
+
+const DEG = Math.PI / 180;
+
+/**
+ * Each class's idle at light (notes/motion-design.md 4.5): the breath's period, the chest's rise and the head's nod as
+ * shares of the height (peak to peak, centred on the painting), the nod's lag as a share of the breath, a heavy
+ * figure's waist, and the sway about the feet. Lively is 1.4 times the depth and 1.8 times the sway, with fidgets.
+ */
+export const IDLES: Readonly<Record<Weight, { readonly period: number; readonly rise: number; readonly nod: number; readonly lag: number; readonly waist: number; readonly sway: number }>> = {
+  small: { period: 1050, rise: 0.04, nod: 0, lag: 0.25, waist: 0, sway: 0 },
+  medium: { period: 3800, rise: 0.02, nod: 0.005, lag: 0.25, waist: 0, sway: 0.5 * DEG },
+  heavy: { period: 5000, rise: 0.016, nod: 0.004, lag: 0.25, waist: 0.012, sway: 0.3 * DEG },
+  boss: { period: 5800, rise: 0.018, nod: 0.006, lag: 0.5, waist: 0, sway: 0.4 * DEG },
+};
+
+/** A bystander breathes as a man at this share (4.5). */
+const PERSON_SHARE = 0.7;
+export const LIVELY = { depth: 1.4, sway: 1.8 } as const;
+
+/** A figure's own idle numbers from three hashes of who it is: its rate, its phase and its sway's (4.5). */
+export type IdleSeed = { readonly period: number; readonly phase: number; readonly swayPeriod: number; readonly swayPhase: number; readonly fidget: number; readonly side: 1 | -1 };
+
+/** A well-mixed hash of who a figure is, 0 to 1, one per `salt`. */
+export function hash01(who: string | number, salt: number): number {
+  let h = (0x9e3779b9 ^ Math.imul(salt + 1, 0x85ebca6b)) >>> 0;
+  for (const ch of String(who)) h = Math.imul(h ^ ch.charCodeAt(0), 0xcc9e2d51) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d) >>> 0;
+  h ^= h >>> 12;
+  h = Math.imul(h, 0x297a2d39) >>> 0;
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * A figure's own breath: its rate within ±10% of its class's and its phase. The `n`th figure the stage has placed steps
+ * along two sequences, so no two in a room breathe in step: the rate by 0.5226 (searched: it keeps ten figures' breaths
+ * least alike over 30 s), the phase by the golden ratio. Its sway and fidgets go by a hash of who it is.
+ */
+export function idleSeed(who: string | number, n: number, w: Weight): IdleSeed {
+  const a = ((n + 1) * 0.5226234) % 1;
+  const b = ((n + 1) * 0.6180339887498949) % 1;
+  const period = IDLES[w].period * (0.9 + 0.2 * a);
+  const swayPeriod = period * (2.3 + 0.6 * hash01(who, 3));
+  return { period, phase: b * period, swayPeriod, swayPhase: hash01(who, 4) * swayPeriod, fidget: hash01(who, 5), side: hash01(who, 6) < 0.5 ? -1 : 1 };
+}
+
+/**
+ * The body's deformation (actors.ts draws it as a mesh over the painting): shares of the figure's height, signed, 0 at
+ * rest. `rise` lifts the chest and everything above it over planted feet; `nod` moves the head again; `waist` widens a
+ * heavy figure's middle; `hem` is how far a coat's skirt lags a lean (radians of lean it has not caught up with).
+ */
+export type Body = { readonly rise: number; readonly nod: number; readonly waist: number; readonly hem: number };
+
+export const REST_BODY: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
+
+/** Where a point of the painting goes under the body's deformation: `x` from the feet's middle, `y` up from the feet (both px), `h` the figure's height. */
+export function deformAt(x: number, y: number, h: number, b: Body): { readonly x: number; readonly y: number } {
+  const up = y / Math.max(1, h);
+  // The rise: nothing at the feet, growing through the hips to whole at the chest (55% up) and above.
+  const rise = b.rise * smooth(0, 0.55, up);
+  // The head: the top quarter moves again.
+  const nod = b.nod * smooth(0.7, 0.8, up);
+  // A heavy figure's waist, 30% to 60% up, widens on the inhale.
+  const waist = b.waist * smooth(0.28, 0.4, up) * smooth(0.62, 0.5, up);
+  // A coat's skirt, 8% to 45% up, lags the lean; the feet stay pinned.
+  const hem = -b.hem * y * smooth(0.04, 0.12, up) * smooth(0.5, 0.38, up);
+  return { x: x * (1 + waist) + hem, y: y + (rise + nod) * h };
+}
+
+/** 0 at `a`, 1 at `b`, smooth between (either way round). */
+export function smooth(a: number, b: number, x: number): number {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
 
 export type Sample = {
   readonly x: number;
   readonly y: number;
   /** Where its feet meet the floor this frame (a walk from a raised spot comes down), which a hop or a bob leaves. */
   readonly ground: number;
-  /** Radians, clockwise. */
+  /** Radians, clockwise: the drunk sway, a small figure's tumble. */
   readonly rotation: number;
+  /** The lean, radians, drawn as a skew about the feet so every straight line stays straight: positive leans right on screen. */
+  readonly skew: number;
   /** Multipliers on the figure's scale. */
   readonly sx: number;
   readonly sy: number;
+  /** The body's deformation, or null for none (the painting as painted). */
+  readonly body: Body | null;
   readonly pose: string;
   readonly ink: boolean;
   readonly flash: boolean;
@@ -59,41 +151,84 @@ export type Sample = {
 };
 
 export type SampleOpts = {
-  /** The client's clock, for breathing and sway. */
+  /** The client's clock, for the idles. */
   readonly now: number;
   readonly reduced: boolean;
   readonly drunk: number;
   /** The canvas's scale against 1440 wide, for the idle's pixels. */
   readonly scale?: number;
   /**
-   * Whether the idles run (breathing, a bystander's sway, the drunk sway). False on a frozen page (`?frozen=1`, the
-   * graphics loop's photographs): every idle at rest, so a picture is the same whenever it is taken.
+   * Whether the idles run (breathing, a sway, the drunk sway). False on a frozen page (`?frozen=1`, the graphics loop's
+   * photographs): every idle at rest, so a picture is the same whenever it is taken.
    */
   readonly idles?: boolean;
+  /** Light unless named; off is `reduced`. */
+  readonly level?: MotionLevel;
 };
 
-/** The rig at stage time `t`. Reduced motion keeps the cuts (pose, ink, the lamp) and drops every move. */
+/** The idle at the client's clock `now`: the breath, the sway and, at lively, the fidgets (4.5). */
+export function idleAt(r: Rig, now: number, lively: boolean): { readonly body: Body; readonly sway: number; readonly squash: number; readonly lift: number; readonly grow: number } {
+  const c = IDLES[r.weight];
+  const k = r.kind === "person" ? PERSON_SHARE : 1;
+  const depth = (lively ? LIVELY.depth : 1) * k;
+  const s = r.seed;
+  const turn = (((now + s.phase) / s.period) % 1) * Math.PI * 2;
+  // Centred on the painting, so the painted pose is the middle of the breath and a head never rises far into a chip.
+  const breathe = -0.5 * Math.cos(turn);
+  const nodTurn = turn - c.lag * Math.PI * 2;
+  const rise = c.rise * depth * breathe;
+  const nod = c.nod * depth * -0.5 * Math.cos(nodTurn);
+  const waist = c.waist * (lively ? 1.67 : 1) * (breathe + 0.5);
+  let sway = c.sway * (lively ? LIVELY.sway : 1) * k * Math.sin(((now + s.swayPhase) / s.swayPeriod) * Math.PI * 2);
+  let squash = 0;
+  let lift = 0;
+  let grow = 1;
+  if (lively && r.kind === "fighter") {
+    // The fidgets, each now and then on its own clock: a rat's hop, a man's weight shift, a heavy's settle, a boss's loom.
+    const every = r.weight === "small" ? 3000 + 4000 * s.fidget : r.weight === "heavy" ? 7000 + 4000 * s.fidget : 6000 + 4000 * s.fidget;
+    const u = (now + s.phase * 3) % every;
+    if (r.weight === "small" && u < 240) lift = -6 * Math.sin((u / 240) * Math.PI);
+    else if (r.weight === "medium" && u < 1200) sway += s.side * 1.2 * DEG * Math.sin((u / 1200) * Math.PI);
+    else if (r.weight === "heavy" && u < 800) squash = 0.015 * Math.sin((u / 800) * Math.PI);
+    else if (r.weight === "boss") grow = 1 + 0.0075 * Math.sin(((now + s.phase) / (s.period * 4)) * Math.PI * 2);
+  }
+  return { body: { rise, nod, waist, hem: 0 }, sway, squash, lift, grow };
+}
+
+/** The rig at stage time `t`. Reduced motion (off) keeps the cuts (pose, ink, the lamp) and drops every move. */
 export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
-  if (o.reduced) {
+  if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, sx: 1, sy: 1, pose, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
   }
-  const squash = r.squash.at(t);
+  const scale = o.scale ?? 1;
+  const lively = o.level === "lively";
+  const squash = r.squash.at(t) + footfall(t, r.walk);
   const grow = r.grow.at(t);
   const idles = o.idles !== false;
-  const sway = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
-  // A bystander's slow sway (a waiting figure's at half), on the client's clock like its breathing.
-  const idle = !idles || r.kind === "fighter" ? 0 : r.kind === "waiting" ? IDLE.waitingShare : 1;
-  const drift = idle * IDLE.swayPx * (o.scale ?? 1) * Math.sin(((o.now + r.phase) / IDLE.swayPeriod) * Math.PI * 2);
-  const breathe = !idles ? 1 : r.kind === "waiting" ? 1 + (breath(o.now, r.phase) - 1) * IDLE.waitingShare : breath(o.now, r.phase);
+  const drunk = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
+  const lean = r.side * r.tilt.at(t);
+  // A falling figure, a leaving one, a waiting one and one seen through an opening keep their painting whole.
+  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t);
+  const idle = still ? null : idleAt(r, o.now, lively);
+  // A waiting figure breathes and sways as before the classes: a scale at half depth, a drift at half a bystander's.
+  const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;
+  const waitBreath = idles && r.kind === "waiting" ? 1 + (breath(o.now, r.seed.phase) - 1) * IDLE.waitingShare : 1;
+  const extra = { rise: r.rise.at(t), nod: r.nod.at(t) };
+  // A coat's hem lags a lean by 70 ms at lively; a figure with a long rigid prop keeps its painting straight.
+  const hem = lively && !r.rigid && !still ? lean - r.side * r.tilt.at(t - 70) : 0;
+  const body: Body | null = r.clip !== null ? null : { rise: (idle?.body.rise ?? 0) + extra.rise, nod: (idle?.body.nod ?? 0) + extra.nod, waist: idle?.body.waist ?? 0, hem };
+  const quiet = body !== null && body.rise === 0 && body.nod === 0 && body.waist === 0 && body.hem === 0;
   return {
-    x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + drift,
-    y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk),
+    x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift,
+    y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale,
     ground: r.feetY + r.dy.at(t),
-    rotation: r.side * r.tilt.at(t) + sway,
-    sx: (1 + squash * 0.6) * grow,
-    sy: (1 - squash) * breathe * grow,
+    rotation: r.side * r.spin.at(t) + drunk,
+    skew: r.clip !== null ? 0 : lean + (idle?.sway ?? 0),
+    sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * (idle?.grow ?? 1),
+    sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * (idle?.grow ?? 1),
+    body: quiet ? null : body,
     pose,
     ink: r.ink.at(t),
     flash: r.flash !== null && t >= r.flash.t0 && t < r.flash.t1,

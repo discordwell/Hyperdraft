@@ -2,7 +2,10 @@
 // skin's inks only. The hit flash turns a figure's own silhouette toward paper
 // (all the way in skin A, half way in B, where it stays a painting); solid ink
 // is the same trick in ink. A smear is a few ink speed lines, never a blur.
-// A status lands as a stamp. Block draws nothing here: it is the shield at the
+// A status lands as a stamp. A blow lands as a paper starburst outlined in ink
+// at the contact point, a blocked one as a paper arc, a shot as a star at the
+// gun's mouth; dust rises at the feet (notes/motion-design.md 4.9; the owner,
+// 2026-12-07, BRIEF 5.16). Block draws nothing here: it is the shield at the
 // left of its owner's plate (ui-v2 D6), and a hit it takes says so in the pop
 // over the plate (screen look 1, defect 4: a shield drawn in front of a figure
 // stood on its neighbour in a row). Pixi draws no text: numbers belong to the
@@ -52,6 +55,18 @@ export function inkFill(): ColorMatrixFilter {
 
 const INK = pixiColor(skin.color.ink);
 const PAPER = pixiColor(skin.color.paper);
+const DUST = pixiColor(skin.stage.shadow);
+
+/** A starburst's points: `n` spikes from `r` out, `r * inner` in, the first pointing along `turn` radians. */
+function star(x: number, y: number, r: number, inner: number, n: number, turn: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = turn + (i * Math.PI) / n;
+    const d = i % 2 === 0 ? r : r * inner;
+    out.push(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  return out;
+}
 
 /** Where a figure stands this frame, for marks drawn over it. */
 export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1 };
@@ -111,6 +126,7 @@ export class FxLayer {
   draw(t: number, fx: readonly Fx[], spots: ReadonlyMap<Who, Spot>, stage: { readonly width: number; readonly height: number }, reduced: boolean): void {
     const L = this.lines.clear();
     let si = 0;
+    const k = stage.width / 1440;
     for (const f of fx) {
       const sp = spots.get(f.who);
       if (sp === undefined || t < f.t0) continue;
@@ -163,6 +179,75 @@ export class FxLayer {
             .quadraticCurveTo(x - r * 1.1, y - r * 0.6, x, y - r * 2.4)
             .fill({ color: INK })
             .stroke({ color: PAPER, width: skin.stroke.hair });
+          break;
+        }
+        case "impact": {
+          // Full for two frames, then shrinking to nothing; a kill's throws ink flecks out along the blow.
+          const e = t - f.t0;
+          const grow = e < 34 ? 1 : Math.max(0, 1 - (e - 34) / 86);
+          const x = sp.front;
+          const y = sp.feetY - sp.height * f.high;
+          const r = f.size * k * grow;
+          if (r > 0.5) L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          if (f.kill) {
+            const u = Math.min(1, e / (f.t1 - f.t0));
+            for (let i = 0; i < 6; i++) {
+              const a = (f.toward === 1 ? 0 : Math.PI) + (i - 2.5) * 0.42;
+              const d = (8 + 30 * ease.out(u)) * k;
+              L.circle(x + Math.cos(a) * d, y + Math.sin(a) * d - 10 * k * u * (1 - u), Math.max(1, 3 * k * (1 - u))).fill({ color: INK });
+            }
+          }
+          break;
+        }
+        case "guard": {
+          // A paper arc where Block stopped it, facing the blow.
+          const x = sp.front;
+          const y = sp.feetY - sp.height * f.high;
+          const r = Math.max(14, sp.height * 0.09);
+          const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
+          L.arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
+          L.arc(x, y, r, a0, a0 + Math.PI * 0.8).stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          break;
+        }
+        case "muzzle": {
+          const x = sp.front + sp.side * 6 * k;
+          const y = sp.feetY - sp.height * 0.62;
+          L.poly(star(x, y, 18 * k, 0.35, 6, 0)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          break;
+        }
+        case "tracer": {
+          const to = spots.get(f.to);
+          if (to === undefined) break;
+          L.moveTo(sp.front + sp.side * 18 * k, sp.feetY - sp.height * 0.62)
+            .lineTo(to.front, to.chestY)
+            .stroke({ color: INK, width: Math.max(1.5, 2 * k) });
+          break;
+        }
+        case "bottle": {
+          const to = spots.get(f.to);
+          if (to === undefined || reduced) break;
+          const u = Math.min(1, (t - f.t0) / Math.max(1, f.t1 - f.t0));
+          const x0 = sp.front;
+          const y0 = sp.feetY - sp.height * 0.7;
+          const x = x0 + (to.front - x0) * u;
+          const y = y0 + (to.chestY - y0) * u - 40 * k * 4 * u * (1 - u);
+          const a = u * Math.PI * 3;
+          const c = Math.cos(a);
+          const s = Math.sin(a);
+          const hw = 4 * k;
+          const hl = 10 * k;
+          L.poly([x - c * hl - s * hw, y - s * hl + c * hw, x + c * hl - s * hw * 0.6, y + s * hl + c * hw * 0.6, x + c * hl + s * hw * 0.6, y + s * hl - c * hw * 0.6, x - c * hl + s * hw, y - s * hl - c * hw])
+            .fill({ color: INK })
+            .stroke({ color: PAPER, width: skin.stroke.hair });
+          break;
+        }
+        case "dust": {
+          if (reduced) break;
+          // Three puffs in the floor's shadow ink, growing and fading.
+          const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
+          const half = (sp.width / 2) * f.size;
+          const g = half * (0.3 + 0.7 * ease.out(u));
+          for (const dx of [-0.55, 0, 0.55]) L.ellipse(sp.x + dx * half, sp.feetY - g * 0.12, g * 0.45, g * 0.16).fill({ color: DUST, alpha: skin.stage.shadowAlpha * 0.5 * (1 - u) });
           break;
         }
         case "iris":

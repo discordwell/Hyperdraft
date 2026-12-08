@@ -24,6 +24,7 @@ import type { CityDistrict, Told } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import { onLook } from "./looks.ts";
+import { weightOf } from "../theme/weight.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -731,7 +732,9 @@ export class Store {
     this.removal = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
-    this.timeline.play(r.replay);
+    // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16).
+    const known = this.known;
+    this.timeline.play({ ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null) });
     if (this.timeline.busy()) this.emit();
   }
 

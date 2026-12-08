@@ -12,7 +12,7 @@
 // mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the
 // upper left in screen space).
 
-import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
@@ -25,7 +25,8 @@ import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { SHADE } from "./figure-shade.ts";
 import { tieFilter } from "./tie.ts";
-import type { Sample } from "./rig.ts";
+import type { Body, Sample } from "./rig.ts";
+import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
 export type PoseArt = {
@@ -176,12 +177,42 @@ function shadeFilter(id: string): ColorMatrixFilter {
 
 /** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
 const RIM_PX = 1.6;
+
+/**
+ * The body's mesh (notes/motion-design.md 4.3): a 4 by 16 grid over the painting, 64 vertices, under Pixi's 100 that
+ * batch with sprites. Columns are enough: every deformation is affine across a row.
+ */
+export const MESH = { cols: 4, rows: 16 } as const;
+
+/**
+ * The mesh's vertices for a painting `w` by `h` texture pixels with its feet at (`ax`, `ay`) and the figure `fh` tall:
+ * each grid point moved by the body's deformation (rig.ts `deformAt`), in texture pixels from the canvas's corner.
+ */
+export function meshPositions(out: Float32Array, w: number, h: number, ax: number, ay: number, fh: number, b: Body): Float32Array {
+  let i = 0;
+  for (let row = 0; row < MESH.rows; row++)
+    for (let col = 0; col < MESH.cols; col++) {
+      const x = (col / (MESH.cols - 1)) * w;
+      const y = (row / (MESH.rows - 1)) * h;
+      const d = deformAt(x - ax, ay - y, fh, b);
+      out[i++] = ax + d.x;
+      out[i++] = ay - d.y;
+    }
+  return out;
+}
+
+/** Where a fighter stands for the row's fit: one walking in counts at its slot already, so it never shrinks the row it walks through. */
+export function rowX(r: Rig, t: number): number {
+  return r.walk !== null && r.kind === "fighter" && t < r.walk.t1 ? r.slot.final() : r.slot.at(t);
+}
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
 
 export class ActorView {
   readonly root = new Container();
   readonly body = new Sprite();
+  /** The painting as a mesh, drawn in the body's place while it breathes or bends; the sprite at rest. */
+  private mesh: MeshPlane | null = null;
   /** On the floor layer, under every figure: the lamp's pool, then the ink shadow. */
   readonly floor = new Container();
   private readonly pool = new Graphics();
@@ -262,7 +293,7 @@ export class ActorView {
     const k = this.naturalScale(r);
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
-    return { x: r.slot.at(t), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+    return { x: rowX(r, t), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
   }
 
   /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
@@ -289,9 +320,12 @@ export class ActorView {
     const ks = k * art.poseScale;
     this.root.position.set(s.x, s.y);
     this.root.rotation = s.rotation;
+    // A lean is a skew about the feet: the head goes over, the feet stay planted, every straight line stays straight.
+    this.root.skew.x = -s.skew;
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
     this.body.scale.set(ks * s.sx, ks * s.sy);
+    this.drawBody(art, ks, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth (ui-v2 D12, D15), as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
@@ -301,6 +335,7 @@ export class ActorView {
     if (want !== this.filter) {
       this.filter = want;
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : want === "ink" ? filters.ink : want === "tie" ? tie : shadeFilter(this.id)) as never];
+      if (this.mesh !== null) this.mesh.filters = [...(this.body.filters ?? [])];
     }
     this.drawDrain(art, ks, s.drain);
     this.drawClip(r.clip, s);
@@ -312,7 +347,10 @@ export class ActorView {
     // The floor: overhead light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
-    const shadowW = w * 0.42 * (1 - s.drain * 0.6);
+    // A hop shrinks the shadow (30% for every 20 px off the floor, 4.9); a fall shrinks and fades it with the drain.
+    const off = Math.max(0, s.ground - s.y);
+    const shadowW = w * 0.42 * (1 - s.drain * 0.6) * Math.max(0.4, 1 - (0.3 * off) / (20 * Math.max(0.1, r.height / 340)));
+    this.shadow.alpha = 1 - s.drain * 0.5;
     this.shadow.position.set(s.x, s.ground);
     this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
@@ -327,6 +365,38 @@ export class ActorView {
       // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
       this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
     }
+  }
+
+  /**
+   * The painting itself: the sprite at rest, the mesh while the body breathes or bends (rig.ts `Body`). At rest the mesh
+   * hides, so a frozen page draws the sprite exactly as before.
+   */
+  private drawBody(art: PoseArt, ks: number, s: Sample): void {
+    const b = s.body;
+    if (b === null || s.drain > 0) {
+      if (this.mesh !== null) this.mesh.visible = false;
+      this.body.renderable = true;
+      return;
+    }
+    let m = this.mesh;
+    if (m === null) {
+      m = new MeshPlane({ texture: art.texture, verticesX: MESH.cols, verticesY: MESH.rows });
+      m.filters = [...(this.body.filters ?? [])];
+      this.mesh = m;
+      this.fig.addChildAt(m, this.fig.getChildIndex(this.body) + 1);
+    }
+    if (m.texture !== art.texture) m.texture = art.texture;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    m.pivot.set(ax, ay);
+    m.scale.copyFrom(this.body.scale);
+    m.tint = this.body.tint;
+    const geo = m.geometry;
+    meshPositions(geo.positions as Float32Array, art.width, art.height, ax, ay, art.bottom - art.top, b);
+    geo.getBuffer("aPosition").update();
+    m.visible = true;
+    // The sprite stays in the scene (its bounds, its filters' state) but draws nothing while the mesh draws it.
+    this.body.renderable = false;
   }
 
   /**
@@ -430,7 +500,10 @@ export class ActorView {
     const k = k0 * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
-    return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy, w: (art.right - art.left) * k * s.sx, h: (art.bottom - art.top) * k * s.sy };
+    // The body's breath lifts the head (the mesh, rig.ts `deformAt`): the rest shape plus the breath's height.
+    const h = (art.bottom - art.top) * k * s.sy;
+    const up = s.body === null ? 0 : (s.body.rise + s.body.nod) * h;
+    return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy - up, w: (art.right - art.left) * k * s.sx, h: h + up };
   }
 
   /**

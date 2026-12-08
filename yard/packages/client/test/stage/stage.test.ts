@@ -25,8 +25,9 @@ describe("the stage", () => {
     const hit = m.cues.find((c) => isHit(c.d));
     expect(hit, "the Ragpicker's hit").toBeDefined();
     const t = hit!.t;
-    // Wind-up: in the 100 ms before the hit the Ragpicker pulls back, away from Augie, still in its idle pose.
-    const windUp = m.look(1, t - 10)!;
+    // Wind-up: in the act's lead the Ragpicker pulls back, away from Augie, still in its idle pose, and in the lead's last
+    // 40 ms travels in (notes/motion-design.md 4.6).
+    const windUp = m.look(1, t - 45)!;
     expect(windUp.x).toBeGreaterThan(slot);
     expect(windUp.pose).toBe("idle");
     // S12, 40 ms after the hit starts: the attack pose at full lunge; Augie in his hurt pose, flashing paper, knocked back.
