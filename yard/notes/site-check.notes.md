@@ -37,3 +37,6 @@ Started 2026-12-08. Base head checked: 3ed872e2 (origin/yard-site).
 - pnpm game --workers 2 at 3f369705: ok (195 files / 3517; play-server 23; harness 112), 1,133 s.
 - Re-plant "games-json lists a pin whose build wrote no entry": still MISSED (no test makes a build without entry.json; the toy always writes it). The fault class the fix targets is caught: removing the new index.html check fails test_refuses_a_pinned_game_whose_build_wrote_no_page.
 - Client unit tests (`vitest --project client`, not part of pnpm game): 6 failed / 558 passed; all 6 read yard/loops/frames.jsonl, a generated file this worktree did not have (ENOENT). Generating it with `pnpm game:frames --workers 2`, then rerunning.
+- `pnpm game:frames --workers 2` waited ~25 min for slots (8 of 8 held by other runs) and was stopped; the 6 client failures stay as environmental (frames.jsonl missing). Re-plant of the new page check: removing it fails test_refuses_a_pinned_game_whose_build_wrote_no_page.
+- Closed: no container, volume, image, browser or server of mine left; scratch clone, main-base archive and delve-out removed.
+- Done: CHECK.md committed and pushed.
